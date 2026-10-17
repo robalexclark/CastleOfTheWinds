@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 2048,
+  "resultsSha256": "db2eb0ba1c9d4ba5a7fcf93489d13ad7140b7fefbb61778493f6a6fa25a90393",
+  "limits": [
+    "Actual0714 type3 fixed-area return; four raw creatures and no level-effect queue.",
+    "Includes future and zero saved clocks, 16-bit health wrap and unsigned elapsed division. No generated-area replenishment, story modal, active effects or Windows execution."
+  ]
+}

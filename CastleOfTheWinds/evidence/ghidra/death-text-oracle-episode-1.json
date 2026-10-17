@@ -1,0 +1,265 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 51,
+  "rows": [
+    {
+      "species": 0,
+      "nameId": 719,
+      "reason": "Killed by a Smirking Sneak Thief"
+    },
+    {
+      "species": 1,
+      "nameId": 946,
+      "reason": "Killed by a Bandit"
+    },
+    {
+      "species": 2,
+      "nameId": 947,
+      "reason": "Killed by an Evil Warrior"
+    },
+    {
+      "species": 3,
+      "nameId": 963,
+      "reason": "Killed by a Berserker"
+    },
+    {
+      "species": 6,
+      "nameId": 366,
+      "reason": "Killed by a Goblin"
+    },
+    {
+      "species": 7,
+      "nameId": 364,
+      "reason": "Killed by a Kobold"
+    },
+    {
+      "species": 8,
+      "nameId": 367,
+      "reason": "Killed by a Hobgoblin"
+    },
+    {
+      "species": 9,
+      "nameId": 365,
+      "reason": "Killed by an Orc"
+    },
+    {
+      "species": 10,
+      "nameId": 492,
+      "reason": "Killed by a Goblin Fighter"
+    },
+    {
+      "species": 11,
+      "nameId": 959,
+      "reason": "Killed by a Rat-Man"
+    },
+    {
+      "species": 12,
+      "nameId": 960,
+      "reason": "Killed by a Wolf-Man"
+    },
+    {
+      "species": 13,
+      "nameId": 961,
+      "reason": "Killed by a Bear-Man"
+    },
+    {
+      "species": 16,
+      "nameId": 504,
+      "reason": "Killed by a Huge Ogre"
+    },
+    {
+      "species": 17,
+      "nameId": 570,
+      "reason": "Killed by a Gruesome Troll"
+    },
+    {
+      "species": 18,
+      "nameId": 642,
+      "reason": "Killed by a Hill Giant"
+    },
+    {
+      "species": 20,
+      "nameId": 368,
+      "reason": "Killed by a Large Snake"
+    },
+    {
+      "species": 21,
+      "nameId": 720,
+      "reason": "Killed by a Viper"
+    },
+    {
+      "species": 22,
+      "nameId": 509,
+      "reason": "Killed by a Huge Lizard"
+    },
+    {
+      "species": 25,
+      "nameId": 604,
+      "reason": "Killed by a Young Red Dragon"
+    },
+    {
+      "species": 26,
+      "nameId": 605,
+      "reason": "Killed by a Young Adult Red Dragon"
+    },
+    {
+      "species": 27,
+      "nameId": 609,
+      "reason": "Killed by a Young Blue Dragon"
+    },
+    {
+      "species": 28,
+      "nameId": 610,
+      "reason": "Killed by a Young Adult Blue Dragon"
+    },
+    {
+      "species": 29,
+      "nameId": 661,
+      "reason": "Killed by a Young White Dragon"
+    },
+    {
+      "species": 30,
+      "nameId": 662,
+      "reason": "Killed by a Young Adult White Dragon"
+    },
+    {
+      "species": 31,
+      "nameId": 667,
+      "reason": "Killed by a Young Green Dragon"
+    },
+    {
+      "species": 32,
+      "nameId": 668,
+      "reason": "Killed by a Young Adult Green Dragon"
+    },
+    {
+      "species": 35,
+      "nameId": 569,
+      "reason": "Killed by a Slime"
+    },
+    {
+      "species": 36,
+      "nameId": 685,
+      "reason": "Killed by a Gelatinous Glob"
+    },
+    {
+      "species": 42,
+      "nameId": 493,
+      "reason": "Killed by a Skeleton"
+    },
+    {
+      "species": 43,
+      "nameId": 508,
+      "reason": "Killed by a Walking Corpse"
+    },
+    {
+      "species": 44,
+      "nameId": 567,
+      "reason": "Killed by an Eerie Ghost"
+    },
+    {
+      "species": 45,
+      "nameId": 949,
+      "reason": "Killed by a Tunnel Wight"
+    },
+    {
+      "species": 46,
+      "nameId": 950,
+      "reason": "Killed by a Barrow Wight"
+    },
+    {
+      "species": 47,
+      "nameId": 952,
+      "reason": "Killed by a Pale Wraith"
+    },
+    {
+      "species": 48,
+      "nameId": 965,
+      "reason": "Killed by a Shadow"
+    },
+    {
+      "species": 51,
+      "nameId": 369,
+      "reason": "Killed by a Giant Rat"
+    },
+    {
+      "species": 52,
+      "nameId": 497,
+      "reason": "Killed by a Wild Dog"
+    },
+    {
+      "species": 53,
+      "nameId": 503,
+      "reason": "Killed by a Carrion Creeper"
+    },
+    {
+      "species": 54,
+      "nameId": 566,
+      "reason": "Killed by a Giant Bat"
+    },
+    {
+      "species": 55,
+      "nameId": 679,
+      "reason": "Killed by a Manticore"
+    },
+    {
+      "species": 56,
+      "nameId": 939,
+      "reason": "Killed by a Gray Wolf"
+    },
+    {
+      "species": 57,
+      "nameId": 940,
+      "reason": "Killed by a White Wolf"
+    },
+    {
+      "species": 58,
+      "nameId": 941,
+      "reason": "Killed by a Brown Bear"
+    },
+    {
+      "species": 59,
+      "nameId": 942,
+      "reason": "Killed by a Cave Bear"
+    },
+    {
+      "species": 62,
+      "nameId": 494,
+      "reason": "Killed by a Giant Red Ant"
+    },
+    {
+      "species": 63,
+      "nameId": 502,
+      "reason": "Killed by a Giant Trapdoor Spider"
+    },
+    {
+      "species": 64,
+      "nameId": 568,
+      "reason": "Killed by a Giant Scorpion"
+    },
+    {
+      "species": 69,
+      "nameId": 795,
+      "reason": "Killed by a "
+    },
+    {
+      "species": 71,
+      "nameId": 955,
+      "reason": "Killed by an Animated Bronze Statue"
+    },
+    {
+      "species": 72,
+      "nameId": 958,
+      "reason": "Killed by an Animated Wooden Statue"
+    },
+    {
+      "species": 74,
+      "nameId": 872,
+      "reason": "Killed by Hrungnir, The Hill Giant Lord"
+    }
+  ],
+  "limits": [
+    "Actual30a4 mode1 and4d72/4db6 formatter, including original article predicates, for all51 valid species.",
+    "No death window, menu restoration, game over controls or Windows rendering execution."
+  ]
+}

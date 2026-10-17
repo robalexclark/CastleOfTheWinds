@@ -1,0 +1,19 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "wakes": 108,
+  "randomResults": [
+    36,
+    48
+  ],
+  "ranges": {
+    "6": 3,
+    "7": 3,
+    "51": 3
+  },
+  "resultsSha256": "923b21928b4ec481df82b816f6406812c46fee5ce2bf5b4378364428d77700d1",
+  "limits": [
+    "Executes08e0 through activation, memory update and clock due gate. Distance and line-of-sight supplied, RNG result supplied after bound2 check.",
+    "Capability classification is bypassed separately; no AI action, attack or draw routine executes."
+  ]
+}

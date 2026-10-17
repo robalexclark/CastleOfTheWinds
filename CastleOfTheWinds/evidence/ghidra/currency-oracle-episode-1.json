@@ -1,0 +1,54 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "ranges": [
+    {
+      "start": 5814,
+      "endExclusive": 5994,
+      "sha256": "c094c2ae5c98c01266db04cdc0b85054b3f334b754e40c44d87c70e8cdef4eea"
+    },
+    {
+      "start": 5994,
+      "endExclusive": 6178,
+      "sha256": "4ca32c66f4f70a52eb096320c95c89835e4e9ea166fab39d040d5c292a2d9364"
+    },
+    {
+      "start": 6178,
+      "endExclusive": 6390,
+      "sha256": "be336d3053456baf4f923896696e6c4115f569525578132d48dc2c6f731f25d3"
+    },
+    {
+      "start": 6390,
+      "endExclusive": 6624,
+      "sha256": "b1cfc8dd39ded8c1481c5a84fe4ba40091153f2ff77cc289514846ec778dddda"
+    },
+    {
+      "start": 6624,
+      "endExclusive": 6758,
+      "sha256": "df5218642cdb367a35ae7c2471786a76ebb1c7a0bc4d77aa206a2eef40232353"
+    }
+  ],
+  "total": {
+    "cases": 8192,
+    "resultsSha256": "01a4adcd55f5fd32143cc5040cc54f2176f41fe5f4bb7409a078180287d306bd"
+  },
+  "debit": {
+    "cases": 8198,
+    "resultsSha256": "96342ca78a7a13d5c803eb609bbe3dd0247e132136a2c52bebda9cc2deec9274"
+  },
+  "credit": {
+    "cases": 4096,
+    "resultsSha256": "968059e891bd582bb8616dbf35e7e572bc64de15ca2e669fb150a7e93cad60e0"
+  },
+  "salePlan": {
+    "cases": 8204,
+    "resultsSha256": "d1c6c2b92473dcd0a5e5718db932561624f820bf35d8adaa11cc01a2c00e838f"
+  },
+  "limitations": [
+    "Native total/debit/recursive denomination change/admitted credit and math helpers executed in relocated NE.",
+    "Container totals updates and wallet UI refresh logged only. Credit admission returns success; fallback coin item creation not covered.",
+    "Debit fixtures have sufficient funds and wallet value <= uint.MaxValue-9, avoiding invalid recursive higher denomination access and ceil overflow.",
+    "Total and credit fixtures deliberately include uint wrapping.",
+    "Sale-credit plan executes original unsigned division/remainder helpers; individual18f6 credit calls are logged/skipped, leaving admission to callers."
+  ]
+}

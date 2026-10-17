@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "sourceSegment": 6,
+  "start": 294,
+  "endExclusive": 414,
+  "sliceSha256": "7681cbdf5a73b6af17b88229b4d9815ff18d66fe8aa386698378380f06a20242",
+  "cases": 313632,
+  "resultsSha256": "20764c8e833131fb53c03928fcb5a7497a9c1e2f7dc3e81d028568249ce04b8c",
+  "order": "width [1,2,32,64], height [1,2,32,64], x 0..width-1, y 0..height-1, action [1..8,43..50], repeat [0,7]",
+  "encoding": "destination x,y int16 LE, repeat uint16 LE",
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Mouse capture is disabled; capture cleanup is not tested.",
+    "This computes a candidate only; terrain, encounters, commit and time costs follow in the original."
+  ]
+}

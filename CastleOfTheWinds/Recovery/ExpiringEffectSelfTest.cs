@@ -1,0 +1,78 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class ExpiringEffectSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var code = games[0].Data(games[0].Segments[16]);
+        Require(Hash(code.AsSpan(0xf, 0x197 - 0xf)) == "8d4d66d8843ead27ed1ab29b05c47bf56d8a7d9be2a292d29bd6943933744fa0", "Expiring insertion source changed.");
+        Require(Hash(code.AsSpan(0x2f3, 0x326 - 0x2f3)) == "043142c3d8e929ac2f46ecdb7385be52c9f3be6be9bfb26cd8d516db1687cd1c", "Expiry advance source changed.");
+        Require(Hash(code.AsSpan(0x332, 0x3df - 0x332)) == "f091f510b15904313fd4e342733aa2f02edb3d6629b0e3a70745d1e077bd4de9", "Expiry dequeue source changed.");
+        uint seed = 0x12345678;
+        int Rand(int n) { seed = unchecked(1664525 * seed + 1013904223); return (int)((seed >> 8) % n); }
+        ushort[] durations = [0, 1, 2, 255, 32768, 65535];
+        TimedEffect Record() => new(durations[Rand(6)], (ushort)Rand(65536), (ushort)Rand(65536), (ushort)Rand(65536), (ushort)Rand(65536));
+        List<TimedEffect> Pending() => Enumerable.Range(0, Rand(9)).Select(_ => Record()).ToList();
+        using var insert = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        for (int test = 0; test < 4096; test++)
+        {
+            var current = Record();
+            var pending = Pending();
+            bool present = pending.Count != 0 || Rand(2) != 0;
+            _ = Rand(2); // Logical state does not expose native allocated capacity.
+            var effect = Record();
+            ExpiringEffectRules.Insert(ref current, pending, effect);
+            AppendState(insert, current, pending, present || pending.Count != 0);
+        }
+        Require(Convert.ToHexStringLower(insert.GetHashAndReset()) == "85477e3de5275846b6ef1df342cea32be3e0addc37824192edbe5ae30f3672ff", "Relative-delay insertion differs from native execution.");
+        seed = 0x12345678;
+        using var expiry = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var invocations = new List<TimedEffect>();
+        Span<byte> output = stackalloc byte[3];
+        for (int test = 0; test < 4096; test++)
+        {
+            var current = Record();
+            var pending = Pending();
+            ushort elapsed = durations[Rand(6)];
+            bool present = pending.Count != 0;
+            invocations.Clear();
+            bool released = ExpiringEffectRules.Advance(ref current, pending, elapsed, invocations.Add);
+            AppendState(expiry, current, pending, present && !released);
+            output[0] = released ? (byte)1 : (byte)0;
+            BinaryPrimitives.WriteUInt16LittleEndian(output[1..], (ushort)invocations.Count);
+            expiry.AppendData(output);
+            foreach (var invocation in invocations) AppendRecord(expiry, invocation);
+        }
+        Require(Convert.ToHexStringLower(expiry.GetHashAndReset()) == "042e3f14956d593b2592f9074126a7d3037d79bb054858e74681c4206fd724d6", "Relative-delay expiry differs from native execution.");
+        var guarded = new TimedEffect(1, 2, 3, 4, 5);
+        bool rejected = false;
+        try { ExpiringEffectRules.Advance(ref guarded, [], 1, null!); } catch (ArgumentNullException) { rejected = true; }
+        Require(rejected && guarded.Remaining == 1, "Invalid expiry callback changed current state.");
+        Console.WriteLine("PASS episode-one expiring queues: 4,096 relative-delay insertions and 4,096 expiry/callback cases match original instructions.");
+    }
+    static void AppendState(IncrementalHash hash, TimedEffect current, List<TimedEffect> pending, bool present)
+    {
+        AppendRecord(hash, current);
+        Span<byte> output = stackalloc byte[3];
+        output[0] = present ? (byte)1 : (byte)0;
+        BinaryPrimitives.WriteUInt16LittleEndian(output[1..], (ushort)pending.Count);
+        hash.AppendData(output);
+        foreach (var record in pending) AppendRecord(hash, record);
+    }
+    static void AppendRecord(IncrementalHash hash, TimedEffect effect)
+    {
+        Span<byte> output = stackalloc byte[10];
+        BinaryPrimitives.WriteUInt16LittleEndian(output, effect.Remaining);
+        BinaryPrimitives.WriteUInt16LittleEndian(output[2..], effect.Type);
+        BinaryPrimitives.WriteUInt16LittleEndian(output[4..], effect.Parameter);
+        BinaryPrimitives.WriteUInt16LittleEndian(output[6..], effect.Arg0);
+        BinaryPrimitives.WriteUInt16LittleEndian(output[8..], effect.Arg1);
+        hash.AppendData(output);
+    }
+    static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+}

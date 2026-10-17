@@ -1,0 +1,32 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "casesPerMode": 4096,
+  "dispatchSha256": "b0d4dd1093e8fd186c3c4c0254621ea747064a24eeaaf4fe24790b7d64275a53",
+  "plainEffectsSha256": "6f4fcab506455720f57bd5041dd63be26d26d73d3ed7feca42f843ab19ec2aec",
+  "ranges": [
+    {
+      "segment": 14,
+      "start": 4940,
+      "endExclusive": 5410,
+      "sha256": "dd45cf69784cb48a3ceecc4591f8376e50e7d5db9dcec14e9efc74391632fbd6"
+    },
+    {
+      "segment": 14,
+      "start": 6486,
+      "endExclusive": 6584,
+      "sha256": "99a691342b89cea5f7878b89a1b63ea8530116ba3e7a6dab6eb7a5baec0a6c6c"
+    },
+    {
+      "segment": 17,
+      "start": 1802,
+      "endExclusive": 5242,
+      "sha256": "c67c7d7426b451b90c524c3be7f3048e93af1a3ee949b8b24232c996b10045ab"
+    }
+  ],
+  "encoding": "52 item bytes, player0090..0095 and4d0e..4d0f, eventcountbyte, each event8ushortLE(kind,parameter,arg0,arg1,duration,mode,reverse,scheduled)",
+  "limitations": [
+    "Successful logical lock/unlock shims. Actual slot applicability and identification execute for ordinary kinds6..11.",
+    "Mode0 skips all effect bodies and supplies scheduled success test%3!=0; mode1 executes native immediate13/56 bodies including defense helper.",
+    "No inventory transfer, curse dispatcher, UI, scheduler, effect-list mutation or episode2 equivalence."
+  ]
+}

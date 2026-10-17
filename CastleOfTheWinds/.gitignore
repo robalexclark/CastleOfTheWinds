@@ -1,0 +1,5 @@
+bin/
+obj/
+recovered/
+analysis/venv/
+analysis/projects/

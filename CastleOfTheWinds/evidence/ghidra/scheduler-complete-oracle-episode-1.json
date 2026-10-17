@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "start": 3007,
+  "endExclusive": 3913,
+  "codeSha256": "e8c152a461ee28038be4f7072d93974d381c50420b100687022c081a14df920d",
+  "cases": 4096,
+  "resultsSha256": "12f8dcaf9a75c9e2a3e8373bcee2d10dcdec371916a058836fd1813aa411a924",
+  "limitations": [
+    "Native clock/entity-loop executed; successful local lock/unlock shims. Entity action and nearby tests deterministic callbacks.",
+    "Callbacks cover result bit 1, phase 4, bit-2 restart, list cleared, list removed and last element removed. No native entity action bodies.",
+    "Complete dispatcher through calendar cadence and return; effect/recovery/status/notification bodies logged. SpawnBase zero excludes spawn branch (independently tested cadence oracle). Entities do not alter clock directly. Normalized random calendar, health9/10, mana4/5, flag40, queue revision0."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "visits": 8192,
+  "resultsSha256": "7726e6f433e13d866a37320fb7b364648d473decdc5ed2e0f23d38c685ceb9d2",
+  "limits": [
+    "Full1088:0b70 dispatcher executes ordinary-tile event8,13,14 with actual object locking and repeat visits.",
+    "Message emission and UpdateWindow are logged UI boundaries; no story windows, item/entity interactions or Windows visual output."
+  ]
+}

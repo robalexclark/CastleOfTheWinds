@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "6c62deaa0782db7d814757f7cf08e31c03b4fad3296efc5303c23c17e483d3dd",
+  "limits": [
+    "Actual3914 recomputes all36 learned spell costs with raw signed-byte arithmetic and unknown/disabled sentinels.",
+    "1e5c menu rebuilding is skipped. No spell-choice interaction, casting or Windows appearance claim."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "distance": {
+    "start": 4485,
+    "endExclusive": 4515,
+    "sliceSha256": "af1a64057b1852c9ae9ac681d9ae7bebd47bce288bcf0386397c3b160b2f9903",
+    "cases": 8192,
+    "resultsSha256": "6e97f93c6fa9689e526b0f7bdec66f5f127b8849a227744ed73a19c9cc496603",
+    "order": "4096 cartesian combinations of edge [-32768,-32767,-1,0,1,63,32766,32767]; then 4096 full-word LCG cases seed 0x12345678"
+  },
+  "entityCost": {
+    "start": 4433,
+    "endExclusive": 4460,
+    "sliceSha256": "40f2c220ed4f79119017fec2ead0c3872b92121a29904a0c68435a1d57f34747",
+    "cases": 3870,
+    "resultsSha256": "fc78916e146f15910cefd34ff50613c7b91eb9c876cd4e65efca4fcf60723138",
+    "order": "raw [0..255,32767,65535], factor [0,1,50,100,255], divisor [1,50,255]"
+  },
+  "encoding": "each result uint16 LE",
+  "limitations": [
+    "No calls or patches; arithmetic bodies only.",
+    "Distance preserves 16-bit overflow, including signed absolute -32768.",
+    "Entity-cost discards multiply high word before division; zero divisor excluded.",
+    "No movement, combat, AI or scheduler effects executed; episode one only."
+  ]
+}

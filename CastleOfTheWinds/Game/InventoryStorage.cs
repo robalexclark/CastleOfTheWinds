@@ -1,0 +1,100 @@
+using System.Buffers.Binary;
+
+namespace CastleOfTheWinds.Game;
+
+public static class InventoryStorage
+{
+    // Episode I 10b0:2190/2286: depth-first container/item records and byte-length custom names.
+    public static byte[] Encode(ushort root, Func<ushort, byte[]> record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        using var output = new MemoryStream(); var owned = new HashSet<ushort>();
+        Write(root, true, 0); return output.ToArray();
+
+        void Write(ushort handle, bool container, int depth)
+        {
+            if (depth > 255 || handle == 0 || !owned.Add(handle)) throw new InvalidDataException("Inventory ownership is cyclic or duplicated.");
+            var raw = record(handle);
+            if (raw.Length < 22 || ((raw[9] & 128) != 0) != container) throw new InvalidDataException("Invalid inventory record.");
+            int count = container ? Word(raw, 36) : raw[10] & 15;
+            int size = container ? count > 1 ? (count + 8) * 5 : 45 : count > 1 ? count * 10 + 12 : 22;
+            if (raw.Length < size) throw new InvalidDataException("Truncated inventory record.");
+            output.Write(raw.AsSpan(0, size));
+            ushort name = Word(raw, 6);
+            if (name != 0)
+            {
+                var text = record(name); int length = text.AsSpan().IndexOf((byte)0);
+                if (length is < 0 or > 255) throw new InvalidDataException("Invalid original custom name.");
+                output.WriteByte((byte)length); output.Write(text.AsSpan(0, length));
+            }
+            if (!container) return;
+            for (int slot = 0; slot < count; slot++)
+            {
+                ushort child = Word(raw, 43 + slot * 5);
+                if (child != 0)
+                {
+                    var item = record(child);
+                    if (item.Length < 10) throw new InvalidDataException("Truncated child item.");
+                    Write(child, (item[9] & 128) != 0, depth + 1);
+                }
+            }
+        }
+    }
+    // Parse completely before allocating so malformed input cannot partially replace owned inventory.
+    public static ushort Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, out int consumed)
+    {
+        ArgumentNullException.ThrowIfNull(allocate);
+        byte[] bytes = input.ToArray(); int offset = 0, nodes = 0;
+        var root = Read(true, 0); consumed = offset; return Create(root, 0);
+
+        StoredItem Read(bool container, int depth)
+        {
+            if (depth > 255 || ++nodes > 32767) throw new InvalidDataException("Inventory cache exceeds ownership limits.");
+            int minimum = container ? 40 : 11;
+            if (bytes.Length - offset < minimum || ((bytes[offset + 9] & 128) != 0) != container)
+                throw new InvalidDataException("Invalid inventory cache record.");
+            int count = container ? Word(bytes, offset + 36) : bytes[offset + 10] & 15;
+            int size = container ? count > 1 ? (count + 8) * 5 : 45 : count > 1 ? count * 10 + 12 : 22;
+            var raw = Take(size); byte[]? name = null;
+            if (Word(raw, 6) != 0)
+            {
+                int length = Take(1)[0]; name = new byte[length + 1]; Take(length).CopyTo(name, 0);
+                if (name.AsSpan(0, length).IndexOf((byte)0) >= 0) throw new InvalidDataException("Custom name contains an embedded terminator.");
+            }
+            var children = new List<(int Slot, StoredItem Item)>();
+            if (container) for (int slot = 0; slot < count; slot++)
+            {
+                if (Word(raw, 43 + slot * 5) == 0) continue;
+                if (bytes.Length - offset < 10) throw new InvalidDataException("Truncated child inventory.");
+                children.Add((slot, Read((bytes[offset + 9] & 128) != 0, depth + 1)));
+            }
+            return new(container, raw, name, children);
+        }
+        byte[] Take(int length)
+        {
+            if (length < 0 || bytes.Length - offset < length) throw new InvalidDataException("Truncated inventory cache.");
+            var result = bytes.AsSpan(offset, length).ToArray(); offset += length; return result;
+        }
+        ushort Create(StoredItem item, ushort parent)
+        {
+            byte[] raw = item.Raw; ushort handle = allocate(raw);
+            if (handle == 0) throw new InvalidDataException("Inventory allocation returned a null handle.");
+            if (item.Container)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(10), parent);
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(38), Word(raw, 36));
+            }
+            else raw[10] = (byte)((raw[10] & 15) * 17);
+            if (item.Name is not null) BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(6), allocate(item.Name));
+            foreach (var (slot, child) in item.Children)
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(43 + slot * 5), Create(child, handle));
+            return handle;
+        }
+    }
+    sealed record StoredItem(bool Container, byte[] Raw, byte[]? Name, List<(int Slot, StoredItem Item)> Children);
+    static ushort Word(ReadOnlySpan<byte> raw, int offset)
+    {
+        if (offset < 0 || raw.Length - offset < 2) throw new InvalidDataException("Truncated inventory field.");
+        return BinaryPrimitives.ReadUInt16LittleEndian(raw[offset..]);
+    }
+}

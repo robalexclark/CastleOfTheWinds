@@ -1,0 +1,157 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 3456,
+  "allocationFailures": 360,
+  "resultsSha256": "cb5b67f2f54a6a68dbb302eb6f42dfc42d0906625730920cbe37e1bf1ddd899c",
+  "ranges": [
+    {
+      "segment": 19,
+      "start": 6413,
+      "endExclusive": 6467,
+      "sha256": "8d29ee8f1e19648bb8d15ad81b7cdd7a7bc191fa6a813cfb7ff28a31ddf3946d"
+    },
+    {
+      "segment": 19,
+      "start": 6598,
+      "endExclusive": 6925,
+      "sha256": "ef81f6c7951ce43bf8382db6fdb8ef60a99ed91ee6f153c1dbe3059b65c24fba"
+    },
+    {
+      "segment": 19,
+      "start": 11182,
+      "endExclusive": 11276,
+      "sha256": "f342b2771dc20a398dd0d36142ee39fdbdd850e8f6d38957bebd12af27b70531"
+    },
+    {
+      "segment": 18,
+      "start": 0,
+      "endExclusive": 91,
+      "sha256": "668c031a8b1729d3b40a82466b9b0d83a363b8c6e1b4639732ec8734d91af0da"
+    },
+    {
+      "segment": 18,
+      "start": 6698,
+      "endExclusive": 6771,
+      "sha256": "37561051afac60b2337dd976bd2dd53e724591d4ba8c5400391580951a6c2801"
+    },
+    {
+      "segment": 12,
+      "start": 4416,
+      "endExclusive": 4471,
+      "sha256": "92f49275848c9c8a4b1644d73d4ed75d3f2161fabd4add8242ff8d98125eb352"
+    }
+  ],
+  "directionTableSha256": "c73f2a05a3dc4230a0a22494d0d350feb2a365cc3c8b121d13e7e7f1bf8a8121",
+  "directionTable": [
+    7,
+    7,
+    0,
+    0,
+    0,
+    1,
+    1,
+    7,
+    7,
+    7,
+    0,
+    1,
+    1,
+    1,
+    6,
+    7,
+    7,
+    0,
+    1,
+    2,
+    1,
+    6,
+    6,
+    6,
+    255,
+    2,
+    2,
+    2,
+    6,
+    5,
+    5,
+    4,
+    3,
+    2,
+    3,
+    5,
+    5,
+    5,
+    4,
+    3,
+    3,
+    3,
+    5,
+    5,
+    4,
+    4,
+    4,
+    3,
+    3
+  ],
+  "memoryOnlyRelocations": [
+    {
+      "offset": 6638,
+      "originalBytes": "9a201a0000",
+      "emulatedBytes": "9a00000070"
+    },
+    {
+      "offset": 6687,
+      "originalBytes": "9aaf1a0000",
+      "emulatedBytes": "9a00000070"
+    },
+    {
+      "offset": 6830,
+      "originalBytes": "9a61130000",
+      "emulatedBytes": "9a00000070"
+    },
+    {
+      "offset": 6748,
+      "originalBytes": "9a721a0000",
+      "emulatedBytes": "9a10000070"
+    },
+    {
+      "offset": 6769,
+      "originalBytes": "9af71a0000",
+      "emulatedBytes": "9a10000070"
+    },
+    {
+      "offset": 6902,
+      "originalBytes": "9abe130000",
+      "emulatedBytes": "9a10000070"
+    },
+    {
+      "offset": 6756,
+      "originalBytes": "9a9601a11a",
+      "emulatedBytes": "9a20000070"
+    },
+    {
+      "offset": 6711,
+      "originalBytes": "9a2a1a671a",
+      "emulatedBytes": "9a2a1a0050"
+    },
+    {
+      "offset": 6814,
+      "originalBytes": "9a00008b0b",
+      "emulatedBytes": "9a00000050"
+    },
+    {
+      "offset": 6912,
+      "originalBytes": "9a4011b017",
+      "emulatedBytes": "9a40110060"
+    }
+  ],
+  "order": "old kind 0..7 (see script); destination kind [absent,empty,retained]; full [0,1]; clock [0,65535,4294967295]; factor [0,1,255]; divisor [1,100]; destination [(0,0),(2,3),(7,7),(1,0)]",
+  "encoding": "success,current y,x,direction bytes; clock uint32 LE; old cell index,destination index,freed index bytes; slots 1..255: occupied byte plus raw 8-byte record (zero if absent)",
+  "limitations": [
+    "Original commit, discardability, allocator scan/cache, direction and entity-cost execute; no door branch.",
+    "Win16 locks/unlocks logical shims; destructor clears table/record only, not linked-list or Windows heap destruction.",
+    "Allocator always has a cached zeroed block; slot exhaustion tested, real heap failure not tested.",
+    "Slot/record state, coordinates, direction and clock compared, not native handle values/cache ownership.",
+    "No active destination occupant, same-cell move, scheduler, visibility or original Windows execution."
+  ]
+}

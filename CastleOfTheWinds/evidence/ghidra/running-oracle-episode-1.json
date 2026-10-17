@@ -1,0 +1,45 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "ranges": [
+    {
+      "segment": 9,
+      "start": 639,
+      "endExclusive": 738,
+      "sha256": "1b2a3f9923b67cffe720f7833f905abf816c8d6a585e3c347b6fa66d1fac0ccf"
+    },
+    {
+      "segment": 9,
+      "start": 962,
+      "endExclusive": 1092,
+      "sha256": "6352ce8f262ae9588293028ec3f8dc778f3540216475dcc4cdc62ab8ddef9205"
+    },
+    {
+      "segment": 21,
+      "start": 8720,
+      "endExclusive": 8757,
+      "sha256": "1c06d1e57e4bcfe2a64547def9cfa828bf52cc9024f33bfe46365df266979cd1"
+    }
+  ],
+  "categorySha256": "5a8bca797ec00fe14f11fff7cf78d8f3539335806efa843a00918977a90030e6",
+  "memoryOnlyRelocations": [
+    {
+      "offset": 651,
+      "originalBytes": "9a10220203",
+      "emulatedBytes": "9a10220050"
+    },
+    {
+      "offset": 1003,
+      "originalBytes": "9a1022d301",
+      "emulatedBytes": "9a10220050"
+    }
+  ],
+  "cases": 63360,
+  "resultsSha256": "afdc178ecaad5c2cb0a19fa83154fc9e4180ccf909a5613973fab4a284d8eb2d",
+  "order": "terrain 0..131; flags [0,16,32,48,255]; origin flags [0,32]; repeat [0,1,65535]; raw mode [0,7]; option [0,1]; object second word [absent,0,1,65535]",
+  "encoding": "commit allowed byte; repeat uint16 LE",
+  "limitations": [
+    "Terrain predicate already succeeded; no position commit or time processing executed.",
+    "Raw mode and option names/meanings remain unresolved; object second word is not assigned a gameplay type.",
+    "Episode one only, bounded terrain range; no Windows execution or gameplay-equivalence claim."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 9,
+  "start": 1107,
+  "endExclusive": 1375,
+  "sliceSha256": "bed532fb942cb85572c2ad0ef757d63b744e8478c74b48d507186065eb5b7a5d",
+  "regionStart": 1388,
+  "regionEndExclusive": 1919,
+  "regionSha256": "f6883b7e6547480d7a133806ab48095ff13cde6390312801dfcaf639f95171a4",
+  "cases": 12000,
+  "scrollCalls": 14780,
+  "resultsSha256": "aa738a45c6194a4c040214789bff9eaa6c07ffe9eda7f73dcdad2c0ab9980966",
+  "generator": "LCG seed 0x12345678, seed=1664525*seed+1013904223 modulo 2^32; rand(n)=(seed>>8)%n; see script for exact input order",
+  "encoding": "current y,x, previous y,x bytes; left,top,right,bottom uint16 LE; scroll count byte; each scroll bar,position uint16 LE",
+  "limitations": [
+    "Only SETSCROLLPOS calls at 0505/055a skipped with 8 argument bytes removed; arguments logged.",
+    "Tests valid maps 1..64 and bounded view spans; preserves original region-scan and view arithmetic, not invalid-state behavior.",
+    "No visibility redraw, encounters, scheduler, Windows execution or episode-two equivalence."
+  ]
+}

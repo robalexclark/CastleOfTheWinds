@@ -1,0 +1,149 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "items": {
+    "cases": 4096,
+    "resultsSha256": "e558558eb15e98728028e3a789cd808119f73a37d4b3c896d16886385e5e4405"
+  },
+  "stock": {
+    "cases": 128,
+    "itemsPerStock": 26,
+    "resultsSha256": "96c454db7e92163aee42935d235557b9419bf14468d5783667c5ddff0f5d5c12"
+  },
+  "sample": [
+    {
+      "kind": 7,
+      "subtype": 1,
+      "hex": "0701e8030000000083011100380c0000060000000000"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "hex": "0b0164000000000083011100380c0000050000000000"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "hex": "0a0164000000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "hex": "0603900100000000830111000d0c0000000001000400"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "hex": "0607780500000000830111000d0c0000000001000600"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "hex": "0606200300000000830111000d0c0000010001000500"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "hex": "0603900100000000830111000d0c0000000001000400"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "hex": "0603900100000000830111000d0c0000000001000400"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "hex": "0607780500000000830111000d0c0000000001000600"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "hex": "0605580200000000830111000d0c0000000001000500"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "hex": "0608400600000000830111000d0c0000000001000600"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "hex": "0602900100000000830111000d0c0000000001000400"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "hex": "060bd00700000000830111000d0c0000000001000800"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "hex": "0701e8030000000083011100380c0000060000000000"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "hex": "0701e8030000000083011100380c0000060000000000"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "hex": "0702b80b0000000083011100380c00000c0000000000"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "hex": "0801f4010000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "hex": "0804d0070000000083011100380c0000090000000000"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "hex": "0803b0040000000083011100380c0000070000000000"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "hex": "0901f4010000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "hex": "0901f4010000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "hex": "0901f4010000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "hex": "0a0164000000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "hex": "0a0164000000000083011100380c0000030000000000"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "hex": "0b0164000000000083011100380c0000050000000000"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "hex": "0b0164000000000083011100380c0000050000000000"
+    }
+  ],
+  "limitations": [
+    "Original item factory, all six supported plain builders, subtype selection, RNG, effect records and allocation helpers execute. Successful logical Kernel local-heap shims only.",
+    "Complete shop-zero stock generation executes actual inventory admission, insertion, quantity/totals and item factories. Comparison records final item bytes and RNG, not container bytes or purchasing behavior.",
+    "Only modes1/3/65/67 and kinds6..11; no enchanted-equipment branch or other item categories, allocation failure, original Windows or merchant interface."
+  ]
+}

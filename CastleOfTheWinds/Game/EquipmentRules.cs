@@ -1,0 +1,91 @@
+using System.Buffers.Binary;
+
+namespace CastleOfTheWinds.Game;
+
+public readonly record struct EquipmentEffect(ushort Kind, ushort Parameter, ushort Arg0, ushort Arg1,
+    ushort Duration, ushort MessageMode, ushort Reverse, bool Scheduled);
+
+public static class EquipmentRules
+{
+    // Episode I 1068:14de is slot applicability, not the cursed-item test in its caller.
+    public static bool Applies(ushort slot, byte kind) => slot == 2 ? kind == 6 : slot != 7 && (slot != 4 || kind == 15);
+
+    public static bool CannotRemove(ushort slot, ReadOnlySpan<byte> item)
+    {
+        Validate(item);
+        return (item[9] & 6) == 4 && Applies(slot, item[0]);
+    }
+
+    // Episode I 1068:134c/1422. Scheduled dispatch false stops the native loop; immediate results are ignored.
+    // shortcut: callbacks must not resize or mutate the effect records, revisit with queue-changing equipment effects.
+    public static void Process(ushort slot, Span<byte> item, bool activate, Func<EquipmentEffect, bool> dispatch)
+    {
+        Validate(item); ArgumentNullException.ThrowIfNull(dispatch);
+        if (!Applies(slot, item[0]) || !activate && (item[8] & 2) == 0) return;
+        ushort mode = 0;
+        if (activate && (item[9] & 1) == 0 && (item[8] & 0xc0) == 0x80)
+        {
+            item[9] |= 1;
+            mode = 1;
+        }
+        if (activate && (item[8] & 1) == 0) return;
+        int count = item[10] & 15;
+        for (int index = 0; index < count; index++)
+        {
+            var record = item.Slice(12 + index * 10, 10);
+            ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(record);
+            if ((flags & (activate ? 0x400 : 0x800)) == 0) continue;
+            bool scheduled = (flags & 0x8000) != 0;
+            var effect = new EquipmentEffect((ushort)(flags & 0x3ff), BinaryPrimitives.ReadUInt16LittleEndian(record[4..]),
+                BinaryPrimitives.ReadUInt16LittleEndian(record[6..]), BinaryPrimitives.ReadUInt16LittleEndian(record[8..]),
+                scheduled ? (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(record[2..]) >> 2) : (ushort)0, scheduled ? (ushort)0 : mode,
+                !activate && !scheduled ? (ushort)((flags & 0x400) >> 10) : (ushort)0, scheduled);
+            bool success = dispatch(effect);
+            if (scheduled && !success) break;
+        }
+    }
+
+    // Immediate ordinary weapon/defense effects; reject unsupported selected effects before identifying or changing state.
+    public static void ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, bool activate)
+    {
+        Validate(item);
+        if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
+        if (!SupportsPlain(slot, item, activate))
+            throw new NotSupportedException("This equipment effect requires its recovered effect dispatcher.");
+        // Span cannot be captured by a callback; the native bounded effect list is collected before application.
+        var effects = new List<EquipmentEffect>();
+        Process(slot, item, activate, effect => { effects.Add(effect); return true; });
+        foreach (var effect in effects)
+        {
+            if (effect.Kind == 13)
+            {
+                Put(player, 0x90, effect.Reverse == 0 ? effect.Arg1 : (ushort)2);
+                Put(player, 0x92, effect.Reverse == 0 ? effect.Arg0 : (ushort)1);
+                Put(player, 0x94, effect.Reverse == 0 ? effect.Parameter : (ushort)0);
+            }
+            else Put(player, 0x4d0e, unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d0e..]) +
+                (effect.Reverse == 0 ? effect.Parameter : -effect.Parameter))));
+        }
+    }
+
+    public static bool SupportsPlain(ushort slot, ReadOnlySpan<byte> item, bool activate)
+    {
+        Validate(item);
+        if (!Applies(slot, item[0]) || (item[8] & (activate ? 1 : 2)) == 0) return true;
+        for (int index = 0; index < (item[10] & 15); index++)
+        {
+            ushort word = BinaryPrimitives.ReadUInt16LittleEndian(item[(12 + index * 10)..]);
+            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 56)))
+                return false;
+        }
+        return true;
+    }
+
+    static void Put(Span<byte> player, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(player[offset..], value);
+
+    static void Validate(ReadOnlySpan<byte> item)
+    {
+        if (item.Length < 12 || item[0] is < 6 or > 11 || item.Length < 12 + (item[10] & 15) * 10)
+            throw new ArgumentException("Expected an ordinary equipment item with complete effect records.", nameof(item));
+    }
+}

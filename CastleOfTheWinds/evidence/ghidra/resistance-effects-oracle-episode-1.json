@@ -1,0 +1,52 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 17,
+  "messageTable": [
+    853,
+    855,
+    857,
+    859,
+    370,
+    371,
+    373,
+    372,
+    375,
+    573,
+    376,
+    854,
+    856,
+    858,
+    860
+  ],
+  "messageTableSha256": "56cda85b1c4dc1f83e9a7e762da5af7439209b034a74f406124770f59fb06dc5",
+  "direct": {
+    "cases": 2816,
+    "resultsSha256": "7040b8e3e30cd8827e7cc996f9e17aaee47d53d5d59d1390409815abde96cb9a",
+    "order": "index 0..21; current/delta [-32768,-32767,-1,0,1,2,32766,32767]; message mode [0,1]",
+    "encoding": "new value int16 LE; notice kind byte 0=none 1=formatted 2=simple; subject,state,change,simple ID,mode uint16 LE"
+  },
+  "dispatch": {
+    "cases": 4560,
+    "resultsSha256": "c9b75eb184edea4e523d8b3e45d539aa34e36f4189c35e35a650cb3761b8831e",
+    "order": "types 35..45,61,62,63,70,71,72,73,101; current edges as direct; parameter [0,1,32767,32768,65535]; reverse [0,1,65535]; message mode [0,1]",
+    "encoding": "22 resulting signed words LE; notice as direct; invalidation byte"
+  },
+  "ranges": [
+    {
+      "start": 5242,
+      "endExclusive": 5494,
+      "sha256": "db11c5a8f7b24de8a9e980c23cc422539a9acd4f1f66ece2b99e9710c88dcdb6"
+    },
+    {
+      "start": 1818,
+      "endExclusive": 4340,
+      "sha256": "ec24c5b155bf4eca92d872cc75074f4686b8351175975ac41c448981e4031a55"
+    }
+  ],
+  "limitations": [
+    "Original helper and selected dispatcher branches execute without game-logic substitutions or patches.",
+    "Formatter, display and invalidation arguments logged; actual strings/Windows UI not rendered.",
+    "Effect indices retain raw names; no timed-expiry queue or full scheduler execution here.",
+    "Unsupported effect types, queue mutation and episode two remain unverified."
+  ]
+}

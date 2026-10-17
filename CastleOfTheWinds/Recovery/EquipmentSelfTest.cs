@@ -1,0 +1,66 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class EquipmentSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        (int Segment, int Start, int End, string Hash)[] ranges = [
+            (14, 0x134c, 0x1522, "dd45cf69784cb48a3ceecc4591f8376e50e7d5db9dcec14e9efc74391632fbd6"),
+            (14, 0x1956, 0x19b8, "99a691342b89cea5f7878b89a1b63ea8530116ba3e7a6dab6eb7a5baec0a6c6c"),
+            (17, 0x070a, 0x147a, "c67c7d7426b451b90c524c3be7f3048e93af1a3ee949b8b24232c996b10045ab")];
+        foreach (var range in ranges)
+            Require(Convert.ToHexStringLower(SHA256.HashData(games[0].Data(games[0].Segments[range.Segment - 1]).AsSpan(range.Start, range.End - range.Start))) == range.Hash, "Equipment source changed.");
+        uint seed = 0x12345678;
+        int Rand(int n) { seed = unchecked(seed * 1664525 + 1013904223); return (int)((seed >> 8) % n); }
+        string[] expected = ["b0d4dd1093e8fd186c3c4c0254621ea747064a24eeaaf4fe24790b7d64275a53", "6f4fcab506455720f57bd5041dd63be26d26d73d3ed7feca42f843ab19ec2aec"];
+        byte[] player = new byte[65536], output = new byte[16];
+        for (int mode = 0; mode < 2; mode++)
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            for (int test = 0; test < 4096; test++)
+            {
+                ushort slot = (ushort)Rand(17); bool activate = Rand(2) != 0;
+                var item = new byte[52]; for (int i = 0; i < item.Length; i++) item[i] = (byte)Rand(256);
+                item[0] = (byte)(6 + Rand(6)); item[10] = (byte)Rand(5);
+                for (int i = 0; i < 4; i++)
+                    if (mode != 0)
+                    {
+                        int offset = 12 + i * 10;
+                        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(offset));
+                        BinaryPrimitives.WriteUInt16LittleEndian(item.AsSpan(offset), (ushort)((flags & 0x7c00) | (Rand(2) == 0 ? 13 : 56)));
+                    }
+                for (int i = 0; i < 8; i++) player[i < 6 ? 0x90 + i : 0x4d0e + i - 6] = (byte)Rand(256);
+                var effects = new List<EquipmentEffect>();
+                var dispatched = mode == 0 ? item : item.ToArray();
+                EquipmentRules.Process(slot, dispatched, activate, effect => { effects.Add(effect); return test % 3 != 0; });
+                if (mode != 0)
+                {
+                    EquipmentRules.ApplyPlain(slot, item, player, activate);
+                    Require(item.AsSpan().SequenceEqual(dispatched), "Effect application changed dispatch identification behavior.");
+                }
+                hash.AppendData(item); hash.AppendData(player.AsSpan(0x90, 6)); hash.AppendData(player.AsSpan(0x4d0e, 2));
+                output[0] = (byte)effects.Count; hash.AppendData(output.AsSpan(0, 1));
+                foreach (var effect in effects)
+                {
+                    ushort[] words = [effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1, effect.Duration, effect.MessageMode, effect.Reverse, effect.Scheduled ? (ushort)1 : (ushort)0];
+                    for (int i = 0; i < words.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(i * 2), words[i]);
+                    hash.AppendData(output);
+                }
+            }
+            Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == expected[mode], $"Equipment mode {mode} differs from original instructions.");
+        }
+        var unsupported = new byte[22]; unsupported[0] = 6; unsupported[8] = 0x81; unsupported[10] = 1;
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupported.AsSpan(12), 0x423);
+        var before = unsupported.ToArray(); var previousPlayer = player.ToArray(); bool rejected = false;
+        try { EquipmentRules.ApplyPlain(2, unsupported, player, true); } catch (NotSupportedException) { rejected = true; }
+        Require(rejected && unsupported.AsSpan().SequenceEqual(before) && player.AsSpan().SequenceEqual(previousPlayer), "Unsupported equipment changed state.");
+        unsupported[9] = 4;
+        Require(EquipmentRules.CannotRemove(2, unsupported) && !EquipmentRules.CannotRemove(7, unsupported), "Curse/applicability gate differs.");
+        Console.WriteLine("PASS episode-one equipment: 4,096 native dispatch/identification and 4,096 immediate weapon/defense effect cases.");
+    }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+}

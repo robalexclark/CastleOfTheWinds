@@ -1,0 +1,58 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class SchedulerTurnSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var code = games[0].Data(games[0].Segments[11]);
+        Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(0xbbf, 0xd73 - 0xbbf))) == "c6d005c78eb6906e71deb8f76493551c1e69837622f80923616c5f1db5b0964f", "Scheduler entity-loop source changed.");
+        uint seed = 0x12345678;
+        int Rand(int n) { seed = unchecked(1664525 * seed + 1013904223); return (int)((seed >> 8) % n); }
+        uint[] clocks = [0, 65530, 0xffffefff, 0xfffff000, 0xfffff001, 0xfffffff0, 0x12345678];
+        ushort[] durations = [0, 1, 49, 50, 51, 100, 501];
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> output = stackalloc byte[16];
+        var events = new List<(byte Kind, ushort Argument, uint Clock)>();
+        for (int test = 0; test < 4096; test++)
+        {
+            uint clock = clocks[Rand(clocks.Length)]; ushort elapsed = durations[Rand(durations.Length)];
+            bool stop = Rand(2) != 0; int n = Rand(9); bool present = n != 0 || Rand(2) != 0;
+            ushort nearby = (ushort)Rand(2); int acted = Rand(10), death = Rand(10), mutation = Rand(4);
+            var all = new ScheduledEntity[n];
+            for (int i = 0; i < n; i++) all[i] = new((ushort)(i + 1), (uint)(Rand(65536) | (Rand(65536) << 16)));
+            if (stop && elapsed != 0 && (ulong)clock + elapsed <= uint.MaxValue && (ulong)clock + 50 > uint.MaxValue) clock = 0xfffff000;
+            var state = new SchedulerTurnState { Clock = clock, EntityStoragePresent = present, ActivityByte = 255 };
+            state.Entities.AddRange(all); events.Clear(); int calls = 0;
+            var result = SchedulerTurnRules.AdvanceEntities(state, elapsed, stop, entity =>
+            {
+                events.Add((0, entity.Id, state.Clock)); ushort value = entity.Id == acted ? (ushort)1 : (ushort)0;
+                if (entity.Id == death) state.Phase = 4;
+                if (calls == 0 && mutation != 0)
+                {
+                    if (mutation == 1) state.Entities.Clear();
+                    else if (mutation == 2) state.EntityStoragePresent = false;
+                    else state.Entities.RemoveAt(state.Entities.Count - 1);
+                    value |= 2;
+                }
+                calls++; return value;
+            }, () => { events.Add((1, 0, state.Clock)); return nearby; }, () => events.Add((2, 3, state.Clock)));
+            BinaryPrimitives.WriteUInt32LittleEndian(output, state.Clock); output[4] = state.Phase; output[5] = state.ActivityByte;
+            BinaryPrimitives.WriteUInt16LittleEndian(output[6..], result.Elapsed); BinaryPrimitives.WriteUInt16LittleEndian(output[8..], result.Activity);
+            output[10] = state.EntityStoragePresent ? (byte)1 : (byte)0; output[11] = result.SkipCalendar ? (byte)1 : (byte)0;
+            BinaryPrimitives.WriteUInt16LittleEndian(output[12..], (ushort)events.Count); hash.AppendData(output[..14]);
+            BinaryPrimitives.WriteUInt16LittleEndian(output, (ushort)state.Entities.Count); hash.AppendData(output[..2]);
+            foreach (var entity in all) { BinaryPrimitives.WriteUInt32LittleEndian(output, entity.NextAction); hash.AppendData(output[..4]); }
+            foreach (var item in events)
+            {
+                output[0] = item.Kind; BinaryPrimitives.WriteUInt16LittleEndian(output[1..], item.Argument); BinaryPrimitives.WriteUInt32LittleEndian(output[3..], item.Clock); hash.AppendData(output[..7]);
+            }
+        }
+        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "62b0b95ec830a722e9c67c6453d93f88d0dddb6a7c80f2305a492102c2cee0f7", "Scheduler entity-loop differs from native execution.");
+        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native clock/callback/restart/phase/normalization cases.");
+    }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+}

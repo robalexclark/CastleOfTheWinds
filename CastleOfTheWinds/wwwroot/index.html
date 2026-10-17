@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castle of the Winds — Recovery</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e9e7df;background:#182026;color-scheme:dark}body{margin:0}header{padding:24px 32px;background:#222f36;border-bottom:1px solid #536269}h1{font-family:Georgia,serif;font-size:30px;margin:0 0 10px;color:#ead3a0}p{max-width:850px;line-height:1.5}label{display:inline-block;margin-right:20px}select,input,button{font:inherit;padding:8px;margin:5px;border:1px solid #697b83;border-radius:4px;background:#182026;color:inherit}main{padding:24px 32px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#29373d;padding:16px;gap:12px;min-height:110px;border:1px solid #4d6068;border-radius:4px;color:inherit;text-decoration:none}.card:hover{border-color:#ead3a0}.card img{image-rendering:pixelated;max-width:100%;max-height:180px;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#aaa 0% 50%) 50%/12px 12px}.card small{word-break:break-all;color:#c4d2d5}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}#detail{padding:24px;background:#29373d;margin-bottom:20px;display:none}a{color:#ead3a0}#status{color:#c4d2d5}ul{line-height:1.8}
+</style>
+<header>
+<h1>Castle of the Winds</h1>
+<p>Original resources recovered from your Windows 3.x executables. This is a reconstruction workbench; some game rules have been recovered; the full game is not yet playable.</p>
+<label>Episode <select id="episode"><option value="1">I</option><option value="2">II</option></select></label>
+<label>Resource type <select id="type"><option value="icon">Icons</option><option value="bitmap">Bitmaps</option><option value="menu">Menus</option><option value="custom-260">Story text (spoilers)</option><option value="dialog">Dialog templates (raw)</option><option value="all">All resources</option></select></label>
+<label>Resource ID <input id="search" placeholder="Filter by original ID" type="search"></label>
+<p><a id="manifest" href="/api/1/manifest">Recovery manifest: exports, segments and command IDs</a> · <a href="/opening-scene.html">Opening scene preview (episode I)</a> · <a href="/api/1/opening-map">Original map data</a></p>
+</header>
+<main>
+<p><a href="/play.html"><strong>Play the reconstructed opening area</strong></a> — character creation and original movement/time rules.</p><p id="status" role="status">Loading…</p><section id="detail" aria-label="Selected resource"></section><div id="grid"></div></main>
+<script>
+const episode=document.getElementById('episode'),type=document.getElementById('type'),search=document.getElementById('search'),grid=document.getElementById('grid'),status=document.getElementById('status'),detail=document.getElementById('detail');
+let resources=[],generation=0;
+async function load(){const ticket=++generation;detail.style.display='none';grid.replaceChildren();status.textContent='Loading…';try{const response=await fetch(`/api/${episode.value}/resources`);if(!response.ok)throw Error(`HTTP ${response.status}`);const data=await response.json();if(ticket!==generation)return;resources=data;document.getElementById('manifest').href=`/api/${episode.value}/manifest`;render();}catch(error){if(ticket===generation)status.textContent=`Recovery failed: ${error.message}`;}}
+function render(){grid.replaceChildren();detail.style.display='none';const matches=resources.filter(r=>(type.value==='all'||r.type===type.value)&&r.name.toLowerCase().includes(search.value.toLowerCase()));status.textContent=`${matches.length} resources · original resource IDs and file offsets · images shown without smoothing`;for(const r of matches){const url=`/api/${episode.value}/resource/${r.index}`,card=document.createElement('a');card.href=url;card.className='card';if(r.type==='icon'||r.type==='bitmap'){const img=document.createElement('img');img.src=url;img.alt=`Original ${r.type} ${r.name}`;img.loading='lazy';img.addEventListener('error',()=>{img.alt+=' — preview unavailable';});card.append(img);}const name=document.createElement('span');name.textContent=`${r.type} ${r.name}`;const location=document.createElement('small');location.textContent=`0x${r.offset.toString(16)} · ${r.length} bytes`;card.append(name,location);if(r.type==='menu'||r.type==='custom-260')card.addEventListener('click',e=>{e.preventDefault();show(r,url);});grid.append(card);}}
+function menu(items){const ul=document.createElement('ul');for(const item of items){const li=document.createElement('li');li.textContent=`${item.text||'(separator)'}${item.command===null?'':` [command ${item.command}]`}`;if(item.children.length)li.append(menu(item.children));ul.append(li);}return ul;}
+async function show(resource,url){const ticket=generation;detail.replaceChildren();detail.style.display='block';const heading=document.createElement('h2');heading.textContent=`${resource.type} ${resource.name}`;detail.append(heading);try{const response=await fetch(url);if(!response.ok)throw Error(`HTTP ${response.status}`);const value=resource.type==='menu'?await response.json():await response.text();if(ticket!==generation)return;if(resource.type==='menu')detail.append(menu(value));else{const pre=document.createElement('pre');pre.textContent=value;detail.append(pre);}detail.scrollIntoView({behavior:'smooth'});}catch(error){if(ticket===generation)detail.append(document.createTextNode(`Cannot load resource: ${error.message}`));}}
+episode.addEventListener('change',load);type.addEventListener('change',render);search.addEventListener('input',render);load();
+</script>
+</html>

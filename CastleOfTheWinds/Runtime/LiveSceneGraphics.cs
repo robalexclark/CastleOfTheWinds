@@ -1,0 +1,54 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal sealed class LiveSceneGraphics(NeImage image)
+{
+    readonly LiveTileGraphics tiles = new(image);
+
+    // shortcut: complete fixed-area2 normal frames at zero scroll; extend before other scenes or map views.
+    public RecoveredSceneGraphics Read(RecoveredOpeningGame world, ItemStore items)
+    {
+        byte[] data = world.Player.Data; ushort level = ItemStore.Word(data, 0x96);
+        if (level != 2 || world.Width != 48 || world.Height != 40 || ItemStore.Word(data, 0x3d84) != 0 || ItemStore.Word(data, 0x4be8) != 0 || ItemStore.Word(data, 0x5b4) != 0)
+            throw new NotSupportedException("This scene needs additional terrain, view or color composition.");
+        var cells = new SceneCell[world.Width * world.Height]; var sceneObjects = new Dictionary<byte, SceneObject>();
+        for (int y = 0; y < world.Height; y++)
+        for (int x = 0; x < world.Width; x++)
+        {
+            int offset = 0xce2 + (y * 64 + x) * 3;
+            var cell = cells[y * world.Width + x] = new(data[offset], data[offset + 1], data[offset + 2]);
+            tiles.Background(cell, level);
+            if (cell.ObjectIndex != 0) sceneObjects.Add(cell.ObjectIndex, new(cell.ObjectIndex, new((short)x, (short)y), world.MapObjects[cell.ObjectIndex].ToArray()));
+        }
+        var actors = new List<ushort>(); ushort listHandle = ItemStore.Word(data, 0x4eba);
+        if (listHandle != 0)
+        {
+            byte[] list = items.Record(listHandle); ushort count = ItemStore.Word(list, 0);
+            if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
+            for (int i = 0; i < count; i++)
+            {
+                ushort actor = ItemStore.Word(list, 4 + i * 2); byte[] entity = items.Record(actor);
+                _ = EntityDataRecovery.ReadDisplayRange(image, entity[1]); actors.Add(actor);
+            }
+        }
+        var scene = new RecoveredOpeningScene(world.Width, world.Height, new(data[0x4d1d], data[0x4d1c]), cells, sceneObjects.Values.ToArray(), []);
+        List<SceneDraw> draws = [];
+        for (short y = 0; y < world.Height; y++)
+        for (short x = 0; x < world.Width; x++)
+            if ((cells[y * world.Width + x].Flags & 2) != 0) draws.AddRange(tiles.Read(world, items, new(x, y)));
+            else draws.Add(new(1, 0, (short)(x * 32), (short)(y * 32), 32, 32));
+        foreach (ushort actor in actors)
+        {
+            byte[] entity = items.Record(actor); var position = new MapPosition(entity[23], entity[22]);
+            if (tiles.IsVisible(data, position, entity))
+            {
+                ushort flags = (ushort)((data[0xce3 + (position.Y * 64 + position.X) * 3] & 2) == 0 ? 1 : 0);
+                draws.AddRange(tiles.Read(world, items, position, flags));
+            }
+            else entity[11] &= 254;
+        }
+        return SceneGraphicsRecovery.Package(image, scene, draws, ["Complete fixed-area normal-color terrain/fog, item and creature composition; player drawn separately by the client.", "Original Windows/browser pixels, dirty rectangles and map/monochrome views remain unverified."]);
+    }
+}

@@ -1,0 +1,246 @@
+using System.Buffers.Binary;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+// Owns logical heap records and resolves container parents so callers cannot supply inconsistent totals chains.
+internal sealed class ItemStore
+{
+    readonly Dictionary<ushort, byte[]> records;
+    readonly byte[] data, tables;
+    readonly ushort player;
+    ushort next;
+    public ItemStore(RecoveredOpeningGame world, NeImage image)
+    {
+        records = world.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        data = world.Player.Data; player = world.Player.InventoryHandle;
+        tables = ItemDataRecovery.ReadContributionSegment(image);
+        next = checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
+    }
+    internal IReadOnlyDictionary<ushort, byte[]> Records => records;
+    public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
+    public ushort ReserveHandle()
+    {
+        if (next > ushort.MaxValue - 2) throw new NotSupportedException("Logical item handle space is exhausted.");
+        ushort handle = next; next += 2; return handle;
+    }
+    public ushort Allocate(byte[] record)
+    {
+        ushort handle = ReserveHandle(); records.Add(handle, record); return handle;
+    }
+    // Native1098:1228, shared by spawn and cache restoration to preserve allocation order.
+    public void RegisterEntity(ushort actor)
+    {
+        _ = Record(actor);
+        ushort list = Word(data, 0x4eba);
+        if (list == 0)
+        {
+            var initial = new byte[6]; Put(initial, 2, 1); list = Allocate(initial); Put(data, 0x4eba, list);
+        }
+        byte[] raw = Record(list); ushort count = Word(raw, 0), capacity = Word(raw, 2);
+        if (count == capacity) { Resize(list, (count + 4) * 2); raw = Record(list); Put(raw, 2, (ushort)(capacity + 2)); }
+        Put(raw, 4 + count * 2, actor); Put(raw, 0, (ushort)(count + 1));
+    }
+    public void FreeEntity(ushort actor)
+    {
+        ushort contents = Word(Record(actor), 8);
+        if (contents != 0) FreeInventory(contents);
+        Free(actor);
+    }
+    public void FreeInventory(ushort handle)
+    {
+        var record = Record(handle);
+        if ((record[9] & 128) != 0) foreach (ushort child in Contents(handle)) if (child != 0) FreeInventory(child);
+        ushort name = Word(record, 6); if (name != 0) Free(name);
+        Free(handle);
+    }
+    public void Resize(ushort handle, int size)
+    {
+        if (size is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(size));
+        var record = Record(handle); Array.Resize(ref record, size); records[handle] = record;
+    }
+    public void Free(ushort handle)
+    {
+        if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");
+    }
+    public ushort CreateContainer()
+    {
+        var record = new byte[45]; record[9] = 128; Put(record, 38, 1);
+        Put32(record, 20, uint.MaxValue); Put32(record, 24, uint.MaxValue);
+        return Allocate(record);
+    }
+    public ushort PlayerSlot(int index)
+    {
+        if ((uint)index >= 15) throw new ArgumentOutOfRangeException(nameof(index));
+        return Word(Record(player), 43 + index * 5);
+    }
+    public ushort[] Contents(ushort handle)
+    {
+        var record = Record(handle); ValidateContainer(record);
+        return Enumerable.Range(0, Word(record, 36)).Select(i => Word(record, 43 + i * 5)).ToArray();
+    }
+    public bool Append(ushort destination, ushort item, bool check = true, Action<ushort>? message = null)
+    {
+        var record = Record(destination); ValidateContainer(record);
+        ushort count = Word(record, 36), capacity = Word(record, 38);
+        var slots = record.AsSpan(40, capacity * 5).ToArray();
+        var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
+        InventoryAppend result;
+        if (check) result = InventoryAppendRules.AppendChecked(ref slots, ref count, ref capacity, item, Record(item), tables, capacities, playerIndex, (data[0x4eb7] & 128) != 0);
+        else
+        {
+            var totals = capacities.Select(node => node.Totals).ToArray();
+            result = InventoryAppendRules.AppendUnchecked(ref slots, ref count, ref capacity, item, Record(item), tables, totals, playerIndex);
+            for (int i = 0; i < capacities.Length; i++) capacities[i] = capacities[i] with { Totals = totals[i] };
+        }
+        if (!result.Inserted) { if (result.Message != 0) message?.Invoke(result.Message); return false; }
+        if (record.Length != 40 + slots.Length) Array.Resize(ref record, 40 + slots.Length);
+        slots.CopyTo(record, 40); Put(record, 36, count); Put(record, 38, capacity); records[destination] = record;
+        Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
+        return true;
+    }
+    public void RequireOrdinaryMerge(ushort destination, ushort source)
+    {
+        if (destination == source) throw new ArgumentException("Expected distinct inventory roots.");
+        var target = Record(destination); ValidateContainer(target); ValidateContainer(Record(source));
+        if (target[0] == 16 && target[1] == 13) throw new NotSupportedException("Quantity-purse merging requires its stacking path.");
+        foreach (ushort child in Contents(source))
+            if (child != 0 && (Record(child)[9] & 128) != 0) throw new NotSupportedException("Nested loot merging requires container append integration.");
+    }
+    // Native1068:0572 keeps earlier successful appends when a later one fails; source is freed only on complete success.
+    public bool MergeOrdinaryInventories(ushort destination, ushort source)
+    {
+        RequireOrdinaryMerge(destination, source);
+        foreach (ushort child in Contents(source))
+            if (child != 0 && !Append(destination, child)) return false;
+        ushort name = Word(Record(source), 6); if (name != 0) Free(name);
+        Free(source); return true;
+    }
+    public ushort PlayerHandle => player;
+    public bool InsertPlayer(int slot, ushort item)
+    {
+        var record = Record(player); var handles = Chain(player); var capacities = Capacities(handles);
+        ushort weapon = PlayerSlot(2);
+        var result = InventoryInsertionRules.InsertChecked(record.AsSpan(40, 75), slot, item, Record(item), tables, capacities,
+            0, weapon == 0 ? null : Record(weapon)[1], false);
+        if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
+        return result.Inserted;
+    }
+    public void Remove(ushort source, ushort item)
+    {
+        var record = Record(source); ValidateContainer(record); ushort count = Word(record, 36);
+        var handles = Chain(source); var totals = Capacities(handles).Select(node => node.Totals).ToArray();
+        bool refresh = InventoryRemovalRules.Remove(record.AsSpan(40), ref count, -1, item, Record(item), tables, totals, Array.IndexOf(handles, player));
+        Put(record, 36, count); Apply(handles, totals, refresh);
+    }
+    public CurrencyWallet Wallet()
+    {
+        var coins = Contents(PlayerSlot(14));
+        if (coins.Length != 4) throw new InvalidDataException("Expected the four original denomination slots.");
+        return new(Read32(Record(coins[0]), 18), Read32(Record(coins[1]), 18), Read32(Record(coins[2]), 18), Read32(Record(coins[3]), 18), Read32(data, 0x4c62));
+    }
+    public bool Pay(uint amount)
+    {
+        if (!CurrencyRules.TryPay(Wallet(), amount, out var payment)) return false;
+        ApplyPayment(payment); return true;
+    }
+    void ApplyPayment(CurrencyPayment payment)
+    {
+        ushort wallet = PlayerSlot(14); var coins = Contents(wallet);
+        uint[] values = [payment.Wallet.Ones, payment.Wallet.Tens, payment.Wallet.Hundreds, payment.Wallet.Thousands];
+        for (int i = 0; i < 4; i++) Put32(Record(coins[i]), 18, values[i]);
+        Put32(data, 0x4c62, payment.Wallet.Bank);
+        foreach (var adjustment in payment.Adjustments) ChangeTotals(wallet, adjustment.Add, adjustment.Amount);
+    }
+    // Episode I 1058:18f6: a rejected wallet credit becomes a loose item, then is freed if the bag rejects it.
+    public ushort[] CreditQuantity(int index, uint quantity)
+    {
+        if ((uint)index >= 4) throw new ArgumentOutOfRangeException(nameof(index));
+        var messages = new List<ushort>(); ushort wallet = PlayerSlot(14);
+        if (wallet == 0) messages.Add(0x32f);
+        else
+        {
+            if (Word(Record(wallet), 43 + index * 5) == 0) return [];
+            var handles = Chain(wallet);
+            var admission = InventoryEntryRules.Check(Capacities(handles), new(quantity, quantity), Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0);
+            if (admission.Allowed) { ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity)); return []; }
+            if (admission.Message != 0) messages.Add(admission.Message);
+            messages.Add(0x32e);
+        }
+        var record = QuantityItemRules.Create(index + 1, quantity); record[10] = 0x10;
+        ushort item = Allocate(record), bag = PlayerSlot(13);
+        if (bag == 0) messages.Add(0x1db);
+        else if (Append(bag, item, message: messages.Add)) return messages.ToArray();
+        Free(item); return messages.ToArray();
+    }
+    internal (InventoryEntry Result, ushort FailedContainer) Admission(ushort container, ushort item)
+    {
+        var handles = Chain(container);
+        var result = InventoryEntryRules.Check(Capacities(handles), ItemContributionRules.Read(Record(item), tables), Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0, out int failed);
+        return (result, failed < 0 ? (ushort)0 : handles[failed]);
+    }
+    internal bool CollectQuantity(ushort item, Action<ushort, ushort> warning)
+    {
+        var coin = Record(item); ushort wallet = PlayerSlot(14);
+        if (wallet == 0 || coin[0] != 18 || coin[1] is < 1 or > 4) throw new ArgumentException("Expected a purse and a supported coin record.");
+        var admission = Admission(wallet, item);
+        if (!admission.Result.Allowed)
+        {
+            if (admission.Result.Message != 0) warning(admission.Result.Message, admission.FailedContainer);
+            return false;
+        }
+        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), coin[1] - 1, Read32(coin, 18)));
+        return true;
+    }
+    public void CreditAdmittedQuantity(int index, uint quantity)
+    {
+        ushort wallet = PlayerSlot(14); var contents = Contents(wallet);
+        if ((uint)index >= contents.Length) throw new ArgumentOutOfRangeException(nameof(index));
+        var handles = Chain(wallet); var capacities = Capacities(handles);
+        if (!InventoryEntryRules.Check(capacities, new(quantity, quantity), Array.IndexOf(handles, player), false).Allowed)
+            throw new NotSupportedException("Coin credit requires the original overflow/fallback item path.");
+        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity));
+    }
+    public void ChangeTotals(ushort container, bool add, uint quantity)
+    {
+        var handles = Chain(container); var totals = Capacities(handles).Select(node => node.Totals).ToArray();
+        bool refresh = InventoryTotalRules.Change(totals, quantity, quantity, add ? (ushort)1 : (ushort)0, Array.IndexOf(handles, player));
+        Apply(handles, totals, refresh);
+    }
+    ushort[] Chain(ushort handle)
+    {
+        var chain = new List<ushort>();
+        while (handle != 0)
+        {
+            if (chain.Contains(handle)) throw new InvalidDataException("Cyclic container ownership.");
+            var record = Record(handle); ValidateContainer(record); chain.Add(handle); handle = Word(record, 10);
+        }
+        if (chain.Count == 0) throw new InvalidDataException("Empty container chain.");
+        return chain.ToArray();
+    }
+    ContainerCapacity[] Capacities(ushort[] handles) => handles.Select(handle =>
+    {
+        var record = Record(handle);
+        return new ContainerCapacity(new(record[9], Read32(record, 12), Read32(record, 16)), Read32(record, 20), Read32(record, 24));
+    }).ToArray();
+    void Apply(ushort[] handles, ContainerTotals[] totals, bool refresh)
+    {
+        for (int i = 0; i < handles.Length; i++) { Put32(Record(handles[i]), 12, totals[i].Weight); Put32(Record(handles[i]), 16, totals[i].Word10); }
+        if (refresh)
+        {
+            var record = Record(player);
+            var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true, Word(data, 0x4d18));
+            Put(data, 0x4d18, load.Value);
+        }
+    }
+    static void ValidateContainer(byte[] record)
+    {
+        if (record.Length < 40 || (record[9] & 128) == 0 || Word(record, 36) > Word(record, 38) || record.Length < 40 + Word(record, 38) * 5)
+            throw new InvalidDataException("Invalid container record.");
+    }
+    internal static ushort Word(ReadOnlySpan<byte> record, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(record[offset..]);
+    internal static uint Read32(ReadOnlySpan<byte> record, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(record[offset..]);
+    internal static void Put(Span<byte> record, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(record[offset..], value);
+    internal static void Put32(Span<byte> record, int offset, uint value) => BinaryPrimitives.WriteUInt32LittleEndian(record[offset..], value);
+}

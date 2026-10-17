@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "a53df3ebc7644f463e7674c913d6f4916683df66ecd74189332f0970056e414b",
+  "allocationCounts": [
+    3055,
+    0,
+    1041
+  ],
+  "limits": [
+    "Actual0e20 and0000 run for species6/7/51, including HP RNG, optional coin container/item, append/totals and actual default mode0 handler.",
+    "Successful logical heap only; randomized species selection, other loot categories, world placement, spawn flags, list insertion, AI and combat remain separate."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "a6ff039c3f899907a59382abe66fbde7e9bf75cd3437c887e197efbaff96fc63",
+  "limits": [
+    "Actual2d0a kill awards,12a4 thresholds and1320 experience/current-best addition. No shims.",
+    "Additions stay below level1 threshold or use level29 cap; actual level-up1398 and spell-selection dialog do not execute."
+  ]
+}

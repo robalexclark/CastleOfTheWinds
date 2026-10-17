@@ -1,0 +1,300 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "nativeConnectionTraces": [
+    {
+      "level": 0,
+      "link": 2,
+      "x": 13,
+      "y": 0,
+      "nativeLoaderArgs": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "level": 1,
+      "link": 0,
+      "x": 10,
+      "y": 39,
+      "nativeLoaderArgs": [
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "level": 1,
+      "link": 1,
+      "x": 24,
+      "y": 0,
+      "nativeLoaderArgs": [
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "level": 1,
+      "link": 2,
+      "x": 0,
+      "y": 22,
+      "nativeLoaderArgs": [
+        0,
+        0,
+        7
+      ]
+    },
+    {
+      "level": 1,
+      "link": 3,
+      "x": 0,
+      "y": 23,
+      "nativeLoaderArgs": [
+        0,
+        1,
+        7
+      ]
+    },
+    {
+      "level": 2,
+      "link": 0,
+      "x": 24,
+      "y": 39,
+      "nativeLoaderArgs": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "level": 2,
+      "link": 2,
+      "x": 29,
+      "y": 3,
+      "nativeLoaderArgs": [
+        0,
+        0,
+        3
+      ]
+    }
+  ],
+  "fixedObjects": [
+    {
+      "level": 0,
+      "index": 1,
+      "x": 16,
+      "y": 13,
+      "terrain": 106,
+      "flags": 7,
+      "objectHex": "0000000000180000",
+      "event": 6
+    },
+    {
+      "level": 0,
+      "index": 2,
+      "x": 15,
+      "y": 12,
+      "terrain": 86,
+      "flags": 6,
+      "objectHex": "00000000002cc702",
+      "event": 11
+    },
+    {
+      "level": 0,
+      "index": 3,
+      "x": 10,
+      "y": 18,
+      "terrain": 103,
+      "flags": 7,
+      "objectHex": "00000000000c0000",
+      "event": 3
+    },
+    {
+      "level": 0,
+      "index": 4,
+      "x": 11,
+      "y": 17,
+      "terrain": 86,
+      "flags": 6,
+      "objectHex": "00000000002c7302",
+      "event": 11
+    },
+    {
+      "level": 0,
+      "index": 5,
+      "x": 16,
+      "y": 18,
+      "terrain": 105,
+      "flags": 7,
+      "objectHex": "0000000000100000",
+      "event": 4
+    },
+    {
+      "level": 0,
+      "index": 6,
+      "x": 15,
+      "y": 17,
+      "terrain": 86,
+      "flags": 6,
+      "objectHex": "00000000002c7402",
+      "event": 11
+    },
+    {
+      "level": 0,
+      "index": 7,
+      "x": 10,
+      "y": 13,
+      "terrain": 107,
+      "flags": 7,
+      "objectHex": "0000000000040000",
+      "event": 1
+    },
+    {
+      "level": 0,
+      "index": 8,
+      "x": 11,
+      "y": 14,
+      "terrain": 86,
+      "flags": 6,
+      "objectHex": "00000000002c4e02",
+      "event": 11
+    },
+    {
+      "level": 0,
+      "index": 9,
+      "x": 13,
+      "y": 22,
+      "terrain": 104,
+      "flags": 7,
+      "objectHex": "0000000000140000",
+      "event": 5
+    },
+    {
+      "level": 0,
+      "index": 10,
+      "x": 14,
+      "y": 21,
+      "terrain": 86,
+      "flags": 6,
+      "objectHex": "00000000002c0904",
+      "event": 11
+    },
+    {
+      "level": 0,
+      "index": 11,
+      "x": 7,
+      "y": 7,
+      "terrain": 108,
+      "flags": 7,
+      "objectHex": "0000000000206c03",
+      "event": 8
+    },
+    {
+      "level": 0,
+      "index": 12,
+      "x": 18,
+      "y": 6,
+      "terrain": 110,
+      "flags": 7,
+      "objectHex": "0000000000206c03",
+      "event": 8
+    },
+    {
+      "level": 0,
+      "index": 13,
+      "x": 13,
+      "y": 0,
+      "terrain": 109,
+      "flags": 7,
+      "objectHex": "00000000001c0000",
+      "event": 7
+    },
+    {
+      "level": 1,
+      "index": 1,
+      "x": 24,
+      "y": 0,
+      "terrain": 21,
+      "flags": 7,
+      "objectHex": "00000000001c0000",
+      "event": 7
+    },
+    {
+      "level": 1,
+      "index": 2,
+      "x": 24,
+      "y": 24,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "000000000034d803",
+      "event": 13
+    },
+    {
+      "level": 1,
+      "index": 3,
+      "x": 0,
+      "y": 22,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "000000000034dd03",
+      "event": 13
+    },
+    {
+      "level": 1,
+      "index": 4,
+      "x": 0,
+      "y": 23,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "000000000034dd03",
+      "event": 13
+    },
+    {
+      "level": 1,
+      "index": 5,
+      "x": 47,
+      "y": 22,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "000000000034dd03",
+      "event": 13
+    },
+    {
+      "level": 1,
+      "index": 6,
+      "x": 47,
+      "y": 23,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "000000000034dd03",
+      "event": 13
+    },
+    {
+      "level": 1,
+      "index": 7,
+      "x": 42,
+      "y": 31,
+      "terrain": 3,
+      "flags": 7,
+      "objectHex": "0000000000240100",
+      "event": 9
+    },
+    {
+      "level": 1,
+      "index": 8,
+      "x": 10,
+      "y": 39,
+      "terrain": 103,
+      "flags": 7,
+      "objectHex": "00000000001c0000",
+      "event": 7
+    }
+  ],
+  "limits": [
+    "Native connection tail187d..18d5 and actual1050:097a lookup execute.",
+    "One memory-only far-call relocation; unlock and destination1050:0494 are logged/skipped.",
+    "Fixture cell uses a resolved object index; dispatcher event7 selection and destination construction are outside this oracle.",
+    "No combat, story completion, return persistence or original Windows runtime verification."
+  ]
+}

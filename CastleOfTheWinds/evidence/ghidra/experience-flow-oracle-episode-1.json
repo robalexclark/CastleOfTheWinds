@@ -1,0 +1,12 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 1024,
+  "pauseSha256": "acd49348472eceb5150bb449c114230c7a287d20a66241dc4c8361b28e51422a",
+  "levelGains": 1558,
+  "spellSelections": 1331,
+  "resultsSha256": "e2388c7fbdccde498eddc92d57d28cd378d643fb000b18d45b06a228e52034ed",
+  "limits": [
+    "Actual1320/1398, source RNG/stat growth,0000 learning and3914 cost refresh. Multiple level gains and full shortcut lists included.",
+    "Dialog creation is replaced by scripted eligible choice, jumping into actual learner with a native return frame. Status/menu/text calls logged; no interactive dialog or Windows appearance claim."
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 73,
+  "resultsSha256": "e563d2870f1642958600d14c66445b2a7eeb79245bf40e9382704a8db183b5dd",
+  "firstFixture": {
+    "attributes": [
+      45,
+      45,
+      45,
+      45
+    ],
+    "allocations": [
+      {
+        "handle": 24576,
+        "length": 115,
+        "hex": "000000000000000000c000000807000008070000a861000040420f0000000000000000000f000f0007000000000a0000000000000004600d00000000000000000008000000000b0000000000000000000d000000000e0000000005000000000c000000000900000000900000026010000d0660"
+      },
+      {
+        "handle": 24578,
+        "length": 45,
+        "hex": "100119000000000000810060e8030000e8030000e02e000050c300000000000000000000000001000000000000"
+      },
+      {
+        "handle": 24580,
+        "length": 22,
+        "hex": "0602900100000000830111000d0c0000000001000400"
+      },
+      {
+        "handle": 24582,
+        "length": 65,
+        "hex": "100d19000000000000c100602c0100002c010000cc870100cc87010000000000000000000400040012000008601200000a601200000c601200000e600000000000"
+      },
+      {
+        "handle": 24584,
+        "length": 22,
+        "hex": "12010000000000000009100000000000000000000000"
+      },
+      {
+        "handle": 24586,
+        "length": 22,
+        "hex": "12020000000000000009100000000000000000000000"
+      },
+      {
+        "handle": 24588,
+        "length": 22,
+        "hex": "12030000000000000009100000000000000000000000"
+      },
+      {
+        "handle": 24590,
+        "length": 22,
+        "hex": "12040000000000000009100000000000000000000000"
+      }
+    ],
+    "refresh": [
+      1,
+      0,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "playerInventory": 24576,
+    "playerStateHex": "2d2d2d2d2d2d2d2d0000000000000000000000000a000a000500050001000000000000000000000000000000640064003200000000000000010000000000000000000000000000000000000000000000000000000000",
+    "attackWordsHex": "040001000000"
+  },
+  "generator": "Default45x4; each attribute20/72 with others45; then64 LCG12345678 candidates20+Rand53 accepted if sum130..230; Rand=(seed>>8)%n after1664525*seed+1013904223 mod32",
+  "encoding": "record count uint16; each handle,length uint16 + raw record; inventory handle uint16; player4ce8+56hex bytes; attack0090+6 bytes; refresh count uint16 + ordered refresh bytes",
+  "limitations": [
+    "All original constructors, insertion, contribution, capacity, nesting, effect-record and starting weapon activation logic execute.",
+    "Successful logical LocalAlloc/ReAlloc/Lock/Unlock only; status routine logged/skipped. Memory-only NE relocations, original executable unchanged.",
+    "Starts after prior-game disposal and ends before world/window/story initialization. No imported APIs or host files invoked by the emulated target."
+  ]
+}

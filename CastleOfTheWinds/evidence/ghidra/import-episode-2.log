@@ -1,0 +1,161 @@
+2026-10-15 09:11:44 INFO  (LoggingInitialization) Using log config file: jar:file:/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-10-15 09:11:44 INFO  (LoggingInitialization) Using log file: CastleOfTheWinds/evidence/ghidra/import-episode-2.log  
+2026-10-15 09:11:44 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-10-15 09:11:44 INFO  (Preferences) Loading user preferences: /home/robin/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences  
+2026-10-15 09:11:44 INFO  (ClassSearcher) Searching for classes...  
+2026-10-15 09:11:45 INFO  (ClassSearcher) Class search complete (774 ms)  
+2026-10-15 09:11:45 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-10-15 09:11:45 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-10-15 09:11:45 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-10-15 09:11:45 INFO  (DefaultTrustManagerFactory) Trust manager disabled, cacerts have not been set  
+2026-10-15 09:11:45 INFO  (AnalyzeHeadless) Headless startup complete (1619 ms)  
+2026-10-15 09:11:45 INFO  (ClassSearcher) Class searcher loaded 59 extension points (20 false positives)  
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts  
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer) Creating project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-15 09:11:46 INFO  (DefaultProject) Creating project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer) REPORT: Processing input files:   
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer)      project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-15 09:11:46 INFO  (HeadlessAnalyzer) IMPORTING: file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE  
+2026-10-15 09:11:46 DEBUG (PortableExecutable) Expected InvalidNTHeaderException, ignoring  
+2026-10-15 09:11:46 INFO  (ProgramLoader) Using Loader: New Executable (NE)  
+2026-10-15 09:11:46 INFO  (ProgramLoader) Using Language/Compiler: x86:LE:16:Protected Mode:default  
+2026-10-15 09:11:46 INFO  (ProgramLoader) Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64]  
+2026-10-15 09:11:47 INFO  (ProgramLoader) Additional info:
+Loading file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE?MD5=00a949e0674d46f5f2872c92e5029347...
+------------------------------------------------
+
+Searching 7 paths for library COMMDLG...
+Library not found.
+------------------------------------------------
+
+Searching 7 paths for library GDI...
+Library not found.
+------------------------------------------------
+
+Searching 7 paths for library KERNEL...
+Library not found.
+------------------------------------------------
+
+Searching 7 paths for library USER...
+Library not found.
+------------------------------------------------
+
+Applying /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/kernel.exports
+Applying /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/gdi.exports
+Applying /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports
+Applying /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/commdlg.exports
+Linking the External Programs of 'CASTLE2.EXE' to imported libraries...
+  [KERNEL] -> not found in project
+  [GDI] -> not found in project
+  [USER] -> not found in project
+  [COMMDLG] -> not found in project
+------------------------------------------------
+
+  
+2026-10-15 09:11:47 INFO  (HeadlessAnalyzer) IMPORTING: Loaded 0 additional files  
+2026-10-15 09:11:47 INFO  (HeadlessAnalyzer) ANALYZING all memory and code: file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE  
+2026-10-15 09:11:51 WARN  (DecompileCallback) Decompiling 1010:1622: Unable to read bytes at ram:0000:090e  
+2026-10-15 09:11:52 WARN  (DecompileCallback) Decompiling 1048:5018, pcode error at 1048:4853: Unable to resolve constructor at 1048:4853  
+2026-10-15 09:11:52 WARN  (DecompileCallback) Decompiling 1048:5018, pcode error at cf0c:b110: Could not follow disassembly flow into non-existing memory at cf0c:b110  
+2026-10-15 09:12:00 DEBUG (FidAnalyzer) No FID Libraries apply for language x86:LE:16:Protected Mode  
+2026-10-15 09:12:00 INFO  (PackedDatabaseCache) Packed database cache: /var/tmp/robin-ghidra/packed-db-cache  
+2026-10-15 09:12:00 DEBUG (PackedDatabaseCache) Using cached packed database: /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/typeinfo/generic/generic_clib.gdt  
+2026-10-15 09:12:00 INFO  (ApplyDataArchiveAnalyzer) Applied data type archive: generic_clib  
+2026-10-15 09:12:03 INFO  (AutoAnalysisManager) -----------------------------------------------------
+    ASCII Strings                              0.412 secs
+    Apply Data Archives                        0.287 secs
+    Call Convention ID                         0.007 secs
+    Call-Fixup Installer                       0.012 secs
+    Create Function                            0.217 secs
+    Data Reference                             0.001 secs
+    Decompiler Switch Analysis                 8.988 secs
+    Demangler GNU                              0.022 secs
+    Disassemble                                0.002 secs
+    Disassemble Entry Points                   1.147 secs
+    Embedded Media                             0.039 secs
+    External Entry References                  0.001 secs
+    Function ID                                0.012 secs
+    Function Start Search                      0.006 secs
+    Non-Returning Functions - Discovered       0.198 secs
+    Reference                                  0.069 secs
+    Scalar Operand References                  0.443 secs
+    Segmented X86 Calling Conventions          0.158 secs
+    Shared Return Calls                        0.113 secs
+    Stack                                      1.697 secs
+    Subroutine References                      0.083 secs
+    X86 Function Callee Purge                  0.148 secs
+    x86 Constant Reference Analyzer            1.461 secs
+-----------------------------------------------------
+     Total Time   15 secs
+-----------------------------------------------------
+  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) REPORT: Analysis succeeded for file: file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) REPORT: Execute script: RecoverCastle.java 'CastleOfTheWinds/evidence/ghidra/episode-2' 'CREATECHARDLGPROC'   
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) SCRIPT: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts/RecoverCastle.java  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1018:14e8 CREATECHARDLGPROC success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0294, pcode error at 32f0:0294: Unable to disassemble EXTERNAL block location: 32f0:0294  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0294 LOADICON success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:02e0, pcode error at 32f0:02e0: Unable to disassemble EXTERNAL block location: 32f0:02e0  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:02e0 DESTROYICON success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:015c, pcode error at 32f0:015c: Unable to disassemble EXTERNAL block location: 32f0:015c  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:015c MESSAGEBOX success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0220, pcode error at 32f0:0220: Unable to disassemble EXTERNAL block location: 32f0:0220  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0220 MESSAGEBEEP success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:01cc, pcode error at 32f0:01cc: Unable to disassemble EXTERNAL block location: 32f0:01cc  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:01cc SETSCROLLRANGE success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:021c, pcode error at 32f0:021c: Unable to disassemble EXTERNAL block location: 32f0:021c  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:021c SENDDLGITEMMESSAGE success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1e7a FUN_1000_1e7a success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0218, pcode error at 32f0:0218: Unable to disassemble EXTERNAL block location: 32f0:0218  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0218 CHECKDLGBUTTON success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1018:0e2c FUN_1018_0e2c success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:3168 FUN_1008_3168 success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1038:07d4 FUN_1038_07d4 success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0204, pcode error at 32f0:0204: Unable to disassemble EXTERNAL block location: 32f0:0204  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0204 ENDDIALOG success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:020c, pcode error at 32f0:020c: Unable to disassemble EXTERNAL block location: 32f0:020c  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:020c SETDLGITEMTEXT success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1038:0000 FUN_1038_0000 success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0194, pcode error at 32f0:0194: Unable to disassemble EXTERNAL block location: 32f0:0194  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0194 GETWINDOWTEXT success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0250, pcode error at 32f0:0250: Unable to disassemble EXTERNAL block location: 32f0:0250  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0250 GETWINDOWWORD success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1da2 FUN_1000_1da2 success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0198, pcode error at 32f0:0198: Unable to disassemble EXTERNAL block location: 32f0:0198  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0198 SETWINDOWTEXT success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0214, pcode error at 32f0:0214: Unable to disassemble EXTERNAL block location: 32f0:0214  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0214 CHECKRADIOBUTTON success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:0208, pcode error at 32f0:0208: Unable to disassemble EXTERNAL block location: 32f0:0208  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:0208 GETDLGITEM success=true  
+2026-10-15 09:12:03 WARN  (DecompileCallback) Decompiling 32f0:01c8, pcode error at 32f0:01c8: Unable to disassemble EXTERNAL block location: 32f0:01c8  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 32f0:01c8 SETSCROLLPOS success=true  
+2026-10-15 09:12:03 INFO  (GhidraScript) RecoverCastle.java> Exported 1070:1bbe FUN_1070_1bbe success=true  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) ANALYZING changes made by post scripts: file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) REPORT: Post-analysis succeeded for file: file:///home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/castwind/castle2/CASTLE2.EXE  
+2026-10-15 09:12:03 INFO  (LocalFileSystem) /CASTLE2.EXE: file created (robin)  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for: /CASTLE2.EXE (CastleEpisode2:/CASTLE2.EXE)  
+2026-10-15 09:12:03 INFO  (HeadlessAnalyzer) REPORT: Import succeeded  

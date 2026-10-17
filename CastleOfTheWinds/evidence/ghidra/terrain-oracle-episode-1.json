@@ -1,0 +1,48 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "predicateSegment": 9,
+  "predicateStart": 2031,
+  "predicateEndExclusive": 2080,
+  "helperSegment": 21,
+  "helperRanges": [
+    [
+      8654,
+      8719
+    ],
+    [
+      8842,
+      8883
+    ]
+  ],
+  "definitionTableOffset": 270,
+  "dynamicTableOffset": 16439,
+  "maximumTestedTileType": 118,
+  "predicateSourceSha256": "2b9d3c03ec6b273c7eb6c9d31ef25cac485671f9e218db2f40adffd1c8da7697",
+  "helperSourceHashes": [
+    "ee66bf9ce759e6f581ba248c4dac4ceb3af2128c60cfa1ac8b37c813dfae47c1",
+    "7c118fd6287ca2bc51657aad0af4c308001017f0764c0c0a8466fec29fd82c81"
+  ],
+  "definitionFlagsSha256": "8ef0adb9301024b345033ffb01ba83bf617ba5ebbd37a9a2fd25ff2beb55322e",
+  "memoryOnlyRelocations": [
+    {
+      "offset": 2041,
+      "originalBytes": "9ace211e08",
+      "emulatedBytes": "9ace210050"
+    },
+    {
+      "offset": 2075,
+      "originalBytes": "9a8a22e808",
+      "emulatedBytes": "9a8a220050"
+    }
+  ],
+  "cases": 91392,
+  "resultsSha256": "4d4a67d3a22a2817e0d319d8876ce014676ff27372ff373a730e2f052eb28b75",
+  "order": "tileType 0..118, dynamicAppearance 0..255, objectIndex [0,1,255]",
+  "encoding": "one byte per boolean result",
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Original tile predicate and helper calls, not full movement or Windows execution.",
+    "Tile-type range is bounded to the observed special-range upper bound, not a complete validity claim.",
+    "Active monsters, door opening, map transitions and turn timing are outside this predicate."
+  ]
+}

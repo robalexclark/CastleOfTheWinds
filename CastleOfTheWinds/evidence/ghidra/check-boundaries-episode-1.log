@@ -1,0 +1,32 @@
+Checked 1x1: 32 cases
+Checked 1x2: 96 cases
+Checked 1x32: 1120 cases
+Checked 1x64: 3168 cases
+Checked 2x1: 3232 cases
+Checked 2x2: 3360 cases
+Checked 2x32: 5408 cases
+Checked 2x64: 9504 cases
+Checked 32x1: 10528 cases
+Checked 32x2: 12576 cases
+Checked 32x32: 45344 cases
+Checked 32x64: 110880 cases
+Checked 64x1: 112928 cases
+Checked 64x2: 117024 cases
+Checked 64x32: 182560 cases
+Checked 64x64: 313632 cases
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "sourceSegment": 9,
+  "start": 294,
+  "endExclusive": 414,
+  "sliceSha256": "80e13ffe33369e759966052da4f547f8072eb0ac306fd7ae39c74250aab89035",
+  "cases": 313632,
+  "resultsSha256": "20764c8e833131fb53c03928fcb5a7497a9c1e2f7dc3e81d028568249ce04b8c",
+  "order": "width [1,2,32,64], height [1,2,32,64], x 0..width-1, y 0..height-1, action [1..8,43..50], repeat [0,7]",
+  "encoding": "destination x,y int16 LE, repeat uint16 LE",
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Mouse capture is disabled; capture cleanup is not tested.",
+    "This computes a candidate only; terrain, encounters, commit and time costs follow in the original."
+  ]
+}

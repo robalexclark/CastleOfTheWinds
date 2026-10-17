@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "e1e5c511248c63a45e361ae4acdde2c1eb5280012aa81fb3eb003d08ff1bbf5f",
+  "limits": [
+    "Actual07c2 allocation plus1fda fixed denomination1..4 generation,20d8 and RNG execute with successful logical heap imports.",
+    "Random subtype selection, other quantity kinds and allocation failure remain outside this oracle."
+  ]
+}

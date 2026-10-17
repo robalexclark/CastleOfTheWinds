@@ -1,0 +1,61 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class PositionSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var code = games[0].Data(games[0].Segments[8]);
+        Require(Hash(code.AsSpan(0x453, 0x55f - 0x453)) == "bed532fb942cb85572c2ad0ef757d63b744e8478c74b48d507186065eb5b7a5d", "Position source changed.");
+        Require(Hash(code.AsSpan(0x56c, 0x77f - 0x56c)) == "f6883b7e6547480d7a133806ab48095ff13cde6390312801dfcaf639f95171a4", "Region source changed.");
+        uint seed = 0x12345678;
+        int Rand(int n) { seed = unchecked(1664525 * seed + 1013904223); return (int)((seed >> 8) % n); }
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> output = stackalloc byte[13];
+        int calls = 0;
+        for (int test = 0; test < 12000; test++)
+        {
+            short width = (short)(1 + Rand(64)), height = (short)(1 + Rand(64));
+            short ox = (short)Rand(width), oy = (short)Rand(height), x = (short)Rand(width), y = (short)Rand(height);
+            short sx = (short)(1 + Rand(width)), sy = (short)(1 + Rand(height));
+            short left = (short)Rand(width - sx + 1), top = (short)Rand(height - sy + 1);
+            short mx = (short)Rand(sx / 2 + 1), my = (short)Rand(sy / 2 + 1), cx = (short)Rand(sx + 1), cy = (short)Rand(sy + 1);
+            ushort option = (ushort)Rand(2), force = (ushort)Rand(2);
+            int pattern = Rand(4);
+            byte[] flags = new byte[height * 64];
+            for (int row = 0; row < height; row++)
+            for (int col = 0; col < width; col++)
+                flags[row * 64 + col] = pattern == 1 || (pattern == 2 && col % 5 != 0 && row % 5 != 0) || (pattern == 3 && Rand(2) != 0) ? (byte)32 : (byte)0;
+            var result = PositionRules.Commit(new(ox, oy), new(x, y), width, height, new(left, top, sx, sy, mx, my, cx, cy), flags, option, force);
+            output[0] = (byte)result.Current.Y; output[1] = (byte)result.Current.X;
+            output[2] = (byte)result.Previous.Y; output[3] = (byte)result.Previous.X;
+            BinaryPrimitives.WriteUInt16LittleEndian(output[4..], (ushort)result.View.Left);
+            BinaryPrimitives.WriteUInt16LittleEndian(output[6..], (ushort)result.View.Top);
+            BinaryPrimitives.WriteUInt16LittleEndian(output[8..], (ushort)(result.View.Left + sx));
+            BinaryPrimitives.WriteUInt16LittleEndian(output[10..], (ushort)(result.View.Top + sy));
+            output[12] = (byte)result.Scroll.Count;
+            hash.AppendData(output);
+            foreach (var scroll in result.Scroll)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(output, scroll.Bar);
+                BinaryPrimitives.WriteUInt16LittleEndian(output[2..], scroll.Position);
+                hash.AppendData(output[..4]);
+                calls++;
+            }
+        }
+        Require(calls == 14780 && Convert.ToHexStringLower(hash.GetHashAndReset()) == "aa738a45c6194a4c040214789bff9eaa6c07ffe9eda7f73dcdad2c0ab9980966", "Position/view differs from native execution.");
+        int rejected = 0;
+        Action[] invalid = [
+            () => PositionRules.Commit(new(0, 0), new(1, 0), 1, 1, new(0, 0, 1, 1, 0, 0, 0, 0), new byte[64], 0, 0),
+            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 2, 1, 0, 0, 0, 0), new byte[64], 0, 0),
+            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 1, 1, 0, 0, 0, 0), new byte[1], 0, 0)];
+        foreach (var action in invalid) { try { action(); } catch (ArgumentException) { rejected++; } }
+        Require(rejected == invalid.Length, "Invalid position/view input accepted.");
+        Console.WriteLine("PASS episode-one position/view: 12,000 native cases and 14,780 scroll requests match; invalid inputs rejected.");
+    }
+    static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+}

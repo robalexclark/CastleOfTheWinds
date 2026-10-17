@@ -1,0 +1,22 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 19,
+  "start": 6413,
+  "endExclusive": 6598,
+  "sliceSha256": "29cf6adac0c8679cfc43259593fd1eb508785bde95baf26c6d156fae5aa30abc",
+  "cases": 864,
+  "resultsSha256": "9242ce56c52af0dffa68c75f3c0e254e3a1c3e9342369627ef3b649e508f5fdd",
+  "memoryOnlyRelocation": {
+    "offset": 6523,
+    "originalBytes": "9a4011b612",
+    "emulatedBytes": "9a40110050"
+  },
+  "order": "traits [0,2,4,6]; flags [0,6,255]; clock [0,65535,4294967295]; factor [0,1,100,255]; divisor [1,100,255]; visibility [0,1]",
+  "encoding": "cell terrain,flags,object bytes; clock uint32 LE; redraw byte; message uint16 LE (0=none)",
+  "limitations": [
+    "Trait/cost helpers execute original instructions; species-zero trait word supplied in CS memory.",
+    "Redraw and message calls logged; visibility API/routine result supplied, not verified.",
+    "Only closed-door branch, preserving entity position; ordinary object relocation and combat not executed.",
+    "Episode one only."
+  ]
+}

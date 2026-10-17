@@ -1,0 +1,36 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 17,
+  "insert": {
+    "cases": 4096,
+    "resultsSha256": "85477e3de5275846b6ef1df342cea32be3e0addc37824192edbe5ae30f3672ff"
+  },
+  "expiry": {
+    "cases": 4096,
+    "resultsSha256": "042e3f14956d593b2592f9074126a7d3037d79bb054858e74681c4206fd724d6"
+  },
+  "ranges": [
+    {
+      "start": 15,
+      "endExclusive": 407,
+      "sha256": "8d4d66d8843ead27ed1ab29b05c47bf56d8a7d9be2a292d29bd6943933744fa0"
+    },
+    {
+      "start": 755,
+      "endExclusive": 806,
+      "sha256": "043142c3d8e929ac2f46ecdb7385be52c9f3be6be9bfb26cd8d516db1687cd1c"
+    },
+    {
+      "start": 818,
+      "endExclusive": 991,
+      "sha256": "f091f510b15904313fd4e342733aa2f02edb3d6629b0e3a70745d1e077bd4de9"
+    }
+  ],
+  "generator": "LCG reset 0x12345678; current/pending records use duration [0,1,2,255,32768,65535]; exact input order in script",
+  "encoding": "state: current five-word record, pending-present byte, pending count uint16 LE, pending records; expiry adds released byte, invocation count uint16 LE and invoked records with zero remaining",
+  "limitations": [
+    "Native relative-delay insertion/expiry helper execute; heap/reallocation/free and memmove use successful logical shims.",
+    "Expiry handler calls 070a(1,0,...) are logged/skipped; no effect-body updates or queue-changing callbacks.",
+    "No main scheduler, real heap failure, Windows behavior or episode-two equivalence."
+  ]
+}

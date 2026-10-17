@@ -1,0 +1,1499 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 248,
+  "resultsSha256": "d60eb82ba7eb0f0338c650ad951c5520498537310829a11f6f0c7a2b34a7d0ec",
+  "names": [
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 0,
+      "text": "Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 2,
+      "text": "Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 4,
+      "text": "Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 6,
+      "text": "Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 0,
+      "text": "Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 2,
+      "text": "Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 4,
+      "text": "Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 6,
+      "text": "Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 0,
+      "text": "Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 2,
+      "text": "Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 4,
+      "text": "Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 6,
+      "text": "Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 0,
+      "text": "Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 2,
+      "text": "Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 4,
+      "text": "Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 6,
+      "text": "Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 0,
+      "text": "Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 2,
+      "text": "Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 4,
+      "text": "Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 6,
+      "text": "Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 0,
+      "text": "Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 2,
+      "text": "Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 4,
+      "text": "Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 6,
+      "text": "Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 0,
+      "text": "Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 2,
+      "text": "Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 4,
+      "text": "Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 6,
+      "text": "Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 0,
+      "text": "Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 2,
+      "text": "Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 4,
+      "text": "Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 6,
+      "text": "Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 0,
+      "text": "Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 2,
+      "text": "Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 4,
+      "text": "Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 6,
+      "text": "Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 0,
+      "text": "War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 2,
+      "text": "War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 4,
+      "text": "War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 6,
+      "text": "War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 0,
+      "text": "Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 2,
+      "text": "Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 4,
+      "text": "Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 6,
+      "text": "Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 0,
+      "text": "Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 2,
+      "text": "Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 4,
+      "text": "Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 6,
+      "text": "Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 0,
+      "text": "Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 2,
+      "text": "Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 4,
+      "text": "Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 6,
+      "text": "Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 0,
+      "text": "Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 2,
+      "text": "Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 4,
+      "text": "Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 6,
+      "text": "Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 0,
+      "text": "Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 2,
+      "text": "Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 4,
+      "text": "Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 6,
+      "text": "Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 0,
+      "text": "Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 2,
+      "text": "Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 4,
+      "text": "Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 6,
+      "text": "Two Handed Sword"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 0,
+      "text": "Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 2,
+      "text": "Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 4,
+      "text": "Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 6,
+      "text": "Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 0,
+      "text": "Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 2,
+      "text": "Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 4,
+      "text": "Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 6,
+      "text": "Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 0,
+      "text": "Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 2,
+      "text": "Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 4,
+      "text": "Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 6,
+      "text": "Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 0,
+      "text": "Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 2,
+      "text": "Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 4,
+      "text": "Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 6,
+      "text": "Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 0,
+      "text": "Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 2,
+      "text": "Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 4,
+      "text": "Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 6,
+      "text": "Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 0,
+      "text": "Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 2,
+      "text": "Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 4,
+      "text": "Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 6,
+      "text": "Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 0,
+      "text": "Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 2,
+      "text": "Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 4,
+      "text": "Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 6,
+      "text": "Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 0,
+      "text": "Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 2,
+      "text": "Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 4,
+      "text": "Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 6,
+      "text": "Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 0,
+      "text": "Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 2,
+      "text": "Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 4,
+      "text": "Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 6,
+      "text": "Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 0,
+      "text": "A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 2,
+      "text": "A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 4,
+      "text": "A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 6,
+      "text": "A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 0,
+      "text": "Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 2,
+      "text": "Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 4,
+      "text": "Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 6,
+      "text": "Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 0,
+      "text": "Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 2,
+      "text": "Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 4,
+      "text": "Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 6,
+      "text": "Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 0,
+      "text": "Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 2,
+      "text": "Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 4,
+      "text": "Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 6,
+      "text": "Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 0,
+      "text": "Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 2,
+      "text": "Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 4,
+      "text": "Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 6,
+      "text": "Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 0,
+      "text": "Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 2,
+      "text": "Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 4,
+      "text": "Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 6,
+      "text": "Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 0,
+      "text": "Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 2,
+      "text": "Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 4,
+      "text": "Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 6,
+      "text": "Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 0,
+      "text": "Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 2,
+      "text": "Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 4,
+      "text": "Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 6,
+      "text": "Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 0,
+      "text": "Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 2,
+      "text": "Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 4,
+      "text": "Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 6,
+      "text": "Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 0,
+      "text": "Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 2,
+      "text": "Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 4,
+      "text": "Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 6,
+      "text": "Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 0,
+      "text": "Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 2,
+      "text": "Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 4,
+      "text": "Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 6,
+      "text": "Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 0,
+      "text": "Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 2,
+      "text": "Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 4,
+      "text": "Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 6,
+      "text": "Shield of Deflection"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 0,
+      "text": "Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 2,
+      "text": "Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 4,
+      "text": "Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 6,
+      "text": "Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 0,
+      "text": "Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 2,
+      "text": "Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 4,
+      "text": "Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 6,
+      "text": "Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 0,
+      "text": "Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 2,
+      "text": "Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 4,
+      "text": "Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 6,
+      "text": "Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 0,
+      "text": "Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 2,
+      "text": "Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 4,
+      "text": "Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 6,
+      "text": "Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 0,
+      "text": "Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 2,
+      "text": "Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 4,
+      "text": "Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 6,
+      "text": "Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 0,
+      "text": "Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 2,
+      "text": "Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 4,
+      "text": "Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 6,
+      "text": "Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 0,
+      "text": "Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 2,
+      "text": "Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 4,
+      "text": "Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 6,
+      "text": "Helm of Storms"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 0,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 2,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 4,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 6,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Bracers"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 6,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 2,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 4,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 6,
+      "text": "Gauntlets"
+    }
+  ],
+  "limitations": [
+    "Actual original naming, text pointer lookup, formatter and string helpers execute. No naming/formatting stubs. Initial world setup retains bounded heap/UI imports as in the opening-world oracle.",
+    "Unidentified ordinary equipment kinds6..11 in base-name mode1; no custom-name handle resolution, other item categories or full detail screens."
+  ]
+}

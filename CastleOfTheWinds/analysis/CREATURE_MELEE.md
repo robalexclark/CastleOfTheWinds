@@ -1,0 +1,29 @@
+# Ordinary adjacent creature attacks
+
+Source: supplied episode-one CASTLE1.EXE, SHA256 `e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0`. Relevant exports are1090:1fd8/2044 in `episode-1-entity-actions` and21b4/224c/268a in `episode-1-combat`.
+
+The adjacent sequence uses entity byte20 as action count. Before each action it increments the byte19 descriptor index, wrapping on equality with byte18. Descriptors start at34, stride4. The low nibble of descriptor byte3 is the repeat count; each repetition performs the hit check and, on success, damage classification/application. The upper nibble supplies ordinary damage die sides, while descriptor byte0 shifted right1 supplies die count. Hit accuracy uses the signed species word at CS19:00bd+species*18, signed byte4d28 penalty, player defense4d0e, pricing/progression field4c60 and difficulty00a4. Existing `CombatRules` reproduce the arithmetic and RNG.
+
+Only the final descriptor action adds the scaled50 time cost to entity clock14 and subtracts10 from the byte4d28 penalty. Facing is recomputed toward the player after each descriptor action. An entity with byte11 bit4 first takes the separate adjacent delay path, clearing the flag and advancing its clock without attacking.
+
+`EntityMeleeActions.Run` connects descriptor sequencing, hit checks, ordinary damage, mapped resistance scaling, health, time, penalty and facing. `LevelWorld.RunEntityTurn` uses it for the adjacent-action callback. Special attacks and immunity paths remain explicitly unsupported. The adapter sets the known death phase on lethal health, but complete death handling, reason text, end-game controls and presentation have not been validated or connected.
+
+`check_entity_melee.py` executes actual0874,1fd8,2044,21b4,224c and268a on original second-area creatures. Its192 complete turns vary original RNG state, signed penalty, resistance values-1/0/+1 and the adjacent delay flag;91 turns deal damage. Player health1000 prevents death. Messages, sound, status/map presentation are logged shims; the1628 drawing predicate returns0. No movement/attack/damage body is replaced. Compressed native before/after snapshots and presentation logs are retained in `entity-melee-episode-1.json.gz`.
+
+`EntityLiveMovementSelfTest` now checks both the18 native movement fixtures and all192 melee fixtures. It compares complete map/object-table bytes, all raw heap records, RNG, player health, phase, penalty and adjacent marker. The full regression suite passes. These tests establish ordinary adjacent combat state with those presentation boundaries, not death, player attacks, live session scheduling or complete playable encounters. The northern area exit remains disabled pending those integrations.
+
+## Lethal ordinary turns and reason text
+
+The same oracle now accepts `--lethal`, giving starting health1..3 while retaining the192 RNG/resistance/penalty/delay combinations. It runs original1000:1e96 and the actual1060 death formatter. Sixty-one fixtures enter phase4. From the normal playing phase1, the phase setter preserves the high phase-flags byte and sets the low byte to4; its phase2 menu-restoration branch does not execute in this fixture.
+
+`EntityMeleeActions` now writes the original creature-specific death reason into the80-byte4d8e buffer as well as applying lethal health and phase. `EntityLiveMovementSelfTest` compares all80 buffer bytes, phase, health, RNG, penalty, clocks, map/table and every owned heap record for all192 lethal fixtures. The source formatter writes through its terminating NUL and preserves the remaining buffer bytes; C# follows that behavior.
+
+`check_death_text.py` independently executes1090:30a4(mode1) and1060:4d72/4db6 for all51 source template species. `DeathTextRecovery.ReadCreatureReason` matches every output using the source3a template `Killed by %y%i`, subject-name selection, article suppression predicates and vowel handling. This includes the named hill-giant lord without an article and original species69's empty-name result `Killed by a `; that source quirk is preserved rather than supplied with an invented name.
+
+The native death-text exports are in `episode-1-death-text`. Compressed lethal snapshots are `entity-lethal-melee-episode-1.json.gz`; name outputs are `death-text-oracle-episode-1.json`. These establish ordinary lethal attack state and reason text from phase1. End-game screens, input disabling, restart/load controls, phase2 menu cleanup, special attacks, player attacks and session scheduling remain unfinished. No complete game-over UI or playable second area is claimed.
+
+## Connected ordinary enemy text
+
+`EntityMeleeActions` now appends the original fixed-area hit/miss and resistance/vulnerability messages to the world's ordered message list. `EntityAttackTextRecovery` uses original1048:0f08/1120 templates1a/1b/d3/d5, verb216 for humanoid hits and222 for rat bites, creature name/determiner formatting and original singular/plural suffixes. Ordinary attacks aggregate successful repetitions after damage/death processing; their message still uses the requested repetition count when death stops the loop early. Unsupported attack kinds remain explicit guards.
+
+`check_entity_melee.py --messages` and `--messages --lethal` retain384 complete native turns with actual0f08/1120/0298/1060 formatting,1..3 repetitions, hit/miss combinations, mapped resistance and deaths. Only final text display is intercepted. C# compares every ordered message and all prior raw-state/heap/RNG invariants. The192 complete player encounter fixtures were regenerated with actual enemy formatters enabled and compare combined player/enemy text across scheduler advancement and spell-choice continuation. Release self-tests pass. Live session enemy presentation and basic death action guards are now connected. Full game-over menus/high scores remain unfinished.

@@ -1,0 +1,41 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "inputSegment": 5,
+  "destinationSegment": 9,
+  "characterStart": 13,
+  "characterEndExclusive": 797,
+  "navigationStart": 831,
+  "navigationEndExclusive": 1177,
+  "destinationStart": 4537,
+  "destinationEndExclusive": 4700,
+  "sliceHashes": {
+    "character": "f94e197fc2ef1313450eacb148338cbd662ae80aed874b43e2fc9aeb773e895a",
+    "navigation": "d6b65b33099e964d4a40e766ce8cc47f3e8cde437611be66180a81fdfd621c87",
+    "destination": "08b1da8d043f4dd7bed3f34a3752b6f7af75672d5c9019dfbec947077fa8834c"
+  },
+  "resultEncoding": {
+    "input": "action,pendingAction,repeat,firstRepeat,stairModifier as five uint16 LE",
+    "destination": "one validity byte, then x,y as int16 LE; invalid outputs retain 0x1357,0x2468"
+  },
+  "casesOrder": "See analysis/check_input.py and Recovery/InputSelfTest.cs; independent original-instruction outputs.",
+  "results": {
+    "character": {
+      "cases": 241848,
+      "resultsSha256": "b0689035b7e666647f4689004a800f26e8511469215307f16aefa128df2934d9"
+    },
+    "navigation": {
+      "cases": 90480,
+      "resultsSha256": "7f2513e2ab3a4a1903f098e860bea64ff5cb41877cf601783b3a737c5afca72e"
+    },
+    "destination": {
+      "cases": 78276,
+      "resultsSha256": "15f2c4ab28e7059dcd3cb870edd3eef87c66188a29e93857ffc109dc87b3cebb"
+    }
+  },
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "No original Windows event loop or protected-mode runtime.",
+    "GETKEYSTATE is not executed; only its shift-down sign is supplied.",
+    "Destination helper does not check terrain, entities, boundaries or turn timing."
+  ]
+}

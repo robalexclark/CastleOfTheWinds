@@ -1,0 +1,10 @@
+{
+  "cases": 8192,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "e9a29de787fc8c1194df9eb3f6eddbf032ad706c6e7edd7e60c363a4d6fa01e0",
+  "resultsSha256": "c3cc6449e385ea1e684fef11fe7e96b4662a243298ec0f0d224adce02b991408",
+  "encoding": "LCG seed12345678 multiplier1664525 increment1013904223; ten flags=(next>>8)&255; candidate full binary tree nodes0..6, parent i children2i+1,2i+2 for i<3; destination chain nodes7..9 or null if test%4=0; output blocked,message uint16 LE",
+  "limitations": [
+    "Valid synthetic acyclic trees/chains. Original recursion and prologues execute. Only message display is skipped/logged. Raw flag semantics not named; no insertion or heap behavior."
+  ]
+}

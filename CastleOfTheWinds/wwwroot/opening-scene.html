@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castle of the Winds — Opening scene</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e9e7df;background:#182026;color-scheme:dark}body{margin:0}header,main{padding:24px 32px}header{background:#222f36;border-bottom:1px solid #536269}h1{font-family:Georgia,serif;color:#ead3a0;margin:0 0 12px}p{line-height:1.5;max-width:860px}a{color:#ead3a0}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated;background:white;border:1px solid #697b83}canvas[hidden]{display:none}#status{color:#c4d2d5}
+</style>
+</head>
+<body>
+<header>
+<h1>Castle of the Winds — Opening scene</h1>
+<p>The original episode-one map and graphics, with its 13 fixed objects placed in their original slots. This is a static preview. The player, movement, story interactions and live visibility are not shown.</p>
+<p><a href="/">Resource workbench</a> · <a href="/api/1/opening-scene">Scene data and original asset references</a></p>
+</header>
+<main>
+<p id="status" role="status">Loading original graphics…</p>
+<canvas id="scene" role="img" aria-label="Static preview of the original episode-one opening scene" hidden>The opening scene requires a browser with canvas support. Its recovered data is available through the link above.</canvas>
+</main>
+<script>
+async function render(){
+ const status=document.getElementById('status'),canvas=document.getElementById('scene');
+ try{
+  const response=await fetch('/api/1/opening-scene');if(!response.ok)throw Error(`HTTP ${response.status}`);
+  const data=await response.json(),images=new Map();
+  await Promise.all(data.assets.map(async asset=>{const img=new Image();img.src=`/api/1/resource/${asset.resourceIndex}`;await img.decode();images.set(`${asset.kind}:${asset.resourceId}`,img);}));
+  canvas.width=data.scene.width*32;canvas.height=data.scene.height*32;
+  const context=canvas.getContext('2d');if(!context)throw Error('Canvas rendering is unavailable');
+  context.imageSmoothingEnabled=false;context.fillStyle='white';context.fillRect(0,0,canvas.width,canvas.height);
+  const brushes=new Map(data.brushes.map(brush=>[brush.id,brush.color||context.createPattern(images.get(`1:${brush.id}`),'repeat')]));
+  for(const draw of data.operations){
+   if(draw.kind===1){const brush=brushes.get(draw.resourceId);if(!brush)throw Error(`Missing brush ${draw.resourceId}`);context.fillStyle=brush;context.fillRect(draw.x,draw.y,draw.width,draw.height);}
+   else{const image=images.get(`${draw.kind}:${draw.resourceId}`);if(!image)throw Error(`Missing original image ${draw.resourceId}`);context.drawImage(image,draw.x,draw.y,draw.width,draw.height);}
+  }
+  canvas.hidden=false;
+  status.textContent=`${data.scene.width} × ${data.scene.height} tiles · ${data.scene.objects.length} fixed objects · original start: column ${data.scene.start.x}, row ${data.scene.start.y}`;
+ }catch(error){status.textContent=`Scene could not be rendered: ${error.message}`;}
+}
+render();
+</script>
+</body>
+</html>

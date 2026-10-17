@@ -1,0 +1,10 @@
+{
+  "cases": 4096,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "resultsSha256": "ec82439ba8006f82d656a789e6d8045d844c8fd48210117fc0fd145e5a9e7fdb",
+  "codeSha256": "fe13a3183c2bb76590f46f233c1f920aa61fd61d018b053e7fe7784f70e4480c",
+  "encoding": "Generator in script; output success,count,capacity uint16 LE; original capacity+2 raw slots including spare bytes; two total pairs; load-request byte; rejection message uint16 LE; incoming parent uint16 LE",
+  "limitations": [
+    "Ordinary destination, append index -1, capacity-check mode one, incoming flag80 set with two child records. Actual item/total helpers execute. Successful logical lock/unlock/realloc shims; one memory-only contribution far-call relocation. Load recalculation logged/skipped. Admission helper executes with logged/skipped text/name/display boundaries. Actual recursive nesting helper executes. No stacking, explicit slots or allocation failure."
+  ]
+}

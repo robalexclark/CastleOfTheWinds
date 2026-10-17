@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "choice": 0,
+      "nameId": 512,
+      "learnedCost": 1
+    },
+    {
+      "choice": 1,
+      "nameId": 514,
+      "learnedCost": 1
+    },
+    {
+      "choice": 2,
+      "nameId": 675,
+      "learnedCost": 1
+    },
+    {
+      "choice": 3,
+      "nameId": 510,
+      "learnedCost": 1
+    },
+    {
+      "choice": 4,
+      "nameId": 513,
+      "learnedCost": 1
+    },
+    {
+      "choice": 5,
+      "nameId": 323,
+      "learnedCost": 1
+    }
+  ],
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "2e399523907688b77a8e257a7ced67f564e7339035f24a41de949170c0ce2e15",
+  "initialTableSha256": "bb91635bdf7714ebfa8fb2ae0fbd5eb0877708890aaf5e4ee9262649e7fe720e",
+  "resultsSha256": "ea74e2601e8107bb54946977a07b5abea998180312c231c6b158a8f967d14512",
+  "encoding": "For choice0..5: entire36*12 spelltable,10 learnedslot int16 LE,menu-count uint16,message-count uint16,nameID uint16",
+  "limitations": [
+    "Initial level1, unknown shipped spell records and empty learned slots only. Actual learning arithmetic/list mutation executes. Menu rebuilding 1e5c and text formatting/display shimmed; no casting or learning at later levels."
+  ]
+}

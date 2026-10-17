@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 19,
+  "start": 5603,
+  "endExclusive": 6061,
+  "sliceSha256": "fb8b592e8cea66045ea15eb1533568a6c6693de8933f53ae6e868f78e134fae4",
+  "cases": 10368,
+  "resultsSha256": "04e6d7667177c19183ad05602a443c86faf6de8ecb2e3aec7a0718582978b890",
+  "order": "origin x,y [0,7,63]; target delta x,y [-2,0,2]; response mask 0..127, bit n supplies nth entry check",
+  "encoding": "commit byte, selected x,y int16 LE (zero if failed), remembered byte, candidate count byte; each candidate x,y int16 LE",
+  "limitations": [
+    "Entry predicate replies supplied; actual predicate independently checked in entity-entry oracle.",
+    "Stops before movement commit or failure cost scaler; only remembered-position reset executes on failure.",
+    "Episode one only; candidate ordering and fallback selection, not pathfinding or full AI."
+  ]
+}

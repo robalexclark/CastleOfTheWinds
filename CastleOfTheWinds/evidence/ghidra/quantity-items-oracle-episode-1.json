@@ -1,0 +1,278 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "builderCodeSha256": "891b84fc4152548e6c96b8e186a00440aa1dc53be1e47c22a158a719baa38e92",
+  "definitionsSha256": "d93f5d8f4de97d33e02ff6065ee60da65c077d0e713cda0f8d802164ccee8a91",
+  "cases": 44,
+  "resultsSha256": "e783483dd858739ab42a117fc35e866e64f5423f355b0e1de1d80cd9c03050b5",
+  "items": [
+    {
+      "denomination": 1,
+      "quantity": 0,
+      "rawHex": "12010000000000000009000000000000000000000000",
+      "name": "0 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 1,
+      "rawHex": "12010000000000000009000000000000000001000000",
+      "name": "1 piece of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 2,
+      "rawHex": "12010000000000000009000000000000000002000000",
+      "name": "2 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 9,
+      "rawHex": "12010000000000000009000000000000000009000000",
+      "name": "9 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 10,
+      "rawHex": "1201000000000000000900000000000000000a000000",
+      "name": "10 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 1000,
+      "rawHex": "120100000000000000090000000000000000e8030000",
+      "name": "1000 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 65535,
+      "rawHex": "120100000000000000090000000000000000ffff0000",
+      "name": "65535 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 65536,
+      "rawHex": "12010000000000000009000000000000000000000100",
+      "name": "65536 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 2147483647,
+      "rawHex": "120100000000000000090000000000000000ffffff7f",
+      "name": "2147483647 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 2147483648,
+      "rawHex": "12010000000000000009000000000000000000000080",
+      "name": "-2147483648 pieces of Copper"
+    },
+    {
+      "denomination": 1,
+      "quantity": 4294967295,
+      "rawHex": "120100000000000000090000000000000000ffffffff",
+      "name": "-1 pieces of Copper"
+    },
+    {
+      "denomination": 2,
+      "quantity": 0,
+      "rawHex": "12020000000000000009000000000000000000000000",
+      "name": "0 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 1,
+      "rawHex": "12020000000000000009000000000000000001000000",
+      "name": "1 piece of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 2,
+      "rawHex": "12020000000000000009000000000000000002000000",
+      "name": "2 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 9,
+      "rawHex": "12020000000000000009000000000000000009000000",
+      "name": "9 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 10,
+      "rawHex": "1202000000000000000900000000000000000a000000",
+      "name": "10 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 1000,
+      "rawHex": "120200000000000000090000000000000000e8030000",
+      "name": "1000 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 65535,
+      "rawHex": "120200000000000000090000000000000000ffff0000",
+      "name": "65535 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 65536,
+      "rawHex": "12020000000000000009000000000000000000000100",
+      "name": "65536 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 2147483647,
+      "rawHex": "120200000000000000090000000000000000ffffff7f",
+      "name": "2147483647 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 2147483648,
+      "rawHex": "12020000000000000009000000000000000000000080",
+      "name": "-2147483648 pieces of Silver"
+    },
+    {
+      "denomination": 2,
+      "quantity": 4294967295,
+      "rawHex": "120200000000000000090000000000000000ffffffff",
+      "name": "-1 pieces of Silver"
+    },
+    {
+      "denomination": 3,
+      "quantity": 0,
+      "rawHex": "12030000000000000009000000000000000000000000",
+      "name": "0 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 1,
+      "rawHex": "12030000000000000009000000000000000001000000",
+      "name": "1 piece of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 2,
+      "rawHex": "12030000000000000009000000000000000002000000",
+      "name": "2 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 9,
+      "rawHex": "12030000000000000009000000000000000009000000",
+      "name": "9 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 10,
+      "rawHex": "1203000000000000000900000000000000000a000000",
+      "name": "10 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 1000,
+      "rawHex": "120300000000000000090000000000000000e8030000",
+      "name": "1000 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 65535,
+      "rawHex": "120300000000000000090000000000000000ffff0000",
+      "name": "65535 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 65536,
+      "rawHex": "12030000000000000009000000000000000000000100",
+      "name": "65536 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 2147483647,
+      "rawHex": "120300000000000000090000000000000000ffffff7f",
+      "name": "2147483647 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 2147483648,
+      "rawHex": "12030000000000000009000000000000000000000080",
+      "name": "-2147483648 pieces of Gold"
+    },
+    {
+      "denomination": 3,
+      "quantity": 4294967295,
+      "rawHex": "120300000000000000090000000000000000ffffffff",
+      "name": "-1 pieces of Gold"
+    },
+    {
+      "denomination": 4,
+      "quantity": 0,
+      "rawHex": "12040000000000000009000000000000000000000000",
+      "name": "0 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 1,
+      "rawHex": "12040000000000000009000000000000000001000000",
+      "name": "1 piece of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 2,
+      "rawHex": "12040000000000000009000000000000000002000000",
+      "name": "2 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 9,
+      "rawHex": "12040000000000000009000000000000000009000000",
+      "name": "9 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 10,
+      "rawHex": "1204000000000000000900000000000000000a000000",
+      "name": "10 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 1000,
+      "rawHex": "120400000000000000090000000000000000e8030000",
+      "name": "1000 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 65535,
+      "rawHex": "120400000000000000090000000000000000ffff0000",
+      "name": "65535 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 65536,
+      "rawHex": "12040000000000000009000000000000000000000100",
+      "name": "65536 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 2147483647,
+      "rawHex": "120400000000000000090000000000000000ffffff7f",
+      "name": "2147483647 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 2147483648,
+      "rawHex": "12040000000000000009000000000000000000000080",
+      "name": "-2147483648 pieces of Platinum"
+    },
+    {
+      "denomination": 4,
+      "quantity": 4294967295,
+      "rawHex": "120400000000000000090000000000000000ffffffff",
+      "name": "-1 pieces of Platinum"
+    }
+  ],
+  "limitations": [
+    "Complete1070:20d8 builder and1078:0808 known naming with original text lookup/formatter execute. Existing successful LocalLock/Unlock shims only.",
+    "Builder starts from zeroed22byte newly allocated logical record. No custom name handle or unidentified naming.",
+    "Only denominations1..4 used for currency fallback; other quantity subtypes not recovered."
+  ]
+}

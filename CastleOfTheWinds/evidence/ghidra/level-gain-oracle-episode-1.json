@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "offered": 3053,
+  "spellChoiceSha256": "5ab16ef75826de5f640edd449dc9068930b4560cf3bb23da32891780ff01bdc5",
+  "resultsSha256": "e53e01b9de99727930735d8ccd6eb8be9a1da4274e39c2c9326a69264601adc8",
+  "limits": [
+    "Actual1398 prefix including real RNG(5),RNG(4), signed constitution/intelligence modifiers, HP/MP/level arithmetic.",
+    "UI1459..148c skipped; actual148c spell-choice gate executes on synthetic table records. Stops before dialog or3914 learned-spell cost refresh."
+  ]
+}

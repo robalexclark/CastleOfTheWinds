@@ -1,0 +1,29 @@
+{
+  "cases": 4096,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "resultsSha256": "0850485dd7133867dc51223e80b3dfb5fbfdde7756fd0c83b1fd449be35eed78",
+  "ranges": [
+    {
+      "segment": 14,
+      "start": 1763,
+      "endExclusive": 1973,
+      "sha256": "cbafdaa44007da396eaf3e20252379a85dcb58152a572ad6bdf12f844a3d33ac"
+    },
+    {
+      "segment": 14,
+      "start": 1098,
+      "endExclusive": 1235,
+      "sha256": "e5fd1a993c6882224ab40edc30cf980c1f835b2e77a9af24603073fe3f183f0d"
+    },
+    {
+      "segment": 16,
+      "start": 0,
+      "endExclusive": 3696,
+      "sha256": "0c1e7093c4e4607be85797ec678655ddb74512b40ff95deef12b14be3c13a063"
+    }
+  ],
+  "encoding": "Generator and output byte order in script: count, all original slot storage including stale tail, two container totals, item parent, load-request byte",
+  "limitations": [
+    "Original removal, contribution and total-propagation logic execute; one in-memory far-call segment relocation. Successful LocalLock/Unlock shims. Load recalculation logged/skipped; arithmetic previously tested independently. Valid two-container chain and existing item only; no missing-item scan or malformed pointers."
+  ]
+}

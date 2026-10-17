@@ -1,0 +1,30 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 9216,
+  "resultsSha256": "bacf305a6ca2675cc1b5527802d48c4abf43dbd5de369827675d5286c3705fd5",
+  "ranges": [
+    {
+      "start": 4509,
+      "endExclusive": 5199,
+      "sha256": "e89370ada59e896642ad696e68ce316ccf0629a2f26e6acf2b12e89d77867139"
+    },
+    {
+      "start": 5536,
+      "endExclusive": 5982,
+      "sha256": "a729f9c3f004a871e604da841a0119e9a83bfe77d948b7b7682837bba9317bf8"
+    },
+    {
+      "start": 5982,
+      "endExclusive": 6106,
+      "sha256": "788a39be2a0024635610c2b0dd5ff44fc039197894f2a3c5f9395f2081e9b72d"
+    }
+  ],
+  "order": "attribute 0..3; flags 0..15; delta [-32768,-256,-128,-1,0,1,127,256,32767]; 16 samples from LCG 0x12345678; each sample four bytes, old effective 0..100, eight full-word derived values",
+  "encoding": "base,modifier4,modifier2,modifier8,effective bytes; health,maxHealth,mana,maxMana,word4d04,word4d0e,word4d10,word4d12 signed words LE; death count byte, refresh count byte, ordered refresh bytes",
+  "limitations": [
+    "Original component handler, old/new derived-stat helpers and strength helper execute.",
+    "Inventory handle DS:4dea is zero; strength capacity/item-recalculation path is not tested.",
+    "Formatter/text-loader shims supply empty strings for native concatenation; display/phase/refresh calls logged, not rendered or executed.",
+    "Raw synthetic component/derived states include unreachable values; no full player initialization, effect scheduler or episode-two equivalence."
+  ]
+}

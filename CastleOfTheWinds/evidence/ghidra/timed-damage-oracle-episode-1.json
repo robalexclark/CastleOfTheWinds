@@ -1,0 +1,51 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "c0063fd8496f185ef73e4c9226b48b3f26e56de60f446f44870b9754d06c9191",
+  "ranges": [
+    {
+      "segment": 17,
+      "start": 1575,
+      "endExclusive": 1802,
+      "sha256": "3db836786b89c47d23c0ae499270959c7d63974f7762dc9cd699fdf1e43f3b1d"
+    },
+    {
+      "segment": 17,
+      "start": 1818,
+      "endExclusive": 2418,
+      "sha256": "19a06509c4d188e6dcd9ade800c3ea093c05ee7175fc879f0c2839b9cc4ca7f2"
+    },
+    {
+      "segment": 19,
+      "start": 10000,
+      "endExclusive": 10084,
+      "sha256": "801157c2ce440c1a36b4825f18e4385cf44d58ed9e9fbf0c942f9803a5295993"
+    },
+    {
+      "segment": 19,
+      "start": 9866,
+      "endExclusive": 9950,
+      "sha256": "797ffd5ce7f48a8c846a460a0500c6dbd178a7ee35d82217c36183abd8680154"
+    }
+  ],
+  "memoryOnlyRelocations": [
+    {
+      "offset": 2388,
+      "originalBytes": "9a10276a09",
+      "emulatedBytes": "9a10270050"
+    },
+    {
+      "offset": 2407,
+      "originalBytes": "9a8a26ffff",
+      "emulatedBytes": "9a8a260050"
+    }
+  ],
+  "generator": "LCG 0x12345678; exact inputs in script; type32 records with durations 0..3, wrapped magnitudes and health, resistance boundaries, steps -1/0/1/2/3/8",
+  "encoding": "released,present bytes; health,phase calls,refresh calls,effect calls,remaining count uint16 LE; remaining five-word records",
+  "limitations": [
+    "Actual queue, effect dispatcher, type32 handler, immunity and health arithmetic execute together.",
+    "Memmove/lock/unlock/free logical shims; death transition/text/status calls logged, not executed.",
+    "Only type32 with actual resistance map entry 5 -> word8; other effect types and callbacks mutating queue not covered.",
+    "No full scheduler, original Windows behavior or episode-two equivalence."
+  ]
+}

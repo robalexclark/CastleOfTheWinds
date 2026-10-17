@@ -1,0 +1,72 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "random": {
+    "cases": 524288,
+    "resultsSha256": "6009d32bbdc6e3ac2c44c6366cd061e7fa5b9ccd1d5df32bb2f7a57528fce9db",
+    "order": "seed [0,1,65535,65536,2147483647,2147483648,4294967294,4294967295]; bound 0..65535",
+    "encoding": "next state uint32 LE, value uint16 LE"
+  },
+  "hit": {
+    "cases": 32256,
+    "resultsSha256": "d41de4f0561f477e95ec05c1e40f665912089d67c7ebadc9bf567d86906055fe",
+    "order": "flags [0,15,16,255]; species word [0,1,10,50,32767,-1,-32768]; penalty [-128,0,127]; defense [-32768,0,100,32767]; level [0,1,10,65535]; difficulty [0,1,2,65535]; seed [0,1,65535,65536,2147483648,4294967295]",
+    "encoding": "hit byte, RNG calls byte, final RNG state uint32 LE"
+  },
+  "ranges": [
+    {
+      "segment": 12,
+      "start": 801,
+      "endExclusive": 849,
+      "sha256": "1275ea6cd7da23b5258bc07aacd73558e9e55485f675e8257717ef11a4a50846"
+    },
+    {
+      "segment": 19,
+      "start": 8642,
+      "endExclusive": 8769,
+      "sha256": "0ec37a3983b11b3cf5f650eff7ef8765e85f801bab11572a35d596573b13c2d1"
+    },
+    {
+      "segment": 3,
+      "start": 2826,
+      "endExclusive": 2876,
+      "sha256": "8c62adb4c675947443e01a6ed0c071c6226326bcf97f2e8dc07a2e3461f161d4"
+    },
+    {
+      "segment": 3,
+      "start": 3000,
+      "endExclusive": 3104,
+      "sha256": "df09202d1b863bb97755362e3c95033b12c54bcc6700762f929b47d3067b24f8"
+    }
+  ],
+  "memoryOnlyRelocations": [
+    {
+      "segment": 12,
+      "offset": 815,
+      "originalBytes": "9a0a0bffff",
+      "emulatedBytes": "9a0a0b0060"
+    },
+    {
+      "segment": 19,
+      "offset": 8707,
+      "originalBytes": "9a0a0b0d22",
+      "emulatedBytes": "9a0a0b0060"
+    },
+    {
+      "segment": 19,
+      "offset": 8714,
+      "originalBytes": "9ab80be023",
+      "emulatedBytes": "9ab80b0060"
+    },
+    {
+      "segment": 19,
+      "offset": 8757,
+      "originalBytes": "9a1403c922",
+      "emulatedBytes": "9a14030050"
+    }
+  ],
+  "limitations": [
+    "Original RNG, hit and arithmetic helpers execute without substituted results or APIs.",
+    "Species-zero CS word 00bd and raw player state supplied; does not establish species assignments or initial seed acquisition.",
+    "Only hit choice and RNG state, not damage, resistance, death effects or complete combat; episode one only."
+  ]
+}

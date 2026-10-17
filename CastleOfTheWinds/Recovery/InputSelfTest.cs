@@ -1,0 +1,95 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class InputSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        // Golden digests were produced by analysis/check_input.py from both original executables.
+        string[][] sliceHashes = [
+            ["f949aeffe4e8bf22da529f8617d853f5dd7bf578fecc741e355c99b20c9cc4dd", "87bb340127c63c6f0b1ce9b8dd9de68f1167899b4e60367a909541764b8e8a3f", "dbec8bd9f2f6fa01d3454bca50f8afa1a8d92103444a634d37de79dca575625d"],
+            ["f94e197fc2ef1313450eacb148338cbd662ae80aed874b43e2fc9aeb773e895a", "d6b65b33099e964d4a40e766ce8cc47f3e8cde437611be66180a81fdfd621c87", "08b1da8d043f4dd7bed3f34a3752b6f7af75672d5c9019dfbec947077fa8834c"]
+        ];
+        for (int episode = 0; episode < 2; episode++)
+        {
+            byte[] input = games[episode].Data(games[episode].Segments[episode == 0 ? 7 : 4]);
+            byte[] movement = games[episode].Data(games[episode].Segments[episode == 0 ? 11 : 8]);
+            Require(Hash(input.AsSpan(0x0d, 0x31d - 0x0d)) == sliceHashes[episode][0], "Character decoder source changed.");
+            Require(Hash(input.AsSpan(0x33f, 0x499 - 0x33f)) == sliceHashes[episode][1], "Navigation decoder source changed.");
+            Require(Hash(movement.AsSpan(episode == 0 ? 0x11bb : 0x11b9, 163)) == sliceHashes[episode][2], "Destination helper source changed.");
+        }
+        int[] modes = [.. Enumerable.Range(0, 81), 0x80, 0xff, 0x100, 0x11a, 0x8000, 0xffff];
+        int[] keys = [.. Enumerable.Range(0, 256), 0x100, 0x179, 0xff79, 0xffff];
+        InputState[] flags = [default, new(0, 7, 11, 13)];
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> encoded = stackalloc byte[10];
+        foreach (bool navigation in new[] { false, true })
+        {
+            int count = 0;
+            foreach (int mode in modes)
+            foreach (var flag in flags)
+            foreach (int key in keys)
+            for (int shift = 0; shift < (navigation ? 2 : 1); shift++)
+            {
+                InputState state = flag with { PendingAction = (ushort)mode };
+                var result = navigation ? InputRules.DecodeNavigationKey((ushort)key, shift != 0, state) : InputRules.DecodeCharacter((ushort)key, state);
+                Encode(result, encoded);
+                hash.AppendData(encoded);
+                count++;
+            }
+            if (!navigation)
+            {
+                foreach (int mode in new[] { 0, 11, 39 })
+                for (int key = 0; key <= ushort.MaxValue; key++)
+                {
+                    Encode(InputRules.DecodeCharacter((ushort)key, new((ushort)mode, 7, 11, 13)), encoded);
+                    hash.AppendData(encoded);
+                    count++;
+                }
+            }
+            string expected = navigation ? "7f2513e2ab3a4a1903f098e860bea64ff5cb41877cf601783b3a737c5afca72e" : "b0689035b7e666647f4689004a800f26e8511469215307f16aefa128df2934d9";
+            Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == expected, $"{(navigation ? "Navigation" : "Character")} decoding differs from original x86.");
+            Console.WriteLine($"PASS recovered {(navigation ? "navigation" : "character")} input: {count:N0} cases match both episodes.");
+        }
+        int destinationCases = 0;
+        Span<byte> destinationBytes = stackalloc byte[5];
+        for (int action = 0; action <= ushort.MaxValue; action++)
+        {
+            EncodeDestination((ushort)action, new(10, 20), destinationBytes);
+            hash.AppendData(destinationBytes);
+            destinationCases++;
+        }
+        short[] coordinates = [short.MinValue, -1, 0, 1, 31, 63, short.MaxValue];
+        foreach (int action in keys)
+        foreach (short x in coordinates)
+        foreach (short y in coordinates)
+        {
+            EncodeDestination((ushort)action, new(x, y), destinationBytes);
+            hash.AppendData(destinationBytes);
+            destinationCases++;
+        }
+        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "15f2c4ab28e7059dcd3cb870edd3eef87c66188a29e93857ffc109dc87b3cebb", "Destination calculation differs from original x86.");
+        Console.WriteLine($"PASS recovered destinations: {destinationCases:N0} cases match both episodes, including invalid actions and 16-bit wrapping.");
+    }
+
+    static void Encode(DecodedCommand result, Span<byte> bytes)
+    {
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes, result.Action);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[2..], result.State.PendingAction);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[4..], result.State.Repeat);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[6..], result.State.FirstRepeat);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[8..], result.State.StairModifier);
+    }
+    static void EncodeDestination(ushort action, MapPosition origin, Span<byte> bytes)
+    {
+        MapPosition? result = MovementRules.GetDestination(action, origin);
+        bytes[0] = result.HasValue ? (byte)1 : (byte)0;
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[1..], result?.X ?? 0x1357);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes[3..], result?.Y ?? 0x2468);
+    }
+    static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+}

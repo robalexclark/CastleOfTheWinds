@@ -1,0 +1,47 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "sceneMemorySha256": "d3f6ce863a484888f4594a11f2b42b3009f75691ff742e08028178613e4822c8",
+  "constructorSegment": 25,
+  "constructorStart": 15,
+  "constructorEndExclusive": 167,
+  "constructorSourceSha256": "acc02d8988c52bdfb1d1094714e4f7862617dbeb93b9890ebbe2f807d0e8fbcd",
+  "allocatorSegment": 18,
+  "allocatorStart": 15,
+  "allocatorEndExclusive": 88,
+  "allocatorSourceSha256": "69f295eaef52143c63b17faca90b88d820c47be413ac1b37adc23c0a8be09102",
+  "memoryOnlyRelocations": [
+    {
+      "offset": 102,
+      "originalBytes": "9a820c9500",
+      "emulatedBytes": "9a00000060"
+    },
+    {
+      "offset": 114,
+      "originalBytes": "9a0000ffff",
+      "emulatedBytes": "9a00000050"
+    },
+    {
+      "offset": 146,
+      "originalBytes": "9a820cffff",
+      "emulatedBytes": "9a00000060"
+    },
+    {
+      "offset": 54,
+      "originalBytes": "9a581fe001",
+      "emulatedBytes": "9a10000060"
+    }
+  ],
+  "objectCount": 13,
+  "visibleCellsSha256": "d8a47c1b7573753940c8fec257c1e51802af1b384168cd8cc0993ac3a871c4ef",
+  "objectStateSha256": "a5a4a1fc39427f2ece3ea1718f33374f477265617bd749b4ed2ddfbceab31f88",
+  "allocationCases": 1280,
+  "allocationChoicesSha256": "30d42cee47aba391614945732b07a8eec3f133a31591d37d5fdae1e2481053c1",
+  "allocationOrder": "first-free prefixes 1..256, then 1024 LCG patterns; see check_objects.py",
+  "encoding": "cells: row-major terrain,flags,objectIndex bytes; objects: eight state bytes each in slot order; choices: one slot byte",
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Successful allocation and memcpy host shims replace CRT/Win16 heap behavior.",
+    "Allocator scan/cache is original code, not a Windows heap test.",
+    "No story processing, visibility or rendering is executed."
+  ]
+}

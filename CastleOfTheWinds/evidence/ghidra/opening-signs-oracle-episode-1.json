@@ -1,0 +1,25 @@
+{
+  "steps": 4096,
+  "filteredTileEvents": 53,
+  "resultsSha256": "cb9b95f92ef8ad021223867eac0fc5e1d913a44b1f2932d18de83af58ee00412",
+  "signs": [
+    {
+      "x": 18,
+      "y": 6,
+      "index": 12,
+      "textHex": "54686520646f6f7220746f20746865206661726d206973206c6f636b65642e",
+      "text": "The door to the farm is locked."
+    },
+    {
+      "x": 7,
+      "y": 7,
+      "index": 11,
+      "textHex": "54686520646f6f7220746f20746865206661726d206973206c6f636b65642e",
+      "text": "The door to the farm is locked."
+    }
+  ],
+  "limitations": [
+    "Original string lookup/copy and tile dispatcher execute. Message display and UpdateWindow are host shims. Other event types remain excluded.",
+    "Digest adds uint16 message count and uint16 byte length plus original bytes after each existing walk state."
+  ]
+}

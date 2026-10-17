@@ -1,0 +1,25 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "sourceSegment": 25,
+  "instructionStart": 23,
+  "instructionEndExclusive": 53,
+  "instructionSha256": "2abccf07826eeefb4f9b7cb098b592fb9af4733afba3b6e4043e4cdc26c735ea",
+  "height": 28,
+  "width": 27,
+  "start": {
+    "x": 13,
+    "y": 17
+  },
+  "stride": 64,
+  "expandedCellsSha256": "13685b67facce9cd4d598c074077f404b6bff0038ecfc0c6c28d8c53f9417ecb",
+  "visibleTerrainSha256": "9789a217abeffe240ae3ae5959e845c5d0d2704339b5bd51f917bd6127f179b6",
+  "fixedObjectRecordsSha256": "30fcb0fcd710eed92ea9f50da3766eecc36fe24ac3caffb7cb433ec2c201fbba",
+  "levelMetadataSha256": "596ede95f3a5b07fa49a94a21c08879703985a8bf76c9c4ae38565a3116973bd",
+  "initializedCells": 1792,
+  "fixedObjectRecords": 13,
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Only the original base-map loop executes. Object records and level metadata are recovered statically.",
+    "No original object allocation, object overlays, visibility or story logic is executed."
+  ]
+}

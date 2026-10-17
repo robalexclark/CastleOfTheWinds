@@ -1,0 +1,19 @@
+{
+  "create": {
+    "cases": 4096,
+    "resultsSha256": "f064ecbeb174679e8b60f251961c0e9a2f9002e707c369129c04a2fbc679d1c9",
+    "failures": 1927,
+    "negativeLowWordQuotients": 0
+  },
+  "restock": {
+    "cases": 4096,
+    "resultsSha256": "3cf2dce436136a87880d6b6bc596db32eb1b7e8bb30f99e6b4b04c51cd223854",
+    "failures": 792,
+    "negativeLowWordQuotients": 840
+  },
+  "limitations": [
+    "Original shop loops, RNG and division execute. Container allocation, item generation, identification observation at append, inventory append/removal/free and local lock/unlock use bounded logical shims. No actual merchant interface, item-generation internals or purchases are established.",
+    "Clock subtraction wraps uint32; unsigned quotient is truncated to signed AX before clamping; native routine does not update visit timestamp.",
+    "Negative-quotient fixtures use at least 15 starting items to avoid native signed removal-count overflow/out-of-bounds iteration. The managed implementation rejects that unsafe state before mutation; it is not claimed equivalent there."
+  ]
+}

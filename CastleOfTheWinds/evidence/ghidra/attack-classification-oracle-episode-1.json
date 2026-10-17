@@ -1,0 +1,84 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "mapping": [
+    7,
+    0,
+    1,
+    3,
+    2,
+    8,
+    8,
+    8,
+    5,
+    5,
+    -1,
+    -1,
+    -1,
+    9,
+    5,
+    4,
+    6,
+    10,
+    10,
+    10,
+    7,
+    7,
+    7,
+    0,
+    1,
+    3,
+    2,
+    8,
+    7,
+    7,
+    7,
+    7,
+    7,
+    -1,
+    7,
+    5,
+    -1
+  ],
+  "mappingSha256": "123e6168cdaddb72c7eeb8f76e84db9ded29a169ca675fe665ecd345f49e8a04",
+  "ordinary": {
+    "cases": 65536,
+    "resultsSha256": "1a2bc9b529e183c1244eb39ab50cbc299efc6290c1ae0551a5f229c859264090",
+    "order": "type 0..65535",
+    "encoding": "boolean byte"
+  },
+  "immunity": {
+    "cases": 2424832,
+    "resultsSha256": "49ad75c867cd55c4d871b18958fbf68c0df7cdaeab3080b995dbc2b5d0a950a3",
+    "order": "type 0..36; resistance -32768..32767 applied to all 11 mapped words",
+    "encoding": "boolean byte"
+  },
+  "routing": {
+    "cases": 94720,
+    "resultsSha256": "5c0ee96c7ac3022cdfd71795ad58bf900df35d1f659a87c9c6ba13687ca8be96",
+    "order": "type 0..36; kind-byte low bit [0,1]; flags0 0..255; resistance [-32768,-1,0,1,32767]",
+    "encoding": "route byte ordinary=0 special=1 immune=2; message uint16 LE"
+  },
+  "ranges": [
+    {
+      "start": 10097,
+      "endExclusive": 10196,
+      "sha256": "c6fffca6248c6b16dec3cdd93aacb46a14812e98bd2d311db03b9a673dea566c"
+    },
+    {
+      "start": 10015,
+      "endExclusive": 10072,
+      "sha256": "cb6b2fb25549980c855086ef19be49536a4df321aeea892395f6fce2e7f9466a"
+    },
+    {
+      "start": 8795,
+      "endExclusive": 8855,
+      "sha256": "664532340ffa87cb09796693dd023e17d38f5d06ff351127c89e562f55da9e5c"
+    }
+  ],
+  "limitations": [
+    "Original prefix/helpers execute with no API shims or memory patches.",
+    "Real mapping tested for types 0..36; larger packed types are not assigned inferred mapping entries.",
+    "Uniform resistance inputs exercise each mapped slot; source/meaning of resistance values remains outside this test.",
+    "Stops before special effects or ordinary dice; no complete combat or episode-two parity."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "83f66fbe92198822f179b0d8d027591d0f1f54bf6462898387376bc4a5fde6e5",
+  "limits": [
+    "Native1452 descriptor scan;1268 positional predicate supplied. No attack execution or position-query parity claim."
+  ]
+}

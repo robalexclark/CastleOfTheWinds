@@ -1,0 +1,15 @@
+1010:0b98	55	PUSH BP
+1010:0b99	8bec	MOV BP,SP
+1010:0b9b	53	PUSH BX
+1010:0b9c	8b5e06	MOV BX,word ptr [BP + 0x6]
+1010:0b9f	ff760a	PUSH word ptr [BP + 0xa]
+1010:0ba2	ff7608	PUSH word ptr [BP + 0x8]
+1010:0ba5	ff7702	PUSH word ptr [BX + 0x2]
+1010:0ba8	ff37	PUSH word ptr [BX]
+1010:0baa	0e	PUSH CS
+1010:0bab	e80a00	CALL 0x1010:0bb8
+1010:0bae	895702	MOV word ptr [BX + 0x2],DX
+1010:0bb1	8907	MOV word ptr [BX],AX
+1010:0bb3	5b	POP BX
+1010:0bb4	5d	POP BP
+1010:0bb5	ca0600	RETF 0x6

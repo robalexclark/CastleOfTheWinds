@@ -1,0 +1,11 @@
+{
+  "cases": 8192,
+  "manaResultsSha256": "d3eadfbb09ae1779302187e74535824b91c30596f93e62429cec36b7b0deaf06",
+  "healResultsSha256": "89a97f9c83d0440af7a38d4780f7450b8647ba70d99de8d494fee261a942d42e",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "manaCodeSha256": "9f8838843fe41a89eeb4d6540aa66d7d0766353646c3e03e4b2c13fd115f1152",
+  "healCodeSha256": "7f1c38090deed62560829469decf5af810a781e482dd8eee533f80f27a4c38f8",
+  "limits": [
+    "Starter learned mana-cost1 only. NativeRNG/multiply execute; confirmationresponse supplied, drain request logged rather thanapplied. Actualunsignedhealing arithmetic executes; animation,text,status boundaries shimmed. Time,dispatch,targets,effectexpiry outsideoracles."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "cases": 4096,
+  "opened": 2744,
+  "blocked": 1352,
+  "titleIds": [
+    627,
+    628,
+    590,
+    711,
+    620,
+    707,
+    630,
+    708
+  ],
+  "resultsSha256": "09aacd8fe81605c761c77d5496459d9958a8a313c084b2bde44da31e80058489",
+  "limitations": [
+    "Original entry/close and return-direction helper execute. Stock construction/restock, title allocation and message/post/lock boundaries are logged stubs; stock internals have their separate oracle.",
+    "Hash covers all eight descriptors, active/saved-link fields, queued action, object bytes and ordered call requests after entry and successful close. No inventory UI or purchases execute."
+  ]
+}

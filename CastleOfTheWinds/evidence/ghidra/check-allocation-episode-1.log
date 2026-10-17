@@ -1,0 +1,97 @@
+Checked through attribute 20: 20301 cases
+Checked through attribute 30: 223311 cases
+Checked through attribute 40: 426321 cases
+Checked through attribute 50: 629331 cases
+Checked through attribute 60: 832341 cases
+Checked through attribute 70: 1035351 cases
+{
+  "initialAttributes": [
+    45,
+    45,
+    45,
+    45
+  ],
+  "initialAvailablePoints": 50,
+  "initializationStartOffset": 5381,
+  "initializationEndOffsetExclusive": 5401,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "sourceSegment": 7,
+  "startOffset": 6854,
+  "endOffsetExclusive": 6933,
+  "sliceSha256": "f185d961d844e20d89f0b9de3774145169c1de39ada381343fa5f12e02fbfb0e",
+  "emulator": "Unicorn 2.1.4, UC_MODE_16",
+  "cases": 1075953,
+  "order": "value 20..72, availablePoints 0..100, requestedDelta -100..100",
+  "encoding": "each result: value, availablePoints, appliedDelta as three signed little-endian int16",
+  "resultsSha256": "62fdadbeabd51a660d8cb231fd767ca4ef20212037796e0f9ee94238948507d3",
+  "samples": [
+    {
+      "value": 45,
+      "availablePoints": 50,
+      "requestedDelta": 1,
+      "resultValue": 46,
+      "resultAvailablePoints": 49,
+      "appliedDelta": 1
+    },
+    {
+      "value": 45,
+      "availablePoints": 50,
+      "requestedDelta": 100,
+      "resultValue": 72,
+      "resultAvailablePoints": 23,
+      "appliedDelta": 27
+    },
+    {
+      "value": 45,
+      "availablePoints": 0,
+      "requestedDelta": 5,
+      "resultValue": 45,
+      "resultAvailablePoints": 0,
+      "appliedDelta": 0
+    },
+    {
+      "value": 20,
+      "availablePoints": 50,
+      "requestedDelta": -5,
+      "resultValue": 20,
+      "resultAvailablePoints": 50,
+      "appliedDelta": 0
+    },
+    {
+      "value": 72,
+      "availablePoints": 50,
+      "requestedDelta": 5,
+      "resultValue": 72,
+      "resultAvailablePoints": 50,
+      "appliedDelta": 0
+    },
+    {
+      "value": 45,
+      "availablePoints": 100,
+      "requestedDelta": -1,
+      "resultValue": 45,
+      "resultAvailablePoints": 100,
+      "appliedDelta": 0
+    },
+    {
+      "value": 45,
+      "availablePoints": 99,
+      "requestedDelta": -5,
+      "resultValue": 44,
+      "resultAvailablePoints": 100,
+      "appliedDelta": -1
+    },
+    {
+      "value": 21,
+      "availablePoints": 50,
+      "requestedDelta": -5,
+      "resultValue": 20,
+      "resultAvailablePoints": 51,
+      "appliedDelta": -1
+    }
+  ],
+  "limitations": [
+    "Isolated instruction slice, not original Windows runtime behavior.",
+    "Tests clipping arithmetic only; UI event decoding, redraws, and persistence are outside this oracle."
+  ]
+}

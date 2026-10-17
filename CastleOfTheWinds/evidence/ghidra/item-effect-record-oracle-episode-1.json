@@ -1,0 +1,10 @@
+{
+  "cases": 4096,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "3b855c40ba1f8b2482fcfa44b514c58f6b9cc5eae1e514f734a9e2732c4c2194",
+  "resultsSha256": "6452ee82781e0e1456a220f9ee300ca78fe485ed868ab5e9d8979b636a5d1dcc",
+  "encoding": "LCG12345678; count Rand14,capacity=count+Rand2; random record bytes; duration,arg0,arg1,parameter,kind Rand65536,flags Rand256; output length uint16,growth byte,record bytes",
+  "limitations": [
+    "Successful logical zero-extending realloc and lock/unlock shims. Count<=13 to avoid native capacity-nibble overflow. Raw existing bytes preserved, no effect execution/equipment binding."
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "width": 27,
+  "height": 28,
+  "positionsHex": "110d0000",
+  "mapSha256": "e4689353e9289eab47b0b275c300c2daee7f4167a69253ca37edc07e9ae9b625",
+  "objects": [
+    {
+      "index": 1,
+      "handle": 24592,
+      "hex": "0000000000180000"
+    },
+    {
+      "index": 2,
+      "handle": 24594,
+      "hex": "00000000002cc702"
+    },
+    {
+      "index": 3,
+      "handle": 24596,
+      "hex": "00000000000c0000"
+    },
+    {
+      "index": 4,
+      "handle": 24598,
+      "hex": "00000000002c7302"
+    },
+    {
+      "index": 5,
+      "handle": 24600,
+      "hex": "0000000000100000"
+    },
+    {
+      "index": 6,
+      "handle": 24602,
+      "hex": "00000000002c7402"
+    },
+    {
+      "index": 7,
+      "handle": 24604,
+      "hex": "0000000000040000"
+    },
+    {
+      "index": 8,
+      "handle": 24606,
+      "hex": "00000000002c4e02"
+    },
+    {
+      "index": 9,
+      "handle": 24608,
+      "hex": "0000000000140000"
+    },
+    {
+      "index": 10,
+      "handle": 24610,
+      "hex": "00000000002c0904"
+    },
+    {
+      "index": 11,
+      "handle": 24612,
+      "hex": "0000000000206c03"
+    },
+    {
+      "index": 12,
+      "handle": 24614,
+      "hex": "0000000000206c03"
+    },
+    {
+      "index": 13,
+      "handle": 24616,
+      "hex": "00000000001c0000"
+    }
+  ],
+  "statusRefreshes": [
+    1,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    4
+  ],
+  "flagsHex": "0000",
+  "limitations": [
+    "Original New Game inventory, level-table init and complete opening-level loader execute. Successful logical heap and bounded UI/bitmap-handle shims; no GDI rendering or actual Windows windows.",
+    "Full-map view27x28 supplied as host viewport configuration. Starts before world creation but after skipped startup/dialogs; no original story dialog or ongoing entity turns."
+  ]
+}

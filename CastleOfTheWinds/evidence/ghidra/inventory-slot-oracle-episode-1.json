@@ -1,0 +1,10 @@
+{
+  "cases": 8192,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "3f50fca33dc396cb3fff195f229eedd45f4b547a063b2c9cc53262e4b68aa984",
+  "resultsSha256": "75b654c9a862f988c04ec11c3b516d6485831248db7077667cce3ee47eee1749",
+  "encoding": "LCG seed12345678 multiplier1664525 increment1013904223; per-case player%2,index%15,kind%256,subtype%256,slotkind%256,slotsub%256,occupied%2,other%3,silent%3; overrides and aliasing are specified in script; outputs allowed/message uint16 LE",
+  "limitations": [
+    "Synthetic valid slot record and handles. Message display logged, not executed. Slot-2 occupancy aliases offset35 and slot-5 occupancy aliases offset44; original memory layout is preserved. No insertion, allocation or equipment effects."
+  ]
+}

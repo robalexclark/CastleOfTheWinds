@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 9,
+  "start": 414,
+  "endExclusive": 522,
+  "sliceSha256": "07272e8c51fc68f0ef5c2c5207a6ec8165aaaa22ad08868a4c9fe456e41e735f",
+  "cases": 9216,
+  "resultsSha256": "b5a4f4a8aed40872246b3a302048b6bcee694ea11876947c2bf7cdee1e3978fd",
+  "order": "terrain 0..255, flags [0,6,255], repeat [0,1,65535], occupant [absent, first word 0,1,65535]",
+  "encoding": "cell 3 bytes, repeat uint16 LE, extra cost uint16 LE, redraw byte, route byte: terrain=0 encounter=1 stopped=2",
+  "limitations": [
+    "Redraw call at 01d0 is skipped with its six argument bytes removed; arguments verified as (1,x,y).",
+    "Stops before terrain predicate or encounter routine; active occupant is defined only by its nonzero first word.",
+    "Episode one only; no full movement, time conversion, combat or Windows execution."
+  ]
+}

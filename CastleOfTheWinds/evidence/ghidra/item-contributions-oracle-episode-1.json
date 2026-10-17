@@ -1,0 +1,10 @@
+{
+  "cases": 8192,
+  "resultsSha256": "37435830b0069097a7cc5de259c2c0fbb7fbdcafa651b2e5f5a79bc0d21d2797",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "0c1e7093c4e4607be85797ec678655ddb74512b40ff95deef12b14be3c13a063",
+  "encoding": "group 0..1, kind 0..255, subtype 0..15; flags=0 for group0 else kind; LCG seed12345678 multiplier1664525 increment1013904223 writes uint32 at record offsets12,16,18,28,32 in order (overlap intentional); output weight then word10 uint32 LE",
+  "limitations": [
+    "Original body executes without shims. Raw types/subtypes and flags include unreachable states; table validity counts are not inferred. No physical units or item names assigned."
+  ]
+}

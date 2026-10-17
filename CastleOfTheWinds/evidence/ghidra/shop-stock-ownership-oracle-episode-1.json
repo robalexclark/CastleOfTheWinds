@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "c8b2fb377e966f19ee996422d2cd8b50355f642543e4e20876d3a370fb2c9922",
+  "sourceSha256Blocks": "de4a59828169689570a0ff1e8b586ed21f359abbc535f7ed421338b10057f7d7",
+  "limits": [
+    "Actual1910 and1998 execute; native static object/handle resolution uses valid synthetic tables.",
+    "Complete cache storage, allocation, transition story and rendering remain separate."
+  ]
+}

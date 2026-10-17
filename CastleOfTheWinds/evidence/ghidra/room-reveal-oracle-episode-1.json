@@ -1,0 +1,11 @@
+{
+  "cases": 4096,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "90e4aaa500b3f5626c197c4c5d0d4705e7e481311a7929541d185c2e5826dd8b",
+  "resultsSha256": "4c74ab0a96b0e563e18268f11c931d135c04a2fb6d0232146c4073ac4e157970",
+  "peakPendingSpans": 20,
+  "encoding": "LCG12345678; exact shape/raw map generator in script; all height*64*3 mutated bytes per case",
+  "limitations": [
+    "No calls or shims. Valid maps8..20 with unmarked outer border and initial tile0..104; marked seed, rectangle/random/cross/grid patterns. Native pending-span stack asserted <=20. No full lighting/line-of-sight or renderer execution."
+  ]
+}

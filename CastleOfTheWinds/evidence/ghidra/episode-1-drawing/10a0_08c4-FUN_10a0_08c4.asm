@@ -1,0 +1,560 @@
+10a0:08c4	1e	PUSH DS
+10a0:08c5	58	POP AX
+10a0:08c6	90	NOP
+10a0:08c7	45	INC BP
+10a0:08c8	55	PUSH BP
+10a0:08c9	8bec	MOV BP,SP
+10a0:08cb	1e	PUSH DS
+10a0:08cc	8ed8	MOV AX,DS
+10a0:08ce	83ec24	SUB SP,0x24
+10a0:08d1	57	PUSH DI
+10a0:08d2	56	PUSH SI
+10a0:08d3	2bc0	SUB AX,AX
+10a0:08d5	8946f0	MOV word ptr [BP + -0x10],AX
+10a0:08d8	8946e6	MOV word ptr [BP + -0x1a],AX
+10a0:08db	8946e8	MOV word ptr [BP + -0x18],AX
+10a0:08de	8a460a	MOV AL,byte ptr [BP + 0xa]
+10a0:08e1	250400	AND AX,0x4
+10a0:08e4	8946f2	MOV word ptr [BP + -0xe],AX
+10a0:08e7	8b460e	MOV AX,word ptr [BP + 0xe]
+10a0:08ea	2de20c	SUB AX,0xce2
+10a0:08ed	b90300	MOV CX,0x3
+10a0:08f0	99	CWD
+10a0:08f1	f7f9	IDIV CX
+10a0:08f3	8bd8	MOV BX,AX
+10a0:08f5	99	CWD
+10a0:08f6	33c2	XOR AX,DX
+10a0:08f8	2bc2	SUB AX,DX
+10a0:08fa	b90600	MOV CX,0x6
+10a0:08fd	d3f8	SAR AX,CL
+10a0:08ff	33c2	XOR AX,DX
+10a0:0901	2bc2	SUB AX,DX
+10a0:0903	8946ec	MOV word ptr [BP + -0x14],AX
+10a0:0906	8bc3	MOV AX,BX
+10a0:0908	b94000	MOV CX,0x40
+10a0:090b	99	CWD
+10a0:090c	f7f9	IDIV CX
+10a0:090e	8956ee	MOV word ptr [BP + -0x12],DX
+10a0:0911	8b5e0e	MOV BX,word ptr [BP + 0xe]
+10a0:0914	8a4702	MOV AL,byte ptr [BX + 0x2]
+10a0:0917	2ae4	SUB AH,AH
+10a0:0919	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:091c	0bc0	OR AX,AX
+10a0:091e	7503	JNZ 0x10a0:0923
+10a0:0920	e93f01	JMP 0x10a0:0a62
+10a0:0923	8bd8	MOV BX,AX
+10a0:0925	d1e3	SHL BX,0x1
+10a0:0927	8b876049	MOV AX,word ptr [BX + 0x4960]
+10a0:092b	8946f0	MOV word ptr [BP + -0x10],AX
+10a0:092e	50	PUSH AX
+10a0:092f	9a1400f02c	CALLF 0x2cf0:0014
+10a0:0934	8bd8	MOV BX,AX
+10a0:0936	895ee6	MOV word ptr [BP + -0x1a],BX
+10a0:0939	833f00	CMP word ptr [BX],0x0
+10a0:093c	7503	JNZ 0x10a0:0941
+10a0:093e	e92101	JMP 0x10a0:0a62
+10a0:0941	f6460a06	TEST byte ptr [BP + 0xa],0x6
+10a0:0945	7403	JZ 0x10a0:094a
+10a0:0947	e91801	JMP 0x10a0:0a62
+10a0:094a	8b1f	MOV BX,word ptr [BX]
+10a0:094c	8b07	MOV AX,word ptr [BX]
+10a0:094e	8946fa	MOV word ptr [BP + -0x6],AX
+10a0:0951	50	PUSH AX
+10a0:0952	ff76ec	PUSH word ptr [BP + -0x14]
+10a0:0955	ff76ee	PUSH word ptr [BP + -0x12]
+10a0:0958	ff76f2	PUSH word ptr [BP + -0xe]
+10a0:095b	9a28165810	CALLF 0x1058:1628
+10a0:0960	0bc0	OR AX,AX
+10a0:0962	7503	JNZ 0x10a0:0967
+10a0:0964	e9fb00	JMP 0x10a0:0a62
+10a0:0967	ff76fa	PUSH word ptr [BP + -0x6]
+10a0:096a	9a462d9010	CALLF 0x1090:2d46
+10a0:096f	0bc0	OR AX,AX
+10a0:0971	7503	JNZ 0x10a0:0976
+10a0:0973	e9ec00	JMP 0x10a0:0a62
+10a0:0976	8b7e0c	MOV DI,word ptr [BP + 0xc]
+10a0:0979	57	PUSH DI
+10a0:097a	9a921e5810	CALLF 0x1058:1e92
+10a0:097f	8bf0	MOV SI,AX
+10a0:0981	0bf6	OR SI,SI
+10a0:0983	7503	JNZ 0x10a0:0988
+10a0:0985	e9a904	JMP 0x10a0:0e31
+10a0:0988	57	PUSH DI
+10a0:0989	9a921e5810	CALLF 0x1058:1e92
+10a0:098e	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:0991	0bc0	OR AX,AX
+10a0:0993	7509	JNZ 0x10a0:099e
+10a0:0995	56	PUSH SI
+10a0:0996	9a081f5810	CALLF 0x1058:1f08
+10a0:099b	e99304	JMP 0x10a0:0e31
+10a0:099e	f6460a01	TEST byte ptr [BP + 0xa],0x1
+10a0:09a2	7424	JZ 0x10a0:09c8
+10a0:09a4	8d46de	LEA AX,[BP + -0x22]
+10a0:09a7	16	PUSH SS
+10a0:09a8	50	PUSH AX
+10a0:09a9	2bc0	SUB AX,AX
+10a0:09ab	50	PUSH AX
+10a0:09ac	50	PUSH AX
+10a0:09ad	b82000	MOV AX,0x20
+10a0:09b0	50	PUSH AX
+10a0:09b1	50	PUSH AX
+10a0:09b2	9ae401f02c	CALLF 0x2cf0:01e4
+10a0:09b7	56	PUSH SI
+10a0:09b8	8d46de	LEA AX,[BP + -0x22]
+10a0:09bb	16	PUSH SS
+10a0:09bc	50	PUSH AX
+10a0:09bd	ff36e23c	PUSH word ptr [0x3ce2]
+10a0:09c1	9af401f02c	CALLF 0x2cf0:01f4
+10a0:09c6	eb12	JMP 0x10a0:09da
+10a0:09c8	ff760e	PUSH word ptr [BP + 0xe]
+10a0:09cb	56	PUSH SI
+10a0:09cc	8b460a	MOV AX,word ptr [BP + 0xa]
+10a0:09cf	0c02	OR AL,0x2
+10a0:09d1	50	PUSH AX
+10a0:09d2	2bc0	SUB AX,AX
+10a0:09d4	50	PUSH AX
+10a0:09d5	50	PUSH AX
+10a0:09d6	0e	PUSH CS
+10a0:09d7	e8eafe	CALL 0x10a0:08c4
+10a0:09da	ff76fc	PUSH word ptr [BP + -0x4]
+10a0:09dd	2bc0	SUB AX,AX
+10a0:09df	50	PUSH AX
+10a0:09e0	50	PUSH AX
+10a0:09e1	b92000	MOV CX,0x20
+10a0:09e4	51	PUSH CX
+10a0:09e5	51	PUSH CX
+10a0:09e6	56	PUSH SI
+10a0:09e7	ba1f00	MOV DX,0x1f
+10a0:09ea	52	PUSH DX
+10a0:09eb	50	PUSH AX
+10a0:09ec	bae0ff	MOV DX,0xffe0
+10a0:09ef	52	PUSH DX
+10a0:09f0	51	PUSH CX
+10a0:09f1	bacc00	MOV DX,0xcc
+10a0:09f4	52	PUSH DX
+10a0:09f5	51	PUSH CX
+10a0:09f6	9ae400f02c	CALLF 0x2cf0:00e4
+10a0:09fb	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:09ff	7507	JNZ 0x10a0:0a08
+10a0:0a01	8b5efa	MOV BX,word ptr [BP + -0x6]
+10a0:0a04	804f0b01	OR byte ptr [BX + 0xb],0x1
+10a0:0a08	8b5efa	MOV BX,word ptr [BP + -0x6]
+10a0:0a0b	8a4701	MOV AL,byte ptr [BX + 0x1]
+10a0:0a0e	2ae4	SUB AH,AH
+10a0:0a10	50	PUSH AX
+10a0:0a11	9a4c1c9010	CALLF 0x1090:1c4c
+10a0:0a16	8bf8	MOV DI,AX
+10a0:0a18	0bff	OR DI,DI
+10a0:0a1a	740d	JZ 0x10a0:0a29
+10a0:0a1c	ff76fc	PUSH word ptr [BP + -0x4]
+10a0:0a1f	2bc0	SUB AX,AX
+10a0:0a21	50	PUSH AX
+10a0:0a22	50	PUSH AX
+10a0:0a23	57	PUSH DI
+10a0:0a24	9af801f02c	CALLF 0x2cf0:01f8
+10a0:0a29	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0a2c	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0a2f	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0a32	b82000	MOV AX,0x20
+10a0:0a35	50	PUSH AX
+10a0:0a36	50	PUSH AX
+10a0:0a37	ff76fc	PUSH word ptr [BP + -0x4]
+10a0:0a3a	b91f00	MOV CX,0x1f
+10a0:0a3d	51	PUSH CX
+10a0:0a3e	2bc9	SUB CX,CX
+10a0:0a40	51	PUSH CX
+10a0:0a41	b9e0ff	MOV CX,0xffe0
+10a0:0a44	51	PUSH CX
+10a0:0a45	50	PUSH AX
+10a0:0a46	bacc00	MOV DX,0xcc
+10a0:0a49	52	PUSH DX
+10a0:0a4a	50	PUSH AX
+10a0:0a4b	9ae400f02c	CALLF 0x2cf0:00e4
+10a0:0a50	56	PUSH SI
+10a0:0a51	9a081f5810	CALLF 0x1058:1f08
+10a0:0a56	ff76fc	PUSH word ptr [BP + -0x4]
+10a0:0a59	9a081f5810	CALLF 0x1058:1f08
+10a0:0a5e	e9c803	JMP 0x10a0:0e29
+10a0:0a62	8b7e0e	MOV DI,word ptr [BP + 0xe]
+10a0:0a65	8a1d	MOV BL,byte ptr [DI]
+10a0:0a67	2aff	SUB BH,BH
+10a0:0a69	d1e3	SHL BX,0x1
+10a0:0a6b	d1e3	SHL BX,0x1
+10a0:0a6d	2e8a9f0d01	MOV BL,byte ptr CS:[BX + 0x10d]
+10a0:0a72	83e37f	AND BX,0x7f
+10a0:0a75	895edc	MOV word ptr [BP + -0x24],BX
+10a0:0a78	d1e3	SHL BX,0x1
+10a0:0a7a	8bb7fe3c	MOV SI,word ptr [BX + 0x3cfe]
+10a0:0a7e	0bf6	OR SI,SI
+10a0:0a80	743d	JZ 0x10a0:0abf
+10a0:0a82	833eb40500	CMP word ptr [0x5b4],0x0
+10a0:0a87	740a	JZ 0x10a0:0a93
+10a0:0a89	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0a8c	ff76dc	PUSH word ptr [BP + -0x24]
+10a0:0a8f	0e	PUSH CS
+10a0:0a90	e84b09	CALL 0x10a0:13de
+10a0:0a93	8d46de	LEA AX,[BP + -0x22]
+10a0:0a96	16	PUSH SS
+10a0:0a97	50	PUSH AX
+10a0:0a98	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0a9b	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0a9e	8b4608	MOV AX,word ptr [BP + 0x8]
+10a0:0aa1	052000	ADD AX,0x20
+10a0:0aa4	50	PUSH AX
+10a0:0aa5	8b4606	MOV AX,word ptr [BP + 0x6]
+10a0:0aa8	052000	ADD AX,0x20
+10a0:0aab	50	PUSH AX
+10a0:0aac	9ae401f02c	CALLF 0x2cf0:01e4
+10a0:0ab1	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0ab4	8d46de	LEA AX,[BP + -0x22]
+10a0:0ab7	16	PUSH SS
+10a0:0ab8	50	PUSH AX
+10a0:0ab9	56	PUSH SI
+10a0:0aba	9af401f02c	CALLF 0x2cf0:01f4
+10a0:0abf	b8a010	MOV AX,0x10a0
+10a0:0ac2	8ec0	MOV AX,ES
+10a0:0ac4	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:0ac8	7432	JZ 0x10a0:0afc
+10a0:0aca	833eb20500	CMP word ptr [0x5b2],0x0
+10a0:0acf	742b	JZ 0x10a0:0afc
+10a0:0ad1	8a1d	MOV BL,byte ptr [DI]
+10a0:0ad3	2aff	SUB BH,BH
+10a0:0ad5	d1e3	SHL BX,0x1
+10a0:0ad7	d1e3	SHL BX,0x1
+10a0:0ad9	2e8a871001	MOV AL,byte ptr CS:[BX + 0x110]
+10a0:0ade	2ae4	SUB AH,AH
+10a0:0ae0	8bf0	MOV SI,AX
+10a0:0ae2	48	DEC AX
+10a0:0ae3	7506	JNZ 0x10a0:0aeb
+10a0:0ae5	f6450110	TEST byte ptr [DI + 0x1],0x10
+10a0:0ae9	7575	JNZ 0x10a0:0b60
+10a0:0aeb	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0aee	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0af1	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0af4	56	PUSH SI
+10a0:0af5	0e	PUSH CS
+10a0:0af6	e8bb17	CALL 0x10a0:22b4
+10a0:0af9	eb65	JMP 0x10a0:0b60
+10a0:0afc	8a1d	MOV BL,byte ptr [DI]
+10a0:0afe	2aff	SUB BH,BH
+10a0:0b00	d1e3	SHL BX,0x1
+10a0:0b02	d1e3	SHL BX,0x1
+10a0:0b04	2e8a870f01	MOV AL,byte ptr CS:[BX + 0x10f]
+10a0:0b09	2ae4	SUB AH,AH
+10a0:0b0b	8bf0	MOV SI,AX
+10a0:0b0d	3d2100	CMP AX,0x21
+10a0:0b10	7440	JZ 0x10a0:0b52
+10a0:0b12	83fe23	CMP SI,0x23
+10a0:0b15	743b	JZ 0x10a0:0b52
+10a0:0b17	83fe25	CMP SI,0x25
+10a0:0b1a	7436	JZ 0x10a0:0b52
+10a0:0b1c	83fe27	CMP SI,0x27
+10a0:0b1f	7431	JZ 0x10a0:0b52
+10a0:0b21	83fe30	CMP SI,0x30
+10a0:0b24	742c	JZ 0x10a0:0b52
+10a0:0b26	83fe32	CMP SI,0x32
+10a0:0b29	7427	JZ 0x10a0:0b52
+10a0:0b2b	83fe34	CMP SI,0x34
+10a0:0b2e	7422	JZ 0x10a0:0b52
+10a0:0b30	83fe36	CMP SI,0x36
+10a0:0b33	741d	JZ 0x10a0:0b52
+10a0:0b35	57	PUSH DI
+10a0:0b36	0e	PUSH CS
+10a0:0b37	e84807	CALL 0x10a0:1282
+10a0:0b3a	8946e8	MOV word ptr [BP + -0x18],AX
+10a0:0b3d	0bc0	OR AX,AX
+10a0:0b3f	741f	JZ 0x10a0:0b60
+10a0:0b41	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0b44	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0b47	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0b4a	50	PUSH AX
+10a0:0b4b	9af801f02c	CALLF 0x2cf0:01f8
+10a0:0b50	eb0e	JMP 0x10a0:0b60
+10a0:0b52	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0b55	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0b58	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0b5b	57	PUSH DI
+10a0:0b5c	0e	PUSH CS
+10a0:0b5d	e84618	CALL 0x10a0:23a6
+10a0:0b60	8a1d	MOV BL,byte ptr [DI]
+10a0:0b62	2aff	SUB BH,BH
+10a0:0b64	d1e3	SHL BX,0x1
+10a0:0b66	d1e3	SHL BX,0x1
+10a0:0b68	2e8a870e01	MOV AL,byte ptr CS:[BX + 0x10e]
+10a0:0b6d	253f00	AND AX,0x3f
+10a0:0b70	8bf0	MOV SI,AX
+10a0:0b72	0bc0	OR AX,AX
+10a0:0b74	7503	JNZ 0x10a0:0b79
+10a0:0b76	e9b701	JMP 0x10a0:0d30
+10a0:0b79	803d67	CMP byte ptr [DI],0x67
+10a0:0b7c	7303	JNC 0x10a0:0b81
+10a0:0b7e	e97901	JMP 0x10a0:0cfa
+10a0:0b81	803d76	CMP byte ptr [DI],0x76
+10a0:0b84	7603	JBE 0x10a0:0b89
+10a0:0b86	e97101	JMP 0x10a0:0cfa
+10a0:0b89	8a1d	MOV BL,byte ptr [DI]
+10a0:0b8b	2aff	SUB BH,BH
+10a0:0b8d	83eb67	SUB BX,0x67
+10a0:0b90	895eea	MOV word ptr [BP + -0x16],BX
+10a0:0b93	8a879e40	MOV AL,byte ptr [BX + 0x409e]
+10a0:0b97	2ae4	SUB AH,AH
+10a0:0b99	2d3000	SUB AX,0x30
+10a0:0b9c	8946f4	MOV word ptr [BP + -0xc],AX
+10a0:0b9f	d1e3	SHL BX,0x1
+10a0:0ba1	83bf044100	CMP word ptr [BX + 0x4104],0x0
+10a0:0ba6	7403	JZ 0x10a0:0bab
+10a0:0ba8	e98501	JMP 0x10a0:0d30
+10a0:0bab	8b1e9600	MOV BX,word ptr [0x96]
+10a0:0baf	d1e3	SHL BX,0x1
+10a0:0bb1	2e8b87b100	MOV AX,word ptr CS:[BX + 0xb1]
+10a0:0bb6	8946f6	MOV word ptr [BP + -0xa],AX
+10a0:0bb9	8b76ec	MOV SI,word ptr [BP + -0x14]
+10a0:0bbc	8b46ee	MOV AX,word ptr [BP + -0x12]
+10a0:0bbf	8946fa	MOV word ptr [BP + -0x6],AX
+10a0:0bc2	b106	MOV CL,0x6
+10a0:0bc4	8bde	MOV BX,SI
+10a0:0bc6	d3e3	SHL BX,CL
+10a0:0bc8	03d8	ADD BX,AX
+10a0:0bca	8bc3	MOV AX,BX
+10a0:0bcc	d1e3	SHL BX,0x1
+10a0:0bce	03d8	ADD BX,AX
+10a0:0bd0	8a87220c	MOV AL,byte ptr [BX + 0xc22]
+10a0:0bd4	3205	XOR AL,byte ptr [DI]
+10a0:0bd6	a8ff	TEST AL,0xff
+10a0:0bd8	7527	JNZ 0x10a0:0c01
+10a0:0bda	8bc6	MOV AX,SI
+10a0:0bdc	d3e0	SHL AX,CL
+10a0:0bde	0346fa	ADD AX,word ptr [BP + -0x6]
+10a0:0be1	8bc8	MOV CX,AX
+10a0:0be3	d1e0	SHL AX,0x1
+10a0:0be5	03c1	ADD AX,CX
+10a0:0be7	05220c	ADD AX,0xc22
+10a0:0bea	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:0bed	8bd8	MOV BX,AX
+10a0:0bef	8b4e0e	MOV CX,word ptr [BP + 0xe]
+10a0:0bf2	4e	DEC SI
+10a0:0bf3	81ebc000	SUB BX,0xc0
+10a0:0bf7	8a07	MOV AL,byte ptr [BX]
+10a0:0bf9	8bf9	MOV DI,CX
+10a0:0bfb	3205	XOR AL,byte ptr [DI]
+10a0:0bfd	a8ff	TEST AL,0xff
+10a0:0bff	74f1	JZ 0x10a0:0bf2
+10a0:0c01	8976f8	MOV word ptr [BP + -0x8],SI
+10a0:0c04	b106	MOV CL,0x6
+10a0:0c06	8bde	MOV BX,SI
+10a0:0c08	d3e3	SHL BX,CL
+10a0:0c0a	035efa	ADD BX,word ptr [BP + -0x6]
+10a0:0c0d	8bc3	MOV AX,BX
+10a0:0c0f	d1e3	SHL BX,0x1
+10a0:0c11	03d8	ADD BX,AX
+10a0:0c13	8a87df0c	MOV AL,byte ptr [BX + 0xcdf]
+10a0:0c17	8b5e0e	MOV BX,word ptr [BP + 0xe]
+10a0:0c1a	3207	XOR AL,byte ptr [BX]
+10a0:0c1c	a8ff	TEST AL,0xff
+10a0:0c1e	752c	JNZ 0x10a0:0c4c
+10a0:0c20	8bc6	MOV AX,SI
+10a0:0c22	d3e0	SHL AX,CL
+10a0:0c24	0346fa	ADD AX,word ptr [BP + -0x6]
+10a0:0c27	8bc8	MOV CX,AX
+10a0:0c29	d1e0	SHL AX,0x1
+10a0:0c2b	03c1	ADD AX,CX
+10a0:0c2d	05df0c	ADD AX,0xcdf
+10a0:0c30	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:0c33	8b5efa	MOV BX,word ptr [BP + -0x6]
+10a0:0c36	8bf8	MOV DI,AX
+10a0:0c38	8b4e0e	MOV CX,word ptr [BP + 0xe]
+10a0:0c3b	4b	DEC BX
+10a0:0c3c	83ef03	SUB DI,0x3
+10a0:0c3f	8a05	MOV AL,byte ptr [DI]
+10a0:0c41	8bf1	MOV SI,CX
+10a0:0c43	3204	XOR AL,byte ptr [SI]
+10a0:0c45	a8ff	TEST AL,0xff
+10a0:0c47	74f2	JZ 0x10a0:0c3b
+10a0:0c49	895efa	MOV word ptr [BP + -0x6],BX
+10a0:0c4c	b105	MOV CL,0x5
+10a0:0c4e	8b7efa	MOV DI,word ptr [BP + -0x6]
+10a0:0c51	2b3e843d	SUB DI,word ptr [0x3d84]
+10a0:0c55	d3e7	SHL DI,CL
+10a0:0c57	8b76f8	MOV SI,word ptr [BP + -0x8]
+10a0:0c5a	2b36e84b	SUB SI,word ptr [0x4be8]
+10a0:0c5e	d3e6	SHL SI,CL
+10a0:0c60	8b46ea	MOV AX,word ptr [BP + -0x16]
+10a0:0c63	8bc8	MOV CX,AX
+10a0:0c65	d1e0	SHL AX,0x1
+10a0:0c67	03c1	ADD AX,CX
+10a0:0c69	0146f6	ADD word ptr [BP + -0xa],AX
+10a0:0c6c	8b5ef6	MOV BX,word ptr [BP + -0xa]
+10a0:0c6f	2e807f0200	CMP byte ptr CS:[BX + 0x2],0x0
+10a0:0c74	7514	JNZ 0x10a0:0c8a
+10a0:0c76	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0c79	57	PUSH DI
+10a0:0c7a	56	PUSH SI
+10a0:0c7b	8b5ef4	MOV BX,word ptr [BP + -0xc]
+10a0:0c7e	d1e3	SHL BX,0x1
+10a0:0c80	ffb7ee4d	PUSH word ptr [BX + 0x4dee]
+10a0:0c84	0e	PUSH CS
+10a0:0c85	e8b601	CALL 0x10a0:0e3e
+10a0:0c88	eb63	JMP 0x10a0:0ced
+10a0:0c8a	8bcb	MOV CX,BX
+10a0:0c8c	b8a010	MOV AX,0x10a0
+10a0:0c8f	8ec0	MOV AX,ES
+10a0:0c91	2e807f0202	CMP byte ptr CS:[BX + 0x2],0x2
+10a0:0c96	7514	JNZ 0x10a0:0cac
+10a0:0c98	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0c9b	57	PUSH DI
+10a0:0c9c	56	PUSH SI
+10a0:0c9d	8b5ef4	MOV BX,word ptr [BP + -0xc]
+10a0:0ca0	d1e3	SHL BX,0x1
+10a0:0ca2	ffb7ee4d	PUSH word ptr [BX + 0x4dee]
+10a0:0ca6	0e	PUSH CS
+10a0:0ca7	e89c02	CALL 0x10a0:0f46
+10a0:0caa	eb41	JMP 0x10a0:0ced
+10a0:0cac	2e807f0201	CMP byte ptr CS:[BX + 0x2],0x1
+10a0:0cb1	7515	JNZ 0x10a0:0cc8
+10a0:0cb3	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0cb6	57	PUSH DI
+10a0:0cb7	56	PUSH SI
+10a0:0cb8	8b5ef4	MOV BX,word ptr [BP + -0xc]
+10a0:0cbb	d1e3	SHL BX,0x1
+10a0:0cbd	ffb7ee4d	PUSH word ptr [BX + 0x4dee]
+10a0:0cc1	0e	PUSH CS
+10a0:0cc2	e8f701	CALL 0x10a0:0ebc
+10a0:0cc5	eb26	JMP 0x10a0:0ced
+10a0:0cc8	2e807f0202	CMP byte ptr CS:[BX + 0x2],0x2
+10a0:0ccd	7505	JNZ 0x10a0:0cd4
+10a0:0ccf	b80100	MOV AX,0x1
+10a0:0cd2	eb02	JMP 0x10a0:0cd6
+10a0:0cd4	2bc0	SUB AX,AX
+10a0:0cd6	0d0100	OR AX,0x1
+10a0:0cd9	7412	JZ 0x10a0:0ced
+10a0:0cdb	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0cde	57	PUSH DI
+10a0:0cdf	56	PUSH SI
+10a0:0ce0	8b5ef4	MOV BX,word ptr [BP + -0xc]
+10a0:0ce3	d1e3	SHL BX,0x1
+10a0:0ce5	ffb7ee4d	PUSH word ptr [BX + 0x4dee]
+10a0:0ce9	0e	PUSH CS
+10a0:0cea	e8e302	CALL 0x10a0:0fd0
+10a0:0ced	8b5eea	MOV BX,word ptr [BP + -0x16]
+10a0:0cf0	d1e3	SHL BX,0x1
+10a0:0cf2	c78704410100	MOV word ptr [BX + 0x4104],0x1
+10a0:0cf8	eb36	JMP 0x10a0:0d30
+10a0:0cfa	8976f4	MOV word ptr [BP + -0xc],SI
+10a0:0cfd	8bd6	MOV DX,SI
+10a0:0cff	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:0d03	7407	JZ 0x10a0:0d0c
+10a0:0d05	833eb20500	CMP word ptr [0x5b2],0x0
+10a0:0d0a	7524	JNZ 0x10a0:0d30
+10a0:0d0c	8bda	MOV BX,DX
+10a0:0d0e	d1e3	SHL BX,0x1
+10a0:0d10	8b87704c	MOV AX,word ptr [BX + 0x4c70]
+10a0:0d14	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:0d17	0bc0	OR AX,AX
+10a0:0d19	7415	JZ 0x10a0:0d30
+10a0:0d1b	833e304102	CMP word ptr [0x4130],0x2
+10a0:0d20	760e	JBE 0x10a0:0d30
+10a0:0d22	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0d25	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0d28	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0d2b	50	PUSH AX
+10a0:0d2c	0e	PUSH CS
+10a0:0d2d	e80e01	CALL 0x10a0:0e3e
+10a0:0d30	837ee600	CMP word ptr [BP + -0x1a],0x0
+10a0:0d34	7503	JNZ 0x10a0:0d39
+10a0:0d36	e9ea00	JMP 0x10a0:0e23
+10a0:0d39	8b5ee6	MOV BX,word ptr [BP + -0x1a]
+10a0:0d3c	837f0200	CMP word ptr [BX + 0x2],0x0
+10a0:0d40	7468	JZ 0x10a0:0daa
+10a0:0d42	f6460a01	TEST byte ptr [BP + 0xa],0x1
+10a0:0d46	7562	JNZ 0x10a0:0daa
+10a0:0d48	8b5f02	MOV BX,word ptr [BX + 0x2]
+10a0:0d4b	8b37	MOV SI,word ptr [BX]
+10a0:0d4d	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:0d51	7421	JZ 0x10a0:0d74
+10a0:0d53	833eb20500	CMP word ptr [0x5b2],0x0
+10a0:0d58	741a	JZ 0x10a0:0d74
+10a0:0d5a	837c2400	CMP word ptr [SI + 0x24],0x0
+10a0:0d5e	744a	JZ 0x10a0:0daa
+10a0:0d60	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0d63	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0d66	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0d69	b80900	MOV AX,0x9
+10a0:0d6c	50	PUSH AX
+10a0:0d6d	0e	PUSH CS
+10a0:0d6e	e84315	CALL 0x10a0:22b4
+10a0:0d71	eb37	JMP 0x10a0:0daa
+10a0:0d74	837c2401	CMP word ptr [SI + 0x24],0x1
+10a0:0d78	7606	JBE 0x10a0:0d80
+10a0:0d7a	2bc0	SUB AX,AX
+10a0:0d7c	50	PUSH AX
+10a0:0d7d	eb0c	JMP 0x10a0:0d8b
+10a0:0d80	837c2401	CMP word ptr [SI + 0x24],0x1
+10a0:0d84	750d	JNZ 0x10a0:0d93
+10a0:0d86	8b5c2b	MOV BX,word ptr [SI + 0x2b]
+10a0:0d89	ff37	PUSH word ptr [BX]
+10a0:0d8b	9aac0c6810	CALLF 0x1068:0cac
+10a0:0d90	8946e8	MOV word ptr [BP + -0x18],AX
+10a0:0d93	837ee800	CMP word ptr [BP + -0x18],0x0
+10a0:0d97	7411	JZ 0x10a0:0daa
+10a0:0d99	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0d9c	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0d9f	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0da2	ff76e8	PUSH word ptr [BP + -0x18]
+10a0:0da5	9af801f02c	CALLF 0x2cf0:01f8
+10a0:0daa	8b5ee6	MOV BX,word ptr [BP + -0x1a]
+10a0:0dad	833f00	CMP word ptr [BX],0x0
+10a0:0db0	7471	JZ 0x10a0:0e23
+10a0:0db2	f6460a02	TEST byte ptr [BP + 0xa],0x2
+10a0:0db6	756b	JNZ 0x10a0:0e23
+10a0:0db8	8b1f	MOV BX,word ptr [BX]
+10a0:0dba	8b07	MOV AX,word ptr [BX]
+10a0:0dbc	8946fc	MOV word ptr [BP + -0x4],AX
+10a0:0dbf	50	PUSH AX
+10a0:0dc0	ff76ec	PUSH word ptr [BP + -0x14]
+10a0:0dc3	ff76ee	PUSH word ptr [BP + -0x12]
+10a0:0dc6	ff76f2	PUSH word ptr [BP + -0xe]
+10a0:0dc9	9a28165810	CALLF 0x1058:1628
+10a0:0dce	0bc0	OR AX,AX
+10a0:0dd0	7451	JZ 0x10a0:0e23
+10a0:0dd2	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:0dd6	7507	JNZ 0x10a0:0ddf
+10a0:0dd8	8b5efc	MOV BX,word ptr [BP + -0x4]
+10a0:0ddb	804f0b01	OR byte ptr [BX + 0xb],0x1
+10a0:0ddf	837ef200	CMP word ptr [BP + -0xe],0x0
+10a0:0de3	741b	JZ 0x10a0:0e00
+10a0:0de5	833eb20500	CMP word ptr [0x5b2],0x0
+10a0:0dea	7414	JZ 0x10a0:0e00
+10a0:0dec	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0def	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0df2	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0df5	b80a00	MOV AX,0xa
+10a0:0df8	50	PUSH AX
+10a0:0df9	0e	PUSH CS
+10a0:0dfa	e8b714	CALL 0x10a0:22b4
+10a0:0dfd	eb24	JMP 0x10a0:0e23
+10a0:0e00	8b5efc	MOV BX,word ptr [BP + -0x4]
+10a0:0e03	8a4701	MOV AL,byte ptr [BX + 0x1]
+10a0:0e06	2ae4	SUB AH,AH
+10a0:0e08	50	PUSH AX
+10a0:0e09	9a4c1c9010	CALLF 0x1090:1c4c
+10a0:0e0e	8bf0	MOV SI,AX
+10a0:0e10	0bf6	OR SI,SI
+10a0:0e12	740f	JZ 0x10a0:0e23
+10a0:0e14	ff760c	PUSH word ptr [BP + 0xc]
+10a0:0e17	ff7608	PUSH word ptr [BP + 0x8]
+10a0:0e1a	ff7606	PUSH word ptr [BP + 0x6]
+10a0:0e1d	56	PUSH SI
+10a0:0e1e	9af801f02c	CALLF 0x2cf0:01f8
+10a0:0e23	837ef000	CMP word ptr [BP + -0x10],0x0
+10a0:0e27	7408	JZ 0x10a0:0e31
+10a0:0e29	ff76f0	PUSH word ptr [BP + -0x10]
+10a0:0e2c	9a1800f02c	CALLF 0x2cf0:0018
+10a0:0e31	5e	POP SI
+10a0:0e32	5f	POP DI
+10a0:0e33	4d	DEC BP
+10a0:0e34	4d	DEC BP
+10a0:0e35	8be5	MOV SP,BP
+10a0:0e37	1f	POP DS
+10a0:0e38	5d	POP BP
+10a0:0e39	4d	DEC BP
+10a0:0e3a	ca0a00	RETF 0xa

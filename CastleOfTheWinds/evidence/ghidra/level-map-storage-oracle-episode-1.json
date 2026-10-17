@@ -1,0 +1,13 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 128,
+  "resultsSha256": "6670937aac54c088d975350eaa3377b01574bafa360c2e84b643360def2ef485",
+  "encoderSha256": "20528f2795cf1502ffa078303f1db8a3a6111136d956adb7e6dcdf346d6f8947",
+  "decoderSha256": "ab36cb1d341c00a46f4bb113f9e219ec4813dbe68f6e34c9e2c23d490bd0f6b0",
+  "minimumBytes": 192,
+  "maximumBytes": 24502,
+  "limits": [
+    "Actual map-plane RLE instructions only; timestamp, queues, object ownership, recursive item serialization and file/heap allocation remain separate.",
+    "Valid native encoder output is decoded; malformed-input handling is not an original-runtime equivalence claim."
+  ]
+}

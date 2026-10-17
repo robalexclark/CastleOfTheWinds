@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 19,
+  "start": 9880,
+  "endExclusive": 9939,
+  "sliceSha256": "39d3b8378cc3923a617d7369ce97e11c1969f82b26227d2711a1b47336eaaa4f",
+  "cases": 393216,
+  "resultsSha256": "100d470364d8f0c14bd69d6ac7b8f62c506a12e4bab6c3ff440ed037102fda7b",
+  "order": "signed health -32768..32767; signed damage [0,1,50,32767,-1,-32768]",
+  "encoding": "remaining health int16 LE; death result, phase request count, refresh count bytes",
+  "limitations": [
+    "Calls 26ab/26c1/26cc logged and skipped with arguments checked; game-over transition, text formatting and display not executed.",
+    "Tests wrapped arithmetic, including states outside normal gameplay; not evidence those states are reachable.",
+    "Only damage application, not damage calculation, resistances or complete death handling; episode one only."
+  ]
+}

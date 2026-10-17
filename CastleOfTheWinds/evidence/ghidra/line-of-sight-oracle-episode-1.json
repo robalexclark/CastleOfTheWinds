@@ -1,0 +1,13 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "clear": 1,
+  "opaque": 0,
+  "visible": 1435,
+  "queriedCells": 50188,
+  "resultsSha256": "48fd0eb6aa35e34a2f8e79c04c3c97c3aeea0de2f22856afa35c02e8fc308ddd",
+  "limits": [
+    "Original14ce traversal and15e6/2260 opacity helpers, all256 original terrain definitions. No shims or predicate substitutions.",
+    "Valid coordinates0..63; endpoint cells excluded exactly as native. No scene rendering or whole AI turn claim."
+  ]
+}

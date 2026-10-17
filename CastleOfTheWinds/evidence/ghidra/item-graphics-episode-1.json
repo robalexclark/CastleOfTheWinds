@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 16897,
+  "resultsSha256": "822d350f8d47807f47d6d395a48ecb3fbe42f84fd984b2435580c4d803726760",
+  "order": "null; kind0..20 then255; subtype0..47; flags9=0..7; global knowledge absent/present",
+  "limits": [
+    "Actual1068:0cac and1956 execute; LOADICON records the requested ID.",
+    "Raw subtype coverage includes values outside item factory ranges; table reads remain in the supplied code segment. No assertion that every requested icon exists, item factory accepts these inputs, or GDI pixels match."
+  ]
+}

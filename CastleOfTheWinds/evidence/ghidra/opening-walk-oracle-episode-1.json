@@ -1,0 +1,12 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "steps": 4096,
+  "filteredTileEvents": 69,
+  "resultsSha256": "bb2e038250d8b4f6d0df70a20230fb71cf8d230ddddd82529ec15e9590ea95d8",
+  "generator": "LCG12345678 direction=1+(next>>8)%8; skip destinations with flag1 before executing; continue until4096 native commands",
+  "encoding": "per command current/previous y,x bytes,clock uint32 LE,calendar7bytes,health/max/mana/max8bytes,raw map height*64*3 bytes",
+  "limitations": [
+    "Original New Game inventory and complete opening-level loader precede 4096 actual player-dispatcher commands. Actual position, room/nearby reveal, time scalers, scheduler and recovery bodies execute.",
+    "Successful logical heap and bounded bitmap/scroll/invalidation/rectangle/status UI shims. Full-map viewport. No active entities. Tile events are filtered, not reconstructed; no original story dialog or campaign transition."
+  ]
+}

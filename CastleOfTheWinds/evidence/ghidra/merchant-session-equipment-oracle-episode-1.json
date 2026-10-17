@@ -1,0 +1,80 @@
+{
+  "gearStates": [
+    {
+      "attack": [
+        4,
+        1,
+        0
+      ],
+      "defense": 6,
+      "clock": 476
+    },
+    {
+      "attack": [
+        2,
+        1,
+        0
+      ],
+      "defense": 6,
+      "clock": 576
+    },
+    {
+      "attack": [
+        4,
+        1,
+        0
+      ],
+      "defense": 6,
+      "clock": 676
+    },
+    {
+      "attack": [
+        4,
+        1,
+        0
+      ],
+      "defense": 0,
+      "clock": 776
+    }
+  ],
+  "sales": [],
+  "blockedInsertion": false,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "resultsSha256": "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8",
+  "trades": [
+    {
+      "handle": 24620,
+      "price": 1050
+    },
+    {
+      "handle": 24622,
+      "price": 105
+    },
+    {
+      "handle": 24624,
+      "price": 105
+    }
+  ],
+  "posts": [
+    [
+      0,
+      0,
+      104,
+      273,
+      0
+    ]
+  ],
+  "returnAction": 3,
+  "positions": [
+    18,
+    11,
+    18,
+    10
+  ],
+  "clock": 801,
+  "limitations": [
+    "Actual initialization/credit, three movement dispatches, merchant tile event and entry/title/stock factories, three purchase boundary sequences/currency/knowledge/time scheduler calls, original close and queued return dispatch execute. Successful logical heap and bounded UI/status/post/message shims.",
+    "Purchase driver bypasses drag/drop coordinate selection and confirmation, using observed transaction call order. Startup RNG remains shipped initial zero. Comparison covers complete heap item/title/container bytes plus position, clocks, load, bank, RNG, descriptors, saved link/queued action and restored merchant object.",
+    "Additionally executes four actual bag/player equipment transfers, original immediate activation/deactivation, transaction time and final attack/defense fields."
+  ]
+}

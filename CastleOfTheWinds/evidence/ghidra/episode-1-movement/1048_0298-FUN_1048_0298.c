@@ -1,0 +1,21 @@
+// Ghidra-generated pseudocode, not original source. SHA256 e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0
+// Entry 1048:0298; signature and types are provisional.
+// Calls: [FUN_1060_0000, FUN_1048_00ca]
+// Callers: [FUN_1040_0d12, FUN_1090_1140, FUN_1008_35b8, FUN_1040_0f78, FUN_10a8_00e4, FUN_1068_0162, FUN_10a8_0e90, FUN_1048_0674, FUN_10a8_1036, FUN_1040_1116, FUN_1038_081e, FUN_1068_1522, FUN_1080_146c, FUN_1040_09d4, FUN_1068_0614, FUN_1040_0bf2, FUN_1038_04a4, FUN_1088_059c, FUN_1090_18fe, FUN_1040_088e, FUN_1038_0af6, FUN_10a8_0e20, FUN_1038_0f62, FUN_1088_0704, FUN_1040_0aee, FUN_1090_1e62, FUN_1040_1686, FUN_1080_070a, FUN_1070_2c6a, FUN_1088_2134, FUN_1080_118e, FUN_1088_0b70, FUN_1040_0972, FUN_1038_10ce, FUN_10a8_0808, FUN_1058_18f6, FUN_10a8_07b4, FUN_1048_0f08, FUN_10a8_0000, FUN_1040_0000, FUN_1088_02b4, FUN_1040_082c, FUN_10b0_01fe, FUN_10a8_0f68, FUN_1048_062a, FUN_1040_125a, FUN_1068_04d4, FUN_1038_0e2e, FUN_1090_2d98, FUN_1090_2044]
+
+void __stdcall16far FUN_1048_0298(undefined2 param_1,undefined2 param_2)
+
+{
+  int unaff_BP;
+  undefined1 local_104 [256];
+  undefined2 uStack_4;
+  int iStack_2;
+  
+  iStack_2 = unaff_BP + 1;
+  uStack_4 = 0x10f8;
+  FUN_1060_0000(local_104,param_2);
+  FUN_1048_00ca(param_1,local_104);
+  return;
+}
+
+

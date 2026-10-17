@@ -1,0 +1,12 @@
+{
+  "cases": 8192,
+  "resultsSha256": "40c45eaa1a4b9697128749afa7816b17d932e6661ee7ff6e03738b03e0f356c3",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "8e1d90f1f7fa9339135b638e694b6a55641cfafdd4e8d14ec0a30a081c5a6c4c",
+  "encoding": "Exact LCG generator in script; destination x,y signed16 LE,cell3bytes,repeat uint16,door cost uint16,redraw byte,route0=commit1=encounter2=stop",
+  "limitations": [
+    "Original adjacency, dispatcher bounds, door/occupant, terrain and running helpers execute through five in-memory far-call segment relocations.",
+    "Only redraw is shimmed; input UI mode0098 zero. Stops before position commit or encounter; no scheduler/world observation/UI execution.",
+    "Raw tiles0..255, normalized positions/dimensions; no stairs actions or episode-two equivalence."
+  ]
+}

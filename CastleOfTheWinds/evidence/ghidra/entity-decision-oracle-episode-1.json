@@ -1,0 +1,28 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 19,
+  "start": 2475,
+  "endExclusive": 2683,
+  "sliceSha256": "e4799443b8f47ec48aae53a8dcc15fd523049229c9aaa3769258f8735fd26ace",
+  "cases": 98304,
+  "resultsSha256": "55b01183d8cafa67cc43d6429f0b66574f0443839622811678b93aeed979b05c",
+  "routes": {
+    "1fd8": 27648,
+    "0000": 28672,
+    "1140": 9216,
+    "1590": 512,
+    "17c6": 128,
+    "14b2": 24960,
+    "1564": 768,
+    "1e62": 256,
+    "153c": 6144
+  },
+  "encoding": "chosen routine offset uint16 LE (0=inline wait), flags11 byte, RNG calls byte, entity clock uint32 LE",
+  "order": "flags10 0..255; flags11 [0,4]; distance [0,1,2]; visible [0,1]; capable [0,1]; remembered byte [0,255]; marker byte [0,255]; cell flag [0,32]; RNG result [0,1]",
+  "limitations": [
+    "Starts after activation, visibility, distance and scheduling checks; inputs supplied directly.",
+    "RNG call 09ef supplied with result 0/1 after verifying argument 2; RNG algorithm not executed.",
+    "Stops at chosen action body or scaler call; movement, attacks and clock increments in those routines not executed.",
+    "Only inline wait clock synchronization and delay flag clearing execute here; episode one only."
+  ]
+}

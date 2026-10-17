@@ -1,0 +1,10 @@
+{
+  "cases": 8192,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "3a7040bc5ef15a4e6edb226c8b64087e2713088d22cd3413157e9fc4d97adc3c",
+  "resultsSha256": "abad4019280f28590c31e54b039812656a36d87255628bf8ae3f1a7f6437e496",
+  "encoding": "LCG seed12345678 multiplier1664525 increment1013904223; count=1+next%6,first=next,second=next,player=next%(count+1),silent=next%2; node flags=(next>>8)&255,weight=next,word10=next,capacity=next,otherCapacity=next; test mod4=0 capacities equal wrapped total+contribution,mod4=1 capacities max; output allowed uint16 and message ID uint16 LE",
+  "limitations": [
+    "Valid synthetic acyclic handle chains. Original decision body executes; text formatting/item-name/display boundaries are skipped. No transfer, allocation or total mutation occurs."
+  ]
+}

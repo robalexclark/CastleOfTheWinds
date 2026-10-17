@@ -1,0 +1,27 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "traces": [
+    {
+      "name": "story",
+      "sha256": "74cd92db885d88a233e91b40fd8df45197c59be6a5dfce65f409815e78ec60b4",
+      "freeObjectHandle": 24774,
+      "history": "00010000000000000000000000000000"
+    },
+    {
+      "name": "return",
+      "sha256": "a5825755e3a82601d80602d1ba7febfa49f1cd14de71c8be6c780825485a9332",
+      "freeObjectHandle": 0,
+      "history": "00010000000000000000000000000000"
+    },
+    {
+      "name": "revisit",
+      "sha256": "a60807805b95b7113887fcf7b904d4a7f7db039b78d767425bb94b956860a332",
+      "freeObjectHandle": 0,
+      "history": "00010000000000000000000000000000"
+    }
+  ],
+  "limits": [
+    "Actual dispatcher story9,1aee history/resource/text setup, one-shot event clearing/empty-object removal and subsequent0494 cache return/revisit execute.",
+    "Successful resource/CreateWindow/EnableWindow boundaries (actualCreateWindow30-byte purge from callsite, overriding erroneous34-byte XML) with GetDC0 fallback. No native child-window message pump, story close procedure, original drawing or browser UI equivalence is claimed."
+  ]
+}

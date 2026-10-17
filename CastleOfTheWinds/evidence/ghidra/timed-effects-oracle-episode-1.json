@@ -1,0 +1,35 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 17,
+  "insert": {
+    "cases": 4096,
+    "resultsSha256": "659ff8b8a57b6b27a667592299f5e69f259417e78293ebcca8ffec1ee59e54ae",
+    "allocations": 233,
+    "growths": 1935,
+    "encoding": "record count uint16 LE; each record five uint16 LE words"
+  },
+  "tick": {
+    "cases": 4096,
+    "resultsSha256": "aea7330d385929d55f6246faa24e311a6a83b7addc3bd77dda1b33319b901e90",
+    "encoding": "released,present bytes; record count uint16 LE; records; invocation count uint16 LE; invoked records with pre-decrement duration"
+  },
+  "ranges": [
+    {
+      "start": 1007,
+      "endExclusive": 1248,
+      "sha256": "8ec0335be27b78b3c791e20bc2e7ab1512744847e70e4652f7db28119f5d7db6"
+    },
+    {
+      "start": 1575,
+      "endExclusive": 1790,
+      "sha256": "0a96bc1bf424b9235625c0789e7ead09349bde48477a3d7a54b6f7fc78575a64"
+    }
+  ],
+  "generator": "LCG reset to 0x12345678 separately for insertion/ticks; see script for exact order, duplicate/zero/high durations and negative/zero/positive steps",
+  "limitations": [
+    "Allocation/reallocation always succeed; host shims provide logical handles and overlap-safe memmove.",
+    "Effect call 0687 logs six arguments and skips body; callbacks do not modify queue.",
+    "Release/lock/unlock logged or shimmed, no Win16 heap or effect/stat changes executed.",
+    "Tests logical ordering, decrement, compaction and release only, not complete timed-effect or scheduler equivalence; episode one only."
+  ]
+}

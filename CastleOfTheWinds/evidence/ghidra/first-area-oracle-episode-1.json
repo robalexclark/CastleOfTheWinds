@@ -1,0 +1,49 @@
+{
+  "sceneMemorySha256": "31d8cd3a02ab126e2c80443fcaea6c67d9703db56f3e5af2d7c3b237ba77b4bf",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "resultsSha256": "d51332c83c610e7d8f4655ec3905f9a28b081c29eb78446f7de5009b75b5dcb0",
+  "width": 48,
+  "height": 40,
+  "start": {
+    "x": 10,
+    "y": 39
+  },
+  "objects": [
+    {
+      "index": 1,
+      "raw": "00000000001c0000"
+    },
+    {
+      "index": 2,
+      "raw": "000000000034d803"
+    },
+    {
+      "index": 3,
+      "raw": "000000000034dd03"
+    },
+    {
+      "index": 4,
+      "raw": "000000000034dd03"
+    },
+    {
+      "index": 5,
+      "raw": "000000000034dd03"
+    },
+    {
+      "index": 6,
+      "raw": "000000000034dd03"
+    },
+    {
+      "index": 7,
+      "raw": "0000000000240100"
+    },
+    {
+      "index": 8,
+      "raw": "00000000001c0000"
+    }
+  ],
+  "limits": [
+    "Actual10d0:0000 constructor, copy helper and object allocator execute with successful bounded logicalheap imports.",
+    "No level-loader, cache persistence, story, visibility, graphics or originalWindows execution is claimed."
+  ]
+}

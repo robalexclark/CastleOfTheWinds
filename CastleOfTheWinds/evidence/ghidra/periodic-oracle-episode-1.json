@@ -1,0 +1,27 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "proximity": {
+    "start": 4101,
+    "endExclusive": 4270,
+    "sliceSha256": "6f71513d2be0c659a21976f8a32f972c3d77886cfc8bd00ed0b175418f42a280",
+    "cases": 8192,
+    "resultsSha256": "44535d833f605011de0f6446500e36e8f70bdf19523114dbeb0df837330ef6f2",
+    "encoding": "boolean byte",
+    "order": "LCG seed 0x12345678; see script input generation; valid maps 1..64, radius 0..64, object ids 0..8, first words 0/32767/65534"
+  },
+  "periodic": {
+    "start": 4015,
+    "endExclusive": 4075,
+    "sliceSha256": "8580bf6e775db6467aafc2cdec953e9ac9a31176aa20bda0e8dd7ecd1604d538",
+    "cases": 4096,
+    "resultsSha256": "d3b67ee526cfb5df64ff53b81afdcc8fb9b22bfcc5552414b954aa9b30dfb863",
+    "encoding": "each of 8 entities: signed words at offsets 2,4, little endian",
+    "order": "LCG reset 0x12345678; boundary signed word values, duplicate and empty list entries, absent list"
+  },
+  "limitations": [
+    "No external calls or memory patches; original routine bodies executed before epilogues.",
+    "Only proximity and periodic word increment, not entity AI or full scheduler.",
+    "Word semantics, scheduler cadence, larger radii and episode two remain unverified."
+  ]
+}

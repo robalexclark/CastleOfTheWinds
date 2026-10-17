@@ -1,0 +1,40 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 50688,
+  "resultsSha256": "46d470667b06c0618c43fbbebd2f4ef0ee8d01205bb887ac8844148f5a99b14a",
+  "ranges": [
+    {
+      "segment": 19,
+      "start": 6953,
+      "endExclusive": 7232,
+      "sha256": "77df169bc12e91c76c4d2c417c4fe5622dc87f366471d2139e1f100c51ad9d09"
+    },
+    {
+      "segment": 19,
+      "start": 11276,
+      "endExclusive": 11336,
+      "sha256": "b913dfd297df4e01298c946b4b6a46b305ea55e0a8cca39b1b97564cc2a994eb"
+    },
+    {
+      "segment": 21,
+      "start": 8842,
+      "endExclusive": 8883,
+      "sha256": "7c118fd6287ca2bc51657aad0af4c308001017f0764c0c0a8466fec29fd82c81"
+    }
+  ],
+  "definitionSha256": "23925c2336f5f5522beaf578720e4a058fe28082b7727edc57180a7e0c3a6b1c",
+  "memoryOnlyRelocation": {
+    "offset": 7127,
+    "originalBytes": "9a8a227419",
+    "emulatedBytes": "9a8a220050"
+  },
+  "suppliedData": "species-zero CS word 00c9 set to each combination of bits 2,4,32,64; entity type byte zero",
+  "order": "terrain 0..131; 16 trait combinations (bit order 2,4,32,64); mode [0,1,2,3]; origin terrain [0,1]; occupant [absent,0,65535]",
+  "encoding": "boolean byte",
+  "boundaryCases": 5,
+  "limitations": [
+    "Original predicate and helpers executed; no movement commit, door change or attacks.",
+    "Trait data is synthesized, not a claim about actual species assignments.",
+    "Valid adjacent bounds and bounded terrain range only; episode one only."
+  ]
+}

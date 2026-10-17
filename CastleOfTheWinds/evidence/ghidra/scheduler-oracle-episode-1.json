@@ -1,0 +1,15 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "start": 3443,
+  "endExclusive": 3894,
+  "codeSha256": "19c1ba90a3cff6d232bfafd34870cf1166975eec2f8fe1645c093e3390bb5c22",
+  "cases": 8192,
+  "resultsSha256": "e4d6088ce6b21672525f26bd5c6182c1d564afd5707dcf311bb9bab232521fc3",
+  "generator": "LCG 0x12345678, exact order in script; normalized calendar, arbitrary raw signed health/mana and unsigned spawn words",
+  "limitations": [
+    "Native calendar cadence instructions only; earlier entity iteration, clock renormalization and phase/death checks not executed.",
+    "Effect/UI/recovery/spawn handlers logged with deterministic revision and count changes; no body execution. Entity list present throughout.",
+    "Callback state changes restricted to queue revision and spawn count in oracle; original RNG itself already separately verified."
+  ]
+}

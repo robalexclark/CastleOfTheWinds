@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "acceptanceCases": 176,
+  "resultsSha256": "75d57ae2f47afcce3faf0c535e830ceadd29ce3d3ff35345d778177327dec582",
+  "limitations": [
+    "Original buy/sale arithmetic, unsigned compiler multiplication/division helpers, subtype-knowledge predicate, merchant-three cap, acceptance lookup and supported service fees execute without pricing stubs.",
+    "Only supported item kinds0..20 and bounded equipment subtypes; all 16-bit coefficient/level ranges sampled, synthetic uint32 values and knowledge bits. This is quote computation, not purchasing or money/inventory mutation.",
+    "Identification fee is compared only for kinds1..18; unsupported native kinds have an undefined high return word."
+  ]
+}

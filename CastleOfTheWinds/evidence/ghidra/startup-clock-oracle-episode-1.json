@@ -1,0 +1,11 @@
+{
+  "cases": 40696,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSegmentSha256": "c9fe3e2e34a439527525e4e5dace42e8e341393abd714626567e17eec114bd1c",
+  "clockTableSha256": "06847397531dd95cda2b0d44d6b7def990c86ebd1aa47ea7557e5707af7a8e01",
+  "resultsSha256": "d6b57b3824ba58a77aa1e617a2ff9b6964fe95124b3bcea96fee36a322656209",
+  "encoding": "For each1980..2099 year,April/October all dates,times00:59:59,01:00:00,01:59:59,02:00:00,23:59:59; then4096LCGdates; uint32 seedLE",
+  "limitations": [
+    "Native1010:201c conversion,279a initialized guard,28ba DST and multiply/division helpers execute without hooks/relocations. TZ environment initialization is already completed; shipped timezone28800 andDST1 retained. DOS date/time sampling and midnight reread behavior outside this bounded conversion."
+  ]
+}

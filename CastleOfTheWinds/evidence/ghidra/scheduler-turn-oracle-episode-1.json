@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 12,
+  "start": 3007,
+  "endExclusive": 3443,
+  "codeSha256": "c6d005c78eb6906e71deb8f76493551c1e69837622f80923616c5f1db5b0964f",
+  "cases": 4096,
+  "resultsSha256": "62b0b95ec830a722e9c67c6453d93f88d0dddb6a7c80f2305a492102c2cee0f7",
+  "limitations": [
+    "Native clock/entity-loop executed; successful local lock/unlock shims. Entity action and nearby tests deterministic callbacks.",
+    "Callbacks cover result bit 1, phase 4, bit-2 restart, list cleared, list removed and last element removed. No native entity action bodies.",
+    "Stops before calendar cadence already independently checked. Entities do not alter clock directly."
+  ]
+}

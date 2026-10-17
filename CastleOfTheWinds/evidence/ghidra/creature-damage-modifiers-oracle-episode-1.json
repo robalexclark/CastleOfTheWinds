@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 11322,
+  "immuneCases": 348,
+  "halvedCases": 204,
+  "resultsSha256": "b779ba065278316d8b25748ff03d6f8a45a4945cbebf5075a2fdebcf31b1c731",
+  "limits": [
+    "Actual1c7a/1d44 and trait helpers, all51 valid species,37 source attack types and six raw16-bit damage values. No callbacks or shims.",
+    "No health application, message formatting, kills, experience or full bump-attack execution."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "segment": 19,
+  "start": 8167,
+  "endExclusive": 8248,
+  "sliceSha256": "8c21fdce6b186680d7452864dbb3fded4e35f64d3064d4a6992c27d6017ce59e",
+  "cases": 5120,
+  "actions": 652800,
+  "resultsSha256": "ca971bdba10d5721f39b2be7ba6287466fb09cdd7d262598f1db73a7dc56b288",
+  "order": "entry count [0,1,2,3,255]; initial index [0,1,254,255]; action count 0..255",
+  "encoding": "final index byte, repeat uint16 LE, action count uint16 LE; each action index,last bytes",
+  "limitations": [
+    "Action call at 202e skipped after checking CS, entity pointer and computed entry address.",
+    "Action side effects may change state in a full game; this fixture uses no-op action effects.",
+    "Mouse capture disabled; cleanup not tested.",
+    "Only sequence, repeat clearing and last-action marker; no hit/damage or scheduler equivalence."
+  ]
+}

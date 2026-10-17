@@ -1,0 +1,10 @@
+{
+  "cases": 4096,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSha256": "6477be0e807c9252ed100dc534642e344930f54daa92e91257f287037ea747c7",
+  "resultsSha256": "5ec2424e5efa79baf7d297ad03e0d78a780ff0c492ef8ec7327a1dc0cb492b90",
+  "encoding": "LCG seed 0x12345678, next=1664525*state+1013904223 mod32; count=1+next%6,add=next%3,first=next,second=next,player=next%(count+1); each node flags=(next>>8)&255,total0c=next,total10=next; output node totals0c/10 uint32 LE then final flag uint16",
+  "limitations": [
+    "Synthetic valid acyclic handle chain; handler body executes without shims. Flag is overwritten per node, so only final node identity survives. Does not compute per-item contributions or exercise item transfer/heap behavior."
+  ]
+}

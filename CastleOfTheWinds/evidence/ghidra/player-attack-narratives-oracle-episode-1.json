@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "selectedMessages": 75,
+  "resultsSha256": "0a22e5f57837d5e953ed33b8498db986a00b154499fb8ccc4bd3ca79353d0e29",
+  "limits": [
+    "Actual340a miss and3148 hit/kill selection, actual weapon-class helper and gameplay RNG, all51 valid species,18 weapon subtypes and unarmed.",
+    "Original formatter executes; display logs its exact byte string. Verifies text IDs, text and RNG, not screen appearance or full player attacks."
+  ]
+}

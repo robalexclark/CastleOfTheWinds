@@ -1,0 +1,1499 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 248,
+  "resultsSha256": "49959daf18bc55b1c2ddb914f1c5230b24cb7e0f64ef1fb47f1e00608d490170",
+  "names": [
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 1,
+      "text": "Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed Broken Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Club"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Dagger"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 1,
+      "text": "Normal Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 3,
+      "text": "Enchanted Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 5,
+      "text": "Cursed Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "flags": 7,
+      "text": "Uncursed Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 1,
+      "text": "Normal Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 3,
+      "text": "Enchanted Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 5,
+      "text": "Cursed Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 4,
+      "flags": 7,
+      "text": "Uncursed Hand Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 1,
+      "text": "Normal Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 3,
+      "text": "Enchanted Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 5,
+      "text": "Cursed Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 5,
+      "flags": 7,
+      "text": "Uncursed Quarter Staff"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 1,
+      "text": "Normal Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 3,
+      "text": "Enchanted Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 5,
+      "text": "Cursed Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 6,
+      "flags": 7,
+      "text": "Uncursed Spear"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 1,
+      "text": "Normal Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 3,
+      "text": "Enchanted Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 5,
+      "text": "Cursed Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 7,
+      "flags": 7,
+      "text": "Uncursed Short Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 1,
+      "text": "Normal Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 3,
+      "text": "Enchanted Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 5,
+      "text": "Cursed Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 8,
+      "flags": 7,
+      "text": "Uncursed Mace"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 1,
+      "text": "Normal Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 3,
+      "text": "Enchanted Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 5,
+      "text": "Cursed Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 9,
+      "flags": 7,
+      "text": "Uncursed Flail"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 1,
+      "text": "Normal Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 3,
+      "text": "Enchanted Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 5,
+      "text": "Cursed Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 10,
+      "flags": 7,
+      "text": "Uncursed Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 1,
+      "text": "Normal War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 3,
+      "text": "Enchanted War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 5,
+      "text": "Cursed War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 11,
+      "flags": 7,
+      "text": "Uncursed War Hammer"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 1,
+      "text": "Normal Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 3,
+      "text": "Enchanted Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 5,
+      "text": "Cursed Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 12,
+      "flags": 7,
+      "text": "Uncursed Long Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 1,
+      "text": "Normal Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 3,
+      "text": "Enchanted Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 5,
+      "text": "Cursed Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 13,
+      "flags": 7,
+      "text": "Uncursed Battle Axe"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 1,
+      "text": "Normal Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 3,
+      "text": "Enchanted Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 5,
+      "text": "Cursed Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 14,
+      "flags": 7,
+      "text": "Uncursed Broad Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 1,
+      "text": "Normal Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 3,
+      "text": "Enchanted Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 5,
+      "text": "Cursed Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 15,
+      "flags": 7,
+      "text": "Uncursed Morning Star"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 1,
+      "text": "Normal Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 3,
+      "text": "Enchanted Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 5,
+      "text": "Cursed Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 16,
+      "flags": 7,
+      "text": "Uncursed Bastard Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 1,
+      "text": "Normal Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 3,
+      "text": "Enchanted Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 5,
+      "text": "Cursed Two Handed Sword"
+    },
+    {
+      "kind": 6,
+      "subtype": 17,
+      "flags": 7,
+      "text": "Uncursed Two Handed Sword"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 1,
+      "text": "Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed Suit of Rusty Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Suit of Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Suit of Studded Leather Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 1,
+      "text": "Normal Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 3,
+      "text": "Enchanted Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 5,
+      "text": "Cursed Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "flags": 7,
+      "text": "Uncursed Suit of Ring Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 1,
+      "text": "Normal Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 3,
+      "text": "Enchanted Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 5,
+      "text": "Cursed Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 4,
+      "flags": 7,
+      "text": "Uncursed Suit of Scale Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 1,
+      "text": "Normal Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 3,
+      "text": "Enchanted Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 5,
+      "text": "Cursed Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 5,
+      "flags": 7,
+      "text": "Uncursed Suit of Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 1,
+      "text": "Normal Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 3,
+      "text": "Enchanted Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 5,
+      "text": "Cursed Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 6,
+      "flags": 7,
+      "text": "Uncursed Suit of Splint Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 1,
+      "text": "Normal Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 3,
+      "text": "Enchanted Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 5,
+      "text": "Cursed Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 7,
+      "flags": 7,
+      "text": "Uncursed Suit of Plate Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 1,
+      "text": "Normal Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 3,
+      "text": "Enchanted Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 5,
+      "text": "Cursed Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 8,
+      "flags": 7,
+      "text": "Uncursed Suit of Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 1,
+      "text": "Normal Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 3,
+      "text": "Enchanted Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 5,
+      "text": "Cursed Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 9,
+      "flags": 7,
+      "text": "Uncursed Suit of Meteoric Steel Plate Armor"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 1,
+      "text": "Normal Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 3,
+      "text": "Enchanted Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 5,
+      "text": "Cursed Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 7,
+      "subtype": 10,
+      "flags": 7,
+      "text": "Uncursed Suit of Elven Chain Mail"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 1,
+      "text": "A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed A Broken Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Small Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Medium Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 1,
+      "text": "Normal Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 3,
+      "text": "Enchanted Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 5,
+      "text": "Cursed Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "flags": 7,
+      "text": "Uncursed Small Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 1,
+      "text": "Normal Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 3,
+      "text": "Enchanted Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 5,
+      "text": "Cursed Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 4,
+      "flags": 7,
+      "text": "Uncursed Large Wooden Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 1,
+      "text": "Normal Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 3,
+      "text": "Enchanted Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 5,
+      "text": "Cursed Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 5,
+      "flags": 7,
+      "text": "Uncursed Medium Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 1,
+      "text": "Normal Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 3,
+      "text": "Enchanted Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 5,
+      "text": "Cursed Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 6,
+      "flags": 7,
+      "text": "Uncursed Small Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 1,
+      "text": "Normal Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 3,
+      "text": "Enchanted Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 5,
+      "text": "Cursed Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 7,
+      "flags": 7,
+      "text": "Uncursed Large Iron Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 1,
+      "text": "Normal Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 3,
+      "text": "Enchanted Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 5,
+      "text": "Cursed Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 8,
+      "flags": 7,
+      "text": "Uncursed Medium Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 1,
+      "text": "Normal Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 3,
+      "text": "Enchanted Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 5,
+      "text": "Cursed Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 9,
+      "flags": 7,
+      "text": "Uncursed Large Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 1,
+      "text": "Normal Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 3,
+      "text": "Enchanted Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 5,
+      "text": "Cursed Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 10,
+      "flags": 7,
+      "text": "Uncursed Small Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 1,
+      "text": "Normal Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 3,
+      "text": "Enchanted Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 5,
+      "text": "Cursed Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 11,
+      "flags": 7,
+      "text": "Uncursed Medium Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 1,
+      "text": "Normal Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 3,
+      "text": "Enchanted Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 5,
+      "text": "Cursed Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 12,
+      "flags": 7,
+      "text": "Uncursed Large Meteoric Steel Shield"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 1,
+      "text": "Normal Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 3,
+      "text": "Enchanted Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 5,
+      "text": "Cursed Shield of Deflection"
+    },
+    {
+      "kind": 8,
+      "subtype": 13,
+      "flags": 7,
+      "text": "Uncursed Shield of Deflection"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 1,
+      "text": "Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed Broken Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Leather Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Iron Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 1,
+      "text": "Normal Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 3,
+      "text": "Enchanted Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 5,
+      "text": "Cursed Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "flags": 7,
+      "text": "Uncursed Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 1,
+      "text": "Normal Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 3,
+      "text": "Enchanted Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 5,
+      "text": "Cursed Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 4,
+      "flags": 7,
+      "text": "Uncursed Meteoric Steel Helmet"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 1,
+      "text": "Normal Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 3,
+      "text": "Enchanted Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 5,
+      "text": "Cursed Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 5,
+      "flags": 7,
+      "text": "Uncursed Helmet of See Invisible"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 1,
+      "text": "Normal Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 3,
+      "text": "Enchanted Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 5,
+      "text": "Cursed Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 6,
+      "flags": 7,
+      "text": "Uncursed Helmet of Teleportation"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 1,
+      "text": "Normal Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 3,
+      "text": "Enchanted Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 5,
+      "text": "Cursed Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 7,
+      "flags": 7,
+      "text": "Uncursed Helmet of Detect Monsters"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 1,
+      "text": "Normal Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 3,
+      "text": "Enchanted Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 5,
+      "text": "Cursed Helm of Storms"
+    },
+    {
+      "kind": 9,
+      "subtype": 8,
+      "flags": 7,
+      "text": "Uncursed Helm of Storms"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 1,
+      "text": "Rusty Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted Rusty Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed Rusty Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed Rusty Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Bracers"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Bracers of Defense"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Bracers of Defense"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Bracers of Defense"
+    },
+    {
+      "kind": 10,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Bracers of Defense"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 1,
+      "text": "Rusty Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 3,
+      "text": "Enchanted Rusty Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 5,
+      "text": "Cursed Rusty Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 0,
+      "flags": 7,
+      "text": "Uncursed Rusty Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Normal Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Gauntlets"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 1,
+      "text": "Normal Gauntlets of Protection"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 3,
+      "text": "Enchanted Gauntlets of Protection"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 5,
+      "text": "Cursed Gauntlets of Protection"
+    },
+    {
+      "kind": 11,
+      "subtype": 2,
+      "flags": 7,
+      "text": "Uncursed Gauntlets of Protection"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 1,
+      "text": "Normal Gauntlets of Dexterity"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 3,
+      "text": "Enchanted Gauntlets of Dexterity"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 5,
+      "text": "Cursed Gauntlets of Dexterity"
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "flags": 7,
+      "text": "Uncursed Gauntlets of Dexterity"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 1,
+      "text": "Normal Gauntlets of Strength"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 3,
+      "text": "Enchanted Gauntlets of Strength"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 5,
+      "text": "Cursed Gauntlets of Strength"
+    },
+    {
+      "kind": 11,
+      "subtype": 4,
+      "flags": 7,
+      "text": "Uncursed Gauntlets of Strength"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 1,
+      "text": "Normal Gauntlets of Slaying"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 3,
+      "text": "Enchanted Gauntlets of Slaying"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 5,
+      "text": "Cursed Gauntlets of Slaying"
+    },
+    {
+      "kind": 11,
+      "subtype": 5,
+      "flags": 7,
+      "text": "Uncursed Gauntlets of Slaying"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 1,
+      "text": "Normal Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 3,
+      "text": "Enchanted Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 5,
+      "text": "Cursed Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 11,
+      "subtype": 6,
+      "flags": 7,
+      "text": "Uncursed Gauntlets of Ogre Power"
+    }
+  ],
+  "limitations": [
+    "Actual original naming, text pointer lookup, formatter and string helpers execute. No naming/formatting stubs. Initial world setup retains bounded heap/UI imports as in the opening-world oracle.",
+    "Only known ordinary equipment kinds6..11 in base-name mode1, no custom-name handle resolution, other item categories, unidentified descriptions or full detail screens."
+  ]
+}

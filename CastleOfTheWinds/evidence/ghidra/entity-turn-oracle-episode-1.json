@@ -1,0 +1,24 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 2048,
+  "bases": [
+    {
+      "handle": 24874,
+      "hex": "0107050005003c3200000e0000007761bc00010001ff1313ffff00002a610000000002000041"
+    },
+    {
+      "handle": 24880,
+      "hex": "010604000400323232610e0000008061bc00010001ff041dffff000030610000000002000031"
+    },
+    {
+      "handle": 24888,
+      "hex": "0a3302000200643200000e0000006761bc00010001ff1823ffff0000386100000000022a0021"
+    }
+  ],
+  "actionCalls": 2227,
+  "resultsSha256": "640749797682f1cb82e6c0f513a44a134a65fcbdc4c8f666f5edcb283fccad7c",
+  "limits": [
+    "Actual0874 mode1 with real distance, visibility, capability, RNG and scaled delay.",
+    "Action bodies are logged shims: advance entity clock25, XOR entity X with1, set byte26=7. Rendering logs original coordinates. No movement/attack-body or full gameplay parity claim."
+  ]
+}

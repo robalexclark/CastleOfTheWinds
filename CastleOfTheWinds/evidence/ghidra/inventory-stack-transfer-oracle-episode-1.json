@@ -1,0 +1,18 @@
+{
+  "cases": 4096,
+  "failures": 978,
+  "partialFailures": 217,
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "resultsSha256": "4c62ac75bee850af990a8ae0bca7048c9261e2e70d8b541e5a280c1f270dfa48",
+  "codeSha256": "c13c970088e7515cbc9d063e4ebe5a5e0448d3254ce1a5feb9d8c20f510af485",
+  "helpers": {
+    "1068:179a": "25d9600b5e9e131dedeaf74d7fc1b6a0598813fde6dfad447725f478cf86052c",
+    "1068:0326": "4581ea61b3fa266e9e41152f12cfb4ac06dea06c84f118c2a57c4d3eb2aa5ced",
+    "1068:044a": "b48a2c5d267cca8ff7195b4b47aa91876edb4033a3d9a3302a6efe09c431e35c",
+    "1078 segment": "0c1e7093c4e4607be85797ec678655ddb74512b40ff95deef12b14be3c13a063"
+  },
+  "encoding": "Exact script generator; success uint16,interleaved source/destination quantity uint32 for four slots,destination totals pair,source totals pair,load-request count,message-count,message ID",
+  "limitations": [
+    "Four distinct kind18 records with subtypes1..4, disjoint one-node source/destination chains; original1834/179a/admission/contribution/totals execute. UI and final load-call boundaries shimmed. Earlier successful stack moves remain committed on later failure."
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 6240,
+  "resultsSha256": "8d7453e39d20d1b144e58bab0948bfe43f9ed831b5c0671385afd71dd8443eae",
+  "ranges": [
+    {
+      "segment": 19,
+      "start": 8855,
+      "endExclusive": 8989,
+      "sha256": "6c76deaf06521e82cbec4df967b1bdbc9012c4d99179d706c7e7e7c86dd0cc9c"
+    },
+    {
+      "segment": 12,
+      "start": 788,
+      "endExclusive": 859,
+      "sha256": "d5027dc7bd5a4a8b022df6b163c350b6ce952e59ee7a2d222181bb63dd584b24"
+    },
+    {
+      "segment": 3,
+      "start": 2826,
+      "endExclusive": 2876,
+      "sha256": "8c62adb4c675947443e01a6ed0c071c6226326bcf97f2e8dc07a2e3461f161d4"
+    }
+  ],
+  "memoryOnlyRelocations": [
+    {
+      "segment": 19,
+      "offset": 8902,
+      "originalBytes": "9a14034624",
+      "emulatedBytes": "9a14030050"
+    },
+    {
+      "segment": 12,
+      "offset": 815,
+      "originalBytes": "9a0a0bffff",
+      "emulatedBytes": "9a0a0b0060"
+    }
+  ],
+  "order": "dice count [0,1,2,8,127]; sides 0..15; resistance [-32768,-33,-32,-31,-16,-1,0,1,15,16,31,32,32767]; mapped [0,1]; seed [0,65535,4294967295]",
+  "encoding": "amount uint16 LE, message uint16 LE (0=none), final random state uint32 LE",
+  "limitations": [
+    "Starts after attack classification/immunity checks, which are not tested here.",
+    "Attack mapping CS:0073 supplied as absent or index zero; does not establish real attack/resistance assignments.",
+    "Original RNG and multiplication execute without substituted rolls or API calls.",
+    "Stops before health application; no special attack effects or complete combat; episode one only."
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cacheBytes": 1370,
+  "cacheSha256": "a23bc964b5994979c8ab2def26a3465947460e696516fd0ce67bb59e400b97d4",
+  "before": [
+    {
+      "index": 3,
+      "handle": 24874,
+      "hex": "0107050005003c3200000e0000007761bc00010001ff1313ffff00002a610000000002000041"
+    },
+    {
+      "index": 4,
+      "handle": 24880,
+      "hex": "010604000400323232610e0000008061bc00010001ff041dffff000030610000000002000031"
+    },
+    {
+      "index": 5,
+      "handle": 24888,
+      "hex": "0a3302000200643200000e0000006761bc00010001ff1823ffff0000386100000000022a0021"
+    },
+    {
+      "index": 6,
+      "handle": 24892,
+      "hex": "0a3302000200643200000e0000006761bc00010001ff1922ffff00003c6100000000022a0021"
+    }
+  ],
+  "after": [
+    {
+      "index": 3,
+      "handle": 24920,
+      "hex": "0107050005003c3200000e0000004e61bc00010001ff1313ffff000058610000000002000041",
+      "clockDelta": 4294967255
+    },
+    {
+      "index": 4,
+      "handle": 24926,
+      "hex": "010604000400323260610e0000004e61bc00010001ff041dffff00005e610000000002000031",
+      "clockDelta": 4294967246
+    },
+    {
+      "index": 5,
+      "handle": 24934,
+      "hex": "0a3302000200643200000e0000004e61bc00010001ff1823ffff0000666100000000022a0021",
+      "clockDelta": 4294967271
+    },
+    {
+      "index": 6,
+      "handle": 24938,
+      "hex": "0a3302000200643200000e0000004e61bc00010001ff1922ffff00006a6100000000022a0021",
+      "clockDelta": 4294967271
+    }
+  ],
+  "entityList": "0400050058615e6166616a610000",
+  "limits": [
+    "Actual0494 leave and return,1c8e cache writer,1efc reader and1228 entity-list registration.",
+    "Four fixed creatures retain raw state except restored self/inventory handles and native return-clock synchronization. Successful heap/UI shims. No AI/combat/effect queue or Windows execution."
+  ]
+}

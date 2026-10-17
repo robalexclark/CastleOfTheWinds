@@ -1,0 +1,55 @@
+Checked through tile 0: 768 cases
+Checked through tile 20: 16128 cases
+Checked through tile 40: 31488 cases
+Checked through tile 60: 46848 cases
+Checked through tile 80: 62208 cases
+Checked through tile 100: 77568 cases
+Checked through tile 120: 92928 cases
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "predicateSegment": 6,
+  "predicateStart": 2067,
+  "predicateEndExclusive": 2116,
+  "helperSegment": 18,
+  "helperRanges": [
+    [
+      8782,
+      8847
+    ],
+    [
+      8970,
+      9011
+    ]
+  ],
+  "definitionTableOffset": 246,
+  "dynamicTableOffset": 16671,
+  "maximumTestedTileType": 128,
+  "predicateSourceSha256": "f050b9dbca1e5bff5a3dd5adfc6d387a6252a89f84fcdf85303a0f071f0398f8",
+  "helperSourceHashes": [
+    "c064c147e246d8403caacb1033e92cf15338def62b93eafd9a8ec027bbb8d33d",
+    "3de8858e019ea63699d6069e645f45e08af58b9cd91aa57e83ae20d326678edb"
+  ],
+  "definitionFlagsSha256": "b5f04fb835eb2a30a3ba204b80262258192d3f95c2bd3fb233a097469256ebc0",
+  "memoryOnlyRelocations": [
+    {
+      "offset": 2077,
+      "originalBytes": "9a4e224208",
+      "emulatedBytes": "9a4e220050"
+    },
+    {
+      "offset": 2111,
+      "originalBytes": "9a0a230c09",
+      "emulatedBytes": "9a0a230050"
+    }
+  ],
+  "cases": 99072,
+  "resultsSha256": "7b520251e38ab9980bf4ef4c02f3b1dd2123816e730969fb417fa279b982d255",
+  "order": "tileType 0..128, dynamicAppearance 0..255, objectIndex [0,1,255]",
+  "encoding": "one byte per boolean result",
+  "emulator": "Unicorn 2.1.4 UC_MODE_16",
+  "limitations": [
+    "Original tile predicate and helper calls, not full movement or Windows execution.",
+    "Tile-type range is bounded to the observed special-range upper bound, not a complete validity claim.",
+    "Active monsters, door opening, map transitions and turn timing are outside this predicate."
+  ]
+}

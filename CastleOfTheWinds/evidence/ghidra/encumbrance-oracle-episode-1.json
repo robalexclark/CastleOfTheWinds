@@ -1,0 +1,29 @@
+{
+  "cases": 8192,
+  "resultsSha256": "925c5fa4e2c9ea635fed1ea299be58b34446913890b262d22eb7309e531f0330",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "ranges": [
+    {
+      "segment": 14,
+      "start": 7396,
+      "endExclusive": 7539,
+      "sha256": "4d315f7069ccd5a5b23463ab5793584acf103d84d8cf9a953f98a09dac353a1a"
+    },
+    {
+      "segment": 3,
+      "start": 2826,
+      "endExclusive": 2876,
+      "sha256": "8c62adb4c675947443e01a6ed0c071c6226326bcf97f2e8dc07a2e3461f161d4"
+    },
+    {
+      "segment": 3,
+      "start": 3000,
+      "endExclusive": 3095,
+      "sha256": "7a5aec7334e3d937127ffc7c0250792e5b586c0d4182d528f8580ea91011f7d4"
+    }
+  ],
+  "encoding": "8192 cases; LCG 0x12345678 generates capacity then weight; zero capacity replaced by 1; weight overrides by test mod8: 0 half,1 half-minus-one clamped,2 capacity; inventory absent if test mod7=0; result uint16 LE plus refresh byte",
+  "limitations": [
+    "Synthetic inventory record; status refresh 2 logged not rendered. Original arithmetic helpers execute through two memory-only far-call segment relocations. Zero capacity is excluded because native division faults. No inventory weight summation is performed by this routine."
+  ]
+}

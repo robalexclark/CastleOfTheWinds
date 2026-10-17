@@ -1,0 +1,27 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "81f4d02de4e3981f676b693512aed788ff8085383513c5a6b9a90a5f25f9c3f4",
+  "ranges": [
+    {
+      "segment": 2,
+      "start": 12692,
+      "endExclusive": 12874,
+      "sha256": "65124a37c8a8ab9d652958a0a5fe578ce62d89e0817bd9392b05e5f773fc025c"
+    },
+    {
+      "segment": 17,
+      "start": 5536,
+      "endExclusive": 6106,
+      "sha256": "105dc82efdf53177bf9ba9b415a537f7c10370ebe674b81a1a9b28c09bd368aa"
+    }
+  ],
+  "encoding": "for each case DS windows 3cf8+8,4916+68,4c50+24,4ce6+90 then refresh bytes 1,0",
+  "generator": "LCG12345678; each window random bytes, then four attributes20+Rand53; inventory handle zero; each byte Rand256=(seed>>8)%256 after seed=1664525*seed+1013904223 modulo32",
+  "limitations": [
+    "Initializer slice3194..324a, actual derived15a0 and strength175e execute.",
+    "Player inventory absent, as before original starting-inventory creation. Status refresh calls are logged/skipped.",
+    "Prior resource disposal, item creation/equipment, world initialization, random seeding and dialogs are not executed.",
+    "Selected attribute components20..72 can include allocations not admitted by total point budget; no episode-two parity."
+  ]
+}
