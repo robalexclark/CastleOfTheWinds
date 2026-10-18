@@ -172,3 +172,5 @@ Seeded whole-constructor follow-up: `DungeonLevelBuilder` now runs geometry and 
 ## Random-item loot for Gelatinous Glob
 
 `EntityCreationRules.Create` now handles loot variant1 with the original `1068:07c2` dungeon item-selection path. The Glob's `1098:0e20` mode-0 creation fixture compares15 actual native calls at levels3..5, including generated kind/subtype, item record, logical allocation and final RNG state. `DungeonCreaturePopulationBuilder` supplies the same item factory used by dungeon item generation. Variants outside0,1,6..10 and the species-0 Thief initializer remain guarded; the levels3..5 fixture only reaches the random categories selectable at those depths.
+
+The recovered weighted-selection table contains no species0 entry at depths1..3 (generated areas3..5); species0 first becomes selectable at depth4, area6. The current population milestone therefore does not need Thief creation, but area6 remains guarded as required. The Thief initializer/turn is still unrecovered and cannot be enabled by the random-loot support above.
