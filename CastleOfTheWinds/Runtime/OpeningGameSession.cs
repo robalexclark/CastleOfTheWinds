@@ -543,7 +543,7 @@ public sealed class OpeningGameSession
         return item[0] switch
         {
             >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
-            5 or (>= 12 and <= 16) => TableItemNameRecovery.ReadBaseName(image, item),
+            3 or 4 or 5 or (>= 12 and <= 16) => TableItemNameRecovery.ReadBaseName(image, item),
             17 or 19 or 20 => FixedItemNameRecovery.ReadBaseName(image, item),
             18 => QuantityNameRecovery.ReadBaseName(image, item),
             _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.")

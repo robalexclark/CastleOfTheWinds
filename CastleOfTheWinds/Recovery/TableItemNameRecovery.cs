@@ -9,17 +9,29 @@ public static class TableItemNameRecovery
     {
         if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0")
             throw new InvalidDataException("Table item names are recovered only for the supplied episode-one executable.");
-        if (item.Length < 12 || item[0] is not (5 or >= 12 and <= 16)) throw new ArgumentException("Expected a table-named item record.", nameof(item));
-        byte kind = item[0], subtype = item[1], flags = item[9];
+        if (item.Length < 1 || item[0] is not (3 or 4 or 5 or >= 12 and <= 16)) throw new ArgumentException("Expected a table-named item record.", nameof(item));
+        byte kind = item[0];
+        if (item.Length < (kind is 3 or 4 ? 16 : 12)) throw new ArgumentException("Expected a table-named item record.", nameof(item));
+        byte subtype = item[1], flags = item[9];
         if ((flags & 1) == 0) throw new NotSupportedException($"Unknown item naming is not recovered for kind {kind}.");
-        int count = kind switch { 5 => 11, 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
+        int count = kind switch { 3 => 20, 4 => 17, 5 => 11, 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
         if (subtype >= count) throw new ArgumentOutOfRangeException(nameof(item), $"Subtype {subtype} is not present for item kind {kind}.");
 
         byte[] code = image.Data(image.Segments[15]);
         ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(offset, 2));
-        ushort template, name;
+        ushort template, name, number = 0;
         switch (kind)
         {
+            case 3:
+                int wandEntry = 0x252 + subtype * 4;
+                template = Word(wandEntry); name = Word(wandEntry + 2);
+                number = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) >> 2);
+                break;
+            case 4:
+                int quantityEntry = 0x77a + subtype * 4;
+                template = Word(quantityEntry); name = Word(quantityEntry + 2);
+                number = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) >> 2);
+                break;
             case 5:
                 int entry = 0x53e + subtype * 4;
                 template = Word(entry + 2); name = Word(entry);
@@ -49,15 +61,48 @@ public static class TableItemNameRecovery
                 break;
         }
 
-        string value = template == 0 ? OriginalTextRecovery.Read(image, name) : Format(image, template, name);
+        string value = template == 0 ? OriginalTextRecovery.Read(image, name) : kind switch
+        {
+            3 => FormatKind3(image, template, name, number),
+            4 => FormatKind4(image, template, name, number),
+            _ => Format(image, template, name)
+        };
         ushort prefix = ((flags >> 1) & 3) switch
         {
-            1 => 0x30b,
+            1 => kind is 3 or 4 ? (ushort)0 : (ushort)0x30b,
             2 => 0x311,
             3 => 0x31a,
             _ => kind == 14 && subtype != 0 ? (ushort)0x313 : (ushort)0
         };
         return (prefix == 0 ? "" : OriginalTextRecovery.Read(image, prefix)) + value;
+    }
+
+    static string FormatKind3(NeImage image, ushort templateId, ushort nameId, ushort number)
+    {
+        if (OriginalTextRecovery.Read(image, templateId) != "Wand of %i %d charge%z")
+            throw new NotSupportedException($"Item-name template {templateId} uses an unrecovered kind 3 format.");
+        return $"Wand of {OriginalTextRecovery.Read(image, nameId)} {number} charge{(number == 1 ? "" : "s")}";
+    }
+
+    static string FormatKind4(NeImage image, ushort templateId, ushort nameId, ushort number)
+    {
+        string template = OriginalTextRecovery.Read(image, templateId);
+        return template switch
+        {
+            "Staff of %i %d charge%z" => $"Staff of {OriginalTextRecovery.Read(image, nameId)} {number} charge{(number == 1 ? "" : "s")}",
+            "%ld piece%z of %i" => QuantityTemplate(image, nameId, number, " piece%z of %i"),
+            "%ld g.p. worth of %i" => QuantityTemplate(image, nameId, number, " g.p. worth of %i"),
+            _ => throw new NotSupportedException($"Item-name template {templateId} uses an unrecovered kind 4 format.")
+        };
+    }
+
+    static string QuantityTemplate(NeImage image, ushort nameId, ushort number, string suffix)
+    {
+        // Native 1078:0808 passes nameId before number; %ld consumes both words in that order.
+        uint value = nameId | ((uint)number << 16);
+        string plural = value == 1 ? "" : "s";
+        return value.ToString(System.Globalization.CultureInfo.InvariantCulture) + suffix.Replace("%z", plural, StringComparison.Ordinal)
+            .Replace("%i", OriginalTextRecovery.Read(image, 0), StringComparison.Ordinal);
     }
 
     static string Format(NeImage image, ushort templateId, ushort nameId)
