@@ -16,8 +16,11 @@ public static class EntityLiveMovementSelfTest
             foreach (var row in rows.EnumerateArray())
                 if (DeathTextRecovery.ReadCreatureReason(games[0], row.GetProperty("species").GetByte()) != row.GetProperty("reason").GetString())
                     throw new InvalidDataException($"Original creature death text differs for species{row.GetProperty("species")}.");
+            foreach (var row in deathOracle.RootElement.GetProperty("subjects").EnumerateArray())
+                if (DeathTextRecovery.ReadReason(games[0], (ushort)row.GetProperty("subject").GetInt32()) != row.GetProperty("reason").GetString())
+                    throw new InvalidDataException($"Original effect death text differs for subject{row.GetProperty("subject")}.");
         }
-        Console.WriteLine("PASS creature death text: all51 native creature names, determiners and original death-reason strings match.");
+        Console.WriteLine("PASS creature death text: all51 native creature names, effect subject texts, determiners and reasons match.");
         RunFixture(games, "entity-live-movement-episode-1.json", "movement");
         RunFixture(games, "entity-direction-movement-episode-1.json", "direction movement");
         RunFixture(games, "entity-door-movement-episode-1.json", "door movement");
@@ -52,9 +55,11 @@ public static class EntityLiveMovementSelfTest
             }
             var player = new RecoveredStartingPlayer(data, OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]).Player.InventoryHandle, records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
-            var store = new ItemStore(world, games[0]); var levels = new LevelWorld(world, store, games[0], handles);
+            var store = new ItemStore(world, games[0], before.TryGetProperty("nextHandle", out var nextHandle) ? nextHandle.GetUInt16() : null); var levels = new LevelWorld(world, store, games[0], handles);
             void CheckState(JsonElement expected)
             {
+                if (expected.TryGetProperty("nextHandle", out var expectedHandle) && store.NextHandle != expectedHandle.GetUInt16())
+                    throw new InvalidDataException($"Live movement case{count} next handle differs from native.");
                 byte[] expectedData = Convert.FromHexString(expected.GetProperty("data").GetString()!);
                 foreach (var (offset, length) in new (int, int)[] { (0xce2, 0x3000), (0x4960, 512), (0x4eb2, 4), (0x3cfa, 4), (0x4c52, 7), (0x4cfc, 18), (0x4eb6, 2), (0x4d28, 1), (0x330, 2), (0x4d8e, 80), (0x63a, 432), (0x81c, 20) })
                     if (!data.AsSpan(offset, length).SequenceEqual(expectedData.AsSpan(offset, length))) throw new InvalidDataException($"Live movement case{count} data{offset:x} differs from native.");

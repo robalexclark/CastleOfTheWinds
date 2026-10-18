@@ -13,14 +13,14 @@ internal static class EntityMeleeActions
         if (entries == 0 || entity.Length < 34 + entries * 4) throw new InvalidDataException("Creature has no complete attack descriptors.");
         for (int i = 0; i < entries; i++)
         {
-            if (!EntityAttackTextRecovery.IsRecovered(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
-            if (AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances).Route != AttackDamageRoute.Ordinary)
+            if (!EntityAttackTextRecovery.IsNarrated(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
+            if (AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances).Route == AttackDamageRoute.Special)
                 throw new NotSupportedException("This creature requires special attack or immunity integration.");
         }
     }
-    // shortcut: summary-style attacks whose1048:0f08 verb is recovered; per-round style and1090:224c effects
-    // refuse until they are integrated.
-    public static void Run(byte[] data, byte[] entity, NeImage image, List<string> messages)
+    // shortcut: ordinary, immunity and recovered1090:224c case0/1/2 attacks; the remaining effect arms and the
+    // other1090:224c cases refuse until they are integrated.
+    public static void Run(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages)
     {
         byte[] code = image.Data(image.Segments[18]); short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
         short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
@@ -32,7 +32,15 @@ internal static class EntityMeleeActions
             entity[19]++; if (entity[19] == entries) entity[19] = 0;
             int offset = 34 + entity[19] * 4; int repeats = entity[offset + 3] & 15;
             var classification = AttackClassificationRules.Classify(entity[offset], entity[offset + 1], mapping, resistances);
+            // Native1090:2764: a zero style sends1048:0f08 once per round instead of one summary per action.
+            bool perRound = !AttackClassificationRules.UsesOrdinaryDamage(unchecked((ushort)(entity[offset + 1] >> 1)));
             int hits = 0; ushort warning = 0;
+            void Narrative(int hitCount, int rounds)
+            {
+                messages.Add(EntityAttackTextRecovery.Read(image, entity[1], entity[offset + 1], hitCount, rounds));
+                string? extra = EntityAttackTextRecovery.ReadExtra(image, entity[offset + 1]);
+                if (extra != null) messages.Add(extra);
+            }
             for (int repeat = 0; repeat < repeats; repeat++)
             {
                 var hit = CombatRules.CheckHit(entity[offset + 2], unchecked((short)ItemStore.Word(code, 0xbd + entity[1] * 18)), unchecked((sbyte)data[0x4d28]),
@@ -41,23 +49,42 @@ internal static class EntityMeleeActions
                 if (hit.Hit)
                 {
                     hits++;
-                    warning = classification.Resistance is < 0 ? (ushort)0x316 : classification.Resistance is > 0 ? (ushort)0x159 : (ushort)0;
-                    var damage = CombatRules.RollOrdinaryDamage((byte)(entity[offset] >> 1), (byte)(entity[offset + 3] >> 4), classification.Resistance.HasValue,
-                        classification.Resistance ?? 0, ItemStore.Read32(data, 0x4eb2));
-                    ItemStore.Put32(data, 0x4eb2, damage.RandomState);
-                    var health = CombatRules.ApplyHealthDamage(unchecked((short)ItemStore.Word(data, 0x4cfc)), unchecked((short)damage.Amount));
-                    ItemStore.Put(data, 0x4cfc, unchecked((ushort)health.Remaining));
-                    if (health.DeathRequested)
+                    if (perRound) Narrative(1, 1);
+                    if (classification.Route == AttackDamageRoute.TimedSlow)
                     {
-                        string reason = DeathTextRecovery.ReadCreatureReason(image, entity[1]);
-                        byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
-                        if (reasonBytes.Length > 80) throw new InvalidDataException("Creature death reason exceeds the native buffer.");
-                        data[0x4eb6] = 4; reasonBytes.CopyTo(data, 0x4d8e);
+                        // Native1090:224c case0/1/2: one slow-list record per hit, parameter index-4, duration from
+                        // the die size; a vulnerable target still takes no direct damage here.
+                        TimedDamageQueue.Insert(data, items, TimedDamageQueue.SlowPointer, new TimedEffect(
+                            unchecked((ushort)(entity[offset + 3] >> 4)), TimedDamageQueue.Damage32,
+                            unchecked((ushort)((entity[offset + 1] >> 1) - 4)), 0, 0));
+                        warning = 0;
                     }
+                    else if (classification.Route == AttackDamageRoute.Ordinary)
+                    {
+                        warning = classification.Resistance is < 0 ? (ushort)0x316 : classification.Resistance is > 0 ? (ushort)0x159 : (ushort)0;
+                        var damage = CombatRules.RollOrdinaryDamage((byte)(entity[offset] >> 1), (byte)(entity[offset + 3] >> 4), classification.Resistance.HasValue,
+                            classification.Resistance ?? 0, ItemStore.Read32(data, 0x4eb2));
+                        ItemStore.Put32(data, 0x4eb2, damage.RandomState);
+                        var health = CombatRules.ApplyHealthDamage(unchecked((short)ItemStore.Word(data, 0x4cfc)), unchecked((short)damage.Amount));
+                        ItemStore.Put(data, 0x4cfc, unchecked((ushort)health.Remaining));
+                        if (health.DeathRequested)
+                        {
+                            string reason = DeathTextRecovery.ReadCreatureReason(image, entity[1]);
+                            byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
+                            if (reasonBytes.Length > 80) throw new InvalidDataException("Creature death reason exceeds the native buffer.");
+                            data[0x4eb6] = 4; reasonBytes.CopyTo(data, 0x4d8e);
+                        }
+                    }
+                    else warning = classification.Message ?? 0;
                 }
+                else if (perRound) messages.Add(EntityAttackTextRecovery.Read(image, entity[1], entity[offset + 1], 0, 1));
                 if (data[0x4eb6] == 4) break;
             }
-            if (repeats != 0) messages.Add(EntityAttackTextRecovery.Read(image, entity[1], entity[offset + 1], hits, repeats));
+            if (!perRound)
+            {
+                if (repeats > 1 || hits != 0) Narrative(hits, repeats);
+                else if (repeats == 1) messages.Add(EntityAttackTextRecovery.Read(image, entity[1], entity[offset + 1], 0, 1));
+            }
             if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
             if (action == actions - 1)
             {

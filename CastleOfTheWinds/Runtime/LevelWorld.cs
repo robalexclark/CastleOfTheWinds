@@ -347,6 +347,27 @@ internal sealed class LevelWorld
     }
 
     internal void AdvanceShieldExpiry(ushort elapsed) => combatMessages.AddRange(ShieldExpiryQueue.Advance(Data, items, image, elapsed));
+    // Native1058:0bb0 ticks DS:0506 per five seconds and DS:0504 per minute; every recovered record is a type32
+    // health effect whose1080:070a body checks the attack5 immunity and then applies its parameter as damage.
+    internal short AdvanceTimedDamage(ushort pointer, ushort steps, short health)
+    {
+        if (TimedDamageQueue.IsEmpty(Data, pointer)) return health;
+        short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
+        short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(Data, 0x4918 + i * 2))).ToArray();
+        short resistance = AttackClassificationRules.MappedResistance(5, mapping, resistances) ?? 0;
+        TimedDamageQueue.Advance(Data, items, pointer, steps, effect =>
+        {
+            var result = CombatRules.ApplyTimedDamage32(health, effect.Parameter, resistance);
+            health = result.Remaining; ItemStore.Put(Data, 0x4cfc, unchecked((ushort)health));
+            if (!result.DeathRequested) return;
+            // Native1090:268a requests phase4 and formats the reason with the type32 subject "poison" (text27d).
+            string reason = DeathTextRecovery.ReadReason(image, 0x27d);
+            byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
+            if (reasonBytes.Length > 80) throw new InvalidDataException("Timed effect death reason exceeds the native buffer.");
+            Data[0x4eb6] = 4; reasonBytes.CopyTo(Data, 0x4d8e);
+        });
+        return health;
+    }
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
 
     internal bool UsesDefaultEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species);
@@ -361,7 +382,7 @@ internal sealed class LevelWorld
             var next = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), bound); ItemStore.Put32(Data, 0x4eb2, next.State); return next.Value;
         }
         return EntityTurnRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
-            routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { });
+            routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { });
     }
 
     void MoveEntity(ushort actor, EntityActionRoutine routine, byte[] definitions, Func<ushort, ushort> random)

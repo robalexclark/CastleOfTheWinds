@@ -1,0 +1,65 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+// Native1080:03e0/0618 records reached from1090:224c. DS:0504 holds the slow list that1058:0bb0 ticks once per game
+// minute and DS:0506 the fast list it ticks once per five seconds; both share the five-word entry layout.
+internal static class TimedDamageQueue
+{
+    internal const ushort SlowPointer = 0x504, FastPointer = 0x506;
+    internal const ushort Damage32 = 32;
+
+    internal static bool IsEmpty(byte[] data, ushort pointer) => ItemStore.Word(data, pointer) == 0;
+
+    // The type32 body is the only recovered1080:070a callback; anything else must be recovered before admission.
+    internal static void RequireSupported(byte[] data, ItemStore items)
+    {
+        foreach (ushort pointer in new[] { SlowPointer, FastPointer })
+        {
+            ushort handle = ItemStore.Word(data, pointer);
+            if (handle == 0) continue;
+            if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("This timed effect list is outside the recovered item store.");
+            foreach (var effect in TimedEffectRules.Read(items.Record(handle)))
+                if (effect.Type != Damage32) throw new NotSupportedException("This timed effect needs additional effect integration.");
+        }
+    }
+
+    // Native1080:03e0: the list is created on first insertion and the same logical record keeps its handle.
+    internal static void Insert(byte[] data, ItemStore items, ushort pointer, TimedEffect effect)
+    {
+        if (effect.Type != Damage32) throw new NotSupportedException("This timed effect needs additional effect integration.");
+        ushort handle = ItemStore.Word(data, pointer);
+        if (handle == 0)
+        {
+            ItemStore.Put(data, pointer, items.Allocate(TimedEffectRules.Insert(TimedEffectRules.Create(), effect)));
+            return;
+        }
+        byte[] updated = TimedEffectRules.Insert(items.Record(handle), effect);
+        items.Resize(handle, updated.Length);
+        updated.CopyTo(items.Record(handle), 0);
+    }
+
+    // Native1080:0618: each step invokes the callback once per record, then decrements it; the list is released and
+    // its pointer cleared once the last record expires. The native step count is a signed word, so a carry beyond
+    // the positive range performs no ticks at all.
+    internal static bool Advance(byte[] data, ItemStore items, ushort pointer, ushort steps, Action<TimedEffect> apply)
+    {
+        ArgumentNullException.ThrowIfNull(apply);
+        ushort handle = ItemStore.Word(data, pointer);
+        if (handle == 0) return false;
+        byte[] record = items.Record(handle);
+        var effects = TimedEffectRules.Read(record);
+        ushort capacity = ItemStore.Word(record, 2);
+        if (TimedEffectRules.Advance(effects, unchecked((short)steps), apply))
+        {
+            items.Free(handle);
+            ItemStore.Put(data, pointer, 0);
+            return true;
+        }
+        byte[] written = TimedEffectRules.Write(effects, capacity);
+        items.Resize(handle, written.Length);
+        written.CopyTo(items.Record(handle), 0);
+        return false;
+    }
+}

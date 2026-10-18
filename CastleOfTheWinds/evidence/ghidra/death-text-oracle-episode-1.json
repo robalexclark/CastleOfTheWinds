@@ -258,8 +258,15 @@
       "reason": "Killed by Hrungnir, The Hill Giant Lord"
     }
   ],
+  "subjects": [
+    {
+      "subject": 637,
+      "reason": "Killed by a poison"
+    }
+  ],
   "limits": [
     "Actual30a4 mode1 and4d72/4db6 formatter, including original article predicates, for all51 valid species.",
+    "Effect reasons cover the subject texts the recovered handlers pass; the type32 handler passes27d.",
     "No death window, menu restoration, game over controls or Windows rendering execution."
   ]
 }

@@ -47,20 +47,30 @@ public static class EntityAttackTextRecovery
         new(0x3c4, 0, 0xd4),     // 34 fires an arrow at
         new(0x392, 0, 0),        // 35 touches
     ];
-    // The narrative is reproduced while native1090:2764 picks the single-summary style (the same predicate as the
-    // damage-route check), while the entry carries no1090:0298 extra message, and while1048:0f08 does not format
-    // its own breath text. Everything else keeps refusing instead of narrating approximately.
-    public static bool IsRecovered(byte kind)
+    // The narrative is reproduced for every index whose1048:0f08 verb text is transcribed, including the optional
+    //1090:0298 extra message (DI) that1048:0f08 prints after the narrative whenever it is non-zero. Indices whose
+    // own-breath text is built inside1048:1016 (23..27) and verb-less entries keep refusing instead of narrating
+    // approximately; the hit templates of a verb-less entry still carry an unsubstituted token.
+    public static bool IsNarrated(byte kind)
     {
         int index = kind >> 1;
-        return index < Entries.Length && Entries[index].Extra == 0 && AttackClassificationRules.UsesOrdinaryDamage((ushort)index)
-            && index is not (>= 23 and <= 27);
+        return index < Entries.Length && Entries[index].Verb != 0 && index is not (>= 23 and <= 27);
+    }
+    // Native1048:0f08: the extra message is printed after the narrative, also when the entry has no verb.
+    // A lone miss goes through1048:1120 instead, which never prints the extra message.
+    public static string? ReadExtra(NeImage image, byte kind)
+    {
+        int index = kind >> 1;
+        if (index >= Entries.Length) throw new NotSupportedException("This creature attack needs additional message recovery.");
+        ushort extra = Entries[index].Extra;
+        return extra == 0 ? null : OriginalTextRecovery.Read(image, extra);
     }
     // Native1048:0f08 with the caller's summary choice: one narrative per attack action, followed by the caller's
-    // resistance sentence. Repeats of one keep1048:1120 for a lone miss.
+    // resistance sentence. Repeats of one keep1048:1120 for a lone miss. The per-round style calls this once per
+    // hit with (1, 1) and once per miss with (0, 1).
     public static string Read(NeImage image, byte species, byte kind, int hits, int repeats)
     {
-        if (!IsRecovered(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
+        if (!IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
         AttackMessage entry = Entries[kind >> 1];
         ushort verb = entry.Verb;
         ushort template;

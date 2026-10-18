@@ -19,6 +19,8 @@ internal sealed class ItemStore
         next = nextHandle ?? checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
+    // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.
+    internal ushort NextHandle => next;
     public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
     public ushort ReserveHandle()
     {

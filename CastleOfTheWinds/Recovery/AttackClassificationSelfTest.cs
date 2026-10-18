@@ -47,7 +47,7 @@ public static class AttackClassificationSelfTest
             BinaryPrimitives.WriteUInt16LittleEndian(output[1..], result.Message ?? 0);
             routing.AppendData(output);
         }
-        Require(Convert.ToHexStringLower(routing.GetHashAndReset()) == "5c0ee96c7ac3022cdfd71795ad58bf900df35d1f659a87c9c6ba13687ca8be96", "Attack routing differs from native prefix.");
+        Require(Convert.ToHexStringLower(routing.GetHashAndReset()) == "28c6de75f8adc62b8dbe6b94c3f5eea477a985c0cecb492b0cae8c39458c80f8", "Attack routing differs from native dispatch.");
         Reject(() => AttackClassificationRules.Classify(0, 74, mapping, resistances));
         Reject(() => AttackClassificationRules.Classify(0, 0, new short[36], resistances));
         short[] malformed = (short[])mapping.Clone(); malformed[0] = 11;

@@ -54,9 +54,9 @@
   },
   "routing": {
     "cases": 94720,
-    "resultsSha256": "5c0ee96c7ac3022cdfd71795ad58bf900df35d1f659a87c9c6ba13687ca8be96",
+    "resultsSha256": "28c6de75f8adc62b8dbe6b94c3f5eea477a985c0cecb492b0cae8c39458c80f8",
     "order": "type 0..36; kind-byte low bit [0,1]; flags0 0..255; resistance [-32768,-1,0,1,32767]",
-    "encoding": "route byte ordinary=0 special=1 immune=2; message uint16 LE"
+    "encoding": "route byte ordinary=0 special=1 immune=2 slow-arm=3; message uint16 LE"
   },
   "ranges": [
     {
@@ -79,6 +79,6 @@
     "Original prefix/helpers execute with no API shims or memory patches.",
     "Real mapping tested for types 0..36; larger packed types are not assigned inferred mapping entries.",
     "Uniform resistance inputs exercise each mapped slot; source/meaning of resistance values remains outside this test.",
-    "Stops before special effects or ordinary dice; no complete combat or episode-two parity."
+    "Stops at the effect arm entry, before special effects or ordinary dice; no complete combat or episode-two parity."
   ]
 }

@@ -10,10 +10,11 @@ internal static class WorldScheduler
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
         bool dungeon = Word(0x96) is >= 3 and <= 5 && Word(0x3d86 + Word(0x96) * 36) == 2;
-        if (spawn != 0 && !dungeon || new[] { 0x504, 0x506, 0x4154, 0x4de0 }.Any(offset => Word(offset) != 0) ||
+        if (spawn != 0 && !dungeon || new[] { 0x4154, 0x4de0 }.Any(offset => Word(offset) != 0) ||
             Enumerable.Range(0, 4).Any(i => unchecked((sbyte)data[0x4cf4 + i]) < 0))
             throw new NotSupportedException("This turn requires effect, attribute recovery or spawning integration.");
         ShieldExpiryQueue.RequireSupported(data, items);
+        TimedDamageQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
         if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
@@ -90,6 +91,9 @@ internal static class WorldScheduler
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();
             else if (kind == SchedulerEvent.PlayerExpiry) world.AdvanceShieldExpiry(value);
+            // Native1058:0bb0 calls1080:0618 on DS:0506 at the five-second carry and on DS:0504 at the minute carry.
+            else if (kind == SchedulerEvent.FastEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.FastPointer, value, calendar.Health);
+            else if (kind == SchedulerEvent.SlowEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.SlowPointer, value, calendar.Health);
             else if (kind == SchedulerEvent.RecoverStamina)
                 foreach (var entity in turn.Entities)
                 {
