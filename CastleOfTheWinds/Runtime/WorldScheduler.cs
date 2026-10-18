@@ -21,7 +21,7 @@ internal static class WorldScheduler
         for (int i = 0; i < count; i++)
         {
             byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
-            if (!world.UsesDefaultEntityHandler(entity[1]) || Enumerable.Range(0, entity[18]).Any(j => (entity[35 + j * 4] & 1) != 0))
+            if (!world.UsesSupportedEntityHandler(entity[1]) || Enumerable.Range(0, entity[18]).Any(j => (entity[35 + j * 4] & 1) != 0))
                 throw new NotSupportedException("This creature needs additional turn handlers.");
             world.RequireEntityMeleeSupported(entity);
         }

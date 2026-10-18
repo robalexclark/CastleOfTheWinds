@@ -370,7 +370,8 @@ internal sealed class LevelWorld
     }
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
 
-    internal bool UsesDefaultEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species);
+    // Native1090:07a4: every species except0,17,36,55,74 uses either the default0874 AI or the recovered Giant Bat1090:0b9a wrapper.
+    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species == 54;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
@@ -381,7 +382,7 @@ internal sealed class LevelWorld
         {
             var next = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), bound); ItemStore.Put32(Data, 0x4eb2, next.State); return next.Value;
         }
-        return EntityTurnRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
+        return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
             routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { });
     }
 
