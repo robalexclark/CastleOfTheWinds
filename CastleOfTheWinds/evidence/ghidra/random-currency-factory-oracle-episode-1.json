@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "0492c408fb3b400b6d7ec8dd14e3dc672299a7d46916bf18748866904804f577",
+  "limits": [
+    "Actual07c2 allocation plus1fda random denomination generation,20d8 and RNG execute with successful logical heap imports.",
+    "Other quantity kinds and allocation failure remain outside this oracle."
+  ]
+}

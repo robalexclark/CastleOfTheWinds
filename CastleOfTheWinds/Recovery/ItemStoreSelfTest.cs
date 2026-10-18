@@ -7,8 +7,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class ItemStoreSelfTest
 {
-    public static void Run(NeImage[] games) { Run(games, false); Run(games, true); }
-    static void Run(NeImage[] games, bool occupiedTransitions)
+    public static void Run(NeImage[] games) { Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); }
+    static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]);
         store.CreditAdmittedQuantity(0, 1500); uint random = 0x12345678; var definitions = ItemDataRecovery.ReadBuilderSegment(games[0]);
@@ -136,8 +136,13 @@ public static class ItemStoreSelfTest
         if (WorldHash(true) != "a60807805b95b7113887fcf7b904d4a7f7db039b78d767425bb94b956860a332") throw new InvalidDataException("Farm story removal/history did not persist through native cache restoration.");
         if (occupiedTransitions)
         {
-            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/occupied-transitions-episode-1.json"));
+            string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", stairTransitions ? "CastleOfTheWinds/evidence/ghidra/stair-transitions-episode-1.json" : shieldTransitions ? "CastleOfTheWinds/evidence/ghidra/shield-transitions-episode-1.json" : "CastleOfTheWinds/evidence/ghidra/occupied-transitions-episode-1.json"));
             using var oracle = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            if (shieldTransitions)
+            {
+                foreach (ushort duration in new ushort[] { 1, 11, 3 }) ShieldExpiryQueue.Insert(levels.World.Player.Data, store, duration);
+                ItemStore.Put(levels.World.Player.Data, 0x4d0e, unchecked((ushort)(ItemStore.Word(levels.World.Player.Data, 0x4d0e) + 18)));
+            }
             ItemStore.Put32(levels.World.Player.Data, 0x4eb2, 0x12345678);
             foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
             {
@@ -148,7 +153,18 @@ public static class ItemStoreSelfTest
                     {
                         ushort actor = ItemStore.Word(obj, 0); if (actor != 0) ItemStore.Put(store.Record(actor), 2, 1);
                     }
-                levels.Enter(trace.GetProperty("level").GetUInt16(), trace.GetProperty("entry").GetUInt16());
+                ushort companion = 0;
+                if (stairTransitions && trace.GetProperty("transfer").GetBoolean())
+                {
+                    ushort actor = levels.World.MapObjects.Values.Select(obj => ItemStore.Word(obj, 0)).Where(actor => actor != 0 && store.Record(actor)[1] == 7).Single();
+                    byte[] entity = store.Record(actor); int y = entity[22], x = entity[23]; int playerY = y < 39 ? y + 1 : y - 1;
+                    raw[0x4d1c] = (byte)playerY; raw[0x4d1d] = (byte)x;
+                    bool up = trace.GetProperty("level").GetUInt16() == 1;
+                    raw[0xce2 + (playerY * 64 + x) * 3] = up ? (byte)18 : (byte)19;
+                    companion = levels.DetachStairCompanion(up);
+                    if (companion != trace.GetProperty("selected").GetUInt16()) throw new InvalidDataException("Complete stair transfer selected a different actor.");
+                }
+                levels.Enter(trace.GetProperty("level").GetUInt16(), trace.GetProperty("entry").GetUInt16(), companion);
                 using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 foreach (var range in oracle.RootElement.GetProperty("ranges").EnumerateArray()) digest.AppendData(raw.AsSpan(range[0].GetInt32(), range[1].GetInt32()));
                 var records = store.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])));
@@ -174,7 +190,7 @@ public static class ItemStoreSelfTest
             bool rejected = false; try { levels.Enter(1, 0); } catch (NotSupportedException) { rejected = true; }
             if (!rejected || !guardedData.SequenceEqual(guarded) || owned.Count != store.Records.Count || owned.Any(pair => !pair.Value.SequenceEqual(store.Record(pair.Key))))
                 throw new InvalidDataException("Unsupported occupied transition mutated world ownership or data.");
-            Console.WriteLine("PASS occupied transitions: six complete native entry/departure/revisit states match all heap records, map, handles, creatures, time, history and stock.");
+            Console.WriteLine(stairTransitions ? "PASS complete stair transfers: six native states match detachment, source save/free, destination restoration/arrival, subsequent revisits, all records, registration, clocks and ownership without duplicate creatures." : shieldTransitions ? "PASS Shield transitions: six complete native entry/departure/revisit states preserve global effect queues, defense and every owned record." : "PASS occupied transitions: six complete native entry/departure/revisit states match all heap records, map, handles, creatures, time, history and stock.");
             return;
         }
         uint secondRandom = 0x12345678;

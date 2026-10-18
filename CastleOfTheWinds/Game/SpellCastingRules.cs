@@ -1,15 +1,19 @@
 namespace CastleOfTheWinds.Game;
 
-public readonly record struct StarterSpellMana(bool Accepted, bool Prompted, bool RefreshMana, short Mana, ushort IntelligenceDrain);
+public readonly record struct StarterSpellMana(bool Accepted, bool Prompted, bool RefreshMana, short Mana, ushort ConstitutionDrain);
 
 public static class SpellCastingRules
 {
     // Episode I 10a8:00f3..0173; all six initial spells have learned mana cost one.
     public static StarterSpellMana DebitStarterMana(short mana, bool continueOverdraw, ref uint randomState)
+        => DebitMana(mana, 1, continueOverdraw, ref randomState);
+
+    // Learned cost is a signed byte in the original spell record.
+    public static StarterSpellMana DebitMana(short mana, sbyte cost, bool continueOverdraw, ref uint randomState)
     {
-        bool prompted = mana < 1;
+        bool prompted = mana < cost;
         if (prompted && !continueOverdraw) return new(false, true, false, mana, 0);
-        mana = unchecked((short)(mana - 1));
+        mana = unchecked((short)(mana - cost));
         ushort drain = 0;
         if (mana < 0)
         {

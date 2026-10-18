@@ -4,6 +4,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EntityDataRecovery
 {
+    public static byte[] ReadSelectionSegment(NeImage image) { Validate(image); return image.Data(image.Segments[19]); }
+
     public static IReadOnlyDictionary<byte, byte[]> ReadTemplates(NeImage image)
     {
         Validate(image); var code = image.Data(image.Segments[19]);
@@ -17,6 +19,13 @@ public static class EntityDataRecovery
             templates.Add((byte)species, code.AsSpan(pointer, length).ToArray());
         }
         return templates;
+    }
+    // Native1090:07a4: six species dispatch to custom handlers, all others to0874.
+    public static bool UsesDefaultHandler(NeImage image, byte species)
+    {
+        Validate(image);
+        if (!ReadTemplates(image).ContainsKey(species)) throw new ArgumentOutOfRangeException(nameof(species));
+        return species is not (0 or 17 or 36 or 54 or 55 or 74);
     }
     public static byte ReadAwarenessRange(NeImage image, byte species)
     {

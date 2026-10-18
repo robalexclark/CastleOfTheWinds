@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "createCalls": 4628,
+  "resultsSha256": "c87f77fff0cd378a568c72d4c88c6b162e7d0f3ad47b43e6dc103263cd4681e9",
+  "limits": [
+    "Original root dispatcher, container header and orchestration/chance RNG execute.",
+    "Nested factory calls use controlled RNG-consuming success/failure callbacks; insertion/free callbacks record requests and controlled failures.",
+    "Whole nested factory, inventory mutation and ownership equivalence require separate integration comparisons."
+  ]
+}

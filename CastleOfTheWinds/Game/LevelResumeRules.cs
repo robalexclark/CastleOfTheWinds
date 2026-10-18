@@ -4,6 +4,17 @@ namespace CastleOfTheWinds.Game;
 
 public static class LevelResumeRules
 {
+    public static (ushort SpawnAttempts, ushort EffectTicks) DungeonCatchUp(uint savedClock, uint currentClock,
+        ushort depth, ushort difficulty, ushort creatureCount, bool registryPresent)
+    {
+        if (savedClock == 0) return (0, 0);
+        uint elapsed = currentClock - Math.Min(savedClock, currentClock);
+        ushort target = Math.Min(unchecked((ushort)(depth + 10)), unchecked((ushort)((difficulty + 10) * 2)));
+        ushort attempts = registryPresent && creatureCount < target
+            ? Math.Min((ushort)(target - creatureCount), unchecked((ushort)(elapsed / 18000))) : (ushort)0;
+        return (attempts, unchecked((ushort)(elapsed / 600)));
+    }
+
     // Native1050:0714 fixed-area creature branch; effect expiry and generated-area replenishment belong to the caller.
     public static void ResumeEntity(Span<byte> entity, uint savedClock, uint currentClock)
     {

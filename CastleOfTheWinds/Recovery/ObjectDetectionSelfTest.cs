@@ -1,0 +1,32 @@
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class ObjectDetectionSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/object-detection-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(input); int count = 0;
+        foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
+        {
+            byte[] map = Convert.FromHexString(trace.GetProperty("before").GetString()!);
+            ushort[] contents = trace.GetProperty("contents").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+            ObjectDetectionRules.Reveal(map, trace.GetProperty("width").GetInt32(), trace.GetProperty("height").GetInt32(), contents);
+            if (!map.SequenceEqual(Convert.FromHexString(trace.GetProperty("after").GetString()!))) throw new InvalidDataException($"Object detection case{count} flags/terrain/padding differ from native.");
+            if (!trace.GetProperty("texts").EnumerateArray().Select(text => text.GetString()!).SequenceEqual(new[] { OriginalTextRecovery.Read(games[0], 0x379) }))
+                throw new InvalidDataException("Original Detect Objects message changed.");
+            count++;
+        }
+        byte[] guarded = new byte[192];
+        foreach (var (width, height, slots) in new[] { (-1, 1, 256), (65, 1, 256), (1, -1, 256), (1, 65, 256), (1, 2, 256), (1, 1, 255) })
+        {
+            bool rejected = false; try { ObjectDetectionRules.Reveal(guarded, width, height, new ushort[slots]); } catch (ArgumentException) { rejected = true; }
+            if (!rejected || guarded.Any(value => value != 0)) throw new InvalidDataException("Invalid detection map partially mutated data.");
+        }
+        if (count != 64) throw new InvalidDataException("Object detection cases missing.");
+        Console.WriteLine($"PASS object detection: {count} native bounded/empty-map cases, floor-presence flags, untouched terrain/padding and original text; invalid bounds reject before mutation.");
+    }
+}

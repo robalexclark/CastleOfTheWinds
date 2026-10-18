@@ -9,18 +9,24 @@ internal static class WorldScheduler
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
-        if (spawn != 0 || new[] { 0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e }.Any(offset => Word(offset) != 0) ||
+        bool dungeon = Word(0x96) is >= 3 and <= 5 && Word(0x3d86 + Word(0x96) * 36) == 2;
+        if (spawn != 0 && !dungeon || new[] { 0x504, 0x506, 0x4154, 0x4de0 }.Any(offset => Word(offset) != 0) ||
             Enumerable.Range(0, 4).Any(i => unchecked((sbyte)data[0x4cf4 + i]) < 0))
             throw new NotSupportedException("This turn requires effect, attribute recovery or spawning integration.");
+        ShieldExpiryQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
         if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
         for (int i = 0; i < count; i++)
-            if (items.Record(ItemStore.Word(list, 4 + i * 2))[1] is not (6 or 7 or 51))
+        {
+            byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
+            if (!world.UsesDefaultEntityHandler(entity[1]) || Enumerable.Range(0, entity[18]).Any(j => (entity[35 + j * 4] & 1) != 0))
                 throw new NotSupportedException("This creature needs additional turn handlers.");
+            world.RequireEntityMeleeSupported(entity);
+        }
     }
 
-    // shortcut: fixed default creatures without effect queues, debuffs or spawning; add those bodies before other encounters.
+    // shortcut: existing default creatures, Shield and recovered dungeon spawns; recover remaining AI/effects/debuffs before admitting their turns.
     public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity)
     {
         if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time.");
@@ -38,15 +44,23 @@ internal static class WorldScheduler
             for (int i = 0; i < count; i++)
             {
                 ushort id = ItemStore.Word(list, 4 + i * 2); byte[] raw = items.Record(id);
-                if (raw[1] is not (6 or 7 or 51)) throw new NotSupportedException("This creature needs additional turn handlers.");
                 if (!entities.TryGetValue(id, out var entity)) entities.Add(id, entity = new(id, ItemStore.Read32(raw, 14)));
                 turn.Entities.Add(entity);
             }
         }
         var calendar = new SchedulerState
         {
-            Day = data[0x4c52], Hour = data[0x4c53], TenMinutes = data[0x4c54], Minute = data[0x4c55], FiveSeconds = data[0x4c56], Second = data[0x4c57], Fraction = data[0x4c58],
-            SpawnBase = spawn, SpawnLevel = Word(0x4c60), EntityCount = (ushort)turn.Entities.Count, QueueRevision = Word(0x508)
+            Day = data[0x4c52],
+            Hour = data[0x4c53],
+            TenMinutes = data[0x4c54],
+            Minute = data[0x4c55],
+            FiveSeconds = data[0x4c56],
+            Second = data[0x4c57],
+            Fraction = data[0x4c58],
+            SpawnBase = spawn,
+            SpawnLevel = Word(0x4c60),
+            EntityCount = (ushort)turn.Entities.Count,
+            QueueRevision = Word(0x508)
         };
         void ReadVitals()
         {
@@ -75,16 +89,27 @@ internal static class WorldScheduler
         void Event(SchedulerEvent kind, ushort value)
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();
+            else if (kind == SchedulerEvent.PlayerExpiry) world.AdvanceShieldExpiry(value);
             else if (kind == SchedulerEvent.RecoverStamina)
                 foreach (var entity in turn.Entities)
                 {
                     byte[] raw = items.Record(entity.Id);
                     if (unchecked((short)ItemStore.Word(raw, 2)) < unchecked((short)ItemStore.Word(raw, 4))) ItemStore.Put(raw, 2, unchecked((ushort)(ItemStore.Word(raw, 2) + 1)));
                 }
-            else if (kind is SchedulerEvent.Spawn or SchedulerEvent.Random) throw new InvalidOperationException("Unexpected fixed-area spawn.");
+            else if (kind == SchedulerEvent.Spawn)
+            {
+                PublishClock(); data[0x4eb7] = calendar.Flags;
+                world.SpawnDungeonCreature();
+                ushort registry = Word(0x4eba);
+                calendar.EntityCount = registry == 0 ? (ushort)0 : ItemStore.Word(items.Record(registry), 0);
+            }
         }
         var result = SchedulerRules.Advance(turn, calendar, elapsed, stopOnActivity, Act, Nearby, Event,
-            () => throw new InvalidOperationException("Unexpected fixed-area spawn RNG."), () => { });
+            () =>
+            {
+                var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 2);
+                ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
+            }, () => { });
         ItemStore.Put32(data, 0x3cfa, turn.Clock);
         foreach (var entity in entities.Values) ItemStore.Put32(items.Record(entity.Id), 14, entity.NextAction);
         byte[] time = [calendar.Day, calendar.Hour, calendar.TenMinutes, calendar.Minute, calendar.FiveSeconds, calendar.Second, calendar.Fraction]; time.CopyTo(data, 0x4c52);

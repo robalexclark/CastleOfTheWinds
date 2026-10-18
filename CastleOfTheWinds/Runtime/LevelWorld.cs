@@ -36,6 +36,55 @@ internal sealed class LevelWorld
         foreach (var pair in handles) ItemStore.Put(Data, 0x4960 + pair.Key * 2, pair.Value);
     }
     internal ushort FreeObjectHandle => Word(0x4960);
+    // Native1050:09c4 through companion detachment, before0494 owns the destination transition.
+    internal ushort DetachStairCompanion(bool up)
+    {
+        byte[] species = image.Data(image.Segments[18]);
+        bool HasLocalEffect(ushort actor)
+        {
+            if (Word(0x4de0) != 0 && Word(0x4de4) == actor) return true;
+            ushort handle = Word(0x4154);
+            if (handle == 0) return false;
+            byte[] pending = items.Record(handle); int count = ItemStore.Word(pending, 0);
+            if (pending.Length < 4 + count * 10) throw new InvalidDataException("Truncated local effect queue.");
+            for (int i = 0; i < count; i++)
+                if (ItemStore.Word(pending, 8 + i * 10) == actor) return true;
+            return false;
+        }
+        var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+        for (ushort direction = 1; direction <= 8; direction++)
+        {
+            var point = MovementRules.GetDestination(direction, origin)!.Value;
+            int cell = unchecked((ushort)(0xce4 + (point.Y * 64 + point.X) * 3));
+            byte index = Data[cell];
+            if (index == 0) continue;
+            byte[] obj = World.MapObjects[index]; ushort actor = ItemStore.Word(obj, 0);
+            if (actor == 0) continue;
+            byte[] entity = items.Record(actor);
+            if ((entity[11] & 2) != 0 || HasLocalEffect(actor) ||
+                (ItemStore.Word(species, 0xc9 + entity[1] * 18) & (up ? 8 : 16)) == 0) continue;
+            ItemStore.Put(obj, 0, 0);
+            if (RemoveIfEmpty(index)) Data[cell] = 0;
+            items.UnregisterEntity(actor);
+            return actor;
+        }
+        return 0;
+    }
+    internal void SpawnDungeonCreature()
+    {
+        var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        DungeonCreaturePopulationBuilder.Populate(image, Data, items, objects, handles, ref random, 1);
+        World = World with { MapObjects = objects };
+    }
+    internal void PlaceStairCompanion(ushort actor, MapPosition point)
+    {
+        var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+        EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, point, image.Data(image.Segments[18]).AsSpan(0x627, 49));
+        items.Record(actor)[11] |= 4;
+        items.RegisterEntity(actor);
+        World = World with { MapObjects = objects };
+    }
     public bool RemoveIfEmpty(byte index)
     {
         var obj = World.MapObjects[index]; ushort contents = ItemStore.Word(obj, 2);
@@ -73,10 +122,189 @@ internal sealed class LevelWorld
         return combatMessages.ToArray();
     }
 
+    internal void ApplyMagicArrow(MapPosition target)
+    {
+        RequireNoSpellChoice(); combatMessages = [];
+        MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+    }
+
     internal string[] PickupFloor()
     {
         RequireNoSpellChoice();
         var messages = FloorPickupActions.Run(this, items, image); combatMessages = messages.ToList(); return messages;
+    }
+
+    // shortcut: healing, Shield, detection, Light, Magic Arrow and Phase Door only; recover the remaining dispatch/target routes before general casting.
+    // The presentation callback must consume the original gated animation batches and publish its RNG state.
+    internal bool CastHealingSpell(bool continueOverdraw, Action animate)
+        => BeginHealingSpell(continueOverdraw, finish => { animate(); finish(); });
+
+    internal bool BeginHealingSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(0, continueOverdraw, animate);
+    internal bool BeginShieldSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(5, continueOverdraw, animate);
+    internal bool BeginDetectSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(1, continueOverdraw, animate);
+    internal bool BeginLightSpell(bool continueOverdraw) => BeginImmediateSpell(2, continueOverdraw, null);
+    internal bool BeginMagicArrowSpell(bool continueOverdraw) => BeginImmediateSpell(3, continueOverdraw, null);
+    internal bool BeginPhaseDoorSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
+        => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
+    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null)
+    {
+        RequireNoSpellChoice();
+        if (Data[0x4eb6] != 1) throw new NotSupportedException("This character cannot cast now.");
+        if (Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
+        if (Word(0x640 + index * 12) != (index == 1 ? 300 : 50)) throw new NotSupportedException("This casting duration needs additional integration.");
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        var debit = SpellCastingRules.DebitMana(unchecked((short)Word(0x4d00)), unchecked((sbyte)Data[0x63e + index * 12]), continueOverdraw, ref random);
+        if (!debit.Accepted) return false;
+        WorldScheduler.RequireSupported(this, items);
+        string applied;
+        if (index == 4) applied = "";
+        else if (index is 1 or 2 or 3) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : (ushort)0x206);
+        else
+        {
+            string template = OriginalTextRecovery.Read(image, 0x69);
+            if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
+            applied = template.Replace("%i", OriginalTextRecovery.Read(image, index == 0 ? (ushort)0x383 : (ushort)0x36f), StringComparison.Ordinal);
+        }
+        string limit = index == 5 ? OriginalTextRecovery.Read(image, 0x13c) : "";
+        var phasePlan = index == 4 ? PlanPhaseDoor(random) : ((uint Random, PositionUpdate Position, byte[] Map)?)null;
+        combatMessages = [];
+        ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
+        if (debit.ConstitutionDrain != 0)
+            combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
+        if (index is 2 or 3)
+        {
+            // The original targeted dispatcher restores phase1 even after fatal overdraw.
+            Data[0x4eb6] = 1; combatMessages.Add(applied);
+            ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
+            ItemStore.Put(Data, 0x830, (ushort)index); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 50);
+            return true;
+        }
+        if (index == 4)
+        {
+            void Relocate()
+            {
+                var plan = phasePlan!.Value; var position = plan.Position;
+                plan.Map.CopyTo(Data, 0xce2); ItemStore.Put32(Data, 0x4eb2, plan.Random);
+                Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
+                Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
+                ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
+                ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
+                ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+                if (Word(0xb6) != 0) Data[0x4d1a] &= 254;
+                void Done() => AdvanceTurns(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+                if (Word(0xb6) != 0 && Data[0x4eb6] == 1) appear!(Done); else Done();
+            }
+            if (Word(0xb6) != 0 && Data[0x4eb6] == 1) animate!(Relocate); else Relocate();
+            return true;
+        }
+        if (index == 1 && !AdvanceTurns(ActionCostRules.ScaleRatio(300, Word(0x4d16), Word(0x4d14)), true).NativeResult)
+        {
+            combatMessages.Add(OriginalTextRecovery.Read(image, 0x27f)); return true;
+        }
+        bool apply = index != 5 || ShieldExpiryQueue.Count(Data, items) < 5;
+        void Finish()
+        {
+            if (!apply) combatMessages.Add(limit);
+            else
+            {
+                if (index == 1)
+                {
+                    ushort[] floorContents = new ushort[256];
+                    foreach (var pair in World.MapObjects) floorContents[pair.Key] = ItemStore.Word(pair.Value, 2);
+                    ObjectDetectionRules.Reveal(Data.AsSpan(0xce2, World.Height * 64 * 3), World.Width, World.Height, floorContents);
+                }
+                else if (index == 0) ItemStore.Put(Data, 0x4cfc, SpellCastingRules.HealMinorWounds(Word(0x4cfc), Word(0x4cfe)));
+                else ItemStore.Put(Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
+                combatMessages.Add(applied);
+                if (index == 5) ShieldExpiryQueue.Insert(Data, items, unchecked((ushort)(Word(0x4d04) + 10)));
+            }
+            // Native casting finishes its effect and time charge even after fatal overdraw.
+            if (index != 1) AdvanceTurns(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+        }
+        if (apply && Word(0xb6) != 0 && Data[0x4eb6] == 1) animate!(Finish); else Finish();
+        return true;
+    }
+
+    (uint Random, PositionUpdate Position, byte[] Map) PlanPhaseDoor(uint random)
+    {
+        byte[] code = image.Data(image.Segments[20]);
+        var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+        var target = PhaseDoorRules.ChooseDestination(World.Width, World.Height, origin,
+            point =>
+            {
+                int offset = 0xce2 + (point.Y * 64 + point.X) * 3; byte tile = Data[offset];
+                return TerrainRules.CanEnter(1, tile, code[0x10e + tile * 4], Data[0x4037 + tile], Data[offset + 2]);
+            },
+            point =>
+            {
+                int offset = 0xce2 + (point.Y * 64 + point.X) * 3; byte index = Data[offset + 2];
+                return index != 0 && (ItemStore.Word(World.MapObjects[index], 0) != 0 || code[0x10f + Data[offset] * 4] == 11);
+            }, ref random);
+        byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
+        byte[] flags = Enumerable.Range(0, World.Height * 64).Select(index => map[index * 3 + 1]).ToArray();
+        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
+            (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
+        var position = PositionRules.Commit(origin, target, World.Width, World.Height, view, flags, Word(0xb4), 1);
+        VisibilityRules.MarkNearby(map, World.Width, World.Height, target, Word(0x4d20));
+        if ((map[(target.Y * 64 + target.X) * 3 + 1] & 8) != 0)
+        {
+            byte[] markers = Enumerable.Range(0, 256).Select(index => code[0x10d + index * 4]).ToArray();
+            byte[] definitions = Enumerable.Range(0, 256).Select(index => code[0x10e + index * 4]).ToArray();
+            RoomRevealRules.Reveal(map, World.Width, World.Height, target, markers, definitions);
+        }
+        return (random, position, map);
+    }
+
+    bool HasTarget(int index) => Word(0x830) == index && Word(0x98) == 6 && Word(0x32a) == 0x29;
+    internal bool HasLightTarget => HasTarget(2);
+    internal bool HasMagicArrowTarget => HasTarget(3);
+    internal void CompleteMagicArrowTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+    {
+        RequireNoSpellChoice();
+        if (!HasMagicArrowTarget) throw new ArgumentException("No Magic Arrow target is pending.");
+        WorldScheduler.RequireSupported(this, items);
+        var messages = new List<string>();
+        var plan = MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, messages);
+        ushort elapsed = Word(0x32e); combatMessages = messages;
+        ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72));
+        void FinishTime()
+        {
+            if (elapsed != 0) AdvanceTurns(ActionCostRules.ScaleRatio(elapsed, Word(0x4d16), Word(0x4d14)));
+            ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x32a, 0);
+        }
+        void FinishEffect()
+        {
+            plan.Apply();
+            if (HasSpellChoice) finishEncounter = FinishTime; else FinishTime();
+        }
+        if (Word(0xb6) != 0 && plan.Animation.Pixels.Length != 0) animate(plan.Animation, FinishEffect); else FinishEffect();
+    }
+    internal void CompleteLightTarget(MapPosition target)
+    {
+        RequireNoSpellChoice();
+        if (!HasLightTarget) throw new ArgumentException("No Light target is pending.");
+        if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
+        WorldScheduler.RequireSupported(this, items);
+        byte[] code = image.Data(image.Segments[20]);
+        byte[] markers = Enumerable.Range(0, 256).Select(i => code[0x10d + i * 4]).ToArray();
+        byte[] definitions = Enumerable.Range(0, 256).Select(i => code[0x10e + i * 4]).ToArray();
+        // Validate the whole map effect before clearing pending input or charging its time.
+        byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
+        LightSpellRules.Apply(map, World.Width, World.Height, new(Data[0x4d1d], Data[0x4d1c]), target, markers, definitions);
+        ushort elapsed = Word(0x32e); combatMessages = [];
+        ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72)); map.CopyTo(Data, 0xce2);
+        if (elapsed != 0) AdvanceTurns(ActionCostRules.ScaleRatio(elapsed, Word(0x4d16), Word(0x4d14)));
+        ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x32a, 0);
+    }
+    internal void CancelLightTarget() => CancelTarget(2);
+    internal void CancelMagicArrowTarget() => CancelTarget(3);
+    void CancelTarget(int index)
+    {
+        RequireNoSpellChoice();
+        if (!HasTarget(index)) throw new ArgumentException("No matching spell target is pending.");
+        combatMessages = [OriginalTextRecovery.Read(image, 0x207)];
+        ItemStore.Put(Data, 0x4eac, Word(0x3d72)); ItemStore.Put(Data, 0x32a, 0);
+        ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x98, 0);
     }
 
     void AwardExperience(ushort award, Action continuation)
@@ -110,18 +338,15 @@ internal sealed class LevelWorld
             if (floor == 0) ItemStore.Put(obj, 2, loot); else items.MergeOrdinaryInventories(floor, loot);
             ItemStore.Put(entity, 8, 0);
         }
-        byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
-        for (int i = 0; i < count; i++)
-        {
-            if (ItemStore.Word(list, 4 + i * 2) != actor) continue;
-            list.AsSpan(6 + i * 2, (count - i - 1) * 2).CopyTo(list.AsSpan(4 + i * 2));
-            ItemStore.Put(list, 0, (ushort)(count - 1)); break;
-        }
+        items.UnregisterEntity(actor);
         items.Free(actor); ItemStore.Put(obj, 0, 0);
     }
 
+    internal void AdvanceShieldExpiry(ushort elapsed) => combatMessages.AddRange(ShieldExpiryQueue.Advance(Data, items, image, elapsed));
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
 
+    internal bool UsesDefaultEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species);
+    internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
         RequireNoSpellChoice();
@@ -220,14 +445,20 @@ internal sealed class LevelWorld
         }
     }
 
-    public bool CanEnter(ushort level, ushort entry) => !HasSpellChoice && level <= 2 && Word(0x96) <= 2 && entry <= 5 && Word(0x4c6e) == 0 && Word(0x4154) == 0 && Word(0x4ce6) == 0 && Word(0x4e1e) == 0 &&
+    public bool CanEnter(ushort level, ushort entry)
+    {
+        bool supported = !HasSpellChoice && level <= 2 && Word(0x96) <= 2 && entry <= 5 && Word(0x4c6e) == 0 && Word(0x4154) == 0 &&
         Word(0x504) == 0 && Word(0x506) == 0 && Word(0x4de0) == 0 && (Data[0x4eb7] & 24) == 0 &&
         World.MapObjects.Values.All(obj =>
         {
             ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
         }) && !items.Records.Values.Any(raw => raw.Length >= 22 && raw[0] == 20);
+        if (!supported) return false;
+        try { ShieldExpiryQueue.RequireSupported(Data, items); return true; }
+        catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
+    }
 
-    public void Enter(ushort level, ushort entry)
+    public void Enter(ushort level, ushort entry, ushort companion = 0)
     {
         if (!CanEnter(level, entry)) throw new NotSupportedException("This transition requires additional story, entity or effect state.");
         LevelTransitionRules.Enter(Data, level, entry, request =>
@@ -289,9 +520,11 @@ internal sealed class LevelWorld
                         if (actor != 0) LevelResumeRules.ResumeEntity(items.Record(actor), request.Value, ItemStore.Read32(Data, 0x3cfa));
                     }
                     Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0); break;
+                case LevelTransitionCall.PlaceCompanion:
+                    PlaceStairCompanion(checked((ushort)request.Value), new((short)request.A, (short)request.B)); break;
                 case LevelTransitionCall.SaveDisk: throw new InvalidOperationException("Unexpected disk-cache fallback.");
             }
             return 0;
-        });
+        }, companion);
     }
 }

@@ -26,7 +26,10 @@ shift = struct.unpack_from('<H', data, ne + 50)[0]
 sector, length = struct.unpack_from('<HH', data, table + 20 * 8)
 original = data[sector << shift:(sector << shift) + length]
 code = bytearray(original)
-if second_area:
+custom_snapshot=Path(sys.argv[sys.argv.index('--snapshot')+1]) if '--snapshot' in sys.argv else None
+if custom_snapshot:
+    snapshot=custom_snapshot.read_bytes();object_evidence=dict(sceneMemorySha256=hashlib.sha256(snapshot).hexdigest())
+elif second_area:
     observed=json.loads((evidence/'occupied-level-storage-source-episode-1.json').read_text())
     snapshot=bytearray.fromhex(observed['data'])
     for i in range(4096):snapshot[0xce4+i*3]=0
@@ -133,6 +136,14 @@ def call(entry, args):
     assert cpu.reg_read(UC_X86_REG_SP) == 0xf004 + len(args) * 2
 
 
+if custom_snapshot:
+    # Replace prior successful resource/cache handles with this renderer's symbolic import namespace.
+    descriptor=struct.unpack_from('<H',original,0xb1+(1 if first_area else 2 if second_area else 0)*2)[0]
+    for index in range(16):
+        variant=struct.unpack_from('<H',original,descriptor+index*3)[0]
+        if variant:word(0x30000+0x4dee+(variant-48)*2,0)
+        word(0x30000+0x4104+index*2,0)
+
 call(0x212a, [])
 for y in range(40 if first_area or second_area else 28):
     for x in range(48 if first_area or second_area else 27): call(0x8c4, [y * 32, x * 32, 0, 1, 0xce2 + (y * 64 + x) * 3])
@@ -151,5 +162,6 @@ result = dict(sourceSha256=expected, sceneMemorySha256=object_evidence['sceneMem
 if second_area:
     result['limitations'].append('Second-area terrain layer only: map object indices are cleared, excluding floor items and actors; visibility/fog clipping is not executed.')
 output = evidence / ('second-area-terrain-graphics-episode-1.json' if second_area else 'first-area-graphics-oracle-episode-1.json' if first_area else 'scene-graphics-oracle-episode-1.json')
+if '--output' in sys.argv:output=Path(sys.argv[sys.argv.index('--output')+1])
 output.write_text(json.dumps(result, indent=2) + '\n')
 print('Original render trace:', len(operations), 'operations, SHA256', result['operationsSha256'])

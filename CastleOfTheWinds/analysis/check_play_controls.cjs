@@ -3,19 +3,20 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=path.resolve(__dirname,'../wwwroot'),html=fs.readFileSync(path.join(root,'play.html'),'utf8');
 const paint=[];
 class Element{
- constructor(id=''){this.id=id;this.children=[];this.listeners={};this.hidden=false;this.disabled=false;this.value='45';this.textContent='';this.dataset={};this.clientHeight=256;this.clientWidth=256;}
+ constructor(id=''){this.id=id;this.children=[];this.listeners={};this.hidden=false;this.disabled=false;this.value='45';this.textContent='';this.dataset={};this.style={};this.clientHeight=256;this.clientWidth=256;}
  addEventListener(name,fn){this.listeners[name]=fn;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;}
  setAttribute(name,value){this[name]=value;}
  focus(){if(!this.disabled)this.focused=true;}
- getContext(){return{drawImage(...args){paint.push(['image',...args.slice(1)]);},save(){paint.push(['save']);},restore(){paint.push(['restore']);},translate(...args){paint.push(['translate',...args]);},scale(...args){paint.push(['scale',...args]);},fillRect(){},createPattern(){return{};}};}
+ getBoundingClientRect(){return{left:0,top:0,width:this.width,height:this.height};}
+ getContext(){return{set globalCompositeOperation(value){paint.push(['composite',value]);},drawImage(...args){paint.push(['image',...args.slice(1)]);},save(){paint.push(['save']);},restore(){paint.push(['restore']);},translate(...args){paint.push(['translate',...args]);},scale(...args){paint.push(['scale',...args]);},strokeRect(...args){paint.push(['strokeRect',...args]);},arc(...args){paint.push(['arc',...args]);},stroke(){paint.push(['stroke']);},beginPath(){paint.push(['beginPath']);},ellipse(...args){paint.push(['ellipse',...args]);},clip(){paint.push(['clip']);},fillRect(...args){paint.push(['fill',...args]);},createPattern(){return{};}};}
 }
 const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(match=>[match[1],new Element(match[1])]));
 const fields=Array.from({length:4},()=>new Element()),directions=Array.from({length:8},(_,i)=>{const e=new Element();e.dataset.action=String(i+1);return e;});
 elements.get('creation').querySelectorAll=()=>fields;elements.get('game').hidden=true;
 const calls=[],responses=[];
-const context=vm.createContext({document:{getElementById(id){assert(elements.has(id),`Missing actual HTML element ${id}`);return elements.get(id);},querySelectorAll:()=>directions,createElement:()=>new Element()},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},Image:class{async decode(){}},fetch:async(url,options)=>{if(url==='/api/1/starting-spells')return{ok:true,status:200,json:async()=>[{index:0,name:'Heal Minor Wounds'}]};calls.push({url,options});assert(responses.length,'Unexpected fetch');const result=responses.shift();if(result instanceof Error)throw result;return{ok:true,status:200,json:async()=>result};}});
+const context=vm.createContext({requestAnimationFrame:callback=>callback(),document:{getElementById(id){assert(elements.has(id),`Missing actual HTML element ${id}`);return elements.get(id);},querySelectorAll:()=>directions,createElement:()=>new Element()},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},Image:class{async decode(){}},fetch:async(url,options)=>{if(url==='/api/1/starting-spells')return{ok:true,status:200,json:async()=>[{index:0,name:'Heal Minor Wounds'}]};calls.push({url,options});assert(responses.length,'Unexpected fetch');const result=responses.shift();if(result instanceof Error)throw result;return{ok:true,status:200,json:async()=>result};}});
 vm.runInContext(fs.readFileSync(path.join(root,'play.js'),'utf8'),context);
 const base={x:11,y:18,health:20,maximumHealth:20,mana:10,maximumMana:10,level:1,calendar:[0,0,0,0,0,0,0],wallet:1500,bank:0,merchant:null,bag:[],ground:[],message:''};
 const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Normal Armor',price:1000},{handle:2,name:'Normal Sword',price:2000}]}};
@@ -40,7 +41,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  responses.push({...sold,merchant:null,x:11});await vm.runInContext("trade('close')",context);
  assert(directions.every(button=>!button.disabled));assert.equal(elements.get('viewport').hidden,false);assert(elements.get('scene').focused);
  responses.push({...base,area:1,x:10,y:39},{scene:{width:48,height:40},assets:[{kind:2,resourceId:314,resourceIndex:1}],brushes:[],operations:[{kind:2,resourceId:314,x:32,y:64,width:32,height:32,mirrored:true},{kind:2,resourceId:314,x:64,y:64,width:32,height:32}]});
- await vm.runInContext('move(1)',context);assert.equal(calls.at(-1).url,'/api/1/first-area-scene');
+ await vm.runInContext('move(1)',context);assert.equal(calls.at(-1).url,'/api/games/test/scene');
  const mirrorStart=paint.findIndex(call=>call[0]==='save');assert(mirrorStart>=0);assert.deepEqual(paint.slice(mirrorStart,mirrorStart+6),[['save'],['translate',64,64],['scale',-1,1],['image',0,0,32,32],['restore'],['image',64,64,32,32]]);
  assert.equal(elements.get('scene').width,1536);assert.equal(elements.get('scene').height,1280);assert(elements.get('viewport').scrollTop>1000);
  const liveFrame={scene:{width:48,height:40},assets:[],brushes:[],operations:[]};
@@ -59,7 +60,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const deathCalls=calls.length;await vm.runInContext("move(1);trade('unequip',{slot:0},'equipment');getItems()",context);assert.equal(calls.length,deathCalls,'Dead character sent an action');
  vm.runInContext(`state=${JSON.stringify({...base,area:2})}`,context);
  responses.push({...base,area:0,x:13,y:0},{scene:{width:27,height:28},assets:[],brushes:[],operations:[]});
- await vm.runInContext('move(5)',context);assert.equal(calls.at(-1).url,'/api/1/opening-scene');assert.equal(elements.get('scene').width,864);
+ await vm.runInContext('move(5)',context);assert.equal(calls.at(-1).url,'/api/games/test/scene');assert.equal(elements.get('scene').width,864);
  const history={...base,story:{id:1,text:'Original farm story\r\nSecond paragraph'}};
  responses.push(history);await vm.runInContext('move(1)',context);
  assert.equal(elements.get('story').hidden,false);assert.equal(elements.get('story-text').textContent,history.story.text);assert(elements.get('game').inert);assert(directions.every(button=>button.disabled));assert(elements.get('new-character').disabled);assert(elements.get('close-story').focused);
@@ -81,5 +82,75 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  vm.runInContext(`state=${JSON.stringify({...base,area:2})};background={};backgroundArea=2;`,context);
  responses.push({...base,area:2,x:24,y:37},new Error('Live scene unavailable'));await vm.runInContext('move(1)',context);assert(elements.get('viewport').hidden);assert(directions.every(button=>button.disabled));assert(elements.get('message').textContent.includes('Reload to retry'));
  responses.push(liveFrame);await vm.runInContext(`attach(${JSON.stringify({id:'test',state:{...base,area:2,x:24,y:37},avatarResourceIndex:1})})`,context);assert.equal(elements.get('viewport').hidden,false);assert(directions.every(button=>!button.disabled));
- console.log('PASS play controls: shop entry enables affordable purchases, blocks movement, updates bag/funds, routes sale/equip/remove buttons, excludes loose-coin actions, close restores movement/focus, and area changes reload the correct scene/size and scroll to the player; story text/resume/Done preserve modal input rules; failed scene loading hides the stale map and keeps the session recoverable. Level-up choices preserve selection and pending state on failure/resume, block gameplay, trap keyboard focus and route OK/Enter to the spell API. Mirrored original icons use a saved canvas transform and restore it before the next draw. Live scenes refresh after movement/equipment and on resume; death blocks actions while allowing a new character; failed same-area refreshes hide stale maps and recover on reload. Get/G routes pile pickup, updates floor/bag without changing time, preserves failed pickups and remains hidden for older sessions. Browser appearance remains unverified.');
+ const heal={...base,area:0,clock:1,spells:[{index:0,name:'Heal Minor Wounds',manaCost:1,canCast:true}]};
+ vm.runInContext(`state=${JSON.stringify(heal)};background={};backgroundArea=0;draw();`,context);
+ const prompt={...heal,mana:0,casting:{id:'cast-confirm',phase:'confirmation',sequence:0,x:11,y:18,points:[],title:'Cast Spell',text:'Insufficient mana. Continue?'}};
+ responses.push(prompt);await elements.get('spells').children[0].children[0].listeners.click();assert.equal(calls.at(-1).url,'/api/games/test/spells/cast');assert.deepEqual(JSON.parse(calls.at(-1).options.body),{index:0});assert(elements.get('cast-confirmation').hidden===false&&elements.get('game').inert&&elements.get('cast-yes').focused);assert.equal(elements.get('cast-confirmation-text').textContent,prompt.casting.text);
+ const castingCalls=calls.length;await vm.runInContext("move(1);getItems();trade('equip',{handle:1},'equipment');castSpell(0)",context);assert.equal(calls.length,castingCalls,'Casting modal allowed another action');
+ let castingTab=false;elements.get('cast-confirmation').listeners.keydown({key:'Tab',target:elements.get('cast-no'),shiftKey:false,preventDefault(){castingTab=true;}});assert(castingTab&&elements.get('cast-yes').focused);
+ responses.push(new Error('Confirmation unavailable'));await elements.get('cast-no').listeners.click();assert(!elements.get('cast-confirmation').hidden&&!elements.get('cast-no').disabled);assert.equal(JSON.parse(calls.at(-1).options.body).proceed,false);
+ responses.push({...heal,mana:0,casting:null});await elements.get('cast-no').listeners.click();assert(elements.get('cast-confirmation').hidden&&!elements.get('game').inert);assert.equal(vm.runInContext('state.clock',context),1);
+ const animation={...heal,mana:9,casting:{id:'cast-animation',phase:'animation',sequence:0,x:11,y:18,points:[{x:353,y:577,color:'#ff0000'}]}};
+ const animationNext={...animation,casting:{...animation.casting,sequence:1,points:[{x:354,y:578,color:'#00ff00'}]}};
+ const healed={...heal,mana:9,clock:51,casting:null,message:'You feel healthier!'};
+ responses.push(animation,animationNext,healed);await vm.runInContext('castSpell(0)',context);assert.equal(calls.at(-1).url,'/api/games/test/spells/frame');assert.deepEqual(JSON.parse(calls.at(-1).options.body),{castId:'cast-animation',sequence:1});assert.equal(vm.runInContext('state.clock',context),51);assert(elements.get('resume-cast').hidden&&directions.every(button=>!button.disabled));assert(paint.some(op=>op[0]==='ellipse'&&op[1]===368&&op[2]===592));assert(paint.some(op=>op[0]==='fill'&&op[1]===353&&op[2]===577&&op[3]===1&&op[4]===1));
+ responses.push(animation,new Error('Frame temporarily unavailable'));await vm.runInContext('castSpell(0)',context);assert(!elements.get('resume-cast').hidden&&!elements.get('resume-cast').disabled);assert(directions.every(button=>button.disabled));assert(elements.get('new-character').disabled);
+ responses.push(healed);await elements.get('resume-cast').listeners.click();assert(elements.get('resume-cast').hidden);assert.equal(JSON.parse(calls.at(-1).options.body).sequence,0);
+ await vm.runInContext(`attach(${JSON.stringify({id:'test',state:prompt,avatarResourceIndex:1})})`,context);assert(elements.get('game').inert&&elements.get('cast-yes').focused);
+ responses.push(healed);await vm.runInContext(`attach(${JSON.stringify({id:'test',state:animation,avatarResourceIndex:1})})`,context);assert.equal(calls.at(-1).url,'/api/games/test/spells/frame');assert.equal(vm.runInContext('state.casting',context),null);
+ const shield={...heal,spells:[{index:5,name:'Shield',manaCost:1,canCast:true}]};
+ vm.runInContext(`state=${JSON.stringify(shield)};draw();`,context);
+ const shieldFrame={...shield,mana:9,casting:{...animation.casting,id:'cast-shield',spellIndex:5,points:[{x:353,y:577,color:'#ffffff'}]}};
+ responses.push(shieldFrame,{...shield,mana:9,clock:51,message:'You feel protected!',casting:null});await elements.get('spells').children[0].children[0].listeners.click();assert.equal(JSON.parse(calls.at(-2).options.body).index,5);assert(paint.some(op=>op[0]==='composite'&&op[1]==='difference'),'Shield did not invert destination pixels for native ROP2 mode6');assert.equal(elements.get('message').textContent,'You feel protected!');
+ const detect={...heal,spells:[{index:1,name:'Detect Objects',manaCost:1,canCast:true}]};
+ vm.runInContext(`state=${JSON.stringify(detect)};draw();`,context);
+ const ring={...detect,mana:9,clock:301,casting:{...animation.casting,id:'cast-detect',spellIndex:1,points:[],arcs:[{x:368,y:592,radius:16}]}};
+ responses.push(ring,{...ring,casting:{...ring.casting,sequence:4,arcs:[{x:368,y:592,radius:80},{x:368,y:592,radius:16}]}},{...detect,mana:9,clock:301,casting:null,message:'You sense objects'});
+ const oldEllipseCount=paint.filter(op=>op[0]==='ellipse').length;await elements.get('spells').children[0].children[0].listeners.click();assert.equal(JSON.parse(calls.at(-3).options.body).index,1);assert.equal(vm.runInContext('state.clock',context),301);assert.equal(paint.filter(op=>op[0]==='ellipse').length,oldEllipseCount,'Detection was clipped to the character ellipse');assert(paint.some(op=>op[0]==='arc'&&op[1]===368&&op[2]===592&&op[3]===80));assert.equal(elements.get('message').textContent,'You sense objects');
+ vm.runInContext(`state=${JSON.stringify({...detect,area:2})};background={};backgroundArea=2;draw();`,context);
+ responses.push({...detect,area:2,clock:51,casting:null,message:'You are interrupted!'},liveFrame);await vm.runInContext('castSpell(1)',context);assert.equal(calls.at(-1).url,'/api/games/test/scene','Interrupted prepaid casting left a stale creature scene');assert.equal(elements.get('message').textContent,'You are interrupted!');
+ const light={...heal,spells:[{index:2,name:'Light',manaCost:1,canCast:true}]};vm.runInContext(`state=${JSON.stringify(light)};background={};backgroundArea=0;canvas.width=864;canvas.height=896;draw();`,context);
+ const lightPending={...light,mana:9,casting:{id:'light-target',phase:'target',sequence:0,x:11,y:18,spellIndex:2,points:[],text:'Command Pending: Magic Spell...'}};
+ responses.push(lightPending);await elements.get('spells').children[0].children[0].listeners.click();assert.equal(elements.get('scene').style.cursor,'crosshair');assert(!elements.get('target-controls').hidden&&directions.every(button=>button.disabled));assert(elements.get('scene').focused);assert(paint.some(op=>op[0]==='strokeRect'&&op[1]===353&&op[2]===577));
+ const targetBlocked=calls.length;await vm.runInContext('move(1);getItems();castSpell(0)',context);assert.equal(calls.length,targetBlocked);
+ responses.push(new Error('Invalid target'));await elements.get('scene').listeners.click({clientX:3*32+5,clientY:4*32+5});assert.equal(calls.at(-1).url,'/api/games/test/spells/target');assert.deepEqual(JSON.parse(calls.at(-1).options.body),{castId:'light-target',x:3,y:4});assert(!elements.get('target-controls').hidden&&!elements.get('cancel-target').disabled);
+ await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(vm.runInContext('targetCell.x',context),12);
+ const lit={...light,mana:9,clock:51,casting:null};responses.push(lit,{scene:{width:27,height:28},assets:[],brushes:[],operations:[]});await elements.get('scene').listeners.keydown({key:'Enter',preventDefault(){}});assert.equal(calls.at(-2).url,'/api/games/test/spells/target');assert.equal(JSON.parse(calls.at(-2).options.body).x,12);assert.equal(calls.at(-1).url,'/api/games/test/scene','Completed Light did not refresh town terrain');assert(elements.get('target-controls').hidden&&elements.get('scene').style.cursor==='');
+ responses.push(lightPending);await vm.runInContext('castSpell(2)',context);responses.push({...light,mana:9,casting:null,message:'Command Aborted.'});await elements.get('scene').listeners.keydown({key:'Escape',preventDefault(){}});assert.equal(calls.at(-1).url,'/api/games/test/spells/cancel');assert.equal(vm.runInContext('state.clock',context),1);assert.equal(elements.get('message').textContent,'Command Aborted.');
+ vm.runInContext('background=null;backgroundArea=null',context);responses.push({scene:{width:27,height:28},assets:[],brushes:[],operations:[]});await vm.runInContext(`attach(${JSON.stringify({id:'test',state:lightPending,avatarResourceIndex:1})})`,context);assert(!elements.get('target-controls').hidden&&elements.get('scene').focused);
+ const phaseBase={...heal,spells:[{index:4,name:'Phase Door',manaCost:1,canCast:true}]};
+ vm.runInContext(`state=${JSON.stringify(phaseBase)};background={};backgroundArea=0;phasePixels=null;draw();`,context);
+ const phaseOut={...phaseBase,mana:9,casting:{id:'phase-copy',phase:'animation',sequence:15,x:11,y:18,spellIndex:4,appearing:false,points:[{x:353,y:577,color:''}]}};
+ const phaseIn={...phaseOut,x:16,y:13,casting:{...phaseOut.casting,sequence:16,x:16,y:13,appearing:true,points:[{x:512,y:416,color:''}]}};
+ const phaseDone={...phaseBase,x:16,y:13,mana:9,clock:51,casting:null};
+ const phaseCalls=calls.length,phaseEllipses=paint.filter(op=>op[0]==='ellipse').length;
+ responses.push(phaseOut,phaseIn,{...liveFrame,scene:{...liveFrame.scene,width:27,height:28}},phaseDone);
+ await vm.runInContext('castSpell(4)',context);
+ assert.equal(calls[phaseCalls].url,'/api/games/test/spells/cast');assert.equal(JSON.parse(calls[phaseCalls].options.body).index,4);
+ assert.equal(calls[phaseCalls+2].url,'/api/games/test/scene','Phase Door did not refresh terrain at relocation');
+ assert.equal(paint.filter(op=>op[0]==='ellipse').length,phaseEllipses,'Phase Door used the character ellipse clip');
+ assert(paint.some(op=>op[0]==='image'&&op.length===9&&op[5]===512&&op[6]===416),'Phase Door did not copy original source pixels');
+ assert.equal(vm.runInContext('state.clock',context),51);assert(elements.get('resume-cast').hidden);
+ vm.runInContext(`state=${JSON.stringify(phaseBase)};background={};backgroundArea=0;phasePixels=null;draw();`,context);
+ responses.push(phaseOut,phaseIn,new Error('Phase terrain unavailable'));await vm.runInContext('castSpell(4)',context);
+ assert.equal(vm.runInContext('state.casting.sequence',context),16);assert(elements.get('viewport').hidden);assert(!elements.get('resume-cast').hidden&&directions.every(button=>button.disabled));
+ responses.push({...liveFrame,scene:{...liveFrame.scene,width:27,height:28}},phaseDone);await elements.get('resume-cast').listeners.click();
+ assert.equal(vm.runInContext('state.casting',context),null);assert.equal(vm.runInContext('state.clock',context),51);
+ const arrowBase={...heal,spells:[{index:3,name:'Magic Arrow',manaCost:1,canCast:true}]};
+ vm.runInContext(`state=${JSON.stringify(arrowBase)};background={};backgroundArea=0;draw();`,context);
+ const arrowTarget={...arrowBase,mana:9,casting:{id:'arrow-cast',phase:'target',sequence:0,x:11,y:18,spellIndex:3,points:[]}};
+ const arrowFrame={...arrowTarget,casting:{...arrowTarget.casting,phase:'animation',projectile:{resourceIndex:1,x:352,y:544}}};
+ const arrowDone={...arrowBase,mana:9,clock:51,casting:null,message:'The Magic Arrow hit the wall!'};
+ responses.push(arrowTarget);await vm.runInContext('castSpell(3)',context);assert(!elements.get('target-controls').hidden);
+ const arrowEllipses=paint.filter(op=>op[0]==='ellipse').length;
+ responses.push(arrowFrame,{...liveFrame,scene:{...liveFrame.scene,width:27,height:28}},arrowDone);await vm.runInContext('targetSpell(11,7)',context);
+ assert.equal(vm.runInContext('state.casting',context),null);assert.equal(vm.runInContext('projectileImages.get(1).src',context),'/api/1/resource/1');
+ assert(paint.some(op=>op[0]==='image'&&op[1]===352&&op[2]===544&&op[3]===32&&op[4]===32),'Magic Arrow did not draw the original projectile icon');
+ assert.equal(paint.filter(op=>op[0]==='ellipse').length,arrowEllipses);assert.equal(elements.get('message').textContent,arrowDone.message);
+ vm.runInContext(`state=${JSON.stringify(arrowTarget)};draw();`,context);
+ responses.push(arrowFrame,{...liveFrame,scene:{...liveFrame.scene,width:27,height:28}},new Error('Arrow frame unavailable'));await vm.runInContext('targetSpell(11,7)',context);
+ assert.equal(vm.runInContext('state.clock',context),1);assert(!elements.get('resume-cast').hidden&&directions.every(button=>button.disabled));
+ responses.push(arrowDone);await elements.get('resume-cast').listeners.click();assert.equal(vm.runInContext('state.clock',context),51);
+ assert.equal(responses.length,0,'Unused client responses can hide a missing request');
+ console.log('PASS play controls: shop entry enables affordable purchases, blocks movement, updates bag/funds, routes sale/equip/remove buttons, excludes loose-coin actions, close restores movement/focus, and area changes reload the correct scene/size and scroll to the player; story text/resume/Done preserve modal input rules; failed scene loading hides the stale map and keeps the session recoverable. Level-up choices preserve selection and pending state on failure/resume, block gameplay, trap keyboard focus and route OK/Enter to the spell API. Mirrored original icons use a saved canvas transform and restore it before the next draw. Live scenes refresh after movement/equipment and on resume; death blocks actions while allowing a new character; failed same-area refreshes hide stale maps and recover on reload. Get/G routes pile pickup, updates floor/bag without changing time, preserves failed pickups and remains hidden for older sessions. Healing/Shield/detection route cast/confirmation/frame requests, traps modal focus, clips native colored pixels and Shield inversion pixels, and draw detection expansion/erasure arcs without the character clip, blocks concurrent actions and resumes failed/reloaded animations. Light uses mouse/keyboard targets, preserves failed choices, cancels on Escape without a time charge, resumes pending targets and refreshes current fixed terrain. Phase Door stages original pixel copies, refreshes terrain at relocation and recovers failed reappearance scenes. Magic Arrow routes targets into original-icon animation and resumes failed frames. Browser appearance remains unverified.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

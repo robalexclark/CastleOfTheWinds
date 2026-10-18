@@ -1,10 +1,10 @@
-# Integration status — 2026-10-17
+# Integration status — 2026-10-18
 
 The application now has a connected playable episode-one town and two fixed northern areas at `/play.html`, including the weapons merchant, supported equipment and live movement/combat against the four creatures in the second northern area. It remains an incomplete game. The resource workbench and static original scene preview remain available.
 
 ## Connected gameplay
 
-`OpeningGameSession` owns recovered player/world state and an `ItemStore` that resolves actual item handles, container parents, admission, totals, capacity and load. It supports eight-direction town/first/second-area movement, original north-exit/return/revisit transitions, persistent locked-farm messages, first-visit road markers and the one-shot ruined-farm story, the original 1,500-unit starting coin grant, shop-zero stock, known equipment names, native buy/sell quotes, payment with denomination conversion, bag purchases/sales, supported equipment activation/removal and merchant close/return movement. Six original starting spells can be selected during character creation; learned names and mana costs are shown. Merchant stock and bag contents are visible in the interface. The next northern exit now enters the occupied second area with live fog, floor-item and creature graphics, native AI scheduling, bump attacks, enemy text, kills, drops and progression. Death exposes the original reason and blocks further gameplay; New character remains available. Area0/1/2 caches preserve creatures, items and stock on return/revisit. Get/G now collects supported equipment and coin piles at the current tile with native reverse order, purse/bag admission, cleanup and zero elapsed time. Later exits and full game-over screens remain unfinished. Sessions remain memory-only.
+`OpeningGameSession` owns recovered player/world state and an `ItemStore` that resolves actual item handles, container parents, admission, totals, capacity and load. It supports eight-direction town/first/second-area movement, original north-exit/return/revisit transitions, persistent locked-farm messages, first-visit road markers and the one-shot ruined-farm story, the original 1,500-unit starting coin grant, shop-zero stock, known equipment names, native buy/sell quotes, payment with denomination conversion, bag purchases/sales, supported equipment activation/removal and merchant close/return movement. Six original starting spells can be selected during character creation; learned names and mana costs are shown. Heal Minor Wounds, Detect Objects, Light, Magic Arrow, Phase Door and Shield now have Cast controls, original insufficient-mana confirmation, resumable target/animation states and recovered effect/time behavior. Merchant stock and bag contents are visible in the interface. The next northern exit now enters the occupied second area with live fog, floor-item and creature graphics, native AI scheduling, bump attacks, enemy text, kills, drops and progression. Death exposes the original reason and blocks further gameplay; New character remains available. Area0/1/2 caches preserve creatures, items and stock on return/revisit. Get/G now collects supported equipment and coin piles at the current tile with native reverse order, purse/bag admission, cleanup and zero elapsed time. Later exits and full game-over screens remain unfinished. Sessions remain memory-only.
 
 Successful purchases remove stock, admit/append to the bag, debit coins only after insertion, then advance original transaction time. Rejected bag insertion restores the item to the end of stock, charges no money, and still consumes time. Insufficient funds and stale/duplicate item handles do not change ownership or charge money. Ordinary known shop-zero equipment can be sold back. Transfers between the bag and six equipment slots apply the recovered immediate attack/defence changes and original time costs. Unsupported additional effects are rejected before ownership changes; other merchant paths remain explicit gaps.
 
@@ -26,7 +26,7 @@ The full Release self-test suite passes. Retained original-instruction oracles c
 - Next encounters: all51 native entity templates,4,096 fixed-denomination coin factory cases, and4,096 goblin/kobold/rat health/loot/RNG cases pass. The complete second-area constructor matches map, six objects, armor, four creatures, entity list, handles and RNG before player placement. Native-tested internal AI, attacks, kills, ordinary loot merging, resumable progression and entity-capable cache helpers now exist. Session time uses the raw-world scheduler, validated by218 complete native scheduler states. Fixed-species direction following and door handling also match complete native turns. Internal encounter dispatch/time continuation now matches192 full native turns, including paused spell learning. Six complete occupied entry/departure/revisit states now match native ownership, healed creatures, clocks and caches;384 complete melee turns match enemy text. Session movement now connects encounters and publishes the live scene; the northern exit is enabled. Public API playthroughs have cleared all four creatures and verified death/action blocking. Later-area encounters, active effects and full end-game UI remain incomplete. See `analysis/LIVE_SCHEDULER.md` and `analysis/LEVEL_PROGRESSION.md` for current evidence boundaries.
 - Graphics integration:8,192 native creature visibility/facing/icon cases across all51 templates and1,979 native second-area terrain draw operations match C#. Nine source templates reference absent episode-one icons; fixed-area creature assets are present. Item icons match16,897 native cases and internal terrain/item/actor tile composition matches864 full native draws, including mirrored blits and seen flags. See `analysis/LIVE_GRAPHICS.md`; 40 full native frames with77,750 normalized draw operations match fog assembly, extra creature redraws and seen-state clearing. Session scene publication is connected; original Windows/browser pixels remain unverified.
 - Floor pickup:96 complete native Get commands match every owned record, map/free slot, ordered warnings/names, admission/restore, coin credit and unchanged time.248 unidentified equipment names complement the248 known names. Public pickup/equip/return/revisit and Get/G client flows pass; nested/container pickup and other item actions remain unfinished. See `analysis/FLOOR_PICKUP.md`.
-- Starter casting arithmetic: 8,192 mana/overdraw/RNG and 8,192 healing cases match native instructions. Casting remains disabled pending full effects, targeting, expiry and animation RNG integration.
+- Starter casting arithmetic: 8,192 mana/overdraw/RNG and 8,192 healing cases match native instructions. Heal Minor Wounds, Detect Objects, Light, Magic Arrow, Phase Door and Shield are connected; other casting remains unavailable pending full dispatch, targeting, expiry and remaining animation integration.
 - HTTP: creation, all six starting spells, original avatars, input validation, isolation, both farm messages, purchases/sales, equipment ownership/time, duplicate/insufficient-funds rejection, resume, reopen, close, real walking between both areas, stock/gear preservation on return, first-visit road messages, original farm text/modal guards/Done/revisit persistence, occupied-area entry, source asset decoding, cache return/revisit, dynamic encounter walking/bump combat, kills and death/action guards pass.
 - Client control-flow test: affordable buy buttons become enabled after entry, movement is blocked in the shop, bag/funds update, and closing restores movement/focus. Live scenes refresh after movement/equipment/resume, mirror transforms restore before later draws, dead characters cannot act, New character gains focus, and failed same-area scenes hide stale maps until reload. This uses a DOM/canvas test double, not a browser.
 
@@ -48,3 +48,191 @@ Map message events8/13/14 match4,096 native cases and8,192 repeat visits, includ
 HTTP checks verify the open story survives session resume, all gameplay commands reject while it is open, Done consumes no time, and the story remains spent after leaving and returning. Client DOM checks cover text, focus, inert gameplay, Done and resume. Native window/message-pump appearance and browser rendering remain unverified.
 
 The player-step comparison now covers an additional8,192 native cases across all256 terrain byte values. The artificial terrain154 rejection is removed; HTTP verifies its normal entry and time. Second-area construction details and remaining encounter integration are in analysis/SECOND_AREA_ENCOUNTERS.md.
+
+### Healing engine follow-up (2026-10-17)
+
+Complete native casting evidence now covers 48 Heal Minor Wounds casts, including confirmation cancellation, Constitution overdraw/death, animation/RNG and real scheduler/calendar integration. The internal `LevelWorld.CastHealingSpell` matches every case and heap record. Supporting tests cover 1,536 lasting Intelligence/Constitution effects, 48 healing/shield animation cases (8,400 points) and an additional 8,192 signed-cost mana cases. Overdraw drains **Constitution**, correcting the earlier Intelligence label. See `analysis/STARTER_CASTING.md` for evidence and limitations. That engine-only stage is superseded by the playable healing integration below; this does not complete magic or either campaign.
+
+
+### Playable healing follow-up
+
+`OpeningGameSession` and the cast/confirm/frame API now connect Heal Minor Wounds to the browser controls. Pending confirmation/animation blocks ordinary actions; session reads/reloads resume it. Frame IDs/sequences prevent immediate retries from consuming RNG, healing or time twice. Native cast evidence now covers **72** complete calls, including 24 active nearby Kobold/Goblin/Giant Rat turns after animation. Session tests, client DOM/Canvas control tests and real HTTP cast/overdraw/cancel/retry tests pass. Actual browser rendering remains unverified because both available browser transports failed. See `analysis/BROWSER_CASTING.md` for timing/rasterization boundaries. Other spells, later campaign areas, broader item actions and disk saving remain incomplete.
+
+
+### Shield expiry scheduler follow-up
+
+`ShieldExpiryQueue` now preserves the original player queue/current record, relative/tied order, heap capacity/spare bytes, allocation counter and release behavior. The live scheduler admits Shield-only player expiry callbacks at the original cadence, subtracting6 defense and emitting the original expiry message. **255** native storage operations and **72** complete native scheduler states match all owned heap records and relevant state; unsupported effect types still reject before mutation. That scheduler-only stage is superseded by the playable Shield integration below. See `analysis/SHIELD_EXPIRY.md`.
+
+
+### Playable Shield follow-up
+
+Shield is now connected through learned-spell controls and the cast/confirm/frame API. **96** complete native cast cases cover stack counting/limit, normal/overdraw/wrapped mana, nine fatal Constitution-loss states, animation/RNG, defense, insertion/expiry, real enemy turns and all heap records/counters. **Six** native area/cache transitions preserve active global effects and defense. Session, client and HTTP checks cover five layers, the sixth cast charging mana/time without animation or a bonus, cancel/accept, area return, expiry/free through real movement and recasting after expiry. Native mode6 is destination pixel inversion; browser rendering remains unverified. Remaining magic, later areas, complete campaigns, broader item actions and disk saving are still unfinished.
+
+
+### Playable Detect Objects follow-up
+
+Detection now connects the original prepaid300-unit scheduler path, interruption without mana refund,12 ring frames/16 native arcs, no animation RNG, and floor-content-only flag2 reveal. **72** complete native cast calls, **64** reveal maps and **36** animation/busy-wait cases match. Session/client/HTTP checks cover deferred reveal, unchanged frame-time/RNG, retries, distant armor detection and interruption after50 units near a creature. Prepaid interrupted casts refresh the live creature scene. See `analysis/OBJECT_DETECTION.md`. Browser appearance, remaining magic, full campaigns, broader item actions and disk saves remain unverified/incomplete.
+
+### Light effect follow-up
+
+Light's directional clipping and map effect now match **4,096** native rays, **256** room-lighting fills and **256** complete native effects. This preserves first-blocking-tile clipping, endpoint exclusions, the3x3/room branches and player-dependent region reveal. All Release self-tests pass. That core-only stage is superseded by the playable Light integration below. See `analysis/LIGHT_EFFECTS.md`, including the explicit native20-span overflow and synthetic high-terrain predicate boundaries.
+
+### Playable Light follow-up
+
+Light now supports mouse and keyboard targets, Escape cancellation, resumable pending input and safe request retries. Mana is paid at entry; successful targeting charges50 units, while cancellation retains the mana charge and consumes no time. **72** complete native casts include224 invalid clicks,42 target completions and14 cancellations. Eight town/farm native render traces and a lit occupied-area terrain trace cover current terrain and original lit brush assets. HTTP checks cover all three areas, invalid target bounds/IDs, cancellation and completion retries, and five changed occupied-area cells. See `analysis/LIGHT_TARGETING.md`. Magic Arrow, Phase Door, later spells, full campaigns, broader inventory actions and disk saves remain incomplete.
+
+### Phase Door destination follow-up
+
+The destination selector now matches **1,536** complete native results and RNG states, including row sampling, actor rejection, allowed floor contents, nine near-candidate attempts and384 whole-map fallbacks. The internal cast engine also matches72 complete native casts and102 staged callback states, including relocation, visibility, deaths, active creature turns, full heap, RNG and deferred time. Its deterministic pixel order matches12 traces/12,288 samples with192 one-centisecond waits. That engine-only stage is superseded by the playable Phase Door integration below. See `analysis/PHASE_DOOR.md`.
+
+### Playable Phase Door follow-up
+
+Phase Door now connects32 resumable pixel-copy frames, relocation/visibility between disappearance and reappearance,1cs waits and the final50-unit scheduler charge. The client copies original background/avatar pixels and rebuilds partial stages after failure/reload. Session/client/HTTP checks pass, including invalid IDs/sequences, blocked actions, boundary/final retries, declined overdraw and casts in all three playable areas. Healing/Shield/detection/Light regressions pass on the same backend. Native offscreen rasterization and actual browser appearance remain unverified. Magic Arrow, later spells, both full campaigns, broader item actions and disk saves remain incomplete. See `analysis/PHASE_DOOR.md`.
+
+### Magic Arrow effect follow-up
+
+Magic Arrow's internal effect now matches192 complete native clipping/accuracy/hostility, damage/kills/loot/experience and empty-target narrative cases, including full heap and RNG. Supporting comparisons cover8,192 native accuracy branches,4,096 reaction records and2,048 projectile rays with exact terrain/actor query order. Shared hostility also retains all existing melee comparisons. This is internal effect recovery; Magic Arrow remains unavailable until projectile animation, target/cast/session and scheduler integration. See `analysis/MAGIC_ARROW.md`.
+
+### Magic Arrow animation follow-up
+
+The projectile path now matches256 complete native1602(kind0)/1e02 traces:4,149 original directional-icon frames and10cs waits, exact alternating background saves/restores, signed pixel interpolation, scroll and failure gates, with no gameplay RNG. All Release self-tests pass. A separate72-cast native oracle captures pending/invalid/cancel/overdraw and real creature scheduling for the next integration stage. Magic Arrow remains unavailable pending resumable target/frame, damage/time and progression continuation wiring. See `analysis/MAGIC_ARROW.md`.
+
+### Magic Arrow complete cast engine follow-up
+
+The internal cast now matches96 complete native calls, including320 invalid clicks,14 cancellations,66 targets and24 kill/spell-learning pauses. Mana/Constitution overdraw, raw target/cursor flags, map, all heap records, deferred damage/RNG/time, active creature scheduling, messages and learning continuations match. Target/kill state is preflighted before pending input clears. This supersedes the earlier effect-only stage; Magic Arrow remains unavailable until resumable session/API/client projectile integration and public checks. See `analysis/MAGIC_ARROW.md`.
+
+### Playable Magic Arrow follow-up
+
+All six starter spells are now connected. Magic Arrow supports original target/cancel behavior, directional-icon projectile frames,10cs waits, deferred damage/experience/learning/time, session reloads and safe target/frame retries. Release/session/client checks pass. Public HTTP checks decode the original icon, play nine timed town frames and kill a live occupied-area Kobold through the same API; healing, Shield, Detect Objects, Light and Phase Door regressions pass on that backend. Windows/browser rasterization remains unverified. Later magic, both complete campaigns, broader inventory/services and disk saving remain unfinished. See `analysis/MAGIC_ARROW.md`.
+
+### Procedural dungeon generation follow-up
+
+The next exit leads from area2 to generated area3, type2/depth1/48x48. Four room helpers now match1,024 native map/RNG cases, including726 successful ten-attempt placements, exact clearance, initial lighting and preserved flags/object/padding bytes. Sixteen original dungeon terrain/connection stages have also been captured with injected deterministic generation seeds; item/creature/trap population is explicitly excluded. Corridor/special-room/stair orchestration, population and playable generated levels remain unfinished. The public exit beyond area2 stays guarded. See `analysis/DUNGEON_GENERATION.md`.
+
+### Dungeon corridor follow-up
+
+Corridor carving now matches264 complete native calls captured inside the16 generated area3 layouts, including straight/diagonal terrain, corner tiles, doors, existing-floor joins, all object records,26 corridor traps and exact RNG. The native threshold selector is shared with equipment factories; existing4,096 factory and128 stock-run comparisons still pass. Full Release tests pass. Room connection orchestration, special rooms, stairs, population, graphics and playable generated-area transitions remain incomplete. See `analysis/DUNGEON_GENERATION.md`.
+
+### Dungeon room connection follow-up
+
+Room-exit orchestration now matches148 complete native calls, and new-room connections match116 complete calls, including signed special-room ports, exact native search/RNG, all corridor map effects and26 trap records. Separate unsupported-state checks preserve maps/RNG on impossible searches. The18 random special-room definitions and all14 shape header/grid copies also match original allocation/copy outputs. Full Release tests pass. Special-room application/placement, stairs, population, graphics, playable dungeon transitions and both complete campaigns remain unfinished. See `analysis/DUNGEON_GENERATION.md`.
+
+### Special-room application and placement follow-up
+
+Special-room application now matches344 complete native map/lighting/event scenarios and547 records, including all18 shipped random definitions and explicitly synthetic event-packing/payload cases. The composed selector/placement/application/corridor builder matches18 complete native calls: six successful rooms and twelve failed searches, with exact rectangles, map/object records and RNG. Full Release tests pass. Temporary Win16 copy handles remain outside that boundary. Stair selection, complete terrain orchestration, population, fixed quest definitions, rendering and playable dungeon transitions remain unfinished. See `analysis/DUNGEON_GENERATION.md`.
+
+### Complete ordinary dungeon terrain follow-up
+
+The assembled terrain stage now matches48 complete native level3/4/5 constructions across48x48/56x56/64x64 maps. All room/corridor/special-room/stair bytes, connection metadata, object records, stored seeds and RNG match. Supporting floor selection matches1,024 native searches, including957 successes and67 failures. Full Release tests pass. Population, fixed quest levels, host seed/loader integration, graphics and stair controls remain unfinished; generated dungeons are not yet public gameplay. Temporary Win16 handle identities remain outside the terrain comparison. See `analysis/DUNGEON_GENERATION.md`.
+
+### Dungeon item population rules follow-up
+
+Random item-category/subtype selection and regular/coin population counts now match16,384 native comparisons. Eight complete native item-population runs also execute real factories/nested inventories:136 floor piles,141 owned items and15 observed kinds, with bounded heap and ownership checks. Those full runs are recovery oracles, not yet C# population equivalence. Complete family factories, recursive construction, placement/cleanup, creature/trap population and playable generated levels remain unfinished. See `analysis/DUNGEON_POPULATION.md`.
+
+### Dungeon item factory continuation
+
+Random currency generation now matches 4,096 original mode-32 calls. The shared `1070:258e` enchantment helper matches 8,192 native cases; the complete kind-13 builder matches another 4,096 native calls, including all subtypes, random selection, magical/cursed values, stored effects and RNG. Existing checks and the full Release self-test suite pass. See `analysis/DUNGEON_POPULATION.md` for evidence and limitations. Remaining item families and nested container orchestration still block complete dungeon population integration; no new public levels are claimed.
+
+### Equipment factory continuation
+
+Complete kind-7..11 builders now support normal and dungeon mode-32 generation alongside existing plain modes. A further 20,480 original-executable cases verify subtype selection, enchantments, additional effects, price, complete allocated record bytes and RNG. Plain starting/merchant/area equipment now uses these shared builders. The full Release suite passes after integration, including existing stock, inventory and transition cases. Playable dungeon loading still awaits the remaining population work; no new public levels are claimed.
+
+### Weapon factory continuation
+
+Complete weapon construction now recovers original subtype selection, random/forced enchantments, unique effects and strength distribution, curses, special effects and pricing. Two native oracles cover 16,384 complete factory calls across all 18 subtypes and forced-mode/level boundaries. Plain weapon creation delegates to the same builder. Full Release self-tests pass, including existing equipment, merchant, opening/area and transition checks. Other item families and container orchestration remain prerequisites for complete dungeon population; the full game is not yet complete.
+
+### Additional item-family continuation
+
+Recovered complete kind-5/12/14 construction and charged kind-3/4 construction for their documented modes, including dungeon mode 32. A further 24,576 native factory calls verify full allocated bytes, selection/rerolls, charge counts, curses, effects, prices and RNG. Full Release self-tests pass. This extends internal population support; remaining families and containers still prevent claiming complete dungeon loot or new playable levels.
+
+### Consumable factory continuation
+
+Original kind-1/2 item construction now matches 16,384 complete native calls, including timed reversal pairs, spell selection from changing availability, price, stored effects and RNG. Dungeon mode 32 is included. Full Release self-tests pass. This recovers construction only; container orchestration, full dungeon population and item-use actions remain incomplete.
+
+### Container header continuation
+
+Empty-container construction for item kinds 15/16 now matches 8,192 native header-stage captures, including original allocation sizes, values, capacities, fixed slots and restriction flags. Full Release self-tests pass. Recursive contents and insertion/ownership remain outstanding; this stage does not enable complete dungeon population or new playable levels.
+
+### Recursive container orchestration continuation
+
+Recovered original container content chances, recursive create requests, forced modes, slot/check modes and failure disposal/continuation order. C# matches 8,192 native orchestration cases with 4,628 controlled nested creation calls and exact shared RNG. Full Release self-tests pass. Actual recursive item/slot/ownership integration remains outstanding; no complete populated-container or playable-dungeon claim is made.
+
+### Runtime nested-container ownership continuation
+
+Checked container appends are now connected to `ItemStore`, resolving real child records and maintaining parent links/totals. A new 4,096-case original-executable fixture compares complete heap records and return values for two-level nested appends, including rejection and storage growth; all match. Full Release self-tests pass. Full recursive loot creation still needs fixed-slot insertion, unchecked/stacking paths and whole-population integration; public nested pickup remains guarded.
+
+### Runtime fixed-slot insertion continuation
+
+Connected ordinary and nested fixed-slot insertion to `ItemStore`, including the original capacity-check bypass used by generated kind-15 contents. A 4,096-case original-executable fixture compares complete records, totals, parent links, accepted/rejected results and RNG; all match. Full Release self-tests pass, including existing player equipment flows. Recursive factory assembly and currency-purse stacking remain outstanding; complete dungeon loot is not yet enabled.
+
+### Complete recursive dungeon item factory
+
+`GeneratedItemFactory` now connects all random item families, currencies, real recursive contents, inventory insertion and failed-child disposal. A complete original-executable fixture verifies 4,096 calls and 6,247 exact live records across all random families, both container families, currencies and dungeon depths. Final RNG, handles, totals and ownership all match. Full Release self-tests pass. This is an internal factory milestone; whole floor population and playable dungeon/campaign integration remain incomplete. Currency-purse stacking is still needed for later inventory actions, but generated purses have no child-generation entries.
+
+### Complete dungeon item population
+
+`DungeonItemPopulationBuilder` now connects original pile selection/object allocation, floor inventories, real recursive item generation, unchecked insertion and cleanup. C# matches 24 complete original item-population runs across levels 3/4/5: 408 piles, 417 owned items, all data/globals/map/object-table bytes below the native heap region, every retained record, allocation order and RNG. Full Release self-tests pass. Creature/additional-trap population, dungeon loader/graphics/stair integration and fixed quest rooms are still required; no new playable levels are exposed.
+
+### Additional dungeon trap population
+
+Recovered original additional-trap counts, selection, placement, map-object reuse and special-level substitution. C# matches 40 native stage fixtures: 24 generated level-3/4/5 maps at difficulties 0..3, plus 16 labelled isolated special-level fixtures. All 321 traps, eight substitutions, retained heaps, data/map/table, allocation order and RNG match; 34 traps retain shared item piles. Full Release self-tests pass. Creature population, quest rooms, dungeon loader/graphics/stair integration and trap interaction effects remain incomplete; no new playable dungeon levels are exposed.
+
+### Creature population continuation
+
+Recovered creature attempt counts and RNG against 8,192 original arithmetic cases; full Release self-tests pass. Added a complete native creature-population oracle: eight generated-map runs produce 84 creatures across 12 species, with validated map positions, self-handles and registry membership. This oracle is evidence for the next translation step, not managed spawning equivalence. Species selection and additional initialization/loot paths remain incomplete, alongside playable dungeon integration and campaigns.
+
+### Creature species-selection continuation
+
+Recovered original depth/tier weighted species selection and reverse group lookup, preserving inclusive thresholds, zero-depth normalization, sentinel and exact RNG draws. C# matches 8,192 actual random-selection paths plus 8,192 group lookups. Full Release self-tests pass. Full initialization/loot for additional species and placement/registration remain incomplete; no new playable dungeon levels are exposed.
+
+### Broader creature creation continuation
+
+Expanded `EntityCreationRules` from three fixed creatures to all 45 nonzero species with zero or coin loot, including original random-denomination loot. Complete records, health, allocation order, loot and RNG match 8,192 native creation calls with original mode-0 dispatch. Full Release self-tests pass, including existing fixed-area creation and gameplay. This does not add AI/combat behavior or playable levels; spawn placement/registration, other loot paths and species-0 initialization remain unfinished.
+
+### Connected dungeon creature population
+
+`DungeonCreaturePopulationBuilder` now connects hidden-floor search, original species selection, real creation/loot, activation flags, relocation/time, map objects and entity registration. C# matches 24 complete native creature-population runs across levels 3/4/5: 261 creatures across 15 species, all retained records, globals/map/table, registry growth, handles and RNG. Full Release self-tests pass. Other loot/species-0 initialization, combined population/loader integration, complete AI/combat, quest rooms and stair behavior remain unfinished; new playable levels remain guarded.
+
+### Combined dungeon population verification
+
+Item, creature and additional-trap stages now run together in original order against 24 complete native population fixtures on levels 3/4/5. All 261 creatures, 154 additional traps, globals/map/table, retained heaps, registry, handles, allocation order and shared RNG match. Full Release self-tests pass. This replay begins at the post-geometry item-stage boundary; whole-generator seed/flag/ownership integration, loader/cache/stairs/rendering, remaining behaviors and campaigns remain unfinished.
+
+### Seeded whole dungeon constructor
+
+Connected `DungeonLevelBuilder` from empty geometry through item/creature/trap population, with original generation-flag lifetime and runtime object registration. C# matches 24 complete original seeded constructors on levels 3/4/5: map/stairs/metadata, seed/RNG/flags, all owned records and aliases/parent/self references after heap-ID normalization. All unrelated retained records remain unchanged and the full Release suite passes. Original clock conversion, loader/cache/entry placement, renderer/stair input, quest rooms and remaining behaviors are unfinished; public dungeon exits remain guarded.
+
+### Original clock sampling and constructor wiring
+
+Recovered the original date/time/date sampler and month/day-only midnight handling, reusing the already native-verified calendar/timezone/DST conversion. C# matches 8,192 actual wrapper/conversion cases. The clocked dungeon constructor samples under the generation flag before geometry, stores the native seed and clears the flag after population; constructor phase checks, all 24 seeded native comparisons and full Release self-tests pass. New-game creation now uses the sampler, with HTTP create/resume verified on the current build at port5100. Browser appearance, loader/cache/stair integration, remaining behaviors, campaigns and saves remain unfinished.
+
+### Ordinary higher-level loader orchestration
+
+Extended the shared loader rule to ordinary explicit entries across the full supplied metadata range0..21, preserving type-2 regeneration as a separate guarded branch. C# matches 4,096 native higher-level control-flow/event cases, including memory/disk fallback, full32-bit saved clocks and generated entry coordinates. Existing fixed-level fixtures and full Release self-tests pass. This is boundary-order verification; actual cache/story/renderer integration and public dungeon gameplay remain unfinished and guarded.
+
+### Dungeon return-time replenishment and actor catch-up
+
+Recovered native0714 type-2 replenishment and local tick arithmetic: 8,192 native cases match C#, including absent registries and unsigned/16-bit boundaries. Connected an internal dungeon-return builder to the existing spawner without an extra count RNG draw, with registry-ordered healing/clock synchronization for existing and newly spawned actors. All120 complete native generated-world returns match globals/map, all retained records, allocation order and RNG; 24 returns replenish136 creatures. Active local effect countdowns reject before mutation. The full Release suite passes. Public dungeon exits remain guarded; complete campaigns, remaining behaviors, disk saving and rendered browser verification remain unfinished.
+
+### Explicit stair-entry gates
+
+Recovered up/down terrain, occupant and repeat gates from native1040. All8,192 original dispatcher comparisons and full Release self-tests pass. Retained new disassembly/decompilation for the adjacent stair-following creature selection/detachment path, which must connect to accompanying-actor loader ownership before public stair commands are enabled. These gates are staged rules, not newly playable dungeon access; campaign/behavior/save/rendering work remains incomplete.
+
+### Stair-following creature detachment and ownership
+
+Connected native09c4/1dba selection, local-effect exclusion, species stair flags, map detachment, empty-object/cache cleanup and registry removal. All256 native wrapper cases match C#, including121 selected actors,19 discarded objects,nine cache fills, all retained records/globals and unchanged allocation order. Shared1090:0000 unregister logic now also serves kills; the full Release suite, including existing combat/loot regressions, passes. Destination accompanying-actor placement/registration and complete public stair/dungeon gameplay remain unfinished.
+
+### Accompanying creature arrival and loader callback
+
+Connected destination companion placement, original timing/direction/arrival flag, free-object cache reuse and registry creation/growth. All128 native0494 arrival-tail cases match complete globals/map/retained heaps and allocation order. Shared placement now also serves initial dungeon spawning, retaining all existing native population/construction comparisons. Loader orchestration schedules companion placement after catch-up and before refresh;4,096 native control-flow cases match, including story-mutated metadata with retained entry coordinates. Full Release self-tests and client checks pass. Complete stair/save/restore replay, public stair access and the remaining campaign/behavior/save/rendering work are unfinished.
+
+### Complete companion transfer across cached levels
+
+Verified six complete native/C# states through two stair-wrapper transfers and three cache revisits. Real source detachment/unregistration, old-level memory serialization/free, destination restore/catch-up, companion placement/registration and later cached ownership match every retained record and captured global/map range. The transferred Kobold survives once, with native handle reassignment on cache restore. Full Release self-tests pass. Player placement/stair terrain are injected at wrapper boundaries; normal stair input, public dungeons, disk saves and rendering remain unfinished.
+
+### Generated dungeon scene rendering
+
+Extended the live normal-color, zero-scroll renderer to metadata-matching generated levels3/4/5 and recovered discovered/hidden trap icons with trap-aware tile caching. All96 native generated-world scene captures match308,236 drawing operations, including90 revealed-trap draws, floor items, actor composition/mirroring and creature-seen mutations. All existing tile/fixed-scene fixtures and full Release self-tests pass. Original/browser pixels, partial redraws, scrolling/map/monochrome modes and public dungeon gameplay remain unverified or unfinished.
+
+### Live dungeon calendar spawning
+
+Connected hourly spawning to real creature creation/loot/placement and registry growth, with original generation-flag timing, clock publication, shared RNG and mandatory second-spawn draw. All96 native full-scheduler cases match globals/map, all records and allocation order:48 no-spawn,28 single-spawn,20 double-spawn cases, totaling68 creatures across13 species. Full Release self-tests pass. Existing-creature AI/effects guards still apply, so newly spawned unsupported species cannot yet take subsequent turns; public dungeon access and remaining gameplay/save/rendering work are unfinished.

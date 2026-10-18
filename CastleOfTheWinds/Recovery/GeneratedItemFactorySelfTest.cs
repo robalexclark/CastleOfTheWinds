@@ -1,0 +1,39 @@
+using System.IO.Compression;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class GeneratedItemFactorySelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var image = games[0];
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/generated-item-factory-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip);
+        if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Generated-item fixture source mismatch.");
+        int cases = 0, records = 0;
+        foreach (var trace in oracle.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            var data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0); data[0x4eb7] = 128;
+            var store = new ItemStore(new(new(data, 0, new Dictionary<ushort, byte[]>(), Array.Empty<byte>()), 1, 1, new Dictionary<byte, byte[]>()), image, 0x6000);
+            var factory = new GeneratedItemFactory(store, image, data); uint random = trace.GetProperty("beforeRandom").GetUInt32();
+            ushort returned = factory.Create(new(trace.GetProperty("mode").GetUInt16(), trace.GetProperty("subtype").GetUInt16(), trace.GetProperty("kind").GetUInt16(), trace.GetProperty("level").GetUInt16()), ref random);
+            if (returned != trace.GetProperty("returned").GetUInt16() || random != trace.GetProperty("afterRandom").GetUInt32())
+                throw new InvalidDataException($"Complete generated item case {cases} return/RNG differs from native.");
+            int expectedRecords = 0;
+            foreach (var record in trace.GetProperty("records").EnumerateObject())
+            {
+                ushort handle = ushort.Parse(record.Name); byte[] expected = Convert.FromHexString(record.Value.GetString()!);
+                if (!store.Records.TryGetValue(handle, out var actual) || !expected.SequenceEqual(actual))
+                    throw new InvalidDataException($"Complete generated item case {cases} record {handle:x4} differs from native: expected {Convert.ToHexString(expected)}, actual {(actual is null ? "missing" : Convert.ToHexString(actual))}.");
+                expectedRecords++;
+            }
+            if (store.Records.Count != expectedRecords) throw new InvalidDataException($"Complete generated item case {cases} retains extra records.");
+            records += expectedRecords; cases++;
+        }
+        if (cases != 4096 || records != 6247) throw new InvalidDataException("Complete generated-item fixture cases missing.");
+        Console.WriteLine("PASS complete recursive dungeon item factory: 4,096 native calls, 6,247 exact live records, random categories, nested contents, insertion/disposal, totals, parent links and final RNG.");
+    }
+}

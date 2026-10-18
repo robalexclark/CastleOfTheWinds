@@ -41,6 +41,15 @@ for i in range(8192):
  cpu.emu_start(0x100f3,0x10173,count=1000)
  assert cpu.reg_read(UC_X86_REG_IP) in (0x173,0x1d4) and cpu.reg_read(UC_X86_REG_SP)==0xf000
  manaHash.update(bytes((accepted,prompt,refresh,drain))+cpu.mem_read(0x44d00,2)+cpu.mem_read(0x44eb2,4))
+savedSeed=seed;seed=0x6a09e667;variableCostHash=hashlib.sha256()
+for i in range(8192):
+ mana=rand()&65535;reply=7 if rand()%2 else 6;state=rand();cost=i&255;choice=i%6
+ if i%8<4:mana=(0,1,32768,65535)[i%8]
+ cpu.mem_write(0x4063e+choice*12,bytes((cost,)));cpu.mem_write(0x44d00,struct.pack('<H',mana));cpu.mem_write(0x44eb2,struct.pack('<I',state));cpu.mem_write(0x4f806,struct.pack('<H',choice));cpu.reg_write(UC_X86_REG_BP,0xf800);cpu.reg_write(UC_X86_REG_SP,0xf000);drain=refresh=prompt=0;accepted=True
+ cpu.emu_start(0x100f3,0x10173,count=1000)
+ assert cpu.reg_read(UC_X86_REG_IP) in (0x173,0x1d4) and cpu.reg_read(UC_X86_REG_SP)==0xf000
+ variableCostHash.update(bytes((accepted,prompt,refresh,drain))+cpu.mem_read(0x44d00,2)+cpu.mem_read(0x44eb2,4))
+seed=savedSeed
 mode='heal';effect=segment(17);cpu.mem_write(0x10000,effect);healHash=hashlib.sha256()
 for i in range(8192):
  current=rand()&65535;maximum=rand()&65535
@@ -49,5 +58,5 @@ for i in range(8192):
  cpu.emu_start(0x10abe,0x10b2c,count=500)
  assert cpu.reg_read(UC_X86_REG_IP)==0xb2c and cpu.reg_read(UC_X86_REG_SP)==0xf000 and refresh==1
  healHash.update(cpu.mem_read(0x44cfc,2)+bytes((refresh,)))
-result=dict(cases=8192,manaResultsSha256=manaHash.hexdigest(),healResultsSha256=healHash.hexdigest(),sourceSha256=hashlib.sha256(source).hexdigest(),manaCodeSha256=hashlib.sha256(original[0xf3:0x173]).hexdigest(),healCodeSha256=hashlib.sha256(effect[0xabe:0xb2c]).hexdigest(),limits=['Starter learned mana-cost1 only. NativeRNG/multiply execute; confirmationresponse supplied, drain request logged rather thanapplied. Actualunsignedhealing arithmetic executes; animation,text,status boundaries shimmed. Time,dispatch,targets,effectexpiry outsideoracles.'])
+result=dict(cases=8192,manaResultsSha256=manaHash.hexdigest(),healResultsSha256=healHash.hexdigest(),variableCostCases=8192,variableCostResultsSha256=variableCostHash.hexdigest(),sourceSha256=hashlib.sha256(source).hexdigest(),manaCodeSha256=hashlib.sha256(original[0xf3:0x173]).hexdigest(),healCodeSha256=hashlib.sha256(effect[0xabe:0xb2c]).hexdigest(),limits=['Starter cost-one and all signed-byte costs tested; learned-spell eligibility is outside this slice. NativeRNG/multiply execute; confirmationresponse supplied, drain request logged rather thanapplied. Actualunsignedhealing arithmetic executes; animation,text,status boundaries shimmed. Time,dispatch,targets,effectexpiry outsideoracles.'])
 (root/'CastleOfTheWinds/evidence/ghidra/starter-spell-casting-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

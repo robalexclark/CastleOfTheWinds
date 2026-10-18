@@ -83,8 +83,7 @@ app.MapPost("/api/games", (GameCreation request) =>
     {
         if (request.Attributes is not { Length: 4 } || request.Attributes.Any(value => value is < 20 or > 72))
             return Results.BadRequest(new { Message = "Choose four attribute values between 20 and 72." });
-        var now = DateTime.Now;
-        uint seed = StartupClockRules.ToSeed(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
+        uint seed = StartupClockRules.Sample(() => DateTime.Now);
         var session = new OpeningGameSession(games[0], request.Attributes.Select(value => (byte)value).ToArray(), request.Female, request.StartingSpell, seed);
         Guid id = Guid.NewGuid(); sessions[id] = session;
         return Results.Ok(SessionResponse(id, session));
@@ -154,6 +153,46 @@ app.MapPost("/api/games/{id:guid}/spells/learn", (Guid id, GameSpellChoice reque
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/spells/cast", (Guid id, GameSpellChoice request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Index is not int index) return Results.BadRequest(new { Message = "Choose a learned spell." });
+    try { return Results.Ok(session.CastSpell(index)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/confirm", (Guid id, GameCastConfirmation request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId || request.Proceed is not bool proceed) return Results.BadRequest(new { Message = "Answer the pending casting confirmation." });
+    try { return Results.Ok(session.ConfirmCast(castId, proceed)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/target", (Guid id, GameSpellTarget request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId || request.X is not int x || request.Y is not int y) return Results.BadRequest(new { Message = "Choose a tile for the pending spell." });
+    try { return Results.Ok(session.TargetSpell(castId, x, y)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/cancel", (Guid id, GameCastIdentity request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId) return Results.BadRequest(new { Message = "Choose the pending spell." });
+    try { return Results.Ok(session.CancelTarget(castId)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/frame", async (Guid id, GameCastFrame request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId || request.Sequence is not int sequence) return Results.BadRequest(new { Message = "Choose the pending animation frame." });
+    try { return Results.Ok(await session.AdvanceCastAsync(castId, sequence)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/story/close", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -194,3 +233,9 @@ public sealed record GamePurchase(ushort Handle);
 public sealed record GameEquipmentSlot(ushort Slot);
 
 public sealed record GameSpellChoice(int? Index);
+
+public sealed record GameCastConfirmation(Guid? CastId, bool? Proceed);
+public sealed record GameCastFrame(Guid? CastId, int? Sequence);
+
+public sealed record GameSpellTarget(Guid? CastId, int? X, int? Y);
+public sealed record GameCastIdentity(Guid? CastId);

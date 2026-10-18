@@ -4,6 +4,15 @@ public static class StartupClockRules
 {
     static ReadOnlySpan<short> MonthOffsets => [-1, 30, 58, 89, 119, 150, 180, 211, 242, 272, 303, 333];
 
+    // Episode I 1010:0846 compares month/day on the two date reads; only hour23 keeps the first date.
+    public static uint Sample(Func<DateTime> readLocalClock)
+    {
+        ArgumentNullException.ThrowIfNull(readLocalClock);
+        var first = readLocalClock(); var time = readLocalClock(); var last = readLocalClock();
+        var date = (first.Month != last.Month || first.Day != last.Day) && time.Hour == 23 ? first : last;
+        return ToSeed(date.Year, date.Month, date.Day, time.Hour, time.Minute, time.Second);
+    }
+
     // Episode I 1010:201c/28ba, shipped TZ defaults: +28800 seconds and the original US DST calendar.
     public static uint ToSeed(int year, int month, int day, int hour, int minute, int second)
     {

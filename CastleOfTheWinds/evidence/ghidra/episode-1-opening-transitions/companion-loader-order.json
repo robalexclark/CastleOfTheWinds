@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "98d53bfb064f776c3958b0b9446483c2c376a62bf85c8c79ab8a224310963aa5",
+  "sourceRangeSha256": "172b9d0e73707f268aff580c6e5936abfdd444c1ea62172067ebac863f91b6ad",
+  "limits": [
+    "Actual0494 loader ordering including accompanyingactor branch; placement body is logged and skipped, independently covered by stair-arrival fixture.",
+    "Story callback changes entry metadata after positioning, verifying the accompanying actor retains the original entry coordinates. Ordinary explicit connections; no regeneration or rendering."
+  ]
+}

@@ -1,0 +1,49 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal static class DungeonCreaturePopulationBuilder
+{
+    // Episode I 1050:1dbc and1098:133a/12a6, using recovered zero/coin-loot creation paths.
+    // shortcut: other loot and species-0 initialization reject; recover them before enabling deeper dungeon levels.
+    public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
+        IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
+        ushort level = ItemStore.Word(data, 0x96);
+        if (level is < 3 or > 20) throw new NotSupportedException("Expected a dungeon population level.");
+        short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
+        if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentException("Invalid dungeon map dimensions.");
+        ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
+        var templates = EntityDataRecovery.ReadTemplates(image); byte[] definitions = EntityDataRecovery.ReadSelectionSegment(image), itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image), graphics = image.Data(image.Segments[20]);
+        byte[] directions = image.Data(image.Segments[18]).AsSpan(0x627, 49).ToArray();
+        var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
+        bool Visible(MapPosition point) => VisibilityRules.HasLineOfSight(point, player,
+            position => (graphics[0x10e + data[0xce2 + (position.Y * 64 + position.X) * 3] * 4] & 64) == 0);
+        MapObjectRecord Resolve(byte index) { var obj = objects[index]; return new(ItemStore.Word(obj, 0), ItemStore.Word(obj, 2), obj[4], obj[5], ItemStore.Word(obj, 6)); }
+        ushort attempts = spawnAttempts ?? DungeonCreaturePopulationRules.Attempts(depth, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa0), ref random);
+        try
+        {
+            for (int attempt = 0; attempt < attempts; attempt++)
+            {
+                MapPosition? point;
+                do { point = FloorPlacementRules.Find(data.AsSpan(0xce2, height * 192), width, height, player, 1, Resolve, ref random); }
+                while (point is not null && Visible(point.Value));
+                if (point is null) continue;
+                var choice = EntitySpeciesSelectionRules.Select(depth, definitions, ref random);
+                if (!templates.TryGetValue((byte)choice.Species, out var template)) throw new NotSupportedException("Selected creature template is not recovered.");
+                ushort actor = EntityCreationRules.Create(template, choice.Group, depth, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa8), ItemStore.Read32(data, 0x3cfa),
+                    itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free);
+                if (actor == 0) continue;
+                var entity = items.Record(actor);
+                bool hostile = entity[0] == 5;
+                if (!hostile) { var roll = OriginalRandomRules.Next(random, 2); random = roll.State; hostile = roll.Value != 0; }
+                entity[10] = (byte)((entity[10] & ~1) | (hostile ? 1 : 0));
+                EntityPlacementBuilder.PlaceUnpositioned(data, items, objects, objectHandles, actor, point.Value, directions);
+                items.RegisterEntity(actor);
+            }
+        }
+        finally { ItemStore.Put32(data, 0x4eb2, random); }
+    }
+}

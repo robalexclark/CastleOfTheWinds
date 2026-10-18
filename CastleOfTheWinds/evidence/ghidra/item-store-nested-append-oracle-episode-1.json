@@ -1,0 +1,16 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "outcomes": {
+    "(1, 0)": 1320,
+    "(1, 1)": 1075,
+    "(0, 1)": 1184,
+    "(0, 0)": 517
+  },
+  "resultsSha256": "18f59795e90e67d01a14da70d189f0f3ae685b8912258c60ed30786897331a71",
+  "limits": [
+    "Original container builders, contribution/capacity/nesting, append, resize, totals and parent writes execute with successful logical heap imports.",
+    "Original message rendering is suppressed; messages are not compared. Destinations exclude subtype13 currency stacking.",
+    "Fresh acyclic candidate trees only; malformed ownership is a managed validation boundary."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "b6bb41507f80bb00620dd58dfd44ee71faf84223c8e64badee596bdf5fdb748b",
+  "limits": [
+    "Actual0846 sampling wrapper,201c calendar conversion and native DST execute. DOS date/time responses are controlled; shipped initialized TZ defaults retained.",
+    "Regular reads, midnight/date reversal and synthetic year-only changes exercise month/day-only comparison. Host OS timezone-environment setup and other dates outside the established conversion domain remain separate."
+  ]
+}

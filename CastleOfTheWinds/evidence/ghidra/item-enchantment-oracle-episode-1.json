@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "c5af23fb8bece35baf2a0f283f5a43efaddbac6749e5f2ff4ad982e8a33ed10a",
+  "limits": [
+    "Original 258e and arithmetic/RNG helpers execute; successful logical lock/unlock imports only.",
+    "Independent strength/price/flag helper; complete family builders and allocation failure are separate."
+  ]
+}

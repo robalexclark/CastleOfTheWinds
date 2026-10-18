@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "4372b3f524222d77b2829003cdb56c6e836795fa782e188a8b66a2fd4e690f5e",
+  "limits": [
+    "Actual07c2 allocation plus131e/193e kind1/2 generation and stored effects/RNG execute with successful logical heap imports.",
+    "Spell eligibility thresholds remain original; availability bytes are varied with at least the first spell enabled. Other item families and allocation failure remain outside this oracle."
+  ]
+}

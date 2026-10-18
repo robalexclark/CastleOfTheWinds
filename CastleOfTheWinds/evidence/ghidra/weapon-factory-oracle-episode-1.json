@@ -1,0 +1,41 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "subtypes": {
+    "15": 444,
+    "2": 484,
+    "7": 432,
+    "13": 477,
+    "4": 458,
+    "1": 470,
+    "17": 428,
+    "8": 472,
+    "9": 484,
+    "12": 489,
+    "16": 467,
+    "3": 502,
+    "0": 207,
+    "10": 460,
+    "5": 486,
+    "6": 476,
+    "14": 465,
+    "11": 491
+  },
+  "effectCounts": {
+    "1": 6101,
+    "3": 343,
+    "6": 744,
+    "5": 974,
+    "4": 30
+  },
+  "qualities": {
+    "0": 6101,
+    "2": 1185,
+    "1": 906
+  },
+  "resultsSha256": "8c432791bef7f03a84fc282edb09195a1c0499775ef4f6ec9a358ae14d3089b1",
+  "limits": [
+    "Actual07c2 allocation plus23ea weapon generation,2686 and stored effects/RNG execute with successful logical heap imports.",
+    "Other item families and allocation failure remain outside this oracle."
+  ]
+}

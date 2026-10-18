@@ -14,13 +14,13 @@ public static class WorldSchedulerBoundarySelfTest
             initial.CopyTo(data, 0);
             if (offset is 0x4cf4 or 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
             byte[] before = data.ToArray(); bool rejected = false;
-            try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; }
+            try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; } catch (InvalidDataException) when (offset == 0x4ce6) { rejected = true; }
             if (!rejected || !data.SequenceEqual(before) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
                 throw new InvalidDataException("Rejected scheduler state mutated clock, penalty, data or ownership.");
             checks++;
         }
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4154, 1); byte[] zeroBefore = data.ToArray();
         if (!levels.AdvanceTurns(0).NativeResult || !data.SequenceEqual(zeroBefore)) throw new InvalidDataException("Zero-time scheduler call changed state.");
-        Console.WriteLine($"PASS world scheduler boundaries: {checks} effect/spawn/debuff/calendar rejections preserve data/ownership; zero time is a no-op.");
+        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; zero time is a no-op.");
     }
 }

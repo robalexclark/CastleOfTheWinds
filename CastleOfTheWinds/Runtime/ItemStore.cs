@@ -11,12 +11,12 @@ internal sealed class ItemStore
     readonly byte[] data, tables;
     readonly ushort player;
     ushort next;
-    public ItemStore(RecoveredOpeningGame world, NeImage image)
+    public ItemStore(RecoveredOpeningGame world, NeImage image, ushort? nextHandle = null)
     {
         records = world.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
         data = world.Player.Data; player = world.Player.InventoryHandle;
         tables = ItemDataRecovery.ReadContributionSegment(image);
-        next = checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
+        next = nextHandle ?? checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
     public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
@@ -41,6 +41,20 @@ internal sealed class ItemStore
         byte[] raw = Record(list); ushort count = Word(raw, 0), capacity = Word(raw, 2);
         if (count == capacity) { Resize(list, (count + 4) * 2); raw = Record(list); Put(raw, 2, (ushort)(capacity + 2)); }
         Put(raw, 4 + count * 2, actor); Put(raw, 0, (ushort)(count + 1));
+    }
+    // Native1090:0000 preserves the unused tail after shifting the first matching entry.
+    public void UnregisterEntity(ushort actor)
+    {
+        ushort handle = Word(data, 0x4eba);
+        if (handle == 0) return;
+        byte[] list = Record(handle); int count = Word(list, 0);
+        if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
+        for (int i = 0; i < count; i++)
+        {
+            if (Word(list, 4 + i * 2) != actor) continue;
+            list.AsSpan(6 + i * 2, (count - i - 1) * 2).CopyTo(list.AsSpan(4 + i * 2));
+            Put(list, 0, (ushort)(count - 1)); return;
+        }
     }
     public void FreeEntity(ushort actor)
     {
@@ -87,18 +101,54 @@ internal sealed class ItemStore
         var slots = record.AsSpan(40, capacity * 5).ToArray();
         var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
         InventoryAppend result;
-        if (check) result = InventoryAppendRules.AppendChecked(ref slots, ref count, ref capacity, item, Record(item), tables, capacities, playerIndex, (data[0x4eb7] & 128) != 0);
+        if (check)
+        {
+            var incoming = Record(item);
+            bool silent = (data[0x4eb7] & 128) != 0;
+            if ((incoming[9] & 128) != 0)
+            {
+                var candidate = ResolveContainer(item, new HashSet<ushort>(handles));
+                result = InventoryAppendRules.AppendContainerChecked(ref slots, ref count, ref capacity, item, incoming,
+                    tables, capacities, playerIndex, destination, candidate, silent);
+            }
+            else result = InventoryAppendRules.AppendChecked(ref slots, ref count, ref capacity, item, incoming, tables, capacities, playerIndex, silent);
+        }
         else
         {
-            var totals = capacities.Select(node => node.Totals).ToArray();
-            result = InventoryAppendRules.AppendUnchecked(ref slots, ref count, ref capacity, item, Record(item), tables, totals, playerIndex);
-            for (int i = 0; i < capacities.Length; i++) capacities[i] = capacities[i] with { Totals = totals[i] };
+            var incoming = Record(item);
+            if ((incoming[9] & 128) != 0)
+                result = InventoryAppendRules.AppendContainerUnchecked(ref slots, ref count, ref capacity, item, incoming, tables, capacities,
+                    playerIndex, destination, ResolveContainer(item, new HashSet<ushort>(handles)), (data[0x4eb7] & 128) != 0);
+            else
+            {
+                var totals = capacities.Select(node => node.Totals).ToArray();
+                result = InventoryAppendRules.AppendUnchecked(ref slots, ref count, ref capacity, item, incoming, tables, totals, playerIndex);
+                for (int i = 0; i < capacities.Length; i++) capacities[i] = capacities[i] with { Totals = totals[i] };
+            }
         }
         if (!result.Inserted) { if (result.Message != 0) message?.Invoke(result.Message); return false; }
         if (record.Length != 40 + slots.Length) Array.Resize(ref record, 40 + slots.Length);
         slots.CopyTo(record, 40); Put(record, 36, count); Put(record, 38, capacity); records[destination] = record;
         Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
         return true;
+    }
+    ContainerNode ResolveContainer(ushort handle, HashSet<ushort> owned)
+    {
+        if (!owned.Add(handle)) throw new InvalidDataException("Container ownership is cyclic or duplicated.");
+        var record = Record(handle); ValidateContainer(record);
+        var children = new List<ContainerNode?>();
+        foreach (ushort child in Contents(handle))
+        {
+            if (child == 0) { children.Add(null); continue; }
+            var incoming = Record(child);
+            if ((incoming[9] & 128) != 0) children.Add(ResolveContainer(child, owned));
+            else
+            {
+                if (!owned.Add(child)) throw new InvalidDataException("Container ownership is cyclic or duplicated.");
+                children.Add(null);
+            }
+        }
+        return new(record[9], children);
     }
     public void RequireOrdinaryMerge(ushort destination, ushort source)
     {
@@ -118,13 +168,23 @@ internal sealed class ItemStore
         Free(source); return true;
     }
     public ushort PlayerHandle => player;
-    public bool InsertPlayer(int slot, ushort item)
+    public bool InsertPlayer(int slot, ushort item) => Insert(player, slot, item);
+    public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null)
     {
-        var record = Record(player); var handles = Chain(player); var capacities = Capacities(handles);
-        ushort weapon = PlayerSlot(2);
-        var result = InventoryInsertionRules.InsertChecked(record.AsSpan(40, 75), slot, item, Record(item), tables, capacities,
-            0, weapon == 0 ? null : Record(weapon)[1], false);
+        var record = Record(destination); ValidateContainer(record);
+        if (record[0] == 16 && record[1] == 13) throw new NotSupportedException("Currency-purse insertion requires its stacking path.");
+        var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
+        ushort weapon = playerIndex == 0 ? PlayerSlot(2) : (ushort)0;
+        byte? weaponSubtype = weapon == 0 ? null : Record(weapon)[1];
+        var incoming = Record(item);
+        var candidate = (incoming[9] & 128) != 0 ? ResolveContainer(item, new HashSet<ushort>(handles)) : null;
+        bool silent = (data[0x4eb7] & 128) != 0;
+        var slots = record.AsSpan(40, Word(record, 36) * 5);
+        var result = check
+            ? InventoryInsertionRules.InsertChecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination)
+            : InventoryInsertionRules.InsertUnchecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination);
         if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
+        foreach (ushort id in result.Messages) message?.Invoke(id);
         return result.Inserted;
     }
     public void Remove(ushort source, ushort item)

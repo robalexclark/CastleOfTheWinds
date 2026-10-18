@@ -7,21 +7,23 @@ internal sealed class LiveSceneGraphics(NeImage image)
 {
     readonly LiveTileGraphics tiles = new(image);
 
-    // shortcut: complete fixed-area2 normal frames at zero scroll; extend before other scenes or map views.
+    // shortcut: area2 and generated3..5 normal frames at zero scroll; extend before other scenes or map views.
     public RecoveredSceneGraphics Read(RecoveredOpeningGame world, ItemStore items)
     {
         byte[] data = world.Player.Data; ushort level = ItemStore.Word(data, 0x96);
-        if (level != 2 || world.Width != 48 || world.Height != 40 || ItemStore.Word(data, 0x3d84) != 0 || ItemStore.Word(data, 0x4be8) != 0 || ItemStore.Word(data, 0x5b4) != 0)
+        bool supported = level == 2 && world.Width == 48 && world.Height == 40 || level is >= 3 and <= 5 &&
+            world.Width == data[0x3d91 + level * 36] && world.Height == data[0x3d90 + level * 36];
+        if (!supported || ItemStore.Word(data, 0x3d84) != 0 || ItemStore.Word(data, 0x4be8) != 0 || ItemStore.Word(data, 0x5b4) != 0)
             throw new NotSupportedException("This scene needs additional terrain, view or color composition.");
         var cells = new SceneCell[world.Width * world.Height]; var sceneObjects = new Dictionary<byte, SceneObject>();
         for (int y = 0; y < world.Height; y++)
-        for (int x = 0; x < world.Width; x++)
-        {
-            int offset = 0xce2 + (y * 64 + x) * 3;
-            var cell = cells[y * world.Width + x] = new(data[offset], data[offset + 1], data[offset + 2]);
-            tiles.Background(cell, level);
-            if (cell.ObjectIndex != 0) sceneObjects.Add(cell.ObjectIndex, new(cell.ObjectIndex, new((short)x, (short)y), world.MapObjects[cell.ObjectIndex].ToArray()));
-        }
+            for (int x = 0; x < world.Width; x++)
+            {
+                int offset = 0xce2 + (y * 64 + x) * 3;
+                var cell = cells[y * world.Width + x] = new(data[offset], data[offset + 1], data[offset + 2]);
+                tiles.Background(cell, level, cell.ObjectIndex == 0 ? (byte)0 : (byte)(world.MapObjects[cell.ObjectIndex][4] & 127));
+                if (cell.ObjectIndex != 0) sceneObjects.Add(cell.ObjectIndex, new(cell.ObjectIndex, new((short)x, (short)y), world.MapObjects[cell.ObjectIndex].ToArray()));
+            }
         var actors = new List<ushort>(); ushort listHandle = ItemStore.Word(data, 0x4eba);
         if (listHandle != 0)
         {
@@ -36,9 +38,9 @@ internal sealed class LiveSceneGraphics(NeImage image)
         var scene = new RecoveredOpeningScene(world.Width, world.Height, new(data[0x4d1d], data[0x4d1c]), cells, sceneObjects.Values.ToArray(), []);
         List<SceneDraw> draws = [];
         for (short y = 0; y < world.Height; y++)
-        for (short x = 0; x < world.Width; x++)
-            if ((cells[y * world.Width + x].Flags & 2) != 0) draws.AddRange(tiles.Read(world, items, new(x, y)));
-            else draws.Add(new(1, 0, (short)(x * 32), (short)(y * 32), 32, 32));
+            for (short x = 0; x < world.Width; x++)
+                if ((cells[y * world.Width + x].Flags & 2) != 0) draws.AddRange(tiles.Read(world, items, new(x, y)));
+                else draws.Add(new(1, 0, (short)(x * 32), (short)(y * 32), 32, 32));
         foreach (ushort actor in actors)
         {
             byte[] entity = items.Record(actor); var position = new MapPosition(entity[23], entity[22]);
@@ -49,6 +51,6 @@ internal sealed class LiveSceneGraphics(NeImage image)
             }
             else entity[11] &= 254;
         }
-        return SceneGraphicsRecovery.Package(image, scene, draws, ["Complete fixed-area normal-color terrain/fog, item and creature composition; player drawn separately by the client.", "Original Windows/browser pixels, dirty rectangles and map/monochrome views remain unverified."]);
+        return SceneGraphicsRecovery.Package(image, scene, draws, ["Complete supported-area normal-color terrain/fog, item and creature composition; player drawn separately by the client.", "Original Windows/browser pixels, dirty rectangles and map/monochrome views remain unverified."]);
     }
 }

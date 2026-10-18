@@ -10,12 +10,14 @@ public static class LiveTileGraphicsSelfTest
     {
         RunFixture(games, "live-tile-graphics-episode-1.json.gz", false);
         RunFixture(games, "live-scene-graphics-episode-1.json.gz", true);
+        RunFixture(games, "dungeon-scene-graphics-episode-1.json.gz", true);
     }
     static void RunFixture(NeImage[] games, string filename, bool fullScene)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", filename));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
         using var oracle = JsonDocument.Parse(input); var renderer = new LiveTileGraphics(games[0]); var sceneRenderer = new LiveSceneGraphics(games[0]); int count = 0;
+        if (oracle.RootElement.GetProperty("sourceSha256").GetString() != games[0].Sha256) throw new InvalidDataException("Graphics fixture source mismatch.");
         ushort playerHandle = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]).Player.InventoryHandle;
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
@@ -66,6 +68,8 @@ public static class LiveTileGraphicsSelfTest
             }
             count++;
         }
+        int expectedCount = filename == "live-tile-graphics-episode-1.json.gz" ? 864 : filename == "live-scene-graphics-episode-1.json.gz" ? 40 : 96;
+        if (count != expectedCount) throw new InvalidDataException("Graphics fixture cases missing.");
         Console.WriteLine($"PASS live {(fullScene ? "scene" : "tile")} graphics: {count} native terrain/item/actor compositions match draw order, mirroring, flags and creature-seen mutation.");
     }
 }

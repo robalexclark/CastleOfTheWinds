@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "7b79a4622f13dcf42c6ff88e47a22e1c0eb8e33d0f11c65d1fd37077dda3f90b",
+  "routes": [
+    1360,
+    464,
+    6368
+  ],
+  "limits": [
+    "Original1040 actions9/10 execute through terrain/occupancy/repeat gates, stopping before message, encounter or connection lookup body.",
+    "Interactive mode0098 is zero. No combat, transition, accompanying entity, scheduler, rendering or episodeII equivalence."
+  ]
+}

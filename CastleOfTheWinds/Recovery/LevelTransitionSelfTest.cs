@@ -38,7 +38,7 @@ public static class LevelTransitionSelfTest
         }
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "f2ce095453a45ffb3c5c9f67d3494876363346a71968309cbea892f7f2b2a59b", "Level transition boundaries differ from native execution.");
         bool rejected = false;
-        try { LevelTransitionRules.Enter(new byte[65536], 3, 0, _ => 0); } catch (ArgumentOutOfRangeException) { rejected = true; }
+        try { LevelTransitionRules.Enter(new byte[65536], 22, 0, _ => 0); } catch (ArgumentOutOfRangeException) { rejected = true; }
         Require(rejected, "Unsupported destination level accepted.");
         Console.WriteLine("PASS episode-one level0/1 loader: 1,024 native boundary-order and map-clear cases (storage/story bodies excluded).");
     }

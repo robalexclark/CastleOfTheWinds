@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "resultsSha256": "c1c0487d48134ea31045ed12e2c2591eed9eb42c2b1fb856e336728c193fe023",
+  "sourceRangeSha256": "172b9d0e73707f268aff580c6e5936abfdd444c1ea62172067ebac863f91b6ad",
+  "limits": [
+    "Actual0494 ordinary level3..21 control flow and1af4 clearing execute; explicitentry0..5 and accompanyingentity0; type2 regeneration flag0; other level types retain an ignored regeneration flag.",
+    "Native storage/free/constructor/graphics/position/story boundaries are logged/skipped with synthetic returns, including32-bit saved clocks; construction updates generated entry coordinates.",
+    "Not a save-format, real map restoration, story processing or end-to-end transition oracle."
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 4096,
+  "outcomes": {
+    "1": 2906,
+    "0": 1190
+  },
+  "resultsSha256": "8bd3a8bd11d11948031a5ad99bb72c6ac09d52e15c4ef4f47384b51d3b234f9f",
+  "limits": [
+    "Original kind15 destination and kind1/2/16 incoming builders, followed by actual 0162 checked/unchecked fixed-slot insertion execute.",
+    "Capacity bounds are set to zero in half the cases; message rendering is suppressed and not compared.",
+    "Successful logical heap imports; full records, parent links, totals, return values and RNG are compared. Currency-purse destinations are excluded."
+  ]
+}

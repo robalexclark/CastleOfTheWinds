@@ -1,0 +1,78 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal static class DungeonTerrainBuilder
+{
+    // Native1050:0a3a terrain stage; item/creature/additional-trap population follows separately.
+    public static IReadOnlyDictionary<byte, byte[]> Create(NeImage image, byte[] data, uint seed,
+        Action<byte, byte[]>? objectCreated = null, bool clearGenerationFlag = true)
+        => Create(image, data, () => seed, objectCreated, clearGenerationFlag);
+
+    public static IReadOnlyDictionary<byte, byte[]> Create(NeImage image, byte[] data, Func<uint> sampleSeed,
+        Action<byte, byte[]>? objectCreated = null, bool clearGenerationFlag = true)
+    {
+        ArgumentNullException.ThrowIfNull(sampleSeed);
+        if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Dungeon generation requires the supplied episode-one image.");
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.");
+        ushort level = ItemStore.Word(data, 0x96); int metadata = 0x3d86 + level * 36;
+        if (level is < 3 or > 20 || ItemStore.Word(data, metadata) != 2) throw new NotSupportedException("This level does not use procedural dungeon construction.");
+        byte[] code = image.Data(image.Segments[10]), graphics = image.Data(image.Segments[20]);
+        if (ItemStore.Word(code, 0x67 + level * 36) != 0 || level == 17) throw new NotSupportedException("Fixed quest rooms need additional construction.");
+        short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
+        if (width is < 24 or > 64 || height is < 24 or > 64 || data.AsSpan(0xce2, 0x3000).ContainsAnyExcept((byte)0) || data.AsSpan(0x4960, 512).ContainsAnyExcept((byte)0))
+            throw new ArgumentException("Terrain construction requires an empty bounded dungeon map/object table.");
+        if (width != data[metadata + 11] || height != data[metadata + 10]) throw new ArgumentException("Map dimensions differ from level metadata.");
+        var objects = new Dictionary<byte, byte[]>();
+        (byte Index, byte[] Record) Allocate()
+        {
+            bool[] occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
+            byte slot = MapObjectAllocation.FindFreeSlot(occupied); if (slot == 0) throw new NotSupportedException("Dungeon map-object slots are exhausted.");
+            byte[] record = new byte[8]; objects.Add(slot, record); objectCreated?.Invoke(slot, record); return (slot, record);
+        }
+        byte Trap(MapPosition point, byte kind) { var entry = Allocate(); entry.Record[4] = kind; return entry.Index; }
+        data[0x4eb7] |= 128; uint seed = sampleSeed(), random = seed;
+        ushort Next(ushort bound) { var step = OriginalRandomRules.Next(random, bound); random = step.State; return step.Value; }
+        Span<byte> Map() => data.AsSpan(0xce2, height * 192);
+        ItemStore.Put32(data, 0x4e48 + level * 4, seed);
+        int rooms = Next(10) + 10, lightChance = Math.Max(0, (11 - unchecked((short)ItemStore.Word(data, metadata + 2))) * 10);
+        short top = (short)(height / 3 + Next((ushort)(height / 3))), left = (short)(width / 3 + Next((ushort)(width / 3)));
+        short rh = (short)(Next(10) + 4), rw = (short)(Next(10) + 4); var origin = new MapPosition(left, top);
+        DungeonRoomRules.Carve(Map(), width, height, origin, rw, rh);
+        if (Next(100) < lightChance) DungeonRoomRules.Light(Map(), width, height, origin, rw, rh);
+        bool horizontal = Math.Abs(width / 2 - left) < Math.Abs(height / 2 - top);
+        DungeonCorridorRules.FromRoom(data, graphics, origin, rw, rh, horizontal ? (ushort)2 : (ushort)0, [], Trap, ref random);
+        DungeonCorridorRules.FromRoom(data, graphics, origin, rw, rh, horizontal ? (ushort)6 : (ushort)4, [], Trap, ref random);
+        for (int room = 1; room < rooms; room++)
+        {
+            if (Next(10) == 0) SpecialRoomBuilder.TryPlace(image, data, Next(100) < lightChance, -1, Allocate, Trap, ref random);
+            else
+            {
+                rh = (short)(Next(8) + 4); rw = (short)(Next(8) + 4);
+                var placed = DungeonRoomRules.TryPlace(Map(), width, height, rw, rh, ref random);
+                if (placed is not MapPosition point) { room--; rooms--; continue; }
+                DungeonRoomRules.Carve(Map(), width, height, point, rw, rh);
+                if (Next(100) < lightChance) DungeonRoomRules.Light(Map(), width, height, point, rw, rh);
+                DungeonCorridorRules.ConnectRoom(data, graphics, point, rw, rh, [], Trap, ref random);
+                DungeonCorridorRules.FromRoom(data, graphics, point, rw, rh, 4, [], Trap, ref random);
+            }
+        }
+        MapPosition Floor() => FloorPlacementRules.Find(Map(), width, height, new(data[0x4d1d], data[0x4d1c]), 0,
+            index => { var record = objects[index]; return new(ItemStore.Word(record, 0), ItemStore.Word(record, 2), record[4], record[5], ItemStore.Word(record, 6)); }, ref random)
+            ?? throw new NotSupportedException("Generated dungeon has no available floor.");
+        bool Visible(MapPosition from, MapPosition to) => VisibilityRules.HasLineOfSight(from, to, point => (graphics[0x10e + data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 64) == 0);
+        void Stair(MapPosition point, byte tile, int connection)
+        {
+            data[0xce2 + (point.Y * 64 + point.X) * 3] = tile; data[metadata + 12 + connection * 4] = (byte)point.Y; data[metadata + 13 + connection * 4] = (byte)point.X;
+        }
+        var up = Floor(); Stair(up, 18, 0);
+        if (level is > 3 and < 7 || level > 10) { MapPosition other; do { other = Floor(); } while (Visible(other, up)); Stair(other, 18, 1); }
+        if (level is not (6 or 20))
+        {
+            var down = Floor(); Stair(down, 19, 2); MapPosition other; do { other = Floor(); } while (Visible(other, down)); Stair(other, 19, 3);
+        }
+        if (clearGenerationFlag) data[0x4eb7] &= 127;
+        ItemStore.Put32(data, 0x4eb2, random); return objects;
+    }
+}

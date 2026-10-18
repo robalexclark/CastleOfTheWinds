@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "1a3436818beedff5a25b93993facca9bd3febf8364bf26bf5738a00874f28d0c",
+  "limits": [
+    "Actual07c2 allocation plus0900/068a kind12/14 generation,258e and stored effects/RNG execute with successful logical heap imports.",
+    "Other item families and allocation failure remain outside this oracle."
+  ]
+}

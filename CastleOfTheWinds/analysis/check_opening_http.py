@@ -16,7 +16,7 @@ choices=request('/api/1/starting-spells')
 assert [choice['name'] for choice in choices]==['Heal Minor Wounds','Detect Objects','Light','Magic Arrow','Phase Door','Shield']
 for selection in range(6):
     selected=request('/api/games',{'attributes':[45]*4,'female':False,'startingSpell':selection})
-    assert selected['state']['spells']==[{'index':selection,'name':choices[selection]['name'],'manaCost':1}]
+    assert selected['state']['spells']==[{'index':selection,'name':choices[selection]['name'],'manaCost':1,'canCast':selection in (0,1,2,3,4,5)}]
 no_choice=request('/api/games',{'attributes':[45]*4,'female':False});no_choice_prefix='/api/games/'+no_choice['id']
 assert no_choice['state']['spellChoice'] is None
 for body in ({},{'index':None},{'index':0},{'index':-1},{'index':36}):request(no_choice_prefix+'/spells/learn',body,400)
@@ -160,6 +160,7 @@ before=request(prefix)['state'];state=request(prefix+'/move',{'action':story_act
 assert state['story']['id']==1 and state['story']['text'].startswith('You gaze once more at the charred ruins') and '\r\n' in state['story']['text']
 assert '#' not in state['story']['text'] and '\x1a' not in state['story']['text'] and state['clock']==before['clock']+25
 pending=request(prefix)['state'];assert pending['story']==state['story']
+request(prefix+'/spells/cast',{'index':0},409)
 request(prefix+'/spells/learn',{'index':0},409)
 for area,action,body in [('items/','get',{}),('','move',{'action':1}),('equipment/','equip',{'handle':pending['bag'][0]['handle']}),('equipment/','unequip',{'slot':0}),('merchant/','sell',{'handle':pending['bag'][0]['handle']}),('merchant/','buy',{'handle':1}),('merchant/','close',{})]:
     request(prefix+'/'+area+action,body,409);assert request(prefix)['state']==pending
@@ -207,7 +208,7 @@ empty_game=request('/api/games',{'attributes':[45]*4,'female':False});empty_pref
 empty=request(empty_prefix+'/items/get',{});assert empty['ground']==[] and empty['clock']==empty_game['state']['clock'] and empty['message']=='Floor is Empty!'
 request('/api/games/'+str(uuid.uuid4())+'/items/get',{},404)
 for action in (6,7,7):store_state=request(empty_prefix+'/move',{'action':action})
-assert store_state['merchant'];before_store=request(empty_prefix)['state'];request(empty_prefix+'/items/get',{},409);assert request(empty_prefix)['state']==before_store
+assert store_state['merchant'];request(empty_prefix+'/spells/cast',{'index':0},409);before_store=request(empty_prefix)['state'];request(empty_prefix+'/items/get',{},409);assert request(empty_prefix)['state']==before_store
 scene=request('/api/1/first-area-scene');assert (scene['scene']['width'],scene['scene']['height'],len(scene['operations']))==(48,40,2019)
 for page in ('/play.html','/play.js','/opening-scene.html'):
     with urllib.request.urlopen(BASE+page) as response: assert response.status==200

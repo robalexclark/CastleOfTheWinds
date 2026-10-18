@@ -1,0 +1,10 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "selectionCases": 8192,
+  "groupCases": 8192,
+  "resultsSha256": "815d0f9e097862bd680ae3a0cd3ae14d9db7a07d916239888398332832fe9e8e",
+  "limits": [
+    "Actual 0e20 random branch,0dee,RNG and1390 execute before allocation.",
+    "Depths0..20, including zero normalization; allocation, explicit-group random subtype and creature initialization remain separate."
+  ]
+}

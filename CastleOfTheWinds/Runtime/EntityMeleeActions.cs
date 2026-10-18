@@ -5,10 +5,9 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EntityMeleeActions
 {
-    // shortcut: fixed-area ordinary attacks and messages; connect other attack types and end-game controls before occupied gameplay.
-    public static void Run(byte[] data, byte[] entity, NeImage image, List<string> messages)
+    internal static void RequireSupported(byte[] data, byte[] entity, NeImage image)
     {
-        byte[] code = image.Data(image.Segments[18]); short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
+        short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
         short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
         int entries = entity[18];
         if (entries == 0 || entity.Length < 34 + entries * 4) throw new InvalidDataException("Creature has no complete attack descriptors.");
@@ -18,6 +17,14 @@ internal static class EntityMeleeActions
             if (AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances).Route != AttackDamageRoute.Ordinary)
                 throw new NotSupportedException("This creature requires special attack or immunity integration.");
         }
+    }
+    // shortcut: ordinary0/21 attacks and messages; connect remaining attack types before admitting them.
+    public static void Run(byte[] data, byte[] entity, NeImage image, List<string> messages)
+    {
+        byte[] code = image.Data(image.Segments[18]); short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
+        short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
+        RequireSupported(data, entity, image);
+        int entries = entity[18];
         int actions = entity[20]; ItemStore.Put(data, 0x330, 0);
         for (int action = 0; action < actions; action++)
         {

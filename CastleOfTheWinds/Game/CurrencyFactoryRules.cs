@@ -4,6 +4,14 @@ namespace CastleOfTheWinds.Game;
 
 public static class CurrencyFactoryRules
 {
+    public static byte[] CreateRandom(ushort mode, ushort level, ushort priceLevel, ushort discount,
+        ReadOnlySpan<byte> definitions, ref uint random)
+    {
+        if (definitions.Length < 0x20ce) throw new ArgumentException("Expected original currency generation tables.", nameof(definitions));
+        ushort denomination = LevelSelectionRules.Select(mode, (ushort)Math.Min((int)level, 6), definitions.Slice(0x167, 10), ref random);
+        return Create(denomination == 0 ? 1 : denomination, level, priceLevel, discount, definitions, ref random);
+    }
+
     // Episode I 1070:1fda fixed currency subtype path, after successful1068:0000(1) allocation.
     public static byte[] Create(int denomination, ushort level, ushort priceLevel, ushort discount,
         ReadOnlySpan<byte> definitions, ref uint random)

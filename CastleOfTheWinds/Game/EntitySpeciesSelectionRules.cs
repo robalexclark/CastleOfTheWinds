@@ -1,0 +1,32 @@
+using System.Buffers.Binary;
+
+namespace CastleOfTheWinds.Game;
+
+public static class EntitySpeciesSelectionRules
+{
+    // Episode I 1098:0dee/1390 and the random-selection branch of 0e20, before allocation.
+    public static (ushort Species, ushort Group) Select(ushort depth, ReadOnlySpan<byte> definitions, ref uint random)
+    {
+        if (depth > 20 || definitions.Length < 0x9be) throw new ArgumentException("Expected an original dungeon depth and species tables.");
+        if (depth == 0) depth = 1;
+        var tierRoll = OriginalRandomRules.Next(random, 20);
+        byte tier = definitions[0x720 + depth * 20 + tierRoll.Value];
+        if (tier == 0 || 0x5dc + tier * 2 > definitions.Length) throw new ArgumentException("Invalid original species tier.", nameof(definitions));
+        int offset = Word(definitions, 0x5dc + (tier - 1) * 2);
+        var roll = OriginalRandomRules.Next(tierRoll.State, 100);
+        while (offset + 1 < definitions.Length && definitions[offset] < roll.Value) offset += 2;
+        if (offset + 1 >= definitions.Length) throw new ArgumentException("Incomplete weighted species table.", nameof(definitions));
+        ushort species = definitions[offset + 1]; ushort group = GroupOf(species, definitions);
+        random = roll.State;
+        return (species, group);
+    }
+    public static ushort GroupOf(ushort species, ReadOnlySpan<byte> definitions)
+    {
+        if (definitions.Length < 0x9be) throw new ArgumentException("Expected original species group bounds.", nameof(definitions));
+        if (species == ushort.MaxValue) return ushort.MaxValue;
+        for (int group = 16; group >= 0; group--)
+            if (Word(definitions, 0x99c + group * 2) <= species) return (ushort)group;
+        throw new ArgumentException("No original species group admits this value.", nameof(definitions));
+    }
+    static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
+}

@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "0af156caff376b63e210ec0080b91c4c51e7f5861f05f64426c6a07be4dd5395",
+  "limits": [
+    "Original RNG and count arithmetic execute up to first loop test.",
+    "Spawn callback and loop body excluded; unsigned wrap behavior is preserved, not clamped."
+  ]
+}

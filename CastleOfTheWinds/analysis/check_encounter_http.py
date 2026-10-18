@@ -64,7 +64,7 @@ assert (passive or bumps>0) and (state['deathReason'] or last_count<initial_acto
 if passive:assert state['deathReason'],state
 if state['deathReason']:
  before=request(prefix)['state'];assert state['deathReason'].startswith('Killed by ')
- for route,body in [('/items/get',{}),('/move',{'action':1}),('/equipment/unequip',{'slot':0}),('/merchant/buy',{'handle':1}),('/merchant/close',{})]:
+ for route,body in [('/spells/cast',{'index':0}),('/items/get',{}),('/move',{'action':1}),('/equipment/unequip',{'slot':0}),('/merchant/buy',{'handle':1}),('/merchant/close',{})]:
   request(prefix+route,body,409);assert request(prefix)['state']==before
  assert request(prefix+'/scene')['scene']['width']==48
 print(json.dumps(dict(result='PASS encounter HTTP',passiveDeathCheck=passive,decodedAssets=len(checked_assets),steps=step+1,bumpAttacks=bumps,spellChoices=choices,damagingTurns=hurt,remainingCreatures=last_count,deathReason=state['deathReason'])))

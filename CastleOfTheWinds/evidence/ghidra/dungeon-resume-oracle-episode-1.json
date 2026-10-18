@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 8192,
+  "resultsSha256": "ec98962bb5095f68888efd37d389d55510140751106d0d14451dc2fe64790653",
+  "limits": [
+    "Actual0714 type2 arithmetic; first spawn-loop test captures attempts and skips its body.",
+    "Empty effect countdown executes original02e4. Stops before actor catch-up, independently covered by level-resume oracle. No active effect queues or Windows execution."
+  ]
+}

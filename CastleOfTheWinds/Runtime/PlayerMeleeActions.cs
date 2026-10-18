@@ -23,21 +23,6 @@ internal static class PlayerMeleeActions
             var chosen = PlayerAttackNarrativeRules.Choose(hit, killed, damage, weaponClass, SpeciesWord(0xcd), CombatDataRecovery.ReadPlayerNarratives(image, hit), Random());
             SetRandom(chosen.RandomState); messages.Add(PlayerAttackTextRecovery.Read(image, chosen.Message, entity[1]));
         }
-        void Alert()
-        {
-            if ((entity[27] & 2) != 0) throw new NotSupportedException("Linked-group hostility still requires recovery.");
-            bool all = entity[0] == 16 || (entity[27] & 1) != 0;
-            var origin = new MapPosition(entity[23], entity[22]); var graphics = image.Data(image.Segments[20]);
-            ushort listHandle = Word(0x4eba); if (listHandle == 0) return;
-            byte[] list = items.Record(listHandle);
-            for (int i = 0; i < ItemStore.Word(list, 0); i++)
-            {
-                byte[] other = items.Record(ItemStore.Word(list, 4 + i * 2));
-                if (!all && (other[0] != entity[0] || other[1] != entity[1])) continue;
-                bool visible = VisibilityRules.HasLineOfSight(new(other[23], other[22]), origin, p => (graphics[0x10e + data[0xce2 + (p.Y * 64 + p.X) * 3] * 4] & 64) == 0);
-                if (visible) { other[10] |= 5; other[24] = data[0x4d1c]; other[25] = data[0x4d1d]; }
-            }
-        }
         bool alreadyAngry = (entity[10] & 128) != 0;
         if (!alreadyAngry && (entity[27] & 2) != 0) throw new NotSupportedException("Linked-group hostility still requires recovery.");
         var hit = CombatRules.CheckPlayerHit(data, unchecked((short)SpeciesWord(0xbf)), SpeciesWord(0xcb), unchecked((sbyte)entity[26]), Random());
@@ -58,10 +43,10 @@ internal static class PlayerMeleeActions
         entity[10] &= 0xf7; SetRandom(hit.RandomState);
         if (!hit.Hit)
         {
-            if (!alreadyAngry) Alert(); entity[10] |= 0x84; Narrative(false, false, 0); entity[26] = unchecked((byte)(entity[26] - 10));
+            if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity); entity[10] |= 0x84; Narrative(false, false, 0); entity[26] = unchecked((byte)(entity[26] - 10));
             return messages.ToArray();
         }
-        entity[10] |= 0x85; entity[11] &= 0xfd; if (!alreadyAngry) Alert(); entity[26] = unchecked((byte)(entity[26] - 10));
+        entity[10] |= 0x85; entity[11] &= 0xfd; if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity); entity[26] = unchecked((byte)(entity[26] - 10));
         SetRandom(rolled.RandomState);
         if (immune)
         {

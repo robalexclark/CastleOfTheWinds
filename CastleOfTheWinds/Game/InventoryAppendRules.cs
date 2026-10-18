@@ -27,16 +27,31 @@ public static class InventoryAppendRules
     public static InventoryAppend AppendContainerChecked(ref byte[] slots, ref ushort count, ref ushort capacity,
         ushort itemHandle, Span<byte> item, ReadOnlySpan<byte> tables, Span<ContainerCapacity> chain, int playerIndex,
         ushort destinationHandle, ContainerNode candidate, bool silent)
+        => AppendContainer(ref slots, ref count, ref capacity, itemHandle, item, tables, chain, playerIndex, destinationHandle, candidate, silent, true);
+
+    public static InventoryAppend AppendContainerUnchecked(ref byte[] slots, ref ushort count, ref ushort capacity,
+        ushort itemHandle, Span<byte> item, ReadOnlySpan<byte> tables, Span<ContainerCapacity> chain, int playerIndex,
+        ushort destinationHandle, ContainerNode candidate, bool silent)
+        => AppendContainer(ref slots, ref count, ref capacity, itemHandle, item, tables, chain, playerIndex, destinationHandle, candidate, silent, false);
+
+    static InventoryAppend AppendContainer(ref byte[] slots, ref ushort count, ref ushort capacity,
+        ushort itemHandle, Span<byte> item, ReadOnlySpan<byte> tables, Span<ContainerCapacity> chain, int playerIndex,
+        ushort destinationHandle, ContainerNode candidate, bool silent, bool checkCapacity)
     {
         ArgumentNullException.ThrowIfNull(slots);
         ArgumentNullException.ThrowIfNull(candidate);
         if (count > capacity || slots.Length < capacity * 5) throw new ArgumentException("Invalid slot count/capacity/storage.", nameof(slots));
+        if (chain.IsEmpty) throw new ArgumentException("Expected a resolved container chain.", nameof(chain));
+        if (playerIndex < -1 || playerIndex >= chain.Length) throw new ArgumentOutOfRangeException(nameof(playerIndex));
         if (itemHandle == 0 || destinationHandle == 0 || itemHandle == destinationHandle)
             throw new ArgumentException("Expected distinct nonzero item and destination handles.");
         var contribution = ItemContributionRules.Read(item, tables);
         if ((item[9] & 0x80) == 0 || candidate.Flags != item[9]) throw new ArgumentException("Candidate tree must match the container item's flags.", nameof(candidate));
-        var admission = InventoryEntryRules.Check(chain, contribution, playerIndex, silent);
-        if (!admission.Allowed) return new(false, false, admission.Message);
+        if (checkCapacity)
+        {
+            var admission = InventoryEntryRules.Check(chain, contribution, playerIndex, silent);
+            if (!admission.Allowed) return new(false, false, admission.Message);
+        }
         var destinationFlags = new byte[chain.Length];
         for (int i = 0; i < chain.Length; i++) destinationFlags[i] = chain[i].Totals.Flags;
         var nesting = InventoryNestingRules.Check(destinationFlags, candidate);

@@ -8,18 +8,18 @@ internal sealed class LiveTileGraphics(NeImage image)
     readonly byte[] definitions = Enumerable.Range(0, 256).Select(i => image.Data(image.Segments[20])[0x10e + i * 4]).ToArray();
     readonly byte[] creatures = image.Data(image.Segments[18]), itemIcons = image.Data(image.Segments[13]);
 
-    readonly Dictionary<(byte Terrain, byte Flags, ushort Level), IReadOnlyList<SceneDraw>> backgrounds = new();
-    internal IReadOnlyList<SceneDraw> Background(SceneCell cell, ushort level)
+    readonly Dictionary<(byte Terrain, byte Flags, ushort Level, byte TrapType), IReadOnlyList<SceneDraw>> backgrounds = new();
+    internal IReadOnlyList<SceneDraw> Background(SceneCell cell, ushort level, byte trapType = 0)
     {
-        var key = (cell.Terrain, cell.Flags, level);
-        if (!backgrounds.TryGetValue(key, out var draws)) backgrounds.Add(key, draws = SceneGraphicsRecovery.ReadTerrainTile(image, cell, level));
+        var key = (cell.Terrain, cell.Flags, level, trapType);
+        if (!backgrounds.TryGetValue(key, out var draws)) backgrounds.Add(key, draws = SceneGraphicsRecovery.ReadTerrainTile(image, cell, level, trapType));
         return draws;
     }
     internal bool IsVisible(byte[] data, MapPosition position, byte[] entity) => EntityGraphicsRules.IsVisible(data, position, EntityDataRecovery.ReadDisplayRange(image, entity[1]), definitions);
 
     bool HasIcon(ushort icon) => image.Resources.Any(resource => resource.Type == "group-icon" && resource.Name == icon.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    // shortcut: normal-color fixed tiles only; add building/procedural/map-symbol paths before other scenes.
+    // shortcut: normal-color tiles and traps; add remaining dynamic building/map-symbol paths before other scenes.
     public IReadOnlyList<SceneDraw> Read(RecoveredOpeningGame world, ItemStore items, MapPosition position, ushort flags = 0)
     {
         if (position.X < 0 || position.X >= world.Width || position.Y < 0 || position.Y >= world.Height || (flags & ~7) != 0)
@@ -40,7 +40,7 @@ internal sealed class LiveTileGraphics(NeImage image)
         if (mirror && (flags & 1) != 0) result.Add(new(1, 0, x, y, 32, 32));
         else
         {
-            result.AddRange(Background(new(data[offset], data[offset + 1], 0), ItemStore.Word(data, 0x96)).Select(draw => draw with { X = (short)(draw.X + x), Y = (short)(draw.Y + y) }));
+            result.AddRange(Background(new(data[offset], data[offset + 1], 0), ItemStore.Word(data, 0x96), obj is null ? (byte)0 : (byte)(obj[4] & 127)).Select(draw => draw with { X = (short)(draw.X + x), Y = (short)(draw.Y + y) }));
             if (floor != 0 && (flags & 1) == 0)
             {
                 byte[] container = items.Record(floor); ushort count = ItemStore.Word(container, 36);
