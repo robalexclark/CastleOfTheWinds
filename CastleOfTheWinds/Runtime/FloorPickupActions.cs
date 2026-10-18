@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class FloorPickupActions
 {
-    // shortcut: ordinary equipment and currency piles; recover container auto-equipping before nested/container pickup.
+    // shortcut: kinds3–14 and17–20 with recovered names; containers need auto-equip/nesting recovery.
     public static string[] Run(LevelWorld levels, ItemStore items, NeImage image)
     {
         var world = levels.World; byte[] data = world.Player.Data;
@@ -24,13 +24,15 @@ internal static class FloorPickupActions
                 return Encoding.Latin1.GetString(text, 0, end);
             }
             if (raw[0] == 18) return QuantityNameRecovery.ReadBaseName(image, raw);
-            if (raw[0] == 16) return TableItemNameRecovery.ReadBaseName(image, raw);
+            if (raw[0] is 3 or 4 or 5 or >= 12 and <= 16) return TableItemNameRecovery.ReadBaseName(image, raw);
+            if (raw[0] is 17 or 19 or 20) return FixedItemNameRecovery.ReadBaseName(image, raw);
             return EquipmentNameRecovery.ReadBaseName(image, raw);
         }
         foreach (ushort item in contents)
         {
             byte[] raw = items.Record(item);
-            if ((raw[9] & 128) != 0 || raw[0] is not (>= 6 and <= 11 or 18)) throw new NotSupportedException("This floor item needs container or item-action integration.");
+            if ((raw[9] & 128) != 0 || raw[0] is not (3 or 4 or 5 or >= 6 and <= 11 or >= 12 and <= 14 or 17 or 18 or 19 or 20))
+                throw new NotSupportedException("This floor item needs container or item-action integration.");
             _ = Name(item);
         }
         ushort bag = items.PlayerSlot(13), purse = items.PlayerSlot(14);
