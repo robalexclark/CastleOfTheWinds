@@ -67,14 +67,14 @@ assert scene['limitations']==[],scene['limitations']
 
 # The turn advance depends on the clock-sampled generation, so a given run may either run it or stop at one of the
 # two remaining gaps. Level construction, arrival and the scene above are deterministic; refuse only at a known gap.
-outcomes=[]
+outcome=None
 for action in [5,3,1,7,2,4,6,8]*3:
     try:
         state=request(prefix+'/move',{'action':action})
-        if state['deathReason']:outcomes.append('died:'+state['deathReason']);break
+        if state['deathReason']:outcome='died:'+state['deathReason'];break
     except AssertionError as error:
         text=str(error)
         gaps=('creature attack needs additional message recovery','This creature needs additional turn handlers','Expected ordinary equipment')
         assert any(gap in text for gap in gaps),text
-        outcomes.append('refused');break
-print('PASS generated dungeon entry HTTP: area2 cave mouth, original stair texts, area3 constructor entry on the generated up staircase, 48x48 generated scene with two down staircases, registered population and cache-consistent arrival; live turns stop only at a documented unrecovered gap (%s).'%('/'.join(outcomes) if outcomes else 'ran without refusal'))
+        outcome='refused:'+next(gap for gap in gaps if gap in text);break
+print('PASS generated dungeon entry HTTP: area2 cave mouth, original stair texts, area3 constructor entry on the generated up staircase, 48x48 generated scene with two down staircases, registered population and cache-consistent arrival; live turns %s.'%(outcome or 'ran through every action without refusal'))

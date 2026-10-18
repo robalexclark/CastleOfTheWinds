@@ -13,12 +13,13 @@ internal static class EntityMeleeActions
         if (entries == 0 || entity.Length < 34 + entries * 4) throw new InvalidDataException("Creature has no complete attack descriptors.");
         for (int i = 0; i < entries; i++)
         {
-            if ((entity[35 + i * 4] >> 1) is not (0 or 21)) throw new NotSupportedException("This creature attack needs additional message recovery.");
+            if (!EntityAttackTextRecovery.IsRecovered(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
             if (AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances).Route != AttackDamageRoute.Ordinary)
                 throw new NotSupportedException("This creature requires special attack or immunity integration.");
         }
     }
-    // shortcut: ordinary0/21 attacks and messages; connect remaining attack types before admitting them.
+    // shortcut: summary-style attacks whose1048:0f08 verb is recovered; per-round style and1090:224c effects
+    // refuse until they are integrated.
     public static void Run(byte[] data, byte[] entity, NeImage image, List<string> messages)
     {
         byte[] code = image.Data(image.Segments[18]); short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);

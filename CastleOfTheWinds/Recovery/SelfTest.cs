@@ -146,6 +146,7 @@ public static class SelfTest
         LineOfSightSelfTest.Run(games);
         EntityTurnSelfTest.Run(games);
         EntityLiveMovementSelfTest.Run(games);
+        EntityMessageBoundarySelfTest.Run(games);
         PlayerCombatRollSelfTest.Run(games);
         CreatureDamageSelfTest.Run(games);
         ExperienceSelfTest.Run(games);
