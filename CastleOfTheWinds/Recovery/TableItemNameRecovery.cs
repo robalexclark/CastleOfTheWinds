@@ -9,10 +9,10 @@ public static class TableItemNameRecovery
     {
         if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0")
             throw new InvalidDataException("Table item names are recovered only for the supplied episode-one executable.");
-        if (item.Length < 12 || item[0] is < 12 or > 16) throw new ArgumentException("Expected a table-named item record.", nameof(item));
+        if (item.Length < 12 || item[0] is not (5 or >= 12 and <= 16)) throw new ArgumentException("Expected a table-named item record.", nameof(item));
         byte kind = item[0], subtype = item[1], flags = item[9];
         if ((flags & 1) == 0) throw new NotSupportedException($"Unknown item naming is not recovered for kind {kind}.");
-        int count = kind switch { 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
+        int count = kind switch { 5 => 11, 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
         if (subtype >= count) throw new ArgumentOutOfRangeException(nameof(item), $"Subtype {subtype} is not present for item kind {kind}.");
 
         byte[] code = image.Data(image.Segments[15]);
@@ -20,8 +20,12 @@ public static class TableItemNameRecovery
         ushort template, name;
         switch (kind)
         {
+            case 5:
+                int entry = 0x53e + subtype * 4;
+                template = Word(entry + 2); name = Word(entry);
+                break;
             case 12:
-                int entry = 0x7be + subtype * 4;
+                entry = 0x7be + subtype * 4;
                 template = Word(entry); name = Word(entry + 2);
                 if (template == 0)
                 {

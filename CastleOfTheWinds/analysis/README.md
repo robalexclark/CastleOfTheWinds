@@ -485,4 +485,4 @@ Expanded the native `10b8:0000` copy fixture from the18 randomly selected defini
 
 ### Known table non-equipment names — 2026-10-18
 
-`TableItemNameRecovery` connects known base names for kinds12–16 from the original `1078:0808` subtype tables and `1060:4d72` formatter. The native fixture executes274 calls across all55 table subtypes, known quality flags, every recovered kind12 fallback selector and bit `0x80`; managed Release self-tests compare each returned string. Unknown descriptions and kind12 fallback selector6 still refuse. This adds names to ground/bag snapshots; it does not connect item actions, containers or pickup behavior.
+`TableItemNameRecovery` connects known base names for kind5 and kinds12–16 from the original `1078:0808` subtype tables and `1060:4d72` formatter. The native fixture executes319 calls across all66 table subtypes, known quality flags, every recovered kind12 fallback selector and bit `0x80`; managed Release self-tests compare each returned string. Unknown descriptions and kind12 fallback selector6 still refuse. This adds names to ground/bag snapshots; it does not connect item actions, containers or pickup behavior.

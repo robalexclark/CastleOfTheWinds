@@ -1,7 +1,315 @@
 {
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
-  "cases": 274,
+  "cases": 319,
   "names": [
+    {
+      "kind": 5,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Necklace of Adornment"
+    },
+    {
+      "kind": 5,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Necklace of Adornment"
+    },
+    {
+      "kind": 5,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Necklace of Adornment"
+    },
+    {
+      "kind": 5,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Necklace of Adornment"
+    },
+    {
+      "kind": 5,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "Amulet of burden"
+    },
+    {
+      "kind": 5,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Amulet of burden"
+    },
+    {
+      "kind": 5,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Amulet of burden"
+    },
+    {
+      "kind": 5,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Amulet of burden"
+    },
+    {
+      "kind": 5,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "Charm of Resist Fire"
+    },
+    {
+      "kind": 5,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Charm of Resist Fire"
+    },
+    {
+      "kind": 5,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Charm of Resist Fire"
+    },
+    {
+      "kind": 5,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Charm of Resist Fire"
+    },
+    {
+      "kind": 5,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Pendant of Resist Cold"
+    },
+    {
+      "kind": 5,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Pendant of Resist Cold"
+    },
+    {
+      "kind": 5,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Pendant of Resist Cold"
+    },
+    {
+      "kind": 5,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Pendant of Resist Cold"
+    },
+    {
+      "kind": 5,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Brooch of Resist Lightning"
+    },
+    {
+      "kind": 5,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Brooch of Resist Lightning"
+    },
+    {
+      "kind": 5,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Brooch of Resist Lightning"
+    },
+    {
+      "kind": 5,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Brooch of Resist Lightning"
+    },
+    {
+      "kind": 5,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Medallion of Resist Acid"
+    },
+    {
+      "kind": 5,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Medallion of Resist Acid"
+    },
+    {
+      "kind": 5,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Medallion of Resist Acid"
+    },
+    {
+      "kind": 5,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Medallion of Resist Acid"
+    },
+    {
+      "kind": 5,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Talisman of Resist Fear"
+    },
+    {
+      "kind": 5,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Talisman of Resist Fear"
+    },
+    {
+      "kind": 5,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Talisman of Resist Fear"
+    },
+    {
+      "kind": 5,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Talisman of Resist Fear"
+    },
+    {
+      "kind": 5,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "text": "Scarab of Resist Drain Life"
+    },
+    {
+      "kind": 5,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Scarab of Resist Drain Life"
+    },
+    {
+      "kind": 5,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Scarab of Resist Drain Life"
+    },
+    {
+      "kind": 5,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Scarab of Resist Drain Life"
+    },
+    {
+      "kind": 5,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "text": "Talisman of Resist Confusion"
+    },
+    {
+      "kind": 5,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Talisman of Resist Confusion"
+    },
+    {
+      "kind": 5,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Talisman of Resist Confusion"
+    },
+    {
+      "kind": 5,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Talisman of Resist Confusion"
+    },
+    {
+      "kind": 5,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "text": "Amulet of Activation"
+    },
+    {
+      "kind": 5,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Amulet of Activation"
+    },
+    {
+      "kind": 5,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Amulet of Activation"
+    },
+    {
+      "kind": 5,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Amulet of Activation"
+    },
+    {
+      "kind": 5,
+      "subtype": 10,
+      "flags": 1,
+      "selector": 0,
+      "text": "Amulet of Kings"
+    },
+    {
+      "kind": 5,
+      "subtype": 10,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Amulet of Kings"
+    },
+    {
+      "kind": 5,
+      "subtype": 10,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Amulet of Kings"
+    },
+    {
+      "kind": 5,
+      "subtype": 10,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Amulet of Kings"
+    },
     {
       "kind": 12,
       "subtype": 0,
@@ -1886,6 +2194,13 @@
       "text": "Potion of Gauntlets of %i"
     },
     {
+      "kind": 5,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Necklace of Adornment"
+    },
+    {
       "kind": 12,
       "subtype": 0,
       "flags": 129,
@@ -1923,6 +2238,6 @@
   ],
   "limitations": [
     "Original 1078:0808, 1060:0000 and 1060:4d72 execute for known kinds12-16 and native table subtypes, including quality prefixes and kind12 name-template selection.",
-    "Unknown/special item descriptions, kind12 fallback selector6, kinds1-5, item actions and container pickup remain unrecovered."
+    "Unknown/special item descriptions, kind12 fallback selector6, kinds1-4, item actions and container pickup remain unrecovered."
   ]
 }

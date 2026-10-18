@@ -12,10 +12,11 @@ public static class TableItemNameSelfTest
         {
             var item = new byte[22]; item[0] = row.GetProperty("kind").GetByte(); item[1] = row.GetProperty("subtype").GetByte(); item[9] = row.GetProperty("flags").GetByte();
             item[11] = row.GetProperty("selector").GetByte();
-            if (TableItemNameRecovery.ReadBaseName(games[0], item) != row.GetProperty("text").GetString()) throw new InvalidDataException("Table item name differs from native.");
+            string actual = TableItemNameRecovery.ReadBaseName(games[0], item), expected = row.GetProperty("text").GetString()!;
+            if (actual != expected) throw new InvalidDataException($"Table name differs from native: kind {item[0]}, subtype {item[1]}, flags {item[9]}, selector {item[11]}, expected '{expected}', got '{actual}'.");
             count++;
         }
-        if (count != 274) throw new InvalidDataException("Table item-name cases missing.");
+        if (count != 319) throw new InvalidDataException("Table item-name cases missing.");
 
         var unknown = new byte[22]; unknown[0] = 12; unknown[9] = 0;
         Refuses(() => TableItemNameRecovery.ReadBaseName(games[0], unknown), "Unknown item name received a substitute.");
