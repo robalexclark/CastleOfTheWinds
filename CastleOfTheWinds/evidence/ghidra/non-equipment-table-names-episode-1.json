@@ -1,6 +1,6 @@
 {
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
-  "cases": 913,
+  "cases": 2087,
   "names": [
     {
       "kind": 3,
@@ -7305,10 +7305,9644 @@
       "selector": 0,
       "countWord": 4,
       "text": "Broken Pack"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Water"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Water"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Water"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Water"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Water"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 0,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Levitation"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Levitation"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Levitation"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Levitation"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Levitation"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 1,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Minor Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Minor Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Heal Minor Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Heal Minor Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Minor Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 2,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Blindness"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Blindness"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Blindness"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Blindness"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Blindness"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 3,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Monsters"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Monsters"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Detect Monsters"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Detect Monsters"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Monsters"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 4,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Objects"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Objects"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Detect Objects"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Detect Objects"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Objects"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 5,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Confusion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Confusion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Confusion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Confusion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Confusion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 6,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Banishing Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Banishing Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Banishing Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Banishing Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Banishing Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 7,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Traps"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Traps"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Detect Traps"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Detect Traps"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Detect Traps"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 8,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of True Sight"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of True Sight"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of True Sight"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of True Sight"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of True Sight"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 9,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Medium Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Medium Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Heal Medium Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Heal Medium Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Medium Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 10,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Neutralize Poison"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Neutralize Poison"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Neutralize Poison"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Neutralize Poison"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Neutralize Poison"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 11,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Lesser Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Lesser Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Lesser Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Lesser Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Lesser Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 12,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Invisibility"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Invisibility"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Invisibility"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Invisibility"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Invisibility"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 13,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Heroism"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Heroism"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Heroism"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Heroism"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Heroism"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 14,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Speed"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Speed"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Speed"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Speed"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Speed"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 15,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Major Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Major Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Heal Major Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Heal Major Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Heal Major Wounds"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 16,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Greater Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Greater Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Greater Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Greater Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Greater Restore Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 17,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fire"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fire"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Resist Fire"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Resist Fire"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fire"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 18,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Cold"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Cold"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Resist Cold"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Resist Cold"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Cold"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 19,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Lightning"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Lightning"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Resist Lightning"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Resist Lightning"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Lightning"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 20,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Acid"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Acid"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Resist Acid"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Resist Acid"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Acid"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 21,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Resist Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Resist Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Resist Fear"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 22,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restore Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restore Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 23,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restore Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restore Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 24,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restore Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restore Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 25,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restore Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restore Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 26,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Healing"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Healing"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Elixir of Healing"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Elixir of Healing"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Elixir of Healing"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 27,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore All Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore All Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restore All Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restore All Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restore All Mana"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 28,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restoration"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restoration"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Essence of Restoration"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Essence of Restoration"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Essence of Restoration"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 29,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Red Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Red Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Red Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Red Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Red Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 30,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of White Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of White Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of White Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of White Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of White Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 31,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Blue Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Blue Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Blue Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Blue Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Blue Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 32,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Black Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Black Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Distillation of Black Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Distillation of Black Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Distillation of Black Dragon Blood"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 33,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Lose Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Lose Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 34,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Lose Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Lose Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 35,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Lose Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Lose Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 36,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Potion of Lose Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Potion of Lose Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Potion of Lose Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 37,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Gain Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Gain Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Strength"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 38,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Gain Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Gain Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Intelligence"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 39,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Gain Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Gain Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Constitution"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 40,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Gain Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Gain Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Dexterity"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 41,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Level"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Level"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Draught of Gain Level"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Draught of Gain Level"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Draught of Gain Level"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 1,
+      "subtype": 42,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Potion"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Blank Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Blank Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Blank Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Blank Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Blank Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 0,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Summon Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Summon Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Summon Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Summon Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Summon Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 2,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Magic Arrow"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Magic Arrow"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Magic Arrow"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Magic Arrow"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Magic Arrow"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Shield"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Shield"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Shield"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Shield"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Shield"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 4,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Minor Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Minor Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Heal Minor Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Heal Minor Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Minor Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 5,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Phase Door"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Phase Door"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Phase Door"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Phase Door"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Phase Door"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 6,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Objects"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Objects"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Detect Objects"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Detect Objects"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Objects"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 7,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Monsters"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Monsters"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Detect Monsters"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Detect Monsters"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Monsters"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 8,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Detect Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Detect Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Detect Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 9,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Rune of Return"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Rune of Return"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Rune of Return"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Rune of Return"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Rune of Return"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 10,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Levitation"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Levitation"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Levitation"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Levitation"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Levitation"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 11,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Identify"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Identify"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Identify"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Identify"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Identify"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 12,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Create Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Create Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Create Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Create Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Create Traps"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 13,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Cold Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Cold Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 14,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Neutralize Poison"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Neutralize Poison"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Neutralize Poison"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Neutralize Poison"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Neutralize Poison"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 15,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clairvoyance"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clairvoyance"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Clairvoyance"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Clairvoyance"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clairvoyance"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 16,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Teleport"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Teleport"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 17,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Quadrant"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Quadrant"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Map Quadrant"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Map Quadrant"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Quadrant"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 18,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Lightning Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Lightning Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Lightning Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Lightning Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Lightning Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 19,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fire Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fire Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Fire Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Fire Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fire Bolt"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 20,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Ball"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Ball"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Cold Ball"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Cold Ball"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Cold Ball"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 21,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Sleep Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Sleep Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 22,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Slow Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Slow Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Slow Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Slow Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Slow Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 23,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Sleep"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Sleep"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Sleep"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 24,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fire"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fire"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Resist Fire"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Resist Fire"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fire"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 25,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Cold"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Cold"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Resist Cold"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Resist Cold"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Cold"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 26,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Resist Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Resist Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 27,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Acid"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Acid"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Resist Acid"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Resist Acid"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Acid"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 28,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fear"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fear"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Resist Fear"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Resist Fear"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Resist Fear"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 29,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Haste Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Haste Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Haste Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Haste Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Haste Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 30,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Medium Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Medium Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Heal Medium Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Heal Medium Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Heal Medium Wounds"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 31,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Remove Curse"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Remove Curse"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Remove Curse"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Remove Curse"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Remove Curse"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 32,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Ball Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Ball Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Ball Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Ball Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Ball Lightning"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 33,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport Away"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport Away"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Teleport Away"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Teleport Away"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Teleport Away"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 34,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clone Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clone Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Clone Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Clone Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Clone Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 35,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fireball"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fireball"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Fireball"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Fireball"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Fireball"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 36,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Transmogrify Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Transmogrify Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Transmogrify Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Transmogrify Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Transmogrify Monster"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 37,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Level"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 3,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Level"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 5,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Cursed Scroll of Map Level"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 7,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Uncursed Scroll of Map Level"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 129,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Scroll of Map Level"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 2,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 4,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 6,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 128,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 130,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 132,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 38,
+      "flags": 134,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Scroll"
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 0,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Minor Wounds",
+      "spellIndex": 0,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Objects",
+      "spellIndex": 1,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 1,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Objects",
+      "spellIndex": 1,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Light",
+      "spellIndex": 2,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 2,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Light",
+      "spellIndex": 2,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Magic Arrow",
+      "spellIndex": 3,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 3,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Magic Arrow",
+      "spellIndex": 3,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Phase Door",
+      "spellIndex": 4,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 4,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Phase Door",
+      "spellIndex": 4,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Shield",
+      "spellIndex": 5,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 5,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Shield",
+      "spellIndex": 5,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Clairvoyance",
+      "spellIndex": 6,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 6,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Clairvoyance",
+      "spellIndex": 6,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Cold Bolt",
+      "spellIndex": 7,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 7,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Cold Bolt",
+      "spellIndex": 7,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Monsters",
+      "spellIndex": 8,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 8,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Monsters",
+      "spellIndex": 8,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Traps",
+      "spellIndex": 9,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 9,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Detect Traps",
+      "spellIndex": 9,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Identify",
+      "spellIndex": 10,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 10,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Identify",
+      "spellIndex": 10,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Levitation",
+      "spellIndex": 11,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 11,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Levitation",
+      "spellIndex": 11,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Neutralize Poison",
+      "spellIndex": 12,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 12,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Neutralize Poison",
+      "spellIndex": 12,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Cold Ball",
+      "spellIndex": 13,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 13,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Cold Ball",
+      "spellIndex": 13,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Medium Wounds",
+      "spellIndex": 14,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 14,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Medium Wounds",
+      "spellIndex": 14,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Fire Bolt",
+      "spellIndex": 15,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 15,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Fire Bolt",
+      "spellIndex": 15,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Lightning Bolt",
+      "spellIndex": 16,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 16,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Lightning Bolt",
+      "spellIndex": 16,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Remove Curse",
+      "spellIndex": 17,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 17,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Remove Curse",
+      "spellIndex": 17,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Fire",
+      "spellIndex": 18,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 18,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Fire",
+      "spellIndex": 18,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Cold",
+      "spellIndex": 19,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 19,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Cold",
+      "spellIndex": 19,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Lightning",
+      "spellIndex": 20,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 20,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Lightning",
+      "spellIndex": 20,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Acid",
+      "spellIndex": 21,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 21,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Acid",
+      "spellIndex": 21,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Fear",
+      "spellIndex": 22,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 22,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Resist Fear",
+      "spellIndex": 22,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Sleep Monster",
+      "spellIndex": 23,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 23,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Sleep Monster",
+      "spellIndex": 23,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Slow Monster",
+      "spellIndex": 24,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 24,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Slow Monster",
+      "spellIndex": 24,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Teleport",
+      "spellIndex": 25,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 25,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Teleport",
+      "spellIndex": 25,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Rune of Return",
+      "spellIndex": 26,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 26,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Rune of Return",
+      "spellIndex": 26,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Major Wounds",
+      "spellIndex": 27,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 27,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Heal Major Wounds",
+      "spellIndex": 27,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Fireball",
+      "spellIndex": 28,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 28,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Fireball",
+      "spellIndex": 28,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Ball Lightning",
+      "spellIndex": 29,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 29,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Ball Lightning",
+      "spellIndex": 29,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Healing",
+      "spellIndex": 30,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 30,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Healing",
+      "spellIndex": 30,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Transmogrify Monster",
+      "spellIndex": 31,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 31,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Transmogrify Monster",
+      "spellIndex": 31,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Create Traps",
+      "spellIndex": 32,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 32,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Create Traps",
+      "spellIndex": 32,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Haste Monster",
+      "spellIndex": 33,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 33,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Haste Monster",
+      "spellIndex": 33,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Teleport Away",
+      "spellIndex": 34,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 34,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Teleport Away",
+      "spellIndex": 34,
+      "spellState": 0
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Clone Monster",
+      "spellIndex": 35,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "A Book of Spells",
+      "spellIndex": 35,
+      "spellState": 255
+    },
+    {
+      "kind": 2,
+      "subtype": 1,
+      "flags": 0,
+      "selector": 0,
+      "countWord": 0,
+      "text": "Spell Book: Clone Monster",
+      "spellIndex": 35,
+      "spellState": 0
     }
   ],
   "limitations": [
-    "Original 1078:0808, 1060:0000 and 1060:4d72 execute for known kinds12-16 and native table subtypes, including quality prefixes and kind12 name-template selection.",
-    "Unknown/special item descriptions, kind12 fallback selector6, kinds1-2, item actions and container pickup remain unrecovered."
+    "Original 1078:0808, 1060:0000 and 1060:4d72 execute for table-named kinds1-5 and12-16, including known/unknown potion and scroll names, spell-book learned-state names, quality prefixes, charge/count fields and kind12 name-template selection.",
+    "Unknown/special descriptions outside these proved generic potion/scroll cases, kind12 fallback selector6, container pickup and item actions remain unrecovered."
   ]
 }
