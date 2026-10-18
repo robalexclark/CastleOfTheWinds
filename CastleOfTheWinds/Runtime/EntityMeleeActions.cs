@@ -26,8 +26,9 @@ internal static class EntityMeleeActions
     // adjacent action1090:1fd8 rotates the record's own descriptor table and calls it once per action; the Manticore
     // and Glob prefixes call it directly with a stack-built descriptor. Screen and sound boundaries are not modeled;
     // `charge` is the native first argument, adding the scaled delay and the0x4d28 ten-point spend after the hits.
+    // Native1090:1e62 uses template0x1b for its single-miss text;1090:2044 uses the descriptor-specific template.
     public static void Execute(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages,
-        ReadOnlySpan<byte> descriptor, bool charge)
+        ReadOnlySpan<byte> descriptor, bool charge, bool genericMissText = false)
     {
         if (descriptor.Length != 4) throw new ArgumentException("Expected a complete four-byte attack descriptor.", nameof(descriptor));
         byte flags = descriptor[0], kind = descriptor[1], hitByte = descriptor[2], damageByte = descriptor[3];
@@ -93,7 +94,9 @@ internal static class EntityMeleeActions
         if (!perRound)
         {
             if (repeats > 1 || hits != 0) Narrative(hits, repeats);
-            else if (repeats == 1) messages.Add(EntityAttackTextRecovery.Read(image, entity[1], kind, 0, 1));
+            else if (repeats == 1) messages.Add(genericMissText
+                ? PlayerAttackTextRecovery.Read(image, 0x1b, entity[1])
+                : EntityAttackTextRecovery.Read(image, entity[1], kind, 0, 1));
         }
         if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
         if (charge)
@@ -117,5 +120,20 @@ internal static class EntityMeleeActions
             entity.AsSpan(offset, 4).CopyTo(descriptor);
             Execute(data, items, entity, image, messages, descriptor, action == actions - 1);
         }
+    }
+
+    public static void RunSpecial(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages)
+    {
+        RequireSupported(data, entity, image);
+        for (int i = 0; i < entity[18]; i++)
+        {
+            int offset = 34 + i * 4;
+            if ((entity[offset + 1] & 1) != 0)
+            {
+                Execute(data, items, entity, image, messages, entity.AsSpan(offset, 4), true, genericMissText: true);
+                return;
+            }
+        }
+        throw new NotSupportedException("This creature has no recovered special attack descriptor.");
     }
 }

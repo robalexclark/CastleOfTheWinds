@@ -409,7 +409,12 @@ internal sealed class LevelWorld
                 id => combatMessages.Add(OriginalTextRecovery.Read(image, id)))
             : null;
         return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
-            routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { },
+            routine =>
+            {
+                if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages);
+                else if (routine == EntityActionRoutine.Routine1e62) EntityMeleeActions.RunSpecial(Data, items, entity, image, combatMessages);
+                else MoveEntity(actor, routine, definitions, Random);
+            }, _ => { },
             (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge), AbsorbGlobFloorItems, thiefActions);
     }
 
