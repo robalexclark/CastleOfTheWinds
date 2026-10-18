@@ -2,7 +2,7 @@
 
 Episode I source SHA256: `e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0`.
 
-The next connection from occupied area2 is at(29,3), leading to area3/entry0. Area3 is type2, depth1, dimensions48x48. Its entry/stair coordinates are generated, not fixed. Areas4..6 continue through generated levels with different depth/dimensions. The playable loader still guards exits beyond area2; no generated dungeon is publicly playable yet.
+The next connection from occupied area2 is at(29,3), leading to area3/entry0. Area3 is type2, depth1, dimensions48x48. Its entry/stair coordinates are generated, not fixed. Areas4 and5 continue through generated levels with different depth/dimensions. The connected loader builds, renders, caches and advances supported turns on generated levels3/4/5. Level6 remains guarded: its per-level constructor word at `0x67 + 6*36` is947, selecting a fixed-room construction path not yet recovered. Levels10–20 and non-procedural7/8/9/21 also remain outside the connected dungeon route.
 
 Native1050:0694 dispatches type2 to0a3a. Generation sets the in-progress flag, samples1010:0846, stores that32-bit value in the per-level seed table at4e48+level*4, and reseeds the gameplay RNG through1058:038e. It then builds rooms/corridors, connections and stairs before item, creature and trap population. The source seed sampling must be preserved when connecting the full generator; using only the preceding gameplay RNG would change dungeon behavior.
 
@@ -37,7 +37,7 @@ Room connections are now composed through `DungeonCorridorRules.FromRoom` (0f16)
 
 `FloorPlacementRules.Find` now translates1058:04f4: draw Y then X, scan once cyclically for terrain1/2, and apply the requested actor/content/player exclusions. Both RNG draws occur even if no eligible floor exists. `check_floor_placement.py` / `FloorPlacementSelfTest` compare1,024 maps/modes,957 successes and67 failures, exact coordinates/RNG and unchanged map bytes. Player coordinates can remain outside a smaller map during construction, matching the source's comparison semantics.
 
-The terrain builder accepts an explicit recovered32-bit seed, stores it in the source per-level table and publishes final RNG. Host seed sampling still needs integration when the loader is connected. Fixed quest-room levels remain guarded pending their additional definitions/behavior; ordinary levels3..5 are the current full-stage native proof. Unsupported/nonempty constructor inputs reject before mutation. Object records are returned by logical map index for the future population/world owner to attach handles.
+The terrain builder accepts an explicit recovered32-bit seed, stores it in the source per-level table and publishes final RNG. Host seed sampling is connected by the playable loader. Fixed quest-room levels remain guarded pending their additional definitions/behavior; ordinary levels3..5 are the current full-stage native proof. Unsupported/nonempty constructor inputs reject before mutation. Object records are returned by logical map index for the world owner to attach handles.
 
 Native reproduction:
 
@@ -46,7 +46,7 @@ CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/check_dungeo
 CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/check_dungeon_terrain.py
 ```
 
-Next: recover population factories/species/additional traps and fixed quest construction, connect source seed sampling/loader/cache/graphics and stair input, then verify actual entry/return and combat. Full campaigns, episode-two gameplay and saving remain incomplete.
+Next: continue fixed-room construction beginning with the level6 path, then establish level-specific generator proof for the other guarded destinations and broaden remaining encounter, item, story and ending behavior. Episode-two gameplay and durable saving remain incomplete.
 
 Combined population milestone: all item, creature and additional-trap stages now match 24 native runs on levels 3/4/5, including 261 creatures, 154 additional traps, complete retained heaps and shared RNG. These comparisons start after native geometry; whole-generator integration still needs seed/flag lifetime and logical object ownership. The playable loader remains guarded. See `DUNGEON_POPULATION.md` for boundaries and evidence.
 

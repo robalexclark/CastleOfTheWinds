@@ -548,7 +548,7 @@ internal sealed class LevelWorld
     }
 
     // Native1090:07a4 routes species0,17,36,54,55,74 to custom handlers; every other species uses default0874.
-    // Species74's1090:0cd6 forwards mode1, but its special descriptor can reach the unrecovered1090:1e62.
+    // Species74's1090:0cd6 modes2/3 remain unrecovered; its mode1 and odd-kind1090:1e62 attack are matched separately.
     internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 0 or 17 or 36 or 54 or 55;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)

@@ -432,7 +432,7 @@ The first-area terrain154 movement gap is removed after8,192 additional native p
 
 ### Hrungnir dispatcher routing — 2026-10-18
 
-The initial12 routing cases in `analysis/check_hrungnir_handler.py` execute species74's1090:0cd6 mode1 forwarding into the1090:0874 loop; visible-far states were excluded at that stage. `EntityLiveMovementSelfTest` replayed those cases through `LevelWorld`, raising the Release self-test count to218. The subsequent section records the recovered special route. Species74 remains refused by `WorldScheduler` because its odd-descriptor gate is unchanged; 0cd6 message modes2/3 (byte0 0x10 unique-entity naming) remain unrecovered.
+The initial12 routing cases in `analysis/check_hrungnir_handler.py` execute species74's1090:0cd6 mode1 forwarding into the1090:0874 loop; visible-far states were excluded at that stage. `EntityLiveMovementSelfTest` replayed those cases through `LevelWorld`, raising the Release self-test count to218. The subsequent section records the recovered special route. At this milestone species74 still failed the generic odd-descriptor scheduler gate; a later update admits supported odd-kind attacks, but species74 itself remains refused because 0cd6 message modes2/3 (byte0 0x10 unique-entity naming) remain unrecovered.
 
 ### Manticore and Gelatinous Glob handler analysis — 2026-10-18
 
@@ -452,7 +452,7 @@ The mode0 purse initializer remains covered by `check_thief_creation.py` and its
 
 ### Hrungnir boulder routine recovered — 2026-10-18
 
-Ghidra export of1090:1e62 and its immediate callees is under `evidence/ghidra/episode-1-entity-hrungnir`. The expanded `check_hrungnir_handler.py` executes the actual dispatcher on18 states and enters1e62 three times: two boulder hits and a single-miss path, with viewport/byte10 `0x80` capability, RNG selection, due and LOS gates. `EntityMeleeActions.RunSpecial` selects the first descriptor with odd kind byte and reuses the explicit-descriptor executor; it preserves1e62's generic single-miss text0x1b and native charge. The `1090:1cc2` animation remains a presentation shim. Release self-tests replay the complete map, object table, heap, clocks, RNG, ownership, activity and text states (221 groups). The scheduler gate remains unchanged, and species74 is still refused there while0cd6 message modes2/3 remain unrecovered.
+Ghidra export of1090:1e62 and its immediate callees is under `evidence/ghidra/episode-1-entity-hrungnir`. The expanded `check_hrungnir_handler.py` executes the actual dispatcher on18 states and enters1e62 three times: two boulder hits and a single-miss path, with viewport/byte10 `0x80` capability, RNG selection, due and LOS gates. `EntityMeleeActions.RunSpecial` selects the first descriptor with odd kind byte and reuses the explicit-descriptor executor; it preserves1e62's generic single-miss text0x1b and native charge. The `1090:1cc2` animation remains a presentation shim. Release self-tests replay the complete map, object table, heap, clocks, RNG, ownership, activity and text states (221 groups). At this milestone the generic odd-descriptor gate still refused species74; the later routing update admits supported odd-kind attacks, but species74 remains gated by its unrecovered `0cd6` message modes2/3.
 
 ### Life-drain experience loss connected — 2026-10-18
 
@@ -470,3 +470,7 @@ CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/check_dungeo
 ```
 
 It restores actual generated population records and calls native `1088:0b70` for14 cases covering trap types1..7, the early area gate, and the unsigned Dexterity boundary, seeded RNG, teleport destination search, hit/miss and resistance messages, damage/death and type5 cleanup. `DungeonTrapDispatchSelfTest` checks the retained fixture against C# game data through `0x5fff`, every reachable item/map-object record, allocation position, RNG and ordered messages. The original UI/presentation imports are shimmed, and raw segment bytes above `0x5fff` are outside the state comparison; retained heap records are compared separately. Other tile-event kinds and trap kinds outside1..7 remain explicit gaps.
+
+### Supported odd-kind default-AI attacks — 2026-10-18
+
+Removed the scheduler's blanket odd-kind-descriptor refusal. Admission still requires a recovered handler, narrative and effect route for every descriptor, so unknown specials continue to refuse. `check_entity_odd_descriptor.py` runs native `1090:0874` with species1's actual kind-`0x45` descriptor, records its `1090:1e62` entry and original arrow-hit text, and emits `entity-odd-descriptor-episode-1.json.gz`; `EntityLiveMovementSelfTest` replays the state through `LevelWorld`. The boundary self-test admits species1, explicitly refuses species44's unrecovered type9 attack and keeps species74 behind its unrecovered `1090:0cd6` message modes2/3. Release self-tests pass224 groups. This fixture covers one successful odd-kind path, not the full `1e62` selection matrix or player-attack gates.

@@ -21,6 +21,26 @@ public static class WorldSchedulerBoundarySelfTest
         }
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4154, 1); byte[] zeroBefore = data.ToArray();
         if (!levels.AdvanceTurns(0).NativeResult || !data.SequenceEqual(zeroBefore)) throw new InvalidDataException("Zero-time scheduler call changed state.");
-        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; zero time is a no-op.");
+        CheckCreatureAdmission(games[0], 1, true);
+        CheckCreatureAdmission(games[0], 44, false);
+        CheckCreatureAdmission(games[0], 74, false);
+        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; the recovered odd-kind special action is admitted while unrecovered attack/handler cases still refuse; zero time is a no-op.");
+    }
+
+    static void CheckCreatureAdmission(NeImage image, byte species, bool expected)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); var items = new ItemStore(world, image);
+        byte[] entity = EntityDataRecovery.ReadTemplates(image)[species].ToArray();
+        ushort actor = items.Allocate(entity); ItemStore.Put(entity, 28, actor); items.RegisterEntity(actor);
+        if (species == 1 && !Enumerable.Range(0, entity[18]).Any(i => (entity[35 + i * 4] & 1) != 0))
+            throw new InvalidDataException("Species1 fixture no longer has its native odd-kind descriptor.");
+        var levels = new LevelWorld(world, items, image);
+        byte[] data = world.Player.Data.ToArray(); var records = items.Records.ToDictionary(p => p.Key, p => p.Value.ToArray());
+        bool accepted = true; string? refusal = null;
+        try { WorldScheduler.RequireSupported(levels, items); }
+        catch (NotSupportedException error) { accepted = false; refusal = error.Message; }
+        if (accepted != expected || !data.SequenceEqual(world.Player.Data) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
+            throw new InvalidDataException($"Species{species} scheduler admission or read-only boundary differs.");
+        if (!expected && string.IsNullOrWhiteSpace(refusal)) throw new InvalidDataException($"Species{species} did not explain its unrecovered path.");
     }
 }
