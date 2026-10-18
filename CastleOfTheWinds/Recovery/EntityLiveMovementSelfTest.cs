@@ -33,6 +33,7 @@ public static class EntityLiveMovementSelfTest
         RunFixture(games, "entity-giant-bat-episode-1.json.gz", "giant bat");
         RunFixture(games, "entity-manticore-episode-1.json.gz", "manticore");
         RunFixture(games, "entity-glob-handler-episode-1.json.gz", "glob");
+        RunFixture(games, "entity-thief-handler-episode-1.json.gz", "thief");
         RunFixture(games, "player-bump-episode-1.json.gz", "player bump");
         RunFixture(games, "player-encounter-dispatch-episode-1.json.gz", "player encounter");
         RunFixture(games, "player-encounter-level-up-episode-1.json.gz", "player encounter level-up");
@@ -71,6 +72,8 @@ public static class EntityLiveMovementSelfTest
                 if (label == "glob")
                     foreach (var (offset, length) in new (int, int)[] { (0x32c, 4), (0x4944, 2) })
                         if (!data.AsSpan(offset, length).SequenceEqual(expectedData.AsSpan(offset, length))) throw new InvalidDataException($"Glob turn case{count} data{offset:x} differs from native.");
+                if (label == "thief" && !data.AsSpan(0x4d18, 2).SequenceEqual(expectedData.AsSpan(0x4d18, 2)))
+                    throw new InvalidDataException($"Thief turn case{count} carried load differs from native.");
                 var actualRecords = store.Records.Concat(levels.ObjectHandles.Select(p => new KeyValuePair<ushort, byte[]>(p.Value, levels.World.MapObjects[p.Key]))).ToDictionary(p => p.Key, p => p.Value);
                 if (levels.FreeObjectHandle != 0) actualRecords.Add(levels.FreeObjectHandle, new byte[8]);
                 var expectedRecords = expected.GetProperty("records");

@@ -265,10 +265,42 @@ internal sealed class ItemStore
         ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity));
     }
     public void ChangeTotals(ushort container, bool add, uint quantity)
+        => ChangeTotals(container, add, quantity, quantity);
+    internal void ChangeTotals(ushort container, bool add, uint weight, uint word10)
     {
         var handles = Chain(container); var totals = Capacities(handles).Select(node => node.Totals).ToArray();
-        bool refresh = InventoryTotalRules.Change(totals, quantity, quantity, add ? (ushort)1 : (ushort)0, Array.IndexOf(handles, player));
+        bool refresh = InventoryTotalRules.Change(totals, weight, word10, add ? (ushort)1 : (ushort)0, Array.IndexOf(handles, player));
         Apply(handles, totals, refresh);
+    }
+    internal ushort CreateThiefCoin(byte denomination, uint quantity)
+    {
+        var record = QuantityItemRules.Create(denomination, quantity); record[10] = 0x10;
+        return Allocate(record);
+    }
+    internal void DebitThiefCoin(ushort wallet, ushort coinHandle, uint quantity)
+    {
+        byte[] coin = Record(coinHandle);
+        if (coin[0] != 18 || coin[1] is < 1 or > 4 || Read32(coin, 18) < quantity)
+            throw new InvalidDataException("The Thief currency debit does not match a native denomination record.");
+        byte[] taken = (byte[])coin.Clone(); Put32(taken, 18, quantity);
+        var contribution = ItemContributionRules.Read(taken, tables);
+        Put32(coin, 18, unchecked(Read32(coin, 18) - quantity));
+        ChangeTotals(wallet, false, contribution.Weight, contribution.Word10);
+    }
+    internal bool StackThiefCoin(ushort purseHandle, ushort coinHandle)
+    {
+        byte[] purse = Record(purseHandle), coin = Record(coinHandle);
+        if (purse[0] != 16 || purse[1] != 13 || coin[0] != 18 || coin[1] is < 1 or > 4)
+            throw new NotSupportedException("Only native subtype13 purse currency stacking is connected for the Thief.");
+        ushort[] slots = Contents(purseHandle);
+        if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
+        var admission = Admission(purseHandle, coinHandle).Result;
+        if (!admission.Allowed) return false;
+        int index = coin[1] - 1; byte[] total = Record(slots[index]);
+        var contribution = ItemContributionRules.Read(coin, tables);
+        Put32(total, 18, unchecked(Read32(total, 18) + Read32(coin, 18)));
+        ChangeTotals(purseHandle, true, contribution.Weight, contribution.Word10);
+        return true;
     }
     ushort[] Chain(ushort handle)
     {

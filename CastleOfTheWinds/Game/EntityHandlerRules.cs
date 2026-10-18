@@ -4,7 +4,7 @@ namespace CastleOfTheWinds.Game;
 
 public static class EntityHandlerRules
 {
-    // Native1090:07a4 dispatch. Species0 keeps its unrecovered turn handler; species17 (Gruesome Troll) runs the
+    // Native1090:07a4 dispatch. Species0 runs the recovered1090:1140 Thief wrapper; species17 (Gruesome Troll) runs the
     // recovered1090:0c6a regeneration prefix, species36 (Gelatinous Glob) runs the recovered1090:0f48 absorb/acid
     // prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper, species55 (Manticore) runs the recovered
     // 1090:0d76 spike prefix and every other creature runs the default1090:0874 AI.
@@ -15,12 +15,15 @@ public static class EntityHandlerRules
     // which is the only caller here.
     public static bool Run(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
         Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw,
-        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems)
+        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems, ThiefTurnActions? thiefActions = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
         ArgumentNullException.ThrowIfNull(random); ArgumentNullException.ThrowIfNull(action); ArgumentNullException.ThrowIfNull(redraw);
         ArgumentNullException.ThrowIfNull(descriptorAttack);
         ArgumentNullException.ThrowIfNull(absorbFloorItems);
+        if (entity[1] == 0)
+            return ThiefTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw,
+                thiefActions ?? throw new NotSupportedException("The Smirking Sneak Thief turn actions are not connected."));
         return entity[1] switch
         {
             17 => RunGruesomeTroll(data, entity, awarenessRange, definitions, random, action, redraw),

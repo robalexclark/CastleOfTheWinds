@@ -390,11 +390,9 @@ internal sealed class LevelWorld
         }
     }
 
-    // Native1090:07a4: every species except0,74 uses the default0874 AI or a recovered wrapper (Gruesome
-    // Troll1090:0c6a, Glob1090:0f48, Giant Bat1090:0b9a, Manticore1090:0d76). Species74's1090:0cd6 forwards its turn mode to0874,
-    // but it is the only custom-handler species with a special descriptor, so its visible turns can reach the
-    // unrecovered1090:1e62.
-    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 36 or 54 or 55;
+    // Native1090:07a4 routes species0,17,36,54,55,74 to custom handlers; every other species uses default0874.
+    // Species74's1090:0cd6 forwards mode1, but its special descriptor can reach the unrecovered1090:1e62.
+    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 0 or 17 or 36 or 54 or 55;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
@@ -405,9 +403,146 @@ internal sealed class LevelWorld
         {
             var next = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), bound); ItemStore.Put32(Data, 0x4eb2, next.State); return next.Value;
         }
+        ThiefTurnActions? thiefActions = entity[1] == 0
+            ? new(() => StealFromThiefTarget(entity, Random), item => KeepThiefItem(entity, item),
+                () => EscapeThief(actor, entity, definitions, Random), () => EmptyThiefInventory(entity),
+                id => combatMessages.Add(OriginalTextRecovery.Read(image, id)))
+            : null;
         return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
             routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { },
-            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge), AbsorbGlobFloorItems);
+            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge), AbsorbGlobFloorItems, thiefActions);
+    }
+
+    ushort StealFromThiefTarget(byte[] entity, Func<ushort, ushort> random)
+    {
+        if (random(2) == 0)
+        {
+            ushort item = items.PlayerSlot(4);
+            if (item == 0) { combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d4)); return 0; }
+            byte[] record = items.Record(item);
+            if (record[0] == 15)
+            {
+                ushort[] contents = items.Contents(item).Where(child => child != 0).ToArray();
+                if (contents.Length == 0) { combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d4)); return 0; }
+                item = contents[random((ushort)contents.Length)];
+                items.Remove(items.PlayerSlot(4), item);
+            }
+            else items.Remove(items.PlayerHandle, item);
+            combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d3));
+            return item;
+        }
+
+        ushort wallet = items.PlayerSlot(14);
+        if (wallet == 0) { combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d4)); return 0; }
+        ushort threshold = unchecked((ushort)(((ushort)(sbyte)Data[0x4cef] >> 2) + ItemStore.Word(Data, 0x4d04) + 0x1e));
+        if (threshold < random(100))
+        {
+            byte[] walletRecord = items.Record(wallet);
+            if (walletRecord[0] != 16 || walletRecord[1] != 13)
+                throw new NotSupportedException("The player currency destination is not the native subtype13 purse.");
+            ushort[] coins = items.Contents(wallet);
+            if (coins.Length != 4) throw new InvalidDataException("The Thief requires the native four-denomination purse.");
+            for (int index = 0; index < coins.Length; index++)
+            {
+                byte[] coin = items.Record(coins[index]);
+                if (coin[0] != 18 || coin[1] != index + 1)
+                    throw new InvalidDataException("The Thief player purse has a non-native denomination slot.");
+            }
+            ushort inventory = ItemStore.Word(entity, 8);
+            if (inventory == 0) throw new NotSupportedException("The Thief currency destination purse is not initialized.");
+            ushort purse = items.Contents(inventory).FirstOrDefault();
+            if (purse == 0 || items.Record(purse)[0] != 16 || items.Record(purse)[1] != 13 || items.Contents(purse).Length != 4)
+                throw new NotSupportedException("The Thief currency destination purse is not initialized.");
+            bool stole = false;
+            for (int index = 0; index < coins.Length; index++)
+            {
+                byte[] coin = items.Record(coins[index]); uint quantity = ItemStore.Read32(coin, 18);
+                if (quantity == 0) continue;
+                stole = true;
+                uint share = Math.Min(200, Math.Max(1, quantity / 10));
+                ushort temporary = items.CreateThiefCoin((byte)(index + 1), share);
+                items.DebitThiefCoin(wallet, coins[index], share);
+                if (!items.StackThiefCoin(purse, temporary)) items.StackThiefCoin(wallet, temporary);
+                items.Free(temporary);
+            }
+            if (stole)
+            {
+                combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d2));
+                return 1;
+            }
+        }
+        combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d4));
+        return 0;
+    }
+
+    void KeepThiefItem(byte[] entity, ushort item)
+    {
+        ushort inventory = ItemStore.Word(entity, 8);
+        if (inventory == 0) { inventory = items.CreateContainer(); ItemStore.Put(entity, 8, inventory); }
+        _ = items.Append(inventory, item, false);
+    }
+
+    void EmptyThiefInventory(byte[] entity)
+    {
+        ushort inventory = ItemStore.Word(entity, 8);
+        if (inventory == 0) throw new InvalidDataException("The Thief cooldown inventory is missing.");
+        ushort[] children = items.Contents(inventory);
+        if (children.Length == 0 || children[0] == 0 || items.Record(children[0])[0] != 16 || items.Record(children[0])[1] != 13)
+            throw new NotSupportedException("The Thief cooldown inventory has no native purse in its first slot.");
+        foreach (ushort child in children.Skip(1))
+        {
+            if (child == 0) continue;
+            items.Remove(inventory, child);
+            items.FreeInventory(child);
+        }
+    }
+
+    void EscapeThief(ushort actor, byte[] entity, byte[] definitions, Func<ushort, ushort> random)
+    {
+        MapPosition origin = new(entity[23], entity[22]), player = new(Data[0x4d1d], Data[0x4d1c]);
+        MapPosition? Sample(byte mode)
+        {
+            ushort y = random((ushort)World.Height), x = random((ushort)World.Width);
+            for (int scanned = 0; scanned < World.Width * World.Height; scanned++)
+            {
+                var point = new MapPosition((short)x, (short)y);
+                int cell = 0xce2 + (y * 64 + x) * 3; byte terrain = Data[cell], index = Data[cell + 2];
+                if (TerrainRules.CanEnter(1, terrain, definitions[terrain], Data[0x4037 + terrain], index))
+                {
+                    bool allowed = true;
+                    if ((mode & 1) != 0 && index != 0)
+                    {
+                        if (!World.MapObjects.TryGetValue(index, out byte[]? obj)) throw new InvalidDataException("Thief escape object index is unresolved.");
+                        if (ItemStore.Word(obj, 0) != 0) allowed = false;
+                    }
+                    if ((mode & 8) != 0 && image.Data(image.Segments[20])[0x10f + terrain * 4] == 11) allowed = false;
+                    if ((mode & 4) != 0 && point == player) allowed = false;
+                    if (allowed) return point;
+                }
+                if (++x == World.Width) { x = 0; if (++y == World.Height) y = 0; }
+            }
+            return null;
+        }
+
+        MapPosition? destination = null;
+        for (int attempt = 0; attempt < 9; attempt++)
+        {
+            destination = Sample(13);
+            if (destination is null) { destination = Sample(0); break; }
+            if (MovementRules.GetDistance(origin, destination.Value) > 10) break;
+        }
+        if (destination is not MapPosition target) throw new NotSupportedException("The Thief escape destination has no initialized native candidate.");
+        if (target == origin || target == player)
+            throw new NotSupportedException("The Thief escape fallback selected its origin or the player cell, which the relocation model cannot represent.");
+        byte targetIndex = Data[0xce4 + (target.Y * 64 + target.X) * 3];
+        if (targetIndex != 0)
+        {
+            if (!World.MapObjects.TryGetValue(targetIndex, out byte[]? targetObject))
+                throw new InvalidDataException("Thief escape destination object index is unresolved.");
+            if (ItemStore.Word(targetObject, 0) != 0)
+                throw new NotSupportedException("The Thief escape fallback selected a cell occupied by another entity.");
+        }
+        RelocateEntity(actor, origin, target, definitions);
     }
 
     void AbsorbGlobFloorItems(byte[] entity)
@@ -461,6 +596,14 @@ internal sealed class LevelWorld
         }
         else throw new NotSupportedException($"Creature action {routine} still requires combat or additional movement recovery.");
         if (destination is not MapPosition targetPosition) { Delay(); return; }
+        RelocateEntity(actor, origin, targetPosition, definitions, routine);
+    }
+
+    void RelocateEntity(ushort actor, MapPosition origin, MapPosition targetPosition, byte[] definitions, EntityActionRoutine? routine = null)
+    {
+        byte[] entity = items.Record(actor), traitsCode = image.Data(image.Segments[18]);
+        ushort traits = ItemStore.Word(traitsCode, 0xc9 + entity[1] * 18);
+        byte Terrain(MapPosition p) => Data[0xce2 + (p.Y * 64 + p.X) * 3];
         if (Terrain(targetPosition) == 16)
         {
             int cell = 0xce2 + (targetPosition.Y * 64 + targetPosition.X) * 3;
