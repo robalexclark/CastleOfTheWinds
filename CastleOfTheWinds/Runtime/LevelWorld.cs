@@ -370,10 +370,11 @@ internal sealed class LevelWorld
     }
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
 
-    // Native1090:07a4: every species except0,36,55,74 uses the default0874 AI or a recovered wrapper (Gruesome
-    // Troll1090:0c6a, Giant Bat1090:0b9a). Species74's1090:0cd6 forwards its turn mode to0874, but it is the only
-    // custom-handler species with a special descriptor, so its visible turns can reach the unrecovered1090:1e62.
-    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 54;
+    // Native1090:07a4: every species except0,36,74 uses the default0874 AI or a recovered wrapper (Gruesome
+    // Troll1090:0c6a, Giant Bat1090:0b9a, Manticore1090:0d76). Species74's1090:0cd6 forwards its turn mode to0874,
+    // but it is the only custom-handler species with a special descriptor, so its visible turns can reach the
+    // unrecovered1090:1e62.
+    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 54 or 55;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
@@ -385,7 +386,8 @@ internal sealed class LevelWorld
             var next = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), bound); ItemStore.Put32(Data, 0x4eb2, next.State); return next.Value;
         }
         return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
-            routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { });
+            routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { },
+            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge));
     }
 
     void MoveEntity(ushort actor, EntityActionRoutine routine, byte[] definitions, Func<ushort, ushort> random)
