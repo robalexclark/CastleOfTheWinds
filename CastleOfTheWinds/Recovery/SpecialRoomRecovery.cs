@@ -4,10 +4,10 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class SpecialRoomRecovery
 {
-    // Native10b8:0000 copies25 bytes; random generation selects only definitions0..17.
+    // Native10b8:0000 copies25 bytes; fixed-room definitions18..22 share the table with random definitions0..17.
     public static byte[] ReadDefinition(NeImage image, int index)
     {
-        if ((uint)index >= 18) throw new ArgumentOutOfRangeException(nameof(index));
+        if ((uint)index >= 23) throw new ArgumentOutOfRangeException(nameof(index));
         return Code(image).AsSpan(0x6e + index * 25, 25).ToArray();
     }
     // Native10b8:071a joins the12-byte header and the separate original tile grid.

@@ -474,3 +474,7 @@ It restores actual generated population records and calls native `1088:0b70` for
 ### Supported odd-kind default-AI attacks — 2026-10-18
 
 Removed the scheduler's blanket odd-kind-descriptor refusal. Admission still requires a recovered handler, narrative and effect route for every descriptor, so unknown specials continue to refuse. `check_entity_odd_descriptor.py` runs native `1090:0874` with species1's actual kind-`0x45` descriptor, records its `1090:1e62` entry and original arrow-hit text, and emits `entity-odd-descriptor-episode-1.json.gz`; `EntityLiveMovementSelfTest` replays the state through `LevelWorld`. The boundary self-test admits species1, explicitly refuses species44's unrecovered type9 attack and keeps species74 behind its unrecovered `1090:0cd6` message modes2/3. Release self-tests pass224 groups. This fixture covers one successful odd-kind path, not the full `1e62` selection matrix or player-attack gates.
+
+### Fixed dungeon room definitions — 2026-10-18
+
+Expanded the native `10b8:0000` copy fixture from the18 randomly selected definitions to all23 original 25-byte definitions. Indices18–22 are referenced by fixed-room records, including level6's index18. All14 `10b8:071a` shape header/grid copies remain byte-exact, with no gameplay RNG changes. `SpecialRoomRecovery` exposes the copied fixed definitions; selection and application still accept only random definitions0..17. This recovers table bytes only: level6's `1050:224c` room application, contents and generated level remain gated.

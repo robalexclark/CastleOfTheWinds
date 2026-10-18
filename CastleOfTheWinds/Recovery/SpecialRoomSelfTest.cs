@@ -12,13 +12,13 @@ public static class SpecialRoomSelfTest
         {
             if (!SpecialRoomRecovery.ReadDefinition(games[0], count++).SequenceEqual(Convert.FromHexString(native.GetString()!))) throw new InvalidDataException("Special-room definition differs from native.");
         }
-        if (count != 18) throw new InvalidDataException("Special-room definitions missing.");
+        if (count != 23) throw new InvalidDataException("Special-room definitions missing.");
         count = 0;
         foreach (var native in oracle.RootElement.GetProperty("shapes").EnumerateArray())
         {
             if (!SpecialRoomRecovery.ReadShape(games[0], count++).SequenceEqual(Convert.FromHexString(native.GetString()!))) throw new InvalidDataException("Special-room shape differs from native.");
         }
         if (count != 14) throw new InvalidDataException("Special-room shapes missing.");
-        Console.WriteLine("PASS special-room tables:18 complete native definitions and14 header/grid copies, original signed ports and tile bytes preserved.");
+        Console.WriteLine("PASS special-room tables:23 complete native definitions (18 random, five fixed) and14 header/grid copies; original ports and tile bytes preserved.");
     }
 }
