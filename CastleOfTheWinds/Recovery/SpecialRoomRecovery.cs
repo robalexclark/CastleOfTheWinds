@@ -10,7 +10,7 @@ public static class SpecialRoomRecovery
         if ((uint)index >= 23) throw new ArgumentOutOfRangeException(nameof(index));
         return Code(image).AsSpan(0x6e + index * 25, 25).ToArray();
     }
-    // Native1050:224c follows this level table; records stay opaque until their placement fields are recovered.
+    // Native1050:224c follows this level table; keep its descriptor bytes raw until the full path is replayed.
     public static byte[] ReadFixedRoomTable(NeImage image, int level)
     {
         if (level is < 3 or > 20) throw new ArgumentOutOfRangeException(nameof(level));
