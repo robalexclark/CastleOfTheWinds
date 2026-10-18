@@ -10,6 +10,18 @@ public static class SpecialRoomRecovery
         if ((uint)index >= 23) throw new ArgumentOutOfRangeException(nameof(index));
         return Code(image).AsSpan(0x6e + index * 25, 25).ToArray();
     }
+    // Native1050:224c follows this level table; records stay opaque until their placement fields are recovered.
+    public static byte[] ReadFixedRoomTable(NeImage image, int level)
+    {
+        if (level is < 3 or > 20) throw new ArgumentOutOfRangeException(nameof(level));
+        if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Fixed-room tables require the supplied episode-one image.");
+        byte[] code = image.Data(image.Segments[10]); int pointer = BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0x67 + level * 36));
+        if (pointer == 0) return [];
+        if (pointer + 2 > code.Length) throw new InvalidDataException("Invalid fixed-room table pointer.");
+        int count = BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(pointer)); int length = 2 + count * 27;
+        if (pointer + length > code.Length) throw new InvalidDataException("Invalid fixed-room descriptor table.");
+        return code.AsSpan(pointer, length).ToArray();
+    }
     // Native10b8:071a joins the12-byte header and the separate original tile grid.
     public static byte[] ReadShape(NeImage image, int index)
     {

@@ -19,6 +19,15 @@ public static class SpecialRoomSelfTest
             if (!SpecialRoomRecovery.ReadShape(games[0], count++).SequenceEqual(Convert.FromHexString(native.GetString()!))) throw new InvalidDataException("Special-room shape differs from native.");
         }
         if (count != 14) throw new InvalidDataException("Special-room shapes missing.");
-        Console.WriteLine("PASS special-room tables:23 complete native definitions (18 random, five fixed) and14 header/grid copies; original ports and tile bytes preserved.");
+        var fixedTables = oracle.RootElement.GetProperty("fixedRoomTables");
+        var expectedTables = fixedTables.EnumerateObject().ToDictionary(native => int.Parse(native.Name), native => Convert.FromHexString(native.Value.GetString()!));
+        int[] expectedLevels = [6, 10, 13, 15, 17, 20];
+        if (!expectedTables.Keys.Order().SequenceEqual(expectedLevels)) throw new InvalidDataException("Unexpected fixed-room descriptor levels.");
+        for (int level = 3; level <= 20; level++)
+        {
+            byte[] expected = expectedTables.GetValueOrDefault(level) ?? [];
+            if (!SpecialRoomRecovery.ReadFixedRoomTable(games[0], level).SequenceEqual(expected)) throw new InvalidDataException("Fixed-room descriptor table differs from native.");
+        }
+        Console.WriteLine("PASS special-room tables:23 definitions, six fixed descriptor tables and14 header/grid copies match native.");
     }
 }
