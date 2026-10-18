@@ -4,23 +4,27 @@ namespace CastleOfTheWinds.Game;
 
 public static class EntityHandlerRules
 {
-    // Native1090:07a4 dispatch. Species0,36 keep unrecovered turn handlers; species17 (Gruesome Troll) runs the
-    // recovered1090:0c6a regeneration prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper, species55
-    // (Manticore) runs the recovered1090:0d76 spike prefix and every other creature runs the default1090:0874 AI.
+    // Native1090:07a4 dispatch. Species0 keeps its unrecovered turn handler; species17 (Gruesome Troll) runs the
+    // recovered1090:0c6a regeneration prefix, species36 (Gelatinous Glob) runs the recovered1090:0f48 absorb/acid
+    // prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper, species55 (Manticore) runs the recovered
+    // 1090:0d76 spike prefix and every other creature runs the default1090:0874 AI.
     // Species74 (Hrungnir) also routes through1090:0cd6, whose mode1 path forwards the unchanged handle and
     // arguments to0874, but its0x3b descriptor marks it special, so a visible player at distance2+ can select the
     // unrecovered1090:1e62 routine; `WorldScheduler` therefore still refuses species74 turns, and 0cd6's message
     // modes2/3 stay unrecovered as well. The dispatcher's fourth argument is1 on the original scheduler turn path,
     // which is the only caller here.
     public static bool Run(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
-        Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw, Action<byte[], bool> descriptorAttack)
+        Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw,
+        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
         ArgumentNullException.ThrowIfNull(random); ArgumentNullException.ThrowIfNull(action); ArgumentNullException.ThrowIfNull(redraw);
         ArgumentNullException.ThrowIfNull(descriptorAttack);
+        ArgumentNullException.ThrowIfNull(absorbFloorItems);
         return entity[1] switch
         {
             17 => RunGruesomeTroll(data, entity, awarenessRange, definitions, random, action, redraw),
+            36 => RunGlob(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack, absorbFloorItems),
             54 => RunGiantBat(data, entity, awarenessRange, definitions, random, action, redraw),
             55 => RunManticore(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack),
             _ => EntityTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw)
@@ -103,6 +107,35 @@ public static class EntityHandlerRules
         {
             descriptorAttack(ManticoreSpike, true);
             BinaryPrimitives.WriteUInt16LittleEndian(entity.AsSpan(30), unchecked((ushort)(counter - 1)));
+            return true;
+        }
+        return EntityTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw);
+    }
+
+    // Native1090:0f48. The Glob's wake guard checks only byte10 bit0, range and line of sight, then always draws
+    // RNG(2); a due awake Glob clears byte26 and absorbs its own-cell floor list before testing adjacent RNG(3)==0
+    // acid, unless DS:4944 marks the delayed-time callback. All other due paths forward to0874.
+    static readonly byte[] GlobAcid = [0x01, 0x42, 0x00, 0x01];
+    static bool RunGlob(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
+        Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw,
+        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems)
+    {
+        uint Now() => BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3cfa));
+        MapPosition origin = new(entity[23], entity[22]);
+        MapPosition player = new(data[0x4d1d], data[0x4d1c]);
+        ushort distance = (ushort)MovementRules.GetDistance(origin, player);
+        bool sight = VisibilityRules.HasLineOfSight(origin, player, p => (definitions[data[0xce2 + (p.Y * 64 + p.X) * 3]] & 64) == 0);
+        if ((entity[10] & 1) == 0 && distance < awarenessRange && sight && random(2) != 0) entity[10] |= 1;
+        if (BinaryPrimitives.ReadUInt32LittleEndian(entity.AsSpan(14)) >= Now() || (entity[10] & 1) == 0)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(entity.AsSpan(14), Now());
+            return false;
+        }
+        entity[26] = 0;
+        absorbFloorItems(entity);
+        if (distance == 1 && random(3) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4944)) == 0)
+        {
+            descriptorAttack(GlobAcid, true);
             return true;
         }
         return EntityTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw);

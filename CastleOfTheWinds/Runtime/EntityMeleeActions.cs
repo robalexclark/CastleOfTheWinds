@@ -14,12 +14,13 @@ internal static class EntityMeleeActions
         for (int i = 0; i < entries; i++)
         {
             if (!EntityAttackTextRecovery.IsNarrated(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
-            if (AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances).Route == AttackDamageRoute.Special)
+            var classification = AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances);
+            if (classification.Route == AttackDamageRoute.Special)
                 throw new NotSupportedException("This creature requires special attack or immunity integration.");
         }
     }
-    // shortcut: ordinary, immunity and recovered1090:224c case0/1/2 attacks; the remaining effect arms and the
-    // other1090:224c cases refuse until they are integrated.
+    // shortcut: ordinary, immunity, recovered1090:224c case0/1/2 and type33 paralysis attacks; the remaining effect
+    // arms and other1090:224c cases refuse until they are integrated.
     // Native1090:2044 executes one four-byte attack descriptor against the player on behalf of the record: byte1>>1
     // is the effect index, byte2 the hit byte, byte3 the damage byte (high nibble) and hit count (low nibble). The
     // adjacent action1090:1fd8 rotates the record's own descriptor table and calls it once per action; the Manticore
@@ -34,7 +35,7 @@ internal static class EntityMeleeActions
         short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
         if (!EntityAttackTextRecovery.IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
         var classification = AttackClassificationRules.Classify(flags, kind, mapping, resistances);
-        if (classification.Route == AttackDamageRoute.Special) throw new NotSupportedException("This creature requires special attack or immunity integration.");
+        if (classification.Route == AttackDamageRoute.Special && kind >> 1 != 33) throw new NotSupportedException("This creature requires special attack or immunity integration.");
         int repeats = damageByte & 15;
         ItemStore.Put(data, 0x330, 0);
         // Native1090:2764: a zero style sends1048:0f08 once per round instead of one summary per action.
@@ -79,6 +80,10 @@ internal static class EntityMeleeActions
                         if (reasonBytes.Length > 80) throw new InvalidDataException("Creature death reason exceeds the native buffer.");
                         data[0x4eb6] = 4; reasonBytes.CopyTo(data, 0x4d8e);
                     }
+                }
+                else if (classification.Route == AttackDamageRoute.Special)
+                {
+                    ItemStore.Put(data, 0x32c, 0x39); ItemStore.Put(data, 0x32e, 600);
                 }
                 else warning = classification.Message ?? 0;
             }

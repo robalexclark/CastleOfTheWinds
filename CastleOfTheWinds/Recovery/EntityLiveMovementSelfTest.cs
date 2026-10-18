@@ -32,6 +32,7 @@ public static class EntityLiveMovementSelfTest
         RunFixture(games, "entity-gruesome-troll-episode-1.json.gz", "gruesome troll");
         RunFixture(games, "entity-giant-bat-episode-1.json.gz", "giant bat");
         RunFixture(games, "entity-manticore-episode-1.json.gz", "manticore");
+        RunFixture(games, "entity-glob-handler-episode-1.json.gz", "glob");
         RunFixture(games, "player-bump-episode-1.json.gz", "player bump");
         RunFixture(games, "player-encounter-dispatch-episode-1.json.gz", "player encounter");
         RunFixture(games, "player-encounter-level-up-episode-1.json.gz", "player encounter level-up");
@@ -67,6 +68,9 @@ public static class EntityLiveMovementSelfTest
                 byte[] expectedData = Convert.FromHexString(expected.GetProperty("data").GetString()!);
                 foreach (var (offset, length) in new (int, int)[] { (0xce2, 0x3000), (0x4960, 512), (0x4eb2, 4), (0x3cfa, 4), (0x4c52, 7), (0x4cfc, 18), (0x4eb6, 2), (0x4d28, 1), (0x330, 2), (0x4d8e, 80), (0x63a, 432), (0x81c, 20) })
                     if (!data.AsSpan(offset, length).SequenceEqual(expectedData.AsSpan(offset, length))) throw new InvalidDataException($"Live movement case{count} data{offset:x} differs from native.");
+                if (label == "glob")
+                    foreach (var (offset, length) in new (int, int)[] { (0x32c, 4), (0x4944, 2) })
+                        if (!data.AsSpan(offset, length).SequenceEqual(expectedData.AsSpan(offset, length))) throw new InvalidDataException($"Glob turn case{count} data{offset:x} differs from native.");
                 var actualRecords = store.Records.Concat(levels.ObjectHandles.Select(p => new KeyValuePair<ushort, byte[]>(p.Value, levels.World.MapObjects[p.Key]))).ToDictionary(p => p.Key, p => p.Value);
                 if (levels.FreeObjectHandle != 0) actualRecords.Add(levels.FreeObjectHandle, new byte[8]);
                 var expectedRecords = expected.GetProperty("records");

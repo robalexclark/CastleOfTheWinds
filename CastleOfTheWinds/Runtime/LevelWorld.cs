@@ -368,13 +368,33 @@ internal sealed class LevelWorld
         });
         return health;
     }
-    internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
+    internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false)
+    {
+        DispatchQueuedTime();
+        var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
+        DispatchQueuedTime();
+        return result;
+    }
 
-    // Native1090:07a4: every species except0,36,74 uses the default0874 AI or a recovered wrapper (Gruesome
-    // Troll1090:0c6a, Giant Bat1090:0b9a, Manticore1090:0d76). Species74's1090:0cd6 forwards its turn mode to0874,
+    // Native1000:019c dispatches the delayed0x39 action after its preceding event; native1038:04a4 advances the
+    // queued duration under DS:4944 so Globs cannot enqueue the same paralysis while that time elapses.
+    void DispatchQueuedTime()
+    {
+        while (Word(0x32c) != 0)
+        {
+            if (Word(0x32c) != 0x39) throw new NotSupportedException("This queued creature action is still being recovered.");
+            ushort elapsed = Word(0x32e);
+            ItemStore.Put(Data, 0x32c, 0); ItemStore.Put(Data, 0x32e, 0); ItemStore.Put(Data, 0x4944, 1);
+            try { WorldScheduler.Advance(this, items, elapsed, false); }
+            finally { ItemStore.Put(Data, 0x4944, 0); }
+        }
+    }
+
+    // Native1090:07a4: every species except0,74 uses the default0874 AI or a recovered wrapper (Gruesome
+    // Troll1090:0c6a, Glob1090:0f48, Giant Bat1090:0b9a, Manticore1090:0d76). Species74's1090:0cd6 forwards its turn mode to0874,
     // but it is the only custom-handler species with a special descriptor, so its visible turns can reach the
     // unrecovered1090:1e62.
-    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 54 or 55;
+    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 36 or 54 or 55;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
@@ -387,7 +407,21 @@ internal sealed class LevelWorld
         }
         return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
             routine => { if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages); else MoveEntity(actor, routine, definitions, Random); }, _ => { },
-            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge));
+            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge), AbsorbGlobFloorItems);
+    }
+
+    void AbsorbGlobFloorItems(byte[] entity)
+    {
+        int cell = 0xce2 + (entity[22] * 64 + entity[23]) * 3;
+        byte index = Data[cell + 2];
+        if (index == 0) return;
+        if (!handles.TryGetValue(index, out ushort handle) || ItemStore.Word(Data, 0x4960 + index * 2) != handle || !World.MapObjects.TryGetValue(index, out byte[]? obj))
+            throw new InvalidDataException("Glob floor-item object handle is unresolved.");
+        ushort floor = ItemStore.Word(obj, 2);
+        if (floor == 0) return;
+        ushort loot = ItemStore.Word(entity, 8);
+        if (loot == 0) ItemStore.Put(entity, 8, floor); else items.MergeOrdinaryInventories(loot, floor);
+        ItemStore.Put(obj, 2, 0);
     }
 
     void MoveEntity(ushort actor, EntityActionRoutine routine, byte[] definitions, Func<ushort, ushort> random)

@@ -16,7 +16,7 @@ internal sealed class GeneratedItemFactory
     // Episode I 1068:07c2; dungeon mode 32 with successful logical allocation.
     public ushort Create(ShopItemRequest request, ref uint random)
     {
-        if ((request.Mode != 32 && !(request.Mode == 0 && request.Kind == 18)) || request.Kind > 16 && request.Kind != 18)
+        if (request.Mode is not (0 or 32) || request.Kind > 16 && request.Kind != 18)
             throw new NotSupportedException("Only recovered dungeon item creation is connected.");
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };

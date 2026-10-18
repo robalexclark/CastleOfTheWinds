@@ -7,13 +7,14 @@ public static class EntityCreationRules
     // Episode I 1098:0e20 fixed-species, zero/coin loot path. Nonzero species have no mode0 mutations.
     public static ushort Create(ReadOnlySpan<byte> template, ushort group, ushort worldLevel, ushort priceLevel, ushort discount,
         uint clock, ReadOnlySpan<byte> itemDefinitions, ref uint random, Func<byte[], ushort> allocate,
-        Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free)
+        Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free, CreateGeneratedItem? createGeneratedItem = null)
     {
         if (template.Length < 34 || template.Length != 34 + template[18] * 4 || template[1] == 0)
             throw new NotSupportedException("This entity's complete creation/initializer path is still being recovered.");
         if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
         ushort loot = Word(template, 8);
-        if (loot is not (0 or 6 or 7 or 8 or 9 or 10)) throw new NotSupportedException("This creature's additional loot factory is still being recovered.");
+        if (loot is not (0 or 1 or 6 or 7 or 8 or 9 or 10)) throw new NotSupportedException("This creature's additional loot factory is still being recovered.");
+        if (loot == 1 && createGeneratedItem is null) throw new NotSupportedException("This creature's random item loot factory is not connected.");
         if (loot != 0 && itemDefinitions.Length < 0x20ce) throw new ArgumentException("Expected original item tables.", nameof(itemDefinitions));
         ArgumentNullException.ThrowIfNull(allocate); ArgumentNullException.ThrowIfNull(createContainer); ArgumentNullException.ThrowIfNull(append); ArgumentNullException.ThrowIfNull(free);
         var entity = template.ToArray(); ushort handle = allocate(entity); if (handle == 0) return 0;
@@ -25,6 +26,12 @@ public static class EntityCreationRules
         if (Next(ref random, 4) == 0 && group != 16) { Put(entity, 8, 0); return handle; }
         ushort container = createContainer(); Put(entity, 8, container);
         if (container == 0) return handle;
+        if (loot == 1)
+        {
+            ushort lootItem = createGeneratedItem!(new(0, 0, 0, worldLevel), ref random);
+            if (lootItem != 0 && !append(container, lootItem)) free(lootItem);
+            return handle;
+        }
         var coins = new byte[22]; coins[10] = 0x10; ushort item = allocate(coins);
         if (item != 0)
         {
