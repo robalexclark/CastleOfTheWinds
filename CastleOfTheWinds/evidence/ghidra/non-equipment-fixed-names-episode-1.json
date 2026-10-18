@@ -1,0 +1,154 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 24,
+  "names": [
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 0,
+      "text": "Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 1,
+      "text": "Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 2,
+      "text": "Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 4,
+      "text": "Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 6,
+      "text": "Food"
+    },
+    {
+      "kind": 17,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed Food"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 0,
+      "text": "A magical device"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 1,
+      "text": "An elemental portal"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 2,
+      "text": "A magical device"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted An elemental portal"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 4,
+      "text": "A magical device"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed An elemental portal"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 6,
+      "text": "A magical device"
+    },
+    {
+      "kind": 19,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed An elemental portal"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 0,
+      "text": "A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 1,
+      "text": "A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 2,
+      "text": "A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 3,
+      "text": "Enchanted A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 4,
+      "text": "A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 5,
+      "text": "Cursed A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 6,
+      "text": "A scrap of parchment"
+    },
+    {
+      "kind": 20,
+      "subtype": 1,
+      "flags": 7,
+      "text": "Uncursed A scrap of parchment"
+    }
+  ],
+  "limits": [
+    "Actual1078:0808,1060:0000,4d72 and source string helpers execute in base-name mode1.",
+    "Only fixed-name kinds17,19 and20 across all quality/known bits; other item kinds and item actions remain separate."
+  ]
+}

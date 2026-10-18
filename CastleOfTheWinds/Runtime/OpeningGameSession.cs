@@ -537,7 +537,17 @@ public sealed class OpeningGameSession
         }
     }
     public OpeningSnapshot Snapshot() { lock (gate) return SnapshotCore(""); }
-    string ItemName(ushort handle) => items.Record(handle)[0] == 18 ? QuantityNameRecovery.ReadBaseName(image, items.Record(handle)) : EquipmentNameRecovery.ReadBaseName(image, items.Record(handle));
+    string ItemName(ushort handle)
+    {
+        var item = items.Record(handle);
+        return item[0] switch
+        {
+            >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
+            17 or 19 or 20 => FixedItemNameRecovery.ReadBaseName(image, item),
+            18 => QuantityNameRecovery.ReadBaseName(image, item),
+            _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.")
+        };
+    }
     OpeningSnapshot SnapshotCore(string message)
     {
         message = string.Join("\r\n", (message.Length == 0 ? Array.Empty<string>() : new[] { message }).Concat(levels.Messages));

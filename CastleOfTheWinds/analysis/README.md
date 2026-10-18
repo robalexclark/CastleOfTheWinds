@@ -478,3 +478,7 @@ Removed the scheduler's blanket odd-kind-descriptor refusal. Admission still req
 ### Fixed dungeon room tables — 2026-10-18
 
 Expanded the native `10b8:0000` copy fixture from the18 randomly selected definitions to all23 original 25-byte definitions. Indices18–22 are referenced by fixed-room records, including level6's index18. The fixture now also retains the six original per-level 27-byte descriptor tables at levels6,10,13,15 and17,20. All14 `10b8:071a` shape header/grid copies remain byte-exact, with no gameplay RNG changes. `SpecialRoomRecovery` exposes these source bytes. Disassembly review maps the `1050:224c` item/entity branches and level6's exact arguments, but no full state replay or managed implementation exists; levels6+ remain gated.
+
+### Fixed non-equipment item names — 2026-10-18
+
+`FixedItemNameRecovery` adds the native base-name cases for kinds17,19 and20, including kind19's known/unknown label and all four quality prefixes. `check_fixed_item_names.py` executes24 original `1078:0808` calls through the original text lookup/formatter, covering flags0..7 for each kind. `OpeningGameSession` routes these names for ground and bag snapshots; all other unrecovered item kinds now refuse with their kind number.
