@@ -4,10 +4,13 @@ namespace CastleOfTheWinds.Game;
 
 public static class EntityHandlerRules
 {
-    // Native1090:07a4 dispatch. Species0,36,55,74 keep unrecovered handlers; species17 (Gruesome Troll) runs the
-    // recovered1090:0c6a regeneration prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper and every
-    // other creature runs the default1090:0874 AI. The dispatcher's fourth argument is1 on the original scheduler
-    // turn path, which is the only caller here.
+    // Native1090:07a4 dispatch. Species0,36,55 keep unrecovered turn handlers; species17 (Gruesome Troll) runs the
+    // recovered1090:0c6a regeneration prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper, and every
+    // other creature runs the default1090:0874 AI. Species74 (Hrungnir) also routes through1090:0cd6, whose mode1
+    // path forwards the unchanged handle and arguments to0874, but its0x3b descriptor marks it special, so a
+    // visible player at distance2+ can select the unrecovered1090:1e62 routine; `WorldScheduler` therefore still
+    // refuses species74 turns, and 0cd6's message modes2/3 stay unrecovered as well. The dispatcher's fourth
+    // argument is1 on the original scheduler turn path, which is the only caller here.
     public static bool Run(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
         Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw)
     {
