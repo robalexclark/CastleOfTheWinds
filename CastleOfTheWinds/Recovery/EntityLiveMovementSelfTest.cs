@@ -26,6 +26,7 @@ public static class EntityLiveMovementSelfTest
         RunFixture(games, "entity-door-movement-episode-1.json", "door movement");
         RunFixture(games, "entity-melee-episode-1.json.gz", "melee");
         RunFixture(games, "entity-messages-melee-episode-1.json.gz", "melee messages");
+        RunFixture(games, "entity-life-drain-melee-episode-1.json.gz", "life drain melee");
         RunFixture(games, "entity-messages-lethal-melee-episode-1.json.gz", "lethal melee messages");
         RunFixture(games, "entity-lethal-melee-episode-1.json.gz", "lethal melee");
         RunFixture(games, "entity-hrungnir-episode-1.json.gz", "hrungnir");

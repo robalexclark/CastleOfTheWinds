@@ -5,6 +5,13 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class ProgressionTextRecovery
 {
+    internal static string ReadLifeDrainLevelLoss(NeImage image, ushort level)
+    {
+        string template = OriginalTextRecovery.Read(image, 0x2f);
+        if (template != "You are drained to level %d!") throw new InvalidDataException("Unsupported original life-drain level message.");
+        return template.Replace("%d", unchecked((short)level).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
     public static string Read(NeImage image, ExperienceRequest request)
     {
         return request.Kind switch

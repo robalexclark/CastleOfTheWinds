@@ -59,5 +59,44 @@ public static class ExperienceRules
         BinaryPrimitives.WriteUInt32LittleEndian(data[0x4d06..], total);
         if ((int)total > BinaryPrimitives.ReadInt32LittleEndian(data[0x4d0a..])) BinaryPrimitives.WriteUInt32LittleEndian(data[0x4d0a..], total);
     }
+
+    // Native1090:224c effect8 and1058:14f8/155c drain current experience and reduce levels synchronously.
+    internal static ushort[] DrainLifeExperience(Span<byte> data, int amount)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
+        uint experience = unchecked(BinaryPrimitives.ReadUInt32LittleEndian(data[0x4d06..]) - unchecked((uint)amount));
+        BinaryPrimitives.WriteUInt32LittleEndian(data[0x4d06..], experience);
+        if ((int)experience <= 0) { data[0x4eb6] = 4; return []; }
+        var levels = new List<ushort>();
+        while (unchecked((short)Word(data, 0x4d04)) > 1 && (int)experience < (int)LevelLossThreshold(Word(data, 0x4d04), Word(data, 0x4c60), Word(data, 0xae)))
+        {
+            var health = OriginalRandomRules.Next(BinaryPrimitives.ReadUInt32LittleEndian(data[0x4eb2..]), 5);
+            var mana = OriginalRandomRules.Next(health.State, 4);
+            int healthLoss = health.Value + 4, manaLoss = mana.Value + 1;
+            int constitution = unchecked((sbyte)data[0x4cee]), intelligence = unchecked((sbyte)data[0x4ced]);
+            if (constitution > 56) healthLoss += (constitution - 56) / 4;
+            if (intelligence > 64) manaLoss += (intelligence - 64) / 4;
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4cfc..], unchecked((ushort)(Word(data, 0x4cfc) - healthLoss)));
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4cfe..], unchecked((ushort)(Word(data, 0x4cfe) - healthLoss)));
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4d00..], unchecked((ushort)(Word(data, 0x4d00) - manaLoss)));
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4d02..], unchecked((ushort)(Word(data, 0x4d02) - manaLoss)));
+            ushort level = unchecked((ushort)(Word(data, 0x4d04) - 1));
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4d04..], level);
+            BinaryPrimitives.WriteUInt32LittleEndian(data[0x4eb2..], mana.State);
+            StartingSpellRules.RefreshLearnedCosts(data.Slice(0x63a, 432), level);
+            levels.Add(level);
+            if (unchecked((short)Word(data, 0x4cfc)) < 1) data[0x4eb6] = 4;
+        }
+        return levels.ToArray();
+    }
+
+    // Native1058:12e2 shifts level-1 times, unlike the separate level-up threshold.
+    static uint LevelLossThreshold(ushort level, ushort pricingLevel, ushort difficulty)
+    {
+        ushort factor = unchecked((ushort)((pricingLevel - 1) * difficulty));
+        uint threshold = unchecked((ushort)(factor + 30));
+        for (int i = 1; i < (byte)level; i++) threshold = unchecked(threshold << 1);
+        return unchecked(threshold - unchecked((ushort)(factor + 40)));
+    }
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 }
