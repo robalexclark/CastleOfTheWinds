@@ -370,8 +370,9 @@ internal sealed class LevelWorld
     }
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
 
-    // Native1090:07a4: every species except0,17,36,55,74 uses either the default0874 AI or the recovered Giant Bat1090:0b9a wrapper.
-    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species == 54;
+    // Native1090:07a4: every species except0,36,55,74 now uses the default0874 AI or one of the recovered wrappers
+    // (Gruesome Troll1090:0c6a, Giant Bat1090:0b9a).
+    internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 17 or 54;
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
