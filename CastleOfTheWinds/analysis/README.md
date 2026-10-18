@@ -459,3 +459,14 @@ Ghidra export of1090:1e62 and its immediate callees is under `evidence/ghidra/ep
 Connected `1090:224c` effect8 through `EntityMeleeActions.Execute`. Native instructions compute a percentage of peak XP (`DS:4d0a`), scale it with the descriptor's resistance, subtract it from current XP (`DS:4d06`), enter phase4 at nonpositive XP, or drop levels using the distinct `1058:12e2` threshold and `1058:155c` helper. Each lost level applies native random health/mana reductions, refreshes learned spell costs, and prints the original text0x2f level-loss message. The C# implementation preserves the high-water XP value, signed resistance shifts, 16-bit stat wrapping, the original RNG draws and possible consecutive level losses.
 
 `check_entity_melee.py --life-drain` records12 original dispatcher turns across resistance -1/0/+1, zero drain, XP underflow, level thresholds, two consecutive level losses, low-health phase4 and high Constitution/Intelligence. `entity-life-drain-melee-episode-1.json.gz` is replayed through `LevelWorld` and compares ordered texts, XP/level, health/mana, learned spell costs, phase, RNG, map and heap. The all-index message sweep now replays183 supported traces and pins141 refusals. New exports for `1058:155c` and its immediate callees are in `evidence/ghidra/episode-1-life-drain`; existing `1058:14f8/12e2` and arithmetic exports remain in the timed-effects and combat folders. Release self-tests pass222 groups. Presentation shims and the closed species74 scheduler gate are unchanged.
+
+
+## Generated dungeon trap interaction
+
+Run the original dispatcher oracle with:
+
+```sh
+CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/check_dungeon_traps.py
+```
+
+It restores actual generated population records and calls native `1088:0b70` for14 cases covering trap types1..7, the early area gate, and the unsigned Dexterity boundary, seeded RNG, teleport destination search, hit/miss and resistance messages, damage/death and type5 cleanup. `DungeonTrapDispatchSelfTest` checks the retained fixture against C# game data through `0x5fff`, every reachable item/map-object record, allocation position, RNG and ordered messages. The original UI/presentation imports are shimmed, and raw segment bytes above `0x5fff` are outside the state comparison; retained heap records are compared separately. Other tile-event kinds and trap kinds outside1..7 remain explicit gaps.

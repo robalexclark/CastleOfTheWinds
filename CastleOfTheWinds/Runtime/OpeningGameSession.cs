@@ -114,6 +114,7 @@ public sealed class OpeningGameSession
         if (index != 0 && BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]) != 0)
             return items.Record(BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]))[1] is 6 or 7 or 51;
         if ((Map[offset + 1] & 1) == 0) return true;
+        if (categories[Map[offset]] == 11) return levels.SupportsTrap(index, target);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 7)
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnter(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
@@ -130,7 +131,13 @@ public sealed class OpeningGameSession
             if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
             if (action is 9 or 10) return UseStair(action);
-            if (!Supports(action)) throw new NotSupportedException("This tile's story, shop, trap or encounter interaction is still being reconstructed.");
+            if (!Supports(action))
+            {
+                var failedTarget = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
+                if (categories[Map[(failedTarget.Y * 64 + failedTarget.X) * 3]] == 11)
+                    throw new NotSupportedException("This trap or its destination is not recovered for generated levels 3–5.");
+                throw new NotSupportedException("This tile's story, shop or encounter interaction is still being reconstructed.");
+            }
             levels.ClearMessages();
             var origin = Position;
             var target = MovementRules.GetBoundedDestination(action, origin, world.Width, world.Height, 0)!.Value.Position;
@@ -154,21 +161,25 @@ public sealed class OpeningGameSession
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
-                    BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
-                    if (obj![5] >> 2 == 3) EnterMerchant(obj);
-                    else if (obj[5] >> 2 == 7)
+                    if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
+                    else
                     {
-                        if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
-                        levels.Enter(destination, entry);
+                        BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
+                        if (obj![5] >> 2 == 3) EnterMerchant(obj);
+                        else if (obj[5] >> 2 == 7)
+                        {
+                            if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
+                            levels.Enter(destination, entry);
+                        }
+                        else if (obj[5] >> 2 == 9)
+                        {
+                            string text = StoryTextRecovery.Read(image, ItemStore.Word(obj, 6), female);
+                            ushort id = StoryEventRules.Begin(obj, Map.Slice(offset, 3), world.Player.Data.AsSpan(0x4d2e, 16));
+                            story = new(id, text);
+                            if (levels.RemoveIfEmpty(index)) Map[offset + 2] = 0;
+                        }
+                        else if (MapMessageRules.Visit(obj) is ushort text) message = OriginalTextRecovery.Read(image, text);
                     }
-                    else if (obj[5] >> 2 == 9)
-                    {
-                        string text = StoryTextRecovery.Read(image, ItemStore.Word(obj, 6), female);
-                        ushort id = StoryEventRules.Begin(obj, Map.Slice(offset, 3), world.Player.Data.AsSpan(0x4d2e, 16));
-                        story = new(id, text);
-                        if (levels.RemoveIfEmpty(index)) Map[offset + 2] = 0;
-                    }
-                    else if (MapMessageRules.Visit(obj) is ushort text) message = OriginalTextRecovery.Read(image, text);
                 }
                 else if (request.Kind == MovementRequestKind.Schedule) Advance(request.First);
             }

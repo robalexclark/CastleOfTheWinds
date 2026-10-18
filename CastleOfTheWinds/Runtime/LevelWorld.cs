@@ -101,6 +101,163 @@ internal sealed class LevelWorld
         World = World with { MapObjects = World.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value) };
         return true;
     }
+    internal bool SupportsTrap(byte index, MapPosition destination)
+    {
+        if (!IsProcedural(Word(0x96)) || index == 0 || !World.MapObjects.TryGetValue(index, out var trap) ||
+            Data[TrapCell(destination) + 2] != index || (Data[TrapCell(destination)] != 34)) return false;
+        byte kind = (byte)(trap[4] & 0x7f);
+        if (kind is < 1 or > 7) return false;
+        if (kind == 4 && ItemStore.Read32(items.Record(World.Player.InventoryHandle), 0x14) == 0) return false;
+        if (kind != 3 || Word(0x492e) != 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0) return true;
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        return TryTrapDestination(destination, ref random, out _);
+    }
+    internal string[] TriggerTrap(byte index)
+    {
+        var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+        if (!SupportsTrap(index, origin)) throw new NotSupportedException("This trap type or its required runtime input is not recovered for generated levels 3–5.");
+        byte[] trap = World.MapObjects[index]; byte kind = (byte)(trap[4] & 0x7f); int cell = TrapCell(origin);
+        byte[] code = image.Data(image.Segments[17]);
+        // Native1088:0b70's optional area gate returns before resetting either field.
+        if (Word(0x492e) > 0 && code[0x18f8 + kind] == 0) return [];
+        uint random = ItemStore.Read32(Data, 0x4eb2); bool hidden = (Data[cell + 1] & 0x10) != 0;
+        ItemStore.Put(Data, 0x330, 0); Data[cell + 1] &= 0xef;
+        int damage = 0; ushort messageId = 0, extraId = 0; bool resistanceWarning = false;
+        switch (kind)
+        {
+            case 1:
+                if (hidden) { messageId = 0x227; damage = Roll(6) + 1; trap[4] |= 0x80; }
+                else if (unchecked((uint)(120 - Data[0x4cef])) < (uint)Roll(400)) messageId = 0x2c8;
+                else { messageId = 0x2c9; damage = Roll(6) + 1; }
+                if (damage != 0) ReduceByResistance();
+                break;
+            case 2:
+                trap[4] |= 0x80; extraId = 0x22a;
+                if (Roll(160) < Data[0x4cef]) messageId = 0x232;
+                else { messageId = 0x231; damage = Roll(6) + 1; ReduceByResistance(); }
+                break;
+            case 3:
+                trap[4] |= 0x80;
+                if (!TryTrapDestination(origin, ref random, out var destination))
+                    throw new NotSupportedException("This teleport trap has no native floor destination.");
+                CommitTrapTeleport(origin, destination);
+                messageId = 0x255;
+                break;
+            case 4:
+                trap[4] |= 0x80; messageId = 0x22c;
+                byte[] player = items.Record(World.Player.InventoryHandle);
+                uint capacity = ItemStore.Read32(player, 0x14);
+                if (capacity == 0) throw new InvalidDataException("Native trap 4 divides by the player's carry capacity.");
+                damage = unchecked((int)((ulong)Roll(4) + (ulong)ItemStore.Read32(player, 0xc) * 8 / capacity));
+                break;
+            case 5:
+                extraId = 0x22b;
+                if (Roll(100) < Data[0x4cef]) messageId = 0x232;
+                else { messageId = 0x231; damage = Roll(10) + 1; ReduceByResistance(); }
+                trap[4] &= 0x80;
+                Data[cell] = Data[cell] switch { 34 => (byte)35, 61 => (byte)62, _ => (byte)0xa2 };
+                Data[cell + 1] &= 0xfe;
+                break;
+            case 6:
+                trap[4] |= 0x80; extraId = 0x22f;
+                if (Roll(140) < Data[0x4cef]) messageId = 0x232;
+                else { messageId = 0x231; damage = Roll(4) + 1; }
+                break;
+            case 7:
+                trap[4] |= 0x80; extraId = 0x229;
+                if (Roll(160) < Data[0x4cef]) messageId = 0x232;
+                else { messageId = 0x231; damage = Roll(10) + 1; ReduceByResistance(); }
+                break;
+        }
+        var messages = new List<string>(2)
+        {
+            extraId == 0 ? OriginalTextRecovery.Read(image, messageId) : FormatTrapMessage(messageId, extraId)
+        };
+        if (resistanceWarning) messages.Add(OriginalTextRecovery.Read(image, 0x159));
+        if (damage != 0)
+        {
+            int remaining = unchecked((short)Word(0x4cfc)) - damage;
+            ItemStore.Put(Data, 0x4cfc, unchecked((ushort)remaining));
+            if (remaining < 1)
+            {
+                byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, Word(0x444 + kind * 2)) + "\0");
+                if (reason.Length > 80) throw new InvalidDataException("Trap death reason exceeds the native buffer.");
+                Data[0x4eb6] = 4; reason.CopyTo(Data, 0x4d8e);
+            }
+        }
+        ItemStore.Put32(Data, 0x4eb2, random);
+        if (kind == 5 && RemoveIfEmpty(index)) Data[cell + 2] = 0;
+        return messages.ToArray();
+
+        int Roll(ushort bound)
+        {
+            var step = OriginalRandomRules.Next(random, bound); random = step.State; return step.Value;
+        }
+        void ReduceByResistance()
+        {
+            ushort resistance = Word(0x4926);
+            if (resistance == 0) return;
+            resistanceWarning = true; damage >>= (byte)resistance & 0x1f;
+        }
+    }
+    bool TryTrapDestination(MapPosition origin, ref uint random, out MapPosition destination)
+    {
+        MapPosition? last = null;
+        for (int attempt = 0; attempt < 9; attempt++)
+        {
+            var point = FloorPlacementRules.Find(Data.AsSpan(0xce2, World.Height * 192), World.Width, World.Height, origin, 13,
+                index =>
+                {
+                    var obj = World.MapObjects[index]; ushort contents = ItemStore.Word(obj, 2);
+                    return new(ItemStore.Word(obj, 0), contents, obj[4], obj[5], ItemStore.Word(obj, 6),
+                        contents == 0 ? (ushort)0 : ItemStore.Word(items.Record(contents), 36));
+                }, ref random);
+            if (point is null)
+            {
+                point = FloorPlacementRules.Find(Data.AsSpan(0xce2, World.Height * 192), World.Width, World.Height, origin, 0,
+                    _ => default, ref random);
+                destination = point.GetValueOrDefault(); return point.HasValue;
+            }
+            last = point;
+            if (MovementRules.GetDistance(point.Value, origin) > 10) { destination = point.Value; return true; }
+        }
+        destination = last.GetValueOrDefault(); return last.HasValue;
+    }
+    void CommitTrapTeleport(MapPosition origin, MapPosition destination)
+    {
+        byte[] graphics = image.Data(image.Segments[20]);
+        byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
+        byte[] flags = Enumerable.Range(0, World.Height * 64).Select(row => map[row * 3 + 1]).ToArray();
+        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
+            (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
+        var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags, Word(0xb4), 1);
+        VisibilityRules.MarkNearby(map, World.Width, World.Height, destination, Word(0x4d20));
+        int cell = (destination.Y * 64 + destination.X) * 3;
+        if ((map[cell + 1] & 8) != 0)
+        {
+            byte[] markers = Enumerable.Range(0, 256).Select(index => graphics[0x10d + index * 4]).ToArray();
+            byte[] definitions = Enumerable.Range(0, 256).Select(index => graphics[0x10e + index * 4]).ToArray();
+            RoomRevealRules.Reveal(map, World.Width, World.Height, destination, markers, definitions);
+        }
+        map.CopyTo(Data, 0xce2);
+        Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
+        Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
+        ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
+        ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width)); ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+        if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
+    }
+    static int TrapCell(MapPosition position) => 0xce2 + (position.Y * 64 + position.X) * 3;
+    string FormatTrapMessage(ushort outcome, ushort objectId)
+    {
+        string template = OriginalTextRecovery.Read(image, 0x2e);
+        if (template != "You are %i by %i!") throw new InvalidDataException("Unsupported native trap-message template.");
+        int first = template.IndexOf("%i", StringComparison.Ordinal);
+        if (first < 0) throw new InvalidDataException("Trap-message template lost its first item.");
+        template = template[..first] + OriginalTextRecovery.Read(image, outcome) + template[(first + 2)..];
+        int second = template.IndexOf("%i", StringComparison.Ordinal);
+        if (second < 0) throw new InvalidDataException("Trap-message template lost its second item.");
+        return template[..second] + OriginalTextRecovery.Read(image, objectId) + template[(second + 2)..];
+    }
     // shortcut: fixed-species ordinary melee; wire remaining attacks and presentation before occupied gameplay.
     internal string[] BumpEntity(byte index)
     {

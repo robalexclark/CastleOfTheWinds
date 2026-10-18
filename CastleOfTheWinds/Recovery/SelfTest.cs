@@ -109,6 +109,7 @@ public static class SelfTest
         GeneratedItemFactorySelfTest.Run(games);
         DungeonItemPopulationSelfTest.Run(games);
         DungeonTrapPopulationSelfTest.Run(games);
+        DungeonTrapDispatchSelfTest.Run(games);
         DungeonCreatureCountSelfTest.Run();
         EntitySpeciesSelectionSelfTest.Run(games);
         DungeonCreaturePopulationSelfTest.Run(games);
