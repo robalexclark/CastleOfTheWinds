@@ -7,7 +7,8 @@ public static class ContainerFactoryRules
     // Episode I 1070:0470/0a58 through the contents branch; recursive creation belongs to the caller.
     public static byte[] CreateEmpty(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
     {
-        if (request.Kind is not (15 or 16) || request.Mode is not (0 or 32 or 64 or 1 or 65 or 96 or 160))
+        bool thiefPurse = request.Mode == 2 && request.Kind == 16 && request.Subtype == 13;
+        if (request.Kind is not (15 or 16) || (request.Mode is not (0 or 32 or 64 or 1 or 65 or 96 or 160) && !thiefPurse))
             throw new NotSupportedException("Only the recovered container header modes are supported.");
         int count = request.Kind == 15 ? 6 : 14;
         if (request.Subtype >= count || definitions.Length < 0xe92) throw new ArgumentException("Invalid subtype or incomplete original definitions.");

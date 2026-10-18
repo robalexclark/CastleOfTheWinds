@@ -2,15 +2,19 @@ using System.Buffers.Binary;
 
 namespace CastleOfTheWinds.Game;
 
+public delegate ushort CreateThiefContents(ref uint random);
+
 public static class EntityCreationRules
 {
-    // Episode I 1098:0e20 fixed-species, zero/coin loot path. Nonzero species have no mode0 mutations.
+    // Episode I 1098:0e20 base initialization; species0 supplies its own mode0 purse path.
     public static ushort Create(ReadOnlySpan<byte> template, ushort group, ushort worldLevel, ushort priceLevel, ushort discount,
         uint clock, ReadOnlySpan<byte> itemDefinitions, ref uint random, Func<byte[], ushort> allocate,
-        Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free, CreateGeneratedItem? createGeneratedItem = null)
+        Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free, CreateGeneratedItem? createGeneratedItem = null,
+        CreateThiefContents? createThiefContents = null)
     {
-        if (template.Length < 34 || template.Length != 34 + template[18] * 4 || template[1] == 0)
+        if (template.Length < 34 || template.Length != 34 + template[18] * 4)
             throw new NotSupportedException("This entity's complete creation/initializer path is still being recovered.");
+        if (template[1] == 0 && createThiefContents is null) throw new NotSupportedException("Species0's purse initializer is not connected.");
         if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
         ushort loot = Word(template, 8);
         if (loot is not (0 or 1 or 6 or 7 or 8 or 9 or 10)) throw new NotSupportedException("This creature's additional loot factory is still being recovered.");
@@ -22,6 +26,7 @@ public static class EntityCreationRules
         ushort health = Word(entity, 2), rolls = Word(entity, 4);
         for (int i = 0; i < rolls; i++) health = unchecked((ushort)(health + Next(ref random, 6)));
         Put(entity, 2, health); Put(entity, 4, health);
+        if (entity[1] == 0) { Put(entity, 8, createThiefContents!(ref random)); return handle; }
         if (loot == 0) { Put(entity, 8, 0); return handle; }
         if (Next(ref random, 4) == 0 && group != 16) { Put(entity, 8, 0); return handle; }
         ushort container = createContainer(); Put(entity, 8, container);

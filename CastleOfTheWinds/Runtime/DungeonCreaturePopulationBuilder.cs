@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class DungeonCreaturePopulationBuilder
 {
     // Episode I 1050:1dbc and1098:133a/12a6, using recovered random-item and coin-loot creation paths.
-    // shortcut: loot variants other than0/1/6..10 and species-0 initialization reject; recover before widening population.
+    // shortcut: loot variants other than0/1/6..10 reject; recover before widening population.
     public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
         IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null)
     {
@@ -35,7 +35,8 @@ internal static class DungeonCreaturePopulationBuilder
                 var choice = EntitySpeciesSelectionRules.Select(depth, definitions, ref random);
                 if (!templates.TryGetValue((byte)choice.Species, out var template)) throw new NotSupportedException("Selected creature template is not recovered.");
                 ushort actor = EntityCreationRules.Create(template, choice.Group, depth, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa8), ItemStore.Read32(data, 0x3cfa),
-                    itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create);
+                    itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create,
+                    (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));
                 if (actor == 0) continue;
                 var entity = items.Record(actor);
                 bool hostile = entity[0] == 5;
