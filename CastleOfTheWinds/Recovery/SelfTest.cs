@@ -95,6 +95,7 @@ public static class SelfTest
         MerchantPricingSelfTest.Run(games);
         EquipmentNameSelfTest.Run(games);
         FixedItemNameSelfTest.Run(games);
+        TableItemNameSelfTest.Run(games);
         CurrencySelfTest.Run(games);
         QuantityItemSelfTest.Run(games);
         CurrencyFactorySelfTest.Run(games);

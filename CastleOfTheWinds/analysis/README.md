@@ -482,3 +482,7 @@ Expanded the native `10b8:0000` copy fixture from the18 randomly selected defini
 ### Fixed non-equipment item names — 2026-10-18
 
 `FixedItemNameRecovery` adds the native base-name cases for kinds17,19 and20, including kind19's known/unknown label and all four quality prefixes. `check_fixed_item_names.py` executes24 original `1078:0808` calls through the original text lookup/formatter, covering flags0..7 for each kind. `OpeningGameSession` routes these names for ground and bag snapshots; all other unrecovered item kinds now refuse with their kind number.
+
+### Known table non-equipment names — 2026-10-18
+
+`TableItemNameRecovery` connects known base names for kinds12–16 from the original `1078:0808` subtype tables and `1060:4d72` formatter. The native fixture executes274 calls across all55 table subtypes, known quality flags, every recovered kind12 fallback selector and bit `0x80`; managed Release self-tests compare each returned string. Unknown descriptions and kind12 fallback selector6 still refuse. This adds names to ground/bag snapshots; it does not connect item actions, containers or pickup behavior.

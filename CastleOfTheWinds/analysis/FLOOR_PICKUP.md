@@ -10,7 +10,9 @@ If every entry succeeds, the named floor root is released, its object reference 
 
 `EquipmentNameRecovery` now handles ordinary unidentified equipment.248 original unidentified name cases complement the248 known cases. Unknown bracers/gauntlets retain their generic source descriptions, and unknown quality prefixes remain hidden. Supported equipment activation can identify the collected armor through the already recovered native effect rules. The bag's sale capability now matches the existing server sale guard, so unsupported unidentified sales do not gain a button.
 
-Base names for fixed item kinds17,19 and20 now use the original `1078:0808` strings and quality prefixes: kind19 selects its known/unknown label from bit0. `check_fixed_item_names.py` executes24 actual native name calls across all eight low flag combinations. Other non-equipment item names still refuse; this does not connect their actions or container pickup.
+Fixed item kinds17,19 and20 use the original `1078:0808` strings and quality prefixes: kind19 selects its known/unknown label from bit0. `check_fixed_item_names.py` executes24 actual native name calls across all eight low flag combinations. This covers the fixed-string slice; unknown descriptions and item actions remain separate gaps.
+
+Known table names for kinds12–16 now use the original `1078:0808` tables and `1060:4d72` formatter. `check_non_equipment_table_names.py` records274 native calls across all55 supported subtypes, quality flags, kind12 template selectors and the ignored high flag bit. Unknown descriptions and kind12 fallback selector6 still refuse; item actions and container pickup remain separate gaps.
 
 `POST /api/games/{id}/items/get` acts only on the current tile. Session guards reject merchant, story, level-choice and death states. Snapshots expose the current ground pile; the client shows its names and provides Get/G with original get-all behavior, scene refresh and no invented item-selection semantics. Older sessions without the new ground field hide this control. Failed requests retain the displayed pile and remain retryable.
 

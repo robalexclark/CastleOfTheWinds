@@ -1,0 +1,1928 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "cases": 274,
+  "names": [
+    {
+      "kind": 12,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ripped Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ripped Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ripped Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ripped Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "Wool Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Wool Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Wool Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Wool Cloak"
+    },
+    {
+      "kind": 12,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cape of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cape of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cape of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cape of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "text": "Rusty %s"
+    },
+    {
+      "kind": 12,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Rusty %s"
+    },
+    {
+      "kind": 12,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Rusty %s"
+    },
+    {
+      "kind": 12,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Rusty %s"
+    },
+    {
+      "kind": 12,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 10,
+      "flags": 1,
+      "selector": 0,
+      "text": "Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 10,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 10,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 10,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Gauntlets"
+    },
+    {
+      "kind": 12,
+      "subtype": 11,
+      "flags": 1,
+      "selector": 0,
+      "text": "Gauntlets of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 11,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Gauntlets of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 11,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Gauntlets of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 11,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Gauntlets of Protection"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 13,
+      "flags": 1,
+      "selector": 0,
+      "text": "Dexterity"
+    },
+    {
+      "kind": 12,
+      "subtype": 13,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Dexterity"
+    },
+    {
+      "kind": 12,
+      "subtype": 13,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Dexterity"
+    },
+    {
+      "kind": 12,
+      "subtype": 13,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Dexterity"
+    },
+    {
+      "kind": 12,
+      "subtype": 14,
+      "flags": 1,
+      "selector": 0,
+      "text": "Gauntlets of Strength"
+    },
+    {
+      "kind": 12,
+      "subtype": 14,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Gauntlets of Strength"
+    },
+    {
+      "kind": 12,
+      "subtype": 14,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Gauntlets of Strength"
+    },
+    {
+      "kind": 12,
+      "subtype": 14,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Gauntlets of Strength"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 16,
+      "flags": 1,
+      "selector": 0,
+      "text": "Slaying"
+    },
+    {
+      "kind": 12,
+      "subtype": 16,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Slaying"
+    },
+    {
+      "kind": 12,
+      "subtype": 16,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Slaying"
+    },
+    {
+      "kind": 12,
+      "subtype": 16,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Slaying"
+    },
+    {
+      "kind": 12,
+      "subtype": 17,
+      "flags": 1,
+      "selector": 0,
+      "text": "Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 12,
+      "subtype": 17,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 12,
+      "subtype": 17,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 12,
+      "subtype": 17,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Gauntlets of Ogre Power"
+    },
+    {
+      "kind": 13,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Adornment"
+    },
+    {
+      "kind": 13,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Adornment"
+    },
+    {
+      "kind": 13,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Adornment"
+    },
+    {
+      "kind": 13,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Adornment"
+    },
+    {
+      "kind": 13,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Protection"
+    },
+    {
+      "kind": 13,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Protection"
+    },
+    {
+      "kind": 13,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Protection"
+    },
+    {
+      "kind": 13,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Protection"
+    },
+    {
+      "kind": 13,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Strength"
+    },
+    {
+      "kind": 13,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Strength"
+    },
+    {
+      "kind": 13,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Strength"
+    },
+    {
+      "kind": 13,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Strength"
+    },
+    {
+      "kind": 13,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Intelligence"
+    },
+    {
+      "kind": 13,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Intelligence"
+    },
+    {
+      "kind": 13,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Intelligence"
+    },
+    {
+      "kind": 13,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Intelligence"
+    },
+    {
+      "kind": 13,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Constitution"
+    },
+    {
+      "kind": 13,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Constitution"
+    },
+    {
+      "kind": 13,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Constitution"
+    },
+    {
+      "kind": 13,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Constitution"
+    },
+    {
+      "kind": 13,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Dexterity"
+    },
+    {
+      "kind": 13,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Dexterity"
+    },
+    {
+      "kind": 13,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Dexterity"
+    },
+    {
+      "kind": 13,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Dexterity"
+    },
+    {
+      "kind": 13,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Ring of Invisibility"
+    },
+    {
+      "kind": 13,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Ring of Invisibility"
+    },
+    {
+      "kind": 13,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Ring of Invisibility"
+    },
+    {
+      "kind": 13,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Ring of Invisibility"
+    },
+    {
+      "kind": 14,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Broken Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Broken Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Broken Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Broken Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Leather Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Leather Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Leather Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Leather Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Levitation"
+    },
+    {
+      "kind": 14,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Levitation"
+    },
+    {
+      "kind": 14,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Levitation"
+    },
+    {
+      "kind": 14,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Levitation"
+    },
+    {
+      "kind": 14,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal 7 League Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted 7 League Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed 7 League Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed 7 League Boots"
+    },
+    {
+      "kind": 14,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Displacement"
+    },
+    {
+      "kind": 14,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Displacement"
+    },
+    {
+      "kind": 14,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Displacement"
+    },
+    {
+      "kind": 14,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Displacement"
+    },
+    {
+      "kind": 14,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Slowness"
+    },
+    {
+      "kind": 14,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Slowness"
+    },
+    {
+      "kind": 14,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Slowness"
+    },
+    {
+      "kind": 14,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Slowness"
+    },
+    {
+      "kind": 14,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Speed"
+    },
+    {
+      "kind": 14,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Speed"
+    },
+    {
+      "kind": 14,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Speed"
+    },
+    {
+      "kind": 14,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Speed"
+    },
+    {
+      "kind": 14,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Stealth"
+    },
+    {
+      "kind": 14,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Stealth"
+    },
+    {
+      "kind": 14,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Stealth"
+    },
+    {
+      "kind": 14,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Stealth"
+    },
+    {
+      "kind": 14,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Heroism"
+    },
+    {
+      "kind": 14,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Heroism"
+    },
+    {
+      "kind": 14,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Heroism"
+    },
+    {
+      "kind": 14,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Heroism"
+    },
+    {
+      "kind": 14,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "text": "Normal Boots of Invisibility"
+    },
+    {
+      "kind": 14,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Boots of Invisibility"
+    },
+    {
+      "kind": 14,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Boots of Invisibility"
+    },
+    {
+      "kind": 14,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Boots of Invisibility"
+    },
+    {
+      "kind": 15,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Broken Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Broken Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Broken Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Broken Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "2 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted 2 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed 2 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed 2 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "3 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted 3 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed 3 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed 3 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "4 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted 4 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed 4 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed 4 Slot Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Utility Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Utility Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Utility Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Utility Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Wand Quiver Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Wand Quiver Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Wand Quiver Belt"
+    },
+    {
+      "kind": 15,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Wand Quiver Belt"
+    },
+    {
+      "kind": 16,
+      "subtype": 0,
+      "flags": 1,
+      "selector": 0,
+      "text": "Broken Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 0,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Broken Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 0,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Broken Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 0,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Broken Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 1,
+      "flags": 1,
+      "selector": 0,
+      "text": "Small Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 1,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Small Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 1,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Small Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 1,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Small Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 2,
+      "flags": 1,
+      "selector": 0,
+      "text": "Small Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 2,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Small Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 2,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Small Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 2,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Small Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Medium Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 3,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Medium Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 3,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Medium Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 3,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Medium Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Medium Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 4,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Medium Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 4,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Medium Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 4,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Medium Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Small Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 5,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Small Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 5,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Small Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 5,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Small Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Large Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 6,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Large Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 6,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Large Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 6,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Large Pack"
+    },
+    {
+      "kind": 16,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "text": "Large Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 7,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Large Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 7,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Large Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 7,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Large Bag"
+    },
+    {
+      "kind": 16,
+      "subtype": 8,
+      "flags": 1,
+      "selector": 0,
+      "text": "Medium Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 8,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Medium Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 8,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Medium Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 8,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Medium Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 9,
+      "flags": 1,
+      "selector": 0,
+      "text": "Large Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 9,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Large Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 9,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Large Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 9,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Large Chest"
+    },
+    {
+      "kind": 16,
+      "subtype": 10,
+      "flags": 1,
+      "selector": 0,
+      "text": "Small Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 10,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Small Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 10,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Small Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 10,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Small Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 11,
+      "flags": 1,
+      "selector": 0,
+      "text": "Medium Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 11,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Medium Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 11,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Medium Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 11,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Medium Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 0,
+      "text": "Large Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 12,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Large Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 12,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Large Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 12,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Large Pack Of Holding"
+    },
+    {
+      "kind": 16,
+      "subtype": 13,
+      "flags": 1,
+      "selector": 0,
+      "text": "Purse"
+    },
+    {
+      "kind": 16,
+      "subtype": 13,
+      "flags": 3,
+      "selector": 0,
+      "text": "Enchanted Purse"
+    },
+    {
+      "kind": 16,
+      "subtype": 13,
+      "flags": 5,
+      "selector": 0,
+      "text": "Cursed Purse"
+    },
+    {
+      "kind": 16,
+      "subtype": 13,
+      "flags": 7,
+      "selector": 0,
+      "text": "Uncursed Purse"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of True Sight"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 4,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Displacement"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 5,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Stealth"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 6,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Skill"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 7,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Invisibility"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 12,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 0,
+      "text": "Cloak of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 1,
+      "text": "Cape of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 2,
+      "text": "Mantle of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 3,
+      "text": "Coat of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 4,
+      "text": "Distillation of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 5,
+      "text": "Water"
+    },
+    {
+      "kind": 12,
+      "subtype": 15,
+      "flags": 1,
+      "selector": 7,
+      "text": "Potion of Gauntlets of %i"
+    },
+    {
+      "kind": 12,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Ripped Cloak"
+    },
+    {
+      "kind": 13,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Ring of Adornment"
+    },
+    {
+      "kind": 14,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Broken Boots"
+    },
+    {
+      "kind": 15,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Broken Belt"
+    },
+    {
+      "kind": 16,
+      "subtype": 0,
+      "flags": 129,
+      "selector": 0,
+      "text": "Broken Pack"
+    }
+  ],
+  "limitations": [
+    "Original 1078:0808, 1060:0000 and 1060:4d72 execute for known kinds12-16 and native table subtypes, including quality prefixes and kind12 name-template selection.",
+    "Unknown/special item descriptions, kind12 fallback selector6, kinds1-5, item actions and container pickup remain unrecovered."
+  ]
+}

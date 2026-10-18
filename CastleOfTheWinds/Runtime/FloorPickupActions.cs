@@ -24,19 +24,7 @@ internal static class FloorPickupActions
                 return Encoding.Latin1.GetString(text, 0, end);
             }
             if (raw[0] == 18) return QuantityNameRecovery.ReadBaseName(image, raw);
-            if (raw[0] == 16)
-            {
-                if (raw[1] > 13) throw new NotSupportedException("This container name needs additional recovery.");
-                byte[] code = image.Data(image.Segments[15]); int entry = 0x6be + raw[1] * 4;
-                ushort template = ItemStore.Word(code, entry), name = ItemStore.Word(code, entry + 2);
-                string value = template == 0 ? OriginalTextRecovery.Read(image, name) : OriginalTextRecovery.Read(image, template).Replace("%i", OriginalTextRecovery.Read(image, name), StringComparison.Ordinal);
-                if ((raw[9] & 1) != 0 && (raw[9] & 6) != 0)
-                {
-                    ushort prefix = (raw[9] & 6) switch { 2 => 0x30b, 4 => 0x311, _ => 0x31a };
-                    value = OriginalTextRecovery.Read(image, prefix) + value;
-                }
-                return value;
-            }
+            if (raw[0] == 16) return TableItemNameRecovery.ReadBaseName(image, raw);
             return EquipmentNameRecovery.ReadBaseName(image, raw);
         }
         foreach (ushort item in contents)
