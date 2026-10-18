@@ -180,6 +180,7 @@ public static class SelfTest
         SpecialRoomApplicationSelfTest.Run(games);
         SpecialRoomPlacementSelfTest.Run(games);
         DungeonTerrainSelfTest.Run(games);
+        DungeonEntrySelfTest.Run(games);
         ItemPopulationRulesSelfTest.Run(games);
         MagicArrowEffectSelfTest.Run(games);
         MagicArrowCastSelfTest.Run(games);

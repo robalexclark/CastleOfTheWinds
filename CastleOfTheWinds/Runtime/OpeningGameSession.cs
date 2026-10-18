@@ -65,7 +65,7 @@ public sealed class OpeningGameSession
         if ((uint)startingSpell >= 6) throw new ArgumentOutOfRangeException(nameof(startingSpell));
         this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System;
         var initial = OpeningGameRecovery.Create(image, attributes); this.female = female;
-        items = new(initial, image); levels = new(initial, items, image); liveGraphics = new(image); items.CreditAdmittedQuantity(0, 1500);
+        items = new(initial, image); levels = new(initial, items, image, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime); liveGraphics = new(image); items.CreditAdmittedQuantity(0, 1500);
         ItemStore.Put32(world.Player.Data, 0x4eb2, randomSeed);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         var learned = StartingSpellRecovery.ReadLearnedSlots(image);
@@ -91,9 +91,23 @@ public sealed class OpeningGameSession
         }
         destination = entry = 0; return false;
     }
+    // Native1040:0000 actions9/10 read the stair gate from the player's own cell before connection lookup.
+    StairEntry EvaluateStair(ushort action)
+    {
+        int offset = (Position.Y * 64 + Position.X) * 3;
+        byte index = Map[offset + 2];
+        ushort? occupant = index == 0 ? null : BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
+        return MovementEntryRules.EvaluateStair(action, Map[offset], Word(0x332), occupant);
+    }
     public bool Supports(ushort action)
     {
-        if (casting is not null || story is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 8) return false;
+        if (casting is not null || story is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
+        if (action is 9 or 10)
+        {
+            var stair = EvaluateStair(action);
+            return stair.Route is MovementEntryRoute.Terrain or MovementEntryRoute.Stopped &&
+                (stair.Route == MovementEntryRoute.Stopped || TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnter(stairDestination, stairEntry));
+        }
         var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
         int offset = (target.Y * 64 + target.X) * 3;
         byte index = Map[offset + 2];
@@ -113,8 +127,9 @@ public sealed class OpeningGameSession
         lock (gate)
         {
             RequireInput();
-            if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
+            if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
+            if (action is 9 or 10) return UseStair(action);
             if (!Supports(action)) throw new NotSupportedException("This tile's story, shop, trap or encounter interaction is still being reconstructed.");
             levels.ClearMessages();
             var origin = Position;
@@ -160,6 +175,20 @@ public sealed class OpeningGameSession
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
         }
+    }
+
+    // Native1040:0000 actions9/10: gate, connection lookup, accompanying-actor detachment, then1050:0494.
+    OpeningSnapshot UseStair(ushort action)
+    {
+        levels.ClearMessages();
+        var stair = EvaluateStair(action);
+        if (stair.Route == MovementEntryRoute.Stopped) return SnapshotCore(OriginalTextRecovery.Read(image, stair.MessageId));
+        if (stair.Route == MovementEntryRoute.Encounter)
+            throw new NotSupportedException("An occupied stair's encounter path is still being reconstructed.");
+        if (!TryConnection(Position, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved stair connection.");
+        ushort companion = levels.DetachStairCompanion(action == 9);
+        levels.Enter(destination, entry, companion);
+        return SnapshotCore("");
     }
 
     void Advance(ushort elapsed) { levels.ClearMessages(); levels.AdvanceTurns(elapsed); }

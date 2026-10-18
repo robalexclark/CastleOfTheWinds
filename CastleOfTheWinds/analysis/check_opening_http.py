@@ -32,8 +32,11 @@ for game in (male,female):
     with urllib.request.urlopen(BASE+'/api/1/resource/'+str(game['avatarResourceIndex'])) as response:
         image=Image.open(io.BytesIO(response.read())); image.load(); assert image.size==(32,32)
 id=male['id']; before=request('/api/games/'+id)['state']
-for action in (0,9,65536): request('/api/games/'+id+'/move',{'action':action},400)
+for action in (0,11,65536): request('/api/games/'+id+'/move',{'action':action},400)
 assert request('/api/games/'+id)['state']==before
+# Actions9/10 are legitimate stair commands everywhere; off a stair they report the original text.
+for action,text in ((9,'No stairs up here'),(10,'No stairs down here')):
+    assert request('/api/games/'+id+'/move',{'action':action})['message']==text
 for attributes in ([20]*4,[72]*4,[45,45,45],[256,45,45,45]): request('/api/games',{'attributes':attributes},400)
 request('/api/games/'+str(uuid.uuid4()),expected=404)
 # Walk through the original northern exit and return via its original connection.

@@ -53,9 +53,9 @@ public static class OpeningSessionSelfTest
             "Opening persistent-message replay differs from original instructions.");
         Require(OpeningMessageRecovery.Read(games[0])[0x36c] == "The door to the farm is locked.", "Original opening text changed.");
         var guarded = new OpeningGameSession(games[0], [45, 45, 45, 45]);
-        var before = guarded.Data.ToArray(); bool rejected = false;
-        try { guarded.Move(9); } catch (ArgumentOutOfRangeException) { rejected = true; }
-        Require(rejected && guarded.Data.SequenceEqual(before), "Unsupported command changed session.");
+        var before = guarded.Data.ToArray(); int rejected = 0;
+        foreach (ushort action in new ushort[] { 0, 11 }) { try { guarded.Move(action); } catch (ArgumentOutOfRangeException) { rejected++; } }
+        Require(rejected == 2 && guarded.Data.SequenceEqual(before), "Unsupported command changed session.");
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; 69 tile events excluded; a second 4,096-command replay includes persistent messages and excludes 53 other events.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

@@ -24,12 +24,16 @@ internal sealed class LevelWorld
     ushort Word(int offset) => ItemStore.Word(Data, offset);
     public RecoveredOpeningGame World { get; private set; }
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => handles;
-    public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null)
+    readonly Func<DateTime> readLocalClock;
+    public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
+        Func<DateTime>? readLocalClock = null)
     {
-        World = world; this.items = items; this.image = image;
+        World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now);
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         WriteObjectTable();
     }
+    // Native1050:0694 dispatches metadata type2 to the generator at0a3a; levels3..5 carry the complete constructor proof.
+    internal bool IsProcedural(ushort level) => level is >= 3 and <= 5 && Word(0x3d86 + level * 36) == 2;
     void WriteObjectTable()
     {
         Data.AsSpan(0x4960, 512).Clear();
@@ -447,12 +451,13 @@ internal sealed class LevelWorld
 
     public bool CanEnter(ushort level, ushort entry)
     {
-        bool supported = !HasSpellChoice && level <= 2 && Word(0x96) <= 2 && entry <= 5 && Word(0x4c6e) == 0 && Word(0x4154) == 0 &&
-        Word(0x504) == 0 && Word(0x506) == 0 && Word(0x4de0) == 0 && (Data[0x4eb7] & 24) == 0 &&
-        World.MapObjects.Values.All(obj =>
+        bool fromDungeon = IsProcedural(Word(0x96));
+        bool supported = !HasSpellChoice && (level <= 2 || IsProcedural(level)) && (Word(0x96) <= 2 || fromDungeon) && entry <= 5 &&
+        Word(0x4c6e) == 0 && Word(0x4154) == 0 && Word(0x504) == 0 && Word(0x506) == 0 && Word(0x4de0) == 0 && (Data[0x4eb7] & 24) == 0 &&
+        (fromDungeon || World.MapObjects.Values.All(obj =>
         {
             ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
-        }) && !items.Records.Values.Any(raw => raw.Length >= 22 && raw[0] == 20);
+        })) && !items.Records.Values.Any(raw => raw.Length >= 22 && raw[0] == 20);
         if (!supported) return false;
         try { ShieldExpiryQueue.RequireSupported(Data, items); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
@@ -496,6 +501,11 @@ internal sealed class LevelWorld
                     World = World with { Width = (short)Word(0x482), Height = (short)Word(0x480), MapObjects = restored.Objects };
                     WriteObjectTable(); ItemStore.Put(Data, 0x3d8c + level * 36, 0); return restored.SavedClock;
                 case LevelTransitionCall.Construct:
+                    if (IsProcedural(level))
+                    {
+                        var dungeon = DungeonLevelBuilder.Create(image, World, items, readLocalClock);
+                        World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
+                    }
                     if (level == 2)
                     {
                         uint random = ItemStore.Read32(Data, 0x4eb2);
@@ -514,7 +524,13 @@ internal sealed class LevelWorld
                 case LevelTransitionCall.EnterStory:
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;
                     if (level == 0) ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
-                    foreach (var obj in World.MapObjects.Values)
+                    if (IsProcedural(level))
+                    {
+                        var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value);
+                        World = World with { MapObjects = resumed };
+                    }
+                    else foreach (var obj in World.MapObjects.Values)
                     {
                         ushort actor = ItemStore.Word(obj, 0);
                         if (actor != 0) LevelResumeRules.ResumeEntity(items.Record(actor), request.Value, ItemStore.Read32(Data, 0x3cfa));
