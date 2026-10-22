@@ -1127,7 +1127,19 @@ public static class BurnedTownEntryStorySelfTest
         _ = session.Scene();
         ushort southExit = MoveIntoEvent(session, new(12, 39));
         Require(session.MovePlayerInput(southExit).Area == 7, "Level8 south exit did not restore cached floor7.");
+        int level7TownReturnCell = 0xce2 + (10 * 64 + 22) * 3;
+        int level7TownReturnSecondCell = 0xce2 + (11 * 64 + 22) * 3;
+        Require(session.Data[level7TownReturnCell] == 3 && session.Data[level7TownReturnCell + 2] == 0 &&
+            session.Data[level7TownReturnSecondCell] == 3 && session.Data[level7TownReturnSecondCell + 2] == 0,
+            "Level7 town-return source cells are no longer ordinary floor without objects.");
         Require(!levels.CanEnter(1, 2) && !levels.CanEnter(1, 3), "Unrecovered level7 town-return links became enterable.");
+        byte[] beforeTownReturn = session.Data.ToArray(); string? townReturnTwoRefusal = null, townReturnThreeRefusal = null;
+        try { levels.RequirePlayerRoute(1, 2); } catch (NotSupportedException error) { townReturnTwoRefusal = error.Message; }
+        try { levels.RequirePlayerRoute(1, 3); } catch (NotSupportedException error) { townReturnThreeRefusal = error.Message; }
+        Require(townReturnTwoRefusal == "Level7's native town-return links do not yet have a recovered activation path." &&
+            townReturnThreeRefusal == "Level7's native town-return links do not yet have a recovered activation path." &&
+            session.Data.SequenceEqual(beforeTownReturn),
+            "Level7 town-return refusal did not preserve game data.");
 
         _ = session.Scene();
         Require(session.MovePlayerInput(MoveIntoEvent(session, new(11, 0))).Area == 8, "Level7 did not restore cached level8 for the final level19 route.");
