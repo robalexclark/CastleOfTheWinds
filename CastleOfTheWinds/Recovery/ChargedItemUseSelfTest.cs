@@ -1,0 +1,160 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class ChargedItemUseSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/charged-item-use-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
+        var root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != games[0].Sha256) throw new InvalidDataException("Charged item fixture source mismatch.");
+        byte[] definitions = ItemDataRecovery.ReadBuilderSegment(games[0]);
+        int count = 0, expectedUses = root.GetProperty("traces").EnumerateArray().Sum(trace => trace.GetProperty("uses").GetArrayLength());
+        foreach (var trace in root.GetProperty("traces").EnumerateArray())
+        {
+            var clock = new OpeningCastingSelfTest.CastingClock();
+            var session = new OpeningGameSession(games[0], [45, 45, 45, 45], timeProvider: clock);
+            byte kind = trace.GetProperty("kind").GetByte(); ushort subtype = trace.GetProperty("subtype").GetUInt16();
+            int knowledgeOffset = trace.GetProperty("knowledgeOffset").GetInt32();
+            int[]? detectionContents = trace.GetProperty("detectionContents").ValueKind == JsonValueKind.Null ? null :
+                trace.GetProperty("detectionContents").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            var uses = trace.GetProperty("uses").EnumerateArray().ToArray();
+            ushort handle = AttachItem(session, games[0], Convert.FromHexString(uses[0].GetProperty("itemBeforeHex").GetString()!));
+            foreach (var use in uses)
+            {
+                byte[] expectedBefore = Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!);
+                if (!session.ItemRecords[handle].SequenceEqual(expectedBefore))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} did not retain its native record before use.");
+                ItemStore.Put(session.Data, 0x4cfc, use.GetProperty("healthBefore").GetUInt16());
+                ItemStore.Put(session.Data, 0x4cfe, use.GetProperty("maximumHealth").GetUInt16());
+                ItemStore.Put32(session.Data, 0x4eb2, use.GetProperty("randomBefore").GetUInt32());
+                string? detectionBefore = use.GetProperty("detectionBeforeHex").GetString();
+                if (detectionBefore is not null)
+                {
+                    Convert.FromHexString(detectionBefore).CopyTo(session.Data[0xce2..]);
+                    if (detectionContents is not null)
+                        for (int index = 1; index < 256; index++)
+                        {
+                            if (detectionContents[index] == 0) continue;
+                            if (!session.MapObject((byte)index).IsEmpty)
+                                ItemStore.Put(session.MapObject((byte)index), 2, (ushort)detectionContents[index]);
+                        }
+                }
+                var before = session.Snapshot();
+                if (!before.Bag.Single(entry => entry.Handle == handle).CanUse)
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} was not offered as usable.");
+                byte knowledgeBefore = session.Data[knowledgeOffset];
+                uint clockBefore = before.Clock;
+                bool detection = use.GetProperty("animationCalls").GetArrayLength() != 0;
+                OpeningSnapshot result;
+                if (detection)
+                {
+                    var started = session.Use(handle); OpeningSnapshot final = started;
+                    if (started.Casting is not { SpellIndex: 1, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
+                        !session.ItemRecords[handle].SequenceEqual(expectedBefore) || session.Data[knowledgeOffset] != knowledgeBefore)
+                        throw new InvalidDataException($"Charged detection kind{kind} subtype{subtype} did not wait for its native ring.");
+                    for (int sequence = 0; sequence < 12; sequence++)
+                    {
+                        var frame = session.Snapshot().Casting!;
+                        if (frame.Sequence != sequence) throw new InvalidDataException("Charged detection skipped a ring frame.");
+                        clock.Advance(TimeSpan.FromMilliseconds(140));
+                        final = session.AdvanceCast(frame.Id, frame.Sequence);
+                        if (sequence < 11 && final.Casting?.Sequence != sequence + 1)
+                            throw new InvalidDataException("Charged detection ended its ring early.");
+                    }
+                    result = final;
+                }
+                else result = session.Use(handle);
+                string? itemAfter = use.GetProperty("itemAfterHex").GetString();
+                if (itemAfter is null ? session.ItemRecords.ContainsKey(handle) : !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(itemAfter)))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} record differs from native after use.");
+                if (!result.Bag.Any(entry => entry.Handle == handle))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} disappeared from the bag.");
+                string expectedMessage = use.GetProperty("messages")[0].GetProperty("text").GetString()!;
+                if (result.Message != expectedMessage)
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} message '{result.Message}' differs from native '{expectedMessage}'.");
+                if (unchecked(result.Clock - clockBefore) != unchecked(use.GetProperty("clockAfter").GetUInt32() - use.GetProperty("clockBefore").GetUInt32()))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} action time differs from native.");
+                if (ItemStore.Read32(session.Data, 0x4eb2) != use.GetProperty("randomAfter").GetUInt32())
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} RNG differs from native.");
+                if (session.Data[knowledgeOffset] != use.GetProperty("knowledgeAfter").GetByte())
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} identification differs from native.");
+                if (result.Health != use.GetProperty("healthAfter").GetInt16())
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} health differs from native.");
+                string? detectionAfter = use.GetProperty("detectionAfterHex").GetString();
+                if (detectionAfter is not null && !session.Data.Slice(0xce2, 0x3000).SequenceEqual(Convert.FromHexString(detectionAfter)))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} map effect differs from native.");
+                if (use.GetProperty("detectMonstersCounter").GetUInt16() != 0 &&
+                    (ItemStore.Word(session.Data, 0x4942) != use.GetProperty("detectMonstersCounter").GetUInt16() ||
+                     !session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(use.GetProperty("detectMonstersCurrent").GetString()!)) ||
+                     ItemStore.Word(session.Data, 0x4ce6) != use.GetProperty("detectMonstersQueue").GetUInt16()))
+                    throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} monster timer differs from native.");
+                count++;
+            }
+        }
+        if (count != expectedUses || expectedUses != 22) throw new InvalidDataException("Charged item use fixture cases missing.");
+        CheckUnsupportedChargedItems(games[0], definitions);
+        Console.WriteLine($"PASS charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
+    }
+
+    static void CheckUnsupportedChargedItems(NeImage image, byte[] definitions)
+    {
+        foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)1), ((ushort)3, (ushort)6), ((ushort)3, (ushort)7), ((ushort)4, (ushort)2), ((ushort)4, (ushort)3), ((ushort)4, (ushort)4) })
+        {
+            uint random = 0; byte[] item = ChargedItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, ref random);
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]); ushort handle = AttachItem(session, image, item);
+            if (session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+                throw new InvalidDataException($"Unsupported charged item kind{kind} subtype{subtype} was admitted for use.");
+            byte[] dataBefore = session.Data.ToArray();
+            var recordsBefore = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try { session.Use(handle); }
+            catch (NotSupportedException error) when (error.Message == "This charged-item effect is still being reconstructed.") { refused = true; }
+            if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
+                recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"Unsupported charged item kind{kind} subtype{subtype} did not refuse before mutation.");
+        }
+        uint seed = 0; byte[] supported = ChargedItemFactoryRules.Create(new(64, 3, 3, 0), definitions, ref seed);
+        foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[2]++, raw => raw[8] ^= 1, raw => raw[10] = 0x12, raw => raw[14] += 4, raw => raw[22]++ })
+        {
+            byte[] changed = supported.ToArray(); mutate(changed);
+            if (!ChargedItemUseRules.TryRead(changed, definitions, out _)) continue;
+            throw new InvalidDataException("A malformed charged-item record was admitted.");
+        }
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = supported.ToArray(); malformed[14] += 4;
+        ushort malformedHandle = AttachItem(guarded, image, malformed);
+        if (guarded.Snapshot().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
+            throw new InvalidDataException("Malformed charged-item record was offered as usable.");
+        byte[] guardedData = guarded.Data.ToArray();
+        var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        bool refusedMalformed = false;
+        try { guarded.Use(malformedHandle); }
+        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refusedMalformed = true; }
+        if (!refusedMalformed || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
+            guardedRecords.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Malformed charged-item use did not refuse before mutation.");
+    }
+
+    static ushort AttachItem(OpeningGameSession session, NeImage image, byte[] item)
+    {
+        var records = (Dictionary<ushort, byte[]>)session.ItemRecords;
+        ushort player = ItemStore.Word(session.Data, 0x4dea), bagHandle = ItemStore.Word(records[player], 43 + 13 * 5);
+        byte[] bag = records[bagHandle]; ushort count = ItemStore.Word(bag, 36), capacity = ItemStore.Word(bag, 38);
+        if (count == capacity) { capacity = (ushort)(count + 2); Array.Resize(ref bag, 40 + capacity * 5); ItemStore.Put(bag, 38, capacity); records[bagHandle] = bag; }
+        ushort handle = 0xfffe; while (records.ContainsKey(handle)) handle -= 2;
+        records.Add(handle, item); ItemStore.Put(bag, 43 + count * 5, handle); ItemStore.Put(bag, 36, (ushort)(count + 1));
+        var contribution = ItemContributionRules.Read(item, ItemDataRecovery.ReadContributionSegment(image));
+        for (ushort container = bagHandle; container != 0; container = ItemStore.Word(records[container], 10))
+        {
+            ItemStore.Put32(records[container], 12, unchecked(ItemStore.Read32(records[container], 12) + contribution.Weight));
+            ItemStore.Put32(records[container], 16, unchecked(ItemStore.Read32(records[container], 16) + contribution.Word10));
+        }
+        return handle;
+    }
+}

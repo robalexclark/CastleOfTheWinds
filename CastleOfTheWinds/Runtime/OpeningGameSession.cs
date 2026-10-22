@@ -61,7 +61,7 @@ public sealed class OpeningGameSession
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
-    internal ReadOnlySpan<byte> MapObject(byte index) => world.MapObjects[index];
+    internal Span<byte> MapObject(byte index) => world.MapObjects[index];
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
     MapPosition Position => new(world.Player.Data[0x4d1d], world.Player.Data[0x4d1c]);
     ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(Data[offset..]);
@@ -545,6 +545,65 @@ public sealed class OpeningGameSession
             bool gainLevelPotion = IsGainLevelPotion(item);
             bool waterPotion = IsWaterPotion(item);
             bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
+            bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
+            if (charged)
+            {
+                if (!ChargedItemUseRules.IsSupported(item, itemDefinitions))
+                    throw new NotSupportedException("This charged-item effect is still being reconstructed.");
+                WorldScheduler.RequireSupported(levels, items);
+                int knowledgeOffset = chargedUse.KnowledgeOffset;
+                void FinishChargedItem()
+                {
+                    world.Player.Data[knowledgeOffset] |= chargedUse.KnowledgeBit;
+                    if (!chargedUse.Empty)
+                    {
+                        if (chargedUse.Charges == 0)
+                        {
+                            item[9] |= 1;
+                        }
+                        else
+                        {
+                            ItemStore.Put32(item, 2, unchecked(ItemStore.Read32(item, 2) - chargedUse.PerCharge));
+                            ItemStore.Put(item, 14, (ushort)((chargedUse.Charges - 1) << 2));
+                        }
+                    }
+                    Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                }
+                if (!chargedUse.HasCharges)
+                {
+                    FinishChargedItem();
+                    return SnapshotCore(chargedUse.Empty ? OriginalTextRecovery.Read(image, 0x13c) : OriginalTextRecovery.Read(image, 0x291));
+                }
+                if (chargedUse.Detection)
+                {
+                    Guid castId = Guid.NewGuid(); levels.ClearMessages();
+                    finishCast = () =>
+                    {
+                        string? effectMessage = null;
+                        if (chargedUse.EffectParameter == 1) levels.RevealObjects();
+                        else if (chargedUse.EffectParameter == 9) levels.RevealTraps();
+                        else effectMessage = levels.ApplyDetectMonsters(15);
+                        FinishChargedItem();
+                        if (effectMessage is not null) levels.PrependMessage(effectMessage);
+                        else levels.PrependMessage(OriginalTextRecovery.Read(image, chargedUse.EffectParameter == 1 ? (ushort)0x379 : (ushort)0x37a));
+                    };
+                    animationStart = AnimationClock();
+                    casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: 1);
+                    NextCastingFrame(); return SnapshotCore("");
+                }
+                (ushort Minimum, ushort Percent) heal = chargedUse.EffectParameter switch
+                {
+                    14 => ((ushort)16, (ushort)40), 27 => ((ushort)24, (ushort)60), 30 => ((ushort)32, (ushort)100),
+                    _ => throw new NotSupportedException("This charged-item effect is still being reconstructed.")
+                };
+                ushort healedHealth = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), heal.Minimum, heal.Percent);
+                string healedTemplate = OriginalTextRecovery.Read(image, 0x69);
+                if (healedTemplate != "You feel %i!") throw new InvalidDataException("Unsupported original healing-item message template.");
+                string healedMessage = healedTemplate.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
+                ItemStore.Put(world.Player.Data, 0x4cfc, healedHealth);
+                FinishChargedItem();
+                return SnapshotCore(healedMessage);
+            }
             if (detectObjects || detectTraps || detectMonsters)
             {
                 WorldScheduler.RequireSupported(levels, items);
@@ -800,7 +859,7 @@ public sealed class OpeningGameSession
             return SnapshotCore(message);
         }
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02065802000000005402110069100000040000000000"));
     static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("01000000000000005000100000000000000000000000"));
     static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&

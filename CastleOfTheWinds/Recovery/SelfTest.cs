@@ -120,6 +120,7 @@ public static class SelfTest
         ChargedItemFactorySelfTest.Run(games);
         ConsumableItemFactorySelfTest.Run(games);
         HealingItemUseSelfTest.Run(games);
+        ChargedItemUseSelfTest.Run(games);
         RuneOfReturnSelfTest.Run(games);
         ContainerFactorySelfTest.Run(games);
         ContainerContentSelfTest.Run(games);
