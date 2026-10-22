@@ -291,10 +291,38 @@
       "event": 7
     }
   ],
+  "firstAreaLevel7MetadataLinks": [
+    {
+      "link": 2,
+      "x": 0,
+      "y": 22,
+      "destination": 7,
+      "entry": 0,
+      "objectIndex": 3,
+      "event": 13,
+      "dispatcherTarget": 6112
+    },
+    {
+      "link": 3,
+      "x": 0,
+      "y": 23,
+      "destination": 7,
+      "entry": 1,
+      "objectIndex": 4,
+      "event": 13,
+      "dispatcherTarget": 6112
+    }
+  ],
+  "dispatcherTargets": {
+    "7": 6269,
+    "13": 6112,
+    "19": 6176
+  },
   "limits": [
     "Native connection tail187d..18d5 and actual1050:097a lookup execute.",
     "One memory-only far-call relocation; unlock and destination1050:0494 are logged/skipped.",
-    "Fixture cell uses a resolved object index; dispatcher event7 selection and destination construction are outside this oracle.",
+    "The first-area level7 metadata entries point to event13 objects, which dispatch to the one-time text/clear arm at17e0. Event7 enters lookup at187d; event19 starts at1820, takes its special 0x36b path or displays stored text, and both paths reach the shared lookup. The metadata alone does not establish a playable level7 entrance.",
+    "Fixture cell uses a resolved object index; full player movement through the dispatcher and destination construction are outside this oracle.",
     "No combat, story completion, return persistence or original Windows runtime verification."
   ]
 }

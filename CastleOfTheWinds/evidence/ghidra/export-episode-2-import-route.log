@@ -1,0 +1,83 @@
+2026-10-20 02:02:14 INFO  (LoggingInitialization) Using log config file: jar:file:/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-10-20 02:02:14 INFO  (LoggingInitialization) Using log file: /tmp/cotw-episode2-import-export.log  
+2026-10-20 02:02:14 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-10-20 02:02:14 INFO  (Preferences) Loading user preferences: /home/robin/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences  
+2026-10-20 02:02:14 INFO  (ClassSearcher) Searching for classes...  
+2026-10-20 02:02:15 INFO  (ClassSearcher) Class search complete (666 ms)  
+2026-10-20 02:02:15 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-10-20 02:02:15 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-10-20 02:02:15 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-10-20 02:02:15 INFO  (DefaultTrustManagerFactory) Trust manager disabled, cacerts have not been set  
+2026-10-20 02:02:15 INFO  (AnalyzeHeadless) Headless startup complete (1432 ms)  
+2026-10-20 02:02:15 INFO  (ClassSearcher) Class searcher loaded 59 extension points (20 false positives)  
+2026-10-20 02:02:16 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts  
+2026-10-20 02:02:16 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-10-20 02:02:16 INFO  (HeadlessAnalyzer) Opening existing project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 02:02:16 INFO  (HeadlessProject) Opening project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 02:02:17 INFO  (HeadlessAnalyzer) REPORT: Processing read-only project file: /CASTLE2.EXE  
+2026-10-20 02:02:17 INFO  (HeadlessAnalyzer) REPORT: Execute script: RecoverCastle.java 'CastleOfTheWinds/evidence/ghidra/episode-2-import-route' 'WNDPROC' 'STARTUPWNDPROC' 'CREATECHARDLGPROC'   
+2026-10-20 02:02:17 INFO  (HeadlessAnalyzer) SCRIPT: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts/RecoverCastle.java  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:019c WNDPROC success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 10c0:0f7a FUN_10c0_0f7a success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 10d0:066c FUN_10d0_066c success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1010:0846 FUN_1010_0846 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1020:04a4 FUN_1020_04a4 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:29e6 FUN_1008_29e6 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1020:0000 FUN_1020_0000 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1050:1b92 FUN_1050_1b92 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1018:1bba FUN_1018_1bba success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 10d0:1414 FUN_10d0_1414 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1da2 FUN_1000_1da2 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1048:0000 FUN_1048_0000 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1098:2df2 FUN_1098_2df2 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 10c8:0958 FUN_10c8_0958 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1090:00e4 FUN_1090_00e4 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:23de FUN_1000_23de success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1040:0394 FUN_1040_0394 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1088:2172 FUN_1088_2172 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1098:0ba6 FUN_1098_0ba6 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1d16 FUN_1000_1d16 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1098:0000 FUN_1098_0000 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:1d4c FUN_1008_1d4c success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:2320 FUN_1000_2320 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1e7a FUN_1000_1e7a success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1a9c FUN_1000_1a9c success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 10d0:0000 FUN_10d0_0000 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1070:21e2 FUN_1070_21e2 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1088:1ca0 FUN_1088_1ca0 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:1c98 FUN_1000_1c98 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:0af0 FUN_1008_0af0 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1050:1538 FUN_1050_1538 success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1098:225a FUN_1098_225a success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1000:238c FUN_1000_238c success=true  
+2026-10-20 02:02:18 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:0e0c STARTUPWNDPROC success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:1328 FUN_1008_1328 success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1018:14e8 CREATECHARDLGPROC success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1038:07d4 FUN_1038_07d4 success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1008:3168 FUN_1008_3168 success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1070:1bbe FUN_1070_1bbe success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1018:0e2c FUN_1018_0e2c success=true  
+2026-10-20 02:02:19 INFO  (GhidraScript) RecoverCastle.java> Exported 1038:0000 FUN_1038_0000 success=true  

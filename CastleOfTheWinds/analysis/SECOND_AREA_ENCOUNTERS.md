@@ -39,8 +39,8 @@ The fixed second area is now connected through public session movement, raw-worl
 
 A public HTTP playthrough cleared all four creatures in92 actions with11 bump attacks and five damaging turns. A separate low-constitution character, walking near enemies without attacking, died to a Kobold in24 actions; subsequent movement/equipment/merchant actions rejected without changing the snapshot. These counts depend on source RNG/time and are observations, not fixed expectations. Tests accept a completed encounter or normal death and check the resulting contracts. Spell-choice continuation is independently native-tested; neither HTTP run reached a natural level-up. Browser appearance remains unverified because the IAB backend is unavailable.
 
-Get/G now collects supported equipment and coin piles, with96 complete native pickup comparisons and live pickup/equip/cache-revisit verification. See `FLOOR_PICKUP.md`.
+Get/G now collects supported floor items, including containers, with111 complete native pickup comparisons and live pickup/equip/cache-revisit verification. See `FLOOR_PICKUP.md`.
 
-Next work: container pickup, dropping/other item actions, casting/effects, later generated levels, other creature handlers, full end-game UI and disk saves. See `LIVE_GRAPHICS.md`, `LIVE_SCHEDULER.md`, `PLAYER_MELEE.md`, `LEVEL_PROGRESSION.md` and `OCCUPIED_LEVEL_STORAGE.md` for bounded native evidence.
+Next work: dropping/other item actions, casting/effects, later generated levels, other creature handlers, full end-game UI and disk saves. See `LIVE_GRAPHICS.md`, `LIVE_SCHEDULER.md`, `PLAYER_MELEE.md`, `LEVEL_PROGRESSION.md` and `OCCUPIED_LEVEL_STORAGE.md` for bounded native evidence.
 
 The first area's isolated terrain154 is no longer a gap: the player-step oracle now covers all256 byte values, and live HTTP checks verify entering(43,29) and its original elapsed time. Its definition byte is80, so it is passable. The source renderer's unusual appearance remains unchanged.

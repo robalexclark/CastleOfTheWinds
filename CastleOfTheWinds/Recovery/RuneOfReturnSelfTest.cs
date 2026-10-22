@@ -1,0 +1,165 @@
+using System.IO.Compression;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class RuneOfReturnSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/rune-of-return-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var fixture = JsonDocument.Parse(input);
+        JsonElement root = fixture.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != games[0].Sha256) throw new InvalidDataException("Rune of Return fixture source mismatch.");
+        byte[] definitions = ItemDataRecovery.ReadBuilderSegment(games[0]), spells = StartingSpellRecovery.ReadTable(games[0]);
+        uint random = 0x6a09e667;
+        byte[] rune = ConsumableItemFactoryRules.Create(new(64, 10, 2, 0), definitions, spells, ref random);
+        if (!rune.SequenceEqual(Convert.FromHexString("020ab00400000000540211007e100000000000000000")) || random != 0x6a09e667)
+            throw new InvalidDataException("Rune of Return factory record/RNG differs from native.");
+
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            if (trace.GetProperty("itemHex").GetString() != Convert.ToHexStringLower(rune)) throw new InvalidDataException("Rune of Return fixture item record changed.");
+            string name = trace.GetProperty("name").GetString()!;
+            ushort source = trace.GetProperty("sourceLevel").GetUInt16();
+            ushort expected = trace.GetProperty("afterExpiry").GetProperty("transitionArgs").GetArrayLength() == 0 ? (ushort)0 :
+                trace.GetProperty("afterExpiry").GetProperty("transitionArgs")[0][2].GetUInt16();
+            if (!trace.GetProperty("blockerAtUse").GetBoolean() && !trace.GetProperty("blockerAtExpiry").GetBoolean())
+            {
+                var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]); var levels = new LevelWorld(world, store, games[0]);
+                if (source == 2) levels.Enter(2, 0);
+                world.Player.Data[0x96] = (byte)source; ItemStore.Put(world.Player.Data, 0x96, source);
+                foreach (ushort floor in trace.GetProperty("cachedFloors").EnumerateArray().Select(value => value.GetUInt16()))
+                    ItemStore.Put(world.Player.Data, 0x3d8c + floor * 36, (ushort)(0x4000 + floor * 2));
+                bool refused = false; ushort selected = 0;
+                try { selected = levels.RuneReturnDestination(); }
+                catch (NotSupportedException) { refused = true; }
+                bool shouldRefuse = expected == 6;
+                if (refused != shouldRefuse || !refused && selected != expected)
+                    throw new InvalidDataException($"Rune of Return destination mismatch for native trace {name}: refused={refused}, selected={selected}, native={expected}.");
+            }
+        }
+
+        CheckItemUse(games[0], definitions, spells, rune);
+        CheckCarriedHelmUse(games[0], definitions, rune);
+        CheckUnsupportedUseRefuses(games[0], rune);
+        CheckExpiryTransitions(games[0], definitions);
+        Console.WriteLine("PASS Rune of Return: native use/expiry cases, cached-floor selection, Helm guards, unsupported-route refusal and live cached-dungeon returns.");
+    }
+
+    static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)
+    {
+        const uint seed = 0x6a09e667;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+        ushort floor3 = 3; ItemStore.Put(session.Data, 0x3d8c + floor3 * 36, 0x4006);
+        ushort handle = AttachItem(session, image, rune);
+        if (!session.Snapshot().Bag.Single(item => item.Handle == handle).CanUse) throw new InvalidDataException("Exact Rune of Return record was not admitted by the item-use list.");
+        var used = session.Use(handle);
+        var native = FixtureTrace(image, "level-0-returns-to-cached-floor-3"); JsonElement afterUse = native.GetProperty("afterUse");
+        if (used.Message != afterUse.GetProperty("messages")[0].GetProperty("text").GetString() ||
+            ItemStore.Read32(session.Data, 0x4eb2) != afterUse.GetProperty("random").GetUInt32() ||
+            ItemStore.Read32(session.Data, 0x3cfa) != afterUse.GetProperty("clock").GetUInt32() ||
+            !session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(afterUse.GetProperty("current").GetString()!)) ||
+            ItemStore.Word(session.Data, 0x508) != afterUse.GetProperty("pendingFlag").GetUInt16() ||
+            ItemStore.Word(session.Data, 0x4ce6) != afterUse.GetProperty("queueHandle").GetUInt16() ||
+            used.Bag.Any(item => item.Handle == handle) || session.ItemRecords.ContainsKey(handle))
+            throw new InvalidDataException("Rune of Return use differs from native message, timer, RNG, clock or consumption.");
+    }
+
+    static void CheckCarriedHelmUse(NeImage image, byte[] definitions, byte[] rune)
+    {
+        const uint seed = 0x6a09e667;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+        ushort handle = AttachItem(session, image, rune);
+        uint helmRandom = 0; byte[] helm = PlainItemFactoryRules.Create(new(1, 8, 9, 0), definitions, ref helmRandom);
+        _ = AttachItem(session, image, helm);
+        var used = session.Use(handle); JsonElement trace = FixtureTrace(image, "carried-helm-blocks-use"); JsonElement afterUse = trace.GetProperty("afterUse");
+        if (used.Message != afterUse.GetProperty("messages")[0].GetProperty("text").GetString() ||
+            ItemStore.Read32(session.Data, 0x4eb2) != afterUse.GetProperty("random").GetUInt32() ||
+            ItemStore.Word(session.Data, 0x508) != 0 || ItemStore.Word(session.Data, 0x4ce6) != 0 ||
+            used.Bag.Any(item => item.Handle == handle) || session.ItemRecords.ContainsKey(handle))
+            throw new InvalidDataException("Carried Helm of Absorption use guard differs from native.");
+    }
+
+    static void CheckUnsupportedUseRefuses(NeImage image, byte[] rune)
+    {
+        foreach (bool guardedFloor6 in new[] { false, true })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667);
+            ushort handle = AttachItem(session, image, rune);
+            if (guardedFloor6)
+            {
+                ItemStore.Put(session.Data, 0x96, 2);
+                ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0x4006);
+                ItemStore.Put(session.Data, 0x3d8c + 6 * 36, 0x400c);
+            }
+            byte[] dataBefore = session.Data.ToArray(); var recordsBefore = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try { session.Use(handle); } catch (NotSupportedException) { refused = true; }
+            if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
+                recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out byte[]? record) || !record.SequenceEqual(pair.Value)))
+                throw new InvalidDataException("Rune of Return mutated an unsupported or destination-ambiguous use.");
+        }
+    }
+
+    static void CheckExpiryTransitions(NeImage image, byte[] definitions)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); var items = new ItemStore(world, image); var levels = new LevelWorld(world, items, image);
+        world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
+        levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+        world.Player.Data[0x4c55] = 9; world.Player.Data[0x4c56] = 11; world.Player.Data[0x4c57] = 4; world.Player.Data[0x4c58] = 9;
+        PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
+        levels.AdvanceTurns(1);
+        if (ItemStore.Word(world.Player.Data, 0x96) != 2 || ItemStore.Word(world.Player.Data, 0x508) != 0 ||
+            ItemStore.Word(world.Player.Data, 0x4ce6) != 0 || ItemStore.Word(world.Player.Data, 0x4e1e) != 0 ||
+            !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
+            throw new InvalidDataException("Rune expiry did not return from generated level3 through the live level2 cache.");
+
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
+        levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0); levels.Enter(4, 0); levels.Enter(5, 0); levels.Enter(2, 0);
+        PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
+        levels.AdvancePlayerExpiry(1);
+        if (ItemStore.Word(world.Player.Data, 0x96) != 5 || ItemStore.Word(world.Player.Data, 0x508) != 0 ||
+            !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
+            throw new InvalidDataException("Rune expiry did not return from area2 to the highest cached generated level5.");
+
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
+        levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+        uint helmRandom = 0; byte[] helm = PlainItemFactoryRules.Create(new(1, 8, 9, 0), definitions, ref helmRandom);
+        ushort helmHandle = items.Allocate(helm);
+        if (!items.Append(items.PlayerSlot(13), helmHandle)) throw new InvalidDataException("Could not add the native Helm of Absorption blocker to the test bag.");
+        PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
+        levels.AdvancePlayerExpiry(1);
+        if (ItemStore.Word(world.Player.Data, 0x96) != 3 || ItemStore.Word(world.Player.Data, 0x508) != 0 ||
+            !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x402)))
+            throw new InvalidDataException("Carried Helm of Absorption expiry guard differs from native.");
+    }
+
+    static JsonElement FixtureTrace(NeImage image, string name)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/rune-of-return-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
+        return oracle.RootElement.GetProperty("traces").EnumerateArray().First(trace => trace.GetProperty("name").GetString() == name).Clone();
+    }
+
+    static ushort AttachItem(OpeningGameSession session, NeImage image, byte[] item)
+    {
+        var records = (Dictionary<ushort, byte[]>)session.ItemRecords;
+        ushort player = ItemStore.Word(session.Data, 0x4dea), bagHandle = ItemStore.Word(records[player], 43 + 13 * 5);
+        byte[] bag = records[bagHandle]; ushort count = ItemStore.Word(bag, 36), capacity = ItemStore.Word(bag, 38);
+        if (count == capacity) { capacity = (ushort)(count + 2); Array.Resize(ref bag, 40 + capacity * 5); ItemStore.Put(bag, 38, capacity); records[bagHandle] = bag; }
+        ushort handle = 0xfffe; while (records.ContainsKey(handle)) handle -= 2;
+        records.Add(handle, item); ItemStore.Put(bag, 43 + count * 5, handle); ItemStore.Put(bag, 36, (ushort)(count + 1));
+        var contribution = ItemContributionRules.Read(item, ItemDataRecovery.ReadContributionSegment(image));
+        for (ushort container = bagHandle; container != 0; container = ItemStore.Word(records[container], 10))
+        {
+            ItemStore.Put32(records[container], 12, unchecked(ItemStore.Read32(records[container], 12) + contribution.Weight));
+            ItemStore.Put32(records[container], 16, unchecked(ItemStore.Read32(records[container], 16) + contribution.Word10));
+        }
+        return handle;
+    }
+}

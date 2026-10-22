@@ -5,6 +5,7 @@
   "resultsSha256": "7726e6f433e13d866a37320fb7b364648d473decdc5ed2e0f23d38c685ceb9d2",
   "limits": [
     "Full1088:0b70 dispatcher executes ordinary-tile event8,13,14 with actual object locking and repeat visits.",
+    "The digest covers message, tile and object effects only; event14 also calls shop4 entry at1088:0618/0704, whose stock, ownership and merchant state are not compared.",
     "Message emission and UpdateWindow are logged UI boundaries; no story windows, item/entity interactions or Windows visual output."
   ]
 }

@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class FloorPickupActions
 {
-    // shortcut: kinds1–14 and17–20 with recovered names; containers need auto-equip/nesting recovery.
+    // shortcut: recovered Get routes only; unidentified item actions still refuse.
     public static string[] Run(LevelWorld levels, ItemStore items, NeImage image)
     {
         var world = levels.World; byte[] data = world.Player.Data;
@@ -31,7 +31,9 @@ internal static class FloorPickupActions
         foreach (ushort item in contents)
         {
             byte[] raw = items.Record(item);
-            if ((raw[9] & 128) != 0 || raw[0] is not (1 or 2 or 3 or 4 or 5 or >= 6 and <= 11 or >= 12 and <= 14 or 17 or 18 or 19 or 20))
+            if (raw[0] is not (1 or 2 or 3 or 4 or 5 or >= 6 and <= 16 or 17 or 18 or 19 or 20) ||
+                ((raw[9] & 128) != 0 && raw[0] is not (15 or 16)) ||
+                ((raw[9] & 128) != 0 && raw.Length < 36))
                 throw new NotSupportedException("This floor item needs container or item-action integration.");
             _ = Name(item);
         }
@@ -47,12 +49,28 @@ internal static class FloorPickupActions
         foreach (ushort item in contents)
         {
             byte[] raw = items.Record(item);
+            bag = items.PlayerSlot(13); purse = items.PlayerSlot(14);
             if (raw[0] == 18 && purse != 0)
             {
                 if (!items.CollectQuantity(item, Warning)) { failed = true; continue; }
                 messages.Add(Name(item)); items.Remove(root, item); items.FreeInventory(item); continue;
             }
             if (raw[0] == 18) messages.Add(OriginalTextRecovery.Read(image, 0x32f));
+            int playerSlot = (raw[9] & 128) == 0 ? -1 : raw[0] == 15 && items.PlayerSlot(4) == 0 ? 4 :
+                raw[0] == 16 && raw[1] == 13 && purse == 0 ? 14 :
+                raw[0] == 16 && bag == 0 && raw[1] is 1 or 3 or 6 or >= 10 and <= 12 ? 13 : -1;
+            if (playerSlot >= 0)
+            {
+                items.Remove(root, item);
+                if (items.Insert(items.PlayerHandle, playerSlot, item, message: id => messages.Add(OriginalTextRecovery.Read(image, id))))
+                    messages.Add(Name(item));
+                else
+                {
+                    if (!items.Append(root, item, false)) throw new InvalidDataException("Original floor restoration failed.");
+                    failed = true;
+                }
+                continue;
+            }
             if (bag == 0)
             {
                 if (!failed) messages.Add(OriginalTextRecovery.Read(image, 0x1db));

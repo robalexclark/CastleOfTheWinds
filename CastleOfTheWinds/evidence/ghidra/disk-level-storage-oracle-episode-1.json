@@ -1,0 +1,42 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "bytes": 1873,
+  "sha256": "db348e8b89e3306211a1d92e1812472d9ff100d504a0553ca3636a03b3861599",
+  "samePayloadAsMemoryCache": true,
+  "writerCallCount": 331,
+  "writerBytes": 1873,
+  "readerCallCount": 332,
+  "readerBytesConsumed": 1873,
+  "tempNameInputs": [
+    [
+      0,
+      4660,
+      "cw"
+    ],
+    [
+      4660,
+      4660,
+      "cw"
+    ]
+  ],
+  "openCalls": [
+    [
+      4098,
+      "COW0001.TMP"
+    ],
+    [
+      0,
+      "COW0001.TMP"
+    ]
+  ],
+  "loadedClock": 12345678,
+  "loadedMapSha256": "168505bbd95bf194309b6feb6d3f4e51636398768def0f6768e4e3ebb5fe8221",
+  "savedObjects": 13,
+  "restoredObjects": 13,
+  "restoredRecords": 37,
+  "restoredStateSha256": "7141818d669135982fc8a5ebc4eda60a6228e93c5defabc7d1d3079ad5c9b1ee",
+  "limitations": [
+    "Original 10b0:24c2 writer and 10b0:2776 reader execute; Kernel GetTempFileName/OpenFile and 1010 file-stream read/write/close use deterministic in-memory shims.",
+    "The fixture is the existing town state with an empty level-effect queue. It does not claim Windows filename generation, filesystem failure behavior, active effect queue storage, or host restart persistence."
+  ]
+}

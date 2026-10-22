@@ -7,7 +7,7 @@ public static class ConsumableItemFactoryRules
     // Episode I 1070:131e/193e; successful storage in ordinary/dungeon and plain modes.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> spells, ref uint random)
     {
-        if (request.Kind is not (1 or 2) || request.Mode is not (0 or 32 or 64 or 1 or 65))
+        if (request.Kind is not (1 or 2) || request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
             throw new NotSupportedException("Only the recovered consumable-item factory modes are supported.");
         int count = request.Kind == 1 ? 43 : 39;
         if (request.Subtype >= count || definitions.Length < 0x1c3c || spells.Length < 32 * 12)
@@ -15,11 +15,19 @@ public static class ConsumableItemFactoryRules
         uint state = random;
         ushort Next(ushort bound) { var step = OriginalRandomRules.Next(state, bound); state = step.State; return step.Value; }
         ushort subtype = request.Subtype;
-        if (subtype == 0 && (request.Mode & 64) == 0)
+        if (request.Kind == 2 && request.Mode is 2 or 162)
         {
-            if (request.Kind == 2 && Next(5) == 0) subtype = 1;
-            else subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 1 ? 0x19d : 0x1c8, count), ref state);
+            // Native1070:193e retries choices whose two subtype definition words are both zero.
+            while (subtype == 0 || Word(definitions, 0x1ab6 + subtype * 10 + 6) == 0 && Word(definitions, 0x1ab6 + subtype * 10 + 8) == 0)
+                subtype = Next(5) == 0 ? (ushort)1 : LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(0x1c8, count), ref state);
         }
+        else if (request.Kind == 1 && request.Mode == 2)
+        {
+            do { subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(0x19d, count), ref state); }
+            while (Word(definitions, 0x14a8 + subtype * 20 + 16) == 0 && Word(definitions, 0x14a8 + subtype * 20 + 18) == 0);
+        }
+        else if (subtype == 0 && (request.Mode & 64) == 0)
+            subtype = request.Kind == 2 && Next(5) == 0 ? (ushort)1 : LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 1 ? 0x19d : 0x1c8, count), ref state);
         if ((request.Mode & 1) != 0) subtype = 0;
         var item = new byte[22]; item[0] = (byte)request.Kind; item[1] = (byte)subtype; item[8] = 0x50; item[10] = 0x10;
         if (request.Kind == 1)

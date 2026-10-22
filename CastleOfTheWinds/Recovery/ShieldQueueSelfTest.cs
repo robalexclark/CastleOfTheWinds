@@ -24,11 +24,13 @@ public static class ShieldQueueSelfTest
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
             var items = new ItemStore(world, games[0], before.GetProperty("nextHandle").GetUInt16());
             string[] texts = [];
-            if (trace.GetProperty("kind").GetString() == "insert") ShieldExpiryQueue.Insert(data, items, trace.GetProperty("elapsed").GetUInt16());
-            else texts = ShieldExpiryQueue.Advance(data, items, games[0], trace.GetProperty("elapsed").GetUInt16());
+            if (trace.GetProperty("kind").GetString() == "insert") PlayerExpiryQueue.Insert(data, items, trace.GetProperty("elapsed").GetUInt16());
+            else if (trace.GetProperty("kind").GetString() == "insertDetectMonsters") PlayerExpiryQueue.InsertDetectMonsters(data, items, 30);
+            else if (trace.GetProperty("kind").GetString() == "insertLevitation") PlayerExpiryQueue.InsertLevitation(data, items, 30);
+            else texts = PlayerExpiryQueue.Advance(data, items, games[0], trace.GetProperty("elapsed").GetUInt16());
             if (!texts.SequenceEqual(trace.GetProperty("texts").EnumerateArray().Select(text => text.GetString()!))) throw new InvalidDataException($"Shield queue case{count} messages differ from native.");
             var after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("data").GetString()!);
-            foreach (var (offset, length) in new (int, int)[] { (0x504, 6), (0x3cfa, 4), (0x4c52, 7), (0x4ce6, 2), (0x4ce8, 0xf6), (0x4e1e, 10), (0x4eb2, 10) })
+            foreach (var (offset, length) in new (int, int)[] { (0x504, 6), (0x3cfa, 4), (0x492e, 2), (0x4942, 2), (0x4c52, 7), (0x4ce6, 2), (0x4ce8, 0xf6), (0x4e1e, 10), (0x4eb2, 10) })
                 if (!data.AsSpan(offset, length).SequenceEqual(expected.AsSpan(offset, length))) throw new InvalidDataException($"Shield queue case{count} state{offset:x} differs from native.");
             var actual = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in objects) actual.Add(ItemStore.Word(data, 0x4960 + pair.Key * 2), pair.Value);
@@ -38,7 +40,7 @@ public static class ShieldQueueSelfTest
             if (items.ReserveHandle() != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException("Shield queue allocation counter differs from native.");
             count++;
         }
-        if (count != 255) throw new InvalidDataException("Shield queue cases missing.");
-        Console.WriteLine($"PASS Shield expiry storage: {count} native inserts/advances, relative/tied order, heap capacity/spare bytes, release, defense and original messages.");
+        if (count != 259) throw new InvalidDataException("Player expiry queue cases missing.");
+        Console.WriteLine($"PASS player expiry storage: {count} native inserts/advances, relative/tied order, capacity/spare bytes, release, Shield defense, Levitation/Detect Monsters counters and messages.");
     }
 }

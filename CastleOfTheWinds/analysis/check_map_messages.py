@@ -1,4 +1,4 @@
-"""Execute original ordinary-tile message events8/13/14 and repeat visits through the full dispatcher."""
+"""Execute original ordinary-tile events8/13/14 through the dispatcher; compare the message-state projection only."""
 from pathlib import Path
 exec(compile(Path(__file__).with_name('check_opening_world.py').read_text().split('initial=bytes')[0],'check_opening_world.py','exec'))
 cpu.hook_del(hook_handle);messages=[]
@@ -23,5 +23,5 @@ for test in range(4096):
   cpu.emu_start(segments[17]['address']+0xb70,sentinel,count=100000);assert cpu.reg_read(UC_X86_REG_IP)==0xf000
   hash.update(cpu.mem_read(0xd7000,8)+cpu.mem_read(0xd0000+cell,3)+cpu.mem_read(0xd0330,2)+bytes((len(messages),)))
   for identifier in messages:hash.update(struct.pack('<H',identifier))
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),cases=4096,visits=8192,resultsSha256=hash.hexdigest(),limits=['Full1088:0b70 dispatcher executes ordinary-tile event8,13,14 with actual object locking and repeat visits.','Message emission and UpdateWindow are logged UI boundaries; no story windows, item/entity interactions or Windows visual output.'])
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),cases=4096,visits=8192,resultsSha256=hash.hexdigest(),limits=['Full1088:0b70 dispatcher executes ordinary-tile event8,13,14 with actual object locking and repeat visits.','The digest covers message, tile and object effects only; event14 also calls shop4 entry at1088:0618/0704, whose stock, ownership and merchant state are not compared.','Message emission and UpdateWindow are logged UI boundaries; no story windows, item/entity interactions or Windows visual output.'])
 (root/'CastleOfTheWinds/evidence/ghidra/map-messages-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

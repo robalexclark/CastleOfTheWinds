@@ -32,6 +32,6 @@ public static class MapMessageSelfTest
         if (OriginalTextRecovery.Read(games[0], 0x3d8) != "You see a badly neglected highway, and a trail leading into the mountains." ||
             OriginalTextRecovery.Read(games[0], 0x3dd) != "You look at the highway vanishing in the distance, and feel no need to continue.")
             throw new InvalidDataException("First-area message source changed.");
-        Console.WriteLine("PASS episode-one map messages: 4,096 native events/8,192 visits match persistent, first-visit and spent marker state and text emission.");
+        Console.WriteLine("PASS episode-one map-message projection: 4,096 native events/8,192 visits match text, tile and object state; event14 shop state remains outside this comparison.");
     }
 }

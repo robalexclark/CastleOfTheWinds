@@ -27,6 +27,22 @@ for test in range(4096):
  heap.clear();next_handle=0x6000;messages=[];cpu.mem_write(0xd0000,initial);cpu.mem_write(0xd4eb7,b'\x80');cpu.mem_write(0xd4eb2,struct.pack('<I',random))
  returned=call(14,0x7c2,[mode,subtype,kind,level])
  traces.append(dict(mode=mode,kind=kind,subtype=subtype,level=level,beforeRandom=random,afterRandom=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],returned=returned,records={str(handle):bytes(cpu.mem_read(0xd0000+pointer,n)).hex() for handle,(pointer,n) in sorted(heap.items())}))
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),cases=traces,limits=['Complete original dispatcher and recursive builders, contents, insertion, totals, ownership and disposal execute with successful logical heap imports.','Message rendering suppressed; message/UI output and allocation failure are outside this fixture.','Dungeon mode32 plus coin mode0; root random categories, both explicit container families and currency denominations, levels1/3/6/10/15/20, initial original data/spell tables.'])
+for mode,subtype in [(32,0),(32,1),(0,2),(32,255)]:
+ random=rand();heap.clear();next_handle=0x6000;messages=[];cpu.mem_write(0xd0000,initial);cpu.mem_write(0xd4eb7,b'\x80');cpu.mem_write(0xd4eb2,struct.pack('<I',random))
+ returned=call(14,0x7c2,[mode,subtype,20,6])
+ traces.append(dict(mode=mode,kind=20,subtype=subtype,level=6,beforeRandom=random,afterRandom=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],returned=returned,records={str(handle):bytes(cpu.mem_read(0xd0000+pointer,n)).hex() for handle,(pointer,n) in sorted(heap.items())}))
+for subtype,random in [(9,93498743),(8,4098921106)]:
+ heap.clear();next_handle=0x6000;messages=[];cpu.mem_write(0xd0000,initial);cpu.mem_write(0xd4eb7,b'\x80');cpu.mem_write(0xd4eb2,struct.pack('<I',random))
+ returned=call(14,0x7c2,[162,subtype,16,7])
+ traces.append(dict(mode=162,kind=16,subtype=subtype,level=7,beforeRandom=random,afterRandom=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],returned=returned,records={str(handle):bytes(cpu.mem_read(0xd0000+pointer,n)).hex() for handle,(pointer,n) in sorted(heap.items())}))
+for kind,subtype,random in [(3,7,0x12345678),(4,3,0x9e3779b9)]:
+ heap.clear();next_handle=0x6000;messages=[];cpu.mem_write(0xd0000,initial);cpu.mem_write(0xd4eb7,b'\x80');cpu.mem_write(0xd4eb2,struct.pack('<I',random))
+ returned=call(14,0x7c2,[162,subtype,kind,7])
+ traces.append(dict(mode=162,kind=kind,subtype=subtype,level=7,beforeRandom=random,afterRandom=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],returned=returned,records={str(handle):bytes(cpu.mem_read(0xd0000+pointer,n)).hex() for handle,(pointer,n) in sorted(heap.items())}))
+mode,subtype,kind,level,random=6,10,5,8,rand()
+heap.clear();next_handle=0x6000;messages=[];cpu.mem_write(0xd0000,initial);cpu.mem_write(0xd4eb7,b'\x80');cpu.mem_write(0xd4eb2,struct.pack('<I',random))
+returned=call(14,0x7c2,[mode,subtype,kind,level])
+traces.append(dict(mode=mode,kind=kind,subtype=subtype,level=level,beforeRandom=random,afterRandom=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],returned=returned,records={str(handle):bytes(cpu.mem_read(0xd0000+pointer,n)).hex() for handle,(pointer,n) in sorted(heap.items())}))
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),cases=traces,limits=['Complete original dispatcher and recursive builders, contents, insertion, totals, ownership and disposal execute with successful logical heap imports.','Four additional explicit kind20 factory calls cover subtype1 and neighboring byte subtypes at level6; two mode162 charged-item calls exercise kind3 and kind4 subtype retries; one exact mode6/subtype10/kind5/level8 call covers the level20 Hrungnir item. Message rendering and effect145 use behavior are outside this fixture.','Dungeon mode32 plus coin mode0; root random categories, both explicit container families and currency denominations, levels1/3/6/10/15/20, initial original data/spell tables.'])
 with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/generated-item-factory-episode-1.json.gz','wt') as f:json.dump(result,f,separators=(',',':'))
 print(json.dumps(dict(cases=len(traces),records=sum(len(t['records']) for t in traces),maximumRecords=max(len(t['records']) for t in traces)),indent=2))

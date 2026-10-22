@@ -1,0 +1,43 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "bytes": 1384,
+  "writerCallCount": 273,
+  "writerBytes": 1384,
+  "readerCallCount": 273,
+  "readerBytesConsumed": 1384,
+  "tempNameInputs": [
+    [
+      0,
+      4660,
+      "cw"
+    ],
+    [
+      4660,
+      4660,
+      "cw"
+    ]
+  ],
+  "openCalls": [
+    [
+      4098,
+      "COW0001.TMP"
+    ],
+    [
+      0,
+      "COW0001.TMP"
+    ]
+  ],
+  "savedClock": 12345678,
+  "loadedClock": 12345678,
+  "objects": 6,
+  "localBefore": "0a008c005c6100000000",
+  "localAfter": "0a008c000c6200000000",
+  "queueBefore": "0100010000008d005c61ceff0000",
+  "queueAfter": "0100010000008d000c62ceff0000",
+  "targetIndex": 3,
+  "targetActor": 25100,
+  "limits": [
+    "Original 10b0:24c2 and 10b0:2776 execute around current/queued supported creature effects on an occupied native area2 world.",
+    "Kernel temporary filename/open calls and the 1010 file-stream boundary use deterministic in-memory shims. This covers memory-backed file bytes, not Windows filename generation, filesystem failures, other callbacks or restart persistence."
+  ]
+}

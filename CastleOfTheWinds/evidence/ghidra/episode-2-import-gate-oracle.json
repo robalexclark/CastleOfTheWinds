@@ -1,0 +1,356 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "nativeEntry": "1098:0e0c",
+  "codeSegment": 20,
+  "headerGate": {
+    "startOffset": 3596,
+    "endOffsetExclusive": 3661,
+    "sliceSha256": "d3207a7a988f6ab192ebdd5d5741825e7276640c7b994c3981276bfdd6a265ba",
+    "acceptedMagic": [
+      "0x7776 (Episode I)",
+      "0x7777 (Episode II)"
+    ],
+    "byte2": 1,
+    "byte3": [
+      0,
+      1
+    ],
+    "partOneDiscriminator": "0x7776 sets the importer-local flag to 1; 0x7777 clears it.",
+    "cases": [
+      {
+        "magic": "0x7775",
+        "byte2": 0,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 0,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 0,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 1,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 1,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 1,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 2,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 2,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7775",
+        "byte2": 2,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 0,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 0,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 0,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 1,
+        "byte3": 0,
+        "accepted": true,
+        "partOneImport": true,
+        "nativeStop": "0x0e4d"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 1,
+        "byte3": 1,
+        "accepted": true,
+        "partOneImport": true,
+        "nativeStop": "0x0e4d"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 1,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 2,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 2,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7776",
+        "byte2": 2,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 0,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 0,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 0,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 1,
+        "byte3": 0,
+        "accepted": true,
+        "partOneImport": false,
+        "nativeStop": "0x0e4d"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 1,
+        "byte3": 1,
+        "accepted": true,
+        "partOneImport": false,
+        "nativeStop": "0x0e4d"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 1,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 2,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 2,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7777",
+        "byte2": 2,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 0,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 0,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 0,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 1,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 1,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 1,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 2,
+        "byte3": 0,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 2,
+        "byte3": 1,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      },
+      {
+        "magic": "0x7778",
+        "byte2": 2,
+        "byte3": 2,
+        "accepted": false,
+        "partOneImport": null,
+        "nativeStop": "0x1624"
+      }
+    ]
+  },
+  "partOneCompletionGate": {
+    "startOffset": 3719,
+    "endOffsetExclusive": 3732,
+    "sliceSha256": "a7cbea9dd389ace0daa5127e2df73fe44a459c989fd8bc7d4dd0f879a54468cf",
+    "stateByte": "DS:4e20 bit1 (2)",
+    "cases": [
+      {
+        "partOneImport": false,
+        "partOneCompletionBit": false,
+        "accepted": true,
+        "nativeStop": "0x0ec8"
+      },
+      {
+        "partOneImport": false,
+        "partOneCompletionBit": true,
+        "accepted": true,
+        "nativeStop": "0x0ec8"
+      },
+      {
+        "partOneImport": true,
+        "partOneCompletionBit": false,
+        "accepted": false,
+        "nativeStop": "0x0e94"
+      },
+      {
+        "partOneImport": true,
+        "partOneCompletionBit": true,
+        "accepted": true,
+        "nativeStop": "0x0ec8"
+      }
+    ]
+  },
+  "stateBitEvidence": {
+    "setAt": "Episode II TEXTFILEWNDPROC 1070:1e77",
+    "condition": "close text page index 0x1a when DS:4fcf bit0 is clear",
+    "setBefore": "1000:1e7a(4), after resource 0x2a1 is passed to 1048:0000",
+    "clearedAt": "Episode II character setup 1008:3200",
+    "note": "Static instruction evidence; the oracle cases execute only the import gate slices."
+  },
+  "emulator": "Unicorn 2.1.4, UC_MODE_16; original instruction slices; no calls in either slice.",
+  "cases": 40,
+  "resultsSha256": "2328c110148f32196d16674928b0998270d80d29562b8deb0c99cf3e968944a0",
+  "limits": [
+    "This executes only the native header discriminator and Part One completion guard in Episode II 1098:0ba6.",
+    "Save parsing, imported character conversion, new-world initialization, Windows file dialogs and Episode II gameplay are not covered."
+  ]
+}

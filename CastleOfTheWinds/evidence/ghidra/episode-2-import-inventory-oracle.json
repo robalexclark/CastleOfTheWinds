@@ -1,0 +1,571 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "saveSha256": "b7d8fc09ffac411c41bdefe92df37fafcb6f8b279bf63d1b64a20417d6b8c419",
+  "nativeEntry": "1098:1a1c",
+  "codeSegments": {
+    "selector1098": 20,
+    "selector1040": 9
+  },
+  "emulatorSegmentMapping": {
+    "native1098": "0x1000",
+    "native1040": "0x2000"
+  },
+  "inventory": {
+    "saveRange": [
+      1010,
+      1340
+    ],
+    "byteCount": 330,
+    "sha256": "25f889384421179fd4a64c283cebd9120b5d4185e39ab133cfcdc17435759c21"
+  },
+  "instructionSlices": [
+    {
+      "entry": "1098:0ba6 root assignment",
+      "startOffset": 4102,
+      "endOffsetExclusive": 4108,
+      "sha256": "12501164342c09ced76982a5454321977543b8ea36b01a857f4337c6a967c6ed"
+    },
+    {
+      "entry": "1098:1a1c",
+      "startOffset": 6684,
+      "endOffsetExclusive": 7042,
+      "sha256": "f8bda5d6fd680f43ec0c79eeb67a75d92878c4c445a643871ce5d385eeda301b"
+    },
+    {
+      "entry": "1098:1b82",
+      "startOffset": 7042,
+      "endOffsetExclusive": 7328,
+      "sha256": "991d46a0e15defc40dbd0d50913a32f425161170bd55c1873cf9a14c47457654"
+    },
+    {
+      "entry": "1098:1ca0",
+      "startOffset": 7328,
+      "endOffsetExclusive": 7454,
+      "sha256": "4478f83780d6039e5485c63eea91dd4f1bf71f7563abb13e5780df0d18f85fb9"
+    },
+    {
+      "entry": "1040:1f56",
+      "startOffset": 8022,
+      "endOffsetExclusive": 8106,
+      "sha256": "539cda9f36c5778a0b95654b879cfdc5162b9c105e48d4aa3ddb7178c730c085"
+    }
+  ],
+  "success": {
+    "return": 24576,
+    "position": 330,
+    "allocations": 8,
+    "events": [
+      {
+        "op": "read",
+        "offset": 0,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24576,
+        "size": 115
+      },
+      {
+        "op": "read",
+        "offset": 45,
+        "size": 5,
+        "count": 14,
+        "bytes": 70,
+        "items": 14
+      },
+      {
+        "op": "read",
+        "offset": 115,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24578,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 137,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "seek",
+        "delta": -22,
+        "offset": 137
+      },
+      {
+        "op": "read",
+        "offset": 137,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24580,
+        "size": 45
+      },
+      {
+        "op": "read",
+        "offset": 182,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "seek",
+        "delta": -22,
+        "offset": 182
+      },
+      {
+        "op": "read",
+        "offset": 182,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24582,
+        "size": 60
+      },
+      {
+        "op": "read",
+        "offset": 227,
+        "size": 5,
+        "count": 3,
+        "bytes": 15,
+        "items": 3
+      },
+      {
+        "op": "read",
+        "offset": 242,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24584,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 264,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24586,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 286,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24588,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 308,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24590,
+        "size": 22
+      }
+    ],
+    "graph": {
+      "container": true,
+      "record": "000000000000000000c000000807000008070000a861000040420f0000000000000000000f000f0007000000000a0000000000000000000d00000000000000000008000000000b0000000000000000000d000000000e0000000005000000000c000000000900000000900000000010000d0000",
+      "name": null,
+      "contents": [
+        {
+          "slot": 2,
+          "item": {
+            "container": false,
+            "record": "0602900100000000830111000d0c0000000001000400",
+            "name": null,
+            "contents": []
+          }
+        },
+        {
+          "slot": 13,
+          "item": {
+            "container": true,
+            "record": "100119000000000000810000e8030000e8030000e02e000050c300000000000000000000000000000000000000",
+            "name": null,
+            "contents": []
+          }
+        },
+        {
+          "slot": 14,
+          "item": {
+            "container": true,
+            "record": "100d19000000000000c100002c0100002c010000cc870100cc8701000000000000000000040004001200000000120000000012000000001200000000",
+            "name": null,
+            "contents": [
+              {
+                "slot": 0,
+                "item": {
+                  "container": false,
+                  "record": "12010000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 1,
+                "item": {
+                  "container": false,
+                  "record": "12020000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 2,
+                "item": {
+                  "container": false,
+                  "record": "12030000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 3,
+                "item": {
+                  "container": false,
+                  "record": "12040000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "syntheticNameProbe": {
+    "nameBytes": {
+      "container": "52",
+      "item": "49"
+    },
+    "inputByteCount": 334,
+    "inputSha256": "41643b946212e6f77eb4396f532fb9fb048281fa2288e54a33a6f566ad2bb0eb",
+    "return": 24576,
+    "position": 334,
+    "allocations": 10,
+    "events": [
+      {
+        "op": "read",
+        "offset": 0,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24576,
+        "size": 115
+      },
+      {
+        "op": "read",
+        "offset": 45,
+        "size": 5,
+        "count": 14,
+        "bytes": 70,
+        "items": 14
+      },
+      {
+        "op": "read",
+        "offset": 115,
+        "size": 1,
+        "count": 1,
+        "bytes": 1,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24578,
+        "size": 2
+      },
+      {
+        "op": "read",
+        "offset": 116,
+        "size": 1,
+        "count": 1,
+        "bytes": 1,
+        "items": 1
+      },
+      {
+        "op": "read",
+        "offset": 117,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24580,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 139,
+        "size": 1,
+        "count": 1,
+        "bytes": 1,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24582,
+        "size": 2
+      },
+      {
+        "op": "read",
+        "offset": 140,
+        "size": 1,
+        "count": 1,
+        "bytes": 1,
+        "items": 1
+      },
+      {
+        "op": "read",
+        "offset": 141,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "seek",
+        "delta": -22,
+        "offset": 141
+      },
+      {
+        "op": "read",
+        "offset": 141,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24584,
+        "size": 45
+      },
+      {
+        "op": "read",
+        "offset": 186,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "seek",
+        "delta": -22,
+        "offset": 186
+      },
+      {
+        "op": "read",
+        "offset": 186,
+        "size": 45,
+        "count": 1,
+        "bytes": 45,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24586,
+        "size": 60
+      },
+      {
+        "op": "read",
+        "offset": 231,
+        "size": 5,
+        "count": 3,
+        "bytes": 15,
+        "items": 3
+      },
+      {
+        "op": "read",
+        "offset": 246,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24588,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 268,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24590,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 290,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24592,
+        "size": 22
+      },
+      {
+        "op": "read",
+        "offset": 312,
+        "size": 22,
+        "count": 1,
+        "bytes": 22,
+        "items": 1
+      },
+      {
+        "op": "alloc",
+        "handle": 24594,
+        "size": 22
+      }
+    ],
+    "graph": {
+      "container": true,
+      "record": "000000000000000000c000000807000008070000a861000040420f0000000000000000000f000f0007000000000a0000000000000000000d00000000000000000008000000000b0000000000000000000d000000000e0000000005000000000c000000000900000000900000000010000d0000",
+      "name": "52",
+      "contents": [
+        {
+          "slot": 2,
+          "item": {
+            "container": false,
+            "record": "0602900100000000830111000d0c0000000001000400",
+            "name": "49",
+            "contents": []
+          }
+        },
+        {
+          "slot": 13,
+          "item": {
+            "container": true,
+            "record": "100119000000000000810000e8030000e8030000e02e000050c300000000000000000000000000000000000000",
+            "name": null,
+            "contents": []
+          }
+        },
+        {
+          "slot": 14,
+          "item": {
+            "container": true,
+            "record": "100d19000000000000c100002c0100002c010000cc870100cc8701000000000000000000040004001200000000120000000012000000001200000000",
+            "name": null,
+            "contents": [
+              {
+                "slot": 0,
+                "item": {
+                  "container": false,
+                  "record": "12010000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 1,
+                "item": {
+                  "container": false,
+                  "record": "12020000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 2,
+                "item": {
+                  "container": false,
+                  "record": "12030000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              },
+              {
+                "slot": 3,
+                "item": {
+                  "container": false,
+                  "record": "12040000000000000009000000000000000000000000",
+                  "name": null,
+                  "contents": []
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "shortHeader": {
+    "return": 0,
+    "position": 44,
+    "allocations": 0,
+    "events": [
+      {
+        "op": "read",
+        "offset": 0,
+        "size": 45,
+        "count": 1,
+        "bytes": 44,
+        "items": 0
+      }
+    ]
+  },
+  "emulator": "Unicorn 2.1.4 UC_MODE_16; original Episode II instructions; only in-memory file and Win16 local-memory boundaries are shimmed.",
+  "limits": [
+    "Runs the native recursive inventory reader on the player inventory block from one captured Episode I application save.",
+    "The captured save has no custom names; the named probe adds two length-prefixed strings to real saved records to execute 1098:1ca0 from both its container and ordinary-item callers.",
+    "Does not run the Episode II application importer, convert character state, create a new world or establish Episode II gameplay.",
+    "The file adapter and LocalAlloc/Lock/Unlock/Free shims are successful in-memory boundaries, not Windows file or heap implementations."
+  ]
+}

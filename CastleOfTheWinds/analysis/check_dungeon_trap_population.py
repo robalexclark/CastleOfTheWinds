@@ -32,5 +32,15 @@ for case in range(16):
  changes=sum(before_data[0xce2+i*3]!=after_data[0xce2+i*3] for i in range(height*64))
  traces.append(dict(level=level,isolatedStage=True,syntheticDepth=level==6,before=trap_before,after=trap_after,addedTraps=changes,selectedEleven=trap_selected.count(11)))
 assert sum(t['selectedEleven'] for t in traces)>0
-with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/dungeon-trap-population-episode-1.json.gz','wt') as f:json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual additional-trap1e02 executes after complete original terrain and item population at levels3/4/5 and difficulties0..3.','Sixteen isolated stage fixtures exercise levels6/20 substitution on a captured map; level6 depth is synthetically4. Quest-room construction is not claimed.','Creature population skipped. Successful compact logical heap imports; rendering and allocation failures outside fixture.']),f,separators=(',',':'))
-print(json.dumps(dict(cases=len(traces),addedTraps=sum(t['addedTraps'] for t in traces),selectedEleven=sum(t['selectedEleven'] for t in traces))))
+generated=traces[:24];depths={}
+for trace in generated:
+ level=trace['level'];data=bytes.fromhex(trace['before']['data']);depth=struct.unpack_from('<H',data,0x3d88+level*36)[0]
+ assert data[0x50a+11]==4 and depth<4 and trace['selectedEleven']==0,(level,depth,data[0x50a+11],trace['selectedEleven'])
+ depths[str(level)]=depth
+assert depths=={'3':1,'4':2,'5':2}
+selection=dict(kind=11,threshold=4,generatedDepths=depths,generatedCases=len(generated),generatedSelections=0,
+    isolatedLevel6Cases=sum(t['level']==6 for t in traces[24:]),isolatedLevel6Selections=sum(t['selectedEleven'] for t in traces[24:] if t['level']==6),
+    isolatedLevel20Selections=sum(t['selectedEleven'] for t in traces[24:] if t['level']==20))
+assert selection['isolatedLevel6Cases']==8 and selection['isolatedLevel6Selections']==5 and selection['isolatedLevel20Selections']==3
+with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/dungeon-trap-population-episode-1.json.gz','wt') as f:json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,trapdoorSelection=selection,limits=['Actual additional-trap1e02 executes after complete original terrain and item population at levels3/4/5 and difficulties0..3; original threshold11 is4 and those depths1/2/2 cannot select it.','Sixteen isolated stage fixtures exercise levels6/20 substitution on a captured map; level6 depth is synthetically4. Original1050:1e02 rewrites selected kind11 to3 at levels6 and20. Quest-room construction is not claimed.','Creature population skipped. Successful compact logical heap imports; rendering and allocation failures outside fixture.']),f,separators=(',',':'))
+print(json.dumps(dict(cases=len(traces),addedTraps=sum(t['addedTraps'] for t in traces),selectedEleven=sum(t['selectedEleven'] for t in traces),trapdoorSelection=selection)))

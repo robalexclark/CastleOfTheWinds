@@ -7,6 +7,7 @@ texts=[]
 def pickup_hook(cpu,address,size,user):
  if address==segments[9]['address']+0xca:
   sp=cpu.reg_read(UC_X86_REG_SP);mode,p=struct.unpack('<2H',cpu.mem_read(0xd0000+sp+4,4));texts.append(bytes(cpu.mem_read(0xd0000+p,256)).split(b'\0')[0].decode('latin1'));ret(4);return
+ if address==segments[5]['address']+0x4c4:ret(0);return
  if address==segments[20]['address']+0x1326:ret(6);return
  if address==segments[9]['address']+0x57e:ret(2);return
  story_hook(cpu,address,size,user)
@@ -28,6 +29,36 @@ def add_named_ordinary_item(case):
  if kind in (3,4):struct.pack_into('<H',item,14,4)
  pointer,_=native['heap'][handle];cpu.mem_write(0xd0000+pointer,bytes(item))
  call(14,0x162,[0,65535,floor,handle]);assert cpu.reg_read(UC_X86_REG_AX)==1,(case,kind,subtype)
+
+def add_floor_coin(quantity=17,denomination=1):
+ call(12,0x1f58,[22,0x42]);handle=cpu.reg_read(UC_X86_REG_AX)
+ call(15,0x20d8,[quantity&65535,quantity>>16,denomination,handle])
+ call(14,0x162,[0,65535,floor,handle]);assert cpu.reg_read(UC_X86_REG_AX)==1
+
+def run_container_case(name,kind,subtype,remove_bag=False,remove_purse=False,slot4=False,ordinary_before=False,ordinary_after=False,zero_player_capacity=False,coin_before=False,coin_after=False):
+ global texts
+ cpu.mem_write(0,memory);native['heap'].clear();native['heap'].update(copy.deepcopy(heap));native['next_handle']=next_handle
+ cpu.mem_write(0xd4d1c,bytes((19,18)));cpu.mem_write(0xd4eb7,b'\x80')
+ if remove_bag or remove_purse:
+  player_record,_=native['heap'][player];slot=13 if remove_bag else 14
+  handle=struct.unpack('<H',cpu.mem_read(0xd0000+player_record+43+slot*5,2))[0]
+  assert handle!=0,(name,slot)
+  call(14,0x6d4,[65535,player,handle])
+ if zero_player_capacity:
+  player_record,_=native['heap'][player];cpu.mem_write(0xd0000+player_record+20,bytes(4))
+ if slot4:
+  call(14,0x7c2,[32,1,15,3]);existing=cpu.reg_read(UC_X86_REG_AX)
+  call(14,0x162,[1,4,player,existing]);assert cpu.reg_read(UC_X86_REG_AX)==1,(name,'prefill slot4')
+ if ordinary_before:add_named_ordinary_item(200+len(traces))
+ if coin_before:add_floor_coin()
+ call(14,0x7c2,[32,subtype,kind,3]);handle=cpu.reg_read(UC_X86_REG_AX)
+ assert handle!=0,(name,'factory rejected')
+ call(14,0x162,[0,65535,floor,handle]);assert cpu.reg_read(UC_X86_REG_AX)==1,(name,'floor append')
+ if ordinary_after:add_named_ordinary_item(220+len(traces))
+ if coin_after:add_floor_coin()
+ before=snapshot();before['nextHandle']=native['next_handle'];texts=[];call(8,0xaf6,[])
+ after=snapshot();after['nextHandle']=native['next_handle']
+ traces.append(dict(name=name,before=before,after=after,texts=texts))
 for i in range(96):
  cpu.mem_write(0,memory);native['heap'].clear();native['heap'].update(copy.deepcopy(heap));native['next_handle']=next_handle
  cpu.mem_write(0xd4d1c,bytes((19,18)));variant=i%8;quantity=(0,1,17,65535,65536,4294967295)[i//16]
@@ -48,6 +79,21 @@ for i in range(96):
    cp,_=native['heap'][container];flags=record(container)[9];cpu.mem_write(0xd0000+cp+9,bytes(((flags&248)|1|(((i//8)%4)*2),)))
  if variant!=7:add_named_ordinary_item(i)
  before=snapshot();texts=[];call(8,0xaf6,[]);traces.append(dict(before=before,after=snapshot(),texts=texts))
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1038:0af6, inventory removal/append,179a credit, quantity builder, full original item/container names, warning strings and empty-object/root cleanup.96 native Get commands cover armor/currency cases plus generic and identified potion/scroll records and known-name ordinary records for kinds3-5,12-14,17,19,20; missing/restricted bag/purse, no-pile, named-root and quantity-boundary states.','Successful logical heap/UI imports. Missing slots, modified capacities and the added ordinary records are synthetic memory states; no nested/container pickup, allocation failure, live Windows UI or complete campaign claim. No scheduler is intercepted: Get consumes no original game time.'])
+run_container_case('backpack auto-insert',16,1,remove_bag=True)
+run_container_case('bag collected before earlier floor item',16,3,remove_bag=True,ordinary_before=True)
+run_container_case('earlier floor item fails before bag collected',16,6,remove_bag=True,ordinary_after=True)
+run_container_case('bag type 10 auto-insert',16,10,remove_bag=True)
+run_container_case('bag type 11 auto-insert',16,11,remove_bag=True)
+run_container_case('bag type 12 auto-insert',16,12,remove_bag=True)
+run_container_case('purse auto-insert',16,13,remove_purse=True)
+run_container_case('bag auto-insert rejected by player capacity',16,1,remove_bag=True,zero_player_capacity=True)
+run_container_case('purse nested in existing bag',16,13)
+run_container_case('container nests in existing bag',16,2)
+run_container_case('container cannot auto-insert without bag',16,2,remove_bag=True)
+run_container_case('type 15 auto-insert',15,1)
+run_container_case('type 15 nests with slot 4 occupied',15,2,slot4=True)
+run_container_case('new purse collected before existing floor coin',16,13,remove_purse=True,coin_before=True)
+run_container_case('floor coin precedes new purse',16,13,remove_purse=True,coin_after=True)
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1038:0af6, inventory removal/append,179a credit, quantity builder, full original item/container names, warning strings and empty-object/root cleanup.96 ordinary Get cases plus15 container/order cases cover type15 auto-insert/fallback, type16 bag/purse auto-insert, nested container append, missing-slot behavior, mixed floor order, purse/coin ordering and failed player-capacity admission.','Successful logical heap/UI imports. Missing bag/purse slots, zero player capacity and added ordinary items are synthetic state inputs; containers are created by the original recursive mode32 factory. The1028:04c4 inventory-menu refresh is presentation-only and shimmed; allocation failure, live Windows UI and complete campaign behavior are outside this fixture. No scheduler is intercepted: Get consumes no original game time.'])
 with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/floor-pickup-episode-1.json.gz','wt') as output:json.dump(result,output,separators=(',',':'))
 print(json.dumps(dict(cases=len(traces),messages=sorted({text for t in traces for text in t['texts']})),indent=2))

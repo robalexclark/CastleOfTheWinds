@@ -8,7 +8,15 @@ public static class DetectCastSelfTest
 {
     public static void Run(NeImage[] games)
     {
-        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/detect-cast-episode-1.json.gz"));
+        RunFixture(games, "detect-cast-episode-1.json.gz", 1);
+        RunFixture(games, "detect-traps-spell-cast-episode-1.json.gz", 9);
+        SessionPath(games[0]);
+        Console.WriteLine("PASS Detect Objects and Detect Traps spells: 144 complete native casts, animation/map state and learned session/API gating.");
+    }
+
+    static void RunFixture(NeImage[] games, string fixture, int spellIndex)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixture));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
         using var oracle = JsonDocument.Parse(input); int count = 0;
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
@@ -26,17 +34,18 @@ public static class DetectCastSelfTest
             var items = new ItemStore(world, games[0]); var levels = new LevelWorld(world, items, games[0], handles);
             if (count == 0)
             {
-                foreach (var (offset, value) in new (int, byte)[] { (0x64a, 0xff), (0x64a, 0xfe), (0x4eb6, 4), (0x64c, 45), (0x504, 1) })
+                int spellOffset = 0x63e + spellIndex * 12;
+                foreach (var (offset, value) in new (int, byte)[] { (spellOffset, 0xff), (spellOffset, 0xfe), (0x4eb6, 4), (0x640 + spellIndex * 12, 45), (0x504, 1) })
                 {
                     byte original = data[offset]; data[offset] = value; byte[] guarded = data.ToArray(); bool rejected = false;
-                    try { levels.BeginDetectSpell(true, _ => throw new InvalidDataException("Rejected cast animated.")); }
+                    try { Begin(true, _ => throw new InvalidDataException("Rejected cast animated.")); }
                     catch (Exception error) when (error is ArgumentException or NotSupportedException) { rejected = true; }
-                    if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException("Unsupported Detect cast mutated state.");
+                    if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException($"Unsupported Detect spell{spellIndex} mutated state.");
                     data[offset] = original;
                 }
             }
             int reads = 0; List<ushort[]> drawn = [];
-            bool accepted = levels.BeginDetectSpell(trace.GetProperty("proceed").GetBoolean(), finish =>
+            bool accepted = Begin(trace.GetProperty("proceed").GetBoolean(), finish =>
             {
                 short x = unchecked((short)((data[0x4d1d] - ItemStore.Word(data, 0x3d84)) * 32 + 16));
                 short y = unchecked((short)((data[0x4d1c] - ItemStore.Word(data, 0x4be8)) * 32 + 16));
@@ -67,8 +76,41 @@ public static class DetectCastSelfTest
                 if (!actual.TryGetValue(ushort.Parse(pair.Name), out var raw) || !raw.SequenceEqual(Convert.FromHexString(pair.Value.GetString()!)))
                     throw new InvalidDataException($"Detect cast case{count} heap record{pair.Name} differs from native.");
             count++;
+
+            bool Begin(bool proceed, Action<Action> animate) => spellIndex == 1
+                ? levels.BeginDetectSpell(proceed, animate)
+                : levels.BeginDetectTrapsSpell(proceed, animate);
         }
         if (count != 72) throw new InvalidDataException("Detect cast cases missing.");
-        Console.WriteLine($"PASS complete Detect cast engine: {count} native cancellation/overdraw/death, prepaid scheduler interruption, zero animation RNG, arc geometry, map reveal/calendar and full heap cases.");
+    }
+
+    static void SessionPath(NeImage image)
+    {
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: 1, randomSeed: 0x12345678, timeProvider: clock);
+        session.Data[0x4d04] = 4;
+        short[] slots = Enumerable.Range(0, 10).Select(i => unchecked((short)ItemStore.Word(session.Data, 0x81c + i * 2))).ToArray();
+        var learned = SpellLearningRules.Learn(session.Data.Slice(0x63a, 432), slots, 9, 4);
+        for (int i = 0; i < slots.Length; i++) ItemStore.Put(session.Data, 0x81c + i * 2, unchecked((ushort)slots[i]));
+        var before = session.Snapshot();
+        if (learned.Message != 0x2a || before.Spells.Single(spell => spell.Index == 9) is not { Name: "Detect Traps", ManaCost: 2, CanCast: true } ||
+            ItemStore.Word(session.Data, 0x640 + 9 * 12) != 300)
+            throw new InvalidDataException("Learned Detect Traps is not exposed with its native name, cost, duration and cast action.");
+        byte[] terrain = image.Data(image.Segments[20]); byte tile = Enumerable.Range(0, 256).Select(i => (byte)i).First(i => terrain[0x10f + i * 4] == 11);
+        int x = session.Data[0x4d1d], y = session.Data[0x4d1c], width = ItemStore.Word(session.Data, 0x482), height = ItemStore.Word(session.Data, 0x480);
+        int trapX = x + 1 < width ? x + 1 : x - 1; int cell = 0xce2 + (y * 64 + trapX) * 3; session.Data[cell] = tile; session.Data[cell + 1] = 0x10;
+        var started = session.CastSpell(9);
+        if (started.Casting is not { SpellIndex: 9, Phase: "animation", Sequence: 0, Arcs: [{ Radius: 16 }] } ||
+            started.Clock != before.Clock + 300 || started.Mana != before.Mana - 2)
+            throw new InvalidDataException("Detect Traps cast did not start its native 300-unit ring animation.");
+        for (int sequence = 0; sequence < 12; sequence++)
+        {
+            var frame = session.Snapshot().Casting!; clock.Advance(TimeSpan.FromMilliseconds(140));
+            var next = session.AdvanceCast(frame.Id, frame.Sequence);
+            if (sequence < 11 && next.Casting?.Sequence != sequence + 1) throw new InvalidDataException("Detect Traps ring animation ended early.");
+            if (sequence == 11 && (next.Casting is not null || !next.Message.EndsWith("You sense traps", StringComparison.Ordinal) ||
+                (session.Data[cell + 1] & 2) == 0 || (session.Data[cell + 1] & 0x10) != 0))
+                throw new InvalidDataException("Detect Traps did not reveal and narrate the native nearby trap.");
+        }
     }
 }

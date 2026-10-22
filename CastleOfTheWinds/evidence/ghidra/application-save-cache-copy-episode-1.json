@@ -1,0 +1,136 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "handler": "10b0:01fe via 10b0:2b68",
+  "status": "native-cache-file-copied-into-application-save",
+  "returnValue": 1,
+  "levelCacheSlot": 1,
+  "cacheFileBytes": 1873,
+  "cacheFileSha256": "db348e8b89e3306211a1d92e1812472d9ff100d504a0553ca3636a03b3861599",
+  "cacheFileReadCalls": 9,
+  "cacheReadRanges": [
+    [
+      0,
+      256,
+      256
+    ],
+    [
+      256,
+      512,
+      256
+    ],
+    [
+      512,
+      768,
+      256
+    ],
+    [
+      768,
+      1024,
+      256
+    ],
+    [
+      1024,
+      1280,
+      256
+    ],
+    [
+      1280,
+      1536,
+      256
+    ],
+    [
+      1536,
+      1792,
+      256
+    ],
+    [
+      1792,
+      1873,
+      81
+    ],
+    [
+      1873,
+      1873,
+      0
+    ]
+  ],
+  "applicationSaveBytes": 6086,
+  "copiedCacheStreamOffset": 4209,
+  "tempNameCalls": [
+    [
+      1,
+      "cw",
+      "CW0001.TMP",
+      53248
+    ]
+  ],
+  "openCalls": [
+    [
+      0,
+      "CW0001.TMP"
+    ]
+  ],
+  "nativeReadBytes": 1873,
+  "globalMemory": {
+    "boundary": "Win16 GlobalAlloc/GlobalReAlloc/GlobalFree/GlobalLock/GlobalUnlock/GlobalSize imports are shimmed; native callers execute unchanged.",
+    "backing": "synthetic selector 0xe000 with a bounded 64 KB arena",
+    "sourceBlocks": [],
+    "calls": [
+      [
+        "GlobalAlloc",
+        16384,
+        14799,
+        66
+      ],
+      [
+        "GlobalSize",
+        16384,
+        14799
+      ],
+      [
+        "GlobalLock",
+        16384,
+        14799
+      ],
+      [
+        "GlobalUnlock",
+        16384,
+        14799,
+        0
+      ],
+      [
+        "GlobalReAlloc",
+        16384,
+        14799,
+        1212,
+        66
+      ],
+      [
+        "GlobalLock",
+        16384,
+        1212
+      ],
+      [
+        "GlobalSize",
+        16384,
+        1212
+      ],
+      [
+        "GlobalUnlock",
+        16384,
+        1212,
+        0
+      ],
+      [
+        "GlobalFree",
+        16384,
+        1212
+      ]
+    ],
+    "liveBlocks": []
+  },
+  "limitations": [
+    "GetTempFileName and OpenFile use deterministic in-memory shims; the generated Windows path is not verified.",
+    "This proves the native writer copies the supplied valid cache payload through 10b0:2b68; it does not validate that payload as the correct cache for level1 or exercise application-load reconstruction."
+  ]
+}

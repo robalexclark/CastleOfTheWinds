@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
 
@@ -7,7 +8,7 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class ItemStoreSelfTest
 {
-    public static void Run(NeImage[] games) { Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); }
+    public static void Run(NeImage[] games) { Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); CheckWorldEffectTransition(games); VerifyEpisodeTwoLevelCache(games); }
     static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]);
@@ -40,9 +41,12 @@ public static class ItemStoreSelfTest
         var level = LevelStorage.EncodeUnoccupied(world.Player.Data, world.MapObjects, index => (ushort)(0x600e + index * 2), store.Record);
         if (Convert.ToHexStringLower(SHA256.HashData(level)) != "db348e8b89e3306211a1d92e1812472d9ff100d504a0553ca3636a03b3861599")
             throw new InvalidDataException("Complete town cache differs from native map, object table, stock ownership or recursive item serialization.");
+        string diskFixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/disk-level-storage-oracle-episode-1.bin"));
+        byte[] nativeDiskCache = File.ReadAllBytes(diskFixture);
+        if (!level.AsSpan().SequenceEqual(nativeDiskCache)) throw new InvalidDataException("Native temporary-file cache bytes differ from the memory-cache encoder.");
         var restoredLevelRecords = new Dictionary<ushort, byte[]>(); ushort nextLevelHandle = 0x6100;
         ushort AllocateLevel(byte[] raw) { ushort handle = nextLevelHandle; nextLevelHandle += 2; restoredLevelRecords.Add(handle, raw); return handle; }
-        var restoredLevel = LevelStorage.DecodeUnoccupied(level, AllocateLevel, out int levelBytes);
+        var restoredLevel = LevelStorage.DecodeUnoccupied(nativeDiskCache, AllocateLevel, out int levelBytes);
         using (var restoredLevelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
             foreach (var pair in restoredLevelRecords)
@@ -61,7 +65,7 @@ public static class ItemStoreSelfTest
         try { LevelStorage.DecodeUnoccupied(level[..^1], AllocateLevel, out _); } catch (InvalidDataException) { invalidLevelRejected = true; }
         if (!invalidLevelRejected || restoredLevelRecords.Count != 37) throw new InvalidDataException("Truncated level cache changed ownership.");
         ItemStore.Put32(world.Player.Data, 0x3cfa, savedClock); ShopStockOwnershipRules.Transfer(world.Player.Data, world.MapObjects, false);
-        Console.WriteLine("PASS episode-one unoccupied town cache: complete native1873-byte save and37-record restoration match map, object handles, stock, recursive items and timestamp.");
+        Console.WriteLine("PASS episode-one town cache: C# matches native memory and temporary-file bytes; 37-record decode preserves map, handles, stock, recursive items and timestamp.");
         void CheckStorage(ushort handle, string encodedHash, string decodedHash, Func<ushort, byte[]> read)
         {
             byte[] encoded = InventoryStorage.Encode(handle, read);
@@ -96,7 +100,16 @@ public static class ItemStoreSelfTest
         byte[] ReadNamed(ushort handle) => handle == 0x5ff0 ? System.Text.Encoding.Latin1.GetBytes("Family heirloom\0") : store.Record(handle);
         CheckStorage(pack, "cefa75d6bf2d38ee6022997660c2f45918b39e51cb3be8dfb9c1a1ee2e1e9c32", "6e2589317b357f109ca9875ca755f8bfc8c725d263f13c6095d8bbfb2b5f81d1", ReadNamed);
         ItemStore.Put(store.Record(pack), 6, 0); ItemStore.Put(store.Record(firstItem), 6, 0);
-        Console.WriteLine("PASS episode-one recursive inventory storage: native player, bag, purse, merchant stock and custom names encode/restore with matching handles, parent links and stream consumption.");
+        byte[] zeroSlot = ContainerFactoryRules.CreateEmpty(new(64, 0, 15, 3), definitions, ref random);
+        byte[] zeroSlotCache = InventoryStorage.Encode(0x5ff0, _ => zeroSlot);
+        var restoredZeroSlot = new Dictionary<ushort, byte[]>();
+        ushort AllocateZeroSlot(byte[] raw) { restoredZeroSlot.Add(0x6000, raw); return 0x6000; }
+        ushort zeroSlotRoot = InventoryStorage.Decode(zeroSlotCache, AllocateZeroSlot, out int zeroSlotBytes);
+        if (zeroSlot.Length != 40 || zeroSlotCache.Length != 45 || !zeroSlotCache.AsSpan(40).SequenceEqual(new byte[5]) ||
+            Convert.ToHexStringLower(SHA256.HashData(zeroSlotCache)) != "dd0615aaa2210cfd2350dc83016ecf5ede3ff4473ddc899d36a77dc577ee1beb" ||
+            zeroSlotRoot != 0x6000 || zeroSlotBytes != 45 || !restoredZeroSlot[zeroSlotRoot].AsSpan().SequenceEqual(zeroSlotCache))
+            throw new InvalidDataException("Native zero-slot container cache length/padding/restoration differs.");
+        Console.WriteLine("PASS episode-one recursive inventory storage: native player, bag, purse, merchant stock, custom names and zero-slot container encode/restore with matching bytes, handles, parent links and stream consumption.");
         var levels = new LevelWorld(world, store, games[0]); world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
         string WorldHash(bool history = false)
         {
@@ -120,9 +133,13 @@ public static class ItemStoreSelfTest
             (1, 0, "080bf2c3b868e928cd620dc5e6a3aec6d96cd66462d7b70f652d70381878d634")
         })
         {
+            ItemStore.Put(levels.World.Player.Data, 0x4c6e, 1);
             levels.Enter(destination, entry); string transitionActual = WorldHash();
             if (transitionActual != expected) throw new InvalidDataException($"Fixed-area transition differs from native world, map, ownership, handles, positions or story state: {transitionActual}.");
         }
+        if (ItemStore.Word(levels.World.Player.Data, 0x3d8e) == 0 || ItemStore.Word(levels.World.Player.Data, 0x3d8e + 36) != 0)
+            throw new InvalidDataException("Disk-mode transition did not retain only the pending level0 temporary cache.");
+        ItemStore.Put(levels.World.Player.Data, 0x4c6e, 0);
         var storyData = levels.World.Player.Data; storyData[0x4d1c] = 31; storyData[0x4d1d] = 42;
         int storyCell = 0xce2 + (31 * 64 + 42) * 3; byte storyObject = storyData[storyCell + 2];
         ushort storyId = StoryEventRules.Begin(levels.World.MapObjects[storyObject], storyData.AsSpan(storyCell, 3), storyData.AsSpan(0x4d2e, 16));
@@ -132,6 +149,7 @@ public static class ItemStoreSelfTest
             throw new InvalidDataException("Farm story/history/free-object state differs from native execution.");
         levels.Enter(0, 2);
         if (WorldHash(true) != "a5825755e3a82601d80602d1ba7febfa49f1cd14de71c8be6c780825485a9332") throw new InvalidDataException("Farm story town return differs from native state.");
+        if (ItemStore.Word(levels.World.Player.Data, 0x3d8e) != 0) throw new InvalidDataException("Disk cache token survived a successful level restore.");
         levels.Enter(1, 0);
         if (WorldHash(true) != "a60807805b95b7113887fcf7b904d4a7f7db039b78d767425bb94b956860a332") throw new InvalidDataException("Farm story removal/history did not persist through native cache restoration.");
         if (occupiedTransitions)
@@ -140,7 +158,7 @@ public static class ItemStoreSelfTest
             using var oracle = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
             if (shieldTransitions)
             {
-                foreach (ushort duration in new ushort[] { 1, 11, 3 }) ShieldExpiryQueue.Insert(levels.World.Player.Data, store, duration);
+                foreach (ushort duration in new ushort[] { 1, 11, 3 }) PlayerExpiryQueue.Insert(levels.World.Player.Data, store, duration);
                 ItemStore.Put(levels.World.Player.Data, 0x4d0e, unchecked((ushort)(ItemStore.Word(levels.World.Player.Data, 0x4d0e) + 18)));
             }
             ItemStore.Put32(levels.World.Player.Data, 0x4eb2, 0x12345678);
@@ -223,12 +241,24 @@ public static class ItemStoreSelfTest
             if (handle != 0) nativeObjects.Add((byte)index, nativeRecords[handle]);
         }
         byte[] encodedNative = LevelStorage.Encode(nativeData, nativeObjects, index => ItemStore.Word(nativeData, 0x4960 + index * 2), handle => nativeRecords[handle]);
-        if (!encodedNative.SequenceEqual(occupiedCache)) throw new InvalidDataException("Occupied cache writer differs from complete native1370-byte cache.");
+        if (occupiedCache.Length != 1384 || !encodedNative.SequenceEqual(occupiedCache)) throw new InvalidDataException("Occupied cache writer differs from complete native1384-byte cache with active effects.");
         using var occupiedOracle = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(fixtureRoot, "occupied-level-storage-episode-1.json")));
         var occupiedRecords = new Dictionary<ushort, byte[]>(); var occupiedActors = new List<ushort>(); ushort occupiedNext = 0x7000;
         ushort AllocateOccupied(byte[] raw) { ushort h = occupiedNext; occupiedNext += 2; occupiedRecords.Add(h, raw); return h; }
         var occupied = LevelStorage.Decode(occupiedCache, AllocateOccupied, occupiedActors.Add, out int occupiedBytes);
         if (occupiedBytes != occupiedCache.Length || occupiedActors.Count != 4) throw new InvalidDataException("Occupied cache consumption/list differs.");
+        byte[] savedQueue = Convert.FromHexString(occupiedOracle.RootElement.GetProperty("queueBefore").GetProperty("hex").GetString()!);
+        ushort oldTarget = ItemStore.Word(savedQueue, 8);
+        byte targetIndex = occupiedOracle.RootElement.GetProperty("before").EnumerateArray()
+            .Single(actor => actor.GetProperty("handle").GetUInt16() == oldTarget).GetProperty("index").GetByte();
+        ushort restoredTarget = ItemStore.Word(occupied.Objects[targetIndex], 0);
+        CheckWorldQueue(occupiedRecords[occupied.EffectQueueHandle], restoredTarget, "native cache reader");
+        CheckLocalEffect(occupied.LocalState, restoredTarget, "native cache reader");
+        byte[] nativeQueue = Convert.FromHexString(occupiedOracle.RootElement.GetProperty("queueAfter").GetProperty("hex").GetString()!);
+        ushort nativeTarget = occupiedOracle.RootElement.GetProperty("after").EnumerateArray()
+            .Single(actor => actor.GetProperty("index").GetByte() == targetIndex).GetProperty("handle").GetUInt16();
+        CheckWorldQueue(nativeQueue, nativeTarget, "native reader oracle");
+        CheckLocalEffect(Convert.FromHexString(occupiedOracle.RootElement.GetProperty("localAfter").GetString()!), nativeTarget, "native reader oracle");
         foreach (var native in occupiedOracle.RootElement.GetProperty("before").EnumerateArray())
         {
             byte index = native.GetProperty("index").GetByte();
@@ -240,6 +270,7 @@ public static class ItemStoreSelfTest
             if (!entity.SequenceEqual(expectedEntity)) throw new InvalidDataException("Occupied cache creature bytes differ from native save.");
         }
         var occupiedData = new byte[65536]; occupied.Map.CopyTo(occupiedData, 0xce2); occupied.LocalState.CopyTo(occupiedData, 0x4de0);
+        ItemStore.Put(occupiedData, 0x4154, occupied.EffectQueueHandle);
         ItemStore.Put32(occupiedData, 0x3cfa, occupied.SavedClock);
         byte[] occupiedEncoded = LevelStorage.Encode(occupiedData, occupied.Objects, index => occupied.ObjectHandles[index], handle => occupiedRecords[handle]);
         var roundRecords = new Dictionary<ushort, byte[]>(); ushort roundNext = 0x8000; var roundActors = new List<ushort>();
@@ -247,6 +278,8 @@ public static class ItemStoreSelfTest
         var occupiedRound = LevelStorage.Decode(occupiedEncoded, AllocateRound, roundActors.Add, out int roundBytes);
         if (roundBytes != occupiedEncoded.Length || !occupiedRound.Map.SequenceEqual(occupied.Map) || roundActors.Count != 4 || roundRecords.Count != occupiedRecords.Count)
             throw new InvalidDataException("Occupied cache round-trip lost map, creatures or inventory records.");
+        CheckWorldQueue(roundRecords[occupiedRound.EffectQueueHandle], ItemStore.Word(occupiedRound.Objects[targetIndex], 0), "second cache round-trip");
+        CheckLocalEffect(occupiedRound.LocalState, ItemStore.Word(occupiedRound.Objects[targetIndex], 0), "second cache round-trip");
         int occupiedCount = occupiedRecords.Count; bool occupiedRejected = false;
         try { LevelStorage.Decode(occupiedCache[..^1], AllocateOccupied, occupiedActors.Add, out _); } catch (InvalidDataException) { occupiedRejected = true; }
         if (!occupiedRejected || occupiedRecords.Count != occupiedCount || occupiedActors.Count != 4)
@@ -258,6 +291,7 @@ public static class ItemStoreSelfTest
         if (ItemStore.Word(ownedList, 0) != 4 || ItemStore.Word(ownedList, 2) != 5 || ownedList.Length != 14)
             throw new InvalidDataException("Restored runtime entity list differs from native count/capacity.");
         var restoredActorHandles = ownedLevel.Objects.Values.Select(obj => ItemStore.Word(obj, 0)).Where(h => h != 0).ToArray();
+        CheckWorldQueue(ownershipStore.Record(ownedLevel.EffectQueueHandle), ItemStore.Word(ownedLevel.Objects[targetIndex], 0), "runtime ownership restore");
         for (int i = 0; i < 4; i++)
             if (ItemStore.Word(ownedList, 4 + i * 2) != restoredActorHandles[i]) throw new InvalidDataException("Runtime entity registration traversal differs.");
         foreach (byte[] obj in ownedLevel.Objects.Values)
@@ -266,13 +300,156 @@ public static class ItemStoreSelfTest
             ushort contents = ItemStore.Word(obj, 2); if (contents != 0) ownershipStore.FreeInventory(contents);
         }
         foreach (ushort handle in ownedLevel.ObjectHandles.Values) ownershipStore.Free(handle);
+        ownershipStore.Free(ownedLevel.EffectQueueHandle);
         ownershipStore.Free(ownedListHandle);
         if (ownershipStore.Records.Count != initialOwned) throw new InvalidDataException("Occupied world release leaked creatures, loot, objects or list.");
         Console.WriteLine("PASS runtime occupied ownership: native list registration/growth and complete creature/loot release preserve player records.");
         Console.WriteLine("PASS occupied native cache: all four creature records, self handles, inventory ownership, list registration and atomic malformed-input rejection.");
         Console.WriteLine("PASS episode-one second-area construction: complete native map, six objects, armor, four creature/loot records, entity list, handles and RNG match before player placement.");
         Console.WriteLine("PASS episode-one farm story: native history marking, one-shot removal/free-object handling and return/revisit match complete map/object/item state.");
-        Console.WriteLine("PASS episode-one fixed-area transitions: native town-to-area, return and revisit match complete map/object/item ownership, handles, position and story state.");
+        Console.WriteLine("PASS episode-one fixed-area transitions: native town-to-area, disk-mode return and memory-mode fallback match complete map/object/item ownership, handles, position and story state.");
         Console.WriteLine("PASS episode-one item store: initial1500 credit, complete stock generation and three purchases match every native item/container byte, handles, load, bank and RNG.");
+    }
+
+    static void VerifyEpisodeTwoLevelCache(NeImage[] games)
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        byte[] cache = File.ReadAllBytes(Path.Combine(root, "level-storage-oracle-episode-1.bin"));
+        using var oracle = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "episode-2-level-cache-oracle.json")));
+        var rootElement = oracle.RootElement;
+        if (games[1].Sha256 != rootElement.GetProperty("sourceSha256").GetString() ||
+            Convert.ToHexStringLower(SHA256.HashData(cache)) != rootElement.GetProperty("cacheSha256").GetString() ||
+            rootElement.GetProperty("nativeEntry").GetString() != "1098:1ffc")
+            throw new InvalidDataException("Episode Two native level-cache fixture identity differs.");
+
+        var records = new Dictionary<ushort, byte[]>(); ushort next = 0x6100;
+        ushort Allocate(byte[] raw) { ushort handle = next; next += 2; records.Add(handle, raw); return handle; }
+        var restored = LevelStorage.DecodeUnoccupied(cache, Allocate, out int consumed);
+        var native = rootElement.GetProperty("nativeResult");
+        var nativeRecords = native.GetProperty("records").EnumerateArray().ToArray();
+        var managedRecords = records.OrderBy(pair => pair.Key).ToArray();
+        byte[] objectTable = new byte[512];
+        foreach (var pair in restored.ObjectHandles) BinaryPrimitives.WriteUInt16LittleEndian(objectTable.AsSpan(pair.Key * 2), pair.Value);
+        if (consumed != cache.Length || native.GetProperty("clock").GetUInt32() != restored.SavedClock ||
+            native.GetProperty("localState").GetString() != Convert.ToHexStringLower(restored.LocalState) ||
+            native.GetProperty("mapSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(restored.Map)) ||
+            !Convert.FromHexString(native.GetProperty("objectTable").GetString()!).AsSpan().SequenceEqual(objectTable) ||
+            nativeRecords.Length != managedRecords.Length || nativeRecords.Length != 37)
+            throw new InvalidDataException("Episode Two native cache restore differs from LevelStorage metadata, map, object table or record count.");
+        for (int i = 0; i < nativeRecords.Length; i++)
+            if (nativeRecords[i].GetProperty("handle").GetUInt16() != managedRecords[i].Key ||
+                nativeRecords[i].GetProperty("size").GetInt32() != managedRecords[i].Value.Length ||
+                nativeRecords[i].GetProperty("hex").GetString() != Convert.ToHexStringLower(managedRecords[i].Value))
+                throw new InvalidDataException("Episode Two native cache restore differs from LevelStorage allocation order or record bytes.");
+        JsonElement diskSlice = rootElement.GetProperty("diskReaderInstructionSlice");
+        byte[] episodeTwoCode = games[1].Data(games[1].Segments[19]);
+        int diskStart = diskSlice.GetProperty("startOffset").GetInt32();
+        int diskEnd = diskSlice.GetProperty("endOffsetExclusive").GetInt32();
+        if (rootElement.GetProperty("diskNativeEntry").GetString() != "1098:2876" || diskStart != 0x2876 || diskEnd != 0x2c68 ||
+            Convert.ToHexStringLower(SHA256.HashData(episodeTwoCode.AsSpan(diskStart, diskEnd - diskStart))) != diskSlice.GetProperty("sha256").GetString())
+            throw new InvalidDataException("Episode Two disk-cache reader instruction slice changed.");
+        var disk = rootElement.GetProperty("diskReader");
+        var diskRecords = disk.GetProperty("records").EnumerateArray().ToArray();
+        if (disk.GetProperty("result").GetUInt32() != restored.SavedClock || disk.GetProperty("diskToken").GetUInt16() != 0 ||
+            disk.GetProperty("bytesConsumed").GetInt32() != cache.Length || disk.GetProperty("opened").GetInt32() != 1 ||
+            disk.GetProperty("closed").GetInt32() != 1 || disk.GetProperty("deleted").GetInt32() != 1 ||
+            disk.GetProperty("localState").GetString() != Convert.ToHexStringLower(restored.LocalState) ||
+            disk.GetProperty("mapSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(restored.Map)) ||
+            !Convert.FromHexString(disk.GetProperty("objectTable").GetString()!).AsSpan().SequenceEqual(objectTable) ||
+            diskRecords.Length != managedRecords.Length)
+            throw new InvalidDataException("Episode Two disk-cache reader differs from the native file lifecycle or managed cache state.");
+        for (int i = 0; i < diskRecords.Length; i++)
+            if (diskRecords[i].GetProperty("handle").GetUInt16() != managedRecords[i].Key ||
+                diskRecords[i].GetProperty("size").GetInt32() != managedRecords[i].Value.Length ||
+                diskRecords[i].GetProperty("hex").GetString() != Convert.ToHexStringLower(managedRecords[i].Value))
+                throw new InvalidDataException("Episode Two disk-cache reader differs from LevelStorage allocation order or record bytes.");
+        var diskShort = rootElement.GetProperty("diskReaderShortRead");
+        JsonElement shortRead = diskShort.GetProperty("readRequests")[0];
+        if (diskShort.GetProperty("result").GetInt32() != 0 || diskShort.GetProperty("diskToken").GetUInt16() != 0 ||
+            diskShort.GetProperty("bytesConsumed").GetInt32() != 1 || diskShort.GetProperty("opened").GetInt32() != 1 ||
+            diskShort.GetProperty("closed").GetInt32() != 1 || diskShort.GetProperty("deleted").GetInt32() != 1 ||
+            diskShort.GetProperty("records").GetArrayLength() != 0 || shortRead.GetProperty("requested").GetInt32() != 4 ||
+            shortRead.GetProperty("received").GetInt32() != 1)
+            throw new InvalidDataException("Episode Two disk-cache short-read cleanup differs from native execution.");
+        var transfer = rootElement.GetProperty("cacheTransfer");
+        int[] chunks = Enumerable.Range(0, (cache.Length + 255) / 256).Select(index => Math.Min(256, cache.Length - index * 256)).ToArray();
+        int[] ReadSizes(System.Text.Json.JsonElement result) => result.GetProperty("readRequests").EnumerateArray().Select(item => item.GetProperty("requested").GetInt32()).ToArray();
+        int[] ReadCounts(System.Text.Json.JsonElement result) => result.GetProperty("readRequests").EnumerateArray().Select(item => item.GetProperty("received").GetInt32()).ToArray();
+        var memoryCopy = transfer.GetProperty("memory"); var memoryShort = transfer.GetProperty("memoryShort");
+        var tempCopy = transfer.GetProperty("tempFile"); var tempShort = transfer.GetProperty("tempFileShort");
+        byte[] incompleteDestination = Enumerable.Repeat((byte)0xa5, cache.Length).ToArray(); cache.AsSpan(0, 256).CopyTo(incompleteDestination);
+        byte[] incompleteTemp = cache.AsSpan(0, 256).ToArray();
+        if (rootElement.GetProperty("cacheTransferEntries")[0].GetString() != "1098:1d1e" ||
+            rootElement.GetProperty("cacheTransferEntries")[1].GetString() != "1098:2d26" ||
+            memoryCopy.GetProperty("result").GetInt32() != 1 || memoryCopy.GetProperty("destinationSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(cache)) ||
+            !ReadSizes(memoryCopy).SequenceEqual(chunks) || !ReadCounts(memoryCopy).SequenceEqual(chunks) ||
+            memoryShort.GetProperty("result").GetInt32() != 0 || memoryShort.GetProperty("destinationSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(incompleteDestination)) ||
+            !ReadCounts(memoryShort).SequenceEqual([256, 77]) ||
+            tempCopy.GetProperty("result").GetUInt16() != 0x0776 || tempCopy.GetProperty("openFlags").GetInt32() != 0x1002 ||
+            tempCopy.GetProperty("tempBytes").GetInt32() != cache.Length || tempCopy.GetProperty("tempDataSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(cache)) ||
+            tempCopy.GetProperty("closed").GetInt32() != 1 || !ReadSizes(tempCopy).SequenceEqual(chunks) ||
+            !tempCopy.GetProperty("writeRequests").EnumerateArray().Select(item => item.GetProperty("written").GetInt32()).SequenceEqual(chunks) ||
+            tempShort.GetProperty("result").GetInt32() != 0 || tempShort.GetProperty("tempBytes").GetInt32() != 256 ||
+            tempShort.GetProperty("tempDataSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(incompleteTemp)) ||
+            tempShort.GetProperty("closed").GetInt32() != 1)
+            throw new InvalidDataException("Episode Two native cache-copy or temporary-file fallback differs from complete and short managed stream checks.");
+        Console.WriteLine("PASS Episode Two cache paths: original1098:1ffc and1098:2876 restore the shared cache and all37 records;1098:2876 short-read cleanup,1098:1d1e copy and1098:2d26 fallback match native behavior.");
+    }
+
+    static void CheckWorldEffectTransition(NeImage[] games)
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        using var source = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "occupied-level-storage-source-episode-1.json")));
+        using var oracle = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "occupied-level-storage-episode-1.json")));
+        byte[] data = Convert.FromHexString(source.RootElement.GetProperty("data").GetString()!);
+        for (int level = 0; level < 22; level++)
+        {
+            ItemStore.Put(data, 0x3d8c + level * 36, 0);
+            ItemStore.Put(data, 0x3d8e + level * 36, 0);
+        }
+        ItemStore.Put(data, 0x4c6e, 0);
+        var records = source.RootElement.GetProperty("records").EnumerateObject().ToDictionary(pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+        var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index < 256; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4960 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, records[handle]); handles.Add((byte)index, handle); records.Remove(handle);
+        }
+        byte[] sourceQueue = Convert.FromHexString(source.RootElement.GetProperty("queue").GetProperty("hex").GetString()!);
+        ushort oldTarget = ItemStore.Word(sourceQueue, 8);
+        byte targetIndex = oracle.RootElement.GetProperty("before").EnumerateArray()
+            .Single(actor => actor.GetProperty("handle").GetUInt16() == oldTarget).GetProperty("index").GetByte();
+        var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+        var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+        var items = new ItemStore(world, games[0], source.RootElement.GetProperty("nextHandle").GetUInt16());
+        var levels = new LevelWorld(world, items, games[0], handles);
+        CheckWorldQueue(items.Record(ItemStore.Word(data, 0x4154)), ItemStore.Word(objects[targetIndex], 0), "transition source");
+        CheckLocalEffect(data.AsSpan(0x4de0, 10), ItemStore.Word(objects[targetIndex], 0), "transition source");
+        if (!levels.CanEnter(1, 0)) throw new InvalidDataException("A supported native world-effect queue still blocks a level transition.");
+        levels.Enter(1, 0); levels.Enter(2, 0);
+        ushort restoredActor = ItemStore.Word(levels.World.MapObjects[targetIndex], 0);
+        CheckWorldQueue(items.Record(ItemStore.Word(data, 0x4154)), restoredActor, "LevelWorld return");
+        CheckLocalEffect(data.AsSpan(0x4de0, 10), restoredActor, "LevelWorld return");
+        WorldEffectQueue.RequireSupported(data, items);
+        byte[] entityList = items.Record(ItemStore.Word(data, 0x4eba));
+        if (!Enumerable.Range(0, ItemStore.Word(entityList, 0)).Any(index => ItemStore.Word(entityList, 4 + index * 2) == restoredActor) || !levels.CanEnter(1, 0))
+            throw new InvalidDataException("Restored world-effect targets or transition admission differ from the native actor remapping.");
+        Console.WriteLine("PASS active creature-effect transition: supported 0x8c/0x8d local and queued effects survive save, world release and cached return with native actor remapping.");
+    }
+
+    static void CheckWorldQueue(byte[] queue, ushort actor, string source)
+    {
+        if (queue.Length != 14 || ItemStore.Word(queue, 0) != 1 || ItemStore.Word(queue, 2) != 1 ||
+            ItemStore.Word(queue, 4) != 0 || ItemStore.Word(queue, 6) != 0x8d || ItemStore.Word(queue, 8) != actor ||
+            ItemStore.Word(queue, 10) != 0xffce || ItemStore.Word(queue, 12) != 0)
+            throw new InvalidDataException($"{source} world-effect queue differs from native type0x8d actor state.");
+    }
+
+    static void CheckLocalEffect(ReadOnlySpan<byte> local, ushort actor, string source)
+    {
+        if (local.Length != 10 || ItemStore.Word(local, 0) != 10 || ItemStore.Word(local, 2) != 0x8c ||
+            ItemStore.Word(local, 4) != actor || ItemStore.Word(local, 6) != 0 || ItemStore.Word(local, 8) != 0)
+            throw new InvalidDataException($"{source} local world effect differs from native type0x8c actor state.");
     }
 }

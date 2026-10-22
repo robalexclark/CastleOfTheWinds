@@ -9,9 +9,12 @@ internal static class SpecialRoomBuilder
     public static (MapPosition Origin, short Width, short Height)? TryPlace(NeImage image, byte[] data, bool lit, int definition,
         Func<(byte Index, byte[] Record)> allocate, Func<MapPosition, byte, byte> createTrap, ref uint random)
     {
-        if (data.Length != 65536 || definition is < -1 or >= 18) throw new ArgumentException("Expected original data and a random special-room definition.");
+        if (data.Length != 65536 || definition is < -1 or >= 23) throw new ArgumentException("Expected original data and a recovered special-room definition.");
         int metadata = 0x3d88 + ItemStore.Word(data, 0x96) * 36;
         if (metadata + 2 > data.Length) throw new ArgumentException("Invalid level metadata.");
+        ushort level = ItemStore.Word(data, 0x96);
+        if (definition >= 18 && !(((level is 6 or 17) && definition == 18) || (level == 15 && definition == 22)))
+            throw new NotSupportedException("This fixed-room definition is not recovered for the current level.");
         uint state = random;
         if (definition == -1)
         {

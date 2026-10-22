@@ -1,8 +1,8 @@
 {
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
-  "cases": 3456,
-  "allocationFailures": 360,
-  "resultsSha256": "cb5b67f2f54a6a68dbb302eb6f42dfc42d0906625730920cbe37e1bf1ddd899c",
+  "cases": 5004,
+  "allocationFailures": 378,
+  "resultsSha256": "0a14d45e338122875e8d36ab2afdae1e82b8f53db8beb350d373d7932d49f753",
   "ranges": [
     {
       "segment": 19,
@@ -145,13 +145,13 @@
       "emulatedBytes": "9a40110060"
     }
   ],
-  "order": "old kind 0..7 (see script); destination kind [absent,empty,retained]; full [0,1]; clock [0,65535,4294967295]; factor [0,1,255]; divisor [1,100]; destination [(0,0),(2,3),(7,7),(1,0)]",
+  "order": "old kind 0..7 (see script); destination kind [absent,empty,retained,active actor]; full [0,1]; clock [0,65535,4294967295]; factor [0,1,255]; divisor [1,100]; destination [(0,0),(2,3),(7,7),(1,0),(1,1)]; same-cell cases use the original object in place of a separate destination object",
   "encoding": "success,current y,x,direction bytes; clock uint32 LE; old cell index,destination index,freed index bytes; slots 1..255: occupied byte plus raw 8-byte record (zero if absent)",
   "limitations": [
     "Original commit, discardability, allocator scan/cache, direction and entity-cost execute; no door branch.",
     "Win16 locks/unlocks logical shims; destructor clears table/record only, not linked-list or Windows heap destruction.",
     "Allocator always has a cached zeroed block; slot exhaustion tested, real heap failure not tested.",
     "Slot/record state, coordinates, direction and clock compared, not native handle values/cache ownership.",
-    "No active destination occupant, same-cell move, scheduler, visibility or original Windows execution."
+    "The outer Thief mode8 chooser and scheduler are not executed by this relocation-only oracle; use the native Thief-handler fixture for that integration."
   ]
 }

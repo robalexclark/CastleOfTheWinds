@@ -11,7 +11,7 @@ def space(n,exclude=None):
   if candidate+n<=start:return candidate
   if candidate<end:candidate=end
  candidate=(candidate+15)&~15;assert candidate+n<=0xdc00,('local heap full',n,len(spans));return candidate
-def snapshot():return dict(nextHandle=native['next_handle'],data=bytes(cpu.mem_read(0xd0000,65536)).hex(),records={str(h):record(h).hex() for h in native['heap']})
+def snapshot():return dict(nextHandle=native['next_handle'],nextGlobalHandle=transition_hook.__globals__['global_next'],data=bytes(cpu.mem_read(0xd0000,65536)).hex(),records={str(h):record(h).hex() for h in native['heap']},globalRecords={str(h):bytes(cpu.mem_read(pointer,size)).hex() for h,(pointer,size) in globals_heap.items()})
 def dungeon_hook(cpu,address,size,user):
  global population_before,population_after,population_return,factory_serial
  if address in stubs and stubs[address] in ((1,5),(1,6)):

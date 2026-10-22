@@ -19,8 +19,9 @@ internal sealed class LiveTileGraphics(NeImage image)
 
     bool HasIcon(ushort icon) => image.Resources.Any(resource => resource.Type == "group-icon" && resource.Name == icon.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    // shortcut: normal-color tiles and traps; add remaining dynamic building/map-symbol paths before other scenes.
-    public IReadOnlyList<SceneDraw> Read(RecoveredOpeningGame world, ItemStore items, MapPosition position, ushort flags = 0)
+    // shortcut: tile-only calls refuse anchors; full scenes supply the map context for building draws.
+    public IReadOnlyList<SceneDraw> Read(RecoveredOpeningGame world, ItemStore items, MapPosition position, ushort flags = 0,
+        Func<IReadOnlyList<SceneDraw>>? sceneBackground = null)
     {
         if (position.X < 0 || position.X >= world.Width || position.Y < 0 || position.Y >= world.Height || (flags & ~7) != 0)
             throw new ArgumentOutOfRangeException(nameof(position));
@@ -40,7 +41,9 @@ internal sealed class LiveTileGraphics(NeImage image)
         if (mirror && (flags & 1) != 0) result.Add(new(1, 0, x, y, 32, 32));
         else
         {
-            result.AddRange(Background(new(data[offset], data[offset + 1], 0), ItemStore.Word(data, 0x96), obj is null ? (byte)0 : (byte)(obj[4] & 127)).Select(draw => draw with { X = (short)(draw.X + x), Y = (short)(draw.Y + y) }));
+            if (sceneBackground is null)
+                result.AddRange(Background(new(data[offset], data[offset + 1], 0), ItemStore.Word(data, 0x96), obj is null ? (byte)0 : (byte)(obj[4] & 127)).Select(draw => draw with { X = (short)(draw.X + x), Y = (short)(draw.Y + y) }));
+            else result.AddRange(sceneBackground());
             if (floor != 0 && (flags & 1) == 0)
             {
                 byte[] container = items.Record(floor); ushort count = ItemStore.Word(container, 36);

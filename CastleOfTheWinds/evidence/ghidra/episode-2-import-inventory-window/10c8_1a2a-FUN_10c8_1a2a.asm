@@ -1,0 +1,70 @@
+10c8:1a2a	1e	PUSH DS
+10c8:1a2b	58	POP AX
+10c8:1a2c	90	NOP
+10c8:1a2d	45	INC BP
+10c8:1a2e	55	PUSH BP
+10c8:1a2f	8bec	MOV BP,SP
+10c8:1a31	1e	PUSH DS
+10c8:1a32	8ed8	MOV AX,DS
+10c8:1a34	83ec02	SUB SP,0x2
+10c8:1a37	8b4608	MOV AX,word ptr [BP + 0x8]
+10c8:1a3a	3d6c00	CMP AX,0x6c
+10c8:1a3d	7477	JZ 0x10c8:1ab6
+10c8:1a3f	777f	JA 0x10c8:1ac0
+10c8:1a41	3c68	CMP AL,0x68
+10c8:1a43	7449	JZ 0x10c8:1a8e
+10c8:1a45	7713	JA 0x10c8:1a5a
+10c8:1a47	2c48	SUB AL,0x48
+10c8:1a49	7419	JZ 0x10c8:1a64
+10c8:1a4b	2c02	SUB AL,0x2
+10c8:1a4d	741f	JZ 0x10c8:1a6e
+10c8:1a4f	fec8	DEC AL
+10c8:1a51	7427	JZ 0x10c8:1a7a
+10c8:1a53	fec8	DEC AL
+10c8:1a55	742d	JZ 0x10c8:1a84
+10c8:1a57	eb67	JMP 0x10c8:1ac0
+10c8:1a5a	2c6a	SUB AL,0x6a
+10c8:1a5c	743c	JZ 0x10c8:1a9a
+10c8:1a5e	fec8	DEC AL
+10c8:1a60	7446	JZ 0x10c8:1aa8
+10c8:1a62	eb5c	JMP 0x10c8:1ac0
+10c8:1a64	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1a67	c7070000	MOV word ptr [BX],0x0
+10c8:1a6b	eb53	JMP 0x10c8:1ac0
+10c8:1a6e	a12c42	MOV AX,[0x422c]
+10c8:1a71	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1a74	894702	MOV word ptr [BX + 0x2],AX
+10c8:1a77	eb47	JMP 0x10c8:1ac0
+10c8:1a7a	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1a7d	c747020000	MOV word ptr [BX + 0x2],0x0
+10c8:1a82	eb3c	JMP 0x10c8:1ac0
+10c8:1a84	a12a42	MOV AX,[0x422a]
+10c8:1a87	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1a8a	8907	MOV word ptr [BX],AX
+10c8:1a8c	eb32	JMP 0x10c8:1ac0
+10c8:1a8e	a18c07	MOV AX,[0x78c]
+10c8:1a91	d1e8	SHR AX,0x1
+10c8:1a93	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1a96	2907	SUB word ptr [BX],AX
+10c8:1a98	eb26	JMP 0x10c8:1ac0
+10c8:1a9a	a18c07	MOV AX,[0x78c]
+10c8:1a9d	d1e8	SHR AX,0x1
+10c8:1a9f	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1aa2	014702	ADD word ptr [BX + 0x2],AX
+10c8:1aa5	eb19	JMP 0x10c8:1ac0
+10c8:1aa8	a18c07	MOV AX,[0x78c]
+10c8:1aab	d1e8	SHR AX,0x1
+10c8:1aad	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1ab0	294702	SUB word ptr [BX + 0x2],AX
+10c8:1ab3	eb0b	JMP 0x10c8:1ac0
+10c8:1ab6	a18c07	MOV AX,[0x78c]
+10c8:1ab9	d1e8	SHR AX,0x1
+10c8:1abb	8b5e06	MOV BX,word ptr [BP + 0x6]
+10c8:1abe	0107	ADD word ptr [BX],AX
+10c8:1ac0	4d	DEC BP
+10c8:1ac1	4d	DEC BP
+10c8:1ac2	8be5	MOV SP,BP
+10c8:1ac4	1f	POP DS
+10c8:1ac5	5d	POP BP
+10c8:1ac6	4d	DEC BP
+10c8:1ac7	ca0400	RETF 0x4

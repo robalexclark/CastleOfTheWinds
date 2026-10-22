@@ -1,5 +1,7 @@
 # Level gains and spell-choice boundaries
 
+Sections are ordered by recovery stage. Earlier "still required" paragraphs describe the state before later sections; the final section records current integration status.
+
 Source: supplied episode-one CASTLE1.EXE SHA256 `e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0`; exports in `episode-1-kill-progression`. Assembly determines byte signedness and32-bit threshold behavior where decompiler signatures are incomplete.
 
 ## Health, mana and level
@@ -33,6 +35,8 @@ Source exports in `episode-1-spell-learning` now cover LEARNSPELLDLGPROC,10a8:06
 `SpellLearningRules.Learn` implements0000 independently of dialog filtering. An explicit index0..35 learns an unknown record without a tier check; the dialog caller must validate its choices. Choice-1 automatically searches only the first32 records and silently does nothing if none is unknown, even when final-four records remain unknown. Repeated or disabled choices emit209 without mutation. New learning computes the same source cost used by3914, inserts into the first free of ten shortcut slots when possible, requests a menu rebuild only when a slot was inserted, and emits the2a learning message. A full shortcut list does not prevent the spell itself becoming learned.
 
 The initial strict level1/six-spell API now delegates its successful mutation to this shared rule; all previous initial-choice/connected-session regressions still pass. Later-level eligibility remains a distinct caller responsibility.
+
+The bag now connects the native kind2/subtype1 Scroll of Spell Learning (effect104) to this same explicit-index rule. Admission checks the original subtype1 record layout, first32 spell index, disabled-spell boundary and price from the indexed source row. The native `1068:1522` fixture compares the complete spell table and shortcut list for one seeded item use; session coverage also checks repeated known spells, item/time costs and altered-record refusal. The Windows menu refresh remains shimmed.
 
 `check_spell_learning.py` executes actual066c and0000 for4096 varied raw tables, levels, known/disabled states, automatic/explicit selections and shortcut capacities. Listbox operations log actual offered indices; menu rebuilding and presentation are shimmed. C# matches every432-byte table,20-byte shortcut list, learning/warning text ID/name argument and menu callback count: digest `549c9f5753b49a70c2947298793e0aad0f3b7824990955c82712f1b304d4630e`. The choice-index digest is `cf74db683ccef2bdc278a15232e23132fe1f50fde2da8f586461e6ebc026e0c5`. There are151 successful learns with all shortcut slots full.
 
@@ -78,4 +82,4 @@ The client supplies a separate modal choice section, using source dialog type5/i
 
 `check_play_controls.cjs` uses a DOM test double to verify modal controls, request payload, failure preservation, resume, keyboard flow and return to game focus. `check_opening_http.py` verifies the new response schema, no-pending/missing-index/missing-session errors, unchanged session state after rejected submissions and the story-modal409 guard. It ran against a separate latest-build local server on5091, leaving existing5080 sessions intact. Full native core self-tests and Release build pass.
 
-The live session now reaches occupied combat in area2, and its movement dispatcher invokes the pending-choice continuation before advancing scheduler time. The client and API expose and resume eligible choices. Successful pending-choice HTTP/browser replays remain unverified: current live encounter runs either cleared four creatures or died before reaching a natural level-up. Core native continuation and client mocked-response tests remain distinct evidence. A real end-to-end choice replay, persistence and both completed campaigns are still required.
+The live session reaches occupied combat in area2, and its movement dispatcher invokes the pending-choice continuation before advancing scheduler time. The client and API expose and resume eligible choices. A public API replay reached generated area3 at14/14 health and5/5 mana, then killed a Goblin with Magic Arrow. Targeting the next creature returned HTTP409, `This spell target needs additional creature behavior`, so that run stopped at the player-attack boundary and did not reach a natural level-up choice. A successful pending-choice HTTP/browser replay remains unverified; native continuation and client mocked-response tests are separate evidence. Persistence and both completed campaigns are still required.

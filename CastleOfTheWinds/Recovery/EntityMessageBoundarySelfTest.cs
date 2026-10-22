@@ -28,7 +28,6 @@ public static class EntityMessageBoundarySelfTest
                 throw new InvalidDataException($"Native attack index{index} was not refused with a documented message (kind{entity[35]}, flags{entity[34]}, refusal={refusal ?? "none"}).");
             traces.Add(key); seen.Add(index); count++;
         }
-        if (count == 0) throw new InvalidDataException("Narrative boundary fixture has no cases.");
         using var recoveredFile = ReadArchive(Path.Combine(folder, "entity-messages-melee-episode-1.json.gz"));
         using var recovered = JsonDocument.Parse(recoveredFile);
         foreach (var trace in recovered.RootElement.GetProperty("traces").EnumerateArray())
@@ -39,7 +38,13 @@ public static class EntityMessageBoundarySelfTest
             seen.Add(index);
         }
         if (seen.Count != 36) throw new InvalidDataException("Narrative sweep fixtures must cover all36 original descriptor indices.");
-        Console.WriteLine($"PASS creature narrative boundary: all{count} native cases refused with the documented messages, and the replayed traces complete the36-index sweep.");
+        byte[] invalidData = new byte[0x6000], invalidEntity = new byte[38]; invalidEntity[18] = 1; invalidEntity[35] = 72;
+        bool refused = false;
+        try { EntityMeleeActions.RequireSupported(invalidData, invalidEntity, games[0]); }
+        catch (NotSupportedException ex) when (ex.Message == "This creature attack needs additional message recovery.") { refused = true; }
+        if (!refused || invalidData.Any(value => value != 0) || invalidEntity[35] != 72)
+            throw new InvalidDataException("An out-of-range creature descriptor did not refuse before mutation.");
+        Console.WriteLine($"PASS creature narrative boundary: {count} native refusals; all36 native indices have fixtures and out-of-range indices refuse.");
     }
 
     static Stream ReadArchive(string path) => new GZipStream(File.OpenRead(path), CompressionMode.Decompress);

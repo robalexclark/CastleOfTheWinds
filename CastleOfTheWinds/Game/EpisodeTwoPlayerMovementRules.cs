@@ -1,0 +1,300 @@
+using System.Buffers.Binary;
+
+namespace CastleOfTheWinds.Game;
+
+public static class EpisodeTwoPlayerMovementRules
+{
+    public static bool Move(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action, bool allowKeepStory,
+        bool allowConnector = false, bool allowLevelOne = false, bool allowLevelTwoConnector = false,
+        bool allowLevelTwoMovement = false, bool allowImportedPartOne = false, bool allowReturnedDescent = false,
+        bool allowRepeatedLevelOneReturn = false, bool allowRepeatedReturnStep = false)
+    {
+        if (data.Length < 0x5000 || tileDefinitions.Length < 256) throw new ArgumentException("Expected a C2 level-zero world and all tile definitions.");
+        if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
+        ushort level = Word(data, 0x0096);
+        bool levelZero = level == 0 && Word(data, 0x0388) == 48 && Word(data, 0x038A) == 48;
+        bool levelOne = allowLevelOne && level == 1 && Word(data, 0x0388) == 40 && Word(data, 0x038A) == 64;
+        bool levelTwo = allowLevelTwoMovement && level == 2 && Word(data, 0x0388) == 25 && Word(data, 0x038A) == 25;
+        if (!levelZero && !levelOne && !levelTwo)
+            throw new NotSupportedException("C2 player movement is recovered only in level zero, the level-one corridor, and captured level-two corridor, hallway and east-room routes.");
+        if ((!levelTwo && Word(data, 0x4FD2) != 0) || data[0x4FCE] > 1)
+            throw new NotSupportedException("C2 movement with a pending world scheduler or unsupported mode is not recovered.");
+        if (Word(data, 0x023E) != 0 || Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 ||
+            Word(data, 0x4EE4) != 0 || Word(data, 0x3D06) != 0)
+            throw new NotSupportedException("C2 movement outside the captured start-area viewport state is not recovered.");
+
+        var origin = new MapPosition(data[0x4E23], data[0x4E22]);
+        int width = Word(data, 0x038A), height = Word(data, 0x0388);
+        if (origin.X >= width || origin.Y >= height)
+            throw new NotSupportedException("C2 movement from outside the recovered start area is not supported.");
+        int originCell = Cell(origin);
+        byte originTile = data[originCell];
+        bool importedModeOne = allowImportedPartOne && data[0x4FCE] == 1;
+        bool levelOneStart = levelOne && origin.X == 51 && origin.Y == 39 && originTile == 0x8C &&
+            data[originCell + 1] == 7 && (data[originCell + 2] is 2 or 35 || allowRepeatedLevelOneReturn && data[originCell + 2] is 70 or 105 or 140);
+        bool repeatedLevelOneReturn = allowRepeatedLevelOneReturn && levelOne && action == 5 && origin.X == 51 && origin.Y == 39 &&
+            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] is 105 or 140;
+        bool returnedDescentStart = allowReturnedDescent && levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
+            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 64;
+        bool repeatedReturnApproach = allowRepeatedReturnStep && levelZero && action == 5 && origin.X == 20 && origin.Y == 0 &&
+            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 99;
+        bool fourthDescentEntry = allowReturnedDescent && levelZero && action == 1 && origin.X == 20 && origin.Y == 0 &&
+            originTile == 0x8C && data[originCell + 1] == 7 && data[originCell + 2] == 134;
+        bool levelTwoStart = levelTwo && origin.X == 12 && origin.Y == 24 && originTile == 0x61 &&
+            data[originCell + 1] == 7 && (data[originCell + 2] == 36 || importedModeOne && data[originCell + 2] == 1);
+        bool levelTwoArchway = levelTwo && origin.X == 12 && origin.Y == 23 && originTile == 0x61 &&
+            data[originCell + 1] == 7 && (data[originCell + 2] == 37 || importedModeOne && data[originCell + 2] == 2);
+        bool levelTwoCorridor = levelTwo && origin.X == 12 && data[originCell + 2] == 0 &&
+            ((origin.Y is >= 5 and <= 17 && originTile == 0x01 && data[originCell + 1] == 2) ||
+             (origin.Y == 18 && originTile == 0x11 && data[originCell + 1] == 6) ||
+             (origin.Y is >= 19 and <= 22 && originTile == 0x08 && data[originCell + 1] == 6));
+        bool levelTwoImportedSouth = importedModeOne && origin.X == 12 && origin.Y is >= 5 and < 15 && action == 5 &&
+            originTile == 0x01 && data[originCell + 1] == 2 && data[originCell + 2] == 0;
+        bool levelTwoImportedOgreRoomEntry = importedModeOne && origin.X == 3 && origin.Y == 10 && action == 3 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoImportedOgreRoomSouth = importedModeOne && origin.X == 4 && origin.Y is >= 10 and < 15 && action == 5 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoImportedNorthWallStop = importedModeOne && origin.X == 23 && origin.Y == 9 && action == 1 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoHallway = levelTwo && origin.Y == 15 && origin.X is >= 5 and <= 23 && data[originCell + 2] == 0 &&
+            (((origin.X is 5 or 18) && originTile == 0x11 && data[originCell + 1] == 2) ||
+             (origin.X is >= 6 and <= 17 && originTile == 0x01 && data[originCell + 1] == 2) ||
+             (origin.X is >= 19 and <= 23 && originTile == 0x0a && data[originCell + 1] == 0x22));
+        bool levelTwoEastRoom = levelTwo && origin.X == 23 && (origin.Y is 10 or 11 or 12 or 13 or 14 or 15) && originTile == 0x0a &&
+            (data[originCell + 1] is 0x20 or 0x22) && data[originCell + 2] == 0;
+        bool levelTwoEastRoomWestStart = levelTwo && origin.X == 23 && origin.Y == 9 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomWestDue = levelTwo && origin.X == 22 && origin.Y == 9 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomWestWait = levelTwo && origin.X == 21 && origin.Y == 9 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomWestPursuit = levelTwo && origin.X == 20 && origin.Y == 9 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomSouth = levelTwo && origin.X == 19 && origin.Y is >= 9 and <= 11 && action == 5 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomEast = levelTwo && origin.Y == 12 && origin.X is >= 19 and <= 21 && action == 3 &&
+            (originTile is 0x0a or 0x2e) && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomNorthStart = levelTwo && origin.X == 22 && origin.Y == 12 && action == 1 &&
+            originTile == 0x2e && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomNorthWait = levelTwo && origin.X == 22 && origin.Y == 11 && action == 1 &&
+            originTile == 0x2e && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomNorthDue = levelTwo && origin.X == 22 && origin.Y == 10 && action == 1 &&
+            originTile == 0x2e && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomNorthWallStop = levelTwo && origin.X == 22 && origin.Y == 9 && action == 1 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomEastEdge = levelTwo && origin.X == 22 && origin.Y == 12 && action == 3 &&
+            (originTile is 0x0a or 0x2e) && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomEastWallStop = levelTwo && origin.X == 23 && origin.Y == 12 && action == 3 &&
+            originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoEastRoomSouthExit = levelTwoEastRoom && origin.Y is >= 12 and <= 14 && action == 5;
+        bool levelTwoEastRoomSouthWallStop = levelTwoEastRoom && origin.Y == 15 && action == 5;
+        bool levelTwoWakeHallway = levelTwo && origin.Y == 15 && origin.X is >= 2 and <= 4 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoOgreApproach = levelTwo && origin.X == 3 && origin.Y is >= 10 and <= 15 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoWestRoomSouthEast = levelTwo && origin.X == 4 && origin.Y == 14 && action == 4 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        bool levelTwoOgreRetreat = levelTwo && origin.X == 2 && origin.Y is >= 10 and <= 14 && originTile == 0x0a &&
+            data[originCell + 1] == 0x22 && data[originCell + 2] == 0;
+        if (!levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !fourthDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
+            !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
+            !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
+            !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
+            !levelTwoEastRoomEastEdge && !levelTwoEastRoomEastWallStop && !levelTwoEastRoomSouthExit && !levelTwoEastRoomSouthWallStop &&
+            !levelTwoWakeHallway && !levelTwoOgreApproach && !levelTwoWestRoomSouthEast && !levelTwoOgreRetreat && !levelTwoImportedNorthWallStop &&
+            (data[originCell + 1] != 6 || data[originCell + 2] != 0 || originTile is 13 or 16 ||
+            !TerrainRules.CanEnter(2, originTile, tileDefinitions[originTile], data[0x411F + originTile], 0)))
+            throw new NotSupportedException("C2 movement from blocked or special terrain, or an object event, is not recovered.");
+
+        bool levelTwoNorthMove = levelTwo && action == 1 && origin.X == 12 && origin.Y is >= 5 and <= 24;
+        bool levelTwoImportedSouthMove = levelTwoImportedSouth;
+        bool levelTwoOgreNorthMove = levelTwo && action == 1 && origin.X == 3 && origin.Y is >= 10 and <= 15;
+        bool levelTwoOgreWestMove = levelTwo && action == 7 && origin.X == 3 && origin.Y == 10;
+        bool levelTwoOgreSouthMove = levelTwo && action == 5 && origin.X == 2 && origin.Y is >= 10 and <= 14;
+        bool levelTwoHallwayMove = levelTwo && origin.Y == 15 && origin.X is >= 5 and <= 23 && action is (3 or 7);
+        bool levelTwoEastRoomMove = levelTwoEastRoom && action == 1;
+        bool levelTwoEastRoomWestMove = levelTwoEastRoomWestStart && action == 7;
+        bool levelTwoEastRoomWestDueMove = levelTwoEastRoomWestDue && action == 7;
+        bool levelTwoEastRoomWestWaitMove = levelTwoEastRoomWestWait && action == 7;
+        bool levelTwoEastRoomWestPursuitMove = levelTwoEastRoomWestPursuit && action == 7;
+        bool levelTwoEastRoomSouthMove = levelTwoEastRoomSouth;
+        bool levelTwoEastRoomEastMove = levelTwoEastRoomEast;
+        bool levelTwoEastRoomNorthMove = levelTwoEastRoomNorthStart || levelTwoEastRoomNorthWait || levelTwoEastRoomNorthDue || levelTwoEastRoomNorthWallStop;
+        bool levelTwoEastRoomEastEdgeMove = levelTwoEastRoomEastEdge || levelTwoEastRoomEastWallStop;
+        bool levelTwoEastRoomSouthExitMove = levelTwoEastRoomSouthExit || levelTwoEastRoomSouthWallStop;
+        bool levelTwoImportedNorthWallMove = levelTwoImportedNorthWallStop;
+        bool levelTwoWakeWestMove = levelTwo && origin.Y == 15 && action == 7 && origin.X is >= 3 and <= 5;
+        bool levelTwoOgreMissEastMove = levelTwo && origin.Y == 15 && origin.X is >= 2 and <= 4 && action == 3;
+        bool levelTwoWestRoomEastMove = levelTwo && origin.X == 3 && origin.Y == 14 && action == 3;
+        bool levelTwoWestRoomSouthEastMove = levelTwoWestRoomSouthEast;
+        if (levelTwo && !levelTwoNorthMove && !levelTwoImportedSouthMove && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth && !levelTwoOgreNorthMove && !levelTwoOgreWestMove && !levelTwoOgreSouthMove &&
+            !levelTwoHallwayMove && !levelTwoEastRoomMove && !levelTwoEastRoomWestMove && !levelTwoEastRoomWestDueMove &&
+            !levelTwoEastRoomWestWaitMove && !levelTwoEastRoomWestPursuitMove && !levelTwoEastRoomSouthMove && !levelTwoEastRoomEastMove &&
+            !levelTwoEastRoomNorthMove && !levelTwoEastRoomEastEdgeMove && !levelTwoEastRoomSouthExitMove &&
+            !levelTwoWakeWestMove && !levelTwoOgreMissEastMove && !levelTwoWestRoomEastMove && !levelTwoWestRoomSouthEastMove && !levelTwoImportedNorthWallMove)
+            throw new NotSupportedException("C2 level-two movement is recovered only on the captured corridor, hallway, east-room, Huge Ogre and Carrion Creeper routes.");
+
+        MapPosition? destination = MovementRules.GetBoundedDestination(action, origin, (short)width, (short)height, 0)?.Position;
+        if (destination is null && repeatedLevelOneReturn) destination = origin;
+        if (destination is null || destination.Value == origin && !repeatedLevelOneReturn && !fourthDescentEntry)
+            throw new NotSupportedException("C2 movement at a map boundary is not recovered.");
+        int targetCell = Cell(destination.Value);
+        byte tile = data[targetCell], flags = data[targetCell + 1], objectIndex = data[targetCell + 2];
+        bool keepStory = allowKeepStory && action == 8 && origin.X == 28 && origin.Y == 23 &&
+            destination.Value.X == 27 && destination.Value.Y == 22 && tile == 0x6c && flags == 7 && objectIndex == 31;
+        bool connector = allowConnector && action == 1 && origin.X == 20 && origin.Y == 1 &&
+            destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 && objectIndex == 29;
+        bool returnedConnector = fourthDescentEntry || allowReturnedDescent && action == 1 && origin.X == 20 && origin.Y == 1 &&
+            destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
+            (objectIndex == 64 || allowRepeatedReturnStep && objectIndex == 99);
+        bool levelTwoConnector = allowLevelTwoConnector && levelOne && action == 1 && origin.X == 12 && origin.Y == 1 &&
+            destination.Value.X == 12 && destination.Value.Y == 0 && tile == 0x8e && flags == 7 &&
+            (objectIndex == 34 || data[0x4FCE] == 1 && objectIndex == 1);
+        bool levelTwoArchwayEntry = levelTwo && action == 1 && origin.X == 12 && origin.Y == 24 &&
+            destination.Value.X == 12 && destination.Value.Y == 23 && tile == 0x61 && flags == 7 &&
+            (objectIndex == 37 || importedModeOne && objectIndex == 2);
+        bool levelOneReturnEntry = levelOne && data[0x4FCE] == 0 && action == 5 && origin.X == 51 && origin.Y == 38 &&
+            destination.Value.X == 51 && destination.Value.Y == 39 && tile == 0x8c && flags == 7 &&
+            (objectIndex == 35 || allowRepeatedLevelOneReturn && objectIndex == 70) || repeatedLevelOneReturn;
+        bool levelTwoCorridorTile = levelTwo && action == 1 && destination.Value.X == 12 && objectIndex == 0 &&
+            ((destination.Value.Y is >= 19 and <= 22 && tile == 0x08 && flags == 6) ||
+             (destination.Value.Y == 18 && tile == 0x10 && flags == 6) ||
+             (destination.Value.Y is >= 5 and <= 17 && tile == 0x01 && flags is 0 or 2));
+        bool levelTwoImportedSouthTile = levelTwoImportedSouthMove && destination.Value.X == 12 &&
+            destination.Value.Y is >= 6 and <= 15 && tile == 0x01 && flags is 0 or 2 && objectIndex == 0;
+        bool levelTwoImportedOgreRoomEntryTile = levelTwoImportedOgreRoomEntry && destination.Value.X == 4 && destination.Value.Y == 10 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoImportedOgreRoomSouthTile = levelTwoImportedOgreRoomSouth && destination.Value.X == 4 && destination.Value.Y is >= 11 and <= 15 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoImportedNorthWallTile = levelTwoImportedNorthWallMove && destination.Value.X == 23 && destination.Value.Y == 8 &&
+            tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoHallwayTile = levelTwoHallwayMove && destination.Value.Y == 15 && objectIndex == 0 &&
+            (((destination.Value.X is 5 or 18) && tile == 0x10 && flags is (0 or 2)) ||
+             (destination.Value.X is >= 6 and <= 17 && tile == 0x01 && flags is (0 or 2)) ||
+             (destination.Value.X is >= 19 and <= 23 && tile == 0x0a && flags is (0x20 or 0x22)));
+        bool levelTwoEastRoomTile = levelTwoEastRoomMove && destination.Value.X == 23 && (destination.Value.Y is 9 or 10 or 11 or 12 or 13 or 14) &&
+            tile == 0x0a && (flags is 0x20 or 0x22) && objectIndex == 0;
+        bool levelTwoEastRoomWestTile = levelTwoEastRoomWestMove && destination.Value.X == 22 && destination.Value.Y == 9 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomWestPursuitTile = levelTwoEastRoomWestDueMove && destination.Value.X == 21 && destination.Value.Y == 9 &&
+            tile == 0x0a && flags is 0x20 or 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomWestWaitTile = levelTwoEastRoomWestWaitMove && destination.Value.X == 20 && destination.Value.Y == 9 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomWestPursuitNextTile = levelTwoEastRoomWestPursuitMove && destination.Value.X == 19 && destination.Value.Y == 9 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomSouthTile = levelTwoEastRoomSouthMove && destination.Value.X == 19 &&
+            destination.Value.Y is >= 10 and <= 12 && tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomEastTile = levelTwoEastRoomEastMove && destination.Value.Y == 12 &&
+            destination.Value.X is >= 20 and <= 22 && (tile is 0x0a or 0x2e) && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomNorthStartTile = levelTwoEastRoomNorthStart && destination.Value.X == 22 && destination.Value.Y == 11 &&
+            tile == 0x2e && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomNorthWaitTile = levelTwoEastRoomNorthWait && destination.Value.X == 22 && destination.Value.Y == 10 &&
+            tile == 0x2e && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomNorthDueTile = levelTwoEastRoomNorthDue && destination.Value.X == 22 && destination.Value.Y == 9 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomNorthWallTile = levelTwoEastRoomNorthWallStop && destination.Value.X == 22 && destination.Value.Y == 8 &&
+            tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoEastRoomEastEdgeTile = levelTwoEastRoomEastEdge && destination.Value.X == 23 && destination.Value.Y == 12 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomEastWallTile = levelTwoEastRoomEastWallStop && destination.Value.X == 24 && destination.Value.Y == 12 &&
+            tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoEastRoomSouthExitTile = levelTwoEastRoomSouthExitMove && destination.Value.X == 23 &&
+            destination.Value.Y is >= 13 and <= 15 && tile == 0x0a && flags is 0x20 or 0x22 && objectIndex == 0;
+        bool levelTwoEastRoomSouthWallTile = levelTwoEastRoomSouthWallStop && destination.Value.X == 23 && destination.Value.Y == 16 &&
+            tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoHallwayRepeatSlowTile = levelTwoHallwayMove && action == 3 && origin.X == 17 &&
+            destination.Value.X == 18 && destination.Value.Y == 15 && tile == 0x11 && flags == 2 && objectIndex == 0;
+        bool levelTwoImportedWestSlowTile = importedModeOne && levelTwoHallwayMove && action == 7 && origin.X == 6 &&
+            destination.Value.X == 5 && destination.Value.Y == 15 && tile == 0x11 && flags == 2 && objectIndex == 0;
+        bool levelTwoHallwayReturnTile = levelTwoHallwayMove && action == 7 && origin.X == 19 && destination.Value.X == 18 &&
+            destination.Value.Y == 15 && tile == 0x11 && flags == 2 && objectIndex == 0;
+        bool levelTwoWakeWestTile = levelTwoWakeWestMove && destination.Value.Y == 15 && destination.Value.X is >= 2 and <= 4 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoOgreMissEastTile = levelTwoOgreMissEastMove && destination.Value.Y == 15 && objectIndex == 0 &&
+            ((destination.Value.X is 3 or 4 && tile == 0x0a && flags == 0x22) ||
+             (destination.Value.X == 5 && tile == 0x11 && flags == 2));
+        bool levelTwoOgreApproachTile = levelTwoOgreNorthMove && destination.Value.X == 3 &&
+            destination.Value.Y is >= 10 and <= 14 && tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoOgreSideTile = (levelTwoOgreWestMove && destination.Value.X == 2 && destination.Value.Y == 10 ||
+            levelTwoOgreSouthMove && destination.Value.X == 2 && destination.Value.Y is >= 11 and <= 15) &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoOgreWallStop = levelTwoOgreNorthMove && origin.Y == 10 && destination.Value.X == 3 &&
+            destination.Value.Y == 9 && tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoWestRoomEastTile = levelTwoWestRoomEastMove && destination.Value.X == 4 && destination.Value.Y == 14 &&
+            tile == 0x0a && flags == 0x22 && objectIndex == 0;
+        bool levelTwoWestRoomSouthEastTile = levelTwoWestRoomSouthEastMove && destination.Value.X == 5 && destination.Value.Y == 15 &&
+            tile == 0x11 && flags == 2 && objectIndex == 0;
+        bool levelTwoWallStop = levelTwo && action == 1 && origin.X == 12 && origin.Y == 5 &&
+            destination.Value.X == 12 && destination.Value.Y == 4 && tile == 0 && flags == 2 && objectIndex == 0;
+        bool levelTwoHallwayWallStop = levelTwo && action == 3 && origin.X == 23 && origin.Y == 15 &&
+            destination.Value.X == 24 && destination.Value.Y == 15 && tile == 0 && flags == 2 && objectIndex == 0;
+        if (objectIndex != 0 && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelOneReturnEntry)
+            throw new NotSupportedException("C2 tile-object interactions are not recovered.");
+        // Other object events, type16 mutation, and type13 pages are not recovered.
+        if (!keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
+            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
+            !levelTwoOgreWallStop && !levelTwoWallStop && !levelTwoHallwayWallStop && !levelTwoImportedNorthWallTile &&
+            (tile is 13 or 16 || flags != 6))
+            throw new NotSupportedException($"C2 movement to tile 0x{tile:x2} with flags 0x{flags:x2} at ({destination.Value.X},{destination.Value.Y}) is not recovered.");
+        if (levelTwoOgreWallStop || levelTwoHallwayWallStop || levelTwoEastRoomNorthWallTile || levelTwoEastRoomEastWallTile || levelTwoEastRoomSouthWallTile || levelTwoImportedNorthWallTile) return false;
+        if (!keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
+            !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
+            !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
+
+        ushort actionTime = levelTwo && (destination.Value.Y == 18 || tile == 0x10) ? (ushort)100 : (ushort)50;
+        ushort elapsed = ActionCostRules.ScaleRatio(
+            ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
+        AdvanceCalendar(data, elapsed);
+
+        if (elapsed != 0) data[0x4E2E] = 0;
+        data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
+        data[0x4E22] = checked((byte)destination.Value.Y); data[0x4E23] = checked((byte)destination.Value.X);
+        if (levelTwo && (destination.Value.Y == 18 || (levelTwoHallwayTile || levelTwoOgreMissEastTile) && tile == 0x10)) data[targetCell] = 0x11;
+        if (levelTwo)
+        {
+            int radius = Word(data, 0x4E26);
+            for (int y = Math.Max(0, destination.Value.Y - radius); y <= Math.Min(height - 1, destination.Value.Y + radius); y++)
+            for (int x = Math.Max(0, destination.Value.X - radius); x <= Math.Min(width - 1, destination.Value.X + radius); x++)
+                data[Cell(new((byte)x, (byte)y)) + 1] |= 2;
+        }
+        return true;
+    }
+
+    internal static void AdvanceCalendar(Span<byte> data, ushort elapsed)
+    {
+        uint clock = BinaryPrimitives.ReadUInt32LittleEndian(data[0x3D0A..]);
+        if (uint.MaxValue - clock < elapsed) throw new NotSupportedException("C2 movement clock rollover is not recovered.");
+
+        ushort level = Word(data, 0x0096);
+        int units = data[0x4D5E] + elapsed;
+        int tens = data[0x4D5D] + units / 10;
+        int hours = data[0x4D5C] + tens / 5;
+        int days = hours / 12;
+        int day = data[0x4D5B] + days;
+        if (data[0x4D5E] > 9 || data[0x4D5D] > 4 || data[0x4D5C] > 11 || data[0x4D58] != 0 ||
+            data[0x4D59] != 0 || data[0x4D5A] != 0 || data[0x4D5B] > 9 || day > 9)
+            throw new NotSupportedException("C2 movement into a later calendar month is not recovered.");
+        if (days != 0 &&
+            (Word(data, 0x040C) != 0 || Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 ||
+             Word(data, 0x4F1E) != 0 || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
+             Word(data, 0x3D98 + level * 0x24) != 0))
+            throw new NotSupportedException("C2 movement day rollover with active time effects or level spawning is not recovered.");
+
+        if (elapsed != 0) data[0x4E2E] = 0;
+        BinaryPrimitives.WriteUInt32LittleEndian(data[0x3D0A..], clock + elapsed);
+        if (days != 0)
+        {
+            data[0x4D5B] = checked((byte)day);
+            int health = SignedWord(data, 0x4E02), maxHealth = SignedWord(data, 0x4E04);
+            if (health < maxHealth)
+                BinaryPrimitives.WriteInt16LittleEndian(data[0x4E02..], checked((short)Math.Min(health + days, maxHealth)));
+        }
+        data[0x4D5E] = (byte)(units % 10);
+        data[0x4D5D] = (byte)(tens % 5);
+        data[0x4D5C] = (byte)(hours % 12);
+    }
+
+    static int Cell(MapPosition position) => 0x0CF2 + (position.Y * 64 + position.X) * 3;
+    static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
+    static short SignedWord(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadInt16LittleEndian(data[offset..]);
+}

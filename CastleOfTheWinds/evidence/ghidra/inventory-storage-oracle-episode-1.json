@@ -105,10 +105,25 @@
         "24584": "0b0164000000000083011100380c0000050000000000",
         "24586": "0a0164000000000083011100380c0000030000000000"
       }
+    },
+    {
+      "name": "zero-slot-kind-15",
+      "handle": 24576,
+      "sourceLength": 40,
+      "sourceHex": "0f0000000000000000c100002c0100002c0100006400000064000000000000000000000000000000",
+      "length": 45,
+      "sha256": "dd0615aaa2210cfd2350dc83016ecf5ede3ff4473ddc899d36a77dc577ee1beb",
+      "hex": "0f0000000000000000c100002c0100002c01000064000000640000000000000000000000000000000000000000",
+      "decodedRoot": 24576,
+      "decodedSha256": "91b8ad07b488bb3b8bdcbc7edb74d69fcba54b19163b945d5fae53f769afc6e9",
+      "decoded": {
+        "24576": "0f0000000000000000c100002c0100002c01000064000000640000000000000000000000000000000000000000"
+      }
     }
   ],
   "limits": [
     "Actual2190 recursive writer and2d60 copy execute against native initialized/traded records with sufficient preallocated output.",
-    "Custom-name fixture covers both container and ordinary item names. Actual22e6 recursive restoration, name allocation, parent/handle replacement and stream consumption also execute. No allocation-failure or complete level-save equivalence is claimed."
+    "Custom-name fixture covers both container and ordinary item names. Actual22e6 recursive restoration, name allocation, parent/handle replacement and stream consumption also execute.",
+    "The type-15 subtype-0 factory allocates a40-byte record;2190 writes45 bytes and the controlled zero-initialized heap supplies five zero tail bytes. This does not claim arbitrary freed-heap bytes on Windows. No allocation-failure or complete level-save equivalence is claimed."
   ]
 }

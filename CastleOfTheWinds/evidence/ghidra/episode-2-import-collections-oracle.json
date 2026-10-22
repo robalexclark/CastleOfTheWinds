@@ -1,0 +1,354 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "saveSha256": "b7d8fc09ffac411c41bdefe92df37fafcb6f8b279bf63d1b64a20417d6b8c419",
+  "nativeEntry": "1098:1440",
+  "collectionSection": {
+    "headerOffset": 32,
+    "saveOffset": 4209,
+    "byteCount": 4,
+    "capturedHex": "00000000",
+    "capturedSha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+  },
+  "instructionSlice": {
+    "startOffset": 5184,
+    "endOffsetExclusive": 5563,
+    "sha256": "aa8f61bd311d6fe019785f0737c439ffb9b2bc54457f5231f2c9f54d5b059b19"
+  },
+  "traces": [
+    {
+      "case": "captured-empty-collections",
+      "stream": "00000000",
+      "stopOffset": 5563,
+      "events": [
+        {
+          "op": "seek",
+          "offset": 4209,
+          "origin": 0
+        },
+        {
+          "op": "read",
+          "offset": 4209,
+          "buffer": 1036,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4211,
+          "buffer": 1038,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "close",
+          "handle": 21760
+        }
+      ],
+      "delta": [
+        {
+          "offset": 1036,
+          "bytes": "00000000"
+        }
+      ],
+      "allocations": []
+    },
+    {
+      "case": "first-present-zero-records",
+      "stream": "01000000202122232425262728292a2b0000",
+      "stopOffset": 5563,
+      "events": [
+        {
+          "op": "seek",
+          "offset": 4209,
+          "origin": 0
+        },
+        {
+          "op": "read",
+          "offset": 4209,
+          "buffer": 1036,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4211,
+          "buffer": 32714,
+          "itemSize": 14,
+          "count": 1,
+          "bytes": 14,
+          "items": 1
+        },
+        {
+          "op": "alloc",
+          "size": 14,
+          "flags": 66,
+          "handle": 24576
+        },
+        {
+          "op": "read",
+          "offset": 4225,
+          "buffer": 1038,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "close",
+          "handle": 21760
+        }
+      ],
+      "delta": [
+        {
+          "offset": 1036,
+          "bytes": "00600000"
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 14,
+          "bytes": "0000000022232425262728292a2b"
+        }
+      ]
+    },
+    {
+      "case": "first-single-record",
+      "stream": "01000100303132333435363738393a3b0000",
+      "stopOffset": 5563,
+      "events": [
+        {
+          "op": "seek",
+          "offset": 4209,
+          "origin": 0
+        },
+        {
+          "op": "read",
+          "offset": 4209,
+          "buffer": 1036,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4211,
+          "buffer": 32714,
+          "itemSize": 14,
+          "count": 1,
+          "bytes": 14,
+          "items": 1
+        },
+        {
+          "op": "alloc",
+          "size": 14,
+          "flags": 66,
+          "handle": 24576
+        },
+        {
+          "op": "read",
+          "offset": 4225,
+          "buffer": 1038,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "close",
+          "handle": 21760
+        }
+      ],
+      "delta": [
+        {
+          "offset": 1036,
+          "bytes": "00600000"
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 14,
+          "bytes": "0100010032333435363738393a3b"
+        }
+      ]
+    },
+    {
+      "case": "second-multiple-records",
+      "stream": "000001000300404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "stopOffset": 5563,
+      "events": [
+        {
+          "op": "seek",
+          "offset": 4209,
+          "origin": 0
+        },
+        {
+          "op": "read",
+          "offset": 4209,
+          "buffer": 1036,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4211,
+          "buffer": 1038,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4213,
+          "buffer": 32700,
+          "itemSize": 14,
+          "count": 1,
+          "bytes": 14,
+          "items": 1
+        },
+        {
+          "op": "alloc",
+          "size": 34,
+          "flags": 66,
+          "handle": 24576
+        },
+        {
+          "op": "read",
+          "offset": 4227,
+          "buffer": 8206,
+          "itemSize": 10,
+          "count": 2,
+          "bytes": 20,
+          "items": 2
+        },
+        {
+          "op": "close",
+          "handle": 21760
+        }
+      ],
+      "delta": [
+        {
+          "offset": 1036,
+          "bytes": "00000060"
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 34,
+          "bytes": "0300030042434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+        }
+      ]
+    },
+    {
+      "case": "both-nonempty",
+      "stream": "01000200505152535455565758595a5b5c5d5e5f60616263646501000100707172737475767778797a7b",
+      "stopOffset": 5563,
+      "events": [
+        {
+          "op": "seek",
+          "offset": 4209,
+          "origin": 0
+        },
+        {
+          "op": "read",
+          "offset": 4209,
+          "buffer": 1036,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4211,
+          "buffer": 32714,
+          "itemSize": 14,
+          "count": 1,
+          "bytes": 14,
+          "items": 1
+        },
+        {
+          "op": "alloc",
+          "size": 24,
+          "flags": 66,
+          "handle": 24576
+        },
+        {
+          "op": "read",
+          "offset": 4225,
+          "buffer": 8206,
+          "itemSize": 10,
+          "count": 1,
+          "bytes": 10,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4235,
+          "buffer": 1038,
+          "itemSize": 2,
+          "count": 1,
+          "bytes": 2,
+          "items": 1
+        },
+        {
+          "op": "read",
+          "offset": 4237,
+          "buffer": 32700,
+          "itemSize": 14,
+          "count": 1,
+          "bytes": 14,
+          "items": 1
+        },
+        {
+          "op": "alloc",
+          "size": 14,
+          "flags": 66,
+          "handle": 24578
+        },
+        {
+          "op": "close",
+          "handle": 21760
+        }
+      ],
+      "delta": [
+        {
+          "offset": 1036,
+          "bytes": "00600260"
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 24,
+          "bytes": "0200020052535455565758595a5b5c5d5e5f606162636465"
+        },
+        {
+          "handle": 24578,
+          "size": 14,
+          "bytes": "0100010072737475767778797a7b"
+        }
+      ]
+    }
+  ],
+  "nativeResultSha256": "1748b49c98e84e9a80f0a416f15369152375c1ea3440d90cf634c83ca9ca652a",
+  "limits": [
+    "Executes original CASTLE2 instructions from 1098:1440 through 1098:15bb; file operations and successful LocalAlloc calls are boundary shims.",
+    "The captured save contains two absent lists. Synthetic streams exercise count-zero, one-record and multiple-record list blocks, including both lists in sequence.",
+    "Native movable-handle pointer cells are canonicalized; managed records retain the exact bytes copied/read into each allocated block.",
+    "LocalAlloc failure UI/retry, malformed native heap states, the later Inventory window, character conversion, world creation, file/UI flow and Episode Two gameplay remain outside this fixture."
+  ],
+  "emulator": "Unicorn UC_MODE_16; CASTLE2 Code20 executes without instruction patches; only file APIs and the successful Win16 LocalAlloc boundary are shimmed."
+}

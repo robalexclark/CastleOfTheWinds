@@ -5,8 +5,7 @@ using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
-// Public-loader integration for the procedural levels: the generated chain town -> area1 -> area2 -> area3
-// must construct, place the player on the generated staircase and round-trip through the level cache.
+// This fixture covers the public3–6 route, with level6 restricted to recorded stairs.
 public static class DungeonEntrySelfTest
 {
     public static void Run(NeImage[] games)
@@ -17,28 +16,42 @@ public static class DungeonEntrySelfTest
 
         int reads = 0;
         var start = new DateTime(1993, 8, 7, 14, 22, 9);
+        var timeZone = StartupClockRules.ParseTimeZone("CET-1CEST");
         var initial = OpeningGameRecovery.Create(image, new byte[] { 45, 45, 45, 45 });
         var store = new ItemStore(initial, image);
         // A clock that advances on every native read: a regenerated level would sample a different seed.
-        var levels = new LevelWorld(initial, store, image, readLocalClock: () => start.AddMinutes(reads++));
+        var levels = new LevelWorld(initial, store, image, readLocalClock: () => start.AddMinutes(reads++), startupTimeZone: timeZone);
         byte[] data = initial.Player.Data;
         data[0x4eb6] = 1; ItemStore.Put32(data, 0x3cfa, 12345678);
 
         levels.Enter(1, 0);
         levels.Enter(2, 0);
         if (!levels.CanEnter(3, 0)) throw new InvalidDataException("The generated area3 remains guarded.");
-        // Only the levels carrying the complete constructor proof are admitted.
-        foreach (ushort guarded in new ushort[] { 6, 7, 21 }) if (levels.CanEnter(guarded, 0))
-            throw new InvalidDataException($"Unproven level {guarded} was admitted.");
+        if (levels.CanEnter(6, 0) || levels.CanEnter(6, ushort.MaxValue) || levels.CanEnterPlayerRoute(6, 0))
+            throw new InvalidDataException("Level6 entry was available without a recorded level5 stair route.");
+        foreach (ushort guarded in Enumerable.Range(7, 13).Select(level => (ushort)level))
+        {
+            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue))
+                throw new InvalidDataException($"Unproven level {guarded} was admitted.");
+        }
+        if (levels.CanEnter(21, 0) || levels.CanEnter(21, ushort.MaxValue))
+            throw new InvalidDataException("Burned town21 was admitted without its flag8 quest state.");
         levels.Enter(3, 0);
 
         if (ItemStore.Word(data, 0x96) != 3) throw new InvalidDataException("Area3 transition did not select the generated level.");
+        var sampled = start.AddMinutes(1);
+        if (reads != 3 || ItemStore.Read32(data, 0x4e48 + 3 * 4) != StartupClockRules.ToSeed(sampled.Year, sampled.Month, sampled.Day, sampled.Hour, sampled.Minute, sampled.Second, timeZone))
+            throw new InvalidDataException("Generated level did not store the native seed using the process TZ value.");
         if (levels.World.Width != 48 || levels.World.Height != 48) throw new InvalidDataException("Area3 dimensions differ from the original metadata.");
         int metadata = 0x3d86 + 3 * 36;
         int entryX = data[metadata + 13], entryY = data[metadata + 12];
         if (entryX == 0 && entryY == 0) throw new InvalidDataException("Area3 entry coordinates were not generated.");
         if (data[0x4d1d] != entryX || data[0x4d1c] != entryY)
             throw new InvalidDataException("Arrival did not use the constructor-updated entry coordinates.");
+        if (!levels.CanEnter(4, ushort.MaxValue) || !levels.CanEnter(5, ushort.MaxValue) ||
+            levels.CanEnterPlayerRoute(6, 0) || levels.CanEnterPlayerRoute(6, ushort.MaxValue) ||
+            Enumerable.Range(10, 11).Any(level => levels.CanEnterPlayerRoute((ushort)level, 0)))
+            throw new InvalidDataException("Generated player entry bypassed the random-entry boundary.");
         if (data[0xce2 + (entryY * 64 + entryX) * 3] != 18)
             throw new InvalidDataException("The area3 up staircase terrain does not match its connection entry.");
         for (int i = 2; i <= 3; i++)
@@ -50,20 +63,135 @@ public static class DungeonEntrySelfTest
         ushort registry = ItemStore.Word(data, 0x4eba);
         if (registry == 0 || ItemStore.Word(store.Record(registry), 0) == 0)
             throw new InvalidDataException("Area3 population registered no creatures.");
+        ApplicationSaveSelfTest.VerifyGeneratedLevelWorld(levels, store);
         byte[] map = data.AsSpan(0xce2, 0x3000).ToArray();
         int entryHandleCount = levels.ObjectHandles.Count;
 
+        TimedDamageQueue.Insert(data, store, TimedDamageQueue.SlowPointer, new TimedEffect(2, TimedDamageQueue.Damage32, 1, 0, 0));
+        TimedDamageQueue.Insert(data, store, TimedDamageQueue.FastPointer, new TimedEffect(3, TimedDamageQueue.Damage32, 2, 0, 0));
+        ushort slowHandle = ItemStore.Word(data, TimedDamageQueue.SlowPointer), fastHandle = ItemStore.Word(data, TimedDamageQueue.FastPointer);
+        byte[] slowRecord = store.Record(slowHandle), fastRecord = store.Record(fastHandle);
+        byte[] slowBefore = slowRecord.ToArray(), fastBefore = fastRecord.ToArray();
+        ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 31);
+        byte[] unsupportedBefore = slowRecord.ToArray(), dataBefore = data.ToArray(); ushort nextHandle = store.NextHandle;
+        bool unsupportedEffectRefused = false;
+        try { levels.RequireCanEnter(2, 2); } catch (NotSupportedException) { unsupportedEffectRefused = true; }
+        if (!unsupportedEffectRefused || !data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle)
+            throw new InvalidDataException("Unsupported global timed damage did not refuse before transition mutation.");
+        slowBefore.CopyTo(slowRecord, 0);
+        if (!levels.CanEnter(2, 2)) throw new InvalidDataException("Recovered slow/fast poison lists blocked a cached level transition.");
+
         // Leaving and revisiting must restore the cached level rather than regenerate it.
         levels.Enter(2, 2);
+        if (ItemStore.Word(data, TimedDamageQueue.SlowPointer) != slowHandle || ItemStore.Word(data, TimedDamageQueue.FastPointer) != fastHandle ||
+            !store.Record(slowHandle).AsSpan().SequenceEqual(slowBefore) || !store.Record(fastHandle).AsSpan().SequenceEqual(fastBefore))
+            throw new InvalidDataException("Global poison lists changed while leaving the generated level.");
         if (ItemStore.Word(data, 0x96) != 2 || data[0x4d1d] != 29 || data[0x4d1c] != 3)
             throw new InvalidDataException("The return to the second area did not restore its original entry.");
         levels.Enter(3, 0);
+        if (ItemStore.Word(data, TimedDamageQueue.SlowPointer) != slowHandle || ItemStore.Word(data, TimedDamageQueue.FastPointer) != fastHandle ||
+            !store.Record(slowHandle).AsSpan().SequenceEqual(slowBefore) || !store.Record(fastHandle).AsSpan().SequenceEqual(fastBefore))
+            throw new InvalidDataException("Global poison lists changed while restoring the generated level.");
         if (!map.AsSpan().SequenceEqual(data.AsSpan(0xce2, 0x3000)))
             throw new InvalidDataException("The revisited generated level differs from its cached construction.");
         if (levels.ObjectHandles.Count != entryHandleCount)
             throw new InvalidDataException("The revisited generated level changed its object handles.");
         if (data[0x4d1d] != entryX || data[0x4d1c] != entryY)
             throw new InvalidDataException("The revisited generated level did not restore the staircase arrival.");
+
+        for (ushort level = 3; level < 6; level++)
+        {
+            int sourceMetadata = 0x3d86 + level * 36;
+            int downConnection = sourceMetadata + 12 + 2 * 4;
+            if (data[downConnection + 2] != level + 1)
+                throw new InvalidDataException($"Level {level} down staircase does not lead to level {level + 1}.");
+            int downCell = 0xce2 + (data[downConnection] * 64 + data[downConnection + 1]) * 3;
+            if (data[downCell] != 19) throw new InvalidDataException($"Level {level} connection is not on a down staircase.");
+
+            ushort destination = data[downConnection + 2], destinationEntry = data[downConnection + 3];
+            if (!levels.CanEnter(destination, destinationEntry)) throw new InvalidDataException($"Generated level {destination} remains guarded.");
+            if (destination == 6)
+            {
+                byte[] beforeInvalidEntry = data.ToArray(); string? refusal = null;
+                try { levels.RequirePlayerRoute(6, 2); } catch (NotSupportedException error) { refusal = error.Message; }
+                if (refusal != "Level6 is connected only through level5's recorded down stairs." || !data.SequenceEqual(beforeInvalidEntry))
+                    throw new InvalidDataException("Unrecorded level6 entry did not refuse before mutation.");
+            }
+            if (!levels.CanEnterPlayerRoute(destination, destinationEntry))
+                throw new InvalidDataException($"Recorded player stair entry to generated level {destination} is guarded.");
+            levels.RequirePlayerRoute(destination, destinationEntry);
+            levels.Enter(destination, destinationEntry);
+
+            int destinationMetadata = 0x3d86 + destination * 36;
+            int upEntry = destinationMetadata + 12 + destinationEntry * 4;
+            int arrivalCell = 0xce2 + (data[upEntry] * 64 + data[upEntry + 1]) * 3;
+            if (ItemStore.Word(data, 0x96) != destination || data[0x4d1d] != data[upEntry + 1] || data[0x4d1c] != data[upEntry] ||
+                data[arrivalCell] != 18 || levels.World.Width != data[destinationMetadata + 11] || levels.World.Height != data[destinationMetadata + 10])
+                throw new InvalidDataException($"Level {destination} entry {destinationEntry}: expected ({data[upEntry + 1]},{data[upEntry]}) on terrain18; got level {ItemStore.Word(data, 0x96)} at ({data[0x4d1d]},{data[0x4d1c]}) on terrain {data[arrivalCell]}.");
+
+            ushort currentRegistry = ItemStore.Word(data, 0x4eba);
+            if (currentRegistry == 0 || ItemStore.Word(store.Record(currentRegistry), 0) == 0)
+                throw new InvalidDataException($"Level {destination} population registered no creatures.");
+            if (destination < 6)
+            {
+                for (int i = 2; i <= 3; i++)
+                {
+                    int next = destinationMetadata + 12 + i * 4;
+                    int cell = 0xce2 + (data[next] * 64 + data[next + 1]) * 3;
+                    if (data[cell] != 19 || data[next + 2] != destination + 1)
+                        throw new InvalidDataException($"Level {destination} down connection {i} is incomplete.");
+                }
+            }
+            else if (Enumerable.Range(0, levels.World.Height * 64).Any(i => data[0xce2 + i * 3] == 19) ||
+                Enumerable.Range(0, 2).Any(i => data[0xce2 + (data[destinationMetadata + 12 + i * 4] * 64 + data[destinationMetadata + 13 + i * 4]) * 3] != 18))
+                throw new InvalidDataException("Level6 must have two up stairs and no down stairs.");
+        }
+        byte[] level6Map = data.AsSpan(0xce2, 0x3000).ToArray();
+        int level6Metadata = 0x3d86 + 6 * 36;
+        int level5Metadata = 0x3d86 + 5 * 36;
+        byte level6Entry = data[level5Metadata + 12 + 2 * 4 + 3];
+        byte[] level5Entries = [data[level6Metadata + 12 + 3], data[level6Metadata + 12 + 4 + 3]];
+        if (ItemStore.Word(data, 0x96) != 6 || level5Entries.Any(entry => entry is not (2 or 3) || !levels.CanEnterPlayerRoute(5, entry)) ||
+            levels.CanEnterPlayerRoute(6, 0) || levels.CanEnterPlayerRoute(6, ushort.MaxValue))
+            throw new InvalidDataException("Level6's recorded return stairs or random-entry guard changed.");
+        if (data[level6Metadata + 12 + 2] != 5 || data[level6Metadata + 12 + 4 + 2] != 5)
+            throw new InvalidDataException("Level6's two up stairs no longer connect to cached level5.");
+        foreach (byte level5Entry in level5Entries)
+        {
+            levels.RequirePlayerRoute(5, level5Entry);
+            levels.Enter(5, level5Entry);
+            if (ItemStore.Word(data, 0x96) != 5 || !levels.CanEnterPlayerRoute(6, level6Entry))
+                throw new InvalidDataException("Level6's recorded return did not restore level5 or its down stair.");
+            levels.RequirePlayerRoute(6, level6Entry);
+            levels.Enter(6, level6Entry);
+            if (ItemStore.Word(data, 0x96) != 6 || !level6Map.AsSpan().SequenceEqual(data.AsSpan(0xce2, 0x3000)))
+                throw new InvalidDataException("Returning through level5 regenerated the cached level6 floor.");
+        }
+        byte[] level6RandomGuard = data.ToArray(); string? level6RandomRefusal = null;
+        try { levels.RequirePlayerRoute(6, ushort.MaxValue); } catch (NotSupportedException error) { level6RandomRefusal = error.Message; }
+        if (level6RandomRefusal != "Random trapdoor entry to level6 is outside the recovered player route." || !data.SequenceEqual(level6RandomGuard))
+            throw new InvalidDataException("Random trapdoor entry to level6 did not refuse before mutation.");
+        WorldScheduler.RequireSupported(levels, store);
+        foreach (ushort guarded in Enumerable.Range(7, 14).Select(level => (ushort)level))
+            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue))
+                throw new InvalidDataException($"Generated level6 admitted unconnected level {guarded}.");
+        if (levels.CanEnterPlayerRoute(20, 0))
+            throw new InvalidDataException("Level20 admitted a player route from level3.");
+        int trapCell = Enumerable.Range(0, levels.World.Height * 64).Select(i => 0xce2 + i * 3).FirstOrDefault(offset =>
+            data[offset] == 34 && data[offset + 2] != 0 && (levels.World.MapObjects[data[offset + 2]][4] & 0x7f) is >= 1 and <= 10);
+        if (trapCell == 0) throw new InvalidDataException("Level6 generated no native trap slot for the trapdoor boundary check.");
+        byte trapIndex = data[trapCell + 2]; int trapPosition = (trapCell - 0xce2) / 3;
+        data[0x4d1c] = (byte)(trapPosition / 64); data[0x4d1d] = (byte)(trapPosition % 64);
+        byte[] trapRecord = levels.World.MapObjects[trapIndex]; trapRecord[4] = (byte)((trapRecord[4] & 0x80) | 11);
+        ItemStore.Put32(data, 0x4eb2, 0);
+        byte[] guardedData = data.ToArray(); var guardedObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var guardedItems = store.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); ushort guardedNextHandle = store.NextHandle; string? trapdoorRefusal = null;
+        try { levels.TriggerTrap(trapIndex); } catch (NotSupportedException error) { trapdoorRefusal = error.Message; }
+        if (trapdoorRefusal != "This trap type or its destination is outside the recovered dungeon route." ||
+            !data.SequenceEqual(guardedData) || store.NextHandle != guardedNextHandle ||
+            guardedObjects.Any(pair => !levels.World.MapObjects.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)) ||
+            guardedItems.Any(pair => !store.Records.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Unconnected native kind11 destination did not refuse before mutation.");
 
         // Prove the cache comparison above is not vacuous: a later clock yields a different generation.
         int laterReads = 0;
@@ -75,6 +203,6 @@ public static class DungeonEntrySelfTest
         if (map.AsSpan().SequenceEqual(later.Player.Data.AsSpan(0xce2, 0x3000)))
             throw new InvalidDataException("Distinct sampled seeds produced an identical generated level.");
 
-        Console.WriteLine("PASS generated dungeon entry: area3 constructs through the public loader, places the player on the constructor-generated staircase, registers its population, chains the next level and round-trips the level cache without regeneration.");
+        Console.WriteLine("PASS dungeon entry: player stairs reach generated levels3–6; level6 random trapdoor and unlinked level10–20 entries from level6 refuse.");
     }
 }

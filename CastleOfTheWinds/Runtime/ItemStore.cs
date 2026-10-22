@@ -10,6 +10,7 @@ internal sealed class ItemStore
     readonly Dictionary<ushort, byte[]> records;
     readonly byte[] data, tables;
     readonly ushort player;
+    readonly int entityListOffset;
     ushort next;
     public ItemStore(RecoveredOpeningGame world, NeImage image, ushort? nextHandle = null)
     {
@@ -17,6 +18,27 @@ internal sealed class ItemStore
         data = world.Player.Data; player = world.Player.InventoryHandle;
         tables = ItemDataRecovery.ReadContributionSegment(image);
         next = nextHandle ?? checked((ushort)(0x6000 + (records.Count + world.MapObjects.Count) * 2));
+        entityListOffset = 0x4eba;
+    }
+    public ItemStore(RecoveredEpisodeTwoStartWorld world, NeImage image)
+    {
+        if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
+            world.Player.Data.Length != 65536 || Word(world.Player.Data, 0x4ef0) != world.Player.PlayerHandle ||
+            !world.Player.Items.ContainsKey(world.Player.PlayerHandle))
+            throw new InvalidDataException("Episode Two heap operations require the supplied executable and recovered player inventory.");
+        records = world.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in world.MapObjects)
+        {
+            if (pair.Key == 0 || pair.Value.Length != 8 || !world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) ||
+                Word(world.Player.Data, 0x4a66 + pair.Key * 2) != handle || !records.TryAdd(handle, pair.Value.ToArray()))
+                throw new InvalidDataException("Episode Two map-object handles do not match their native records.");
+        }
+        if (world.MapObjects.Count != world.ObjectHandles.Count || records.Count == 0)
+            throw new InvalidDataException("Episode Two heap records or object handles are incomplete.");
+        data = world.Player.Data; player = world.Player.PlayerHandle;
+        tables = image.Data(image.Segments[12]);
+        next = checked((ushort)(records.Keys.Max() + 2));
+        entityListOffset = 0x4fd2;
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
     // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.
@@ -35,10 +57,10 @@ internal sealed class ItemStore
     public void RegisterEntity(ushort actor)
     {
         _ = Record(actor);
-        ushort list = Word(data, 0x4eba);
+        ushort list = Word(data, entityListOffset);
         if (list == 0)
         {
-            var initial = new byte[6]; Put(initial, 2, 1); list = Allocate(initial); Put(data, 0x4eba, list);
+            var initial = new byte[6]; Put(initial, 2, 1); list = Allocate(initial); Put(data, entityListOffset, list);
         }
         byte[] raw = Record(list); ushort count = Word(raw, 0), capacity = Word(raw, 2);
         if (count == capacity) { Resize(list, (count + 4) * 2); raw = Record(list); Put(raw, 2, (ushort)(capacity + 2)); }
@@ -71,6 +93,29 @@ internal sealed class ItemStore
         ushort name = Word(record, 6); if (name != 0) Free(name);
         Free(handle);
     }
+    internal bool ConsumeFirst(byte kind, byte subtype)
+    {
+        var visited = new HashSet<ushort>();
+        bool Search(ushort container)
+        {
+            if (!visited.Add(container)) throw new InvalidDataException("Cyclic inventory ownership.");
+            foreach (ushort handle in Contents(container))
+            {
+                if (handle == 0) continue;
+                var item = Record(handle);
+                if (item.Length < 10) throw new InvalidDataException("Truncated item record.");
+                if (item[0] == kind && item[1] == subtype)
+                {
+                    Remove(container, handle);
+                    FreeInventory(handle);
+                    return true;
+                }
+                if ((item[9] & 128) != 0 && Search(handle)) return true;
+            }
+            return false;
+        }
+        return Search(player);
+    }
     public void Resize(ushort handle, int size)
     {
         if (size is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(size));
@@ -99,6 +144,7 @@ internal sealed class ItemStore
     public bool Append(ushort destination, ushort item, bool check = true, Action<ushort>? message = null)
     {
         var record = Record(destination); ValidateContainer(record);
+        if (record[0] == 16 && record[1] == 13) return AppendPurse(destination, item, message);
         ushort count = Word(record, 36), capacity = Word(record, 38);
         var slots = record.AsSpan(40, capacity * 5).ToArray();
         var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
@@ -155,19 +201,81 @@ internal sealed class ItemStore
     public void RequireOrdinaryMerge(ushort destination, ushort source)
     {
         if (destination == source) throw new ArgumentException("Expected distinct inventory roots.");
-        var target = Record(destination); ValidateContainer(target); ValidateContainer(Record(source));
-        if (target[0] == 16 && target[1] == 13) throw new NotSupportedException("Quantity-purse merging requires its stacking path.");
-        foreach (ushort child in Contents(source))
-            if (child != 0 && (Record(child)[9] & 128) != 0) throw new NotSupportedException("Nested loot merging requires container append integration.");
+        ValidateContainer(Record(destination)); ValidateContainer(Record(source));
+        var owned = new HashSet<ushort>();
+        _ = ResolveContainer(destination, owned);
+        _ = ResolveContainer(source, owned);
+        RequirePurseTree(destination, new HashSet<ushort>());
+        RequirePurseTree(source, new HashSet<ushort>());
+        byte[] target = Record(destination);
+        if (target[0] == 16 && target[1] == 13)
+            foreach (ushort child in Contents(source))
+            {
+                if (child == 0) continue;
+                byte[] item = Record(child);
+                if (item[0] == 18 && (item.Length < 22 || item[1] is < 1 or > 4))
+                    throw new NotSupportedException("Only native denomination records can be merged into a quantity purse.");
+            }
     }
     // Native1068:0572 keeps earlier successful appends when a later one fails; source is freed only on complete success.
-    public bool MergeOrdinaryInventories(ushort destination, ushort source)
+    public bool MergeOrdinaryInventories(ushort destination, ushort source, Action<ushort>? message = null)
     {
         RequireOrdinaryMerge(destination, source);
         foreach (ushort child in Contents(source))
-            if (child != 0 && !Append(destination, child)) return false;
+            if (child != 0 && !Append(destination, child, message: message)) return false;
         ushort name = Word(Record(source), 6); if (name != 0) Free(name);
         Free(source); return true;
+    }
+    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort>? message)
+    {
+        if (purseHandle == item) throw new ArgumentException("Expected distinct purse and item handles.");
+        RequirePurse(purseHandle);
+        byte[] incoming = Record(item);
+        if (incoming[0] == 18)
+        {
+            if (!StackThiefCoin(purseHandle, item, message)) return false;
+            FreeInventory(item);
+            return true;
+        }
+        if (incoming[0] != 16 || incoming[1] != 13) return false;
+        RequirePurse(item);
+        foreach (ushort coinHandle in Contents(item))
+        {
+            byte[] coin = Record(coinHandle);
+            var contribution = ItemContributionRules.Read(coin, tables);
+            ChangeTotals(item, false, contribution.Weight, contribution.Word10);
+            if (!StackThiefCoin(purseHandle, coinHandle, message))
+            {
+                ChangeTotals(item, true, contribution.Weight, contribution.Word10);
+                return false;
+            }
+            Put32(coin, 18, 0);
+        }
+        return false; // Native1068:0162 returns zero after its 1068:1834 purse-transfer arm.
+    }
+    void RequirePurseTree(ushort handle, HashSet<ushort> visited)
+    {
+        if (!visited.Add(handle)) throw new InvalidDataException("Container ownership is cyclic or duplicated.");
+        byte[] record = Record(handle);
+        if (record.Length < 10) throw new InvalidDataException("Truncated item record.");
+        if (record[0] == 16 && record[1] == 13) RequirePurse(handle);
+        if ((record[9] & 128) == 0) return;
+        foreach (ushort child in Contents(handle))
+            if (child != 0 && (Record(child)[9] & 128) != 0) RequirePurseTree(child, visited);
+    }
+    void RequirePurse(ushort handle)
+    {
+        byte[] purse = Record(handle);
+        if (purse[0] != 16 || purse[1] != 13) throw new InvalidDataException("Expected a native subtype13 purse.");
+        ushort[] slots = Contents(handle);
+        if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] == 0) throw new InvalidDataException("The native subtype13 purse has an empty denomination slot.");
+            byte[] coin = Record(slots[i]);
+            if (coin.Length < 22 || coin[0] != 18 || coin[1] != i + 1)
+                throw new InvalidDataException("The native subtype13 purse has a non-native denomination slot.");
+        }
     }
     public ushort PlayerHandle => player;
     public bool InsertPlayer(int slot, ushort item) => Insert(player, slot, item);
@@ -200,7 +308,8 @@ internal sealed class ItemStore
     {
         var coins = Contents(PlayerSlot(14));
         if (coins.Length != 4) throw new InvalidDataException("Expected the four original denomination slots.");
-        return new(Read32(Record(coins[0]), 18), Read32(Record(coins[1]), 18), Read32(Record(coins[2]), 18), Read32(Record(coins[3]), 18), Read32(data, 0x4c62));
+        uint Quantity(ushort handle) => handle == 0 ? 0 : Read32(Record(handle), 18);
+        return new(Quantity(coins[0]), Quantity(coins[1]), Quantity(coins[2]), Quantity(coins[3]), Read32(data, 0x4c62));
     }
     public bool Pay(uint amount)
     {
@@ -252,6 +361,15 @@ internal sealed class ItemStore
             if (admission.Result.Message != 0) warning(admission.Result.Message, admission.FailedContainer);
             return false;
         }
+        byte[] purse = Record(wallet);
+        if (Word(purse, 43 + (coin[1] - 1) * 5) == 0)
+        {
+            // Native179a dereferences DS:0 for an empty denomination slot.
+            var contribution = ItemContributionRules.Read(coin, tables);
+            Put32(data, 0x12, unchecked(Read32(data, 0x12) + Read32(coin, 18)));
+            ChangeTotals(wallet, true, contribution.Weight, contribution.Word10);
+            return true;
+        }
         ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), coin[1] - 1, Read32(coin, 18)));
         return true;
     }
@@ -287,15 +405,14 @@ internal sealed class ItemStore
         Put32(coin, 18, unchecked(Read32(coin, 18) - quantity));
         ChangeTotals(wallet, false, contribution.Weight, contribution.Word10);
     }
-    internal bool StackThiefCoin(ushort purseHandle, ushort coinHandle)
+    internal bool StackThiefCoin(ushort purseHandle, ushort coinHandle, Action<ushort>? message = null)
     {
         byte[] purse = Record(purseHandle), coin = Record(coinHandle);
-        if (purse[0] != 16 || purse[1] != 13 || coin[0] != 18 || coin[1] is < 1 or > 4)
+        if (purse[0] != 16 || purse[1] != 13 || coin.Length < 22 || coin[0] != 18 || coin[1] is < 1 or > 4)
             throw new NotSupportedException("Only native subtype13 purse currency stacking is connected for the Thief.");
-        ushort[] slots = Contents(purseHandle);
-        if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
+        RequirePurse(purseHandle); ushort[] slots = Contents(purseHandle);
         var admission = Admission(purseHandle, coinHandle).Result;
-        if (!admission.Allowed) return false;
+        if (!admission.Allowed) { if (admission.Message != 0) message?.Invoke(admission.Message); return false; }
         int index = coin[1] - 1; byte[] total = Record(slots[index]);
         var contribution = ItemContributionRules.Read(coin, tables);
         Put32(total, 18, unchecked(Read32(total, 18) + Read32(coin, 18)));

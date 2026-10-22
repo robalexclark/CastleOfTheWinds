@@ -1,0 +1,282 @@
+2026-10-20 14:38:13 INFO  (LoggingInitialization) Using log config file: jar:file:/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-10-20 14:38:13 INFO  (LoggingInitialization) Using log file: CastleOfTheWinds/evidence/ghidra/find-episode-2-viewport-references.log  
+2026-10-20 14:38:14 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-10-20 14:38:14 INFO  (Preferences) Loading user preferences: /home/robin/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences  
+2026-10-20 14:38:14 INFO  (ClassSearcher) Searching for classes...  
+2026-10-20 14:38:14 INFO  (ClassSearcher) Class search complete (822 ms)  
+2026-10-20 14:38:15 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-10-20 14:38:15 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-10-20 14:38:15 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-10-20 14:38:15 INFO  (DefaultTrustManagerFactory) Trust manager disabled, cacerts have not been set  
+2026-10-20 14:38:15 INFO  (AnalyzeHeadless) Headless startup complete (2185 ms)  
+2026-10-20 14:38:15 INFO  (ClassSearcher) Class searcher loaded 59 extension points (20 false positives)  
+2026-10-20 14:38:15 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts  
+2026-10-20 14:38:15 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-10-20 14:38:15 INFO  (HeadlessAnalyzer) Opening existing project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 14:38:15 INFO  (HeadlessProject) Opening project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 14:38:17 INFO  (HeadlessAnalyzer) REPORT: Processing read-only project file: /CASTLE2.EXE  
+2026-10-20 14:38:17 INFO  (HeadlessAnalyzer) REPORT: Execute script: FindCastleReferences.java '10d8:3d06' '10d8:4ee4' '10d8:4cee' '10d8:3d92' '10d8:4230' '10d8:422e' '10d8:4232' '10d8:4234'   
+2026-10-20 14:38:17 INFO  (HeadlessAnalyzer) SCRIPT: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts/FindCastleReferences.java  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:3d06  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:053e FUN_1028_0464 MOV AX,[0x3d06]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:056a FUN_1028_0464 MOV [0x3d06],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0645 FUN_1028_058c MOV AX,[0x3d06]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:065b FUN_1028_058c SUB DX,word ptr [0x3d06]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0696 FUN_1028_058c MOV [0x3d06],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0715 FUN_1028_058c MOV AX,[0x3d06]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1030:0677 FUN_1030_063c CMP word ptr [0x3d06],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:127c FUN_1040_1266 CMP DX,word ptr [0x3d06]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1edd FUN_1000_1e7a MOV word ptr [0x3d06],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0c81 DUNGEONWNDPROC MOV word ptr [0x3d06],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f3d DUNGEONWNDPROC MOV [0x3d06],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10d2 FUN_1028_0fc4 MOV [0x3d06],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:4ee4  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:04e7 FUN_1028_0464 MOV AX,[0x4ee4]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0513 FUN_1028_0464 MOV [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:073b FUN_1028_058c CMP word ptr [0x4ee4],DI  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0754 FUN_1028_058c SUB DX,word ptr [0x4ee4]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0790 FUN_1028_058c MOV [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:06b8 FUN_1028_058c MOV AX,[0x4ee4]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1030:068e FUN_1030_063c CMP word ptr [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:128b FUN_1040_1266 CMP DX,word ptr [0x4ee4]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ee5 FUN_1000_1e7a MOV [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0c89 DUNGEONWNDPROC MOV word ptr [0x4ee4],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e75 DUNGEONWNDPROC MOV [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10dc FUN_1028_0fc4 MOV [0x4ee4],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:4cee  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:08e2 FUN_1088_089e SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0012 FUN_1028_0000 MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:033b FUN_1028_0000 CMP word ptr [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:035c FUN_1028_0000 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:03a1 FUN_1028_0000 CMP word ptr [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:00b7 FUN_1040_0066 ADD AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1078:4d3e FUN_1078_4c26 SUB DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:052a FUN_1028_0464 MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0563 FUN_1028_0464 MOV [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0575 FUN_1028_0464 PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0c90 FUN_1088_08fa SUB SI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:3899 FUN_1090_3808 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:105b FUN_1090_1036 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:248d FUN_1090_2470 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1078:5a1a FUN_1078_59fa SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:0204 FUN_1040_01c0 MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:020b FUN_1040_01c0 MOV DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:0225 FUN_1040_01c0 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:063c FUN_1028_058c CMP word ptr [0x4cee],DI  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:065f FUN_1028_058c CMP word ptr [0x4cee],DI  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0665 FUN_1028_058c SUB DI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0677 FUN_1028_058c SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:068b FUN_1028_058c ADD word ptr [0x4cee],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:068f FUN_1028_058c MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:071e FUN_1028_058c MOV CX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0730 FUN_1028_058c SUB word ptr [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a46 FUN_1020_09fa ADD AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a51 FUN_1020_09fa SUB DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a5b FUN_1020_09fa ADD DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a67 FUN_1020_09fa SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:22aa FUN_1090_228a SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1030:0669 FUN_1030_063c MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1efa FUN_1088_1e82 SUB DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:170e FUN_1088_16be SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1735 FUN_1088_16be SUB DX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:1276 FUN_1040_1266 CMP word ptr [0x4cee],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:2180 FUN_1000_1e7a MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:218e FUN_1000_1e7a MOV [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ed5 FUN_1000_1e7a MOV word ptr [0x4cee],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ef0 FUN_1000_1e7a PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:2023 FUN_1000_1e7a PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:1c32 FUN_1090_1602 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:17c2 FUN_1090_1602 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:125b FUN_1088_122e SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:128f FUN_1088_122e SUB BX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1695 FUN_1088_1656 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:2682 FUN_1090_2662 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1098:177e FUN_1098_0ba6 PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0d11 DUNGEONWNDPROC PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0c79 DUNGEONWNDPROC MOV word ptr [0x4cee],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0eba DUNGEONWNDPROC MOV DI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f33 DUNGEONWNDPROC MOV [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f39 DUNGEONWNDPROC ADD AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f48 DUNGEONWNDPROC SUB DI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f5f DUNGEONWNDPROC PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0ee2 DUNGEONWNDPROC MOV word ptr [0x4cee],0x0  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0f07 DUNGEONWNDPROC SUB word ptr [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0eea DUNGEONWNDPROC DEC word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0537 FUN_1088_03e0 ADD AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:054f FUN_1088_03e0 ADD AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:05d1 FUN_1088_03e0 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1068:0a4c FUN_1068_070a SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:077a FUN_1088_0756 SUB SI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1381 FUN_1088_135c SUB DI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:0f8d FUN_1090_0f68 SUB AX,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0fd3 FUN_1028_0fc4 MOV SI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10cb FUN_1028_0fc4 MOV AX,[0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10ec FUN_1028_0fc4 SUB SI,word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1106 FUN_1028_0fc4 PUSH word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10a2 FUN_1028_0fc4 MOV word ptr [0x4cee],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1060 FUN_1028_0fc4 CMP word ptr [0x4cee],0x0  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1067 FUN_1028_0fc4 MOV word ptr [0x4cee],0x0  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10ae FUN_1028_0fc4 DEC word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1052 FUN_1028_0fc4 MOV [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1039 FUN_1028_0fc4 MOV [0x4cee],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:100b FUN_1028_0fc4 DEC word ptr [0x4cee]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:3d92  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:08cb FUN_1088_089e SUB DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0018 FUN_1028_0000 MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0341 FUN_1028_0000 MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0352 FUN_1028_0000 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:03a7 FUN_1028_0000 MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:00ce FUN_1040_0066 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1078:4d2f FUN_1078_4c26 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:04d6 FUN_1028_0464 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:050c FUN_1028_0464 MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:051d FUN_1028_0464 PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0c87 FUN_1088_08fa SUB DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:388f FUN_1090_3808 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:104c FUN_1090_1036 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0867 FUN_1088_0850 MOV DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:2484 FUN_1090_2470 SUB DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1078:5a0e FUN_1078_59fa SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:01d7 FUN_1040_01c0 MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:01de FUN_1040_01c0 MOV DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:01f8 FUN_1040_01c0 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:06a1 FUN_1028_058c CMP word ptr [0x3d92],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0758 FUN_1028_058c CMP word ptr [0x3d92],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:075e FUN_1028_058c SUB CX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0771 FUN_1028_058c SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0785 FUN_1028_058c ADD word ptr [0x3d92],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0789 FUN_1028_058c MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:06c2 FUN_1028_058c MOV DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:06d4 FUN_1028_058c SUB word ptr [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a16 FUN_1020_09fa ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a21 FUN_1020_09fa SUB DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a2b FUN_1020_09fa ADD DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1020:0a37 FUN_1020_09fa SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:229e FUN_1090_228a SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1030:0680 FUN_1030_063c MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1eec FUN_1088_1e82 SUB DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:16fe FUN_1088_16be SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:171a FUN_1088_16be SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:1285 FUN_1040_1266 CMP word ptr [0x3d92],DX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:2186 FUN_1000_1e7a MOV AX,[0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:2191 FUN_1000_1e7a MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ece FUN_1000_1e7a MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1f01 FUN_1000_1e7a PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:2034 FUN_1000_1e7a PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:1c25 FUN_1090_1602 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:17db FUN_1090_1602 SUB DX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:124d FUN_1088_122e SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1277 FUN_1088_122e SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1689 FUN_1088_1656 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:2676 FUN_1090_2662 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1098:178f FUN_1098_0ba6 PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0d1f DUNGEONWNDPROC PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0c61 DUNGEONWNDPROC MOV word ptr [0x3d92],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0df2 DUNGEONWNDPROC MOV DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e6b DUNGEONWNDPROC MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e71 DUNGEONWNDPROC ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e7d DUNGEONWNDPROC SUB DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e98 DUNGEONWNDPROC PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e1a DUNGEONWNDPROC MOV word ptr [0x3d92],0x0  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e3f DUNGEONWNDPROC SUB word ptr [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0e22 DUNGEONWNDPROC DEC word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0564 FUN_1088_03e0 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:057c FUN_1088_03e0 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0505 FUN_1088_03e0 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1068:0a3d FUN_1068_070a SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1378 FUN_1088_135c SUB SI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1090:0f7e FUN_1090_0f68 SUB AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:0fd7 FUN_1028_0fc4 MOV DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10d8 FUN_1028_0fc4 ADD AX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10e5 FUN_1028_0fc4 SUB DI,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1117 FUN_1028_0fc4 PUSH word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:108a FUN_1028_0fc4 MOV word ptr [0x3d92],CX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1070 FUN_1028_0fc4 DEC word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10a8 FUN_1028_0fc4 DEC word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:1024 FUN_1028_0fc4 MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10bb FUN_1028_0fc4 MOV CX,word ptr [0x3d92]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1028:10c8 FUN_1028_0fc4 MOV [0x3d92],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:4230  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1cf7 FUN_1088_1ca0 PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:012b FUN_1040_00e8 MOV AX,[0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:0161 FUN_1040_00e8 PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 10c0:00cc INVENTORYWNDPROC MOV AX,[0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 10d0:086e FUN_10d0_0830 MOV AX,[0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0d6d FUN_1008_0d4c PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1098:06ec FUN_1098_01fe MOV CX,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0327 WNDPROC MOV [0x4230],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:036e WNDPROC PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0391 WNDPROC PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0915 WNDPROC SUB AX,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0ddb FUN_1008_0dba PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0299 FUN_1008_027a SUB AX,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1b25 FUN_1000_1a9c MOV AX,[0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1b44 FUN_1000_1a9c SUB SI,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:035c FUN_1008_0326 SUB AX,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:049b FUN_1088_03e0 PUSH word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:03e3 FUN_1008_03ba SUB AX,word ptr [0x4230]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:422e  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:1cd5 FUN_1088_1ca0 PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0468 FUN_1008_0448 MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:0117 FUN_1040_00e8 MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:015d FUN_1040_00e8 PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 10c0:00c1 INVENTORYWNDPROC MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 10d0:084b FUN_10d0_0830 MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0d69 FUN_1008_0d4c PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1030:058d FUN_1030_0546 PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1098:06e4 FUN_1098_01fe MOV CX,word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:0316 WNDPROC MOV [0x422e],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:036a WNDPROC PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:038d WNDPROC PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:08fc WNDPROC MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0dd7 FUN_1008_0dba PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0288 FUN_1008_027a MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ab9 FUN_1000_1a9c MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1b1f FUN_1000_1a9c MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0341 FUN_1008_0326 MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:0365 FUN_1008_0326 MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0497 FUN_1088_03e0 PUSH word ptr [0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:03ec FUN_1008_03ba MOV AX,[0x422e]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:4232  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:0094 FUN_1040_0066 CMP word ptr [0x4232],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:02ab FUN_1040_0256 CMP word ptr [0x4232],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:028b FUN_1008_027a MOV [0x4232],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:02e2 FUN_1008_027a PUSH word ptr [0x4232]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1abc FUN_1000_1a9c MOV [0x4232],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1b01 FUN_1000_1a9c PUSH word ptr [0x4232]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0417 FUN_1088_03e0 MOV AX,[0x4232]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> REFERENCES 10d8:4234  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:00a3 FUN_1040_0066 CMP word ptr [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1040:02b9 FUN_1040_0256 CMP word ptr [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:02a1 FUN_1008_027a MOV [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:02c4 FUN_1008_027a SUB word ptr [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:02e6 FUN_1008_027a PUSH word ptr [0x4234]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ac1 FUN_1000_1a9c MOV [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1ae7 FUN_1000_1a9c SUB word ptr [0x4234],AX  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1000:1b05 FUN_1000_1a9c PUSH word ptr [0x4234]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1088:0436 FUN_1088_03e0 MOV AX,[0x4234]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:1c7e FUN_1008_1b94 MOV CX,word ptr [0x4234]  
+2026-10-20 14:38:17 INFO  (GhidraScript) FindCastleReferences.java> 1008:1cfa FUN_1008_1b94 MOV CX,word ptr [0x4234]  

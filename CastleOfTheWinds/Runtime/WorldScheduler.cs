@@ -9,11 +9,10 @@ internal static class WorldScheduler
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
-        bool dungeon = Word(0x96) is >= 3 and <= 5 && Word(0x3d86 + Word(0x96) * 36) == 2;
-        if (spawn != 0 && !dungeon || new[] { 0x4154, 0x4de0 }.Any(offset => Word(offset) != 0) ||
-            Enumerable.Range(0, 4).Any(i => unchecked((sbyte)data[0x4cf4 + i]) < 0))
-            throw new NotSupportedException("This turn requires effect, attribute recovery or spawning integration.");
-        ShieldExpiryQueue.RequireSupported(data, items);
+        bool dungeon = world.SupportsDungeonSpawning(Word(0x96));
+        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration.");
+        WorldEffectQueue.RequireSupported(data, items);
+        PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
@@ -27,7 +26,7 @@ internal static class WorldScheduler
         }
     }
 
-    // shortcut: existing default creatures, Shield and recovered dungeon spawns; recover remaining AI/effects/debuffs before admitting their turns.
+    // shortcut: only recovered handlers and effect tuples run; add remaining AI/effects after their native traces.
     public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity)
     {
         if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time.");
@@ -90,14 +89,16 @@ internal static class WorldScheduler
         void Event(SchedulerEvent kind, ushort value)
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();
-            else if (kind == SchedulerEvent.PlayerExpiry) world.AdvanceShieldExpiry(value);
+            else if (kind == SchedulerEvent.PlayerExpiry) world.AdvancePlayerExpiry(value);
+            else if (kind == SchedulerEvent.WorldExpiry) world.AdvanceWorldEffects(value);
+            else if (kind == SchedulerEvent.RecoverAttributes) world.RecoverNegativeAttributes();
             // Native1058:0bb0 calls1080:0618 on DS:0506 at the five-second carry and on DS:0504 at the minute carry.
             else if (kind == SchedulerEvent.FastEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.FastPointer, value, calendar.Health);
             else if (kind == SchedulerEvent.SlowEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.SlowPointer, value, calendar.Health);
             else if (kind == SchedulerEvent.RecoverStamina)
                 foreach (var entity in turn.Entities)
                 {
-                    byte[] raw = items.Record(entity.Id);
+                    if (!items.Records.TryGetValue(entity.Id, out byte[]? raw)) continue;
                     if (unchecked((short)ItemStore.Word(raw, 2)) < unchecked((short)ItemStore.Word(raw, 4))) ItemStore.Put(raw, 2, unchecked((ushort)(ItemStore.Word(raw, 2) + 1)));
                 }
             else if (kind == SchedulerEvent.Spawn)
@@ -115,7 +116,8 @@ internal static class WorldScheduler
                 ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
             }, () => { });
         ItemStore.Put32(data, 0x3cfa, turn.Clock);
-        foreach (var entity in entities.Values) ItemStore.Put32(items.Record(entity.Id), 14, entity.NextAction);
+        foreach (var entity in entities.Values)
+            if (items.Records.TryGetValue(entity.Id, out byte[]? raw)) ItemStore.Put32(raw, 14, entity.NextAction);
         byte[] time = [calendar.Day, calendar.Hour, calendar.TenMinutes, calendar.Minute, calendar.FiveSeconds, calendar.Second, calendar.Fraction]; time.CopyTo(data, 0x4c52);
         ItemStore.Put(data, 0x4cfc, unchecked((ushort)calendar.Health)); ItemStore.Put(data, 0x4d00, unchecked((ushort)calendar.Mana)); data[0x4eb7] = calendar.Flags;
         return result;

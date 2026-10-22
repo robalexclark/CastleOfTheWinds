@@ -15,14 +15,14 @@ public static class EntityRelocationRules
     // Ordinary branch of episode I 1090:18fe. Door changes and entry checks precede this call.
     public static EntityRelocation Commit(MapPosition? origin, MapPosition destination, short width, short height,
         ushort entityReference, byte direction, uint clock, byte costFactor, byte costDivisor,
-        Span<byte> cellObjectIndices, Span<MapObjectRecord?> objects, ReadOnlySpan<byte> directionTable)
+        Span<byte> cellObjectIndices, Span<MapObjectRecord?> objects, ReadOnlySpan<byte> directionTable,
+        bool allowNativeFallbackCollision = false)
     {
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentOutOfRangeException(nameof(width));
         ValidatePosition(destination, width, height);
         if (origin is MapPosition old)
         {
             ValidatePosition(old, width, height);
-            if (old == destination) throw new ArgumentException("Relocation requires a different destination.", nameof(destination));
         }
         if (cellObjectIndices.Length != height * 64 || objects.Length != 256 || directionTable.Length != 49)
             throw new ArgumentException("Expected 64-cell row stride, 256 object slots and 49 direction entries.");
@@ -33,11 +33,15 @@ public static class EntityRelocationRules
         byte destinationIndex = cellObjectIndices[destinationCell];
         if (oldCell >= 0 && (oldIndex == 0 || objects[oldIndex] is null))
             throw new ArgumentException("Origin has no object record.");
-        if (destinationIndex != 0 && (objects[destinationIndex] is not MapObjectRecord target || target.EntityReference != 0))
+        if (destinationIndex != 0 && objects[destinationIndex] is null)
             throw new ArgumentException("Destination must have an inactive object record.");
-        if (oldIndex != 0 && oldIndex == destinationIndex) throw new ArgumentException("Origin and destination share an object slot.");
+        bool sameCell = oldCell >= 0 && oldCell == destinationCell;
+        if (!allowNativeFallbackCollision && (sameCell || destinationIndex != 0 && objects[destinationIndex]!.Value.EntityReference != 0))
+            throw new ArgumentException("Destination collision is only supported by the native Thief fallback.");
+        if (!sameCell && oldIndex != 0 && oldIndex == destinationIndex)
+            throw new ArgumentException("Origin and destination share an object slot.");
 
-        bool reuseOld = false;
+        bool reuseOld = false, discardedSameCell = false;
         byte freed = 0;
         if (oldIndex != 0)
         {
@@ -46,25 +50,37 @@ public static class EntityRelocationRules
             if (cleared.IsDiscardable)
             {
                 cellObjectIndices[oldCell] = 0;
-                if (destinationIndex != 0) { objects[oldIndex] = null; freed = oldIndex; }
-                else reuseOld = true;
+                if (sameCell && destinationIndex != 0)
+                {
+                    objects[oldIndex] = null;
+                    freed = oldIndex;
+                    discardedSameCell = true;
+                }
+                else if (destinationIndex == 0) reuseOld = true;
+                else { objects[oldIndex] = null; freed = oldIndex; }
             }
         }
-        if (destinationIndex == 0)
+        if (!discardedSameCell)
         {
-            if (reuseOld) destinationIndex = oldIndex;
-            else
+            destinationIndex = cellObjectIndices[destinationCell];
+            if (destinationIndex != 0 && objects[destinationIndex] is null)
+                throw new ArgumentException("Destination must have an object record.");
+            if (destinationIndex == 0)
             {
-                Span<bool> occupied = stackalloc bool[256];
-                for (int index = 0; index < 256; index++) occupied[index] = objects[index].HasValue;
-                destinationIndex = MapObjectAllocation.FindFreeSlot(occupied);
-                // Original failure returns after clearing the origin header; no rollback is performed.
-                if (destinationIndex == 0) return new(false, origin, direction, clock, freed);
-                objects[destinationIndex] = new MapObjectRecord();
+                if (reuseOld) destinationIndex = oldIndex;
+                else
+                {
+                    Span<bool> occupied = stackalloc bool[256];
+                    for (int index = 0; index < 256; index++) occupied[index] = objects[index].HasValue;
+                    destinationIndex = MapObjectAllocation.FindFreeSlot(occupied);
+                    // Original failure returns after clearing the origin header; no rollback is performed.
+                    if (destinationIndex == 0) return new(false, origin, direction, clock, freed);
+                    objects[destinationIndex] = new MapObjectRecord();
+                }
+                cellObjectIndices[destinationCell] = destinationIndex;
             }
-            cellObjectIndices[destinationCell] = destinationIndex;
+            objects[destinationIndex] = objects[destinationIndex]!.Value with { EntityReference = entityReference };
         }
-        objects[destinationIndex] = objects[destinationIndex]!.Value with { EntityReference = entityReference };
         byte nextDirection = origin is MapPosition previous
             ? directionTable[Math.Clamp(destination.Y - previous.Y + 3, 0, 6) * 7 + Math.Clamp(destination.X - previous.X + 3, 0, 6)]
             : (byte)255;

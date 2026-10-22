@@ -9,22 +9,28 @@ public static class WorldSchedulerBoundarySelfTest
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var items = new ItemStore(world, games[0]); var levels = new LevelWorld(world, items, games[0]);
         byte[] data = world.Player.Data; data[0x4d28] = 17; byte[] initial = data.ToArray();
         var records = items.Records.ToDictionary(p => p.Key, p => p.Value.ToArray()); int checks = 0;
-        foreach (int offset in new[] { 0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e, 0x3d88, 0x4cf4, 0x4c53 })
+        foreach (int offset in new[] { 0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e, 0x3d88, 0x4c53 })
         {
             initial.CopyTo(data, 0);
-            if (offset is 0x4cf4 or 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
+            if (offset == 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
             byte[] before = data.ToArray(); bool rejected = false;
             try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; } catch (InvalidDataException) when (offset == 0x4ce6) { rejected = true; }
             if (!rejected || !data.SequenceEqual(before) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
                 throw new InvalidDataException("Rejected scheduler state mutated clock, penalty, data or ownership.");
             checks++;
         }
+        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4de0, 10); ItemStore.Put(data, 0x4de2, 0x8c); ItemStore.Put(data, 0x4de4, 0x1234); ItemStore.Put(data, 0x4de6, 1);
+        byte[] malformed = data.ToArray(); bool rejectedTuple = false;
+        try { levels.AdvanceTurns(6000); } catch (NotSupportedException error) when (error.Message.Contains("world-effect callback", StringComparison.Ordinal)) { rejectedTuple = true; }
+        if (!rejectedTuple || !data.SequenceEqual(malformed) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
+            throw new InvalidDataException("Unsupported world-effect tuple was not refused before mutation.");
+        checks++;
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4154, 1); byte[] zeroBefore = data.ToArray();
         if (!levels.AdvanceTurns(0).NativeResult || !data.SequenceEqual(zeroBefore)) throw new InvalidDataException("Zero-time scheduler call changed state.");
         CheckCreatureAdmission(games[0], 1, true);
-        CheckCreatureAdmission(games[0], 44, false);
-        CheckCreatureAdmission(games[0], 74, false);
-        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; the recovered odd-kind special action is admitted while unrecovered attack/handler cases still refuse; zero time is a no-op.");
+        CheckCreatureAdmission(games[0], 44, true);
+        CheckCreatureAdmission(games[0], 74, true);
+        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; species1/44/74 odd-kind actions are admitted; zero time is a no-op.");
     }
 
     static void CheckCreatureAdmission(NeImage image, byte species, bool expected)

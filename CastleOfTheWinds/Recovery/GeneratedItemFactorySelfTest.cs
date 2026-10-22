@@ -13,15 +13,27 @@ public static class GeneratedItemFactorySelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/generated-item-factory-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip);
         if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Generated-item fixture source mismatch.");
-        int cases = 0, records = 0;
+        int cases = 0, records = 0, mode162Cases = 0, mode6Cases = 0;
         foreach (var trace in oracle.RootElement.GetProperty("cases").EnumerateArray())
         {
             var data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0); data[0x4eb7] = 128;
             var store = new ItemStore(new(new(data, 0, new Dictionary<ushort, byte[]>(), Array.Empty<byte>()), 1, 1, new Dictionary<byte, byte[]>()), image, 0x6000);
+            ushort mode = trace.GetProperty("mode").GetUInt16(), subtype = trace.GetProperty("subtype").GetUInt16(), kind = trace.GetProperty("kind").GetUInt16(), level = trace.GetProperty("level").GetUInt16();
+            if (mode == 162)
+            {
+                if (level != 7 || !((kind == 16 && subtype is 8 or 9) || (kind == 3 && subtype == 7) || (kind == 4 && subtype == 3)))
+                    throw new InvalidDataException("Unexpected native mode162 item request.");
+                mode162Cases++;
+            }
+            else if (mode == 6)
+            {
+                if (level != 8 || kind != 5 || subtype != 10) throw new InvalidDataException("Unexpected native mode6 item request.");
+                mode6Cases++;
+            }
             var factory = new GeneratedItemFactory(store, image, data); uint random = trace.GetProperty("beforeRandom").GetUInt32();
-            ushort returned = factory.Create(new(trace.GetProperty("mode").GetUInt16(), trace.GetProperty("subtype").GetUInt16(), trace.GetProperty("kind").GetUInt16(), trace.GetProperty("level").GetUInt16()), ref random);
+            ushort returned = factory.Create(new(mode, subtype, kind, level), ref random);
             if (returned != trace.GetProperty("returned").GetUInt16() || random != trace.GetProperty("afterRandom").GetUInt32())
-                throw new InvalidDataException($"Complete generated item case {cases} return/RNG differs from native.");
+                throw new InvalidDataException($"Complete generated item case {cases} return/RNG differs from native: expected {trace.GetProperty("returned").GetUInt16():x4}/{trace.GetProperty("afterRandom").GetUInt32():x8}, actual {returned:x4}/{random:x8}; records {string.Join(';', store.Records.Select(pair => $"{pair.Key:x4}:{Convert.ToHexString(pair.Value)}"))}.");
             int expectedRecords = 0;
             foreach (var record in trace.GetProperty("records").EnumerateObject())
             {
@@ -31,9 +43,16 @@ public static class GeneratedItemFactorySelfTest
                 expectedRecords++;
             }
             if (store.Records.Count != expectedRecords) throw new InvalidDataException($"Complete generated item case {cases} retains extra records.");
+            if (mode == 6)
+            {
+                uint refusedRandom = 0x12345678;
+                try { factory.Create(new(6, 10, 5, 7), ref refusedRandom); throw new InvalidDataException("Unrecovered mode6 item request was accepted."); }
+                catch (NotSupportedException) { if (refusedRandom != 0x12345678) throw new InvalidDataException("Unrecovered mode6 item request mutated RNG before refusing."); }
+            }
             records += expectedRecords; cases++;
         }
-        if (cases != 4096 || records != 6247) throw new InvalidDataException("Complete generated-item fixture cases missing.");
-        Console.WriteLine("PASS complete recursive dungeon item factory: 4,096 native calls, 6,247 exact live records, random categories, nested contents, insertion/disposal, totals, parent links and final RNG.");
+        if (cases != 4105 || records != 6264 || mode162Cases != 4 || mode6Cases != 1)
+            throw new InvalidDataException("Complete generated-item fixture cases missing.");
+        Console.WriteLine("PASS complete recursive dungeon item factory: 4,096 native random/recursive calls, four fixed-room parchment calls, two level17 mode162 container calls, two charged-item subtype retries and one level20 Hrungnir mode6 item, with exact live records, nested contents, insertion/disposal, totals, parent links and final RNG.");
     }
 }

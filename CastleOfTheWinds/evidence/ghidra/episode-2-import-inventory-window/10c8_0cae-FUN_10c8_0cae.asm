@@ -1,0 +1,31 @@
+10c8:0cae	1e	PUSH DS
+10c8:0caf	58	POP AX
+10c8:0cb0	90	NOP
+10c8:0cb1	45	INC BP
+10c8:0cb2	55	PUSH BP
+10c8:0cb3	8bec	MOV BP,SP
+10c8:0cb5	1e	PUSH DS
+10c8:0cb6	8ed8	MOV AX,DS
+10c8:0cb8	83ec02	SUB SP,0x2
+10c8:0cbb	2bd2	SUB DX,DX
+10c8:0cbd	3916c24d	CMP word ptr [0x4dc2],DX
+10c8:0cc1	7e1b	JLE 0x10c8:0cde
+10c8:0cc3	bb754c	MOV BX,0x4c75
+10c8:0cc6	8b4e06	MOV CX,word ptr [BP + 0x6]
+10c8:0cc9	390f	CMP word ptr [BX],CX
+10c8:0ccb	740d	JZ 0x10c8:0cda
+10c8:0ccd	83c311	ADD BX,0x11
+10c8:0cd0	42	INC DX
+10c8:0cd1	3916c24d	CMP word ptr [0x4dc2],DX
+10c8:0cd5	7ff2	JG 0x10c8:0cc9
+10c8:0cd7	eb05	JMP 0x10c8:0cde
+10c8:0cda	8bc2	MOV AX,DX
+10c8:0cdc	eb03	JMP 0x10c8:0ce1
+10c8:0cde	b8ffff	MOV AX,0xffff
+10c8:0ce1	4d	DEC BP
+10c8:0ce2	4d	DEC BP
+10c8:0ce3	8be5	MOV SP,BP
+10c8:0ce5	1f	POP DS
+10c8:0ce6	5d	POP BP
+10c8:0ce7	4d	DEC BP
+10c8:0ce8	ca0200	RETF 0x2

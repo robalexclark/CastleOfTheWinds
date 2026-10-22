@@ -4,7 +4,7 @@ namespace CastleOfTheWinds.Game;
 
 public static class MapMessageRules
 {
-    // Episode I 1088:0b70 ordinary-tile events8/13/14: persistent text, first-visit text, spent marker.
+    // Episode I 1088:0b70 message projection; spent kind14 is inert, while kind15 routes shop4 through the session.
     public static ushort? Visit(Span<byte> obj)
     {
         if (obj.Length != 8) throw new ArgumentException("Expected an eight-byte map object.", nameof(obj));

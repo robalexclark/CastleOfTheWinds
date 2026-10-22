@@ -1,0 +1,63 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "handler": "10b0:01fe -> 10b0:0ba6",
+  "status": "native-slow-and-fast-effect-lists-saved-and-restored",
+  "applicationSaveBytes": 4251,
+  "payloadSha256": "38d3f72665d102dfa3ebc1088a0d26a1d5bcd5bb020f9ad97a731eeeae34003c",
+  "payloadFile": "application-save-effect-lists-episode-1.bin",
+  "effectsOffset": 4209,
+  "effectLists": [
+    {
+      "dataPointer": "0x504",
+      "sourceHandle": "0x602a",
+      "count": 2,
+      "capacity": 4,
+      "serializedBytes": 24,
+      "record": "020004000500200001000000000009002000020000000000"
+    },
+    {
+      "dataPointer": "0x506",
+      "sourceHandle": "0x602c",
+      "count": 1,
+      "capacity": 1,
+      "serializedBytes": 14,
+      "record": "010001001e003e00ffff00000000"
+    }
+  ],
+  "loadReturnValue": 1,
+  "loadBytesRead": 4039,
+  "windowStateZeroedBeforeLoad": {
+    "range": [
+      1431,
+      1687
+    ],
+    "originalSha256": "5762a1e7b754a2ec15de9a6fcceb8acac9d41da61aa9da14e5f277cd7021421a"
+  },
+  "windowListZeroedBeforeLoad": {
+    "range": [
+      1827,
+      2025
+    ],
+    "originalSha256": "0b3600afe5aa2ed9a978020cbdd0f7a65571a637060bf870bce2400f1b2d7360"
+  },
+  "restoredEffectLists": [
+    {
+      "dataPointer": "0x504",
+      "handle": "0x6040",
+      "count": 2,
+      "capacity": 2,
+      "record": "020002000500200001000000000009002000020000000000"
+    },
+    {
+      "dataPointer": "0x506",
+      "handle": "0x6042",
+      "count": 1,
+      "capacity": 1,
+      "record": "010001001e003e00ffff00000000"
+    }
+  ],
+  "limitations": [
+    "The two effect-list records use the native-validated count/capacity/five-word layout; their entries are seeded in the fixture rather than produced by a gameplay action.",
+    "Native save/load runs with in-memory files and bounded local-heap/window shims; filesystem errors, Windows-created files and process restart are not covered."
+  ]
+}

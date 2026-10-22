@@ -6,16 +6,16 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class PlayerAttributeEffects
 {
-    // Native1080:118e types5/6, modifier4: lasting Intelligence/Constitution changes.
-    internal static string[] Apply(byte[] data, NeImage image, int attribute, short delta)
+    // Native1080:118e: modifier changes across all four player attributes.
+    internal static string[] Apply(byte[] data, NeImage image, int attribute, short delta, ushort flags = 4, ItemStore? items = null)
     {
-        if (attribute is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(attribute));
+        if ((uint)attribute > 3) throw new ArgumentOutOfRangeException(nameof(attribute));
         short Word(int offset) => unchecked((short)ItemStore.Word(data, offset));
         var components = new AttributeComponents(unchecked((sbyte)data[0x4ce8 + attribute]), unchecked((sbyte)data[0x4cf0 + attribute]),
             unchecked((sbyte)data[0x4cf4 + attribute]), unchecked((sbyte)data[0x4cf8 + attribute]), data[0x4cec + attribute]);
         var derived = new DerivedAttributeState(Word(0x4cfc), Word(0x4cfe), Word(0x4d00), Word(0x4d02),
             Word(0x4d04), Word(0x4d0e), Word(0x4d10), Word(0x4d12));
-        var changed = AttributeEffectRules.Change(attribute, components, derived, 4, delta);
+        var changed = AttributeEffectRules.Change(attribute, components, derived, flags, delta);
         List<string> messages = [];
         if (delta != 0)
         {
@@ -35,11 +35,26 @@ internal static class PlayerAttributeEffects
             death = Encoding.Latin1.GetBytes(reason + "\0");
             if (death.Length > 80) throw new InvalidDataException("Attribute death reason exceeds the native buffer.");
         }
-        data[0x4cf0 + attribute] = unchecked((byte)changed.Components.Modifier4); data[0x4cec + attribute] = changed.Components.Effective;
+        data[0x4ce8 + attribute] = unchecked((byte)changed.Components.Base);
+        data[0x4cf0 + attribute] = unchecked((byte)changed.Components.Modifier4);
+        data[0x4cf4 + attribute] = unchecked((byte)changed.Components.Modifier2);
+        data[0x4cf8 + attribute] = unchecked((byte)changed.Components.Modifier8);
+        data[0x4cec + attribute] = changed.Components.Effective;
         ItemStore.Put(data, 0x4cfc, unchecked((ushort)changed.Derived.Health));
         ItemStore.Put(data, 0x4cfe, unchecked((ushort)changed.Derived.MaxHealth));
         ItemStore.Put(data, 0x4d00, unchecked((ushort)changed.Derived.Mana));
         ItemStore.Put(data, 0x4d02, unchecked((ushort)changed.Derived.MaxMana));
+        ItemStore.Put(data, 0x4d0e, unchecked((ushort)changed.Derived.Defense));
+        ItemStore.Put(data, 0x4d10, unchecked((ushort)changed.Derived.Word4d10));
+        ItemStore.Put(data, 0x4d12, unchecked((ushort)changed.Derived.Word4d12));
+        if (attribute == 0 && items is not null)
+        {
+            byte[] inventory = items.Record(items.PlayerHandle);
+            uint capacity = InventoryCapacityRules.Change(changed.Components.Effective, true, ItemStore.Read32(inventory, 20)).Capacity;
+            ItemStore.Put32(inventory, 20, capacity);
+            var load = InventoryCapacityRules.RecalculateLoad(ItemStore.Read32(inventory, 12), capacity, true, ItemStore.Word(data, 0x4d18));
+            ItemStore.Put(data, 0x4d18, load.Value);
+        }
         if (death is not null) { death.CopyTo(data, 0x4d8e); data[0x4eb6] = 4; }
         return messages.ToArray();
 

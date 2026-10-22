@@ -1,0 +1,247 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "handler": "1088:1c4a",
+  "saveHandler": "10b0:0000",
+  "traces": [
+    {
+      "name": "page15 save succeeds",
+      "input": {
+        "page": 15,
+        "completed": false,
+        "mode": 2
+      },
+      "saveAttempts": [
+        [
+          24582,
+          19545,
+          0
+        ]
+      ],
+      "saveBoundaryStates": [
+        {
+          "mode": 2,
+          "flags": 1,
+          "endFlags": 2,
+          "winnerText": ""
+        }
+      ],
+      "before": {
+        "mode": 2,
+        "flags": 0,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "after": {
+        "mode": 4,
+        "flags": 1,
+        "endFlags": 2,
+        "winnerText": "A Total Winner"
+      },
+      "saveResponses": [
+        1
+      ],
+      "lastChanceMessageBoxes": [],
+      "lastChanceResponses": [],
+      "windowWordReads": [
+        {
+          "name": "GETWINDOWWORD",
+          "hwnd": 4660,
+          "index": 0
+        }
+      ]
+    },
+    {
+      "name": "page15 failed save retries then succeeds",
+      "input": {
+        "page": 15,
+        "completed": false,
+        "mode": 2
+      },
+      "saveAttempts": [
+        [
+          24582,
+          19545,
+          0
+        ],
+        [
+          24582,
+          19545,
+          0
+        ]
+      ],
+      "saveBoundaryStates": [
+        {
+          "mode": 2,
+          "flags": 1,
+          "endFlags": 2,
+          "winnerText": ""
+        },
+        {
+          "mode": 2,
+          "flags": 1,
+          "endFlags": 2,
+          "winnerText": ""
+        }
+      ],
+      "before": {
+        "mode": 2,
+        "flags": 0,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "after": {
+        "mode": 4,
+        "flags": 1,
+        "endFlags": 2,
+        "winnerText": "A Total Winner"
+      },
+      "saveResponses": [
+        0,
+        1
+      ],
+      "lastChanceMessageBoxes": [
+        [
+          260,
+          343,
+          842,
+          4660
+        ]
+      ],
+      "lastChanceResponses": [
+        7
+      ],
+      "windowWordReads": [
+        {
+          "name": "GETWINDOWWORD",
+          "hwnd": 4660,
+          "index": 0
+        }
+      ]
+    },
+    {
+      "name": "page15 failed save then continues",
+      "input": {
+        "page": 15,
+        "completed": false,
+        "mode": 2
+      },
+      "saveAttempts": [
+        [
+          24582,
+          19545,
+          0
+        ]
+      ],
+      "saveBoundaryStates": [
+        {
+          "mode": 2,
+          "flags": 1,
+          "endFlags": 2,
+          "winnerText": ""
+        }
+      ],
+      "before": {
+        "mode": 2,
+        "flags": 0,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "after": {
+        "mode": 4,
+        "flags": 1,
+        "endFlags": 2,
+        "winnerText": "A Total Winner"
+      },
+      "saveResponses": [
+        0
+      ],
+      "lastChanceMessageBoxes": [
+        [
+          260,
+          343,
+          842,
+          4660
+        ]
+      ],
+      "lastChanceResponses": [
+        6
+      ],
+      "windowWordReads": [
+        {
+          "name": "GETWINDOWWORD",
+          "hwnd": 4660,
+          "index": 0
+        }
+      ]
+    },
+    {
+      "name": "non-final page closes",
+      "input": {
+        "page": 14,
+        "completed": false,
+        "mode": 2
+      },
+      "saveAttempts": [],
+      "saveBoundaryStates": [],
+      "before": {
+        "mode": 2,
+        "flags": 0,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "after": {
+        "mode": 2,
+        "flags": 0,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "saveResponses": [],
+      "lastChanceMessageBoxes": [],
+      "lastChanceResponses": [],
+      "windowWordReads": [
+        {
+          "name": "GETWINDOWWORD",
+          "hwnd": 4660,
+          "index": 0
+        }
+      ]
+    },
+    {
+      "name": "completion is not repeated",
+      "input": {
+        "page": 15,
+        "completed": true,
+        "mode": 2
+      },
+      "saveAttempts": [],
+      "saveBoundaryStates": [],
+      "before": {
+        "mode": 2,
+        "flags": 1,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "after": {
+        "mode": 2,
+        "flags": 1,
+        "endFlags": 0,
+        "winnerText": ""
+      },
+      "saveResponses": [],
+      "lastChanceMessageBoxes": [],
+      "lastChanceResponses": [],
+      "windowWordReads": [
+        {
+          "name": "GETWINDOWWORD",
+          "hwnd": 4660,
+          "index": 0
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "TEXTFILEWNDPROC and 1000:1e96 execute natively; story-window word state and Win16 window/menu calls use bounded shims.",
+    "The 10b0:0000 Save As boundary returns the recorded success/failure values; its dialog and writer use separate application-save fixtures.",
+    "1058:1d72 is shimmed with exact native prompts and controlled return values; Windows dialog rendering/button labels and actual Part Two import remain untested."
+  ]
+}

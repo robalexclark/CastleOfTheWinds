@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Game;
 
@@ -8,9 +9,9 @@ public static class EntityHandlerRules
     // recovered1090:0c6a regeneration prefix, species36 (Gelatinous Glob) runs the recovered1090:0f48 absorb/acid
     // prefix, species54 (Giant Bat) runs the recovered1090:0b9a wrapper, species55 (Manticore) runs the recovered
     // 1090:0d76 spike prefix and every other creature runs the default1090:0874 AI.
-    // Species74 (Hrungnir) also routes through1090:0cd6, whose mode1 path forwards the unchanged handle and
-    // arguments to0874. Its visible-far1090:1e62 attack is recovered, but `LevelWorld` keeps species74 turns gated
-    // while 0cd6 message modes2/3 remain unrecovered. The dispatcher's fourth argument is1 on the original scheduler turn path,
+    // Species74 (Hrungnir) mode1 forwards unchanged arguments to0874; its odd boulder descriptor uses the recovered
+    // 1090:1e62 executor, while its unique-record interaction modes2/3 are handled below.
+    // The dispatcher's fourth argument is1 on the original scheduler turn path,
     // which is the only caller here.
     public static bool Run(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
         Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw,
@@ -31,6 +32,20 @@ public static class EntityHandlerRules
             55 => RunManticore(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack),
             _ => EntityTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw)
         };
+    }
+
+    // Native1090:0cd6 unique-record interaction: mode2 opens page10; mode3 alerts linked actors, then opens page7 once.
+    internal static void RunInteraction(byte[] data, byte[] entity, ushort mode, Action<byte[]> alert,
+        Action<ushort, ushort> presentStory)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
+        if (entity.Length < 32) throw new ArgumentException("Expected an original entity record.", nameof(entity));
+        ArgumentNullException.ThrowIfNull(alert);
+        if (entity[1] != 74 || entity[0] != 0x10 || mode is not (2 or 3))
+            throw new NotSupportedException($"Hrungnir dispatcher mode {mode} for this record is not recovered.");
+        if (mode == 2) { presentStory(2, 10); return; }
+        alert(entity);
+        if (data[0x4d35] == 0) presentStory(2, 7);
     }
 
     // Native1090:0c6a. A wounded Gruesome Troll heals one signed health point per twenty time units: a zero

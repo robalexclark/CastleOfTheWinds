@@ -11,12 +11,14 @@ public static class DungeonResumeWorldSelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/dungeon-resume-world-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip);
         var image = games[0]; if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Dungeon resume fixture source mismatch.");
-        int cases = 0, spawned = 0;
+        int cases = 0, spawned = 0; int[] deepLevelCases = new int[11];
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
             var before = trace.GetProperty("before"); var after = trace.GetProperty("after");
             byte[] data = Convert.FromHexString(before.GetProperty("data").GetString()!), expectedData = Convert.FromHexString(after.GetProperty("data").GetString()!);
             var records = before.GetProperty("records").EnumerateObject().ToDictionary(entry => ushort.Parse(entry.Name), entry => Convert.FromHexString(entry.Value.GetString()!));
+            ushort level = trace.GetProperty("level").GetUInt16();
+            if (level is >= 10 and <= 20) deepLevelCases[level - 10]++;
             var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
             {
@@ -43,7 +45,7 @@ public static class DungeonResumeWorldSelfTest
             if (all.Count != expectedCount || store.ReserveHandle() != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException("Dungeon resume retained extra records or changed allocation order.");
             cases++;
         }
-        if (cases != 120 || spawned != 136) throw new InvalidDataException("Dungeon resume cases missing.");
-        Console.WriteLine("PASS complete dungeon resume: 120 native generated-world returns and 136 replenished creatures match all actor healing/clocks, flags, exact globals/map, every retained heap and RNG/allocation order.");
+        if (cases != 560 || spawned != 708 || deepLevelCases.Any(count => count != 40)) throw new InvalidDataException("Dungeon resume cases missing.");
+        Console.WriteLine($"PASS complete dungeon resume: {cases} native generated-world returns, including40 cases each for levels10–20, and {spawned} replenished creatures match actor healing/clocks, flags, exact globals/map, every retained heap and RNG/allocation order.");
     }
 }

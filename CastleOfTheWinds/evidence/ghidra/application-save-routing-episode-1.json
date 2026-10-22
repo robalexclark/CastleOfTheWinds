@@ -1,0 +1,46 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "menuCommands": {
+    "load": 116,
+    "save": 205,
+    "saveAs": 101
+  },
+  "cases": [
+    {
+      "case": "save-without-current-file",
+      "command": 205,
+      "route": [
+        "save-as"
+      ]
+    },
+    {
+      "case": "save-as",
+      "command": 101,
+      "route": [
+        "save-as"
+      ]
+    },
+    {
+      "case": "load",
+      "command": 116,
+      "route": [
+        "load"
+      ]
+    },
+    {
+      "case": "save-existing-file",
+      "command": 205,
+      "route": [
+        "save",
+        {
+          "filenameOffset": 18626
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Original WNDPROC and 1038:04a4 execute; save/load bodies are intercepted at entry.",
+    "File dialogs, complete save bytes, host filesystem errors and restart persistence are not exercised.",
+    "Win16 window, cursor and rectangle APIs are bounded presentation shims."
+  ]
+}

@@ -27,9 +27,11 @@ internal static class MagicArrowActions
             return (animation, () => { ItemStore.Put(data, 0x4eac, ItemStore.Word(data, 0x3d72)); messages.Add(text); });
         }
         byte[] entity = items.Record(actor);
-        if (entity[1] is not (6 or 7 or 51)) throw new NotSupportedException("This spell target needs additional creature behavior.");
+        ushort level = ItemStore.Word(data, 0x96);
+        if (entity[1] is not (6 or 7 or 51) &&
+            (level is < 3 or > 5 || !EntitySpeciesSelectionRules.IsSelectableAtDepth(level, entity[1], image.Data(image.Segments[19]))))
+            throw new NotSupportedException("This spell target is not selected by the recovered dungeon population tables.");
         bool alreadyAngry = (entity[10] & 128) != 0;
-        if (!alreadyAngry && (entity[27] & 2) != 0) throw new NotSupportedException("Linked-group hostility still requires recovery.");
         uint random = ItemStore.Read32(data, 0x4eb2);
         bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(point, origin), ref random);
         ushort SpeciesWord(int field) => ItemStore.Word(species, field + entity[1] * 18);
@@ -38,7 +40,7 @@ internal static class MagicArrowActions
         short health = unchecked((short)(ItemStore.Word(entity, 2) - damage.Amount));
         if (hit && !immune && health <= 0)
         {
-            if (ItemStore.Word(data, 0x4154) != 0 || ItemStore.Word(data, 0x4de0) != 0) throw new NotSupportedException("This kill requires effect cleanup.");
+            EntityEffectCleanup.RequireSupported(data, items, actor);
             ushort floor = ItemStore.Word(world.MapObjects[objectIndex], 2), loot = ItemStore.Word(entity, 8);
             if (floor != 0 && loot != 0) items.RequireOrdinaryMerge(floor, loot);
         }

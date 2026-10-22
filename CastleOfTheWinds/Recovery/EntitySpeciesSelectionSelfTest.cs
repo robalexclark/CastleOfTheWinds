@@ -27,9 +27,11 @@ public static class EntitySpeciesSelectionSelfTest
         }
         string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
         if (actual != "815d0f9e097862bd680ae3a0cd3ae14d9db7a07d916239888398332832fe9e8e") throw new InvalidDataException($"Creature species/group selection differs from native instructions: {actual}.");
+        if (Enumerable.Range(1, 20).Any(depth => EntitySpeciesSelectionRules.IsSelectableAtDepth((ushort)depth, 74, definitions)))
+            throw new InvalidDataException("The original weighted creature tables unexpectedly select Hrungnir outside its fixed room.");
         uint guarded = 0x12345678; bool rejected = false;
         try { EntitySpeciesSelectionRules.Select(21, definitions, ref guarded); } catch (ArgumentException) { rejected = true; }
         if (!rejected || guarded != 0x12345678) throw new InvalidDataException("Unsupported species-selection depth changed RNG.");
-        Console.WriteLine("PASS species selection: 8,192 native weighted depth/species/group/RNG cases and 8,192 group boundary/sentinel lookups.");
+        Console.WriteLine("PASS species selection: 8,192 native weighted depth/species/group/RNG cases, exhaustive depth tables exclude Hrungnir, and 8,192 group boundary/sentinel lookups.");
     }
 }

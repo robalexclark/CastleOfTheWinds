@@ -11,6 +11,7 @@
 <div class="window">
 <header><h1>Castle of the Winds — Reconstructed opening</h1><a href="/">Resource workbench</a></header>
 <main>
+<p><label for="load-save">Load native save <input id="load-save" type="file" accept=".sav,application/octet-stream"></label></p>
 <form id="creation">
 <fieldset><legend>Create a character</legend>
 <div class="attributes">
@@ -32,7 +33,7 @@
 <button type="button" data-action="8" aria-label="Move northwest">↖</button><button type="button" data-action="1" aria-label="Move north">↑</button><button type="button" data-action="2" aria-label="Move northeast">↗</button>
 <button type="button" data-action="7" aria-label="Move west">←</button><span class="center" aria-hidden="true">Move</span><button type="button" data-action="3" aria-label="Move east">→</button>
 <button type="button" data-action="6" aria-label="Move southwest">↙</button><button type="button" data-action="5" aria-label="Move south">↓</button><button type="button" data-action="4" aria-label="Move southeast">↘</button>
-</div><div><p>Arrow keys move. Home, Page Up, End and Page Down move diagonally.<br>Also supported: <kbd>y u</kbd>, <kbd>h l</kbd>, <kbd>b j n</kbd>, <kbd>k</kbd>.<br>Stairs use the original <kbd>&lt;</kbd> and <kbd>&gt;</kbd> commands.</p><button type="button" data-action="9" aria-label="Go up stairs">&lt; Up stairs</button> <button type="button" data-action="10" aria-label="Go down stairs">&gt; Down stairs</button> <button id="get-items" type="button" hidden>Get (G)</button> <button id="new-character" type="button">New character</button></div></div>
+</div><div><p>Arrow keys move. Home, Page Up, End and Page Down move diagonally.<br>Also supported: <kbd>y u</kbd>, <kbd>h l</kbd>, <kbd>b j n</kbd>, <kbd>k</kbd>.<br>Stairs use the original <kbd>&lt;</kbd> and <kbd>&gt;</kbd> commands. Search nearby with <kbd>S</kbd>.</p><button type="button" data-action="9" aria-label="Go up stairs">&lt; Up stairs</button> <button type="button" data-action="10" aria-label="Go down stairs">&gt; Down stairs</button> <button type="button" data-action="42" aria-label="Search nearby">Search (S)</button> <button id="get-items" type="button" hidden>Get (G)</button> <button id="drink-fountain" type="button">Drink From Fountain</button> <button id="save-game" type="button">Save As</button> <button id="new-character" type="button">New character</button></div></div>
 <section id="merchant" hidden aria-labelledby="merchant-name">
 <h2 id="merchant-name"></h2><p>Purchases go into your bag; open Your bag to sell an item back. Prices and carried funds use the same value units.</p>
 <table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Purchase</th></tr></thead><tbody id="stock"></tbody></table>
@@ -44,8 +45,8 @@
 <section aria-label="Equipment"><h2>Equipment</h2><ul id="equipment-list"></ul></section>
 <details id="bag"><summary>Your bag</summary><ul id="bag-list"></ul></details>
 </section>
-<p id="message" role="status" aria-live="polite">Create a character to explore the opening area.</p>
-<p class="note">Explore the town, ruined farm and mountain approach. Move into a creature to attack. The weapons merchant, supported equipment and original farm story are available. Get collects the pile at your feet. The cave mouth in the second northern area leads down into a generated dungeon level; use the stair commands to descend and return. A live dungeon turn still stops where creature attack messages, special creature turns and non-equipment item names are unrecovered. Heal Minor Wounds, Detect Objects, Light, Magic Arrow, Phase Door and Shield are available; casting with too little mana can permanently reduce Constitution. Other spells, other shops, later areas and disk saves are still being reconstructed. Sessions reset when the server restarts. <a href="/opening-scene.html">Static original scene</a></p>
+<p id="message" role="status" aria-live="polite" tabindex="-1">Create a character to explore the opening area.</p>
+<p class="note">Explore the town, ruined farm and mountain approach. Move into a creature to attack. The weapons merchant, supported equipment and original farm story are available. Get collects the pile at your feet. Drink From Fountain supports the recovered healing, poison-cure, damage, detection and Thief-summoning effects; other active fountain effects are unavailable. The cave mouth in the second northern area leads down into a generated dungeon level; use the stair commands to descend and return. Some creature attacks, tile interactions and item-use actions still refuse while their native paths are being reconstructed. Heal Minor Wounds, Detect Objects, Light, Magic Arrow, Phase Door and Shield are available; casting with too little mana can permanently reduce Constitution. Save As downloads a native-format file and Load accepts covered states. Sessions remain in server memory, so upload the file again after a server restart. <a href="/opening-scene.html">Static original scene</a></p>
 </main></div>
 <script src="/play.js"></script>
 </body></html>

@@ -1,7 +1,7 @@
 {
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
-  "cacheBytes": 1370,
-  "cacheSha256": "a23bc964b5994979c8ab2def26a3465947460e696516fd0ce67bb59e400b97d4",
+  "cacheBytes": 1384,
+  "cacheSha256": "068a58314c73ad5ad0b7be59c69af8f1be2af974d0d6d0e5a9099b6d9a75a302",
   "before": [
     {
       "index": 3,
@@ -27,32 +27,42 @@
   "after": [
     {
       "index": 3,
-      "handle": 24920,
-      "hex": "0107050005003c3200000e0000004e61bc00010001ff1313ffff000058610000000002000041",
+      "handle": 24924,
+      "hex": "0107050005003c3200000e0000004e61bc00010001ff1313ffff00005c610000000002000041",
       "clockDelta": 4294967255
     },
     {
       "index": 4,
-      "handle": 24926,
-      "hex": "010604000400323260610e0000004e61bc00010001ff041dffff00005e610000000002000031",
+      "handle": 24930,
+      "hex": "010604000400323264610e0000004e61bc00010001ff041dffff000062610000000002000031",
       "clockDelta": 4294967246
     },
     {
       "index": 5,
-      "handle": 24934,
-      "hex": "0a3302000200643200000e0000004e61bc00010001ff1823ffff0000666100000000022a0021",
+      "handle": 24938,
+      "hex": "0a3302000200643200000e0000004e61bc00010001ff1823ffff00006a6100000000022a0021",
       "clockDelta": 4294967271
     },
     {
       "index": 6,
-      "handle": 24938,
-      "hex": "0a3302000200643200000e0000004e61bc00010001ff1922ffff00006a6100000000022a0021",
+      "handle": 24942,
+      "hex": "0a3302000200643200000e0000004e61bc00010001ff1922ffff00006e6100000000022a0021",
       "clockDelta": 4294967271
     }
   ],
-  "entityList": "0400050058615e6166616a610000",
+  "entityList": "040005005c6162616a616e610000",
+  "queueBefore": {
+    "handle": 24896,
+    "hex": "0100010000008d002a61ceff0000"
+  },
+  "queueAfter": {
+    "handle": 24912,
+    "hex": "0100010000008d005c61ceff0000"
+  },
+  "localBefore": "0a008c002a6100000000",
+  "localAfter": "0a008c005c6100000000",
   "limits": [
-    "Actual0494 leave and return,1c8e cache writer,1efc reader and1228 entity-list registration.",
-    "Four fixed creatures retain raw state except restored self/inventory handles and native return-clock synchronization. Successful heap/UI shims. No AI/combat/effect queue or Windows execution."
+    "Actual10a8:0000 schedules supported0x8c and0x8d effects for one creature; actual0494 leave/return,1c8e writer,1efc reader,2e04/2e8c actor remapping and1228 entity-list registration execute.",
+    "Four fixed creatures retain raw state except restored self/inventory handles and native return-clock synchronization. Queue and local-effect actor references are compared after restoration. Successful heap/UI shims; no AI/combat expiry or Windows execution."
   ]
 }

@@ -8,7 +8,66 @@
     6368
   ],
   "limits": [
-    "Original1040 actions9/10 execute through terrain/occupancy/repeat gates, stopping before message, encounter or connection lookup body.",
-    "Interactive mode0098 is zero. No combat, transition, accompanying entity, scheduler, rendering or episodeII equivalence."
+    "Original1040 actions9/10 execute across8192 gate cases; separate occupied cases below continue through the shared encounter body boundaries.",
+    "Interactive mode0098 is zero. No combat, transition, accompanying entity, scheduler body, rendering or episodeII equivalence.",
+    "Actions9/10 with an occupied matching stair execute the original dispatcher through the native125a attack, scaled50-unit time boundary and0bb0 scheduler boundary; those three callees return controlled successful results. Combat/scheduler bodies, map transition and cleanup after a kill are not included here."
+  ],
+  "encounterBodies": [
+    {
+      "action": 9,
+      "terrain": 18,
+      "index": 10,
+      "calls": [
+        {
+          "call": "1040:125a",
+          "args": [
+            24576
+          ]
+        },
+        {
+          "call": "1058:10b8",
+          "args": [
+            50,
+            0
+          ],
+          "result": 50
+        },
+        {
+          "call": "1058:0bb0",
+          "args": [
+            0,
+            50
+          ]
+        }
+      ]
+    },
+    {
+      "action": 10,
+      "terrain": 19,
+      "index": 10,
+      "calls": [
+        {
+          "call": "1040:125a",
+          "args": [
+            24576
+          ]
+        },
+        {
+          "call": "1058:10b8",
+          "args": [
+            50,
+            0
+          ],
+          "result": 50
+        },
+        {
+          "call": "1058:0bb0",
+          "args": [
+            0,
+            50
+          ]
+        }
+      ]
+    }
   ]
 }

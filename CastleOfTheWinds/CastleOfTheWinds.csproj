@@ -8,4 +8,9 @@
     <Content Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
     <None Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="evidence/ghidra/episode-2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoSceneOracle.gz" />
+    <EmbeddedResource Include="evidence/ghidra/episode-2-level1-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoLevelOneSceneOracle.gz" />
+    <EmbeddedResource Include="evidence/ghidra/episode-2-level2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz" />
+  </ItemGroup>
 </Project>

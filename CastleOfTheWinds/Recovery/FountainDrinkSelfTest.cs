@@ -1,0 +1,190 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class FountainDrinkSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/fountain-drink-episode-1.json.gz"));
+        using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
+        var root = oracle.RootElement; byte[] code = games[0].Data(games[0].Segments[17]);
+        if (root.GetProperty("sourceSha256").GetString() != games[0].Sha256 ||
+            root.GetProperty("commandSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(0x2134, 0x200))) ||
+            root.GetProperty("category9HealingEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x233e, 9)) ||
+            root.GetProperty("category9MediumHealingEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2386, 9)) ||
+            root.GetProperty("category9SummonEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2347, 9)) ||
+            root.GetProperty("category5HealingEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2431, 9)) ||
+            root.GetProperty("category5MediumHealingEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2470, 9)) ||
+            root.GetProperty("category5PoisonCureEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x243a, 9)) ||
+            root.GetProperty("category9Type32Entry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2350, 9)) ||
+            root.GetProperty("category5Type32Entry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2443, 9)) ||
+            root.GetProperty("category5ObjectRevealEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x245e, 9)) ||
+            root.GetProperty("category9ObjectRevealEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2374, 9)) ||
+            root.GetProperty("category5TrapRevealEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2467, 9)) ||
+            root.GetProperty("category5MonsterDetectionEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x2455, 9)) ||
+            root.GetProperty("category9MonsterDetectionEntry").GetString() != Convert.ToHexStringLower(code.AsSpan(0x236b, 9)))
+            throw new InvalidDataException("Fountain command fixture source differs from the original executable.");
+
+        int count = 0;
+        foreach (var trace in root.GetProperty("traces").EnumerateArray())
+        {
+            string traceName = trace.GetProperty("name").GetString()!;
+            var before = trace.GetProperty("before"); var after = trace.GetProperty("after");
+            byte[] initialData = Convert.FromHexString(before.GetProperty("data").GetString()!);
+            byte[] data = initialData.ToArray();
+            if (traceName.StartsWith("category9-thief-summon-", StringComparison.Ordinal))
+            {
+                string[] expectedSearches = traceName.EndsWith("adjacent-remains", StringComparison.Ordinal)
+                    ? ["adjacent"] : ["adjacent", "fallback"];
+                int height = ItemStore.Word(data, 0x480), width = ItemStore.Word(data, 0x482);
+                int[] expectedBounds = traceName.EndsWith("adjacent-remains", StringComparison.Ordinal)
+                    ? [6, 6, 100, 10, 100]
+                    : traceName.EndsWith("fallback-removed", StringComparison.Ordinal)
+                        ? [height, width, 6, 6, 100, 10, 100] : [height, width, 100];
+                string[] searches = trace.GetProperty("searches").EnumerateArray().Select(value => value.GetString()!).ToArray();
+                int[] bounds = trace.GetProperty("randomBounds").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+                if (!searches.SequenceEqual(expectedSearches) || !bounds.SequenceEqual(expectedBounds))
+                    throw new InvalidDataException($"Fountain native summon case {traceName} has an unexpected search/RNG path.");
+                int roll = trace.GetProperty("roll").GetInt32();
+                if (traceName.EndsWith("adjacent-remains", StringComparison.Ordinal) && roll <= 33 ||
+                    traceName.EndsWith("fallback-removed", StringComparison.Ordinal) && roll > 33)
+                    throw new InvalidDataException($"Fountain native summon case {traceName} has an unexpected depletion outcome.");
+            }
+            var records = before.GetProperty("records").EnumerateObject().ToDictionary(pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+            var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index < 256; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4960 + index * 2);
+                if (handle == 0) continue;
+                handles.Add((byte)index, handle); objects.Add((byte)index, records[handle]); records.Remove(handle);
+            }
+            var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+            var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            var items = new ItemStore(world, games[0], before.GetProperty("nextHandle").GetUInt16());
+            var levels = new LevelWorld(world, items, games[0], handles);
+            if (traceName == "category5-poison-cure-remains")
+            {
+                ushort listHandle = ItemStore.Word(data, TimedDamageQueue.SlowPointer);
+                byte[] list = items.Record(listHandle); ItemStore.Put(list, TimedEffectRules.HeaderBytes + 2, 31);
+                byte[] savedData = data.ToArray(); var savedRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool refused = false;
+                try { levels.DrinkFromFountain(); }
+                catch (NotSupportedException ex) { refused = ex.Message.Contains("additional effect integration", StringComparison.OrdinalIgnoreCase); }
+                if (!refused || !data.SequenceEqual(savedData) || items.NextHandle != before.GetProperty("nextHandle").GetUInt16() ||
+                    savedRecords.Count != items.Records.Count || savedRecords.Any(pair => !items.Records.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
+                    throw new InvalidDataException("Fountain poison-cure preflight mutated unsupported timed effects.");
+                ItemStore.Put(list, TimedEffectRules.HeaderBytes + 2, TimedDamageQueue.Damage32);
+            }
+            string[] messages = levels.DrinkFromFountain();
+            var expectedMessages = trace.GetProperty("messages").EnumerateArray().Select(message =>
+            {
+                if (message.GetProperty("kind").GetString() == "id")
+                {
+                    int mode = message.GetProperty("mode").GetInt32(); ushort id = message.GetProperty("id").GetUInt16();
+                    if (mode is not (0 or 1)) throw new InvalidDataException("Fountain message mode is not recovered.");
+                    return OriginalTextRecovery.Read(games[0], id);
+                }
+                if (message.GetProperty("kind").GetString() == "text" && message.GetProperty("mode").GetInt32() == 1)
+                    return message.GetProperty("text").GetString()!;
+                if (message.GetProperty("kind").GetString() == "modal") return message.GetProperty("text").GetString()!;
+                throw new InvalidDataException("Unknown native fountain message capture.");
+            }).ToArray();
+            if (!messages.SequenceEqual(expectedMessages)) throw new InvalidDataException($"Fountain case{count} message order differs from native.");
+            byte[] expectedData = Convert.FromHexString(after.GetProperty("data").GetString()!);
+            if (traceName == "category9-thief-summon-closed-door-no-safe-cell")
+            {
+                int doorCell = 0xce2 + ((trace.GetProperty("y").GetInt32() - 1) * 64 + trace.GetProperty("x").GetInt32()) * 3;
+                if (initialData[doorCell] != 16 || expectedData[doorCell] != 16 ||
+                    !expectedMessages.SequenceEqual(["No space"]) ||
+                    before.GetProperty("records").EnumerateObject().Count() != after.GetProperty("records").EnumerateObject().Count())
+                    throw new InvalidDataException("Fountain summon must reject a closed door as a Thief destination.");
+            }
+            if ((traceName == "category5-medium-healing-minimum-remains" && ItemStore.Word(expectedData, 0x4cfc) != 17) ||
+                (traceName == "category9-medium-healing-capped-removed" && ItemStore.Word(expectedData, 0x4cfc) != 100))
+                throw new InvalidDataException($"Fountain medium-healing case {traceName} has unexpected health.");
+            if (trace.TryGetProperty("revealObject", out var reveal) && reveal.GetBoolean())
+            {
+                int offset = 0xce2 + trace.GetProperty("revealedCell").GetInt32() * 3;
+                if (initialData[offset + 1] != 0 || (expectedData[offset + 1] & 2) == 0 ||
+                    initialData[offset + 2] != trace.GetProperty("revealedObjectIndex").GetByte())
+                    throw new InvalidDataException($"Fountain object-reveal case {traceName} does not expose a hidden floor pile.");
+            }
+            if (trace.TryGetProperty("trapReveal", out var revealTraps) && revealTraps.GetBoolean())
+            {
+                int[] bounds = trace.GetProperty("randomBounds").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+                int[] values = trace.GetProperty("randomValues").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+                bool removed = traceName.EndsWith("removed", StringComparison.Ordinal);
+                if (!bounds.SequenceEqual(new[] { 100, 100, 100 }) || values[0] <= 2 || values[1] > 4 || (values[2] <= 33) != removed)
+                    throw new InvalidDataException($"Fountain trap-reveal case {traceName} has an unexpected trap/depletion RNG path.");
+                int trapIndex = 0;
+                foreach (var trap in trace.GetProperty("trapCells").EnumerateArray())
+                {
+                    int offset = 0xce2 + (trap[1].GetInt32() * 64 + trap[0].GetInt32()) * 3;
+                    bool shouldReveal = trapIndex == 0 || trapIndex == 1 && values[0] > 2 || trapIndex == 2 && values[1] > 4;
+                    byte flags = expectedData[offset + 1];
+                    if (shouldReveal ? (flags & 2) == 0 || (flags & 0x10) != 0 : flags != trap[2].GetByte())
+                        throw new InvalidDataException($"Fountain trap-reveal case {traceName} has an unexpected trap flag update.");
+                    trapIndex++;
+                }
+            }
+            if (traceName.StartsWith("category5-type32-damage-", StringComparison.Ordinal) ||
+                traceName.StartsWith("category9-type32-damage-", StringComparison.Ordinal))
+            {
+                if (trace.GetProperty("randomBounds").GetArrayLength() != 1 || trace.GetProperty("randomBounds")[0].GetInt32() != 100)
+                    throw new InvalidDataException($"Fountain type32 case {traceName} has an unexpected RNG path.");
+                string expectedHealth = traceName.EndsWith("lethal", StringComparison.Ordinal) ? "0000" :
+                    traceName.EndsWith("resistant-removed", StringComparison.Ordinal) ? "3200" : "2d00";
+                if (!expectedData.AsSpan(0x4cfc, 2).SequenceEqual(Convert.FromHexString(expectedHealth)) ||
+                    expectedData[0x4eb6] != (traceName.EndsWith("lethal", StringComparison.Ordinal) ? 4 : 1))
+                    throw new InvalidDataException($"Fountain type32 case {traceName} has unexpected health or death state.");
+                if (traceName.EndsWith("lethal", StringComparison.Ordinal) &&
+                    !System.Text.Encoding.Latin1.GetString(expectedData.AsSpan(0x4d8e, 80)).Split('\0')[0].Equals("Killed by a poison", StringComparison.Ordinal))
+                    throw new InvalidDataException("Lethal fountain type32 case has an unexpected death reason.");
+            }
+            for (int offset = 0; offset < 0x6000; offset++)
+                if (data[offset] != expectedData[offset]) throw new InvalidDataException($"Fountain case{count} data{offset:x4} differs from native: {data[offset]:x2}/{expectedData[offset]:x2}.");
+            if (items.NextHandle != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException($"Fountain case{count} handle allocation differs from native.");
+            var actualRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key]))).ToDictionary(pair => pair.Key, pair => pair.Value);
+            if (levels.FreeObjectHandle != 0) actualRecords.Add(levels.FreeObjectHandle, new byte[8]);
+            var expectedRecords = after.GetProperty("records");
+            if (actualRecords.Count != expectedRecords.EnumerateObject().Count()) throw new InvalidDataException($"Fountain case{count} heap count differs from native.");
+            foreach (var pair in expectedRecords.EnumerateObject())
+                if (!actualRecords.TryGetValue(ushort.Parse(pair.Name), out var raw) || !raw.SequenceEqual(Convert.FromHexString(pair.Value.GetString()!)))
+                    throw new InvalidDataException($"Fountain case{count} heap record{pair.Name} differs from native.");
+
+            if (traceName == "healing-fountain-remains")
+            {
+                byte index = trace.GetProperty("objectIndex").GetByte(); levels.World.MapObjects[index][4] = 4;
+                byte[] savedData = data.ToArray(); var savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool refused = false; try { levels.DrinkFromFountain(); } catch (NotSupportedException ex) { refused = ex.Message.Contains("fountain effect", StringComparison.OrdinalIgnoreCase); }
+                var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value);
+                if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
+                if (!refused || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
+                    savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
+                    throw new InvalidDataException("Unsupported fountain effect did not refuse before mutation.");
+            }
+            if (traceName == "category9-detects-monsters-remains")
+            {
+                byte[] originalData = data.ToArray();
+                ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 31);
+                byte[] guardedData = data.ToArray(); var guardedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool refused = false;
+                try { levels.DrinkFromFountain(); }
+                catch (NotSupportedException ex) { refused = ex.Message.Contains("expiry callback", StringComparison.OrdinalIgnoreCase); }
+                if (!refused || !data.SequenceEqual(guardedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
+                    guardedRecords.Count != actualRecords.Count || guardedRecords.Any(pair => !actualRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
+                    throw new InvalidDataException("Unsupported fountain Detect Monsters callback did not refuse before mutation.");
+                originalData.CopyTo(data, 0);
+            }
+            count++;
+        }
+        if (count != 29) throw new InvalidDataException("Fountain fixture must cover its twenty-nine captured command cases.");
+        Console.WriteLine($"PASS drink from fountain: {count} native command cases match data, heap, RNG and messages; healing, type32 damage, poison cure, Thief summoning/closed-door filtering, object/trap reveal and Detect Monsters connect.");
+    }
+}

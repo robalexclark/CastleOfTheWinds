@@ -11,7 +11,8 @@ public static class DungeonTrapPopulationSelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/dungeon-trap-population-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip);
         var image = games[0]; if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Population fixture source mismatch.");
-        int cases = 0, addedTraps = 0, selectedEleven = 0;
+        int cases = 0, addedTraps = 0, selectedEleven = 0, generatedCases = 0;
+        var generatedDepths = new Dictionary<ushort, ushort>();
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
             var before = trace.GetProperty("before"); var after = trace.GetProperty("after");
@@ -40,9 +41,22 @@ public static class DungeonTrapPopulationSelfTest
                 expectedCount++;
             }
             if (all.Count != expectedCount || store.ReserveHandle() != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException("Dungeon trap population retained extra records or changed allocation order.");
-            addedTraps += trace.GetProperty("addedTraps").GetInt32(); selectedEleven += trace.GetProperty("selectedEleven").GetInt32(); cases++;
+            int selected = trace.GetProperty("selectedEleven").GetInt32();
+            if (!trace.TryGetProperty("isolatedStage", out _))
+            {
+                ushort level = trace.GetProperty("level").GetUInt16(), depth = ItemStore.Word(data, 0x3d88 + level * 36);
+                if (level is < 3 or > 5 || data[0x50a + 11] != 4 || depth >= data[0x50a + 11] || selected != 0)
+                    throw new InvalidDataException("Original generated level selected an unreachable type11 trap.");
+                generatedDepths[level] = depth; generatedCases++;
+            }
+            addedTraps += trace.GetProperty("addedTraps").GetInt32(); selectedEleven += selected; cases++;
         }
-        if (cases != 40 || addedTraps != 321 || selectedEleven != 8) throw new InvalidDataException("Dungeon trap cases missing.");
-        Console.WriteLine($"PASS additional dungeon traps: {cases} native stage fixtures, {addedTraps} traps and {selectedEleven} special-level substitutions, exact data/globals/map/table, retained heaps, allocation order and RNG.");
+        var selection = oracle.RootElement.GetProperty("trapdoorSelection");
+        if (cases != 40 || addedTraps != 321 || selectedEleven != 8 || generatedCases != 24 ||
+            !generatedDepths.OrderBy(pair => pair.Key).SequenceEqual(new[] { new KeyValuePair<ushort, ushort>(3, 1), new(4, 2), new(5, 2) }) ||
+            selection.GetProperty("threshold").GetInt32() != 4 || selection.GetProperty("isolatedLevel6Selections").GetInt32() != 5 ||
+            selection.GetProperty("isolatedLevel20Selections").GetInt32() != 3)
+            throw new InvalidDataException("Dungeon trap cases or type11 reachability evidence changed.");
+        Console.WriteLine($"PASS additional dungeon traps: {cases} native stage fixtures, {addedTraps} traps and {selectedEleven} special-level substitutions; generated depths3–5 cannot select type11.");
     }
 }

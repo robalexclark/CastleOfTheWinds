@@ -1,0 +1,90 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal static class WorldEffectQueue
+{
+    const int QueuePointer = 0x4154, LocalEffect = 0x4de0, EntityList = 0x4eba;
+
+    internal static void RequireSupported(byte[] data, ItemStore items) => _ = Read(data, items);
+
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items)
+    {
+        if (data.Length < LocalEffect + 10) throw new ArgumentException("Expected the original world-effect state region.", nameof(data));
+        TimedEffect current = Effect(data, LocalEffect); List<TimedEffect> pending = [];
+        ushort handle = ItemStore.Word(data, QueuePointer);
+        if (handle != 0)
+        {
+            if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("The world-effect queue is outside the recovered item store.");
+            byte[] raw = items.Record(handle); int count = ItemStore.Word(raw, 0), capacity = ItemStore.Word(raw, 2);
+            if (count > capacity || raw.Length != Math.Max(14, 4 + capacity * 10)) throw new InvalidDataException("Truncated world-effect queue.");
+            for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
+        }
+        if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
+            throw new NotSupportedException("This world-effect callback needs additional integration.");
+        return (current, pending);
+    }
+
+    static bool Supported(TimedEffect effect) => effect.Parameter != 0 && effect.Arg1 == 0 &&
+        (effect.Type == 0x8c && effect.Arg0 == 0 || effect.Type is 0x8d or 0x8e && effect.Arg0 == 0xffce);
+
+    static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
+        ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
+
+    static void Put(byte[] raw, int offset, TimedEffect effect)
+    {
+        ushort[] values = [effect.Remaining, effect.Type, effect.Parameter, effect.Arg0, effect.Arg1];
+        for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
+    }
+
+    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed)
+    {
+        var (current, pending) = Read(data, items); int previousCount = pending.Count; List<string> messages = [];
+        byte[] definitions = image.Data(image.Segments[20]);
+        ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
+        {
+            ushort registryHandle = ItemStore.Word(data, EntityList);
+            if (registryHandle == 0) return;
+            byte[] registry = items.Record(registryHandle); int count = ItemStore.Word(registry, 0), capacity = ItemStore.Word(registry, 2);
+            if (count > capacity || registry.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
+            bool active = Enumerable.Range(0, count).Any(index => ItemStore.Word(registry, 4 + index * 2) == effect.Parameter);
+            if (!active) return;
+            byte[] entity = items.Record(effect.Parameter);
+            if (effect.Type == 0x8c) entity[11] &= 0xfd;
+            else
+            {
+                int attribute = effect.Type == 0x8d ? 7 : 6;
+                entity[attribute] = unchecked((byte)(entity[attribute] + unchecked((sbyte)effect.Arg0)));
+            }
+            var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
+            var position = new MapPosition(entity[23], entity[22]);
+            bool visible = VisibilityRules.HasLineOfSight(position, player,
+                point => (definitions[0x10e + data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 64) == 0);
+            if (visible)
+            {
+                ushort text = effect.Type switch { 0x8c => 0x387, 0x8d => 0x389, _ => 0x388 };
+                string narrative = PlayerAttackTextRecovery.Read(image, 0x71, entity[1], allowRemainingTokens: true);
+                int token = narrative.IndexOf("%i", StringComparison.Ordinal);
+                if (token < 0 || narrative.IndexOf("%i", token + 2, StringComparison.Ordinal) >= 0)
+                    throw new InvalidDataException("Unsupported native creature-effect message template.");
+                string phrase = OriginalTextRecovery.Read(image, text);
+                messages.Add(narrative[..token] + phrase + narrative[(token + 2)..]);
+            }
+        });
+        ushort handle = ItemStore.Word(data, QueuePointer);
+        if (handle != 0 && previousCount != pending.Count)
+        {
+            if (pending.Count == 0) { items.Free(handle); ItemStore.Put(data, QueuePointer, 0); }
+            else
+            {
+                byte[] raw = items.Record(handle);
+                for (int count = previousCount; count > pending.Count; count--) Array.Copy(raw, 14, raw, 4, (count - 1) * 10);
+                ItemStore.Put(raw, 0, checked((ushort)pending.Count));
+                for (int i = 0; i < pending.Count; i++) Put(raw, 4 + i * 10, pending[i]);
+            }
+        }
+        Put(data, LocalEffect, current);
+        return messages.ToArray();
+    }
+}

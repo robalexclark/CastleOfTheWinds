@@ -9,7 +9,7 @@ public static class ShieldSchedulerSelfTest
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/shield-scheduler-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
-        using var oracle = JsonDocument.Parse(input); int count = 0;
+        using var oracle = JsonDocument.Parse(input); int count = 0, attributeRecoveries = 0, worldEffectExpiries = 0; var attributeRecoveryScenarios = new HashSet<string>(); var worldEffectScenarios = new HashSet<string>(); bool levitationExpiry = false; bool[] resistanceExpiries = new bool[5];
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
             var before = trace.GetProperty("before"); byte[] data = Convert.FromHexString(before.GetProperty("data").GetString()!);
@@ -34,9 +34,24 @@ public static class ShieldSchedulerSelfTest
             }
             var result = levels.AdvanceTurns(trace.GetProperty("elapsed").GetUInt16(), trace.GetProperty("stop").GetBoolean());
             if (result.NativeResult != trace.GetProperty("success").GetBoolean() || !levels.Messages.SequenceEqual(trace.GetProperty("texts").EnumerateArray().Select(text => text.GetString()!)))
-                throw new InvalidDataException($"Shield scheduler case{count} result/message order differs from native.");
+                throw new InvalidDataException($"Shield scheduler case{count} result/message order differs from native: result {result.NativeResult}/{trace.GetProperty("success").GetBoolean()}, messages [{string.Join("|", levels.Messages)}]/[{string.Join("|", trace.GetProperty("texts").EnumerateArray().Select(text => text.GetString()))}].");
+            if (trace.TryGetProperty("effect", out var effect))
+            {
+                if (effect.GetString() == "levitation") levitationExpiry = true;
+                else if (effect.GetString() == "resistance") resistanceExpiries[trace.GetProperty("resistanceType").GetInt32() - 35] = true;
+                else if (effect.GetString() == "attributeRecovery")
+                {
+                    attributeRecoveries++;
+                    attributeRecoveryScenarios.Add(trace.GetProperty("scenario").GetString()!);
+                }
+                else if (effect.GetString() == "worldEffect")
+                {
+                    worldEffectExpiries++;
+                    worldEffectScenarios.Add(trace.GetProperty("scenario").GetString()!);
+                }
+            }
             var after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("data").GetString()!);
-            foreach (var (offset, length) in new (int, int)[] { (0xce2, 0x3000), (0x4960, 512), (0x3cfa, 4), (0x4c52, 7), (0x4ce6, 0xf8), (0x4e1e, 10), (0x4eb2, 10), (0x504, 6) })
+            foreach (var (offset, length) in new (int, int)[] { (0xce2, 0x3000), (0x4960, 512), (0x3cfa, 4), (0x4918, 0x2c), (0x4c52, 7), (0x4cfc, 18), (0x4ce6, 0xf8), (0x4e1e, 10), (0x4eb2, 10), (0x4154, 2), (0x4de0, 10), (0x4eba, 2), (0x504, 6) })
                 if (!data.AsSpan(offset, length).SequenceEqual(expected.AsSpan(offset, length)))
                     throw new InvalidDataException($"Shield scheduler case{count} state{offset:x} differs from native.");
             var actual = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key]))).ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -48,7 +63,12 @@ public static class ShieldSchedulerSelfTest
             if (items.ReserveHandle() != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException("Shield scheduler allocation counter differs from native.");
             count++;
         }
-        if (count != 72) throw new InvalidDataException("Shield scheduler cases missing.");
-        Console.WriteLine($"PASS live Shield expiry: {count} complete native scheduler/calendar/result/message/defense/heap cases, plus unsupported-effect rejection before mutation.");
+        var expectedAttributeScenarios = Enumerable.Range(0, 4)
+            .SelectMany(attribute => new[] { 1, 5, 6, 10 }.Select(amount => $"attribute{attribute}-modifier2-minus{amount}"))
+            .Concat(["all-four-attributes", "before-hour-boundary", "single-unit-hour-rollover", "other-modifier-components-stay", "positive-modifier-stays", "one-callback-for-long-advance"]);
+        var expectedWorldEffectScenarios = new[] { "world-effect-before-expiry", "world-effect-wake-visible", "world-effect-strength-visible", "world-effect-agility-visible", "world-effect-strength-hidden", "world-effect-inactive-target", "world-effect-equal-time-order" };
+        if (count != 107 || worldEffectExpiries != 7 || !expectedWorldEffectScenarios.ToHashSet().SetEquals(worldEffectScenarios) || attributeRecoveries != 22 || !expectedAttributeScenarios.ToHashSet().SetEquals(attributeRecoveryScenarios) ||
+            !levitationExpiry || resistanceExpiries.Any(expiry => !expiry)) throw new InvalidDataException("Shield, Detect Monsters, Levitation, resistance or attribute-recovery scheduler cases missing.");
+        Console.WriteLine($"PASS live expiry scheduler: {count} complete native scheduler/calendar/result/message/effect/heap cases including {worldEffectExpiries} creature-targeted expiry cases, {attributeRecoveries} hourly negative-Modifier2 recoveries, Levitation and type35–39 resistance, plus unsupported-effect rejection before mutation.");
     }
 }

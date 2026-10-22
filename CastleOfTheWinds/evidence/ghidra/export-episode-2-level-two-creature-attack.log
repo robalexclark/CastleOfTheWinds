@@ -1,0 +1,56 @@
+2026-10-20 20:46:44 INFO  (LoggingInitialization) Using log config file: jar:file:/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-10-20 20:46:44 INFO  (LoggingInitialization) Using log file: CastleOfTheWinds/evidence/ghidra/export-episode-2-level-two-creature-attack.log  
+2026-10-20 20:46:44 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-10-20 20:46:44 INFO  (Preferences) Loading user preferences: /home/robin/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences  
+2026-10-20 20:46:44 INFO  (ClassSearcher) Searching for classes...  
+2026-10-20 20:46:45 INFO  (ClassSearcher) Class search complete (821 ms)  
+2026-10-20 20:46:45 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-10-20 20:46:45 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-10-20 20:46:46 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-10-20 20:46:46 INFO  (DefaultTrustManagerFactory) Trust manager disabled, cacerts have not been set  
+2026-10-20 20:46:46 INFO  (AnalyzeHeadless) Headless startup complete (2458 ms)  
+2026-10-20 20:46:46 INFO  (ClassSearcher) Class searcher loaded 59 extension points (20 false positives)  
+2026-10-20 20:46:46 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts  
+2026-10-20 20:46:46 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-10-20 20:46:46 INFO  (HeadlessAnalyzer) Opening existing project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 20:46:46 INFO  (HeadlessProject) Opening project: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/projects/CastleEpisode2  
+2026-10-20 20:46:48 INFO  (HeadlessAnalyzer) REPORT: Processing read-only project file: /CASTLE2.EXE  
+2026-10-20 20:46:48 INFO  (HeadlessAnalyzer) REPORT: Execute script: RecoverCastle.java 'CastleOfTheWinds/evidence/ghidra/episode-2-level-two-creature-turns' '1078:4022'   
+2026-10-20 20:46:48 INFO  (HeadlessAnalyzer) SCRIPT: /home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/scripts/RecoverCastle.java  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1078:4022 FUN_1078_4022 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1088:135c FUN_1088_135c success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1048:4fd4 FUN_1048_4fd4 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1030:00ca FUN_1030_00ca success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1088:1d14 FUN_1088_1d14 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1040:1626 FUN_1040_1626 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1078:4374 FUN_1078_4374 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1030:0298 FUN_1030_0298 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1078:5578 FUN_1078_5578 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1040:113e FUN_1040_113e success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1078:5078 FUN_1078_5078 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1020:0ad6 FUN_1020_0ad6 success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1078:440c FUN_1078_440c success=true  
+2026-10-20 20:46:49 INFO  (GhidraScript) RecoverCastle.java> Exported 1030:0e48 FUN_1030_0e48 success=true  

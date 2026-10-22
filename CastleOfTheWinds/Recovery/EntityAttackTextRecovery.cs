@@ -48,13 +48,13 @@ public static class EntityAttackTextRecovery
         new(0x392, 0, 0),        // 35 touches
     ];
     // The narrative is reproduced for every index whose1048:0f08 verb text is transcribed, including the optional
-    //1090:0298 extra message (DI) that1048:0f08 prints after the narrative whenever it is non-zero. Indices whose
-    // own-breath text is built inside1048:1016 (23..27) and verb-less entries keep refusing instead of narrating
-    // approximately; the hit templates of a verb-less entry still carry an unsubstituted token.
+    //1090:0298 extra message (DI) that1048:0f08 prints after the narrative whenever it is non-zero. The
+    // own-breath group23..27 uses its separate native template and text table entries.
     public static bool IsNarrated(byte kind)
     {
         int index = kind >> 1;
-        return index < Entries.Length && Entries[index].Verb != 0 && index is not (>= 23 and <= 27);
+        // Native indices10..12 are silent on hits but keep the generic miss;19 emits only its extra sentence.
+        return index < Entries.Length && (Entries[index].Verb != 0 || Entries[index].Extra != 0 || index is 10 or 11 or 12 or (>= 23 and <= 27));
     }
     // Native1048:0f08: the extra message is printed after the narrative, also when the entry has no verb.
     // A lone miss goes through1048:1120 instead, which never prints the extra message.
@@ -70,8 +70,19 @@ public static class EntityAttackTextRecovery
     // hit with (1, 1) and once per miss with (0, 1).
     public static string Read(NeImage image, byte species, byte kind, int hits, int repeats)
     {
+        int index = kind >> 1;
+        if (index is >= 23 and <= 27 && (hits > 0 || repeats > 1))
+        {
+            string breathText = OriginalTextRecovery.Read(image, 0x2d);
+            int name = breathText.IndexOf("%i", StringComparison.Ordinal), breath = breathText.IndexOf("%i", name + 2, StringComparison.Ordinal);
+            if (name < 0 || breath < 0) throw new InvalidDataException("Native breath narrative template changed.");
+            breathText = breathText[..breath] + OriginalTextRecovery.Read(image, (ushort)(index + 0x15b)) + breathText[(breath + 2)..];
+            return breathText[..name] + EntityDataRecovery.ReadName(image, species) + breathText[(name + 2)..];
+        }
         if (!IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
-        AttackMessage entry = Entries[kind >> 1];
+        AttackMessage entry = Entries[index];
+        // The caller appends an extra-only native sentence separately.
+        if (entry.Verb == 0 && hits != 0) return string.Empty;
         ushort verb = entry.Verb;
         ushort template;
         ushort outcome = 0;

@@ -23,6 +23,17 @@ for case in range(24):
  for elapsed in (0,1,3,7,50,65535):
   before=snapshot();texts=[];call(17,0x2e4,[elapsed,0x4ce6,0x4e1e]);operations.append(dict(kind='advance',elapsed=elapsed,before=before,after=snapshot(),texts=texts))
  traces.extend(operations)
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1080:0000 insertion,02e4/0332 expiry,070a/118e shield defense reversal and original formatted messages. Successful logical heap imports; display/status boundaries logged.','Synthetic shield-only queues with1..9 records, equal/earlier/later durations and zero/partial/full advancement. No full scheduler, cast animation, allocation failure, other effect types or Windows drawing claim.'])
+cpu.mem_write(0,memory);native['heap'].clear();native['heap'].update(copy.deepcopy(heap));native['next_handle']=next_handle
+cpu.mem_write(0xd4ce6,bytes(2));cpu.mem_write(0xd4e1e,bytes(10));cpu.mem_write(0xd4942,struct.pack('<H',1))
+before=snapshot();texts=[];call(17,0,[0,0,65535,93,30,0x4ce6,0x4e1e]);assert cpu.reg_read(UC_X86_REG_AX)==1
+traces.append(dict(kind='insertDetectMonsters',elapsed=30,before=before,after=snapshot(),texts=texts))
+before=snapshot();texts=[];call(17,0x2e4,[30,0x4ce6,0x4e1e])
+traces.append(dict(kind='advance',elapsed=30,before=before,after=snapshot(),texts=texts))
+cpu.mem_write(0xd492e,struct.pack('<H',1))
+before=snapshot();texts=[];call(17,0,[0,0,65535,62,30,0x4ce6,0x4e1e]);assert cpu.reg_read(UC_X86_REG_AX)==1
+traces.append(dict(kind='insertLevitation',elapsed=30,before=before,after=snapshot(),texts=texts))
+before=snapshot();texts=[];call(17,0x2e4,[30,0x4ce6,0x4e1e])
+traces.append(dict(kind='advanceLevitation',elapsed=30,before=before,after=snapshot(),texts=texts))
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1080:0000 insertion and02e4/0332 expiry execute for the Shield reversal, Detect Monsters type93 counter and Levitation type62 counter; original messages are captured. Successful logical heap imports; display/status boundaries logged.','Synthetic Shield queues with1..9 records, equal/earlier/later durations and zero/partial/full advancement, plus native 30-unit Detect Monsters and Levitation effects and their last-counter expiries. No full scheduler, cast animation, allocation failure, other effect types or Windows drawing claim.'])
 with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/shield-queue-episode-1.json.gz','wt') as output:json.dump(result,output,separators=(',',':'))
 print(json.dumps(dict(cases=len(traces),texts=sorted({text for t in traces for text in t['texts']})),indent=2))

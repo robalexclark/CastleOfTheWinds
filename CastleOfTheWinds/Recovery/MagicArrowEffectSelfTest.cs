@@ -8,7 +8,13 @@ public static class MagicArrowEffectSelfTest
 {
     public static void Run(NeImage[] games)
     {
-        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/magic-arrow-effect-episode-1.json.gz"));
+        RunFixture(games, "magic-arrow-effect-episode-1.json.gz", 192, "Magic Arrow effect");
+        RunFixture(games, "magic-arrow-population-episode-1.json.gz", 27, "Magic Arrow generated population");
+    }
+
+    static void RunFixture(NeImage[] games, string filename, int expectedCount, string label)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", filename));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
         using var oracle = JsonDocument.Parse(input); int count = 0;
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
@@ -24,7 +30,31 @@ public static class MagicArrowEffectSelfTest
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
             var items = new ItemStore(world, games[0]); var levels = new LevelWorld(world, items, games[0], handles);
-            var target = trace.GetProperty("target"); levels.ApplyMagicArrow(new(target[0].GetInt16(), target[1].GetInt16()));
+            var target = trace.GetProperty("target");
+            if (label == "Magic Arrow generated population" && count == 0)
+            {
+                byte[] actor = items.Record(trace.GetProperty("actor").GetUInt16()), originalActor = actor.ToArray();
+                byte level = data[0x96]; byte[] definitions = EntityDataRecovery.ReadSelectionSegment(games[0]);
+                byte unsupported = Enumerable.Range(0, 75).Select(value => (byte)value)
+                    .First(value => value is not (6 or 7 or 51) && !EntitySpeciesSelectionRules.IsSelectableAtDepth(level, value, definitions));
+                actor[1] = unsupported;
+                byte[] beforeRefusal = data.ToArray();
+                var recordsBeforeRefusal = items.Records.Concat(levels.ObjectHandles.Select(pair =>
+                    new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool refused = false;
+                try { levels.ApplyMagicArrow(new(target[0].GetInt16(), target[1].GetInt16())); }
+                catch (NotSupportedException error) when (error.Message.Contains("not selected by the recovered dungeon population tables", StringComparison.Ordinal)) { refused = true; }
+                var recordsAfterRefusal = items.Records.Concat(levels.ObjectHandles.Select(pair =>
+                    new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value);
+                if (!refused || !data.SequenceEqual(beforeRefusal) || levels.Messages.Count != 0 ||
+                    recordsBeforeRefusal.Count != recordsAfterRefusal.Count || recordsBeforeRefusal.Any(pair =>
+                        !recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) || !raw.SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("Magic Arrow accepted or mutated a creature outside the recovered level population.");
+                originalActor.CopyTo(actor, 0);
+            }
+            levels.ApplyMagicArrow(new(target[0].GetInt16(), target[1].GetInt16()));
             Check(trace.GetProperty("after"), "completed"); Texts("texts"); count++;
 
             void Texts(string key)
@@ -44,7 +74,9 @@ public static class MagicArrowEffectSelfTest
                     if (!actual.TryGetValue(ushort.Parse(pair.Name), out var raw) || !raw.SequenceEqual(Convert.FromHexString(pair.Value.GetString()!))) throw new InvalidDataException($"Magic Arrow case{count} {stage} heap record{pair.Name} differs from native.");
             }
         }
-        if (count != 192) throw new InvalidDataException("Magic Arrow cast cases missing.");
-        Console.WriteLine($"PASS Magic Arrow effect: {count} native clipping/accuracy/hostility, empty-target text, damage/kills/loot/experience cases, exact RNG and full heap.");
+        if (count != expectedCount) throw new InvalidDataException($"{label} native cases missing.");
+        Console.WriteLine(label == "Magic Arrow generated population"
+            ? $"PASS {label}: {count} native level3-5 creature targets, one linked-group hit, exact state/RNG and full heap."
+            : $"PASS {label}: {count} native clipping/accuracy/hostility, damage/kill/loot/experience, exact RNG and full heap.");
     }
 }

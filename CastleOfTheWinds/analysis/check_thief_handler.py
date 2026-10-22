@@ -171,6 +171,9 @@ schedule = [
     dict(name='steal-coins', flags=1, state=0, due=True, distance=1, branch='coins', coins=[1000, 50, 1, 0]),
     dict(name='failed-item-theft', flags=1, state=0, due=True, distance=1, branch='empty'),
     dict(name='escape-and-arm-cooldown', flags=1, state=1, due=True, distance=1, branch='escape'),
+    dict(name='escape-fallback-to-origin', flags=1, state=1, due=True, distance=1, branch='escape-origin'),
+    dict(name='escape-fallback-to-player', flags=1, state=1, due=True, distance=1, branch='escape-player'),
+    dict(name='escape-fallback-to-active-entity', flags=1, state=1, due=True, distance=1, branch='escape-actor'),
     dict(name='cooldown-tick', flags=1, state=3, timer=2, due=True, distance=3, branch='tick'),
     dict(name='cooldown-expiry-frees-loot', flags=1, state=3, timer=1, due=True, distance=3, branch='expire'),
     dict(name='not-due-catches-up', flags=1, state=0, due=False, distance=3, branch='clock'),
@@ -221,7 +224,7 @@ for index, case in enumerate(schedule):
             sequence.append((2, 0 if case['branch'] in ('item', 'nested', 'empty') else 1))
             if case['branch'] == 'nested': sequence.append((3, 1))
             if case['branch'] == 'coins': sequence.append((100, 99))
-    if case['branch'] == 'escape': sequence.append((3, 0))
+    if case['branch'].startswith('escape'): sequence.append((3, 0))
 
     if case['branch'] == 'item':
         assert player_slot(4) == 0
@@ -248,6 +251,26 @@ for index, case in enumerate(schedule):
         call(14, 0x6d4, [2, word(0x4dea), loot])
         call(14, 0x162, [0, 0xffff, inventory, loot])
 
+    if case['branch'].startswith('escape-'):
+        target = (origin[0], origin[1]) if case['branch'] == 'escape-origin' else (player_x, player_y)
+        if case['branch'] == 'escape-actor':
+            target = None
+            for candidate in result['actors']:
+                other = candidate['handle']
+                if other == actor: continue
+                other_raw = raw_record(other)
+                point = (other_raw[23], other_raw[22])
+                if point != origin and point != (player_x, player_y):
+                    target = point
+                    break
+            assert target is not None, 'no distinct native actor cell for fallback fixture'
+        assert 0 <= target[0] < 48 and 0 <= target[1] < 40
+        map_bytes = bytearray(cpu.mem_read(0xd0ce2, 0x3000))
+        for y in range(40):
+            for x in range(48): map_bytes[(y * 64 + x) * 3] = 2
+        map_bytes[(target[1] * 64 + target[0]) * 3] = 1
+        cpu.mem_write(0xd0ce2, bytes(map_bytes))
+
     seed = seed_for(sequence)
     cpu.mem_write(0xd4eb2, struct.pack('<I', seed))
     before = snapshot()
@@ -256,7 +279,7 @@ for index, case in enumerate(schedule):
     activity = cpu.reg_read(UC_X86_REG_AX)
     after = snapshot()
     expected_theft = case['branch'] in ('item', 'nested', 'coins', 'empty')
-    expected_escape = case['branch'] == 'escape'
+    expected_escape = case['branch'].startswith('escape')
     expected_forward = case['branch'] in ('tick', 'expire', 'forward')
     assert bool(theft_calls) == expected_theft, case
     assert bool(escapes) == expected_escape, case
@@ -267,11 +290,12 @@ for index, case in enumerate(schedule):
                        scenario=dict(case, playerX=player_x, playerY=player_y, clock=clock, seed=seed,
                                      randomDraws=sequence, originX=origin[0], originY=origin[1])))
 
-assert len(traces) == 10
+assert len(traces) == 13
 path = root / 'CastleOfTheWinds/evidence/ghidra/entity-thief-handler-episode-1.json.gz'
 with gzip.open(path, 'wt') as output:
     json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(), traces=traces,
                    limits=['Actual1090:07a4/1140,1090:2d98 and1090:27de,1068:06d4/18c4/179a/0162/0066,1058:0724/1178,1090:18fe and original RNG execute on the constructed level2 state.',
+                           'Three additional fallback traces leave exactly one traversable tile after the nine mode13 searches, then exercise native mode0 relocation onto the origin, player and another active actor cell.',
                            'The species0 template replaces an existing actor, then its original mode0 handler creates the purse. Currency is credited through original item helpers; the existing weapon/backpack is moved to player slot4 for item-selection fixtures.',
                            'Presentation/menu, sound and successful local-heap allocation boundaries are shimmed. Area6 generation remains outside the fixture and remains guarded.']),
               output, separators=(',', ':'))

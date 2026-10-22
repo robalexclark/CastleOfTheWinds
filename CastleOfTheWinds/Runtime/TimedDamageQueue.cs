@@ -12,6 +12,31 @@ internal static class TimedDamageQueue
 
     internal static bool IsEmpty(byte[] data, ushort pointer) => ItemStore.Word(data, pointer) == 0;
 
+    // Native1080:070a case0x78 repeatedly removes type32 entries from both timed-effect lists.
+    internal static bool RemoveType(byte[] data, ItemStore items, ushort pointer, ushort type)
+    {
+        ushort handle = ItemStore.Word(data, pointer);
+        if (handle == 0) return false;
+        byte[] record = items.Record(handle);
+        int count = ItemStore.Word(record, 0), capacity = ItemStore.Word(record, 2);
+        if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
+            throw new InvalidDataException("Truncated timed effect record.");
+        bool removed = false;
+        for (int index = 0; index < count;)
+        {
+            int offset = TimedEffectRules.HeaderBytes + index * TimedEffectRules.EntryBytes;
+            if (ItemStore.Word(record, offset + 2) != type) { index++; continue; }
+            record.AsSpan(offset + TimedEffectRules.EntryBytes, (count - index - 1) * TimedEffectRules.EntryBytes).CopyTo(record.AsSpan(offset));
+            ItemStore.Put(record, 0, (ushort)--count); removed = true;
+            if (count == 0)
+            {
+                items.Free(handle); ItemStore.Put(data, pointer, 0);
+                return true;
+            }
+        }
+        return removed;
+    }
+
     // The type32 body is the only recovered1080:070a callback; anything else must be recovered before admission.
     internal static void RequireSupported(byte[] data, ItemStore items)
     {
@@ -20,7 +45,10 @@ internal static class TimedDamageQueue
             ushort handle = ItemStore.Word(data, pointer);
             if (handle == 0) continue;
             if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("This timed effect list is outside the recovered item store.");
-            foreach (var effect in TimedEffectRules.Read(items.Record(handle)))
+            byte[] record = items.Record(handle); int count = ItemStore.Word(record, 0), capacity = ItemStore.Word(record, 2);
+            if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
+                throw new InvalidDataException("Truncated timed effect record.");
+            foreach (var effect in TimedEffectRules.Read(record))
                 if (effect.Type != Damage32) throw new NotSupportedException("This timed effect needs additional effect integration.");
         }
     }

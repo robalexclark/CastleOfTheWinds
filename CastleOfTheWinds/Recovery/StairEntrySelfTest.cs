@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
@@ -27,6 +28,21 @@ public static class StairEntrySelfTest
         string actual = Convert.ToHexStringLower(digest.GetHashAndReset());
         if (actual != "7b79a4622f13dcf42c6ff88e47a22e1c0eb8e33d0f11c65d1fd37077dda3f90b")
             throw new InvalidDataException($"Stair entry differs from original1040: {actual}.");
-        Console.WriteLine("PASS stair entry: 8,192 native up/down commands match terrain messages, occupant/connection routes and repeat cancellation before combat or transition.");
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/stair-entry-oracle-episode-1.json"));
+        using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0")
+            throw new InvalidDataException("Stair encounter fixture source mismatch.");
+        var bodies = root.GetProperty("encounterBodies").EnumerateArray().ToArray();
+        if (bodies.Length != 2) throw new InvalidDataException("Native occupied stair cases are missing.");
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            var body = bodies[i]; var calls = body.GetProperty("calls").EnumerateArray().ToArray();
+            if (body.GetProperty("action").GetInt32() != 9 + i || body.GetProperty("terrain").GetInt32() != 18 + i || calls.Length != 3 ||
+                calls[0].GetProperty("call").GetString() != "1040:125a" || !calls[0].GetProperty("args").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual([0x6000]) ||
+                calls[1].GetProperty("call").GetString() != "1058:10b8" || !calls[1].GetProperty("args").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual([50, 0]) || calls[1].GetProperty("result").GetInt32() != 50 ||
+                calls[2].GetProperty("call").GetString() != "1058:0bb0" || !calls[2].GetProperty("args").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual([0, 50]))
+                throw new InvalidDataException($"Native action{9 + i} occupied stair encounter boundary differs.");
+        }
+        Console.WriteLine("PASS stair entry: 8,192 native gates plus both occupied-stair routes to125a, 50-unit time scaling and the0bb0 scheduler boundary.");
     }
 }

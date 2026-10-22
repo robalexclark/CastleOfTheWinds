@@ -1,0 +1,529 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "saveSha256": "b7d8fc09ffac411c41bdefe92df37fafcb6f8b279bf63d1b64a20417d6b8c419",
+  "fixedFields": {
+    "saveOffset": 1340,
+    "byteCount": 15,
+    "capturedSha256": "5322fecfc92a5e3248a297a3df3eddfb9bd9049504272e4f572b87fa36d4b3bd",
+    "stopOffset": 4228,
+    "events": [
+      {
+        "site": 4130,
+        "fileOffset": 0,
+        "destination": 16882,
+        "itemSize": 3,
+        "count": 1,
+        "bytes": 3,
+        "data": "000000"
+      },
+      {
+        "site": 4159,
+        "fileOffset": 3,
+        "destination": 15756,
+        "itemSize": 5,
+        "count": 1,
+        "bytes": 5,
+        "data": "0000000000"
+      },
+      {
+        "site": 4185,
+        "fileOffset": 8,
+        "destination": 15761,
+        "itemSize": 1,
+        "count": 1,
+        "bytes": 1,
+        "data": "00"
+      },
+      {
+        "site": 4214,
+        "fileOffset": 9,
+        "destination": 15740,
+        "itemSize": 6,
+        "count": 1,
+        "bytes": 6,
+        "data": "000000000000"
+      }
+    ],
+    "delta": [
+      {
+        "offset": 15740,
+        "bytes": "000000000000"
+      },
+      {
+        "offset": 15756,
+        "bytes": "000000000000"
+      },
+      {
+        "offset": 16882,
+        "bytes": "000000"
+      }
+    ],
+    "dataSha256": "8ee717078ec46774f8a0805b0009436f0a86d8d2a0fc9bd9a5da007ff3fcfd15"
+  },
+  "fixedFieldsInstructionSlice": {
+    "startOffset": 4115,
+    "endOffsetExclusive": 4228,
+    "sha256": "8cbdf11a6184ef622075e69133374cbdb6f80782661aed13a4ad7a90edb6f44a"
+  },
+  "fixedFieldTargets": {
+    "bytes[0..2]": "DS:41f2",
+    "bytes[3..7]": "DS:3d8c",
+    "byte[8]": "DS:3d91",
+    "bytes[9..14]": "DS:3d7c"
+  },
+  "nativeEntry": "1098:10bf",
+  "branch": "local Part One discriminator at SS:BP-0x1a is nonzero",
+  "episodeTwoBranch": "local Part One discriminator at SS:BP-0x1a is zero",
+  "stateBlock": {
+    "saveOffset": 1355,
+    "byteCount": 64,
+    "capturedSha256": "588dca9c753ea110b88257e20ee039c47116ffa795f0ddbefd6c404dd73b4167"
+  },
+  "auxiliaryBlock": {
+    "saveOffset": 1419,
+    "byteCount": 12,
+    "capturedSha256": "15ec7bf0b50732b49f8228e07d24365338f9e3ab994b00af08e5a3bffe55fd8b"
+  },
+  "instructionSlice": {
+    "startOffset": 4287,
+    "endOffsetExclusive": 4388,
+    "sha256": "5acc4391bbce73c537ab3c652e03345b3eb5dc2233d28a0bb75ae66a04d810c5"
+  },
+  "auxiliaryInstructionSlice": {
+    "startOffset": 4417,
+    "endOffsetExclusive": 4617,
+    "sha256": "9b3fd5342686699c9513747975c2bbf6e4cda5d27ab209216a79f9e4e270cb44"
+  },
+  "targets": {
+    "state[0..1]": "DS:4fce",
+    "state[4..10]": "DS:4d58..4d5e",
+    "state[11..12]": "DS:3d0a",
+    "state[13..14]": "DS:3d0c",
+    "state[15..16]": "DS:0096",
+    "state[17..18]": "DS:023a",
+    "state[19..20]": "DS:0238",
+    "state[21..22]": "DS:074e",
+    "state[29..30]": "DS:0388",
+    "state[31..32]": "DS:038a",
+    "state[33..34]": "DS:4d66",
+    "state[23..24]": "DS:00b2",
+    "state[25..26]": "DS:4d68",
+    "state[27..28]": "DS:4d6a"
+  },
+  "initialDataPattern": "byte(offset & 0xff)",
+  "traces": [
+    {
+      "case": "captured-save-state",
+      "stateBlock": "010000000000000000000001000000000000000000ffff0100000000001c001b0000000000000000000000000000000000000000000000000000000000000000",
+      "stopOffset": 4388,
+      "delta": [
+        {
+          "offset": 178,
+          "bytes": "0100"
+        },
+        {
+          "offset": 19814,
+          "bytes": "000000000000"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-distinct-words",
+      "stateBlock": "010000000000000000000001000000000000000000ffff34127856bc9a1c001b00f0de0000000000000000000000000000000000000000000000000000000000",
+      "stopOffset": 4388,
+      "delta": [
+        {
+          "offset": 178,
+          "bytes": "3412"
+        },
+        {
+          "offset": 19814,
+          "bytes": "f0de7856bc9a"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-word-boundaries",
+      "stateBlock": "010000000000000000000001000000000000000000ffff0000ffff80001c001b0000800000000000000000000000000000000000000000000000000000000000",
+      "stopOffset": 4388,
+      "delta": [
+        {
+          "offset": 178,
+          "bytes": "0000"
+        },
+        {
+          "offset": 19814,
+          "bytes": "0080ffff8000"
+        }
+      ]
+    }
+  ],
+  "nativeResultSha256": "6237eb5bf58ce637283f16b4f6c1f12c91a11233f709bedb58052c724e9552ac",
+  "partTwoTraces": [
+    {
+      "case": "synthetic-episode-two-distinct-state",
+      "stateBlock": "2d52779cc1e60b30557a9fc4e90e33587da2c7ec11365b80a5caef14395e83a8cdf2173c6186abd0f51a3f6489aed3f81d42678cb1d6fb20456a8fb4d9fe2348",
+      "stopOffset": 4388,
+      "delta": [
+        {
+          "offset": 150,
+          "bytes": "587d"
+        },
+        {
+          "offset": 178,
+          "bytes": "80a5"
+        },
+        {
+          "offset": 568,
+          "bytes": "ec11a2c7"
+        },
+        {
+          "offset": 904,
+          "bytes": "5e83a8cd"
+        },
+        {
+          "offset": 1870,
+          "bytes": "365b"
+        },
+        {
+          "offset": 15626,
+          "bytes": "c4e90e33"
+        },
+        {
+          "offset": 19800,
+          "bytes": "c1e60b30557a9f"
+        },
+        {
+          "offset": 19814,
+          "bytes": "f217caef1439"
+        },
+        {
+          "offset": 20430,
+          "bytes": "2d52"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-episode-two-boundary-words",
+      "stateBlock": "00005a5affff0080ff7f000100feff0000ffff0080ff7f3412cdabaa550201dcfe81805a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "stopOffset": 4388,
+      "delta": [
+        {
+          "offset": 150,
+          "bytes": "0000"
+        },
+        {
+          "offset": 178,
+          "bytes": "3412"
+        },
+        {
+          "offset": 568,
+          "bytes": "0080ffff"
+        },
+        {
+          "offset": 904,
+          "bytes": "0201dcfe"
+        },
+        {
+          "offset": 1870,
+          "bytes": "ff7f"
+        },
+        {
+          "offset": 15626,
+          "bytes": "0100feff"
+        },
+        {
+          "offset": 19800,
+          "bytes": "ffff0080ff7f00"
+        },
+        {
+          "offset": 19814,
+          "bytes": "8180cdabaa55"
+        },
+        {
+          "offset": 20430,
+          "bytes": "0000"
+        }
+      ]
+    }
+  ],
+  "partTwoNativeResultSha256": "97ba6e0cbfd972bd5dd42edc971b640833be3d803fdff56725da8f23546fe304",
+  "auxiliaryListTraces": [
+    {
+      "case": "captured-empty-auxiliary-list",
+      "stream": "000000000000000000000000",
+      "stopOffset": 4617,
+      "events": [
+        {
+          "op": "read",
+          "buffer": 20254,
+          "itemSize": 10,
+          "count": 1,
+          "offset": 0,
+          "bytes": 10,
+          "items": 1,
+          "data": "00000000000000000000"
+        },
+        {
+          "op": "read",
+          "buffer": 19948,
+          "itemSize": 2,
+          "count": 1,
+          "offset": 10,
+          "bytes": 2,
+          "items": 1,
+          "data": "0000"
+        }
+      ],
+      "allocations": [],
+      "delta": [
+        {
+          "offset": 19948,
+          "bytes": "0000"
+        },
+        {
+          "offset": 20254,
+          "bytes": "00000000000000000000"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-distinct-empty-list",
+      "stream": "a0a1a2a3a4a5a6a7a8a90000",
+      "stopOffset": 4617,
+      "events": [
+        {
+          "op": "read",
+          "buffer": 20254,
+          "itemSize": 10,
+          "count": 1,
+          "offset": 0,
+          "bytes": 10,
+          "items": 1,
+          "data": "a0a1a2a3a4a5a6a7a8a9"
+        },
+        {
+          "op": "read",
+          "buffer": 19948,
+          "itemSize": 2,
+          "count": 1,
+          "offset": 10,
+          "bytes": 2,
+          "items": 1,
+          "data": "0000"
+        }
+      ],
+      "allocations": [],
+      "delta": [
+        {
+          "offset": 19948,
+          "bytes": "0000"
+        },
+        {
+          "offset": 20254,
+          "bytes": "a0a1a2a3a4a5a6a7a8a9"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-present-zero-record-list",
+      "stream": "b0b1b2b3b4b5b6b7b8b901000000202122232425262728292a2b",
+      "stopOffset": 4617,
+      "events": [
+        {
+          "op": "read",
+          "buffer": 20254,
+          "itemSize": 10,
+          "count": 1,
+          "offset": 0,
+          "bytes": 10,
+          "items": 1,
+          "data": "b0b1b2b3b4b5b6b7b8b9"
+        },
+        {
+          "op": "read",
+          "buffer": 19948,
+          "itemSize": 2,
+          "count": 1,
+          "offset": 10,
+          "bytes": 2,
+          "items": 1,
+          "data": "0100"
+        },
+        {
+          "op": "read",
+          "buffer": 32728,
+          "itemSize": 14,
+          "count": 1,
+          "offset": 12,
+          "bytes": 14,
+          "items": 1,
+          "data": "0000202122232425262728292a2b"
+        },
+        {
+          "op": "alloc",
+          "size": 14,
+          "flags": 66,
+          "handle": 24576
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 14,
+          "bytes": "0000000022232425262728292a2b"
+        }
+      ],
+      "delta": [
+        {
+          "offset": 19948,
+          "bytes": "0060"
+        },
+        {
+          "offset": 20254,
+          "bytes": "b0b1b2b3b4b5b6b7b8b9"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-one-record-list",
+      "stream": "c0c1c2c3c4c5c6c7c8c901000100303132333435363738393a3b",
+      "stopOffset": 4617,
+      "events": [
+        {
+          "op": "read",
+          "buffer": 20254,
+          "itemSize": 10,
+          "count": 1,
+          "offset": 0,
+          "bytes": 10,
+          "items": 1,
+          "data": "c0c1c2c3c4c5c6c7c8c9"
+        },
+        {
+          "op": "read",
+          "buffer": 19948,
+          "itemSize": 2,
+          "count": 1,
+          "offset": 10,
+          "bytes": 2,
+          "items": 1,
+          "data": "0100"
+        },
+        {
+          "op": "read",
+          "buffer": 32728,
+          "itemSize": 14,
+          "count": 1,
+          "offset": 12,
+          "bytes": 14,
+          "items": 1,
+          "data": "0100303132333435363738393a3b"
+        },
+        {
+          "op": "alloc",
+          "size": 14,
+          "flags": 66,
+          "handle": 24576
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 14,
+          "bytes": "0100010032333435363738393a3b"
+        }
+      ],
+      "delta": [
+        {
+          "offset": 19948,
+          "bytes": "0060"
+        },
+        {
+          "offset": 20254,
+          "bytes": "c0c1c2c3c4c5c6c7c8c9"
+        }
+      ]
+    },
+    {
+      "case": "synthetic-multiple-record-list",
+      "stream": "d0d1d2d3d4d5d6d7d8d901000300404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "stopOffset": 4617,
+      "events": [
+        {
+          "op": "read",
+          "buffer": 20254,
+          "itemSize": 10,
+          "count": 1,
+          "offset": 0,
+          "bytes": 10,
+          "items": 1,
+          "data": "d0d1d2d3d4d5d6d7d8d9"
+        },
+        {
+          "op": "read",
+          "buffer": 19948,
+          "itemSize": 2,
+          "count": 1,
+          "offset": 10,
+          "bytes": 2,
+          "items": 1,
+          "data": "0100"
+        },
+        {
+          "op": "read",
+          "buffer": 32728,
+          "itemSize": 14,
+          "count": 1,
+          "offset": 12,
+          "bytes": 14,
+          "items": 1,
+          "data": "0300404142434445464748494a4b"
+        },
+        {
+          "op": "alloc",
+          "size": 34,
+          "flags": 66,
+          "handle": 24576
+        },
+        {
+          "op": "read",
+          "buffer": 8206,
+          "itemSize": 10,
+          "count": 2,
+          "offset": 26,
+          "bytes": 20,
+          "items": 2,
+          "data": "4c4d4e4f505152535455565758595a5b5c5d5e5f"
+        }
+      ],
+      "allocations": [
+        {
+          "handle": 24576,
+          "size": 34,
+          "bytes": "0300030042434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+        }
+      ],
+      "delta": [
+        {
+          "offset": 19948,
+          "bytes": "0060"
+        },
+        {
+          "offset": 20254,
+          "bytes": "d0d1d2d3d4d5d6d7d8d9"
+        }
+      ]
+    }
+  ],
+  "auxiliaryNativeResultSha256": "26dd88c33123918a27acac63dc8538cd022d865dfaaaa3a484ccafcc312ce5ae",
+  "limits": [
+    "Executes the original 1098:1013..107f fixed-field reads and 1098:10bf..1124 Part One and Episode II state-transfer branches; later reads and new-world initialization are not executed.",
+    "The auxiliary slice starts after native 1010:0522 has successfully sought to the following block; file reads and successful LocalAlloc are shimmed over captured/synthetic bytes.",
+    "It executes 1098:1141..1209, including present zero/one/multiple-entry lists. Native pointer cells are canonicalized; exact list bytes and DS mutations are compared.",
+    "LocalAlloc failure UI, malformed heap states, later character conversion, world initialization and Episode Two gameplay remain outside this fixture.",
+    "The captured block is from a native Episode I save. Episode II branch inputs and distinct-word/boundary probes are synthetic state blocks; no captured Episode II save is available.",
+    "This proves the intermediate writes at 1098:1124; the full loader later overwrites DS:4d66 with 1 at 1098:16cd and the managed Episode Two import route remains refused."
+  ],
+  "emulator": "Unicorn UC_MODE_16; CASTLE2 Code20 executes without instruction patches; Part One uses separate DS/SS, while the optimized Episode II and auxiliary-list stack copies execute with DS=SS and canonicalize stack scratch bytes."
+}

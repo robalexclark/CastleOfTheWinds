@@ -1,0 +1,22 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "shop": 7,
+  "level": 5,
+  "seed": 3442499178,
+  "itemIndex": 0,
+  "itemKind": 1,
+  "itemSubtype": 2,
+  "itemHex": "01029001000000005403110064100000140008000000",
+  "price": 440,
+  "clock": 101,
+  "rng": 2274529649,
+  "knowledgeOffset": 15724,
+  "knowledgeByte": 4,
+  "bagCount": 1,
+  "stockCount": 14,
+  "stateSha256": "fae5e4bf5d3547dea5a1cfaf67102147a328179cf10cd61991a7c0db1e56b245",
+  "limitations": [
+    "Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute.",
+    "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."
+  ]
+}

@@ -4,7 +4,7 @@ public readonly record struct SpellAnimationPoint(short X, short Y, byte Palette
 
 public static class SpellAnimationRules
 {
-    // Native10a8:2470/228a: 100 points per clock check; healing also draws one color per point.
+    // Native10a8:2470 color effects draw RNG(32), RNG(32), RNG(8); Shield228a draws only the first two.
     public static SpellAnimationPoint[] Batch(bool healing, short x, short y, ref uint randomState)
     {
         var points = new SpellAnimationPoint[100];

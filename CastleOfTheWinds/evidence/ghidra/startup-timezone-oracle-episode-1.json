@@ -1,0 +1,1187 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "codeSegmentSha256": "c9fe3e2e34a439527525e4e5dace42e8e341393abd714626567e17eec114bd1c",
+  "cases": [
+    {
+      "tz": null,
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3977584496
+    },
+    {
+      "tz": null,
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984458399
+    },
+    {
+      "tz": null,
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984454800
+    },
+    {
+      "tz": null,
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3993219296
+    },
+    {
+      "tz": null,
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001990399
+    },
+    {
+      "tz": null,
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001994000
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3977584496
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984458399
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984454800
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3993219296
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001990399
+    },
+    {
+      "tz": "",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001994000
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3977584496
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984458399
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984454800
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3993219296
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001990399
+    },
+    {
+      "tz": "PST8PDT",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001994000
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3977555696
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3984429599
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3984429600
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3993194096
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 4001965199
+    },
+    {
+      "tz": "UTC0",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 4001965200
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 3977552096
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 3984425999
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 3984422400
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 3993186896
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 4001957999
+    },
+    {
+      "tz": "CET-1CEST",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": -3600,
+      "hasDaylight": true,
+      "seed": 4001961600
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 3977517851
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 3984391754
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 3984388155
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 3993152651
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 4001923754
+    },
+    {
+      "tz": "LHS-10:30:45LDT",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": -37845,
+      "hasDaylight": true,
+      "seed": 4001927355
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 3977575511
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 3984449414
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 3984445815
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 3993210311
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 4001981414
+    },
+    {
+      "tz": "ZON+5:30:15DST",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": true,
+      "seed": 4001985015
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3977555696
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3984429599
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3984429600
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 3993194096
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 4001965199
+    },
+    {
+      "tz": "ABC0",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": false,
+      "seed": 4001965200
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 3977573696
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 3984447599
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 3984447600
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 3993212096
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 4001983199
+    },
+    {
+      "tz": "ABC5",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": false,
+      "seed": 4001983200
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3977584496
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984458399
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3984454800
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 3993219296
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001990399
+    },
+    {
+      "tz": "ABC8PDT",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 28800,
+      "hasDaylight": true,
+      "seed": 4001994000
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 3977555696
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 3984429599
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 3984426000
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 3993190496
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 4001961599
+    },
+    {
+      "tz": "ABC+0:0:0X",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 0,
+      "hasDaylight": true,
+      "seed": 4001965200
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 3977575496
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 3984449399
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 3984449400
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 3993213896
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 4001984999
+    },
+    {
+      "tz": "ABC+5:30",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 19800,
+      "hasDaylight": false,
+      "seed": 4001985000
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 3977575511
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 3984449414
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 3984449415
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 3993213911
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 4001985014
+    },
+    {
+      "tz": "ABC5:30:15",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 19815,
+      "hasDaylight": false,
+      "seed": 4001985015
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        1,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 3977573696
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        4,
+        5,
+        1,
+        59,
+        59
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 3984447599
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        4,
+        5,
+        2,
+        0,
+        0
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 3984444000
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        7,
+        15,
+        12,
+        34,
+        56
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 3993208496
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        10,
+        25,
+        0,
+        59,
+        59
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 4001979599
+    },
+    {
+      "tz": "ABC 5:30",
+      "date": [
+        2026,
+        10,
+        25,
+        1,
+        0,
+        0
+      ],
+      "offsetSeconds": 18000,
+      "hasDaylight": true,
+      "seed": 4001983200
+    }
+  ],
+  "limitations": [
+    "Executes original 1010:201c, 279a, 27b6 and 28ba instructions with relocated NE calls and controlled TZ/date data.",
+    "Native parsing retains only the numeric offset and whether a suffix exists; DST transitions use the original US calendar, not TZ suffix rules.",
+    "Nonempty TZ strings shorter than three characters are outside the native parser safe domain."
+  ]
+}

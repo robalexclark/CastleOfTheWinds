@@ -1,0 +1,125 @@
+{
+  "sourceSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
+  "saveSha256": "b7d8fc09ffac411c41bdefe92df37fafcb6f8b279bf63d1b64a20417d6b8c419",
+  "coreBlock": {
+    "fileOffset": 256,
+    "endOffsetExclusive": 1010,
+    "byteCount": 754,
+    "sha256": "42dcbdfeb5b0ad840e3eaa037f03fbab5c8907e707193ab523eb3fb9a994d467"
+  },
+  "instructionSlice": {
+    "segment": 20,
+    "startOffset": 3880,
+    "endOffsetExclusive": 4095,
+    "sha256": "54d5fd42a55ef65515e3b6c807c2840f5a54df35df815a5e29043ecb9da4f1c5"
+  },
+  "events": [
+    {
+      "site": 3895,
+      "fileOffset": 256,
+      "destination": 16800,
+      "itemSize": 1,
+      "count": 80,
+      "bytes": 80
+    },
+    {
+      "site": 3926,
+      "fileOffset": 336,
+      "destination": 18974,
+      "itemSize": 2,
+      "count": 32,
+      "bytes": 64
+    },
+    {
+      "site": 3957,
+      "fileOffset": 400,
+      "destination": 144,
+      "itemSize": 6,
+      "count": 1,
+      "bytes": 6
+    },
+    {
+      "site": 3986,
+      "fileOffset": 406,
+      "destination": 20086,
+      "itemSize": 6,
+      "count": 4,
+      "bytes": 24
+    },
+    {
+      "site": 4017,
+      "fileOffset": 430,
+      "destination": 1368,
+      "itemSize": 12,
+      "count": 40,
+      "bytes": 480
+    },
+    {
+      "site": 4048,
+      "fileOffset": 910,
+      "destination": 1850,
+      "itemSize": 2,
+      "count": 10,
+      "bytes": 20
+    },
+    {
+      "site": 4079,
+      "fileOffset": 930,
+      "destination": 17044,
+      "itemSize": 1,
+      "count": 80,
+      "bytes": 80
+    }
+  ],
+  "ranges": [
+    {
+      "fileOffset": 256,
+      "destination": 16800,
+      "length": 80,
+      "bytes": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "fileOffset": 336,
+      "destination": 18974,
+      "length": 64,
+      "bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "fileOffset": 400,
+      "destination": 144,
+      "length": 6,
+      "bytes": "040001000000"
+    },
+    {
+      "fileOffset": 406,
+      "destination": 20086,
+      "length": 24,
+      "bytes": "000000000000000000000000000000000000000000000000"
+    },
+    {
+      "fileOffset": 430,
+      "destination": 1368,
+      "length": 480,
+      "bytes": "00020101ff02320008000b0002020101ff042c0110000000a3020101ff05320000000000fe010101ff0032000000030001020101ff0332000000020043010101ff0132000000000078030203ff042c01100000000a020202ff0032000200030012020202ff042c0110000000ff010202ff042c01100000004b020202ff0458021000000084010202ff03320000000000a4020203ff02320008000b000d020304ff003200020004008b020303ff02320008000b000c020303ff003200010003000b020303ff003200040011008c020303ff0558020000000086020303ff0132000100000087020303ff0132000200000088020303ff0132000400000089020303fe013200000000008a020303fe0132000000000031030304ff0032000000000032030304ff00320000000000a6020303ff03320000000200b6020303ff03320000000200e0020405ff02320008000b000f020405ff003200010004000e020404ff00320004000400a7010506ff02320008000b0036030506ff0032000000000030030a06ff0532000000000033030a06ff0532000000000034030a06ff0532000000000035030a06ff05320000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "fileOffset": 910,
+      "destination": 1850,
+      "length": 20,
+      "bytes": "ffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "fileOffset": 930,
+      "destination": 17044,
+      "length": 80,
+      "bytes": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "resultSha256": "dda77fbcc5ac19e1881e039792ab565a71c935f387a589679126498c30135ca9",
+  "dataSha256": "84058889460064d0101c2848595da8b468c37ff920d0682bf262de82be1a1472",
+  "limits": [
+    "Original CASTLE2 1098:0ba6 transfer instructions execute; only successful 1010:01fa file reads are shimmed.",
+    "This copies seven blocks to fixed DS offsets and stops before the recursive inventory reader at file offset 1010.",
+    "No field semantics, character conversion, window behavior or managed import session is claimed."
+  ]
+}

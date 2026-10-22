@@ -29,8 +29,14 @@ public static class SpellCastingRules
 
     // Episode I 1080:0abe..0b2c: unsigned low-word product/addition, then unsigned maximum-health cap.
     public static ushort HealMinorWounds(ushort health, ushort maximumHealth)
+        => HealWounds(health, maximumHealth, 8, 20);
+
+    public static ushort HealMediumWounds(ushort health, ushort maximumHealth)
+        => HealWounds(health, maximumHealth, 16, 40);
+
+    internal static ushort HealWounds(ushort health, ushort maximumHealth, ushort minimum, ushort percent)
     {
-        int amount = Math.Max(8, unchecked((ushort)(maximumHealth * 20)) / 100);
+        int amount = Math.Max(minimum, unchecked((ushort)(maximumHealth * percent)) / 100);
         return Math.Min(unchecked((ushort)(health + amount)), maximumHealth);
     }
 }

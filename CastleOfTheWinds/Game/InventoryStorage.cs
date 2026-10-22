@@ -18,8 +18,14 @@ public static class InventoryStorage
             if (raw.Length < 22 || ((raw[9] & 128) != 0) != container) throw new InvalidDataException("Invalid inventory record.");
             int count = container ? Word(raw, 36) : raw[10] & 15;
             int size = container ? count > 1 ? (count + 8) * 5 : 45 : count > 1 ? count * 10 + 12 : 22;
-            if (raw.Length < size) throw new InvalidDataException("Truncated inventory record.");
-            output.Write(raw.AsSpan(0, size));
+            bool zeroSlotContainer = container && raw.Length == 40 && count == 0 && Word(raw, 38) == 0 && raw[0] == 15 && raw[1] == 0;
+            if (raw.Length < size && !zeroSlotContainer) throw new InvalidDataException("Truncated inventory record.");
+            if (zeroSlotContainer)
+            {
+                // Native storage writes 45 bytes after this zero-initialized kind-15 allocation shrinks to 40.
+                output.Write(raw); output.Write(new byte[5]);
+            }
+            else output.Write(raw.AsSpan(0, size));
             ushort name = Word(raw, 6);
             if (name != 0)
             {
@@ -41,11 +47,14 @@ public static class InventoryStorage
         }
     }
     // Parse completely before allocating so malformed input cannot partially replace owned inventory.
-    public static ushort Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, out int consumed)
+    public static ushort Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, out int consumed,
+        Action<int>? validateAllocationCount = null)
     {
         ArgumentNullException.ThrowIfNull(allocate);
-        byte[] bytes = input.ToArray(); int offset = 0, nodes = 0;
-        var root = Read(true, 0); consumed = offset; return Create(root, 0);
+        byte[] bytes = input.ToArray(); int offset = 0, nodes = 0, names = 0;
+        var root = Read(true, 0); consumed = offset;
+        validateAllocationCount?.Invoke(nodes + names);
+        return Create(root, 0);
 
         StoredItem Read(bool container, int depth)
         {
@@ -58,6 +67,7 @@ public static class InventoryStorage
             var raw = Take(size); byte[]? name = null;
             if (Word(raw, 6) != 0)
             {
+                names++;
                 int length = Take(1)[0]; name = new byte[length + 1]; Take(length).CopyTo(name, 0);
                 if (name.AsSpan(0, length).IndexOf((byte)0) >= 0) throw new InvalidDataException("Custom name contains an embedded terminator.");
             }

@@ -20,6 +20,30 @@ public static class EntitySpeciesSelectionRules
         random = roll.State;
         return (species, group);
     }
+    public static bool IsSelectableAtDepth(ushort depth, ushort species, ReadOnlySpan<byte> definitions)
+    {
+        if (depth > 20 || definitions.Length < 0x9be) throw new ArgumentException("Expected an original dungeon depth and species tables.");
+        if (depth == 0) depth = 1;
+        for (int tierRoll = 0; tierRoll < 20; tierRoll++)
+        {
+            byte tier = definitions[0x720 + depth * 20 + tierRoll];
+            if (tier == 0) continue;
+            if (0x5dc + tier * 2 > definitions.Length) throw new ArgumentException("Invalid original species tier.", nameof(definitions));
+            int table = Word(definitions, 0x5dc + (tier - 1) * 2);
+            if (table + 1 >= definitions.Length) throw new ArgumentException("Incomplete weighted species table.", nameof(definitions));
+            for (int roll = 0; roll < 100; roll++)
+            {
+                int offset = table;
+                while (definitions[offset] < roll)
+                {
+                    offset += 2;
+                    if (offset + 1 >= definitions.Length) throw new ArgumentException("Incomplete weighted species table.", nameof(definitions));
+                }
+                if (definitions[offset + 1] == species) return true;
+            }
+        }
+        return false;
+    }
     public static ushort GroupOf(ushort species, ReadOnlySpan<byte> definitions)
     {
         if (definitions.Length < 0x9be) throw new ArgumentException("Expected original species group bounds.", nameof(definitions));

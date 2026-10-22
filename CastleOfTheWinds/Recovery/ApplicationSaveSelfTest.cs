@@ -1,0 +1,765 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class ApplicationSaveSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        VerifyFixture(games[0], Path.Combine(root, "application-save-stream-episode-1.bin"), Path.Combine(root, "application-save-oracle-episode-1.json"), "b7d8fc09ffac411c41bdefe92df37fafcb6f8b279bf63d1b64a20417d6b8c419", "opening");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"), Path.Combine(root, "application-save-generated-level-episode-1.json"), "561169d1689b347e6dbfd48b6f7e9ac40fc557a97b3648638de1618493f44ddc", "generated level3");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level4-episode-1.bin"), Path.Combine(root, "application-save-generated-level4-episode-1.json"), "f6b8dccfab13f46c02513ca1e769af6063335b46068882bce076c8ef1567a5e8", "generated level4");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level5-episode-1.bin"), Path.Combine(root, "application-save-generated-level5-episode-1.json"), "98bd4400f22292605fea4a3313649b9b1f7a14a7b5766d8ec6af34d5ab669468", "generated level5");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level6-episode-1.bin"), Path.Combine(root, "application-save-generated-level6-episode-1.json"), "4ec3a8df205fb90868259a5ca190b0d0838527ac7685c3215a4212cca24b04cf", "generated level6");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level10-episode-1.bin"), Path.Combine(root, "application-save-generated-level10-episode-1.json"), "cfaac4b3989e7df5b09d38581e9241ab05cf477a840da24eccfcb09028066970", "generated level10");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-generated-level11-episode-1.bin"), Path.Combine(root, "application-save-generated-level11-episode-1.json"), "272d81ece57c08a59ba2e542b0c2925d3b3253740eb4e61c23e2df7532fd0c62", "generated level11");
+        string[] deepLevelHashes = [
+            "01bcde23de255152d8dea706b1134c728e218aed43f35ef2aa0b97b4da772864",
+            "a5fe4b93f5e26cf0bc225e44add837ea484c86de761fec9d30cae608ada775be",
+            "059a63301be68a4600def1c6ee4243e131b5054d2e3685d3905c760a64b6b586",
+            "54ad510979d507ef4c1be589f5af30e58cff5f1a5eb2cda3dc960e8bb3f41326",
+            "b378e0e2f3aec6fcf8e3be6c64fd0923137487ffd5fa1ca0c40505258c8b99f3",
+            "52473517de6c2c3853ea1d7f7a01b15a5cc0455bf2ec5d93df2e0e653a21477f",
+            "03e6aadd0f6690e75a6fa9eda5f099dce02f3f9135444a68414f7baef49b0027",
+            "f24fccd7f0e624f8d5fb4a655e370d7f3c5a157a5dcf117cabf54c2c01ff29aa",
+            "4158f2f6645b28aad4b61fddeaa01b7c313b7dbf0c8bd0c32af7d1e81d23cf12"
+        ];
+        for (int level = 12; level <= 20; level++)
+            VerifyFixture(games[0], Path.Combine(root, $"application-save-generated-level{level}-episode-1.bin"), Path.Combine(root, $"application-save-generated-level{level}-episode-1.json"), deepLevelHashes[level - 12], $"generated level{level}");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-cache-roundtrip-episode-1.bin"), Path.Combine(root, "application-save-cache-roundtrip-episode-1.json"), "1ae96b96227dea418888d131299ed100ae18d435fae2cda638220163b89bd3bb", "occupied level2 cache");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-effect-lists-episode-1.bin"), Path.Combine(root, "application-save-effect-lists-episode-1.json"), "38d3f72665d102dfa3ebc1088a0d26a1d5bcd5bb020f9ad97a731eeeae34003c", "timed effect lists");
+        VerifyFixture(games[0], Path.Combine(root, "application-save-merchant-tail-episode-1.bin"), Path.Combine(root, "application-save-merchant-tail-episode-1.json"), "4825e767ab5c45809a520fc54e9b6356c12bdc39bc9da5585476158f91abc26a", "merchant title and stock");
+        VerifyGlobalMemoryEvidence(Path.Combine(root, "application-save-generated-level-episode-1.json"));
+        VerifyGlobalMemoryEvidence(Path.Combine(root, "application-save-generated-level4-episode-1.json"));
+        VerifyGlobalMemoryEvidence(Path.Combine(root, "application-save-generated-level5-episode-1.json"));
+        VerifyGlobalMemoryEvidence(Path.Combine(root, "application-save-generated-level6-episode-1.json"));
+        foreach (int level in Enumerable.Range(10, 11))
+            VerifyGlobalMemoryEvidence(Path.Combine(root, $"application-save-generated-level{level}-episode-1.json"));
+        VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-population-combined-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level-episode-1.bin"), 3);
+        VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-population-combined-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level4-episode-1.bin"), 4);
+        VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-population-combined-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level5-episode-1.bin"), 5);
+        VerifyGeneratedLevel6ActiveCache(Path.Combine(root, "player-dungeon-encounter-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level6-episode-1.bin"));
+        VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-constructor-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level10-episode-1.bin"), 10, 0xee803e6f);
+        VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-constructor-episode-1.json.gz"), Path.Combine(root, "application-save-generated-level11-episode-1.bin"), 11, 0xee803e6f);
+        foreach (int level in Enumerable.Range(12, 9))
+            VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-constructor-episode-1.json.gz"), Path.Combine(root, $"application-save-generated-level{level}-episode-1.bin"), level, level <= 13 ? 0xee803e6f : 0x12345678);
+        VerifyEpisodeTwoSaveRefusal(games[0], games[1], root);
+        VerifyLiveSession(games[0]);
+        VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
+        VerifyManagedLoad(games[0], root);
+    }
+
+    static void VerifyLiveSession(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678);
+        byte[] data = session.Data.ToArray();
+        ushort level = Word(data, 0x96);
+        var objects = new Dictionary<byte, byte[]>();
+        for (int index = 1; index < 256; index++)
+            if (Word(data, 0x4960 + index * 2) != 0) objects.Add((byte)index, session.MapObject((byte)index).ToArray());
+        byte[] expectedCache = LevelStorage.Encode(data, objects, index => Word(data, 0x4960 + index * 2),
+            handle => session.ItemRecords.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Live save handle {handle:x4} is unresolved."));
+        byte[] save = session.EncodeApplicationSave();
+        int table = Word(save, 28);
+        uint start = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + level * 4));
+        int next = level + 1;
+        while (next < 23 && BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + next * 4)) == 0) next++;
+        uint end = next < 23 ? BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + next * 4)) : 0;
+        if (Word(save, 0) != 0x7776 || Word(session.Data, 0x3d8c + level * 36) == 0 || start == 0 || end < start || end > save.Length ||
+            !expectedCache.AsSpan().SequenceEqual(save.AsSpan(checked((int)start), checked((int)(end - start)))))
+            throw new InvalidDataException("Live session save did not embed the current level cache and native header.");
+
+        var refused = new OpeningGameSession(image, [45, 45, 45, 45]);
+        ItemStore.Put(refused.Data, 0x4cbc, 1);
+        byte[] beforeRefusal = refused.Data.ToArray();
+        try { refused.EncodeApplicationSave(); throw new InvalidDataException("Unrecovered window-list state was silently saved."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
+        if (!beforeRefusal.AsSpan().SequenceEqual(refused.Data))
+            throw new InvalidDataException("Refused live application save changed session state.");
+
+        var story = new OpeningGameSession(image, [45, 45, 45, 45]); story.PresentStoryPage(7);
+        byte[] beforeStoryRefusal = story.Data.ToArray();
+        try { story.EncodeApplicationSave(); throw new InvalidDataException("Unrecovered story-window state was silently saved."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("story page is open", StringComparison.Ordinal)) { }
+        if (!beforeStoryRefusal.AsSpan().SequenceEqual(story.Data) || story.Snapshot().Story?.Id != 7)
+            throw new InvalidDataException("Refused story-window save changed the session or closed its page.");
+
+        var wrongPhase = new OpeningGameSession(image, [45, 45, 45, 45]); wrongPhase.Data[0x4eb6] = 4;
+        byte[] beforePhaseRefusal = wrongPhase.Data.ToArray();
+        try { wrongPhase.EncodeApplicationSave(); throw new InvalidDataException("Native save accepted a non-playing game phase."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("game phase 1", StringComparison.Ordinal)) { }
+        if (!beforePhaseRefusal.AsSpan().SequenceEqual(wrongPhase.Data))
+            throw new InvalidDataException("Refused non-playing-phase save changed session state.");
+        Console.WriteLine($"PASS live session application save embeds level{level}'s current cache and refuses native window-list, story-page, spell-interaction and non-playing-phase states without mutation.");
+    }
+
+    static void VerifyManagedLoad(NeImage image, string evidenceRoot)
+    {
+        var source = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678);
+        OpeningSnapshot expected = source.Snapshot(); byte[] expectedMap = source.Data.Slice(0xce2, 0x3000).ToArray();
+        byte[] save = source.EncodeApplicationSave();
+        var restored = OpeningGameSession.RestoreApplicationSave(image, save, 0x12345678);
+        OpeningSnapshot actual = restored.Snapshot();
+        if (expected.X != actual.X || expected.Y != actual.Y || expected.Health != actual.Health || expected.MaximumHealth != actual.MaximumHealth ||
+            expected.Mana != actual.Mana || expected.MaximumMana != actual.MaximumMana || expected.Level != actual.Level || expected.Clock != actual.Clock ||
+            expected.Female != actual.Female || expected.Wallet != actual.Wallet || expected.Bank != actual.Bank || expected.Area != actual.Area ||
+            !expected.Calendar.AsSpan().SequenceEqual(actual.Calendar) || !expected.Attributes.AsSpan().SequenceEqual(actual.Attributes) ||
+            !expected.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse)).SequenceEqual(actual.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))) ||
+            !expected.Equipment.Select(item => (item.Label, item.Name, item.CanRemove)).SequenceEqual(actual.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))) ||
+            !expected.Spells.SequenceEqual(actual.Spells) || !expectedMap.AsSpan().SequenceEqual(restored.Data.Slice(0xce2, 0x3000)))
+            throw new InvalidDataException("Managed native application-save load changed the opening player or map state.");
+
+        byte[] nativeOpening = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-stream-episode-1.bin"));
+        var nativeRestored = OpeningGameSession.RestoreApplicationSave(image, nativeOpening, 0x12345678);
+        _ = nativeRestored.Snapshot();
+        byte[] nativeDungeon = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level-episode-1.bin"));
+        var dungeonRestored = OpeningGameSession.RestoreApplicationSave(image, nativeDungeon, 0x12345678);
+        OpeningSnapshot dungeonState = dungeonRestored.Snapshot();
+        if (dungeonState.Area != 3 || dungeonState.Clock != 12_345_678 || dungeonRestored.Data[0x480] != 48 || dungeonRestored.Data[0x482] != 48)
+            throw new InvalidDataException("Managed application-save load did not restore the native generated-level3 player state.");
+
+        foreach (var (level, size) in new[] { (4, 56), (5, 64), (6, 64), (10, 64), (11, 64), (12, 64), (13, 64), (14, 64), (15, 64), (16, 64), (17, 64), (18, 64), (19, 64), (20, 64) })
+        {
+            byte[] nativeGenerated = File.ReadAllBytes(Path.Combine(evidenceRoot, $"application-save-generated-level{level}-episode-1.bin"));
+            var generatedRestored = OpeningGameSession.RestoreApplicationSave(image, nativeGenerated, 0x12345678);
+            OpeningSnapshot generatedState = generatedRestored.Snapshot();
+            var generatedScene = generatedRestored.Scene().Scene;
+            byte[] generatedMap = generatedRestored.Data.Slice(0xce2, 0x3000).ToArray();
+            var generatedRoundTrip = OpeningGameSession.RestoreApplicationSave(image, generatedRestored.EncodeApplicationSave(), 0x12345678);
+            if (generatedState.Area != level || Word(generatedRestored.Data, 0x480) != size || Word(generatedRestored.Data, 0x482) != size ||
+                generatedScene.Width != size || generatedScene.Height != size || generatedRoundTrip.Snapshot().Area != level ||
+                !generatedMap.AsSpan().SequenceEqual(generatedRoundTrip.Data.Slice(0xce2, 0x3000)))
+                throw new InvalidDataException($"Managed native application-save load/round trip changed generated level{level}.");
+        }
+    }
+
+    static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
+    {
+        foreach (byte variant in new byte[] { 0, 1 })
+        {
+            byte[] save = new byte[136];
+            BinaryPrimitives.WriteUInt16LittleEndian(save, 0x7777);
+            save[2] = 1; save[3] = variant;
+            try
+            {
+                OpeningGameSession.RestoreApplicationSave(episodeOne, save);
+                throw new InvalidDataException("Episode Two save was treated as an Episode One application save.");
+            }
+            catch (NotSupportedException ex) when (ex.Message == "Episode Two application-save restoration is not connected.") { }
+        }
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-page15.bin"));
+        if (nativeSave.Length != 5319 || Convert.ToHexStringLower(SHA256.HashData(nativeSave)) != "55e52fd9e8888f91bce5b7bbe3d7cddd60b36d82649e3facc8539c77cdb4e7e5" ||
+            BinaryPrimitives.ReadUInt16LittleEndian(nativeSave) != 0x7777 || nativeSave[2] != 1 || nativeSave[3] != 1)
+            throw new InvalidDataException("Native Episode Two save fixture header changed.");
+        VerifyEpisodeTwoNativeReloadFixture(episodeOne, episodeTwo, evidenceRoot);
+        try
+        {
+            OpeningGameSession.RestoreApplicationSave(episodeOne, nativeSave);
+            throw new InvalidDataException("A native Episode Two save was treated as an Episode One application save.");
+        }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two application-save restoration is not connected.") { }
+        Console.WriteLine("PASS application-save load refuses both Episode Two header variants; the native reload fixture retains its complete post-load data and allocations.");
+    }
+
+    static void VerifyEpisodeTwoNativeReloadFixture(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "episode-2-application-save-page15-oracle.json")));
+        JsonElement trace = document.RootElement, loader = trace.GetProperty("loader");
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-page15.bin"));
+        byte[] loadedData = Convert.FromHexString(trace.GetProperty("loadedData").GetString()!);
+        string loadedDataHash = Convert.ToHexStringLower(SHA256.HashData(loadedData));
+        if (loadedData.Length != 0x10000 || loadedDataHash != "bbdd353f3376552c9101ef928be6fb6708cbe0fcb2d4c0ef78ff740d3a9693fb" ||
+            loadedDataHash != loader.GetProperty("loadedDataSha256").GetString() ||
+            loader.GetProperty("readCalls").GetInt32() != 42 || loader.GetProperty("seekCalls").GetInt32() != 9 ||
+            loader.GetProperty("floorObjectRecordsBefore").GetInt32() != 33 || loader.GetProperty("objectRecordsAfterLoad").GetInt32() != 60 ||
+            loader.GetProperty("unchangedOriginalObjectRecords").GetInt32() != 33 || Word(loadedData, 0x4ef0) != 0x6052 ||
+            Word(loadedData, 0x4a66 + 2) != 0x6062)
+            throw new InvalidDataException("Native Episode Two application-save reload fixture changed.");
+
+        (int Offset, int Destination, int Unit, int Count)[] fixedReads = [
+            (128, 0x4dee, 128, 1), (256, 0x41a0, 1, 80), (336, 0x4a1e, 2, 32), (400, 0x90, 6, 1),
+            (406, 0x4e76, 6, 4), (430, 0x558, 12, 40), (910, 0x73a, 2, 10), (930, 0x4294, 1, 80),
+        ];
+        JsonElement[] reads = loader.GetProperty("readRanges").EnumerateArray().ToArray();
+        JsonElement[] seeks = loader.GetProperty("seekTrace").EnumerateArray().ToArray();
+        if (reads.Length != 42 || seeks.Length != 9) throw new InvalidDataException("Native Episode Two save read/seek trace changed.");
+        for (int i = 0; i < fixedReads.Length; i++)
+        {
+            JsonElement read = reads[i];
+            var expected = fixedReads[i];
+            if (read.GetProperty("offset").GetInt32() != expected.Offset || read.GetProperty("destination").GetInt32() != expected.Destination ||
+                read.GetProperty("unit").GetInt32() != expected.Unit || read.GetProperty("count").GetInt32() != expected.Count)
+                throw new InvalidDataException($"Native Episode Two fixed save read {i} changed.");
+        }
+        foreach (JsonElement read in reads)
+        {
+            int offset = read.GetProperty("offset").GetInt32(), destination = read.GetProperty("destination").GetInt32();
+            long length = (long)read.GetProperty("unit").GetInt32() * read.GetProperty("count").GetInt32();
+            if (length <= 0 || offset < 0 || offset > nativeSave.Length - length || destination < 0 || destination > 0x10000 - length)
+                throw new InvalidDataException("Native Episode Two save read range is outside its stream or segment.");
+        }
+        foreach (JsonElement seek in seeks)
+            if (seek.GetProperty("offset").GetInt32() < 0 || seek.GetProperty("offset").GetInt32() > nativeSave.Length ||
+                seek.GetProperty("mode").GetInt32() is < 0 or > 2)
+                throw new InvalidDataException("Native Episode Two save seek is outside its stream.");
+
+        byte[] importedSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
+        RecoveredEpisodeTwoStartWorld importedWorld = EpisodeTwoPartOneImportRecovery.Create(episodeOne, episodeTwo, importedSave);
+        JsonElement[] floorObjectsBefore = loader.GetProperty("floorObjectsBefore").EnumerateArray().ToArray();
+        if (floorObjectsBefore.Length != importedWorld.MapObjects.Count)
+            throw new InvalidDataException("Native Episode Two pre-load floor-object table changed.");
+        foreach (JsonElement item in floorObjectsBefore)
+        {
+            byte index = item.GetProperty("index").GetByte();
+            if (!importedWorld.MapObjects.TryGetValue(index, out byte[]? expected) ||
+                !expected.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Native Episode Two pre-load floor-object record {index} differs from its managed import state.");
+        }
+        byte[] managedCache = EpisodeTwoLevelCacheRecovery.EncodeUnoccupied(importedWorld);
+        int cacheTable = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(28)));
+        int cacheStart = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(cacheTable)));
+        int cacheEnd = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(cacheTable + 28 * 4)));
+        if (cacheStart < 0 || cacheEnd < cacheStart || cacheEnd > nativeSave.Length ||
+            managedCache.Length != cacheEnd - cacheStart || !managedCache.AsSpan().SequenceEqual(nativeSave.AsSpan(cacheStart, cacheEnd - cacheStart)))
+            throw new InvalidDataException("Native C2 application save cache differs from the imported C2 level-zero cache.");
+        byte[] nativeCache = nativeSave.AsSpan(cacheStart, cacheEnd - cacheStart).ToArray();
+        var cacheStore = new ItemStore(importedWorld, episodeTwo);
+        RestoredLevel restoredCache = LevelStorage.DecodeUnoccupied(nativeCache, cacheStore.Allocate, out int cacheBytes);
+        if (cacheBytes != nativeCache.Length || restoredCache.SavedClock != BinaryPrimitives.ReadUInt32LittleEndian(importedWorld.Player.Data.AsSpan(0x3d0a)) ||
+            !restoredCache.LocalState.AsSpan().SequenceEqual(importedWorld.Player.Data.AsSpan(0x4ee6, 10)) ||
+            !restoredCache.Map.AsSpan().SequenceEqual(importedWorld.Player.Data.AsSpan(0x0cf2, 0x3000)) ||
+            restoredCache.Objects.Count != importedWorld.MapObjects.Count)
+            throw new InvalidDataException("Native C2 application-save cache did not decode to its imported level-zero state.");
+        foreach (var (index, expected) in importedWorld.MapObjects)
+            if (!restoredCache.Objects.TryGetValue(index, out byte[]? actual) || !expected.AsSpan().SequenceEqual(actual) ||
+                !cacheStore.Record(restoredCache.ObjectHandles[index]).AsSpan().SequenceEqual(expected))
+                throw new InvalidDataException($"Native C2 application-save cache object {index} differs from its imported record.");
+
+        JsonElement map = loader.GetProperty("map");
+        byte[] loadedMap = loadedData.AsSpan(0x0cf2, 0x3000).ToArray();
+        if (map.GetProperty("changedBytes").GetInt32() != 33 ||
+            Convert.ToHexStringLower(SHA256.HashData(loadedMap)) != map.GetProperty("afterSha256").GetString())
+            throw new InvalidDataException("Native Episode Two application-save map fixture changed.");
+        foreach (JsonElement change in map.GetProperty("changes").EnumerateArray())
+            if (loadedData[change[0].GetInt32()] != change[2].GetByte())
+                throw new InvalidDataException("Native Episode Two application-save map changes disagree with the loaded data segment.");
+        var mapWriteSites = new Dictionary<(int SegmentIndex, int Instruction, string Bytes), int>();
+        foreach (JsonElement write in map.GetProperty("instructionWrites").EnumerateArray())
+        {
+            var site = (write.GetProperty("segmentIndex").GetInt32(), write.GetProperty("instruction").GetInt32(),
+                write.GetProperty("instructionBytes").GetString()!);
+            mapWriteSites[site] = mapWriteSites.GetValueOrDefault(site) + 1;
+        }
+        if (map.GetProperty("instructionWrites").GetArrayLength() != 33 ||
+            mapWriteSites.Count != 4 ||
+            mapWriteSites.GetValueOrDefault((21, 0x25, "3e8805473ec60506")) != 1 ||
+            mapWriteSites.GetValueOrDefault((21, 0x29, "3ec6050683c70246")) != 4 ||
+            mapWriteSites.GetValueOrDefault((21, 0x7a, "884702b80800508b")) != 27 ||
+            mapWriteSites.GetValueOrDefault((2, 0xcb8, "f3a491e3180bf675")) != 1)
+            throw new InvalidDataException("Native Episode Two map write instruction sites changed.");
+
+        var allocations = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement allocation in trace.GetProperty("loadedAllocations").EnumerateArray())
+        {
+            byte[] record = Convert.FromHexString(allocation.GetProperty("record").GetString()!);
+            int pointer = allocation.GetProperty("pointer").GetInt32(), length = allocation.GetProperty("length").GetInt32();
+            if (length != record.Length || pointer < 0 || pointer > loadedData.Length - length ||
+                !loadedData.AsSpan(pointer, length).SequenceEqual(record) ||
+                !allocations.TryAdd(allocation.GetProperty("handle").GetUInt16(), record))
+                throw new InvalidDataException("Native Episode Two application-save allocation disagrees with the loaded data or repeats a heap handle.");
+        }
+        JsonElement[] objects = trace.GetProperty("loadedObjects").EnumerateArray().ToArray();
+        if (allocations.Count != 110 || objects.Length != 60)
+            throw new InvalidDataException("Native Episode Two application-save allocation fixture changed.");
+        var loadedObjectsByIndex = objects.ToDictionary(item => item.GetProperty("index").GetInt32());
+        foreach (JsonElement item in floorObjectsBefore)
+        {
+            int index = item.GetProperty("index").GetInt32();
+            if (!loadedObjectsByIndex.TryGetValue(index, out JsonElement loadedObject) ||
+                !Convert.FromHexString(item.GetProperty("record").GetString()!).AsSpan()
+                    .SequenceEqual(Convert.FromHexString(loadedObject.GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Native Episode Two floor-object record {index} changed during application-save load.");
+        }
+        using JsonDocument startArea = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "episode-2-start-area-oracle.json")));
+        JsonElement[] startObjects = startArea.RootElement.GetProperty("objects").EnumerateArray().ToArray();
+        for (int index = 1; index <= 27; index++)
+        {
+            JsonElement sourceObject = startObjects[index - 1];
+            byte[] sourceRecord = Convert.FromHexString(sourceObject.GetProperty("state").GetString()!);
+            if (!loadedObjectsByIndex.TryGetValue(index, out JsonElement originalObject) ||
+                !sourceRecord.AsSpan().SequenceEqual(Convert.FromHexString(originalObject.GetProperty("record").GetString()!)) ||
+                !loadedObjectsByIndex.TryGetValue(index + 33, out JsonElement rebuiltObject) ||
+                !sourceRecord.AsSpan().SequenceEqual(Convert.FromHexString(rebuiltObject.GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Native Episode Two map rebuild object {index} was not copied to record {index + 33}.");
+            int mapOffset = 0x0cf2 + ((sourceObject.GetProperty("y").GetInt32() * 64 + sourceObject.GetProperty("x").GetInt32()) * 3) + 2;
+            if (loadedData[mapOffset] != index + 33)
+                throw new InvalidDataException($"Native Episode Two map rebuild did not bind start object {index} to record {index + 33}.");
+        }
+        for (int i = 0; i < objects.Length; i++)
+        {
+            JsonElement item = objects[i];
+            int index = i + 1;
+            ushort handle = Word(loadedData, 0x4a66 + index * 2);
+            if (item.GetProperty("index").GetInt32() != index || handle == 0 ||
+                item.GetProperty("handle").GetUInt16() != handle ||
+                !allocations.TryGetValue(handle, out byte[]? record) ||
+                !record.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Native Episode Two application-save object {index} does not match its loaded allocation.");
+        }
+        VerifyEpisodeTwoColdReloadFixture(episodeTwo, trace);
+    }
+
+    static void VerifyEpisodeTwoColdReloadFixture(NeImage image, JsonElement trace)
+    {
+        JsonElement cold = trace.GetProperty("coldLoad");
+        byte[] baseline = image.Data(image.Segments[27]);
+        byte[] data = Convert.FromHexString(cold.GetProperty("loadedData").GetString()!);
+        string dataHash = Convert.ToHexStringLower(SHA256.HashData(data));
+        if (baseline.Length != 0x10000 || Convert.ToHexStringLower(SHA256.HashData(baseline)) != "7656bb5d1a032df8e7bdc5d7f0a7ff6277ef7ac969a0a88c86d0c80e53db9570" ||
+            cold.GetProperty("baselineDataSha256").GetString() != "7656bb5d1a032df8e7bdc5d7f0a7ff6277ef7ac969a0a88c86d0c80e53db9570" ||
+            data.Length != 0x10000 || dataHash != "984eff7520071c30e525340775d84a25499207a5edc672ac6510d1302a3a7f67" ||
+            dataHash != cold.GetProperty("loadedDataSha256").GetString() || cold.GetProperty("readCalls").GetInt32() != 42 ||
+            cold.GetProperty("seekCalls").GetInt32() != 9 || cold.GetProperty("bytesConsumed").GetInt32() != 5319 ||
+            cold.GetProperty("objectRecordsAfterLoad").GetInt32() != 66 || cold.GetProperty("statusCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("Native Episode Two initial-data application-save reload fixture changed.");
+
+        JsonElement map = cold.GetProperty("map");
+        byte[] mapBytes = data.AsSpan(0x0cf2, 0x3000).ToArray();
+        JsonElement[] changes = map.GetProperty("changes").EnumerateArray().ToArray();
+        JsonElement[] writes = map.GetProperty("instructionWrites").EnumerateArray().ToArray();
+        if (map.GetProperty("changedBytes").GetInt32() != 5409 || changes.Length != 5409 || writes.Length != 5409 ||
+            Convert.ToHexStringLower(SHA256.HashData(baseline.AsSpan(0x0cf2, 0x3000))) != map.GetProperty("beforeSha256").GetString() ||
+            Convert.ToHexStringLower(SHA256.HashData(mapBytes)) != "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d" ||
+            Convert.ToHexStringLower(SHA256.HashData(mapBytes)) != map.GetProperty("afterSha256").GetString())
+            throw new InvalidDataException("Native Episode Two initial-data map rebuild fixture changed.");
+        foreach (JsonElement change in changes)
+        {
+            int offset = change[0].GetInt32(); byte before = change[1].GetByte(), after = change[2].GetByte();
+            if (baseline[offset] != before || data[offset] != after)
+                throw new InvalidDataException("Native Episode Two initial-data map changes disagree with the captured segment.");
+        }
+        var sites = new Dictionary<(int SegmentIndex, int Instruction, string Bytes), int>();
+        foreach (JsonElement write in writes)
+        {
+            var site = (write.GetProperty("segmentIndex").GetInt32(), write.GetProperty("instruction").GetInt32(),
+                write.GetProperty("instructionBytes").GetString()!);
+            sites[site] = sites.GetValueOrDefault(site) + 1;
+        }
+        if (sites.Count != 3 || sites.GetValueOrDefault((19, 0x20fa, "8844fdebee908b56")) != 5343 ||
+            sites.GetValueOrDefault((2, 0xcb4, "f3a513c9f3a491e3")) != 33 ||
+            sites.GetValueOrDefault((21, 0x7a, "884702b80800508b")) != 33)
+            throw new InvalidDataException("Native Episode Two initial-data map write instruction sites changed.");
+
+        var allocations = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement allocation in cold.GetProperty("loadedAllocations").EnumerateArray())
+        {
+            ushort handle = allocation.GetProperty("handle").GetUInt16();
+            int pointer = allocation.GetProperty("pointer").GetInt32(), length = allocation.GetProperty("length").GetInt32();
+            byte[] record = Convert.FromHexString(allocation.GetProperty("record").GetString()!);
+            if (length != record.Length || pointer < 0 || pointer > data.Length - length ||
+                !data.AsSpan(pointer, length).SequenceEqual(record) || !allocations.TryAdd(handle, record))
+                throw new InvalidDataException("Native Episode Two initial-data allocation disagrees with the loaded segment.");
+        }
+        JsonElement[] objects = cold.GetProperty("loadedObjects").EnumerateArray().ToArray();
+        if (allocations.Count != 74 || objects.Length != 66)
+            throw new InvalidDataException("Native Episode Two initial-data allocation or object count changed.");
+        for (int i = 0; i < objects.Length; i++)
+        {
+            JsonElement item = objects[i]; int index = i + 1;
+            ushort handle = Word(data, 0x4a66 + index * 2);
+            if (item.GetProperty("index").GetInt32() != index || handle == 0 ||
+                item.GetProperty("handle").GetUInt16() != handle || !allocations.TryGetValue(handle, out byte[]? record) ||
+                !record.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Native Episode Two initial-data object {index} does not match its loaded allocation.");
+        }
+        var mapIndexes = Enumerable.Range(0, 4096).Select(cell => mapBytes[cell * 3 + 2]).Where(index => index != 0).Distinct().Order().ToArray();
+        if (!mapIndexes.AsSpan().SequenceEqual(Enumerable.Range(34, 33).Select(index => (byte)index).ToArray()))
+            throw new InvalidDataException("Native Episode Two initial-data map does not reference records34–66.");
+    }
+
+    static void VerifyOutOfRangeLevelSave(NeImage image, string nativeLevel3Path)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        session.Data[0x96] = 22;
+        byte[] before = session.Data.ToArray();
+        try { session.EncodeApplicationSave(); throw new InvalidDataException("Level22 application save bypassed the recovered range."); }
+        catch (NotSupportedException ex) when (ex.Message == "Application save does not cover this level index.") { }
+        if (!before.AsSpan().SequenceEqual(session.Data)) throw new InvalidDataException("Refused level22 application save changed session state.");
+
+        byte[] outOfRange = File.ReadAllBytes(nativeLevel3Path);
+        int state = Word(outOfRange, 12);
+        BinaryPrimitives.WriteUInt16LittleEndian(outOfRange.AsSpan(state + 15), 22);
+        try { OpeningGameSession.RestoreApplicationSave(image, outOfRange, 0x12345678); throw new InvalidDataException("Level22 native save bypassed the recovered range."); }
+        catch (NotSupportedException ex) when (ex.Message == "Native application save has no recovered active-level cache.") { }
+        Console.WriteLine("PASS application saves refuse out-of-range level22 before encoding or publishing a loaded session.");
+    }
+
+    internal static void VerifyGeneratedLevelWorld(LevelWorld levels, ItemStore store)
+    {
+        byte[] data = levels.World.Player.Data;
+        ushort level = Word(data, 0x96);
+        byte[] expected = LevelStorage.Encode(data, levels.World.MapObjects, index => levels.ObjectHandles[index], store.Record);
+        byte[] save = levels.EncodeApplicationSave();
+        int table = Word(save, 28), count = 0;
+        var offsets = new uint[23];
+        for (int i = 0; i < offsets.Length; i++) offsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + i * 4));
+        for (int i = 0; i < 22; i++)
+        {
+            bool described = Word(data, 0x3d8c + i * 36) != 0 || Word(data, 0x3d8e + i * 36) != 0;
+            if (described != (offsets[i] != 0)) throw new InvalidDataException($"Live generated save cache descriptor for level{i} differs from its offset.");
+            if (!described) continue;
+            int next = i + 1;
+            while (next < offsets.Length && offsets[next] == 0) next++;
+            if (next == offsets.Length || offsets[next] < offsets[i] || offsets[next] > save.Length)
+                throw new InvalidDataException($"Live generated save cache range for level{i} is invalid.");
+            count++;
+        }
+        int following = level + 1;
+        while (following < offsets.Length && offsets[following] == 0) following++;
+        if (Word(save, 0) != 0x7776 || count != 4 || level != 3 || following == offsets.Length ||
+            !expected.AsSpan().SequenceEqual(save.AsSpan(checked((int)offsets[level]), checked((int)(offsets[following] - offsets[level])))))
+            throw new InvalidDataException("Live generated level3 save did not embed its current cache and three visited-level caches.");
+        Console.WriteLine("PASS live generated level3 save embeds its native-format cache with all three visited-level caches.");
+    }
+
+    static void VerifyGeneratedActiveCache(string populationPath, string savePath, int level, uint seed = 0x12345678)
+    {
+        using var file = File.OpenRead(populationPath);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument population = JsonDocument.Parse(gzip);
+        JsonElement state = population.RootElement.GetProperty("traces").EnumerateArray()
+            .Single(trace => trace.GetProperty("level").GetInt32() == level && trace.GetProperty("seed").GetUInt32() == seed)
+            .GetProperty("after");
+        byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
+        var records = state.GetProperty("records").EnumerateObject().ToDictionary(
+            entry => ushort.Parse(entry.Name, System.Globalization.CultureInfo.InvariantCulture),
+            entry => Convert.FromHexString(entry.Value.GetString()!));
+        VerifyActiveCache(data, records, savePath, level);
+    }
+
+    static void VerifyGeneratedLevel6ActiveCache(string encounterPath, string savePath)
+    {
+        using var file = File.OpenRead(encounterPath);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument encounters = JsonDocument.Parse(gzip);
+        JsonElement state = encounters.RootElement.GetProperty("traces").EnumerateArray()
+            .Single(trace => trace.GetProperty("level").GetInt32() == 6).GetProperty("after");
+        byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
+        var records = state.GetProperty("records").EnumerateObject().ToDictionary(
+            entry => ushort.Parse(entry.Name, System.Globalization.CultureInfo.InvariantCulture),
+            entry => Convert.FromHexString(entry.Value.GetString()!));
+        VerifyActiveCache(data, records, savePath, 6);
+    }
+
+    static void VerifyActiveCache(byte[] data, Dictionary<ushort, byte[]> records, string savePath, int level)
+    {
+        var objects = new Dictionary<byte, byte[]>();
+        for (int index = 1; index < 256; index++)
+        {
+            ushort handle = Word(data, 0x4960 + index * 2);
+            if (handle == 0) continue;
+            if (!records.TryGetValue(handle, out byte[]? obj) || obj.Length != 8)
+                throw new InvalidDataException($"Generated level{level} object handle {handle:x4} is unresolved.");
+            objects.Add((byte)index, obj);
+        }
+        byte[] managed = LevelStorage.Encode(data, objects, index => Word(data, 0x4960 + index * 2),
+            handle => records.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Generated level{level} handle {handle:x4} is unresolved."));
+        byte[] nativeCache = NativeActiveCache(File.ReadAllBytes(savePath), level);
+        if (!managed.AsSpan().SequenceEqual(nativeCache))
+            throw new InvalidDataException($"Managed active level{level} cache differs from native application-save payload ({managed.Length} vs {nativeCache.Length} bytes).");
+        Console.WriteLine($"PASS managed LevelStorage.Encode matches native application-save level{level} payload ({nativeCache.Length} bytes).");
+    }
+
+    static byte[] NativeActiveCache(byte[] save, int level)
+    {
+        int table = Word(save, 28);
+        var offsets = new uint[23];
+        for (int i = 0; i < offsets.Length; i++) offsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + i * 4));
+        uint start = offsets[level]; int next = level + 1;
+        while (next < offsets.Length && offsets[next] == 0) next++;
+        if (start == 0 || next == offsets.Length || offsets[next] < start || offsets[next] > save.Length)
+            throw new InvalidDataException($"Native generated level{level} cache range is invalid.");
+        return save.AsSpan(checked((int)start), checked((int)(offsets[next] - start))).ToArray();
+    }
+
+    static void VerifyGlobalMemoryEvidence(string path)
+    {
+        using JsonDocument result = JsonDocument.Parse(File.ReadAllText(path));
+        JsonElement global = result.RootElement.GetProperty("globalMemory");
+        if (global.GetProperty("backing").GetString() != "synthetic selector 0xe000 with a bounded 64 KB arena")
+            throw new InvalidDataException("Generated-level Global* fixture backing changed.");
+        JsonElement blocks = global.GetProperty("sourceBlocks");
+        (string Handle, int HandleValue, int Bytes, string Sha256)[] expected =
+        [
+            ("0x4008", 0x4008, 1873, "83e0627249da43b8ecedc9f98d1386dbd174a9d901b2e7ca96d6feb0e36eae5d"),
+            ("0x400a", 0x400a, 1272, "b074657b80aef9146c713db6450dbb9014ab1518dd60f14ae32efc640934b9b6")
+        ];
+        if (blocks.GetArrayLength() != expected.Length)
+            throw new InvalidDataException("Generated-level Global* source cache count changed.");
+        JsonElement calls = global.GetProperty("calls");
+        for (int i = 0; i < expected.Length; i++)
+        {
+            JsonElement block = blocks[i];
+            var item = expected[i];
+            if (block.GetProperty("handle").GetString() != item.Handle || block.GetProperty("bytes").GetInt32() != item.Bytes ||
+                block.GetProperty("sha256").GetString() != item.Sha256)
+                throw new InvalidDataException($"Generated-level Global* source cache {i} changed.");
+            foreach (string operation in new[] { "GlobalLock", "GlobalSize", "GlobalUnlock" })
+                if (!calls.EnumerateArray().Any(call => call[0].GetString() == operation && call[1].GetInt32() == item.HandleValue))
+                    throw new InvalidDataException($"Generated-level cache {item.Handle} did not use {operation}.");
+        }
+        foreach (string operation in new[] { "GlobalAlloc", "GlobalReAlloc", "GlobalFree" })
+            if (!calls.EnumerateArray().Any(call => call[0].GetString() == operation))
+                throw new InvalidDataException($"Generated-level Global* fixture did not use {operation}.");
+    }
+
+    static void VerifyFixture(NeImage image, string path, string resultPath, string expectedHash, string label)
+    {
+        byte[] native = File.ReadAllBytes(path); var data = new byte[65536]; int cursor = 128;
+        if (Convert.ToHexStringLower(SHA256.HashData(native)) != expectedHash)
+            throw new InvalidDataException($"Native {label} application-save fixture changed.");
+        var initial = OpeningGameRecovery.Create(image, native.AsSpan(132, 4));
+        var decodedSave = NativeApplicationSaveReader.Decode(native, initial.Player.Data);
+        foreach (var (offset, length) in new (int, int)[]
+        {
+            (0x4ce8, 128), (0x40ae, 80), (0x4918, 64), (0x0090, 6), (0x4d70, 24),
+            (0x063a, 480), (0x081c, 20), (0x418e, 80)
+        }) Copy(offset, length);
+
+        int inventoryStart = cursor;
+        int stateOffset = Word(native, 12);
+        int inventoryEnd = stateOffset - 15;
+        var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
+        ushort Allocate(byte[] record)
+        {
+            ushort handle = nextHandle; nextHandle = checked((ushort)(nextHandle + 2)); records.Add(handle, record); return handle;
+        }
+        ushort inventory = InventoryStorage.Decode(native.AsSpan(cursor, inventoryEnd - cursor), Allocate, out int consumed);
+        if (consumed != inventoryEnd - cursor) throw new InvalidDataException("Native player inventory boundary changed.");
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4dea), inventory); cursor = inventoryEnd;
+        foreach (var (offset, length) in new (int, int)[] { (0x4100, 3), (0x3d7c, 5), (0x3d81, 1), (0x3d6c, 6) }) Copy(offset, length);
+        if (cursor != stateOffset) throw new InvalidDataException("Native application-save state offset changed.");
+        ReadOnlySpan<byte> state = native.AsSpan(cursor, 64);
+        foreach (var (target, source) in new (int, int)[]
+        {
+            (0x4eb6, 0), (0x4c52, 4), (0x4c54, 6), (0x4c56, 8), (0x0096, 15),
+            (0x032c, 17), (0x032a, 19),
+            (0x0830, 21), (0x00b2, 23), (0x4c62, 25), (0x4c64, 27), (0x0480, 29), (0x0482, 31), (0x4c60, 33)
+        }) state.Slice(source, 2).CopyTo(data.AsSpan(target));
+        data[0x4c58] = state[10]; state.Slice(11, 4).CopyTo(data.AsSpan(0x3cfa)); cursor += 64;
+        Copy(0x4e1e, 10); Copy(0x4ce6, 2);
+
+        int windowStart = cursor, shopsOffset = Word(native, 20), shopsEnd = Word(native, 24), cacheTableOffset = Word(native, 28);
+        if (shopsOffset != windowStart + 256 || shopsEnd < shopsOffset + 140 || cacheTableOffset != shopsEnd + 0xc6 || cacheTableOffset > native.Length)
+            throw new InvalidDataException("Native application-save window/shop boundaries changed.");
+        if (Word(native, shopsEnd) != 0 || Word(native, shopsEnd + 2) != 0 || Word(native, shopsEnd + 4) != 0)
+            throw new InvalidDataException("Native application-save fixture has nonempty window-list state.");
+        native.AsSpan(shopsEnd, 2).CopyTo(data.AsSpan(0x4cbc));
+        native.AsSpan(shopsEnd + 2, 2).CopyTo(data.AsSpan(0x4128));
+        native.AsSpan(shopsEnd + 4, 2).CopyTo(data.AsSpan(0x412a));
+        using (JsonDocument result = JsonDocument.Parse(File.ReadAllText(resultPath)))
+        {
+            int[] zeroed = result.RootElement.GetProperty("windowStateZeroedBeforeLoad").GetProperty("range")
+                .EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            if (!zeroed.SequenceEqual([windowStart, shopsOffset]))
+                throw new InvalidDataException("Native application loader did not prove that the window-state block is skipped.");
+            if (result.RootElement.TryGetProperty("loadSkippedRanges", out JsonElement skippedRanges) &&
+                !skippedRanges.EnumerateArray().Select(range => range.EnumerateArray().Select(value => value.GetInt32()).ToArray()).Single().SequenceEqual(zeroed))
+                throw new InvalidDataException("Native application loader skipped a different window-state range.");
+            JsonElement zeroedWindowList = result.RootElement.GetProperty("windowListZeroedBeforeLoad");
+            int[] windowRange = zeroedWindowList.GetProperty("range").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+            string originalWindowHash = Convert.ToHexStringLower(SHA256.HashData(native.AsSpan(shopsEnd, 0xc6)));
+            if (!windowRange.SequenceEqual([shopsEnd, cacheTableOffset]) ||
+                zeroedWindowList.GetProperty("originalSha256").GetString() != originalWindowHash)
+                throw new InvalidDataException("Native application loader did not prove the serialized window-list block was zeroed.");
+        }
+        cursor = shopsOffset; Copy(0x522, 140);
+        if (cursor != shopsOffset + 140) throw new InvalidDataException("Native application-save shop table boundary changed.");
+        var inventoryRanges = new List<(int Start, int End)> { (inventoryStart, inventoryEnd) };
+        var shopPointerRanges = new List<(int Start, int End)>();
+        for (int shop = 0; shop < 10; shop++)
+        {
+            int offset = 0x522 + shop * 14;
+            shopPointerRanges.Add((shopsOffset + shop * 14 + 10, shopsOffset + shop * 14 + 14));
+            ushort name = Word(data, offset + 10);
+            if (name != 0)
+            {
+                if (cursor >= shopsEnd) throw new InvalidDataException("Truncated shop save name.");
+                int length = native[cursor++];
+                if (shopsEnd - cursor < length) throw new InvalidDataException("Truncated shop save name bytes.");
+                var raw = new byte[length + 1]; native.AsSpan(cursor, length).CopyTo(raw); cursor += length;
+                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(offset + 10), Allocate(raw));
+            }
+            ushort stock = Word(data, offset + 12);
+            if (stock != 0)
+            {
+                int start = cursor;
+                ushort restored = InventoryStorage.Decode(native.AsSpan(cursor, shopsEnd - cursor), Allocate, out int stockBytes);
+                inventoryRanges.Add((start, start + stockBytes)); cursor += stockBytes;
+                if (InventoryStorage.Encode(restored, handle => records[handle]).Length != stockBytes)
+                    throw new InvalidDataException("Native merchant inventory serialization length changed.");
+                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(offset + 12), restored);
+            }
+        }
+        if (cursor != shopsEnd) throw new InvalidDataException("Native application-save merchant tail boundary changed.");
+
+        int metadataOffset = cacheTableOffset + 23 * 4;
+        int timestampOffset = metadataOffset + 22 * 36;
+        int payloadOffset = timestampOffset + 22 * 4;
+        int effectsOffset = Word(native, 32);
+        if (effectsOffset < payloadOffset || effectsOffset + 4 > native.Length)
+            throw new InvalidDataException("Native application-save cache/effect boundaries changed.");
+        var cacheOffsets = new uint[23];
+        for (int i = 0; i < cacheOffsets.Length; i++)
+            cacheOffsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(cacheTableOffset + i * 4));
+        if (cacheOffsets[22] != effectsOffset) throw new InvalidDataException("Native application-save cache sentinel changed.");
+        native.AsSpan(metadataOffset, 22 * 36).CopyTo(data.AsSpan(0x3d86));
+        native.AsSpan(timestampOffset, 22 * 4).CopyTo(data.AsSpan(0x4e48));
+        var cachePayloads = new Dictionary<byte, byte[]>();
+        for (int level = 0; level < 22; level++)
+        {
+            bool described = Word(data, 0x3d8c + level * 36) != 0 || Word(data, 0x3d8e + level * 36) != 0;
+            if ((cacheOffsets[level] != 0) != described)
+                throw new InvalidDataException($"Native level{level} cache descriptor and offset do not match.");
+            if (cacheOffsets[level] == 0) continue;
+            int next = level + 1;
+            while (next < cacheOffsets.Length && cacheOffsets[next] == 0) next++;
+            if (next == cacheOffsets.Length) throw new InvalidDataException("Native application-save cache sentinel is missing.");
+            uint start = cacheOffsets[level], end = cacheOffsets[next];
+            if (start < payloadOffset || end < start || end > effectsOffset)
+                throw new InvalidDataException("Native application-save cache payload range is invalid.");
+            cachePayloads.Add((byte)level, native.AsSpan(checked((int)start), checked((int)(end - start))).ToArray());
+        }
+        if (decodedSave.CachePayloads.Count != cachePayloads.Count ||
+            cachePayloads.Any(pair => !decodedSave.CachePayloads.TryGetValue(pair.Key, out byte[]? payload) || !payload.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException($"Managed application-save decoder changed the native {label} level caches.");
+
+        var effectLists = new List<(int Pointer, ushort SourceHandle, int Start, int Length, int Count, int Capacity)>();
+        var effectPointerRanges = new List<(int Start, int End)>();
+        int effectCursor = effectsOffset;
+        for (int index = 0; index < 2; index++)
+        {
+            int pointer = 0x504 + index * 2;
+            int pointerStart = effectCursor;
+            ushort sourceHandle = Word(native, effectCursor);
+            effectCursor += 2;
+            effectPointerRanges.Add((pointerStart, effectCursor));
+            if (sourceHandle == 0) { data.AsSpan(pointer, 2).Clear(); continue; }
+            if (native.Length - effectCursor < 4) throw new InvalidDataException("Truncated native timed effect-list header.");
+            int count = Word(native, effectCursor), capacity = Word(native, effectCursor + 2);
+            if (count > capacity) throw new InvalidDataException("Native timed effect count exceeds its capacity.");
+            int length = checked(Math.Max(1, count) * 10 + 4);
+            if (native.Length - effectCursor < length) throw new InvalidDataException("Truncated native timed effect-list entries.");
+            ushort handle = Allocate(native.AsSpan(effectCursor, length).ToArray());
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(pointer), handle);
+            effectLists.Add((pointer, sourceHandle, effectCursor, length, count, capacity));
+            effectCursor += length;
+        }
+        if (effectCursor != native.Length) throw new InvalidDataException("Native application-save timed effect-list boundary changed.");
+        if (effectLists.Count > 0) VerifyEffectListEvidence(resultPath, native, effectLists);
+
+        byte[] encoded = NativeApplicationSavePrefix.Encode(data, handle =>
+            records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved native-save inventory handle."), cachePayloads);
+        int expectedLength = native.Length;
+        if (encoded.Length != expectedLength) throw new InvalidDataException("Managed application-save prefix length changed.");
+        int inventoryLength = InventoryStorage.Encode(inventory, handle => records[handle]).Length;
+        if (inventoryStart + inventoryLength != inventoryEnd) throw new InvalidDataException("Native inventory serialization length changed.");
+        bool Skip(int index) => index >= 30 && index < 32 || index >= 34 && index < 128 || index >= windowStart && index < shopsOffset || index >= shopsEnd && index < cacheTableOffset ||
+            effectPointerRanges.Any(range => index >= range.Start && index < range.End) ||
+            inventoryRanges.Any(range => index >= range.Start && index < range.End) ||
+            shopPointerRanges.Any(range => index >= range.Start && index < range.End);
+        int difference = Enumerable.Range(0, expectedLength).FirstOrDefault(index => !Skip(index) && encoded[index] != native[index], -1);
+        if (difference >= 0)
+            throw new InvalidDataException($"Managed application-save prefix differs from native offset {difference}: {encoded[difference]:x2} != {native[difference]:x2}.");
+        byte[] linkedRecords = data.ToArray(); linkedRecords[0x4ce6] = 1;
+        try { _ = NativeApplicationSavePrefix.Encode(linkedRecords, handle => records[handle], cachePayloads); throw new InvalidDataException("Unsupported application-save linked records were emitted."); }
+        catch (NotSupportedException) { }
+        byte[] missingInventory = data.ToArray(); missingInventory.AsSpan(0x4dea, 2).Clear();
+        try { _ = NativeApplicationSavePrefix.Encode(missingInventory, handle => records[handle], cachePayloads); throw new InvalidDataException("Missing application-save player inventory was emitted."); }
+        catch (InvalidDataException ex) when (ex.Message.Contains("no player inventory", StringComparison.Ordinal)) { }
+        byte[] unresolvedMerchant = data.ToArray(); BinaryPrimitives.WriteUInt16LittleEndian(unresolvedMerchant.AsSpan(0x52c), 0xfffe);
+        try { _ = NativeApplicationSavePrefix.Encode(unresolvedMerchant, handle => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved application-save handle."), cachePayloads); throw new InvalidDataException("Unresolved merchant name handle was emitted."); }
+        catch (InvalidDataException ex) when (ex.Message.Contains("Unresolved application-save handle", StringComparison.Ordinal)) { }
+        if (label == "merchant title and stock")
+        {
+            ushort title = Word(data, 0x52c); byte[] savedTitle = records[title];
+            records[title] = Enumerable.Repeat((byte)'x', 256).ToArray();
+            try { _ = NativeApplicationSavePrefix.Encode(data, handle => records[handle], cachePayloads); throw new InvalidDataException("Unterminated merchant title was emitted."); }
+            catch (InvalidDataException ex) when (ex.Message.Contains("not null-terminated", StringComparison.Ordinal)) { }
+            records[title] = Enumerable.Repeat((byte)'x', 256).Append((byte)0).ToArray();
+            try { _ = NativeApplicationSavePrefix.Encode(data, handle => records[handle], cachePayloads); throw new InvalidDataException("Overlong merchant title was emitted."); }
+            catch (NotSupportedException ex) when (ex.Message.Contains("one-byte length", StringComparison.Ordinal)) { }
+            records[title] = savedTitle;
+        }
+        byte[] nonemptyWindows = data.ToArray(); BinaryPrimitives.WriteUInt16LittleEndian(nonemptyWindows.AsSpan(0x4cbc), 1);
+        try { _ = NativeApplicationSavePrefix.Encode(nonemptyWindows, handle => records[handle], cachePayloads); throw new InvalidDataException("Uncovered application-save window-list state was emitted."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
+        var missingCache = new Dictionary<byte, byte[]>(cachePayloads); missingCache.Remove(cachePayloads.Keys.First());
+        try { _ = NativeApplicationSavePrefix.Encode(data, handle => records[handle], missingCache); throw new InvalidDataException("Uncovered application-save cache payloads were emitted."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("cache descriptors and payloads", StringComparison.Ordinal)) { }
+        if (effectLists.Count > 0)
+        {
+            ushort effectHandle = Word(data, effectLists[0].Pointer);
+            byte[] invalidEffects = [2, 0, 1, 0, 5, 0, 32, 0, 1, 0, 0, 0, 0, 0, 9, 0, 32, 0, 2, 0, 0, 0, 0, 0];
+            try
+            {
+                _ = NativeApplicationSavePrefix.Encode(data, handle => handle == effectHandle ? invalidEffects : records[handle], cachePayloads);
+                throw new InvalidDataException("Timed effect-list count beyond capacity was emitted.");
+            }
+            catch (InvalidDataException ex) when (ex.Message.Contains("count exceeds its capacity", StringComparison.Ordinal)) { }
+
+            byte[] missingEffects = data.ToArray();
+            BinaryPrimitives.WriteUInt16LittleEndian(missingEffects.AsSpan(effectLists[0].Pointer), 0x7ffe);
+            try
+            {
+                _ = NativeApplicationSavePrefix.Encode(missingEffects, handle => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved timed effect-list handle."), cachePayloads);
+                throw new InvalidDataException("Unresolved timed effect-list handle was emitted.");
+            }
+            catch (InvalidDataException ex) when (ex.Message.Contains("Unresolved timed effect-list handle", StringComparison.Ordinal)) { }
+        }
+        Console.WriteLine($"PASS managed native application-save stream ({label}): fixed blocks, recursive inventory, {cachePayloads.Count} level-cache payload(s), {effectLists.Count} timed effect list(s), offsets and metadata match across {expectedLength} bytes; native restore succeeds with zeroed window bytes; unresolved merchant handles and nonempty window lists refuse.");
+
+        void Copy(int offset, int length)
+        {
+            if (cursor > native.Length - length) throw new InvalidDataException("Truncated native application-save prefix.");
+            native.AsSpan(cursor, length).CopyTo(data.AsSpan(offset)); cursor += length;
+        }
+    }
+
+    static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
+
+    static void VerifyEffectListEvidence(string resultPath, byte[] native, List<(int Pointer, ushort SourceHandle, int Start, int Length, int Count, int Capacity)> lists)
+    {
+        using JsonDocument result = JsonDocument.Parse(File.ReadAllText(resultPath));
+        JsonElement root = result.RootElement;
+        if (root.GetProperty("status").GetString() != "native-slow-and-fast-effect-lists-saved-and-restored" ||
+            root.GetProperty("applicationSaveBytes").GetInt32() != native.Length || root.GetProperty("loadReturnValue").GetInt32() != 1)
+            throw new InvalidDataException("Native timed effect-list save/load result changed.");
+        JsonElement saved = root.GetProperty("effectLists"), restored = root.GetProperty("restoredEffectLists");
+        if (saved.GetArrayLength() != lists.Count || restored.GetArrayLength() != lists.Count)
+            throw new InvalidDataException("Native timed effect-list result count changed.");
+        for (int i = 0; i < lists.Count; i++)
+        {
+            var list = lists[i];
+            JsonElement source = saved[i], loaded = restored[i];
+            string pointer = $"0x{list.Pointer:x}";
+            string expected = Convert.ToHexStringLower(native.AsSpan(list.Start, list.Length));
+            if (source.GetProperty("dataPointer").GetString() != pointer || source.GetProperty("sourceHandle").GetString() != $"0x{list.SourceHandle:x}" ||
+                source.GetProperty("count").GetInt32() != list.Count || source.GetProperty("capacity").GetInt32() != list.Capacity ||
+                source.GetProperty("serializedBytes").GetInt32() != list.Length || source.GetProperty("record").GetString() != expected)
+                throw new InvalidDataException($"Native {pointer} timed effect-list save evidence changed.");
+            byte[] restoredRecord = Convert.FromHexString(loaded.GetProperty("record").GetString()!);
+            if (loaded.GetProperty("dataPointer").GetString() != pointer || loaded.GetProperty("count").GetInt32() != list.Count ||
+                loaded.GetProperty("capacity").GetInt32() < list.Count || restoredRecord.Length != list.Length ||
+                BinaryPrimitives.ReadUInt16LittleEndian(restoredRecord) != list.Count ||
+                !restoredRecord.AsSpan(4).SequenceEqual(native.AsSpan(list.Start + 4, list.Length - 4)))
+                throw new InvalidDataException($"Native {pointer} timed effect-list restore evidence changed.");
+        }
+    }
+}

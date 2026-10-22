@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Buffers.Binary;
+using System.Reflection;
 using System.Text;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
@@ -11,6 +12,10 @@ public static class OpeningSessionSelfTest
     public static void Run(NeImage[] games)
     {
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+        var pages = new OpeningGameSession(games[0], [45, 45, 45, 45]); pages.PresentStoryPage(7); pages.PresentStoryPage(10);
+        if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
+            throw new InvalidDataException("Queued native story pages were lost or reordered.");
+        CheckPartOneEnding(games[0]);
         uint seed = 0x12345678; int steps = 0, filtered = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         while (steps < 4096)
@@ -56,7 +61,145 @@ public static class OpeningSessionSelfTest
         var before = guarded.Data.ToArray(); int rejected = 0;
         foreach (ushort action in new ushort[] { 0, 11 }) { try { guarded.Move(action); } catch (ArgumentOutOfRangeException) { rejected++; } }
         Require(rejected == 2 && guarded.Data.SequenceEqual(before), "Unsupported command changed session.");
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; 69 tile events excluded; a second 4,096-command replay includes persistent messages and excludes 53 other events.");
+        SpentHighwayEventIsRepeatable(games[0]);
+        UnsupportedGroundItemRefusesBeforeMovement(games[0]);
+        OccupiedGeneratedStairUsesEncounterPath(games[0]);
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+    static void CheckPartOneEnding(NeImage image)
+    {
+        var saved = new OpeningGameSession(image, [45, 45, 45, 45]); saved.PresentStoryPage(15);
+        var savePending = saved.CloseStory();
+        if (savePending.Story is not null || savePending.Ending?.Phase != "save" || saved.Data[0x4eb6] != 1 ||
+            (saved.Data[0x4eb7] & 1) == 0 || (saved.Data[0x4d1a] & 2) == 0)
+            throw new InvalidDataException("Part One page15 close did not prepare the native Save As state.");
+        byte[] nativeSave = saved.EncodeApplicationSave();
+        var restored = OpeningGameSession.RestoreApplicationSave(image, nativeSave, 0x12345678);
+        if ((restored.Data[0x4d1a] & 2) == 0) throw new InvalidDataException("Part One ending flag was not retained in the native save stream.");
+        var complete = saved.ResolvePartOneEnding(1);
+        string winner = OriginalTextRecovery.Read(image, 0x2a1);
+        if (complete.Ending is not null || complete.DeathReason != winner || saved.Data[0x4eb6] != 4 ||
+            System.Text.Encoding.Latin1.GetString(saved.Data.Slice(0x4d8e, 80)).Split('\0')[0] != winner)
+            throw new InvalidDataException("Successful Part One Save As did not apply the native completion text and phase.");
+
+        var retry = new OpeningGameSession(image, [45, 45, 45, 45]); retry.PresentStoryPage(15); retry.CloseStory();
+        var prompt = retry.ResolvePartOneEnding(0);
+        if (prompt.Ending is not { Phase: "confirm" } dialog || dialog.Title != OriginalTextRecovery.Read(image, 0x157) ||
+            dialog.Text != OriginalTextRecovery.Read(image, 0x34a) || retry.Data[0x4eb6] != 1)
+            throw new InvalidDataException("Failed Part One Save As did not present the native last-chance prompt.");
+        if (retry.ResolvePartOneEnding(7).Ending?.Phase != "save" || retry.ResolvePartOneEnding(0).Ending?.Phase != "confirm")
+            throw new InvalidDataException("Part One No did not retry Save As and repeat the failed-save prompt.");
+        var continueAnyway = retry.ResolvePartOneEnding(6);
+        if (continueAnyway.Ending is not null || continueAnyway.DeathReason != winner || retry.Data[0x4eb6] != 4)
+            throw new InvalidDataException("Part One Yes did not complete after the failed-save prompt.");
+
+        var repeated = new OpeningGameSession(image, [45, 45, 45, 45]); repeated.Data[0x4eb7] |= 1; repeated.PresentStoryPage(15);
+        if (repeated.CloseStory().Ending is not null) throw new InvalidDataException("A completed Part One page repeated Save As.");
+    }
+    static void SpentHighwayEventIsRepeatable(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+        levels.Enter(1, 0);
+        Span<byte> data = session.Data;
+        byte objectIndex = 0; int tileOffset = 0;
+        for (int y = 0; y < levels.World.Height && objectIndex == 0; y++)
+        for (int x = 0; x < levels.World.Width; x++)
+        {
+            int offset = 0xce2 + (y * 64 + x) * 3; byte index = data[offset + 2];
+            if (index != 0 && levels.World.MapObjects[index][5] >> 2 == 13)
+            { objectIndex = index; tileOffset = offset; break; }
+        }
+        Require(objectIndex != 0, "The original first-area event 13 is missing.");
+        byte[] mapObject = levels.World.MapObjects[objectIndex];
+        MapMessageRules.Visit(mapObject);
+        Require(mapObject[5] >> 2 == 14 && (data[tileOffset + 1] & 1) != 0, "The original spent highway event was not prepared for repeat entry.");
+        int targetY = (tileOffset - 0xce2) / 3 / 64, targetX = (tileOffset - 0xce2) / 3 % 64;
+        int originX = targetX + 1 < levels.World.Width ? targetX + 1 : targetX - 1;
+        var origin = new MapPosition((short)originX, (short)targetY);
+        ushort action = (ushort)Enumerable.Range(1, 8).First(candidate =>
+            MovementRules.GetBoundedDestination((ushort)candidate, origin, levels.World.Width, levels.World.Height, 0)?.Position == new MapPosition((short)targetX, (short)targetY));
+        data[0x4d1c] = (byte)origin.Y; data[0x4d1d] = (byte)origin.X;
+        data[0x4d1e] = (byte)origin.Y; data[0x4d1f] = (byte)origin.X;
+        Require(session.Supports(action), "The spent highway marker blocked a native repeat walk.");
+        var state = session.Move(action);
+        Require(state.Y == targetY && state.X == targetX && state.Merchant is null && state.Message.Length == 0 && mapObject[5] >> 2 == 14,
+            "The spent highway marker did not remain an inert, passable event.");
+    }
+    static void OccupiedGeneratedStairUsesEncounterPath(NeImage image)
+    {
+        var clock = new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+        Span<byte> data = session.Data;
+        int metadata = 0x3d86 + 3 * 36, y = data[metadata + 12], x = data[metadata + 13];
+        int destination = 0xce2 + (y * 64 + x) * 3;
+        if (data[destination] != 18 || data[destination + 2] != 0) throw new InvalidDataException("Generated up staircase is not an empty terrain18 cell.");
+        byte index = 0; int source = 0; byte[]? actor = null;
+        for (int cell = 0xce2; cell < 0xce2 + ItemStore.Word(data, 0x480) * 192; cell += 3)
+        {
+            byte candidate = data[cell + 2];
+            if (candidate == 0 || !levels.World.MapObjects.TryGetValue(candidate, out var mapObject) || ItemStore.Word(mapObject, 0) == 0 || ItemStore.Word(mapObject, 2) != 0) continue;
+            byte[] record = items.Record(ItemStore.Word(mapObject, 0));
+            try { levels.RequireEntityMeleeSupported(record); }
+            catch (NotSupportedException) { continue; }
+            index = candidate; source = cell; actor = record; break;
+        }
+        if (actor is null) throw new InvalidDataException("No supported generated creature is available for the staircase encounter.");
+        data[source + 2] = 0; data[destination + 2] = index;
+        actor[22] = (byte)y; actor[23] = (byte)x; ItemStore.Put(actor, 2, 30000); ItemStore.Put(actor, 4, 30000);
+        data[0x4d1c] = data[0x4d1e] = (byte)y; data[0x4d1d] = data[0x4d1f] = (byte)x;
+        data[0x4eb6] = 1; ItemStore.Put(data, 0x330, 0); ItemStore.Put(data, 0x4cfc, 30000); ItemStore.Put(data, 0x4cfe, 30000);
+        ItemStore.Put(data, 0x330, 1); byte[] repeated = data.ToArray();
+        var cancelled = session.Move(9); repeated[0x330] = repeated[0x331] = 0;
+        Require(cancelled.Message.Length == 0 && session.Data.SequenceEqual(repeated), "A repeated occupied stair failed to clear the repeat flag without another turn.");
+        uint before = ItemStore.Read32(data, 0x3cfa);
+        Require(session.Supports(9), "An occupied generated up stair is not admitted for its supported encounter.");
+        var result = session.Move(9);
+        Require(result.Area == 3 && result.X == x && result.Y == y && result.Clock > before && result.Health > 0 && result.DeathReason is null,
+            "Occupied generated stair did not run the encounter turn in place.");
+    }
+    static void UnsupportedGroundItemRefusesBeforeMovement(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        var objects = (Dictionary<byte, byte[]>)levels.World.MapObjects;
+        byte[] data = levels.World.Player.Data; ushort action = 0; int targetCell = 0;
+        byte[] graphics = image.Data(image.Segments[20]); var origin = new MapPosition(data[0x4d1d], data[0x4d1c]);
+        for (ushort candidate = 1; candidate <= 8; candidate++)
+        {
+            var target = MovementRules.GetBoundedDestination(candidate, origin, levels.World.Width, levels.World.Height, 0);
+            if (target is null) continue;
+            int cell = 0xce2 + (target.Value.Position.Y * 64 + target.Value.Position.X) * 3;
+            if ((data[cell + 1] & 1) != 0 || data[cell + 2] != 0 || (graphics[0x10e + data[cell] * 4] & 128) == 0 || !session.Supports(candidate)) continue;
+            action = candidate; targetCell = cell; break;
+        }
+        Require(action != 0, "Could not find a plain adjacent floor for the unsupported-name movement case.");
+
+        ushort floor = items.CreateContainer(); byte[] unknown = new byte[12]; unknown[0] = 21;
+        ushort item = items.Allocate(unknown); byte[] list = items.Record(floor);
+        ItemStore.Put(list, 36, 1); ItemStore.Put(list, 43, item);
+        byte index = Enumerable.Range(1, 255).Select(value => (byte)value).First(value => !objects.ContainsKey(value));
+        byte[] mapObject = new byte[8]; ItemStore.Put(mapObject, 2, floor); objects.Add(index, mapObject); data[targetCell + 2] = index;
+        byte[] beforeData = data.ToArray(); var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var beforeObjects = objects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        NotSupportedException? refusal = null;
+        try { session.Move(action); } catch (NotSupportedException error) { refusal = error; }
+        Require(refusal?.Message == "Item naming is not recovered for kind 21.", "Unsupported floor item did not refuse with its explicit message.");
+        Require(data.SequenceEqual(beforeData) && beforeItems.Count == items.Records.Count && beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)) &&
+            beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
+            "Unsupported floor item changed movement, time, map objects or retained records.");
+    }
+    sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

@@ -36,5 +36,18 @@ for level,seg,offset,count in [(0,25,0xb1,13),(1,27,0xb1,8)]:
  raw=segment(seg)
  for index in range(count):
   r=raw[offset+index*13:offset+(index+1)*13];fixed.append(dict(level=level,index=index+1,x=r[1],y=r[0],terrain=r[2],flags=r[3],objectHex=r[5:].hex(),event=r[10]>>2))
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),nativeConnectionTraces=traces,fixedObjects=fixed,limits=['Native connection tail187d..18d5 and actual1050:097a lookup execute.','One memory-only far-call relocation; unlock and destination1050:0494 are logged/skipped.','Fixture cell uses a resolved object index; dispatcher event7 selection and destination construction are outside this oracle.','No combat, story completion, return persistence or original Windows runtime verification.'])
+level7_links=[]
+for trace in traces:
+ if trace['level']!=1 or trace['nativeLoaderArgs'][2]!=7:continue
+ obj=next(o for o in fixed if o['level']==1 and (o['x'],o['y'])==(trace['x'],trace['y']))
+ event=obj['event'];target=struct.unpack_from('<H',events,0x1718+(event-1)*2)[0]
+ level7_links.append(dict(link=trace['link'],x=trace['x'],y=trace['y'],destination=trace['nativeLoaderArgs'][2],entry=trace['nativeLoaderArgs'][1],objectIndex=obj['index'],event=event,dispatcherTarget=target))
+assert [(link['x'],link['y'],link['destination'],link['entry'],link['event'],link['dispatcherTarget']) for link in level7_links]==[(0,22,7,0,13,0x17e0),(0,23,7,1,13,0x17e0)]
+assert struct.unpack_from('<H',events,0x1718+(7-1)*2)[0]==0x187d
+assert struct.unpack_from('<H',events,0x1718+(19-1)*2)[0]==0x1820
+assert events[0x1820:0x1827]==bytes.fromhex('817d066b03754b')
+assert events[0x1870:0x1872]==bytes.fromhex('eb0b') and events[0x1878:0x187b]==bytes.fromhex('9a9802')
+assert events[0x17f7:0x17fc]==bytes.fromhex('c745060000') and events[0x17fc:0x17ff]==bytes.fromhex('e9d600')
+assert events[0x1887:0x188a]==bytes.fromhex('9a7a09')
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),nativeConnectionTraces=traces,fixedObjects=fixed,firstAreaLevel7MetadataLinks=level7_links,dispatcherTargets={str(kind):struct.unpack_from('<H',events,0x1718+(kind-1)*2)[0] for kind in (7,13,19)},limits=['Native connection tail187d..18d5 and actual1050:097a lookup execute.','One memory-only far-call relocation; unlock and destination1050:0494 are logged/skipped.','The first-area level7 metadata entries point to event13 objects, which dispatch to the one-time text/clear arm at17e0. Event7 enters lookup at187d; event19 starts at1820, takes its special 0x36b path or displays stored text, and both paths reach the shared lookup. The metadata alone does not establish a playable level7 entrance.','Fixture cell uses a resolved object index; full player movement through the dispatcher and destination construction are outside this oracle.','No combat, story completion, return persistence or original Windows runtime verification.'])
 (root/'CastleOfTheWinds/evidence/ghidra/episode-1-opening-transitions/connections.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(traces,indent=2))

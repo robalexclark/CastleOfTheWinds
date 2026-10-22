@@ -25,12 +25,12 @@ public static class EntityRelocationSelfTest
         Span<byte> output = stackalloc byte[11];
         int cases = 0, failures = 0;
         for (int kind = 0; kind < kinds.Length; kind++)
-        foreach (int destinationKind in new[] { 0, 1, 2 })
+        foreach (int destinationKind in new[] { 0, 1, 2, 3 })
         foreach (bool full in new[] { false, true })
         foreach (uint clock in new uint[] { 0, 65535, uint.MaxValue })
         foreach (byte factor in new byte[] { 0, 1, 255 })
         foreach (byte divisor in new byte[] { 1, 100 })
-        foreach (var destination in new MapPosition[] { new(0, 0), new(2, 3), new(7, 7), new(1, 0) })
+        foreach (var destination in new MapPosition[] { new(0, 0), new(2, 3), new(7, 7), new(1, 0), new(1, 1) })
         {
             MapObjectRecord?[] objects = new MapObjectRecord?[256];
             if (full) for (int index = 1; index < 256; index++) objects[index] = new MapObjectRecord();
@@ -42,12 +42,20 @@ public static class EntityRelocationSelfTest
                 objects[1] = old with { EntityReference = 0x7777 };
                 indices[65] = 1;
             }
-            if (destinationKind != 0)
+            bool sameCell = origin is not null && destination == origin.Value;
+            if (sameCell && destinationKind != 0) continue;
+            if (destinationKind != 0 && !sameCell)
             {
                 indices[destination.Y * 64 + destination.X] = 2;
-                objects[2] = destinationKind == 2 ? new(0, 0, 128, 5, 123) : new MapObjectRecord();
+                objects[2] = destinationKind switch
+                {
+                    2 => new(0, 0, 128, 5, 123),
+                    3 => new(0x8888, 0, 0, 0, 0),
+                    _ => new MapObjectRecord()
+                };
             }
-            var result = EntityRelocationRules.Commit(origin, destination, 8, 8, 0xbeef, 12, clock, factor, divisor, indices, objects, directions);
+            var result = EntityRelocationRules.Commit(origin, destination, 8, 8, 0xbeef, 12, clock, factor, divisor,
+                indices, objects, directions, allowNativeFallbackCollision: true);
             if (!result.Success) failures++;
             output[0] = result.Success ? (byte)1 : (byte)0;
             output[1] = (byte)(result.Position?.Y ?? 255); output[2] = (byte)(result.Position?.X ?? 255);
@@ -70,15 +78,20 @@ public static class EntityRelocationSelfTest
             }
             cases++;
         }
-        Require(cases == 3456 && failures == 360 && Convert.ToHexStringLower(hash.GetHashAndReset()) == "cb5b67f2f54a6a68dbb302eb6f42dfc42d0906625730920cbe37e1bf1ddd899c", "Entity relocation differs from native trace.");
+        Require(cases == 5004 && failures == 378 && Convert.ToHexStringLower(hash.GetHashAndReset()) == "0a14d45e338122875e8d36ab2afdae1e82b8f53db8beb350d373d7932d49f753", "Entity relocation differs from native trace.");
         // Modern invalid-input guards run before changing a valid origin record.
         MapObjectRecord?[] guarded = new MapObjectRecord?[256]; guarded[1] = new(123, 0, 0, 0, 0);
         byte[] cells = new byte[8 * 64]; cells[65] = 1;
         Reject(() => EntityRelocationRules.Commit(new(1, 1), new(2, 3), 8, 8, 1, 0, 0, 1, 0, cells, guarded, directions));
-        Reject(() => EntityRelocationRules.Commit(new(1, 1), new(1, 1), 8, 8, 1, 0, 0, 1, 1, cells, guarded, directions));
         Reject(() => EntityRelocationRules.Commit(new(1, 1), new(8, 3), 8, 8, 1, 0, 0, 1, 1, cells, guarded, directions));
+        Reject(() => EntityRelocationRules.Commit(new(1, 1), new(1, 1), 8, 8, 1, 0, 0, 1, 1, cells, guarded, directions));
+        var occupied = new MapObjectRecord?[256]; occupied[1] = new(123, 0, 0, 0, 0); occupied[2] = new(456, 0, 0, 0, 0);
+        byte[] occupiedCells = new byte[8 * 64]; occupiedCells[65] = 1; occupiedCells[3 * 64 + 2] = 2;
+        Reject(() => EntityRelocationRules.Commit(new(1, 1), new(2, 3), 8, 8, 1, 0, 0, 1, 1, occupiedCells, occupied, directions));
         Require(guarded[1]!.Value.EntityReference == 123 && cells[65] == 1, "Invalid relocation partially mutated state.");
-        Console.WriteLine("PASS episode-one entity relocation: 3,456 native cases, including 360 exhausted-slot cases, match; invalid inputs leave state intact.");
+        Require(occupied[1]!.Value.EntityReference == 123 && occupied[2]!.Value.EntityReference == 456 && occupiedCells[65] == 1 && occupiedCells[3 * 64 + 2] == 2,
+            "Default relocation collision guard partially mutated state.");
+        Console.WriteLine("PASS episode-one entity relocation: 5,004 native cases, including fallback collisions and 378 exhausted-slot cases, match; invalid inputs leave state intact.");
     }
     static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
     static void Reject(Action action)

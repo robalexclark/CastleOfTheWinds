@@ -38,6 +38,8 @@ public static class SelfTest
             Reject(() => _ = new NeImage(corrupt, "corrupt.exe"));
             Console.WriteLine($"PASS episode {i + 1}: hashes, exports, menus, all image payloads, truncated and corrupt input.");
         }
+        FixedCampaignDungeonSelfTest.Run(games);
+        SecretDoorSearchSelfTest.Run(games);
         CharacterCreationSelfTest.Run(games);
         InputSelfTest.Run(games);
         TerrainSelfTest.Run(games);
@@ -85,13 +87,26 @@ public static class SelfTest
         StartingItemSelfTest.Run(games);
         StartingPlayerSelfTest.Run(games);
         OpeningGameSelfTest.Run(games);
+        ApplicationSaveSelfTest.Run(games);
+        EpisodeTwoImportGateSelfTest.Run(games);
+        EpisodeTwoImportInventorySelfTest.Run(games);
+        EpisodeTwoImportStateSelfTest.Run(games);
+        EpisodeTwoPartOneImportSelfTest.Run(games);
+        EpisodeTwoNewPlayerSelfTest.Run(games);
+        EpisodeTwoStartWorldSelfTest.Run(games);
+        EpisodeTwoPlayerMovementSelfTest.Run(games);
+        EpisodeTwoImportCoreBlocksSelfTest.Run(games);
+        EpisodeTwoStartAreaSelfTest.Run(games);
         OpeningSessionSelfTest.Run(games);
+        BurnedTownEntryStorySelfTest.Run(games);
         MapMessageSelfTest.Run(games);
         StoryTextSelfTest.Run(games);
         ShopStockSelfTest.Run(games);
         ShopEntrySelfTest.Run(games);
         ShopStockOwnershipSelfTest.Run(games);
         PlainItemFactorySelfTest.Run(games);
+        ShopFourStockSelfTest.Run(games);
+        ShopSevenStockSelfTest.Run(games);
         MerchantPricingSelfTest.Run(games);
         EquipmentNameSelfTest.Run(games);
         FixedItemNameSelfTest.Run(games);
@@ -104,6 +119,8 @@ public static class SelfTest
         WeaponFactorySelfTest.Run(games);
         ChargedItemFactorySelfTest.Run(games);
         ConsumableItemFactorySelfTest.Run(games);
+        HealingItemUseSelfTest.Run(games);
+        RuneOfReturnSelfTest.Run(games);
         ContainerFactorySelfTest.Run(games);
         ContainerContentSelfTest.Run(games);
         ItemStoreNestedAppendSelfTest.Run(games);
@@ -128,6 +145,10 @@ public static class SelfTest
         HealingCastSelfTest.Run(games);
         ShieldCastSelfTest.Run(games);
         DetectCastSelfTest.Run(games);
+        DetectMonstersSpellCastSelfTest.Run(games);
+        LevitationSpellCastSelfTest.Run(games);
+        NeutralizePoisonCastSelfTest.Run(games);
+        ResistanceSpellCastSelfTest.Run(games);
         LightCastSelfTest.Run(games);
         OpeningCastingSelfTest.Run(games);
         OpeningShieldSelfTest.Run(games);
@@ -161,9 +182,12 @@ public static class SelfTest
         LevelMapStorageSelfTest.Run(games);
         FirstAreaSelfTest.Run(games);
         StartupClockSelfTest.Run(games);
+        StartupClockTimezoneSelfTest.Run();
         ClockSamplingSelfTest.Run();
         ItemStoreSelfTest.Run(games);
         FloorPickupSelfTest.Run(games);
+        PlayerItemDropSelfTest.Run(games);
+        FountainDrinkSelfTest.Run(games);
         MerchantSessionSelfTest.Run(games);
         PlayerStepSelfTest.Run(games);
         PlayerMovementSelfTest.Run(games);

@@ -5,13 +5,17 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class PlayerMeleeActions
 {
-    // shortcut: fixed-species attacks without effect cleanup or nested loot merging; extend before other encounters.
-    public static string[] Run(RecoveredOpeningGame world, ItemStore items, NeImage image, byte index, Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages)
+    public static string[] Run(RecoveredOpeningGame world, ItemStore items, NeImage image, byte index, Action<byte> removeKilled,
+        Action<ushort, Action> awardExperience, List<string> messages, Action<ushort> dropAtPlayer, Action? afterMode3 = null)
     {
         byte[] data = world.Player.Data, entity = items.Record(ItemStore.Word(world.MapObjects[index], 0));
         ushort weapon = items.PlayerSlot(2);
-        if (entity[1] is not (6 or 7 or 51) || (weapon != 0 && items.Record(weapon)[1] == 17) || ItemStore.Word(data, 0x96) == 20)
+        ushort level = ItemStore.Word(data, 0x96);
+        bool supportedDungeon = level is >= 3 and <= 9 && ItemStore.Word(data, 0x3d86 + level * 36) == (level <= 6 ? 2 : level - 3) ||
+            level is >= 10 and <= 20 && ItemStore.Word(data, 0x3d86 + level * 36) == 2;
+        if (!supportedDungeon && entity[1] is not (6 or 7 or 51))
             throw new NotSupportedException("This bump attack requires additional weapon, creature or story behavior.");
+        ushort secondary = weapon != 0 && items.Record(weapon)[1] == 17 ? items.PlayerSlot(7) : (ushort)0;
         byte[] code = image.Data(image.Segments[18]), weaponCode = image.Data(image.Segments[15]);
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort SpeciesWord(int offset) => ItemStore.Word(code, offset + entity[1] * 18);
@@ -24,7 +28,6 @@ internal static class PlayerMeleeActions
             SetRandom(chosen.RandomState); messages.Add(PlayerAttackTextRecovery.Read(image, chosen.Message, entity[1]));
         }
         bool alreadyAngry = (entity[10] & 128) != 0;
-        if (!alreadyAngry && (entity[27] & 2) != 0) throw new NotSupportedException("Linked-group hostility still requires recovery.");
         var hit = CombatRules.CheckPlayerHit(data, unchecked((short)SpeciesWord(0xbf)), SpeciesWord(0xcb), unchecked((sbyte)entity[26]), Random());
         DamageRoll rolled = default; CreatureDamage modified = default; bool immune = false; short remaining = 0;
         if (hit.Hit)
@@ -35,18 +38,24 @@ internal static class PlayerMeleeActions
             remaining = unchecked((short)(ItemStore.Word(entity, 2) - modified.Amount));
             if (!immune && remaining <= 0)
             {
-                if (Word(0x4154) != 0 || Word(0x4de0) != 0) throw new NotSupportedException("This kill requires effect cleanup.");
+                EntityEffectCleanup.RequireSupported(data, items, ItemStore.Word(world.MapObjects[index], 0));
                 ushort floor = ItemStore.Word(world.MapObjects[index], 2), loot = ItemStore.Word(entity, 8);
                 if (floor != 0 && loot != 0) items.RequireOrdinaryMerge(floor, loot);
             }
         }
-        entity[10] &= 0xf7; SetRandom(hit.RandomState);
+        entity[10] &= 0xf7;
+        if (secondary != 0)
+        {
+            items.Remove(items.PlayerHandle, secondary); dropAtPlayer(secondary);
+            messages.Add(OriginalTextRecovery.Read(image, 0x2dd));
+        }
+        SetRandom(hit.RandomState);
         if (!hit.Hit)
         {
-            if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity); entity[10] |= 0x84; Narrative(false, false, 0); entity[26] = unchecked((byte)(entity[26] - 10));
+            if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity, afterMode3); entity[10] |= 0x84; Narrative(false, false, 0); entity[26] = unchecked((byte)(entity[26] - 10));
             return messages.ToArray();
         }
-        entity[10] |= 0x85; entity[11] &= 0xfd; if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity); entity[26] = unchecked((byte)(entity[26] - 10));
+        entity[10] |= 0x85; entity[11] &= 0xfd; if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity, afterMode3); entity[26] = unchecked((byte)(entity[26] - 10));
         SetRandom(rolled.RandomState);
         if (immune)
         {
@@ -57,7 +66,8 @@ internal static class PlayerMeleeActions
         {
             awardExperience(ExperienceRules.KillAward(SpeciesWord(0xc3), Word(0x4c60), Word(0xac)), () =>
             {
-                messages.Add(PlayerAttackTextRecovery.Read(image, entity[0] == 9 ? (ushort)0x72 : (ushort)0x1d, entity[1]));
+                // The native Hrungnir kill trace records no default death notice.
+                if (entity[1] != 74 || entity[0] != 0x10) messages.Add(PlayerAttackTextRecovery.Read(image, entity[0] == 9 ? (ushort)0x72 : (ushort)0x1d, entity[1]));
                 removeKilled(index);
             });
             return messages.ToArray();

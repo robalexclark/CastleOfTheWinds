@@ -2,7 +2,10 @@ using System.Buffers.Binary;
 
 namespace CastleOfTheWinds.Game;
 
-public sealed record RestoredLevel(uint SavedClock, byte[] LocalState, byte[] Map, IReadOnlyDictionary<byte, ushort> ObjectHandles, IReadOnlyDictionary<byte, byte[]> Objects);
+public sealed record RestoredLevel(uint SavedClock, byte[] LocalState, byte[] Map, IReadOnlyDictionary<byte, ushort> ObjectHandles, IReadOnlyDictionary<byte, byte[]> Objects)
+{
+    public ushort EffectQueueHandle { get; init; }
+}
 
 public static class LevelStorage
 {
@@ -13,17 +16,23 @@ public static class LevelStorage
             throw new NotSupportedException("This caller requires an unoccupied level.");
         return Encode(data, objects, objectHandle, inventoryRecord);
     }
-    // Episode I10b0:1c8e; effect queues remain unsupported.
+    // Episode I 10b0:1c8e writes the local effect and queue before the map.
 
     public static byte[] Encode(ReadOnlySpan<byte> data, IReadOnlyDictionary<byte, byte[]> objects,
         Func<byte, ushort> objectHandle, Func<ushort, byte[]> inventoryRecord)
     {
         ArgumentNullException.ThrowIfNull(objects); ArgumentNullException.ThrowIfNull(objectHandle); ArgumentNullException.ThrowIfNull(inventoryRecord);
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
-        if (Word(data, 0x4154) != 0 || objects.Values.Any(obj => obj.Length != 8))
-            throw new NotSupportedException("Level-effect queue storage is still being recovered.");
+        if (objects.Values.Any(obj => obj.Length != 8)) throw new InvalidDataException("Invalid cached map object.");
         using var output = new MemoryStream();
-        output.Write(data.Slice(0x3cfa, 4)); output.Write(data.Slice(0x4de0, 10)); output.Write(new byte[2]);
+        output.Write(data.Slice(0x3cfa, 4)); output.Write(data.Slice(0x4de0, 10)); output.Write(data.Slice(0x4154, 2));
+        ushort queueHandle = Word(data, 0x4154);
+        if (queueHandle != 0)
+        {
+            byte[] queue = inventoryRecord(queueHandle); int count = Word(queue, 0), capacity = Word(queue, 2);
+            if (count > capacity || queue.Length != Math.Max(14, 4 + capacity * 10)) throw new InvalidDataException("Invalid world-effect queue.");
+            output.Write(queue.AsSpan(0, Math.Max(14, 4 + count * 10)));
+        }
         output.Write(LevelMapStorage.Encode(data.Slice(0xce2, 0x3000)));
         var table = new byte[512]; BinaryPrimitives.WriteUInt16LittleEndian(table, Word(data, 0x4960));
         foreach (byte index in objects.Keys)
@@ -70,8 +79,20 @@ public static class LevelStorage
         {
             used = 0;
             byte[] header = Take(16);
-            if (Word(header, 14) != 0) throw new NotSupportedException("Level-effect queue storage is still being recovered.");
             var local = header.AsSpan(4, 10).ToArray();
+            ushort queueHandle = 0;
+            byte[]? queue = null;
+            if (Word(header, 14) != 0)
+            {
+                queue = Take(14);
+                ushort count = Word(queue, 0);
+                if (count > Word(queue, 2)) throw new InvalidDataException("Invalid cached world-effect queue.");
+                int length = Math.Max(14, 4 + count * 10);
+                if (length > 14) queue = queue.Concat(Take(length - 14)).ToArray();
+                BinaryPrimitives.WriteUInt16LittleEndian(queue.AsSpan(2), count);
+                queueHandle = create(queue);
+                if (queueHandle == 0) throw new InvalidDataException("World-effect queue allocation returned a null handle.");
+            }
             var map = LevelMapStorage.Decode(bytes.AsSpan(used), out int mapBytes); used += mapBytes;
             byte[] table = Take(512);
             // Slot zero is the disposable map-object free-list handle, not an active object.
@@ -92,6 +113,13 @@ public static class LevelStorage
                     if (actor == 0) throw new InvalidDataException("Creature allocation returned a null handle.");
                     BinaryPrimitives.WriteUInt16LittleEndian(obj, actor);
                     BinaryPrimitives.WriteUInt16LittleEndian(entity.AsSpan(28), actor);
+                    if (queue is not null)
+                        for (int effect = 0; effect < Word(queue, 0); effect++)
+                        {
+                            int offset = 4 + effect * 10;
+                            if (Word(queue, offset + 2) != 0x90 && Word(queue, offset + 4) == oldActor)
+                                BinaryPrimitives.WriteUInt16LittleEndian(queue.AsSpan(offset + 4), (ushort)(actor | 1));
+                        }
                     if (Word(entity, 8) != 0)
                     {
                         ushort inventory = InventoryStorage.Decode(bytes.AsSpan(used), create, out int itemBytes); used += itemBytes;
@@ -108,8 +136,14 @@ public static class LevelStorage
                 }
                 handles.Add((byte)index, handle); objects.Add((byte)index, obj);
             }
+            if (queue is not null)
+                for (int effect = 0; effect < Word(queue, 0); effect++)
+                {
+                    int offset = 4 + effect * 10;
+                    if (Word(queue, offset + 2) != 0x90) queue[offset + 4] &= 0xfe;
+                }
             if (Word(local, 0) != 0 && Word(local, 2) != 0x90) local[4] &= 0xfe;
-            return new(BinaryPrimitives.ReadUInt32LittleEndian(header), local, map, handles, objects);
+            return new(BinaryPrimitives.ReadUInt32LittleEndian(header), local, map, handles, objects) { EffectQueueHandle = queueHandle };
         }
         byte[] Take(int length)
         {

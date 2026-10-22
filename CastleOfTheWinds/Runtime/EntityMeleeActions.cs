@@ -5,6 +5,9 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EntityMeleeActions
 {
+    static bool IsRecoveredSpecial(byte kind) => kind >> 1 is 8 or 9 or 10 or 11 or 12 or 14 or (>= 15 and <= 19) or 33 or 35;
+    static bool IsNativeNoEffectSpecial(byte kind) => kind >> 1 is 10 or 11 or 12 or (>= 15 and <= 19);
+
     internal static void RequireSupported(byte[] data, byte[] entity, NeImage image)
     {
         short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
@@ -15,12 +18,11 @@ internal static class EntityMeleeActions
         {
             if (!EntityAttackTextRecovery.IsNarrated(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
             var classification = AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances);
-            if (classification.Route == AttackDamageRoute.Special && entity[35 + i * 4] >> 1 != 8)
+            if (classification.Route == AttackDamageRoute.Special && !IsRecoveredSpecial(entity[35 + i * 4]))
                 throw new NotSupportedException("This creature requires special attack or immunity integration.");
         }
     }
-    // shortcut: ordinary, immunity,1090:224c case0/1/2, type8 life drain and type33 paralysis; the remaining effect
-    // arms and other1090:224c cases refuse until they are integrated.
+    // shortcut: status refresh and screen/audio presentation remain shims; Ghidra and native fixtures cover all36 attack indices.
     // Native1090:2044 executes one four-byte attack descriptor against the player on behalf of the record: byte1>>1
     // is the effect index, byte2 the hit byte, byte3 the damage byte (high nibble) and hit count (low nibble). The
     // adjacent action1090:1fd8 rotates the record's own descriptor table and calls it once per action; the Manticore
@@ -36,7 +38,7 @@ internal static class EntityMeleeActions
         short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
         if (!EntityAttackTextRecovery.IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
         var classification = AttackClassificationRules.Classify(flags, kind, mapping, resistances);
-        if (classification.Route == AttackDamageRoute.Special && kind >> 1 is not (8 or 33)) throw new NotSupportedException("This creature requires special attack or immunity integration.");
+        if (classification.Route == AttackDamageRoute.Special && !IsRecoveredSpecial(kind)) throw new NotSupportedException("This creature requires special attack or immunity integration.");
         int repeats = damageByte & 15;
         ItemStore.Put(data, 0x330, 0);
         // Native1090:2764: a zero style sends1048:0f08 once per round instead of one summary per action.
@@ -44,9 +46,22 @@ internal static class EntityMeleeActions
         int hits = 0; ushort warning = 0;
         void Narrative(int hitCount, int rounds)
         {
-            messages.Add(EntityAttackTextRecovery.Read(image, entity[1], kind, hitCount, rounds));
+            string text = EntityAttackTextRecovery.Read(image, entity[1], kind, hitCount, rounds);
+            if (text.Length != 0) messages.Add(text);
             string? extra = EntityAttackTextRecovery.ReadExtra(image, kind);
             if (extra != null) messages.Add(extra);
+        }
+        void ChangeMana(short delta, ushort effectFlags)
+        {
+            ItemStore.Put(data, 0x4d00, unchecked((ushort)(ItemStore.Word(data, 0x4d00) + delta)));
+            if ((effectFlags & 1) != 0) ItemStore.Put(data, 0x4d02, unchecked((ushort)(ItemStore.Word(data, 0x4d02) + delta)));
+            messages.Add(OriginalTextRecovery.Read(image, delta < 1 ? (ushort)0x28f : (ushort)0x3c7) + " " + OriginalTextRecovery.Read(image, 0x1ad));
+        }
+        void ChangeHealth(short delta, ushort effectFlags)
+        {
+            ItemStore.Put(data, 0x4cfc, unchecked((ushort)(ItemStore.Word(data, 0x4cfc) + delta)));
+            if ((effectFlags & 1) != 0) ItemStore.Put(data, 0x4cfe, unchecked((ushort)(ItemStore.Word(data, 0x4cfe) + delta)));
+            if ((effectFlags & 4) != 0) ItemStore.Put(data, 0x4d2a, unchecked((ushort)(ItemStore.Word(data, 0x4d2a) + delta)));
         }
         for (int repeat = 0; repeat < repeats; repeat++)
         {
@@ -95,9 +110,73 @@ internal static class EntityMeleeActions
                     foreach (ushort level in ExperienceRules.DrainLifeExperience(data, drain))
                         messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
                 }
+                else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 9)
+                {
+                    int dice = flags >> 1, amount = dice;
+                    for (int die = 0; die < dice; die++)
+                    {
+                        var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 3);
+                        ItemStore.Put32(data, 0x4eb2, roll.State); amount += roll.Value;
+                    }
+                    short scaled = unchecked((short)amount);
+                    if (classification.Resistance is short resistance && resistance != 0)
+                    {
+                        warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
+                        int shifts = resistance > 0 ? resistance & 31 : -resistance & 31;
+                        scaled = resistance > 0 ? unchecked((short)(scaled >> shifts)) : unchecked((short)(scaled << shifts));
+                    }
+                    short delta = unchecked((short)-scaled);
+                    int effect = 4 + (damageByte >> 4);
+                    ushort effectFlags = unchecked((ushort)(hitByte & 15));
+                    if (effect is >= 4 and <= 7)
+                        messages.AddRange(PlayerAttributeEffects.Apply(data, image, effect - 4, delta, effectFlags, items));
+                    else if (effect == 10) ChangeHealth(delta, effectFlags);
+                    else if (effect == 11)
+                        ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + delta)));
+                    else if (effect == 12)
+                        ChangeMana(delta, effectFlags);
+                }
+                else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 14)
+                {
+                    int dice = flags >> 1, amount = dice;
+                    for (int die = 0; die < dice; die++)
+                    {
+                        var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), (ushort)(damageByte >> 4));
+                        ItemStore.Put32(data, 0x4eb2, roll.State); amount += roll.Value;
+                    }
+                    short scaled = unchecked((short)amount);
+                    if (classification.Resistance is short resistance && resistance != 0)
+                    {
+                        warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
+                        int shifts = resistance > 0 ? resistance & 31 : -resistance & 31;
+                        scaled = resistance > 0 ? unchecked((short)(scaled >> shifts)) : unchecked((short)(scaled << shifts));
+                    }
+                    ChangeMana(unchecked((short)-scaled), 0);
+                }
+                else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 35)
+                {
+                    int dice = flags >> 1, amount = dice;
+                    for (int die = 0; die < dice; die++)
+                    {
+                        var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), (ushort)(damageByte >> 4));
+                        ItemStore.Put32(data, 0x4eb2, roll.State); amount += roll.Value;
+                    }
+                    short scaled = unchecked((short)amount);
+                    if (classification.Resistance is short resistance && resistance != 0)
+                    {
+                        warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
+                        int shifts = resistance > 0 ? resistance & 31 : -resistance & 31;
+                        scaled = resistance > 0 ? unchecked((short)(scaled >> shifts)) : unchecked((short)(scaled << shifts));
+                    }
+                    ChangeHealth(unchecked((short)-scaled), unchecked((ushort)(hitByte & 15)));
+                }
                 else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 33)
                 {
                     ItemStore.Put(data, 0x32c, 0x39); ItemStore.Put(data, 0x32e, 600);
+                }
+                else if (classification.Route == AttackDamageRoute.Special && IsNativeNoEffectSpecial(kind))
+                {
+                    // Native1090:224c jumps to its epilogue for these indices without changing effect state.
                 }
                 else warning = classification.Message ?? 0;
             }

@@ -13,7 +13,14 @@ public static class TableItemNameRecovery
         byte kind = item[0];
         if (item.Length < (kind is 1 or 2 ? 22 : kind is 3 or 4 ? 16 : 12)) throw new ArgumentException("Expected a table-named item record.", nameof(item));
         byte subtype = item[1], flags = item[9];
-        if (kind is 1 or 2 && (flags & 1) == 0)
+        bool identified = (flags & 1) != 0;
+        if (!identified && (kind == 1 || kind == 2 && subtype != 1))
+        {
+            int knowledge = (kind == 1 ? 0x3d6c : 0x3d7c) + (subtype >> 3);
+            if (data.Length <= knowledge) throw new ArgumentException("Expected the original item-knowledge tables.", nameof(data));
+            identified = (data[knowledge] & (1 << (subtype & 7))) != 0;
+        }
+        if (kind is 1 or 2 && !identified)
         {
             if (kind == 1) return FormatParts(image, 0x33, [0x1b0, 0x150]);
             if (subtype != 1) return FormatParts(image, 0x33, [0x1b0, 0x149]);
@@ -22,9 +29,23 @@ public static class TableItemNameRecovery
             if (data[0x63e + spell * 12] == 0xff) return OriginalTextRecovery.Read(image, 0x208);
             return FormatParts(image, 0x3e, [BinaryPrimitives.ReadUInt16LittleEndian(data[(0x63a + spell * 12)..])]);
         }
-        if (kind is not (1 or 2) && (flags & 1) == 0) throw new NotSupportedException($"Unknown item naming is not recovered for kind {kind}.");
+        if (kind == 3 && !identified)
+        {
+            int knowledge = 0x4100 + (subtype >> 3);
+            if (data.Length <= knowledge) throw new ArgumentException("Expected the original item-knowledge tables.", nameof(data));
+            identified = (data[knowledge] & (1 << (subtype & 7))) != 0;
+            if (!identified) return OriginalTextRecovery.Read(image, 0x141);
+        }
         int count = kind switch { 1 => 43, 2 => 39, 3 => 20, 4 => 17, 5 => 11, 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
         if (subtype >= count) throw new ArgumentOutOfRangeException(nameof(item), $"Subtype {subtype} is not present for item kind {kind}.");
+        if (!identified)
+        {
+            if (kind == 4) return OriginalTextRecovery.Read(image, 0x14d);
+            if (kind == 5) return FormatParts(image, 0x33, [0x24c, 0x14c]);
+            if (kind == 12) return FormatParts(image, 0x33, [0x1b0, 0x144]);
+            if (kind == 13) return FormatParts(image, 0x33, [0x1b0, 0x145]);
+            if (kind == 14) return OriginalTextRecovery.Read(image, 0x147);
+        }
 
         byte[] code = image.Data(image.Segments[15]);
         ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(offset, 2));
@@ -66,11 +87,7 @@ public static class TableItemNameRecovery
             case 12:
                 entry = 0x7be + subtype * 4;
                 template = Word(entry); name = Word(entry + 2);
-                if (template == 0)
-                {
-                    template = Word(0x2ae + (item[11] & 7) * 2);
-                    if (template == 0) throw new NotSupportedException("Kind 12 name fallback selector 6 is not recovered.");
-                }
+                if (template == 0) template = Word(0x2ae + (item[11] & 7) * 2);
                 break;
             case 13:
                 template = 0x13; name = Word(0x244 + subtype * 2);
@@ -88,17 +105,28 @@ public static class TableItemNameRecovery
                 break;
         }
 
-        string value = template == 0 ? OriginalTextRecovery.Read(image, name) : kind switch
-        {
-            3 => FormatKind3(image, template, name, number),
-            4 => FormatKind4(image, template, name, number),
-            _ => Format(image, template, name)
-        };
+        string value = template == 0
+            ? kind == 12 ? ReadDataString(data, name) : OriginalTextRecovery.Read(image, name)
+            : kind switch
+            {
+                3 => FormatKind3(image, template, name, number, (flags & 1) != 0),
+                4 => FormatKind4(image, template, name, number),
+                _ => Format(image, template, name)
+            };
         return Prefix(image, kind, subtype, flags) + value;
+    }
+
+    static string ReadDataString(ReadOnlySpan<byte> data, ushort offset)
+    {
+        if (offset >= data.Length) throw new ArgumentException("Expected the original DS string table.", nameof(data));
+        int length = data[offset..].IndexOf((byte)0);
+        if (length < 0) throw new InvalidDataException("Original DS string is not terminated.");
+        return Encoding.Latin1.GetString(data.Slice(offset, length));
     }
 
     static string Prefix(NeImage image, byte kind, byte subtype, byte flags)
     {
+        if ((flags & 1) == 0) return "";
         ushort prefix = ((flags >> 1) & 3) switch
         {
             1 => kind is 1 or 2 or 3 or 4 ? (ushort)0 : (ushort)0x30b,
@@ -124,11 +152,12 @@ public static class TableItemNameRecovery
         return value.ToString();
     }
 
-    static string FormatKind3(NeImage image, ushort templateId, ushort nameId, ushort number)
+    static string FormatKind3(NeImage image, ushort templateId, ushort nameId, ushort number, bool showCharges)
     {
         if (OriginalTextRecovery.Read(image, templateId) != "Wand of %i %d charge%z")
             throw new NotSupportedException($"Item-name template {templateId} uses an unrecovered kind 3 format.");
-        return $"Wand of {OriginalTextRecovery.Read(image, nameId)} {number} charge{(number == 1 ? "" : "s")}";
+        string name = OriginalTextRecovery.Read(image, nameId);
+        return showCharges ? $"Wand of {name} {number} charge{(number == 1 ? "" : "s")}" : $"Wand of {name} ";
     }
 
     static string FormatKind4(NeImage image, ushort templateId, ushort nameId, ushort number)

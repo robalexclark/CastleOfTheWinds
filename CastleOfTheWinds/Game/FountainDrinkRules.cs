@@ -1,0 +1,74 @@
+using System.Buffers.Binary;
+
+namespace CastleOfTheWinds.Game;
+
+public readonly record struct FountainDrinkResult(bool Applied, bool TryRemove, ushort MessageId, bool CurePoison = false);
+
+public static class FountainDrinkRules
+{
+    static ReadOnlySpan<byte> HealingEffect => [0x69, 0, 0, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> MediumHealingEffect => [0x69, 0, 0x0e, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> PoisonCureEffect => [0x69, 0, 0x0c, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> ThiefSummonEffect => [0x7c, 0, 0, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> Type32DamageEffect => [0x20, 0, 5, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> ObjectRevealEffect => [0x69, 0, 1, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> TrapRevealEffect => [0x69, 0, 9, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> MonsterDetectionEffect => [0x69, 0, 8, 0, 0, 0, 0, 0, 0];
+    internal static bool IsPoisonCure(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category == 5 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(PoisonCureEffect);
+    internal static bool IsMediumHealing(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 8) or (9, 9)) &&
+        effect.SequenceEqual(MediumHealingEffect);
+    internal static bool IsThiefSummon(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(ThiefSummonEffect);
+    internal static bool IsType32Damage(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 3 && effect.SequenceEqual(Type32DamageEffect);
+    internal static bool IsObjectReveal(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect)
+    {
+        if (mapObject is not { Length: 8 }) return false;
+        byte subtype = (byte)(mapObject[4] & 0x7f);
+        return ((category, subtype) is (5, 6) or (9, 7)) && effect.SequenceEqual(ObjectRevealEffect);
+    }
+    internal static bool IsTrapReveal(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 7) or (9, 8)) &&
+        effect.SequenceEqual(TrapRevealEffect);
+    internal static bool IsMonsterDetection(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 5) or (9, 6)) &&
+        effect.SequenceEqual(MonsterDetectionEffect);
+
+    // Episode I 1088:2134 subtype 1 forwards to 1080:070a type105/index0, which applies type100.
+    public static FountainDrinkResult Apply(byte terrainCategory, Span<byte> player, byte[]? mapObject,
+        ReadOnlySpan<byte> effect, ref uint randomState)
+    {
+        if (terrainCategory is not (5 or 9)) return default;
+        if (player.Length < 0x4d00) throw new ArgumentException("Expected the original player data segment.", nameof(player));
+        if (mapObject is { Length: not 8 }) throw new ArgumentException("Expected an eight-byte map object.", nameof(mapObject));
+        if (mapObject is null || (mapObject[4] & 0x7f) == 0)
+            return new(false, false, terrainCategory == 5 ? (ushort)0x39b : (ushort)0x13c);
+        byte subtype = (byte)(mapObject[4] & 0x7f);
+        bool minorHealing = subtype == 1 && effect.SequenceEqual(HealingEffect);
+        bool mediumHealing = IsMediumHealing(terrainCategory, mapObject, effect);
+        bool curePoison = IsPoisonCure(terrainCategory, mapObject, effect);
+        bool summonThief = IsThiefSummon(terrainCategory, mapObject, effect);
+        bool type32Damage = IsType32Damage(terrainCategory, mapObject, effect);
+        bool revealObjects = IsObjectReveal(terrainCategory, mapObject, effect);
+        bool revealTraps = IsTrapReveal(terrainCategory, mapObject, effect);
+        bool detectMonsters = IsMonsterDetection(terrainCategory, mapObject, effect);
+        if (!minorHealing && !mediumHealing && !curePoison && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
+            throw new NotSupportedException("This fountain effect is still being reconstructed.");
+
+        if (minorHealing || mediumHealing)
+        {
+            ushort current = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4cfc..]);
+            ushort maximum = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4cfe..]);
+            ushort health = mediumHealing ? SpellCastingRules.HealMediumWounds(current, maximum) : SpellCastingRules.HealMinorWounds(current, maximum);
+            BinaryPrimitives.WriteUInt16LittleEndian(player[0x4cfc..], health);
+        }
+        var roll = OriginalRandomRules.Next(randomState, 100);
+        randomState = roll.State;
+        ushort message = curePoison ? (ushort)900 : revealObjects ? (ushort)0x379 : revealTraps ? (ushort)0x37a : (ushort)0;
+        if (roll.Value > 33) return new(true, false, message, curePoison);
+        mapObject[4] &= 0x80;
+        return new(true, true, message, curePoison);
+    }
+}

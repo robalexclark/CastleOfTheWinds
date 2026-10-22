@@ -1,0 +1,44 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "handler": "10b0:01fe -> 10b0:0ba6",
+  "status": "native-merchant-title-and-stock-saved-and-restored",
+  "applicationSaveBytes": 4273,
+  "payloadSha256": "4825e767ab5c45809a520fc54e9b6356c12bdc39bc9da5585476158f91abc26a",
+  "payloadFile": "application-save-merchant-tail-episode-1.bin",
+  "merchantIndex": 0,
+  "title": "Merchant probe",
+  "titleLengthByte": 14,
+  "titleStreamRange": [
+    1828,
+    1842
+  ],
+  "stockStreamRange": [
+    1842,
+    1887
+  ],
+  "stockBytes": 45,
+  "restoredTitle": "Merchant probe",
+  "restoredTitleHandle": "0x6040",
+  "restoredStockHandle": "0x6042",
+  "stockInventoryRestored": true,
+  "loadReturnValue": 1,
+  "loadBytesRead": 4061,
+  "windowStateZeroedBeforeLoad": {
+    "range": [
+      1431,
+      1687
+    ],
+    "originalSha256": "5762a1e7b754a2ec15de9a6fcceb8acac9d41da61aa9da14e5f277cd7021421a"
+  },
+  "windowListZeroedBeforeLoad": {
+    "range": [
+      1887,
+      2085
+    ],
+    "originalSha256": "0b3600afe5aa2ed9a978020cbdd0f7a65571a637060bf870bce2400f1b2d7360"
+  },
+  "limitations": [
+    "The fixture uses one synthetic merchant title and an empty native-format stock container.",
+    "Native save/load runs with bounded Win16 memory, file and window shims; host filesystem behavior is not covered."
+  ]
+}

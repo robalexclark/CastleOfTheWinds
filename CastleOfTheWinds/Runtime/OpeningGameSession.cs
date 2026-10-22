@@ -6,34 +6,39 @@ namespace CastleOfTheWinds.Runtime;
 
 public sealed record SpellOptionView(int Index, string Name);
 public sealed record SpellChoiceView(ushort Level, SpellOptionView[] Choices);
-public sealed record StoryView(ushort Id, string Text);
+public sealed record StoryView(ushort Id, string Text, string? Title = null);
 public sealed record SpellView(int Index, string Name, int ManaCost, bool CanCast = false);
 public sealed record SpellPixelView(short X, short Y, string Color);
 public sealed record SpellArcView(short X, short Y, int Radius);
 public sealed record ProjectileView(int ResourceIndex, short X, short Y);
 public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null);
-public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false);
+public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false, bool CanUse = false);
 public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
+public sealed record PartOneEndingView(string Phase, string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null);
 
 public sealed class OpeningGameSession
 {
     readonly LevelWorld levels;
     readonly LiveSceneGraphics liveGraphics;
     RecoveredOpeningGame world => levels.World;
-    readonly byte[] definitions, categories, markers;
+    readonly byte[] definitions, categories, markers, shopDefinitions;
     readonly bool female;
     readonly NeImage image;
     readonly ItemStore items;
     readonly byte[] itemDefinitions;
+    readonly byte[] spellDefinitions;
     readonly ushort[] titleIds;
     readonly object gate = new();
+    // shortcut: browser shows one story view; show modeless native pages in callback order until stacked windows are represented.
     StoryView? story;
+    readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
     CastingView? casting;
+    string? partOneEndingPhase;
     Action? finishCast;
     ProjectileAnimation? projectile;
     int animationStart;
@@ -48,37 +53,76 @@ public sealed class OpeningGameSession
     }
     void RequireInput()
     {
+        if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
         if (casting is not null) throw new NotSupportedException("Finish casting before continuing.");
         if (world.Player.Data[0x4eb6] == 4) throw new NotSupportedException("This character has died.");
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
     }
-    internal ReadOnlySpan<byte> Data => world.Player.Data;
+    internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
     internal ReadOnlySpan<byte> MapObject(byte index) => world.MapObjects[index];
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
     MapPosition Position => new(world.Player.Data[0x4d1d], world.Player.Data[0x4d1c]);
     ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(Data[offset..]);
 
-    public OpeningGameSession(NeImage image, byte[] attributes, bool female = false, int startingSpell = 0, uint randomSeed = 0, TimeProvider? timeProvider = null)
+    public OpeningGameSession(NeImage image, byte[] attributes, bool female = false, int startingSpell = 0, uint randomSeed = 0, TimeProvider? timeProvider = null,
+        StartupTimeZone? startupTimeZone = null)
+        : this(image, CreateInitial(image, attributes, startingSpell), female, timeProvider, startupTimeZone)
     {
-        if ((uint)startingSpell >= 6) throw new ArgumentOutOfRangeException(nameof(startingSpell));
-        this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System;
-        var initial = OpeningGameRecovery.Create(image, attributes); this.female = female;
-        items = new(initial, image); levels = new(initial, items, image, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime); liveGraphics = new(image); items.CreditAdmittedQuantity(0, 1500);
+        items.CreditAdmittedQuantity(0, 1500);
         ItemStore.Put32(world.Player.Data, 0x4eb2, randomSeed);
-        itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         var learned = StartingSpellRecovery.ReadLearnedSlots(image);
         StartingSpellRules.Learn(world.Player.Data.AsSpan(0x63a, 432), learned, startingSpell, Word(0x4d04));
         for (int i = 0; i < learned.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(world.Player.Data.AsSpan(0x81c + i * 2), learned[i]);
         world.Player.Data[0x4d22] = female ? (byte)1 : (byte)0;
         world.Player.Data[0x4eb6] = 1;
+        if (Word(0x3d88) != 0 || Word(0x4eba) != 0 || Word(0x504) != 0 || Word(0x506) != 0)
+            throw new InvalidDataException("Opening session requires its recovered empty entity/effect state.");
+    }
+
+    OpeningGameSession(NeImage image, RecoveredOpeningGame initial, bool female, TimeProvider? timeProvider, StartupTimeZone? startupTimeZone)
+    {
+        this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System; this.female = female;
+        items = new(initial, image);
+        levels = new(initial, items, image, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
+            presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
+            presentMessageBox: PresentMessageBox);
+        liveGraphics = new(image);
+        itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
+        shopDefinitions = image.Data(image.Segments[17]);
         var graphics = image.Data(image.Segments[20]);
         definitions = Enumerable.Range(0, 256).Select(i => graphics[0x10e + i * 4]).ToArray();
         categories = Enumerable.Range(0, 256).Select(i => graphics[0x10f + i * 4]).ToArray();
         markers = Enumerable.Range(0, 256).Select(i => graphics[0x10d + i * 4]).ToArray();
-        if (Word(0x3d88) != 0 || Word(0x4eba) != 0 || Word(0x504) != 0 || Word(0x506) != 0)
-            throw new InvalidDataException("Opening session requires its recovered empty entity/effect state.");
+    }
+
+    static RecoveredOpeningGame CreateInitial(NeImage image, byte[] attributes, int startingSpell)
+    {
+        if ((uint)startingSpell >= 6) throw new ArgumentOutOfRangeException(nameof(startingSpell));
+        return OpeningGameRecovery.Create(image, attributes);
+    }
+
+    internal static OpeningGameSession RestoreApplicationSave(NeImage image, ReadOnlySpan<byte> save, uint randomSeed = 0,
+        TimeProvider? timeProvider = null, StartupTimeZone? startupTimeZone = null)
+    {
+        if (save.Length < 136) throw new InvalidDataException("Truncated native application-save attributes.");
+        if (BinaryPrimitives.ReadUInt16LittleEndian(save) == 0x7777 && save[2] == 1 && save[3] <= 1)
+            throw new NotSupportedException("Episode Two application-save restoration is not connected.");
+        var baseline = OpeningGameRecovery.Create(image, save.Slice(132, 4));
+        var restored = NativeApplicationSaveReader.Decode(save, baseline.Player.Data);
+        ushort level = ItemStore.Word(restored.Data, 0x96);
+        if (level >= 22) throw new NotSupportedException($"Native application save for level{level} is outside the recovered range.");
+        if (restored.Data[0x4d22] > 1) throw new NotSupportedException("Native application-save character appearance is not recovered.");
+        short width = checked((short)ItemStore.Word(restored.Data, 0x482)), height = checked((short)ItemStore.Word(restored.Data, 0x480));
+        var player = new RecoveredStartingPlayer(restored.Data, ItemStore.Word(restored.Data, 0x4dea), restored.Items, Array.Empty<byte>());
+        var world = new RecoveredOpeningGame(player, width, height, new Dictionary<byte, byte[]>());
+        var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone);
+        ItemStore.Put32(session.Data, 0x4eb2, randomSeed);
+        session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
+        _ = session.Snapshot();
+        _ = session.Scene();
+        return session;
     }
 
     bool TryConnection(MapPosition position, out ushort destination, out ushort entry)
@@ -101,29 +145,76 @@ public sealed class OpeningGameSession
     }
     public bool Supports(ushort action)
     {
-        if (casting is not null || story is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
+        if (partOneEndingPhase is not null || casting is not null || story is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
-            return stair.Route is MovementEntryRoute.Terrain or MovementEntryRoute.Stopped &&
-                (stair.Route == MovementEntryRoute.Stopped || TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnter(stairDestination, stairEntry));
+            if (stair.Route == MovementEntryRoute.Encounter)
+            {
+                byte mapIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
+                byte species = items.Record(ItemStore.Word(levels.World.MapObjects[mapIndex], 0))[1];
+                return levels.IsSupportedDungeon(Word(0x96)) || species is 6 or 7 or 51;
+            }
+            return stair.Route == MovementEntryRoute.Stopped ||
+                stair.Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnterPlayerRoute(stairDestination, stairEntry);
         }
         var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
         int offset = (target.Y * 64 + target.X) * 3;
         byte index = Map[offset + 2];
         if (index != 0 && BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]) != 0)
-            return items.Record(BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]))[1] is 6 or 7 or 51;
+            return items.Record(BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]))[1] is 6 or 7 or 51 || levels.IsSupportedDungeon(Word(0x96));
+        if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12)
+            return Word(0x96) == 16;
         if ((Map[offset + 1] & 1) == 0) return true;
         if (categories[Map[offset]] == 11) return levels.SupportsTrap(index, target);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 7)
-            return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnter(destination, entry);
+            return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
+        if (index != 0 && world.MapObjects[index][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[index], 6) == 0x36b)
+            return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
-        // shortcut: other merchants and campaign events need their complete item/interaction paths.
-        return categories[Map[offset]] != 11 && index != 0 && (world.MapObjects[index][5] >> 2 == 3 ||
-            world.MapObjects[index][5] >> 2 is 8 or 13 or 14);
+        byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 3 or 8 or 13 or 14 or 15);
     }
 
-    public OpeningSnapshot Move(ushort action)
+    internal OpeningSnapshot MovePlayerInput(ushort action)
+    {
+        lock (gate)
+        {
+            RequireInput();
+            if (action == 42)
+            {
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before searching.");
+                levels.ClearMessages(); levels.SearchNearby(); return SnapshotCore("");
+            }
+            if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10) RequirePlayerInputRoute(action);
+            return Move(action);
+        }
+    }
+    void RequirePlayerInputRoute(ushort action)
+    {
+        if (action is 9 or 10)
+        {
+            if (EvaluateStair(action).Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort destination, out ushort entry))
+                levels.RequirePlayerRoute(destination, entry);
+            return;
+        }
+        var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
+        int offset = (target.Y * 64 + target.X) * 3; byte index = Map[offset + 2];
+        if (index != 0 && ItemStore.Word(world.MapObjects[index], 0) != 0) return;
+        if (categories[Map[offset]] == 11)
+        {
+            if (index != 0 && Word(0x96) == 16 && (world.MapObjects[index][4] & 0x7f) == 12) return;
+            levels.RequirePlayerTrapDestination(index, target); return;
+        }
+        if (index == 0) return;
+        byte eventType = (byte)(world.MapObjects[index][5] >> 2);
+        if ((eventType is 7 or 19) && (eventType != 19 || ItemStore.Word(world.MapObjects[index], 6) == 0x36b) &&
+            TryConnection(target, out ushort linkedDestination, out ushort linkedEntry))
+            levels.RequirePlayerRoute(linkedDestination, linkedEntry);
+    }
+
+    // Internal replay entry; the public HTTP player-input path uses MovePlayerInput.
+    internal OpeningSnapshot Move(ushort action)
     {
         lock (gate)
         {
@@ -134,8 +225,19 @@ public sealed class OpeningGameSession
             if (!Supports(action))
             {
                 var failedTarget = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
-                if (categories[Map[(failedTarget.Y * 64 + failedTarget.X) * 3]] == 11)
-                    throw new NotSupportedException("This trap or its destination is not recovered for generated levels 3–5.");
+                int failedOffset = (failedTarget.Y * 64 + failedTarget.X) * 3;
+                byte failedIndex = Map[failedOffset + 2];
+                if (categories[Map[failedOffset]] == 11)
+                {
+                    if (failedIndex != 0 && world.MapObjects.TryGetValue(failedIndex, out var trap) && (trap[4] & 0x7f) == 12)
+                        throw new NotSupportedException("Shop 7 is outside the recovered level range.");
+                    throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
+                }
+                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
+                    levels.RequireCanEnter(destination, entry);
+                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
+                    TryConnection(failedTarget, out ushort highwayDestination, out ushort highwayEntry))
+                    levels.RequireCanEnter(highwayDestination, highwayEntry);
                 throw new NotSupportedException("This tile's story, shop or encounter interaction is still being reconstructed.");
             }
             levels.ClearMessages();
@@ -147,6 +249,12 @@ public sealed class OpeningGameSession
                 obj is null ? null : BinaryPrimitives.ReadUInt16LittleEndian(obj), obj is null ? null : BinaryPrimitives.ReadUInt16LittleEndian(obj.AsSpan(2)),
                 Map[(origin.Y * 64 + origin.X) * 3 + 1], 0, Word(0x332), Word(0xb2), definitions, categories, Data.Slice(0x4037, 256));
             if (plan.Route == PlayerStepRoute.Encounter) { levels.BumpAndAdvance(index); return SnapshotCore(""); }
+            // SnapshotCore reports the destination's floor pile; reject an unrecovered name before movement or time changes.
+            if (plan.Route == PlayerStepRoute.Commit && obj is not null)
+            {
+                ushort floor = ItemStore.Word(obj, 2);
+                if (floor != 0) foreach (ushort handle in items.Contents(floor)) _ = ItemName(handle);
+            }
             var movement = PlayerMovementRules.Complete(plan, origin, action, Word(0x4d18), Word(0x4d16), Word(0x4d14));
             Map[offset] = plan.Terrain;
             if (movement.Previous is MapPosition previous)
@@ -161,15 +269,35 @@ public sealed class OpeningGameSession
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
-                    if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
+                    if (categories[Map[offset]] == 11 && obj is not null && (obj[4] & 0x7f) == 12) EnterMerchant(obj, 7);
+                    else if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
                     else
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
-                        if (obj![5] >> 2 == 3) EnterMerchant(obj);
+                        if (obj![5] >> 2 is 3 or 15) EnterMerchant(obj, obj[5] >> 2 == 3 ? (ushort)0 : (ushort)4);
                         else if (obj[5] >> 2 == 7)
                         {
                             if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
+                            levels.RequireCanEnter(destination, entry);
                             levels.Enter(destination, entry);
+                        }
+                        else if (obj[5] >> 2 == 19)
+                        {
+                            if (Word(0x96) != 1 || ItemStore.Word(obj, 6) != 0x36b)
+                                throw new NotSupportedException("Only the recovered Bjarnarhaven highway event is connected.");
+                            if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved highway connection.");
+                            levels.RequireCanEnter(destination, entry);
+                            ItemStore.Put32(Data, 0x3cfa, unchecked(ItemStore.Read32(Data, 0x3cfa) + 0x000d2f00));
+                            Data[0x4c52]++;
+                            for (int hour = 0; hour < 24; hour++)
+                            {
+                                levels.RecoverNegativeAttributes();
+                                if (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02)))
+                                    ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
+                            }
+                            ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
+                            levels.Enter(destination, entry);
+                            story = new(0x36b, OriginalTextRecovery.Read(image, 0x36b), OriginalTextRecovery.Read(image, 0x157));
                         }
                         else if (obj[5] >> 2 == 9)
                         {
@@ -193,10 +321,18 @@ public sealed class OpeningGameSession
     {
         levels.ClearMessages();
         var stair = EvaluateStair(action);
-        if (stair.Route == MovementEntryRoute.Stopped) return SnapshotCore(OriginalTextRecovery.Read(image, stair.MessageId));
+        if (stair.Route == MovementEntryRoute.Stopped)
+        {
+            if (stair.MessageId == 0) ItemStore.Put(Data, 0x330, 0);
+            return SnapshotCore(stair.MessageId == 0 ? "" : OriginalTextRecovery.Read(image, stair.MessageId));
+        }
         if (stair.Route == MovementEntryRoute.Encounter)
-            throw new NotSupportedException("An occupied stair's encounter path is still being reconstructed.");
+        {
+            levels.BumpAndAdvance(Map[(Position.Y * 64 + Position.X) * 3 + 2]);
+            return SnapshotCore("");
+        }
         if (!TryConnection(Position, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved stair connection.");
+        levels.RequireCanEnter(destination, entry);
         ushort companion = levels.DetachStairCompanion(action == 9);
         levels.Enter(destination, entry, companion);
         return SnapshotCore("");
@@ -211,10 +347,17 @@ public sealed class OpeningGameSession
             _ => liveGraphics.Read(world, items)
         };
     }
-    void EnterMerchant(byte[] mapObject)
+    void EnterMerchant(byte[] mapObject, ushort shop)
     {
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        ushort Create(ShopItemRequest request) => items.Allocate(PlainItemFactoryRules.Create(request, itemDefinitions, ref random));
+        var generatedFactory = shop == 7 ? new GeneratedItemFactory(items, image, world.Player.Data) : null;
+        ushort Create(ShopItemRequest request)
+        {
+            if (generatedFactory is not null) return generatedFactory.Create(request, ref random);
+            return items.Allocate(request.Mode == 2
+                ? EffectItemFactoryRules.Create(request, itemDefinitions, ref random)
+                : PlainItemFactoryRules.Create(request, itemDefinitions, ref random));
+        }
         ushort CreateStock(ushort shop) => ShopStockRules.Create(shop, Word(0x96), ShopDataRecovery.ReadCounts(image, shop), ShopDataRecovery.ReadFixedItems(image),
             ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1, (container, item) => items.Append(container, item));
         void Restock(ushort shop)
@@ -225,31 +368,46 @@ public sealed class OpeningGameSession
                 (destination, item) => { if (!items.Append(destination, item)) return false; stock.Add(item); return true; },
                 handle => { items.Remove(container, handle); items.Free(handle); });
         }
-        ShopEntryRules.Enter(0, world.Player.Data, mapObject, titleIds, CreateStock, Restock,
+        ShopEntryRules.Enter(shop, world.Player.Data, mapObject, titleIds, CreateStock, Restock,
             id => items.Allocate(System.Text.Encoding.Latin1.GetBytes(OriginalTextRecovery.Read(image, id) + "\0")),
             _ => throw new NotSupportedException("Blocked merchant entry is not enabled in the empty opening world."), (_, _, _, _) => { });
         ItemStore.Put32(world.Player.Data, 0x4eb2, random);
     }
-    uint BuyPrice(ushort handle) => MerchantPricingRules.Buy(ItemStore.Read32(items.Record(handle), 2),
-        unchecked((short)Word(0x528)), Word(0x4c60), Word(0xaa));
+    uint BuyPrice(ushort handle)
+    {
+        ushort shop = Word(0x5ae);
+        if (shop > 7) throw new InvalidOperationException("No recovered merchant is open.");
+        return MerchantPricingRules.Buy(ItemStore.Read32(items.Record(handle), 2),
+            unchecked((short)Word(0x528 + shop * 14)), Word(0x4c60), Word(0xaa));
+    }
     public OpeningSnapshot Buy(ushort handle)
     {
         lock (gate)
         {
             RequireInput();
-            if (Word(0x5ae) != 0 || !items.Contents(Word(0x52e)).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
+            ushort shop = Word(0x5ae);
+            if (shop > 7 || !items.Contents(Word(0x52e + shop * 14)).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
             uint price = BuyPrice(handle); var wallet = items.Wallet();
             if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < price) return SnapshotCore(OriginalTextRecovery.Read(image, 599));
             // Validate the payment domain before changing ownership; the original caller also checks funds first.
             if (price != 0 && !CurrencyRules.TryPay(wallet, price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
-            ushort stock = Word(0x52e); items.Remove(stock, handle);
+            ushort stock = Word(0x52e + shop * 14); items.Remove(stock, handle);
             bool purchased = items.Append(items.PlayerSlot(13), handle);
             if (!purchased)
             {
                 if (!items.Append(stock, handle, false)) throw new InvalidDataException("Original merchant restoration failed.");
             }
             else if (price != 0 && !items.Pay(price)) throw new InvalidDataException("Admitted purchase lost its funds.");
-            // Mode-two knowledge updates have no effect on kinds6..11; bag purchases do not activate equipment.
+            if (purchased)
+            {
+                byte[] item = items.Record(handle);
+                int knowledge = item[0] switch { 1 => 0x3d6c, 2 => 0x3d7c, 3 => 0x4100, 4 => 0x3d81, _ => -1 };
+                if (knowledge >= 0)
+                {
+                    knowledge += item[1] >> 3;
+                    Data[knowledge] |= (byte)(1 << (item[1] & 7));
+                }
+            }
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore(purchased ? "Added to your bag." : "Your bag cannot hold that item.");
         }
@@ -257,20 +415,22 @@ public sealed class OpeningGameSession
     bool CanSell(ushort handle)
     {
         var item = items.Record(handle);
-        return item[0] is >= 6 and <= 11 && (item[9] & 1) != 0 && (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
+        ushort shop = Word(0x5ae);
+        return shop <= 7 && item[0] is >= 6 and <= 11 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
+            (item[9] & 1) != 0 && (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
     }
-    uint SellPrice(ushort handle) => MerchantPricingRules.Sell(items.Record(handle), itemDefinitions, Data, 0, Word(0x4c60), Word(0xb0));
+    uint SellPrice(ushort handle) => MerchantPricingRules.Sell(items.Record(handle), itemDefinitions, Data, Word(0x5ae), Word(0x4c60), Word(0xb0));
     public OpeningSnapshot Sell(ushort handle)
     {
         lock (gate)
         {
             RequireInput();
             ushort bag = items.PlayerSlot(13);
-            if (Word(0x5ae) != 0 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
+            if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
             if (!CanSell(handle))
                 throw new NotSupportedException("This item's full sale/identification path is still being reconstructed.");
             uint price = SellPrice(handle); var credits = CurrencyRules.PlanSaleCredit(price);
-            ushort stock = Word(0x52e); items.Remove(bag, handle);
+            ushort stock = Word(0x52e + Word(0x5ae) * 14); items.Remove(bag, handle);
             bool sold = items.Append(stock, handle);
             if (!sold)
             {
@@ -345,12 +505,403 @@ public sealed class OpeningGameSession
             levels.PickupFloor(); return SnapshotCore("");
         }
     }
+    public OpeningSnapshot Drop(ushort handle)
+    {
+        lock (gate)
+        {
+            RequireInput();
+            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before dropping floor items.");
+            ushort bag = items.PlayerSlot(13);
+            if (bag == 0 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
+            WorldScheduler.RequireSupported(levels, items);
+            if (!levels.CanDropInventoryItemAtPlayer())
+                throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
+            items.Remove(bag, handle);
+            if (!levels.DropInventoryItemAtPlayer(handle))
+            {
+                if (!items.Append(bag, handle, false)) throw new InvalidDataException("Dropped item could not be restored to the bag.");
+                throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
+            }
+            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+            return SnapshotCore("");
+        }
+    }
+    public OpeningSnapshot Use(ushort handle)
+    {
+        lock (gate)
+        {
+            RequireInput();
+            ushort bag = items.PlayerSlot(13);
+            if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
+            var item = items.Record(handle);
+            bool detectObjects = IsDetectObjectsItem(item), detectTraps = IsDetectTrapsItem(item), detectMonstersScroll = IsDetectMonstersScroll(item), detectMonsters = IsDetectMonstersItem(item);
+            bool elementalResistanceItem = ResistancePotionRules.TryRead(item, out ushort resistanceEffect);
+            bool resistanceMixture = ResistancePotionRules.TryReadMixture(item, out ushort strongerResistance, out ushort weakerResistance);
+            bool invisibilityPotion = InvisibilityPotionRules.Matches(item);
+            bool trueSightPotion = IsTrueSightPotion(item);
+            bool timed102Potion = IsType102Potion(item);
+            bool heroismPotion = IsHeroismPotion(item);
+            bool speedPotion = IsSpeedPotion(item);
+            bool gainLevelPotion = IsGainLevelPotion(item);
+            bool waterPotion = IsWaterPotion(item);
+            bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
+            if (detectObjects || detectTraps || detectMonsters)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
+                string detectMessage = detectMonsters ? "" : OriginalTextRecovery.Read(image, detectObjects ? (ushort)0x379 : (ushort)0x37a);
+                Guid castId = Guid.NewGuid(); levels.ClearMessages();
+                finishCast = () =>
+                {
+                    string? monsterMessage = null;
+                    if (detectObjects) levels.RevealObjects();
+                    else if (detectTraps) levels.RevealTraps();
+                    else monsterMessage = levels.ApplyDetectMonsters(detectMonstersScroll ? (ushort)15 : (ushort)30);
+                    world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
+                    items.Remove(bag, handle); items.FreeInventory(handle);
+                    Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                    if (monsterMessage is not null) levels.PrependMessage(monsterMessage);
+                    else if (!detectMonsters) levels.PrependMessage(detectMessage);
+                };
+                animationStart = AnimationClock(); casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: 1);
+                NextCastingFrame(); return SnapshotCore("");
+            }
+            if (IsShieldScrollItem(item))
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                int knowledgeOffset = 0x3d7c + (item[1] >> 3);
+                byte knowledgeBit = (byte)(1 << (item[1] & 7));
+                bool apply = PlayerExpiryQueue.CountShields(world.Player.Data, items) < 5;
+                string shieldMessage;
+                if (apply)
+                {
+                    string template = OriginalTextRecovery.Read(image, 0x69);
+                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original Shield-item message template.");
+                    shieldMessage = template.Replace("%i", OriginalTextRecovery.Read(image, 0x36f), StringComparison.Ordinal);
+                }
+                else shieldMessage = OriginalTextRecovery.Read(image, 0x13c);
+                levels.ClearMessages();
+                void Finish()
+                {
+                    if (apply)
+                    {
+                        ItemStore.Put(world.Player.Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
+                        PlayerExpiryQueue.Insert(world.Player.Data, items, 10);
+                    }
+                    world.Player.Data[knowledgeOffset] |= knowledgeBit;
+                    items.Remove(bag, handle); items.FreeInventory(handle);
+                    Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                    levels.PrependMessage(shieldMessage);
+                }
+                if (apply && Word(0xb6) != 0 && world.Player.Data[0x4eb6] == 1)
+                {
+                    finishCast = Finish; animationStart = AnimationClock();
+                    casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 5);
+                    NextCastingFrame();
+                }
+                else Finish();
+                return SnapshotCore("");
+            }
+            bool fixedRoomParchment = IsFixedRoomParchment(item);
+            bool hrungnirAmulet = IsHrungnirAmulet(item), activatedHrungnirAmulet = IsActivatedHrungnirAmulet(item);
+            bool deferItemFinish = false;
+            void FinishItemUse()
+            {
+                string[] progressionMessages = gainLevelPotion ? levels.Messages.ToArray() : [];
+                if (!fixedRoomParchment)
+                {
+                    int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
+                    world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
+                }
+                items.Remove(bag, handle); items.FreeInventory(handle);
+                Advance(ActionCostRules.ScaleRatio(fixedRoomParchment ? 0u : 100u, Word(0x4d16), Word(0x4d14)));
+                foreach (string progressionMessage in progressionMessages.Reverse()) levels.PrependMessage(progressionMessage);
+            }
+            string message;
+            if (gainLevelPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                deferItemFinish = true;
+                levels.ClearMessages();
+                levels.AwardExperienceToNextLevel(FinishItemUse);
+                message = "";
+            }
+            else if (waterPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                message = OriginalTextRecovery.Read(image, 0x13c);
+            }
+            else if (HealingItemRules.TryRead(item, out _, out _))
+            {
+                ushort health = HealingItemRules.Heal(item, Word(0x4cfc), Word(0x4cfe));
+                string template = OriginalTextRecovery.Read(image, 0x69);
+                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing-item message template.");
+                message = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
+                ItemStore.Put(world.Player.Data, 0x4cfc, health);
+            }
+            else if (elementalResistanceItem)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                message = item[0] == 2 ? levels.ApplyResistanceScroll(resistanceEffect) : levels.ApplyResistancePotion(resistanceEffect);
+            }
+            else if (resistanceMixture)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                message = levels.ApplyResistanceMixture(strongerResistance, weakerResistance);
+            }
+            else if (invisibilityPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                levels.ApplyInvisibilityPotion(); message = "";
+            }
+            else if (trueSightPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                levels.ApplyTrueSightPotion(); message = "";
+            }
+            else if (timed102Potion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                PlayerExpiryQueue.InsertType102(world.Player.Data, items, 30); message = "";
+            }
+            else if (heroismPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                levels.ApplyHeroismPotion(); message = "";
+            }
+            else if (speedPotion)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                message = levels.ApplySpeedPotion();
+            }
+            else if (IsBanishingFearPotion(item))
+            {
+                ItemStore.Put(world.Player.Data, 0x4934, 0);
+                message = "";
+            }
+            else if (IsAttributeRestorePotion(item))
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                var restored = new List<string>(4);
+                for (int attribute = 0; attribute < 4; attribute++)
+                {
+                    int modifier = unchecked((sbyte)world.Player.Data[0x4cf4 + attribute]);
+                    if (modifier < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
+                        unchecked((short)-modifier), flags: 2, items));
+                }
+                message = string.Join("\r\n", restored);
+            }
+            else if (IsSingleAttributeRestorePotion(item))
+            {
+                int attribute = item[1] - 23;
+                WorldScheduler.RequireSupported(levels, items);
+                var restored = new List<string>(2);
+                int modifier4 = unchecked((sbyte)world.Player.Data[0x4cf0 + attribute]);
+                if (modifier4 < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
+                    unchecked((short)-modifier4), flags: 4, items));
+                int modifier2 = unchecked((sbyte)world.Player.Data[0x4cf4 + attribute]);
+                if (modifier2 < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
+                    unchecked((short)-modifier2), flags: 2, items));
+                message = string.Join("\r\n", restored);
+            }
+            else if (IsAttributePotion(item))
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                bool loss = item[1] < 38;
+                message = string.Join("\r\n", PlayerAttributeEffects.Apply(world.Player.Data, image, loss ? item[1] - 34 : item[1] - 38,
+                    loss ? (short)-4 : (short)4, flags: loss ? (ushort)4 : (ushort)1, items));
+            }
+            else if (learnSpell)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                var slots = Enumerable.Range(0, 10).Select(i => BinaryPrimitives.ReadInt16LittleEndian(world.Player.Data.AsSpan(0x81c + i * 2))).ToArray();
+                var learned = SpellLearningRules.Learn(world.Player.Data.AsSpan(0x63a, 432), slots,
+                    BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(16)), Word(0x4d04));
+                for (int i = 0; i < slots.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(world.Player.Data.AsSpan(0x81c + i * 2), slots[i]);
+                message = learned.NewlyLearned ? ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, learned.NameId))
+                    : learned.Message == 0 ? "" : OriginalTextRecovery.Read(image, learned.Message);
+            }
+            else if (IsLevitationItem(item)) message = levels.ApplyLevitation(IsLevitationScroll(item) ? (ushort)15 : (ushort)30) ?? "";
+            else if (ManaRestorationItemRules.TryRead(item, out _, out _))
+            {
+                short mana = ManaRestorationItemRules.Restore(item, unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)), out bool worked);
+                if (worked)
+                {
+                    string template = OriginalTextRecovery.Read(image, 0x69);
+                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original mana-restoration message template.");
+                    message = template.Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal);
+                }
+                else message = OriginalTextRecovery.Read(image, 0x3d4);
+                if (worked) ItemStore.Put(world.Player.Data, 0x4d00, unchecked((ushort)mana));
+            }
+            else if (CurePoisonItemRules.Matches(item))
+            {
+                levels.NeutralizePoison();
+                message = OriginalTextRecovery.Read(image, 900);
+            }
+            else if (IsMapMappingScroll(item))
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                message = levels.RevealMap(item[1] == 38);
+            }
+            else if (IsRuneOfReturnScroll(item))
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                if (levels.PlayerCarries(9, 8)) message = OriginalTextRecovery.Read(image, 0x402);
+                else
+                {
+                    ushort destination = levels.RuneReturnDestination();
+                    levels.RequirePlayerRoute(destination, 0);
+                    var roll = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), 2);
+                    ItemStore.Put32(Data, 0x4eb2, roll.State);
+                    PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, (ushort)(roll.Value + 1));
+                    ItemStore.Put(Data, 0x508, 1);
+                    message = OriginalTextRecovery.Read(image, 0x2b3);
+                }
+            }
+            else if (IsPhaseDoorScroll(item))
+            {
+                levels.UsePhaseDoorScroll();
+                message = "";
+            }
+            else if (fixedRoomParchment)
+            {
+                world.Player.Data[0x4d30] = 1;
+                world.Player.Data[0x4eb7] |= 8;
+                PresentStoryPage(2);
+                message = "";
+            }
+            else if (hrungnirAmulet)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                deferItemFinish = true;
+                ItemStore.Put(item, 12, (ushort)((ItemStore.Word(item, 12) & 0xfc00) | 0x91));
+                ItemStore.Put(item, 16, 15);
+                ItemStore.Put(item, 18, 1);
+                world.Player.Data[0x4d3a] = 1;
+                PresentStoryWindow(3, 12);
+                Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+                message = "";
+            }
+            else if (activatedHrungnirAmulet)
+            {
+                WorldScheduler.RequireSupported(levels, items);
+                deferItemFinish = true;
+                world.Player.Data[0x4d3d] = 1;
+                item[8] &= 0xfb;
+                ItemStore.Put(item, 12, (ushort)(ItemStore.Word(item, 12) & 0xfc00));
+                ItemStore.Put(item, 16, 0); ItemStore.Put(item, 18, 0); ItemStore.Put(item, 20, 0);
+                PresentStoryWindow(1, 15);
+                Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+                message = "";
+            }
+            else throw new NotSupportedException("This item-use effect is still being reconstructed.");
+            if (!deferItemFinish) FinishItemUse();
+            return SnapshotCore(message);
+        }
+    }
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item);
+    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02065802000000005402110069100000040000000000"));
+    static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("01000000000000005000100000000000000000000000"));
+    static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
+        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x105c && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0 &&
+        (item[0], item[1], BinaryPrimitives.ReadUInt16LittleEndian(item[16..])) is (1, 5, 1) or (2, 7, 0);
+    static bool IsDetectTrapsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
+        ((item[0], item[1], BinaryPrimitives.ReadUInt16LittleEndian(item[12..]), BinaryPrimitives.ReadUInt16LittleEndian(item[16..])) is
+            (1, 8, 0x105f, 1) or (2, 9, 0x1069, 9)) &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
+        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    static readonly byte[] DetectMonstersItem = [0x01,0x04,0xe8,0x03,0,0,0,0,0x54,0x02,0x32,0,0x5d,0x90,0x78,0,0xff,0xff,0,0,0,0,
+        0x5d,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+    static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0208e803000000005402110069100000080000000000"));
+    static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersItem) || IsDetectMonstersScroll(item);
+    static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0212080700000000540211003a100000010000000000")) ||
+        item.SequenceEqual(Convert.FromHexString("0226c40900000000540211003a100000020000000000"));
+    static bool IsSpellLearningScroll(ReadOnlySpan<byte> item, ReadOnlySpan<byte> spells)
+    {
+        if (item.Length != 22 || item[0] != 2 || item[1] != 1 || item[6] != 0 || item[7] != 0 || item[8] != 0x54 || item[9] != 2 || item[10] != 0x11 || item[11] != 0 ||
+            BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) != 0x1068 || BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) != 0 ||
+            BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) != 0 || BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) != 0) return false;
+        ushort index = BinaryPrimitives.ReadUInt16LittleEndian(item[16..]);
+        if (index >= 32 || spells[index * 12 + 4] == 0xfe) return false;
+        byte level = spells[index * 12 + 2];
+        return BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == unchecked((ushort)(level * level * 400));
+    }
+    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("011d8813000000005402110073100000010000000000"));
+    static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("012aa086010000005402110067100000010001000000"));
+    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000"));
+    static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
+    static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000"));
+    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
+    static bool IsSingleAttributeRestorePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] is >= 23 and <= 26 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 4000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
+        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x106e + item[1] - 23 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
+    static bool IsAttributePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] is >= 34 and <= 41 &&
+        BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == (item[1] < 38 ? 0u : 20000u) && item[6] == 0 && item[7] == 0 &&
+        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1004 + ((item[1] - 34) & 3) && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == (item[1] < 38 ? 0xfffcu : 4u) &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == (item[1] < 38 ? 4u : 1u) && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02049001000000005402110069100000050000000000"));
+    static readonly byte[] LevitationPotion = [0x01,0x01,0x90,0x01,0,0,0,0,0x54,0x02,0x32,0,0x3e,0x90,0x78,0,0xff,0xff,0,0,0,0,
+        0x3e,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+    static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
+    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
+    static bool IsLevitationItem(ReadOnlySpan<byte> item) => IsLevitationPotion(item) || IsLevitationScroll(item);
+    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
+    // shortcut: only the captured level6 kind20/subtype1 record is recovered; add other effect145 items after their native arms are traced.
+    static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));
+    byte[] HrungnirAmuletRecord()
+    {
+        uint random = 0;
+        return EffectItemFactoryRules.Create(new(6, 10, 5, 8), itemDefinitions, ref random);
+    }
+    static bool MatchesHrungnirAmuletRecord(ReadOnlySpan<byte> item, byte[] expected)
+    {
+        if (item.SequenceEqual(expected)) return true;
+        // Native10b0:22e6 restores only the stored effects and rebuilds the capacity nibble from their count.
+        int count = expected[10] & 15;
+        Array.Resize(ref expected, count > 1 ? count * 10 + 12 : 22);
+        expected[10] = (byte)(count * 17);
+        return item.SequenceEqual(expected);
+    }
+    bool IsHrungnirAmulet(ReadOnlySpan<byte> item) => MatchesHrungnirAmuletRecord(item, HrungnirAmuletRecord());
+    bool IsActivatedHrungnirAmulet(ReadOnlySpan<byte> item)
+    {
+        byte[] expected = HrungnirAmuletRecord();
+        ItemStore.Put(expected, 12, (ushort)((ItemStore.Word(expected, 12) & 0xfc00) | 0x91));
+        ItemStore.Put(expected, 16, 15); ItemStore.Put(expected, 18, 1);
+        return MatchesHrungnirAmuletRecord(item, expected);
+    }
+    static bool IsBanishingFearPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 7 &&
+        (item[8] & 0x14) == 0x14 && (item[8] & 0xc0) == 0x40 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1065 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    public OpeningSnapshot DrinkFromFountain()
+    {
+        lock (gate)
+        {
+            RequireInput();
+            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before drinking from a fountain.");
+            levels.ClearMessages(); return SnapshotCore(string.Join("\r\n", levels.DrinkFromFountain()));
+        }
+    }
     public OpeningSnapshot CloseMerchant()
     {
         lock (gate)
         {
             RequireInput();
-            if (Word(0x5ae) != 0) throw new ArgumentException("No supported merchant is open.");
+            if (Word(0x5ae) > 7) throw new ArgumentException("No supported merchant is open.");
             byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
             ShopEntryRules.Close(world.Player.Data, world.MapObjects[index]);
             world.Player.Data[0x4eb6] = 1;
@@ -362,15 +913,84 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
-            if (story is null) throw new ArgumentException("No story window is open.");
-            story = null; return SnapshotCore("");
+            StoryView previousStory = story ?? throw new ArgumentException("No story window is open.");
+            bool startEnding = previousStory.Id == 15 && (Data[0x4eb7] & 1) == 0;
+            if (startEnding && pendingStories.Count != 0)
+                throw new NotSupportedException("Part One completion with another story page queued is not recovered.");
+            StoryView? next = pendingStories.TryPeek(out StoryView? queued) ? queued : null;
+            byte previousFlags = Data[0x4eb7], previousEndFlags = Data[0x4d1a];
+            string? previousEndingPhase = partOneEndingPhase;
+            story = next;
+            if (startEnding)
+            {
+                Data[0x4eb7] |= 1;
+                Data[0x4d1a] |= 2;
+                partOneEndingPhase = "save";
+            }
+            try
+            {
+                OpeningSnapshot snapshot = SnapshotCore("");
+                if (next is not null) pendingStories.Dequeue();
+                return snapshot;
+            }
+            catch
+            {
+                story = previousStory;
+                Data[0x4eb7] = previousFlags;
+                Data[0x4d1a] = previousEndFlags;
+                partOneEndingPhase = previousEndingPhase;
+                throw;
+            }
         }
+    }
+    public OpeningSnapshot ResolvePartOneEnding(int result)
+    {
+        lock (gate)
+        {
+            if (partOneEndingPhase is null)
+            {
+                if (Data[0x4eb6] == 4 && (Data[0x4eb7] & 1) != 0) return SnapshotCore("");
+                throw new ArgumentException("No Part One ending save or confirmation is pending.");
+            }
+            if (partOneEndingPhase == "save")
+            {
+                if (result == 0) partOneEndingPhase = "confirm";
+                else if (result == 1) CompletePartOne();
+                else throw new ArgumentOutOfRangeException(nameof(result), "Save As must report its native success or failure result.");
+            }
+            else if (result == 6) CompletePartOne();
+            else partOneEndingPhase = "save";
+            return SnapshotCore("");
+        }
+    }
+    void CompletePartOne()
+    {
+        byte[] winner = System.Text.Encoding.Latin1.GetBytes(OriginalTextRecovery.Read(image, 0x2a1));
+        if (winner.Length >= 80) throw new InvalidDataException("The recovered Part One completion text exceeds its native buffer.");
+        winner.CopyTo(Data[0x4d8e..]); Data[0x4d8e + winner.Length] = 0;
+        Data[0x4eb6] = 4;
+        partOneEndingPhase = null;
+    }
+    internal void PresentStoryPage(ushort page) => PresentStoryWindow(1, page);
+    internal void PresentStoryWindow(ushort pageCount, ushort firstPage)
+    {
+        if (pageCount == 0 || firstPage == 0 || firstPage + pageCount > 16)
+            throw new NotSupportedException("This original story page sequence is outside the recovered episode-one resources.");
+        for (ushort page = firstPage; page < firstPage + pageCount; page++)
+            QueueStory(new(page, StoryTextRecovery.Read(image, page, female)));
+    }
+    void PresentMessageBox(ushort titleId, ushort textId) =>
+        QueueStory(new(textId, OriginalTextRecovery.Read(image, textId), OriginalTextRecovery.Read(image, titleId)));
+    void QueueStory(StoryView view)
+    {
+        if (story is null) story = view; else pendingStories.Enqueue(view);
     }
     public OpeningSnapshot ChooseSpell(int index)
     {
         lock (gate)
         {
             if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
+            if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);
             return SnapshotCore("");
@@ -383,7 +1003,7 @@ public sealed class OpeningGameSession
             RequireInput();
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5)) throw new NotSupportedException("This spell needs additional casting integration.");
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 8 or 9 or 11 or 12 or 14 or 18 or 19 or 20 or 30)) throw new NotSupportedException("This spell needs additional casting integration.");
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Leave the merchant before casting.");
             Guid castId = Guid.NewGuid();
             if (unchecked((short)Word(0x4d00)) < unchecked((sbyte)world.Player.Data[0x63e + index * 12]))
@@ -420,9 +1040,14 @@ public sealed class OpeningGameSession
             if (index == 2 ? levels.BeginLightSpell(proceed) : levels.BeginMagicArrowSpell(proceed))
                 casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
         }
-        else if (index == 0) levels.BeginHealingSpell(proceed, Animate);
+        else if (index is 0 or 14 or 30) levels.BeginHealingSpell(index, proceed, Animate);
         else if (index == 1) levels.BeginDetectSpell(proceed, Animate);
+        else if (index == 9) levels.BeginDetectTrapsSpell(proceed, Animate);
+        else if (index == 11) levels.BeginLevitationSpell(proceed);
+        else if (index == 12) levels.BeginNeutralizePoisonSpell(proceed, Animate);
+        else if (index is >= 18 and <= 20) levels.BeginResistanceSpell(index, proceed, Animate);
         else if (index == 4) levels.BeginPhaseDoorSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
+        else if (index == 8) levels.BeginDetectMonstersSpell(proceed);
         else levels.BeginShieldSpell(proceed, Animate);
         void Phase(bool appearing, Action finish)
         {
@@ -444,14 +1069,15 @@ public sealed class OpeningGameSession
                 .Select(point => new SpellPixelView(point.X, point.Y, "")).ToArray() };
             return;
         }
-        if (casting!.SpellIndex == 1)
+        if (casting!.SpellIndex is 1 or 9)
         {
             casting = casting with { Points = [], Arcs = ObjectDetectionRules.AnimationRadii(casting.Sequence)
                 .Select(radius => new SpellArcView(unchecked((short)(Position.X * 32 + 16)), unchecked((short)(Position.Y * 32 + 16)), radius)).ToArray() };
             return;
         }
         uint random = ItemStore.Read32(world.Player.Data, 0x4eb2);
-        var points = SpellAnimationRules.Batch(casting!.SpellIndex == 0, unchecked((short)(Position.X * 32)), unchecked((short)(Position.Y * 32)), ref random);
+        var points = SpellAnimationRules.Batch(casting!.SpellIndex is 0 or 12 or 14 or >= 18 and <= 20 or 30,
+            unchecked((short)((Position.X - Word(0x3d84)) * 32)), unchecked((short)((Position.Y - Word(0x4be8)) * 32)), ref random);
         byte[] code = image.Data(image.Segments[21]);
         casting = casting! with { Points = points.Select(point =>
         {
@@ -503,7 +1129,7 @@ public sealed class OpeningGameSession
         ushort delay; int waitingFrom = 0;
         lock (gate)
         {
-            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 } pending || pending.Id != castId || pending.Sequence != sequence)
+            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 or 9 } pending || pending.Id != castId || pending.Sequence != sequence)
                 return AdvanceCast(castId, sequence);
             delay = pending.SpellIndex == 3 ? (ushort)10 : pending.SpellIndex == 4 ? (ushort)1 : ObjectDetectionRules.AnimationWait(animationStart, AnimationClock(), sequence);
             if (delay != 0) waitingFrom = AnimationClock();
@@ -524,7 +1150,7 @@ public sealed class OpeningGameSession
                 throw new ArgumentException("No matching spell animation is pending.");
             if (pending.Sequence > 0 && sequence == pending.Sequence - 1) return SnapshotCore("");
             if (sequence != pending.Sequence) throw new ArgumentException("This animation frame is out of order.");
-            if (pending.SpellIndex == 3 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex == 4 ? pending.Sequence % 16 < 15 : pending.SpellIndex == 1 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
+            if (pending.SpellIndex == 3 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex == 4 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
             {
                 casting = pending with { Sequence = pending.Sequence + 1 }; NextCastingFrame();
             }
@@ -537,6 +1163,21 @@ public sealed class OpeningGameSession
         }
     }
     public OpeningSnapshot Snapshot() { lock (gate) return SnapshotCore(""); }
+    internal byte[] EncodeApplicationSave()
+    {
+        lock (gate)
+        {
+            if (partOneEndingPhase == "confirm")
+                throw new NotSupportedException("Answer the Part One ending prompt before saving again.");
+            if (Data[0x4eb6] != 1)
+                throw new NotSupportedException("Native application Save As is available only during game phase 1.");
+            if (story is not null || pendingStories.Count != 0)
+                throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
+            if (casting is not null || levels.HasSpellChoice)
+                throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
+            return levels.EncodeApplicationSave();
+        }
+    }
     string ItemName(ushort handle)
     {
         var item = items.Record(handle);
@@ -557,19 +1198,21 @@ public sealed class OpeningGameSession
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
         var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray();
-        MerchantView? merchant = Word(0x5ae) == 0 ? new(0, OriginalTextRecovery.Read(image, titleIds[0]),
-            items.Contents(Word(0x52e)).Select(handle => new ItemView(handle, EquipmentNameRecovery.ReadBaseName(image, items.Record(handle)), BuyPrice(handle))).ToArray()) : null;
+        ushort merchantType = Word(0x5ae);
+        MerchantView? merchant = merchantType <= 7 ? new(merchantType, OriginalTextRecovery.Read(image, titleIds[merchantType]),
+            items.Contents(Word(0x52e + merchantType * 14)).Select(handle => new ItemView(handle, ItemName(handle), BuyPrice(handle))).ToArray()) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
-            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle => new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle))).ToArray(),
+            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle => new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), CanUseItem(items.Record(handle)))).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], index is >= 0 and <= 5 && casting is null && story is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 5 or 8 or 9 or 11 or 12 or 14 or >= 18 and <= 20 or 30) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : EquipmentNameRecovery.ReadBaseName(image, items.Record(handle)),
                     handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
-                levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting);
+                levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
+            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)));
     }
 }
