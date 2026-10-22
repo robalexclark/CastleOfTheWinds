@@ -1018,7 +1018,16 @@ public static class BurnedTownEntryStorySelfTest
             session.Data[0x4d1d] == session.Data[level19SecondEntry + 1] && SameMapExceptExplored(level19Map),
             "Level18's second down stair regenerated cached level19 at its paired entry.");
         _ = session.Scene();
-        // shortcut: the second level19 up stair is connected, but no supported search-revealed route reaches its second down stair.
+        var level19DownSecondPosition = new MapPosition(session.Data[level19DownSecond + 1], session.Data[level19DownSecond]);
+        uint level19RouteRandom = ItemStore.Read32(session.Data, 0x4eb2);
+        uint level19RouteClock = ItemStore.Read32(session.Data, 0x3cfa);
+        RevealSecretsUntilRoute(session, games[0], level19DownSecondPosition, 19,
+            "Level19's walk from its second up stair to its second down stair");
+        Require(Position(session) == level19DownSecondPosition,
+            "Level19's second up-to-down route did not reach its second down stair.");
+        // Keep the reverse cache route in its original seeded timeline.
+        ItemStore.Put32(session.Data, 0x4eb2, level19RouteRandom);
+        ItemStore.Put32(session.Data, 0x3cfa, level19RouteClock);
         Require(session.Data[level20Entry + 2] == 19 && session.Data[level20Entry + 3] == 2 &&
             session.Data[level20SecondEntry + 2] == 19 && session.Data[level20SecondEntry + 3] == 3 &&
             levels.CanEnter(20, 0) && levels.CanEnter(20, 1) && !levels.CanEnter(20, 2),
@@ -1300,7 +1309,7 @@ public static class BurnedTownEntryStorySelfTest
             guardedWorld.Player.Data.SequenceEqual(before) && guardedItems.Records.Count == recordsBefore.Count &&
             recordsBefore.All(pair => guardedItems.Records.TryGetValue(pair.Key, out var raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Callback-less town parchment entry did not refuse before changing game or inventory state.");
-        Console.WriteLine("PASS managed Part One victory route: from prepared quest state, public input traverses levels14–20, including level17's second up-to-second down walk through a native secret door and a walked state round trip through the native application-save format, defeats Hrungnir, collects and activates the cache-restored amulet through pages12–15, then resolves the modeled Save As success path to A Total Winner; level19's second interior route remains unverified and the composed route has no single native end-to-end trace.");
+        Console.WriteLine("PASS managed Part One victory route: from prepared quest state, public input traverses levels14–20, including both second-stair interior walks through native secret doors, level20's first-to-second up-stair walk and a walked state round trip through the native application-save format, defeats Hrungnir, collects and activates the cache-restored amulet through pages12–15, then resolves the modeled Save As success path to A Total Winner; the composed route has no single native end-to-end trace.");
     }
 
     static bool HasRecordedStairEntry(OpeningGameSession session, ushort action)
@@ -1374,53 +1383,72 @@ public static class BurnedTownEntryStorySelfTest
 
     static void RevealSecretsUntilRoute(OpeningGameSession session, NeImage image, MapPosition target, ushort area, string description)
     {
-        try { _ = FindDungeonRoute(session, image, target, true); return; } catch (InvalidDataException) { }
-        var levels = Levels(session); var data = session.Data;
-        var candidates = new List<(MapPosition Wall, MapPosition Approach, int Distance)>();
-        for (int cell = 0; cell < 4096; cell++)
+        var attempted = new HashSet<MapPosition>();
+        for (int pass = 0; pass < 8; pass++)
         {
-            int offset = 0xce2 + cell * 3;
-            if (data[offset] != 25) continue;
-            var wall = new MapPosition((short)(cell % 64), (short)(cell / 64));
-            foreach (var approach in new[] { new MapPosition((short)(wall.X + 1), wall.Y), new MapPosition((short)(wall.X - 1), wall.Y),
-                new MapPosition(wall.X, (short)(wall.Y + 1)), new MapPosition(wall.X, (short)(wall.Y - 1)) })
+            try
             {
-                if (approach.X < 0 || approach.X >= levels.World.Width || approach.Y < 0 || approach.Y >= levels.World.Height) continue;
-                try { _ = FindDungeonRoute(session, image, approach, true); }
-                catch (InvalidDataException) { continue; }
-                candidates.Add((wall, approach, Math.Abs(wall.X - target.X) + Math.Abs(wall.Y - target.Y)));
-                break;
-            }
-        }
-        foreach (var candidate in candidates.OrderBy(entry => entry.Distance))
-        {
-            WalkDungeonRoute(session, image, candidate.Approach, area, description + " secret-door approach", allowEncounters: true);
-            int wallCell = 0xce2 + (candidate.Wall.Y * 64 + candidate.Wall.X) * 3;
-            for (int searches = 0; searches < 24 && data[wallCell] == 25; searches++)
-            {
-                var search = session.MovePlayerInput(42);
-                if (search.Message.Contains(OriginalTextRecovery.Read(image, 0x27f), StringComparison.Ordinal))
+                if (FindDungeonRoute(session, image, target, true).Length > 0)
                 {
-                    ushort activeListHandle = ItemStore.Word(data, 0x4eba); byte[] activeList = Items(session).Record(activeListHandle);
-                    var items = Items(session); byte playerX = data[0x4d1d], playerY = data[0x4d1c];
-                    ushort[] approaching = Enumerable.Range(0, ItemStore.Word(activeList, 0))
-                        .Select(index => ItemStore.Word(activeList, 4 + index * 2))
-                        .Where(handle => {
-                            byte[] actor = items.Record(handle);
-                            return Math.Max(Math.Abs(actor[23] - playerX), Math.Abs(actor[22] - playerY)) <= 4;
-                        }).ToArray();
-                    if (approaching.Length == 0) throw new InvalidDataException(description + " search interrupted without a nearby actor.");
-                    foreach (ushort handle in approaching) DefeatCreatureApproach(session, image, handle, description + " secret-door search", area);
-                    WalkDungeonRoute(session, image, candidate.Approach, area, description + " search return", allowEncounters: true);
+                    WalkDungeonRoute(session, image, target, area, description, allowEncounters: true);
+                    return;
                 }
             }
-            if (data[wallCell] == 25) continue;
-            try { _ = FindDungeonRoute(session, image, target, true); }
-            catch (InvalidDataException) { continue; }
-            WalkDungeonRoute(session, image, target, area, description, allowEncounters: true);
-            return;
+            catch (InvalidDataException) { }
+            var levels = Levels(session); var data = session.Data;
+            var candidates = new List<(MapPosition Wall, MapPosition Approach, int Distance)>();
+            for (int cell = 0; cell < 4096; cell++)
+            {
+                int offset = 0xce2 + cell * 3;
+                if (data[offset] != 25) continue;
+                var wall = new MapPosition((short)(cell % 64), (short)(cell / 64));
+                if (attempted.Contains(wall)) continue;
+                foreach (var approach in new[] { new MapPosition((short)(wall.X + 1), wall.Y), new MapPosition((short)(wall.X - 1), wall.Y),
+                    new MapPosition(wall.X, (short)(wall.Y + 1)), new MapPosition(wall.X, (short)(wall.Y - 1)) })
+                {
+                    if (approach.X < 0 || approach.X >= levels.World.Width || approach.Y < 0 || approach.Y >= levels.World.Height) continue;
+                    try { _ = FindDungeonRoute(session, image, approach, true); }
+                    catch (InvalidDataException) { continue; }
+                    candidates.Add((wall, approach, Math.Abs(wall.X - target.X) + Math.Abs(wall.Y - target.Y)));
+                    break;
+                }
+            }
+            if (candidates.Count == 0) break;
+            foreach (var candidate in candidates.OrderBy(entry => entry.Distance))
+            {
+                WalkDungeonRoute(session, image, candidate.Approach, area, description + " secret-door approach", allowEncounters: true);
+                int wallCell = 0xce2 + (candidate.Wall.Y * 64 + candidate.Wall.X) * 3;
+                for (int searches = 0; searches < 24 && data[wallCell] == 25; searches++)
+                {
+                    var search = session.MovePlayerInput(42);
+                    if (search.Message.Contains(OriginalTextRecovery.Read(image, 0x27f), StringComparison.Ordinal))
+                    {
+                        ushort activeListHandle = ItemStore.Word(data, 0x4eba); byte[] activeList = Items(session).Record(activeListHandle);
+                        var items = Items(session); byte playerX = data[0x4d1d], playerY = data[0x4d1c];
+                        ushort[] approaching = Enumerable.Range(0, ItemStore.Word(activeList, 0))
+                            .Select(index => ItemStore.Word(activeList, 4 + index * 2))
+                            .Where(handle => {
+                                byte[] actor = items.Record(handle);
+                                return Math.Max(Math.Abs(actor[23] - playerX), Math.Abs(actor[22] - playerY)) <= 4;
+                            }).ToArray();
+                        if (approaching.Length == 0) throw new InvalidDataException(description + " search interrupted without a nearby actor.");
+                        foreach (ushort handle in approaching) DefeatCreatureApproach(session, image, handle, description + " secret-door search", area);
+                        WalkDungeonRoute(session, image, candidate.Approach, area, description + " search return", allowEncounters: true);
+                    }
+                }
+                if (data[wallCell] == 25) { attempted.Add(candidate.Wall); continue; }
+                if (TryWalkDungeonRoute(session, image, target, area, description)) return;
+            }
         }
         throw new InvalidDataException(description + " has no route after searching reachable secret walls.");
+    }
+
+    static bool TryWalkDungeonRoute(OpeningGameSession session, NeImage image, MapPosition target, ushort area, string description)
+    {
+        try { if (FindDungeonRoute(session, image, target, true).Length == 0) return false; }
+        catch (InvalidDataException) { return false; }
+        WalkDungeonRoute(session, image, target, area, description, allowEncounters: true);
+        return true;
     }
 
     static ushort[] FindDungeonRoute(OpeningGameSession session, NeImage image, MapPosition target, bool allowEncounters = false)
