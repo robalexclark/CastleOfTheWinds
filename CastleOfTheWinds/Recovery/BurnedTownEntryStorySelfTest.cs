@@ -875,6 +875,24 @@ public static class BurnedTownEntryStorySelfTest
         ItemStore.Put32(session.Data, 0x4eb2, secondRouteRandom);
         ItemStore.Put32(session.Data, 0x3cfa, secondRouteClock);
         level17Map = session.Data.Slice(0xce2, 0x3000).ToArray();
+        var walkedLevel17State = session.Snapshot();
+        byte[] walkedLevel17Save = session.EncodeApplicationSave();
+        var walkedLevel17Restored = OpeningGameSession.RestoreApplicationSave(games[0], walkedLevel17Save, 0x12345678);
+        var walkedLevel17Loaded = walkedLevel17Restored.Snapshot();
+        Require(walkedLevel17Loaded.Area == 17 && walkedLevel17Loaded.Clock == walkedLevel17State.Clock &&
+            walkedLevel17Loaded.Health == walkedLevel17State.Health && walkedLevel17Loaded.MaximumHealth == walkedLevel17State.MaximumHealth &&
+            walkedLevel17Loaded.Mana == walkedLevel17State.Mana && walkedLevel17Loaded.MaximumMana == walkedLevel17State.MaximumMana &&
+            walkedLevel17Loaded.Level == walkedLevel17State.Level && walkedLevel17Loaded.Wallet == walkedLevel17State.Wallet &&
+            walkedLevel17Loaded.Bank == walkedLevel17State.Bank && walkedLevel17Loaded.Female == walkedLevel17State.Female &&
+            walkedLevel17Loaded.Calendar.SequenceEqual(walkedLevel17State.Calendar) &&
+            walkedLevel17Loaded.Attributes.SequenceEqual(walkedLevel17State.Attributes) &&
+            walkedLevel17Loaded.Spells.SequenceEqual(walkedLevel17State.Spells) &&
+            walkedLevel17Loaded.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))
+                .SequenceEqual(walkedLevel17State.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))) &&
+            walkedLevel17Loaded.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))
+                .SequenceEqual(walkedLevel17State.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))) &&
+            walkedLevel17Restored.Data.Slice(0xce2, 0x3000).SequenceEqual(level17Map),
+            "Walked level17 application save did not restore its player state and current map.");
         int level18 = 0x3d86 + 18 * 36;
         int level18Entry = level18 + 12;
         int level18SecondEntry = level18Entry + 4;
@@ -1282,7 +1300,7 @@ public static class BurnedTownEntryStorySelfTest
             guardedWorld.Player.Data.SequenceEqual(before) && guardedItems.Records.Count == recordsBefore.Count &&
             recordsBefore.All(pair => guardedItems.Records.TryGetValue(pair.Key, out var raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Callback-less town parchment entry did not refuse before changing game or inventory state.");
-        Console.WriteLine("PASS managed Part One victory route: from prepared quest state, public input traverses levels14–20, including level17's second up-to-second down walk through a native secret door, defeats Hrungnir, collects and activates the cache-restored amulet through pages12–15, then resolves the modeled Save As success path to A Total Winner; level19's second interior route remains unverified and the composed route has no single native end-to-end trace.");
+        Console.WriteLine("PASS managed Part One victory route: from prepared quest state, public input traverses levels14–20, including level17's second up-to-second down walk through a native secret door and a walked state round trip through the native application-save format, defeats Hrungnir, collects and activates the cache-restored amulet through pages12–15, then resolves the modeled Save As success path to A Total Winner; level19's second interior route remains unverified and the composed route has no single native end-to-end trace.");
     }
 
     static bool HasRecordedStairEntry(OpeningGameSession session, ushort action)
