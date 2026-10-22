@@ -137,6 +137,31 @@ public static class ApplicationSaveSelfTest
                 !generatedMap.AsSpan().SequenceEqual(generatedRoundTrip.Data.Slice(0xce2, 0x3000)))
                 throw new InvalidDataException($"Managed native application-save load/round trip changed generated level{level}.");
         }
+
+        byte[] nativeEffects = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.bin"));
+        using JsonDocument effectEvidence = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.json")));
+        var effectRestored = OpeningGameSession.RestoreApplicationSave(image, nativeEffects, 0x12345678);
+        var effectRoundTrip = OpeningGameSession.RestoreApplicationSave(image, effectRestored.EncodeApplicationSave(), 0x12345678);
+        OpeningSnapshot effectState = effectRestored.Snapshot(), effectAgainState = effectRoundTrip.Snapshot();
+        byte[] effectMap = effectRestored.Data.Slice(0xce2, 0x3000).ToArray();
+        if (effectState.Area != effectAgainState.Area || effectState.Clock != effectAgainState.Clock ||
+            effectState.Health != effectAgainState.Health || effectState.Mana != effectAgainState.Mana ||
+            !effectMap.AsSpan().SequenceEqual(effectRoundTrip.Data.Slice(0xce2, 0x3000)))
+            throw new InvalidDataException("Managed timed-effect application-save round trip changed player or map state.");
+        foreach (JsonElement expectedList in effectEvidence.RootElement.GetProperty("restoredEffectLists").EnumerateArray())
+        {
+            int pointer = Convert.ToInt32(expectedList.GetProperty("dataPointer").GetString()!.Replace("0x", ""), 16);
+            int count = expectedList.GetProperty("count").GetInt32(), capacity = expectedList.GetProperty("capacity").GetInt32();
+            byte[] expectedRecord = Convert.FromHexString(expectedList.GetProperty("record").GetString()!);
+            ushort firstHandle = Word(effectRestored.Data, pointer), secondHandle = Word(effectRoundTrip.Data, pointer);
+            byte[]? firstRecord = null, secondRecord = null;
+            bool foundFirst = effectRestored.ItemRecords.TryGetValue(firstHandle, out firstRecord);
+            bool foundSecond = effectRoundTrip.ItemRecords.TryGetValue(secondHandle, out secondRecord);
+            if (firstHandle == 0 || secondHandle == 0 || !foundFirst || !foundSecond ||
+                !firstRecord.AsSpan().SequenceEqual(expectedRecord) || !secondRecord.AsSpan().SequenceEqual(expectedRecord) ||
+                Word(firstRecord, 0) != count || Word(firstRecord, 2) != capacity)
+                throw new InvalidDataException($"Managed timed-effect list at {expectedList.GetProperty("dataPointer").GetString()} did not survive save/load (first={firstHandle:x4}/{(firstRecord is null ? "null" : Convert.ToHexStringLower(firstRecord))}, second={secondHandle:x4}/{(secondRecord is null ? "null" : Convert.ToHexStringLower(secondRecord))}, expected={Convert.ToHexStringLower(expectedRecord)}, count/capacity={count}/{capacity}).");
+        }
     }
 
     static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
