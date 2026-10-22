@@ -546,6 +546,7 @@ public static class BurnedTownEntryStorySelfTest
         WalkDungeonRoute(session, games[0], level14Up, 14, "Level14's return walk to its first up stair");
         byte[] level14Map = session.Data.Slice(0xce2, 0x3000).ToArray();
         _ = session.Scene();
+        RequireWalkedApplicationSave(session, games[0], level14Map, 14, "Walked level14 application save");
         Require(HasRecordedStairEntry(session, 9), "Level14's first native up stair does not admit its cached level13 return.");
         var returnedToThirteen = session.MovePlayerInput(9);
         Require(returnedToThirteen.Area == 13 && session.Data[0x4d1c] == session.Data[level13DownFirst] &&
@@ -669,6 +670,7 @@ public static class BurnedTownEntryStorySelfTest
         WalkDungeonRoute(session, games[0], level15DownFirstPosition, 15, "Level15's walk to its first down stair");
         ResolveStairEncounter(level15DownFirstCell, 10, 15, "level15 first down stair");
         level15Map = session.Data.Slice(0xce2, 0x3000).ToArray();
+        RequireWalkedApplicationSave(session, games[0], level15Map, 15, "Walked level15 application save");
         Require(HasRecordedStairEntry(session, 10), "Level15's first native down stair does not admit level16.");
         var reachedSixteen = session.MovePlayerInput(10);
         int level16ArrivalCell = 0xce2 + (session.Data[level16Entry] * 64 + session.Data[level16Entry + 1]) * 3;
@@ -710,6 +712,7 @@ public static class BurnedTownEntryStorySelfTest
         int level16DownFirstCell = 0xce2 + (level16DownFirstPosition.Y * 64 + level16DownFirstPosition.X) * 3;
         ResolveStairEncounter(level16DownFirstCell, 10, 16, "level16 first down stair");
         level16Map = session.Data.Slice(0xce2, 0x3000).ToArray();
+        RequireWalkedApplicationSave(session, games[0], level16Map, 16, "Walked level16 application save");
         Require(HasRecordedStairEntry(session, 10), "Level16's first native down stair does not admit level17.");
         var reachedSeventeen = session.MovePlayerInput(10);
         int level17ArrivalCell = 0xce2 + (session.Data[level17Entry] * 64 + session.Data[level17Entry + 1]) * 3;
@@ -949,6 +952,7 @@ public static class BurnedTownEntryStorySelfTest
         int level18DownFirstCell = 0xce2 + (session.Data[level18DownFirst] * 64 + session.Data[level18DownFirst + 1]) * 3;
         ResolveStairEncounter(level18DownFirstCell, 10, 18, "level18 first down stair");
         level18Map = session.Data.Slice(0xce2, 0x3000).ToArray();
+        RequireWalkedApplicationSave(session, games[0], level18Map, 18, "Walked level18 application save");
         Require(HasRecordedStairEntry(session, 10), "Level18's first native down stair does not admit level19.");
         var reachedNineteen = session.MovePlayerInput(10);
         int level19ArrivalCell = 0xce2 + (session.Data[level19Entry] * 64 + session.Data[level19Entry + 1]) * 3;
@@ -1008,6 +1012,7 @@ public static class BurnedTownEntryStorySelfTest
             "Level19's walk from its second up stair to its second down stair");
         Require(Position(session) == level19DownSecondPosition,
             "Level19's second up-to-down route did not reach its second down stair.");
+        RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 19, "Walked level19 application save");
         // Keep the reverse cache route in its original seeded timeline.
         ItemStore.Put32(session.Data, 0x4eb2, level19RouteRandom);
         ItemStore.Put32(session.Data, 0x3cfa, level19RouteClock);
@@ -1561,7 +1566,29 @@ public static class BurnedTownEntryStorySelfTest
     static OpeningGameSession RequireWalkedApplicationSave(OpeningGameSession session, NeImage image, byte[] expectedMap, ushort area, string description)
     {
         OpeningSnapshot state = session.Snapshot();
-        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), 0x12345678);
+        var levels = Levels(session);
+        var cacheField = typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var cache = (Dictionary<ushort, byte[]>)cacheField.GetValue(levels)!;
+        bool hadCachedPayload = cache.TryGetValue(area, out byte[]? priorPayload);
+        int cacheHandleOffset = 0x3d8c + area * 36;
+        ushort priorHandle = ItemStore.Word(session.Data, cacheHandleOffset);
+        var nextHandleField = typeof(LevelWorld).GetField("nextCacheHandle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        ushort priorNextHandle = (ushort)nextHandleField.GetValue(levels)!;
+        byte[] encoded;
+        try
+        {
+            encoded = session.EncodeApplicationSave();
+        }
+        finally
+        {
+            // EncodeApplicationSave reserves a cache handle in the live session. A coverage check must not
+            // consume a handle that later stair transitions would otherwise allocate.
+            if (hadCachedPayload) cache[area] = priorPayload!;
+            else cache.Remove(area);
+            ItemStore.Put(session.Data, cacheHandleOffset, priorHandle);
+            nextHandleField.SetValue(levels, priorNextHandle);
+        }
+        var restored = OpeningGameSession.RestoreApplicationSave(image, encoded, 0x12345678);
         var restoredAgain = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), 0x12345678);
         bool Matches(OpeningSnapshot loaded) => loaded.Area == area && loaded.Clock == state.Clock &&
             loaded.Health == state.Health && loaded.MaximumHealth == state.MaximumHealth &&
