@@ -138,6 +138,33 @@ public static class ApplicationSaveSelfTest
                 throw new InvalidDataException($"Managed native application-save load/round trip changed generated level{level}.");
         }
 
+        byte[] nativeDiskCache = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-cache-roundtrip-episode-1.bin"));
+        using JsonDocument diskCacheEvidence = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "application-save-cache-roundtrip-episode-1.json")));
+        int diskCacheLevel = diskCacheEvidence.RootElement.GetProperty("levelCacheSlot").GetInt32();
+        int diskCacheBytes = diskCacheEvidence.RootElement.GetProperty("cacheBytes").GetInt32();
+        int diskCacheOffset = diskCacheEvidence.RootElement.GetProperty("cacheStreamOffset").GetInt32();
+        string diskCacheHash = diskCacheEvidence.RootElement.GetProperty("cacheSha256").GetString()!;
+        var diskCacheRestored = OpeningGameSession.RestoreApplicationSave(image, nativeDiskCache, 0x12345678);
+        byte[] diskCacheSave = diskCacheRestored.EncodeApplicationSave();
+        var diskCacheRoundTrip = OpeningGameSession.RestoreApplicationSave(image, diskCacheSave, 0x12345678);
+        int diskCacheTable = Word(diskCacheSave, 28);
+        uint diskCacheStart = BinaryPrimitives.ReadUInt32LittleEndian(diskCacheSave.AsSpan(diskCacheTable + diskCacheLevel * 4));
+        uint diskCacheEnd = 0;
+        for (int next = diskCacheLevel + 1; next <= 22; next++)
+        {
+            uint candidate = BinaryPrimitives.ReadUInt32LittleEndian(diskCacheSave.AsSpan(diskCacheTable + next * 4));
+            if (candidate != 0) { diskCacheEnd = candidate; break; }
+        }
+        if (diskCacheStart == 0 || diskCacheEnd <= diskCacheStart || diskCacheEnd - diskCacheStart != diskCacheBytes ||
+            Word(diskCacheRestored.Data, 0x3d8c + diskCacheLevel * 36) != 0 ||
+            Word(diskCacheRestored.Data, 0x3d8e + diskCacheLevel * 36) == 0 ||
+            !SHA256.HashData(diskCacheSave.AsSpan((int)diskCacheStart, diskCacheBytes)).AsSpan().SequenceEqual(
+                Convert.FromHexString(diskCacheHash)) ||
+            !diskCacheSave.AsSpan((int)diskCacheStart, diskCacheBytes).SequenceEqual(nativeDiskCache.AsSpan(diskCacheOffset, diskCacheBytes)) ||
+            diskCacheRoundTrip.Snapshot().Area != 0 ||
+            !diskCacheRestored.Data.Slice(0xce2, 0x3000).SequenceEqual(diskCacheRoundTrip.Data.Slice(0xce2, 0x3000)))
+            throw new InvalidDataException("Managed disk-cache application-save round trip changed the level2 payload or active opening map.");
+
         byte[] nativeEffects = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.bin"));
         using JsonDocument effectEvidence = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "application-save-effect-lists-episode-1.json")));
         var effectRestored = OpeningGameSession.RestoreApplicationSave(image, nativeEffects, 0x12345678);
