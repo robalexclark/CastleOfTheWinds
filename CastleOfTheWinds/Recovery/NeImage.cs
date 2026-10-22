@@ -153,6 +153,60 @@ public sealed class NeImage
     public byte[] Data(Resource resource) { Check(resource.Offset, resource.Length); return bytes.AsSpan(resource.Offset, resource.Length).ToArray(); }
     public byte[] Data(Segment segment) { Check(segment.Offset, segment.Length); return bytes.AsSpan(segment.Offset, segment.Length).ToArray(); }
     public byte[] Relocations(Segment segment) => segment.RelocationOffset is int p ? bytes.AsSpan(p, 2 + U16(p) * 8).ToArray() : [];
+    // Native loaders apply relocation records to a copy of the segment before execution. The
+    // Episode Two oracle harness lays non-data segments out from0x10000 in table order with
+    //16-byte alignment, places the initial data segment at0xD0000 and assigns import stubs
+    // from0xf000 in first-seen order; reproduce that layout for the requested segment.
+    public byte[] Relocated(Segment segment)
+    {
+        byte[] original = Data(segment);
+        var relocated = (byte[])original.Clone();
+        var addresses = new int[Segments.Count];
+        int next = 0x10000;
+        for (int i = 0; i < Segments.Count; i++)
+        {
+            if (i == Segments.Count - 1) { addresses[i] = 0xD0000; continue; }
+            addresses[i] = next;
+            next = (next + Math.Max(Segments[i].Length, Segments[i].MinimumAllocation) + 15) & ~15;
+        }
+        var imports = new Dictionary<(int, int), int>();
+        int nextStub = 0;
+        for (int i = 0; i < Segments.Count; i++)
+        {
+            Segment current = Segments[i];
+            if ((current.Flags & 0x100) == 0 || current.RelocationOffset is not int table) continue;
+            int count = U16(table);
+            Check(table + 2, checked(count * 8));
+            for (int k = 0; k < count; k++)
+            {
+                int p = table + 2 + k * 8;
+                byte kind = bytes[p], flags = bytes[p + 1];
+                int source = U16(p + 2), target = U16(p + 4), value = U16(p + 6), replacement;
+                if (flags == 0)
+                {
+                    if (target < 1 || target > Segments.Count) throw new InvalidDataException("Invalid relocation target.");
+                    replacement = addresses[target - 1] >> 4;
+                }
+                else if (!imports.TryGetValue((target, value), out replacement))
+                    imports[(target, value)] = replacement = nextStub++ * 8;
+                if (i != Segments.IndexOf(segment)) continue;
+                while (source != 0xFFFF)
+                {
+                    if (source < 0 || source > original.Length - 2) throw new InvalidDataException("Relocation source outside segment.");
+                    int following = BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(source));
+                    if (kind == 3)
+                    {
+                        if (source > relocated.Length - 4) throw new InvalidDataException("Relocation write outside segment.");
+                        BinaryPrimitives.WriteUInt16LittleEndian(relocated.AsSpan(source), (ushort)replacement);
+                        BinaryPrimitives.WriteUInt16LittleEndian(relocated.AsSpan(source + 2), 0xF000);
+                    }
+                    else BinaryPrimitives.WriteUInt16LittleEndian(relocated.AsSpan(source), (ushort)replacement);
+                    source = following;
+                }
+            }
+        }
+        return relocated;
+    }
     public List<Literal> Literals()
     {
         List<Literal> result = [];

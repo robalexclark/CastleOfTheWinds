@@ -318,10 +318,12 @@ public static class ApplicationSaveSelfTest
     static void VerifyEpisodeTwoColdReloadFixture(NeImage image, JsonElement trace)
     {
         JsonElement cold = trace.GetProperty("coldLoad");
-        byte[] baseline = image.Data(image.Segments[27]);
+        byte[] initial = image.Relocated(image.Segments[27]);
+        byte[] baseline = new byte[0x10000];
+        initial.CopyTo(baseline, 0);
         byte[] data = Convert.FromHexString(cold.GetProperty("loadedData").GetString()!);
         string dataHash = Convert.ToHexStringLower(SHA256.HashData(data));
-        if (baseline.Length != 0x10000 || Convert.ToHexStringLower(SHA256.HashData(baseline)) != "7656bb5d1a032df8e7bdc5d7f0a7ff6277ef7ac969a0a88c86d0c80e53db9570" ||
+        if (initial.Length != 0x4fd6 || Convert.ToHexStringLower(SHA256.HashData(initial)) != "7656bb5d1a032df8e7bdc5d7f0a7ff6277ef7ac969a0a88c86d0c80e53db9570" ||
             cold.GetProperty("baselineDataSha256").GetString() != "7656bb5d1a032df8e7bdc5d7f0a7ff6277ef7ac969a0a88c86d0c80e53db9570" ||
             data.Length != 0x10000 || dataHash != "984eff7520071c30e525340775d84a25499207a5edc672ac6510d1302a3a7f67" ||
             dataHash != cold.GetProperty("loadedDataSha256").GetString() || cold.GetProperty("readCalls").GetInt32() != 42 ||
