@@ -71,7 +71,7 @@ public static class MerchantSessionSelfTest
         if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
         ShopSevenPurchaseMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven potion purchase and identification match.");
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases across all stock kinds and identification match.");
     }
     static void ShopSevenPurchaseMatchesNative(NeImage image)
     {
@@ -79,27 +79,35 @@ public static class MerchantSessionSelfTest
         using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 || root.GetProperty("shop").GetUInt16() != 7)
             throw new InvalidDataException("Shop-seven purchase fixture does not match the original executable.");
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
-        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
         ushort level = root.GetProperty("level").GetUInt16(); uint seed = root.GetProperty("seed").GetUInt32();
-        ItemStore.Put(session.Data, 0x96, level); ItemStore.Put32(session.Data, 0x4eb2, seed);
-        byte[] factoryData = session.Data.ToArray(); var factory = new GeneratedItemFactory(items, image, factoryData);
-        uint random = seed; var stockItems = new List<ushort>();
-        ushort Create(ShopItemRequest request) => factory.Create(request, ref random);
-        ushort stock = ShopStockRules.Create(7, level, ShopDataRecovery.ReadCounts(image, 7), ShopDataRecovery.ReadFixedItems(image),
-            ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1,
-            (destination, handle) => { if (!items.Append(destination, handle)) return false; stockItems.Add(handle); return true; });
-        ItemStore.Put32(session.Data, 0x4eb2, random); ItemStore.Put(session.Data, 0x52e + 7 * 14, stock); ItemStore.Put(session.Data, 0x5ae, 7);
-        int itemIndex = root.GetProperty("itemIndex").GetInt32(); ushort item = stockItems[itemIndex]; byte[] raw = items.Record(item);
-        if (raw[0] != root.GetProperty("itemKind").GetByte() || raw[1] != root.GetProperty("itemSubtype").GetByte() ||
-            !raw.AsSpan().SequenceEqual(Convert.FromHexString(root.GetProperty("itemHex").GetString()!)))
-            throw new InvalidDataException("Shop-seven purchase stock item differs from the native builder.");
-        var purchased = session.Buy(item);
-        if (purchased.Wallet != 1060 || purchased.Clock != root.GetProperty("clock").GetUInt32() ||
-            ItemStore.Read32(session.Data, 0x4eb2) != root.GetProperty("rng").GetUInt32() ||
-            session.Data[root.GetProperty("knowledgeOffset").GetInt32()] != root.GetProperty("knowledgeByte").GetByte() ||
-            purchased.Bag.All(entry => entry.Handle != item) || purchased.Merchant?.Stock.Length != 14 || StateHash(session) != root.GetProperty("stateSha256").GetString())
-            throw new InvalidDataException("Shop-seven potion purchase, identification, currency or clock differs from native state.");
+        var cases = root.GetProperty("cases");
+        if (cases.GetArrayLength() == 0) throw new InvalidDataException("Shop-seven purchase fixture has no cases.");
+        foreach (var test in cases.EnumerateArray())
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            ItemStore.Put(session.Data, 0x96, level); ItemStore.Put32(session.Data, 0x4eb2, seed);
+            byte[] factoryData = session.Data.ToArray(); var factory = new GeneratedItemFactory(items, image, factoryData);
+            uint random = seed; var stockItems = new List<ushort>();
+            ushort Create(ShopItemRequest request) => factory.Create(request, ref random);
+            ushort stock = ShopStockRules.Create(7, level, ShopDataRecovery.ReadCounts(image, 7), ShopDataRecovery.ReadFixedItems(image),
+                ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1,
+                (destination, handle) => { if (!items.Append(destination, handle)) return false; stockItems.Add(handle); return true; });
+            ItemStore.Put32(session.Data, 0x4eb2, random); ItemStore.Put(session.Data, 0x52e + 7 * 14, stock); ItemStore.Put(session.Data, 0x5ae, 7);
+            int itemIndex = test.GetProperty("itemIndex").GetInt32(); ushort item = stockItems[itemIndex]; byte[] raw = items.Record(item);
+            if (raw[0] != test.GetProperty("itemKind").GetByte() || raw[1] != test.GetProperty("itemSubtype").GetByte() ||
+                !raw.AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHex").GetString()!)))
+                throw new InvalidDataException($"Shop-seven purchase stock item {itemIndex} differs from the native builder.");
+            var purchased = session.Buy(item);
+            int knowledgeOffset = test.GetProperty("knowledgeOffset").GetInt32();
+            if (purchased.Wallet != test.GetProperty("wallet").GetUInt32() || purchased.Clock != test.GetProperty("clock").GetUInt32() ||
+                ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rng").GetUInt32() ||
+                knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeByte").GetByte() ||
+                purchased.Bag.All(entry => entry.Handle != item) || purchased.Merchant?.Stock.Length != test.GetProperty("stockCount").GetInt32() ||
+                ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCount").GetInt32() ||
+                StateHash(session) != test.GetProperty("stateSha256").GetString())
+                throw new InvalidDataException($"Shop-seven purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
+        }
     }
     static void ShopFourMatchesNative(NeImage image)
     {
