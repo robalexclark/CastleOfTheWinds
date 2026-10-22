@@ -875,24 +875,7 @@ public static class BurnedTownEntryStorySelfTest
         ItemStore.Put32(session.Data, 0x4eb2, secondRouteRandom);
         ItemStore.Put32(session.Data, 0x3cfa, secondRouteClock);
         level17Map = session.Data.Slice(0xce2, 0x3000).ToArray();
-        var walkedLevel17State = session.Snapshot();
-        byte[] walkedLevel17Save = session.EncodeApplicationSave();
-        var walkedLevel17Restored = OpeningGameSession.RestoreApplicationSave(games[0], walkedLevel17Save, 0x12345678);
-        var walkedLevel17Loaded = walkedLevel17Restored.Snapshot();
-        Require(walkedLevel17Loaded.Area == 17 && walkedLevel17Loaded.Clock == walkedLevel17State.Clock &&
-            walkedLevel17Loaded.Health == walkedLevel17State.Health && walkedLevel17Loaded.MaximumHealth == walkedLevel17State.MaximumHealth &&
-            walkedLevel17Loaded.Mana == walkedLevel17State.Mana && walkedLevel17Loaded.MaximumMana == walkedLevel17State.MaximumMana &&
-            walkedLevel17Loaded.Level == walkedLevel17State.Level && walkedLevel17Loaded.Wallet == walkedLevel17State.Wallet &&
-            walkedLevel17Loaded.Bank == walkedLevel17State.Bank && walkedLevel17Loaded.Female == walkedLevel17State.Female &&
-            walkedLevel17Loaded.Calendar.SequenceEqual(walkedLevel17State.Calendar) &&
-            walkedLevel17Loaded.Attributes.SequenceEqual(walkedLevel17State.Attributes) &&
-            walkedLevel17Loaded.Spells.SequenceEqual(walkedLevel17State.Spells) &&
-            walkedLevel17Loaded.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))
-                .SequenceEqual(walkedLevel17State.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))) &&
-            walkedLevel17Loaded.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))
-                .SequenceEqual(walkedLevel17State.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))) &&
-            walkedLevel17Restored.Data.Slice(0xce2, 0x3000).SequenceEqual(level17Map),
-            "Walked level17 application save did not restore its player state and current map.");
+        RequireWalkedApplicationSave(session, games[0], level17Map, 17, "Walked level17 application save");
         int level18 = 0x3d86 + 18 * 36;
         int level18Entry = level18 + 12;
         int level18SecondEntry = level18Entry + 4;
@@ -1260,6 +1243,8 @@ public static class BurnedTownEntryStorySelfTest
         var carriedAmulet = floorLoot.Bag.Single(item => item.Handle == amulet);
         Require(floorLoot.Ground.All(item => item.Handle != amulet) && carriedAmulet.CanUse,
             $"Hrungnir's unique floor amulet was not collected as a usable bag item: ground={floorLoot.Ground.Length}, canUse={carriedAmulet.CanUse}, record={Convert.ToHexStringLower(sessionItems.Record(amulet))}.");
+        RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 20,
+            "Walked level20 application save");
         Require(session.Use(amulet).Story is { Id: 12 }, "The recovered amulet did not open native story page12.");
         Require(session.CloseStory().Story is { Id: 13 } && session.CloseStory().Story is { Id: 14 } && session.CloseStory().Story is null,
             "The amulet's native page12–14 sequence did not close in order.");
@@ -1556,6 +1541,26 @@ public static class BurnedTownEntryStorySelfTest
             Require(step.Area == area && actual == destination,
                 $"{description}: action {action} from ({origin.X},{origin.Y}) stopped at ({actual.X},{actual.Y}) instead of ({destination.X},{destination.Y}) on area {step.Area}.");
         }
+    }
+
+    static void RequireWalkedApplicationSave(OpeningGameSession session, NeImage image, byte[] expectedMap, ushort area, string description)
+    {
+        OpeningSnapshot state = session.Snapshot();
+        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), 0x12345678);
+        var restoredAgain = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), 0x12345678);
+        bool Matches(OpeningSnapshot loaded) => loaded.Area == area && loaded.Clock == state.Clock &&
+            loaded.Health == state.Health && loaded.MaximumHealth == state.MaximumHealth &&
+            loaded.Mana == state.Mana && loaded.MaximumMana == state.MaximumMana &&
+            loaded.Level == state.Level && loaded.Wallet == state.Wallet && loaded.Bank == state.Bank &&
+            loaded.Female == state.Female && loaded.Calendar.SequenceEqual(state.Calendar) &&
+            loaded.Attributes.SequenceEqual(state.Attributes) && loaded.Spells.SequenceEqual(state.Spells) &&
+            loaded.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))
+                .SequenceEqual(state.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))) &&
+            loaded.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))
+                .SequenceEqual(state.Equipment.Select(item => (item.Label, item.Name, item.CanRemove)));
+        Require(Matches(restored.Snapshot()) && restored.Data.Slice(0xce2, 0x3000).SequenceEqual(expectedMap) &&
+            Matches(restoredAgain.Snapshot()) && restoredAgain.Data.Slice(0xce2, 0x3000).SequenceEqual(expectedMap),
+            $"{description} did not restore its player state and current map through load and re-save.");
     }
 
     static LevelWorld Levels(OpeningGameSession session) => (LevelWorld)typeof(OpeningGameSession)
