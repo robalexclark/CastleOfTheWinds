@@ -1243,8 +1243,23 @@ public static class BurnedTownEntryStorySelfTest
         var carriedAmulet = floorLoot.Bag.Single(item => item.Handle == amulet);
         Require(floorLoot.Ground.All(item => item.Handle != amulet) && carriedAmulet.CanUse,
             $"Hrungnir's unique floor amulet was not collected as a usable bag item: ground={floorLoot.Ground.Length}, canUse={carriedAmulet.CanUse}, record={Convert.ToHexStringLower(sessionItems.Record(amulet))}.");
-        RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 20,
+        var loadedLevel20 = RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 20,
             "Walked level20 application save");
+        // Native saves omit position, so this test sets the restored session on level20's first up stair before one ordinary move.
+        var level20RestorePosition = new MapPosition(loadedLevel20.Data[level20Entry + 1], loadedLevel20.Data[level20Entry]);
+        loadedLevel20.Data[0x4d1c] = (byte)level20RestorePosition.Y; loadedLevel20.Data[0x4d1d] = (byte)level20RestorePosition.X;
+        OpeningSnapshot? postLoadStep = null;
+        for (ushort action = 1; action <= 8; action++)
+        {
+            if (!loadedLevel20.Supports(action)) continue;
+            var candidate = loadedLevel20.MovePlayerInput(action);
+            if (candidate.Area == 20 && Position(loadedLevel20) != level20RestorePosition)
+            {
+                postLoadStep = candidate; break;
+            }
+        }
+        Require(postLoadStep is not null,
+            $"Walking after a level20 save load did not move on the restored floor (from={level20RestorePosition}, to={Position(loadedLevel20)}, message={postLoadStep?.Message}).");
         Require(session.Use(amulet).Story is { Id: 12 }, "The recovered amulet did not open native story page12.");
         Require(session.CloseStory().Story is { Id: 13 } && session.CloseStory().Story is { Id: 14 } && session.CloseStory().Story is null,
             "The amulet's native page12–14 sequence did not close in order.");
@@ -1543,7 +1558,7 @@ public static class BurnedTownEntryStorySelfTest
         }
     }
 
-    static void RequireWalkedApplicationSave(OpeningGameSession session, NeImage image, byte[] expectedMap, ushort area, string description)
+    static OpeningGameSession RequireWalkedApplicationSave(OpeningGameSession session, NeImage image, byte[] expectedMap, ushort area, string description)
     {
         OpeningSnapshot state = session.Snapshot();
         var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), 0x12345678);
@@ -1561,6 +1576,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(Matches(restored.Snapshot()) && restored.Data.Slice(0xce2, 0x3000).SequenceEqual(expectedMap) &&
             Matches(restoredAgain.Snapshot()) && restoredAgain.Data.Slice(0xce2, 0x3000).SequenceEqual(expectedMap),
             $"{description} did not restore its player state and current map through load and re-save.");
+        return restoredAgain;
     }
 
     static LevelWorld Levels(OpeningGameSession session) => (LevelWorld)typeof(OpeningGameSession)
