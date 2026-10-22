@@ -19,6 +19,25 @@ def record(handle):
 def slot(handle, index):
     return struct.unpack_from("<H", record(handle), 43 + index * 5)[0]
 
+def digest():
+    value = hashlib.sha256()
+    for handle in sorted(native["heap"]):
+        if handle < 0x6010 or handle >= 0x602a:
+            raw = record(handle)
+            value.update(struct.pack("<HH", handle, len(raw)) + raw)
+    for offset, size in ((0x4d1c, 4), (0x3cfa, 4), (0x4c52, 7), (0x4d18, 2), (0x4c62, 4),
+                         (0x4eb2, 4), (0x522, 112), (0x5ae, 4), (0x32c, 2)):
+        value.update(cpu.mem_read(0xd0000 + offset, size))
+    object_handle = struct.unpack("<H", cpu.mem_read(0xd4960 + 3 * 2, 2))[0]
+    value.update(record(object_handle))
+    return value.hexdigest()
+
+def wallet_total(player_handle):
+    wallet_root = slot(player_handle, 14)
+    coin_values = [struct.unpack_from("<I", record(slot(wallet_root, i)), 18)[0] if slot(wallet_root, i) else 0
+                   for i in range(4)]
+    return coin_values[0] + coin_values[1] * 10 + coin_values[2] * 100 + coin_values[3] * 1000
+
 def reset():
     cpu.mem_write(0xd0000, base)
     native["heap"] = base_heap.copy()
@@ -66,35 +85,47 @@ for item_index in range(15):
     elapsed = cpu.reg_read(UC_X86_REG_AX)
     call(12, 0xbb0, [0, elapsed])
 
-    digest = hashlib.sha256()
-    for handle in sorted(native["heap"]):
-        if handle < 0x6010 or handle >= 0x602a:
-            raw = record(handle)
-            digest.update(struct.pack("<HH", handle, len(raw)) + raw)
-    for offset, size in ((0x4d1c, 4), (0x3cfa, 4), (0x4c52, 7), (0x4d18, 2), (0x4c62, 4),
-                         (0x4eb2, 4), (0x522, 112), (0x5ae, 4), (0x32c, 2)):
-        digest.update(cpu.mem_read(0xd0000 + offset, size))
-    object_handle = struct.unpack("<H", cpu.mem_read(0xd4960 + 3 * 2, 2))[0]
-    digest.update(record(object_handle))
+    purchase_sha = digest()
+    purchase_clock = struct.unpack("<I", cpu.mem_read(0xd3cfa, 4))[0]
+    purchase_rng = struct.unpack("<I", cpu.mem_read(0xd4eb2, 4))[0]
+    purchase_wallet = wallet_total(player)
+    purchase_bag = struct.unpack_from("<H", record(bag), 36)[0]
+    purchase_stock = struct.unpack_from("<H", record(stock), 36)[0]
     knowledge_offset = knowledge_offsets.get(item_record[0], -1)
-    wallet_root = slot(player, 14)
-    coin_values = [struct.unpack_from("<I", record(slot(wallet_root, i)), 18)[0] if slot(wallet_root, i) else 0
-                   for i in range(4)]
+
+    call(18, 0xb2e, [item_record[1], item_record[0]])
+    acceptance = cpu.reg_read(UC_X86_REG_AX) & 255
+    assert acceptance != 0
+    pointer, _ = native["heap"][item]
+    call(15, 0x2a9c, [pointer])
+    sale_price = cpu.reg_read(UC_X86_REG_AX) | cpu.reg_read(UC_X86_REG_DX) << 16
+    call(14, 0x6d4, [0xffff, bag, item])
+    call(14, 0x162, [1, 0xffff, stock, item])
+    assert cpu.reg_read(UC_X86_REG_AX) != 0
+    if sale_price:
+        call(12, 0x19e0, [sale_price & 0xffff, sale_price >> 16])
+    call(12, 0x10b8, [100, 0])
+    elapsed = cpu.reg_read(UC_X86_REG_AX)
+    call(12, 0xbb0, [0, elapsed])
+    sale = dict(price=sale_price, acceptance=acceptance, wallet=wallet_total(player),
+                clock=struct.unpack("<I", cpu.mem_read(0xd3cfa, 4))[0],
+                rng=struct.unpack("<I", cpu.mem_read(0xd4eb2, 4))[0],
+                bagCount=struct.unpack_from("<H", record(bag), 36)[0],
+                stockCount=struct.unpack_from("<H", record(stock), 36)[0],
+                stateSha256=digest())
+
     cases.append(dict(
         itemIndex=item_index, itemKind=item_record[0], itemSubtype=item_record[1],
         itemHex=item_record.hex(), value=value, price=price,
-        clock=struct.unpack("<I", cpu.mem_read(0xd3cfa, 4))[0],
-        wallet=coin_values[0] + coin_values[1] * 10 + coin_values[2] * 100 + coin_values[3] * 1000,
-        rng=struct.unpack("<I", cpu.mem_read(0xd4eb2, 4))[0],
+        clock=purchase_clock, wallet=purchase_wallet, rng=purchase_rng,
         knowledgeOffset=knowledge_offset,
         knowledgeByte=(cpu.mem_read(0xd0000 + knowledge_offset, 1)[0] if knowledge_offset >= 0 else -1),
-        bagCount=struct.unpack_from("<H", record(bag), 36)[0],
-        stockCount=struct.unpack_from("<H", record(stock), 36)[0],
-        stateSha256=digest.hexdigest()))
+        bagCount=purchase_bag, stockCount=purchase_stock,
+        stateSha256=purchase_sha, sale=sale))
 
 result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), shop=7, level=level, seed=seed,
               cases=cases, skipped=skipped,
-              limitations=["Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse.",
+              limitations=["Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
                            "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but its transfer reaches an unmodeled USER GETDC graphics path; kind16 is covered by items 12 and 13.",
                            "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."])
 out = Path(__file__).resolve().parents[1] / "evidence/ghidra/shop7-purchase-oracle-episode-1.json"

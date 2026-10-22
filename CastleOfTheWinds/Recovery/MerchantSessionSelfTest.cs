@@ -71,7 +71,7 @@ public static class MerchantSessionSelfTest
         if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
         ShopSevenPurchaseMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases across all stock kinds and identification match.");
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match.");
     }
     static void ShopSevenPurchaseMatchesNative(NeImage image)
     {
@@ -107,6 +107,14 @@ public static class MerchantSessionSelfTest
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != test.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-seven purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
+            var sale = test.GetProperty("sale");
+            var sold = session.Sell(item);
+            if (sold.Wallet != sale.GetProperty("wallet").GetUInt32() || sold.Clock != sale.GetProperty("clock").GetUInt32() ||
+                ItemStore.Read32(session.Data, 0x4eb2) != sale.GetProperty("rng").GetUInt32() ||
+                sold.Merchant?.Stock.Length != sale.GetProperty("stockCount").GetInt32() ||
+                ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != sale.GetProperty("bagCount").GetInt32() ||
+                StateHash(session) != sale.GetProperty("stateSha256").GetString())
+                throw new InvalidDataException($"Shop-seven sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
         }
     }
     static void ShopFourMatchesNative(NeImage image)

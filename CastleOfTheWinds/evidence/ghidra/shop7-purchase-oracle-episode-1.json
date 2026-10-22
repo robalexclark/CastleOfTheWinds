@@ -18,7 +18,17 @@
       "knowledgeByte": 4,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "fae5e4bf5d3547dea5a1cfaf67102147a328179cf10cd61991a7c0db1e56b245"
+      "stateSha256": "fae5e4bf5d3547dea5a1cfaf67102147a328179cf10cd61991a7c0db1e56b245",
+      "sale": {
+        "price": 240,
+        "acceptance": 3,
+        "wallet": 1300,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "f9353b389e2ee59fd3842c62b34764e7e4b0d29f1bae1a1d39b194ab515a433c"
+      }
     },
     {
       "itemIndex": 2,
@@ -34,7 +44,17 @@
       "knowledgeByte": 2,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "47f69276e6b46f013243d18d4d1f6484a8830206706c42d77bf303777bb39d94"
+      "stateSha256": "47f69276e6b46f013243d18d4d1f6484a8830206706c42d77bf303777bb39d94",
+      "sale": {
+        "price": 240,
+        "acceptance": 3,
+        "wallet": 1300,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "d26775270f8c49e18cdd36ce50ff290bc9eb3e5e026c3c6b532af587232cc0eb"
+      }
     },
     {
       "itemIndex": 4,
@@ -50,7 +70,17 @@
       "knowledgeByte": 32,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "d09d115cf26b33c03a8b0262b7b6db8d860b135130d68509b84a5c9be196bf9c"
+      "stateSha256": "d09d115cf26b33c03a8b0262b7b6db8d860b135130d68509b84a5c9be196bf9c",
+      "sale": {
+        "price": 240,
+        "acceptance": 2,
+        "wallet": 1300,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "27828736856ff42fdddff149ec109e1ca67bee20b3c65f4f97029fa73a362af3"
+      }
     },
     {
       "itemIndex": 6,
@@ -66,7 +96,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "d02429d76f7236a34fce8e00715faca7f0e15af83097cedd75c6dd3198c21f20"
+      "stateSha256": "d02429d76f7236a34fce8e00715faca7f0e15af83097cedd75c6dd3198c21f20",
+      "sale": {
+        "price": 15,
+        "acceptance": 2,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "8084bcc3ecf5062ea6549c8c68b1cc5b872dbcc1d0ca91b24e63fc3520a9fde6"
+      }
     },
     {
       "itemIndex": 7,
@@ -82,7 +122,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "f7908c72d36efdc8d87fbbd6c87e4e86f514180825c26179de64fde15b94275d"
+      "stateSha256": "f7908c72d36efdc8d87fbbd6c87e4e86f514180825c26179de64fde15b94275d",
+      "sale": {
+        "price": 15,
+        "acceptance": 3,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "e646dae353b17b181dcac078f368b151ae4311e701fec1f5a8b78e4b3888eaf2"
+      }
     },
     {
       "itemIndex": 8,
@@ -98,7 +148,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "db2064c3091c29373a5edbbc4e02c82a76336aa75beb1dbd09bdfc1fd5cfad56"
+      "stateSha256": "db2064c3091c29373a5edbbc4e02c82a76336aa75beb1dbd09bdfc1fd5cfad56",
+      "sale": {
+        "price": 15,
+        "acceptance": 3,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "2175cba6c751a578851149ba56647d5d6f9a862f0d887d4b1c8e0c943afacfca"
+      }
     },
     {
       "itemIndex": 10,
@@ -114,7 +174,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "8b0788c8b2102ac78a38559e78c53be87a0b81a389c23cdeccccaf646a06f9ff"
+      "stateSha256": "8b0788c8b2102ac78a38559e78c53be87a0b81a389c23cdeccccaf646a06f9ff",
+      "sale": {
+        "price": 15,
+        "acceptance": 2,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "7fcf777558ae6fcdc07adde4893767bfca32b9c573c8c31ebbb26e8dc9e69e07"
+      }
     },
     {
       "itemIndex": 11,
@@ -130,7 +200,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "74bac2e86e43e04866f50124bb701fb25d57af62173f03c1060f4624c2061718"
+      "stateSha256": "74bac2e86e43e04866f50124bb701fb25d57af62173f03c1060f4624c2061718",
+      "sale": {
+        "price": 30,
+        "acceptance": 2,
+        "wallet": 1475,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "1e647c76cb15d81b4eed2905f2e9bd71e9cea37eed37c59736b3422689fbafdd"
+      }
     },
     {
       "itemIndex": 12,
@@ -146,7 +226,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "29940c0e504bfd27dfc3aaa332cf40156ea4ad4bdf46a02065120cd0d5c1d96e"
+      "stateSha256": "29940c0e504bfd27dfc3aaa332cf40156ea4ad4bdf46a02065120cd0d5c1d96e",
+      "sale": {
+        "price": 15,
+        "acceptance": 3,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "b2e99e3ee687404b1aeee49f17b97a1c5b7f7047c584c57b2c5c7e1563ff67d2"
+      }
     },
     {
       "itemIndex": 13,
@@ -162,7 +252,17 @@
       "knowledgeByte": -1,
       "bagCount": 1,
       "stockCount": 14,
-      "stateSha256": "50ff9455ed94f1fa9ec66413782d36219e5fb13eb293f79bcb00112fc406a99f"
+      "stateSha256": "50ff9455ed94f1fa9ec66413782d36219e5fb13eb293f79bcb00112fc406a99f",
+      "sale": {
+        "price": 15,
+        "acceptance": 3,
+        "wallet": 1488,
+        "clock": 201,
+        "rng": 2274529649,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "5a40338212aa98b1e3f5f86a152153c22bb612784da99a876ee88bdc9f74291d"
+      }
     }
   ],
   "skipped": [
@@ -209,7 +309,7 @@
     }
   ],
   "limitations": [
-    "Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse.",
+    "Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
     "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but its transfer reaches an unmodeled USER GETDC graphics path; kind16 is covered by items 12 and 13.",
     "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."
   ]
