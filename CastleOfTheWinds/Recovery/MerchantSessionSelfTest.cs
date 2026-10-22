@@ -71,7 +71,8 @@ public static class MerchantSessionSelfTest
         if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
         ShopSevenPurchaseMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match.");
+        UnidentifiedSaleMatchesNative(games[0]);
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
     }
     static void ShopSevenPurchaseMatchesNative(NeImage image)
     {
@@ -115,6 +116,56 @@ public static class MerchantSessionSelfTest
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != sale.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != sale.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-seven sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
+        }
+    }
+    static void UnidentifiedSaleMatchesNative(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/shop7-purchase-oracle-episode-1.json"));
+        using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Unidentified sale fixture does not match the original executable.");
+        ushort level = root.GetProperty("level").GetUInt16(); uint seed = root.GetProperty("seed").GetUInt32();
+        var cases = root.GetProperty("unidentifiedCases");
+        if (cases.GetArrayLength() != 12) throw new InvalidDataException("Unidentified sale fixture cases missing.");
+        foreach (var test in cases.EnumerateArray())
+        {
+            ushort merchant = test.GetProperty("merchant").GetUInt16();
+            byte kind = test.GetProperty("itemKind").GetByte(), subtype = test.GetProperty("itemSubtype").GetByte();
+            if (test.GetProperty("acceptance").GetInt32() == 0) throw new InvalidDataException("Unidentified sale fixture admitted an unaccepted kind.");
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            ItemStore.Put(session.Data, 0x96, level); ItemStore.Put32(session.Data, 0x4eb2, seed);
+            byte[] factoryData = session.Data.ToArray(); var factory = new GeneratedItemFactory(items, image, factoryData);
+            uint random = seed;
+            ushort Create(ShopItemRequest request) => factory.Create(request, ref random);
+            ushort stock = ShopStockRules.Create(7, level, ShopDataRecovery.ReadCounts(image, 7), ShopDataRecovery.ReadFixedItems(image),
+                ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1,
+                (destination, handle) => items.Append(destination, handle));
+            ItemStore.Put32(session.Data, 0x4eb2, random);
+            ItemStore.Put(session.Data, 0x52e + merchant * 14, stock); ItemStore.Put(session.Data, 0x5ae, merchant);
+            byte[] raw = Convert.FromHexString(test.GetProperty("itemHexBefore").GetString()!);
+            ushort handle = items.Allocate(raw);
+            if (raw[0] != kind || raw[1] != subtype || !items.Append(items.PlayerSlot(13), handle))
+                throw new InvalidDataException($"Unidentified sale item kind{kind}/{subtype} could not enter the bag.");
+            ItemStore.Put32(session.Data, 0x4eb2, test.GetProperty("rngBefore").GetUInt32());
+            int knowledgeOffset = test.GetProperty("knowledgeOffset").GetInt32();
+            var before = session.Snapshot();
+            if (before.Wallet != test.GetProperty("walletBefore").GetUInt32() || before.Clock != test.GetProperty("clockBefore").GetUInt32() ||
+                ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngBefore").GetUInt32() ||
+                before.Bag.All(entry => entry.Handle != handle || !entry.CanSell) ||
+                knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeBefore").GetByte() ||
+                items.Contents(stock).Length != test.GetProperty("stockCountBefore").GetInt32() ||
+                ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountBefore").GetInt32())
+                throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} failed pre-sale state.");
+            var sold = session.Sell(handle);
+            uint salePrice = test.GetProperty("salePrice").GetUInt32();
+            if (sold.Wallet != test.GetProperty("walletAfter").GetUInt32() || sold.Wallet - before.Wallet != salePrice ||
+                sold.Clock != test.GetProperty("clockAfter").GetUInt32() || ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngAfter").GetUInt32() ||
+                knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeAfter").GetByte() ||
+                sold.Bag.Any(entry => entry.Handle == handle) || sold.Merchant?.Stock.Length != test.GetProperty("stockCountAfter").GetInt32() ||
+                ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountAfter").GetInt32() ||
+                ItemStore.Word(items.Record(stock), 36) != test.GetProperty("stockCountAfter").GetInt32() ||
+                !items.Contents(stock).Contains(handle) || !items.Record(handle).AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHexAfter").GetString()!)))
+                throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} at merchant{merchant} differs from native transfer/credit/time.");
         }
     }
     static void ShopFourMatchesNative(NeImage image)

@@ -416,8 +416,9 @@ public sealed class OpeningGameSession
     {
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
+        // Native1070:2a9c quotes unknown kinds through its table/fallback arm; identification is not a sale precondition.
         return shop <= 7 && item[0] is >= 1 and <= 20 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
-            (item[9] & 1) != 0 && (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
+            (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
     }
     uint SellPrice(ushort handle) => MerchantPricingRules.Sell(items.Record(handle), itemDefinitions, Data, Word(0x5ae), Word(0x4c60), Word(0xb0));
     public OpeningSnapshot Sell(ushort handle)
