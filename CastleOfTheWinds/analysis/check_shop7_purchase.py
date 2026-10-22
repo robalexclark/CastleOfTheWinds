@@ -1,12 +1,16 @@
-"""Replay shop-seven purchases for every affordable stock kind through the original
-item, currency and scheduler bodies."""
-import contextlib, hashlib, io, json, runpy, struct
+"""Replay shop-seven (or an explicitly selected shop's) purchases for every affordable
+stock kind through the original item, currency and scheduler bodies."""
+import contextlib, hashlib, io, json, runpy, struct, sys
 from pathlib import Path
 
 with contextlib.redirect_stdout(io.StringIO()):
     env = runpy.run_path(str(Path(__file__).with_name("check_opening_world.py")))
 globals().update({key: value for key, value in env.items() if not key.startswith("__")})
 native = hook.__globals__
+shop = int(sys.argv[1]) if len(sys.argv) > 1 else 7
+if shop not in (1, 7):
+    raise SystemExit("shop must be 1 or 7")
+shop_name = {1: "one", 7: "seven"}[shop]
 seed, level = 0xcd305e6a, 5
 base = bytes(cpu.mem_read(0xd0000, 65536))
 base_heap = native["heap"].copy()
@@ -51,11 +55,11 @@ skipped = []
 for item_index in range(15):
     reset()
     call(12, 0x18f6, [0, 1500, 0])
-    call(18, 0x7ee, [7])
+    call(18, 0x7ee, [shop])
     stock = cpu.reg_read(UC_X86_REG_AX)
-    descriptor = 0x522 + 7 * 14
+    descriptor = 0x522 + shop * 14
     cpu.mem_write(0xd0000 + descriptor + 12, struct.pack("<H", stock))
-    cpu.mem_write(0xd0000 + 0x5ae, struct.pack("<H", 7))
+    cpu.mem_write(0xd0000 + 0x5ae, struct.pack("<H", shop))
     player = struct.unpack("<H", cpu.mem_read(0xd4dea, 2))[0]
     bag = slot(player, 13)
     item = slot(stock, item_index)
@@ -125,9 +129,9 @@ for item_index in range(15):
 
 unidentified_cases = []
 unidentified_skipped = []
-for merchant, kind, subtype in [(7, 1, 2), (7, 1, 15), (7, 2, 5), (7, 2, 18),
+for merchant, kind, subtype in ([(7, 1, 2), (7, 1, 15), (7, 2, 5), (7, 2, 18),
                                  (7, 12, 1), (7, 14, 1), (6, 1, 5), (6, 2, 9), (6, 3, 3), (6, 4, 1),
-                                 (3, 1, 5), (3, 4, 1)]:
+                                 (3, 1, 5), (3, 4, 1)] if shop == 7 else []):
     reset()
     call(12, 0x18f6, [0, 1500, 0])
     call(18, 0x7ee, [7])
@@ -197,12 +201,12 @@ for merchant, kind, subtype in [(7, 1, 2), (7, 1, 15), (7, 2, 5), (7, 2, 18),
         stockCountBefore=stock_before, stockCountAfter=struct.unpack_from("<H", record(stock), 36)[0],
         stateSha256Before=state_before, stateSha256After=digest()))
 
-result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), shop=7, level=level, seed=seed,
+result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), shop=shop, level=level, seed=seed,
               cases=cases, skipped=skipped, unidentifiedCases=unidentified_cases, unidentifiedSkipped=unidentified_skipped,
-              limitations=["Original shop-seven stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
+              limitations=[f"Original shop-{shop_name} stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
                            "Unidentified sale cases create mode64 records, insert them without the mode-two identification call, then execute the same acceptance weight, unknown-item sale quote, bag-to-stock transfer, credit plan and 100-unit scheduler charge. The quote covers kinds1/2/3/4/12/14 fallback values, charged records at merchant6 and the merchant-three cap; records and knowledge bytes remain unchanged.",
                            "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but its transfer reaches an unmodeled USER GETDC graphics path; kind16 is covered by items 12 and 13.",
                            "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."])
-out = Path(__file__).resolve().parents[1] / "evidence/ghidra/shop7-purchase-oracle-episode-1.json"
+out = Path(__file__).resolve().parents[1] / f"evidence/ghidra/shop{shop}-purchase-oracle-episode-1.json"
 out.write_text(json.dumps(result, indent=2) + "\n")
-print(f"wrote {len(cases)} purchase cases, skipped {len(skipped)} unaffordable entries and {len(unidentified_cases)} unidentified sale cases")
+print(f"wrote shop {shop}: {len(cases)} purchase cases, skipped {len(skipped)} entries and {len(unidentified_cases)} unidentified sale cases")

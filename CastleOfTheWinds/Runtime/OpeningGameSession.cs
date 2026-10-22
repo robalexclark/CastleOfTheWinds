@@ -173,7 +173,7 @@ public sealed class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 3 or 8 or 13 or 14 or 15);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 3 or 4 or 8 or 13 or 14 or 15);
     }
 
     internal OpeningSnapshot MovePlayerInput(ushort action)
@@ -274,7 +274,9 @@ public sealed class OpeningGameSession
                     else
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
-                        if (obj![5] >> 2 is 3 or 15) EnterMerchant(obj, obj[5] >> 2 == 3 ? (ushort)0 : (ushort)4);
+                        int eventType = obj![5] >> 2;
+                        if (eventType is 3 or 4 or 15)
+                            EnterMerchant(obj, eventType switch { 3 => (ushort)0, 4 => (ushort)1, _ => (ushort)4 });
                         else if (obj[5] >> 2 == 7)
                         {
                             if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
@@ -350,7 +352,7 @@ public sealed class OpeningGameSession
     void EnterMerchant(byte[] mapObject, ushort shop)
     {
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        var generatedFactory = shop == 7 ? new GeneratedItemFactory(items, image, world.Player.Data) : null;
+        var generatedFactory = shop is 1 or 7 ? new GeneratedItemFactory(items, image, world.Player.Data) : null;
         ushort Create(ShopItemRequest request)
         {
             if (generatedFactory is not null) return generatedFactory.Create(request, ref random);

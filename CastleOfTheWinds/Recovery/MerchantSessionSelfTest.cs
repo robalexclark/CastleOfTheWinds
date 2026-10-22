@@ -70,19 +70,21 @@ public static class MerchantSessionSelfTest
         gear.CloseMerchant(); actual = StateHash(gear, true);
         if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
-        ShopSevenPurchaseMatchesNative(games[0]);
+        ShopPurchaseMatchesNative(games[0], 7);
+        ShopPurchaseMatchesNative(games[0], 1);
+        OpeningShopOneMatchesNative(games[0]);
         UnidentifiedSaleMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
     }
-    static void ShopSevenPurchaseMatchesNative(NeImage image)
+    static void ShopPurchaseMatchesNative(NeImage image, ushort shop)
     {
-        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/shop7-purchase-oracle-episode-1.json"));
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", $"CastleOfTheWinds/evidence/ghidra/shop{shop}-purchase-oracle-episode-1.json"));
         using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
-        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 || root.GetProperty("shop").GetUInt16() != 7)
-            throw new InvalidDataException("Shop-seven purchase fixture does not match the original executable.");
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 || root.GetProperty("shop").GetUInt16() != shop)
+            throw new InvalidDataException($"Shop-{shop} purchase fixture does not match the original executable.");
         ushort level = root.GetProperty("level").GetUInt16(); uint seed = root.GetProperty("seed").GetUInt32();
         var cases = root.GetProperty("cases");
-        if (cases.GetArrayLength() == 0) throw new InvalidDataException("Shop-seven purchase fixture has no cases.");
+        if (cases.GetArrayLength() == 0) throw new InvalidDataException($"Shop-{shop} purchase fixture has no cases.");
         foreach (var test in cases.EnumerateArray())
         {
             var session = new OpeningGameSession(image, [45, 45, 45, 45]);
@@ -91,14 +93,14 @@ public static class MerchantSessionSelfTest
             byte[] factoryData = session.Data.ToArray(); var factory = new GeneratedItemFactory(items, image, factoryData);
             uint random = seed; var stockItems = new List<ushort>();
             ushort Create(ShopItemRequest request) => factory.Create(request, ref random);
-            ushort stock = ShopStockRules.Create(7, level, ShopDataRecovery.ReadCounts(image, 7), ShopDataRecovery.ReadFixedItems(image),
+            ushort stock = ShopStockRules.Create(shop, level, ShopDataRecovery.ReadCounts(image, shop), ShopDataRecovery.ReadFixedItems(image),
                 ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1,
                 (destination, handle) => { if (!items.Append(destination, handle)) return false; stockItems.Add(handle); return true; });
-            ItemStore.Put32(session.Data, 0x4eb2, random); ItemStore.Put(session.Data, 0x52e + 7 * 14, stock); ItemStore.Put(session.Data, 0x5ae, 7);
+            ItemStore.Put32(session.Data, 0x4eb2, random); ItemStore.Put(session.Data, 0x52e + shop * 14, stock); ItemStore.Put(session.Data, 0x5ae, shop);
             int itemIndex = test.GetProperty("itemIndex").GetInt32(); ushort item = stockItems[itemIndex]; byte[] raw = items.Record(item);
             if (raw[0] != test.GetProperty("itemKind").GetByte() || raw[1] != test.GetProperty("itemSubtype").GetByte() ||
                 !raw.AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHex").GetString()!)))
-                throw new InvalidDataException($"Shop-seven purchase stock item {itemIndex} differs from the native builder.");
+                throw new InvalidDataException($"Shop-{shop} purchase stock item {itemIndex} differs from the native builder.");
             var purchased = session.Buy(item);
             int knowledgeOffset = test.GetProperty("knowledgeOffset").GetInt32();
             if (purchased.Wallet != test.GetProperty("wallet").GetUInt32() || purchased.Clock != test.GetProperty("clock").GetUInt32() ||
@@ -107,7 +109,7 @@ public static class MerchantSessionSelfTest
                 purchased.Bag.All(entry => entry.Handle != item) || purchased.Merchant?.Stock.Length != test.GetProperty("stockCount").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != test.GetProperty("stateSha256").GetString())
-                throw new InvalidDataException($"Shop-seven purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
+                throw new InvalidDataException($"Shop-{shop} purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
             var sale = test.GetProperty("sale");
             var sold = session.Sell(item);
             if (sold.Wallet != sale.GetProperty("wallet").GetUInt32() || sold.Clock != sale.GetProperty("clock").GetUInt32() ||
@@ -115,8 +117,30 @@ public static class MerchantSessionSelfTest
                 sold.Merchant?.Stock.Length != sale.GetProperty("stockCount").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != sale.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != sale.GetProperty("stateSha256").GetString())
-                throw new InvalidDataException($"Shop-seven sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
+                throw new InvalidDataException($"Shop-{shop} sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
         }
+    }
+    static void OpeningShopOneMatchesNative(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        // Event4 is the native opening-map shop-one object at (16,18); approach it from the adjacent street.
+        session.Data[0x4d1c] = 18; session.Data[0x4d1d] = 15;
+        session.Data[0x4d1e] = 18; session.Data[0x4d1f] = 14;
+        var state = session.Move(3);
+        if (state.Merchant is not { Type: 1 } merchant || merchant.Stock.Length != 15 ||
+            merchant.Stock.Any(item => item.Name.Length == 0 || item.Price == 0))
+            throw new InvalidOperationException("Opening event4 did not enter shop one with its native stock.");
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+        ushort first = merchant.Stock[0].Handle;
+        state = session.Buy(first);
+        if (state.Wallet != 1084 || state.Bag.Length != 1 || state.Merchant?.Stock.Length != 14)
+            throw new InvalidOperationException("Shop-one purchase differs from native pricing/payment/time state.");
+        state = session.Sell(first);
+        if (state.Wallet != 1324 || state.Bag.Length != 0 || state.Merchant?.Stock.Length != 15)
+            throw new InvalidOperationException("Shop-one sale acceptance/credit differs from native state.");
+        session.CloseMerchant();
+        if (session.Snapshot().Merchant is not null || ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != 0)
+            throw new InvalidOperationException("Shop-one close did not restore the input state.");
     }
     static void UnidentifiedSaleMatchesNative(NeImage image)
     {
