@@ -29,7 +29,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string DetectMonstersSpellCastResultHash = "458158035913a97bb36ea6bde92816ff86c8d4d68cf6a40c748b9548c973f271";
     const string ShieldSpellCastResultHash = "80dd6b5c3a71986c3ba7bd7f38752d3c0b681ea21af432b4cd4c7f2e75db8a65";
     const string ResistanceSpellCastResultHash = "24180393535752f5dd2eb9b48da0c200e7bac884b095f9697854a0539180666e";
-    const string RuneOfReturnSpellCastResultHash = "2cab11506fa63477270972e0f544f558ea5cd4a5b5ed03bf0cf3bf2cde8c3812";
+    const string RuneOfReturnSpellCastResultHash = "2cac3b4a6df15559f8814182730f0d4bb84ad23a01246ea397f41a2cdc8cd211";
     const string SpellOverdrawResultHash = "ac50d1ee855b4b56aad0df2a591c48462875da7dc2f284fa0a3bc41c15291553";
     const string LightSpellResultHash = "fea1e229894da903b9b1a861d07f1bfcbd0ca89a35781155ac240a664f5f80ff";
     const string ClairvoyanceSpellResultHash = "ecaf0fb3bdad8d180b1d6199d7d357e8c490dd6289c69496ca11f84b1f509a31";
@@ -1015,6 +1015,54 @@ public static class EpisodeTwoItemUseSelfTest
                 expiryMessage == EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
             "C2 Rune of Return expiry state, callback or calendar differs from native.");
 
+        JsonElement helm = root.GetProperty("helm"), helmCast = helm.GetProperty("cast"), helmExpiry = helm.GetProperty("expiry");
+        JsonElement helmSetup = helmCast.GetProperty("setup"), helmExpirySetup = helmExpiry.GetProperty("setup");
+        Require(helmCast.GetProperty("resultSha256").GetString() == "c89dcaa0516200793cb58634d9785ba9c5ae0243f11e5e9b5afb0591e721f311" &&
+                helmCast.GetProperty("nativeReturn").GetInt32() == 1 &&
+                helmCast.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnHelmMessage &&
+                helmExpiry.GetProperty("resultSha256").GetString() == "7ecf31b5caf32bde4c46f2e8b3de116d207454536c6508048b85a01ea3e1ae9e" &&
+                helmExpiry.GetProperty("nativeReturn").GetInt32() == 0 &&
+                helmExpiry.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnHelmMessage,
+            "C2 native Rune of Return Helm guard result changed.");
+        foreach (string key in new[] { "learningSlice", "castSlice", "effectDispatcherSlice", "runeEffectSlice", "effectSlice", "helmFactorySlice" })
+        {
+            JsonElement slice = helmSetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native Rune of Return Helm {key} instruction slice changed.");
+        }
+        foreach (string key in new[] { "calendarSlice", "timerSlice", "dispatcherSlice", "runeExpirySlice", "effectSlice" })
+        {
+            JsonElement slice = helmExpirySetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native Rune of Return Helm expiry {key} instruction slice changed.");
+        }
+        RecoveredEpisodeTwoStartWorld helmWorld = RestoreWorld(helmCast.GetProperty("before"));
+        var helmSession = new EpisodeTwoStartSession(image, helmWorld, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoSpellView helmSpell = helmSession.Snapshot().Spells.Single(item => item.Index == 26);
+        Require(helmSpell.CanCast && new ItemStore(helmSession.World, image).Records.Values.Any(raw =>
+                    raw.Length >= 2 && raw[0] == 9 && raw[1] == 8),
+            "C2 carried Helm of Absorption is not exposed with a castable Rune of Return.");
+        EpisodeTwoSpellCastResult helmResult = helmSession.CastSpell(26);
+        helmWorld = helmSession.World;
+        byte[] expectedHelmData = Convert.FromHexString(helmCast.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(helmResult.Messages.SequenceEqual(new[] { EpisodeTwoItemUseRules.RuneOfReturnHelmMessage }) &&
+                helmWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedHelmData.AsSpan(0, 0x5000)),
+            "C2 Rune of Return cast with the Helm of Absorption differs from native.");
+        CompareRecords(new ItemStore(helmWorld, image).Records, helmCast.GetProperty("after").GetProperty("allocations"));
+
+        byte[] helmExpiryData = Convert.FromHexString(helmExpiry.GetProperty("before").GetProperty("dataSegment").GetString()!);
+        string? helmExpiryMessage = null;
+        EpisodeTwoPlayerMovementRules.AdvanceCalendar(helmExpiryData, 1, allowKnownDayEffectTick: true,
+            dayEffectExpired: messageText => helmExpiryMessage = messageText, runeBlockedByHelm: true);
+        byte[] expectedHelmExpiryData = Convert.FromHexString(helmExpiry.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(helmExpiryData.AsSpan(0, 0x5000).SequenceEqual(expectedHelmExpiryData.AsSpan(0, 0x5000)) &&
+                helmExpiryMessage == EpisodeTwoItemUseRules.RuneOfReturnHelmMessage,
+            "C2 Rune of Return Helm expiry state, callback or calendar differs from native.");
+
         RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
         altered.Player.Data[0x55C + 26 * 12] = 5;
         byte[] unsupportedCostData = altered.Player.Data.ToArray();
@@ -1028,7 +1076,7 @@ public static class EpisodeTwoItemUseSelfTest
                 unchangedRecords.Count == unsupportedCostRecords.Count && unsupportedCostRecords.All(pair =>
                     unchangedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "C2 Rune of Return with an unknown learned cost did not refuse before mutation.");
-        Console.WriteLine("PASS C2 Rune of Return: native spell learning, level-two cast, one-day RNG duration, effect list, mana/clock/RNG, day-rollover expiry, exact message and post-expiry state match; other levels and the carried-Helm guard refuse.");
+        Console.WriteLine("PASS C2 Rune of Return: native spell learning, level-two cast, one-day RNG duration, effect list, mana/clock/RNG, day-rollover expiry, exact message, post-expiry state and carried-Helm cast/expiry guard match; other levels refuse.");
     }
 
     static void CheckResistanceSpellCastFixture(NeImage image)

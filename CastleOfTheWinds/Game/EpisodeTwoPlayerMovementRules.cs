@@ -10,7 +10,8 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowRepeatedLevelOneReturn = false, bool allowRepeatedReturnStep = false, bool allowColdConnectorStep = false,
         bool allowLevelTwoReturn = false, bool allowLevelTwoReturnExitStep = false,
         bool allowReturnedLevelTwoReentry = false, bool allowReturnedLevelTwoArchwayEntry = false,
-        bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null)
+        bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null,
+        bool runeBlockedByHelm = false)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256) throw new ArgumentException("Expected a C2 level-zero world and all tile definitions.");
         if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
@@ -299,7 +300,7 @@ public static class EpisodeTwoPlayerMovementRules
         ushort actionTime = levelTwo && (action != 5 || importedModeOne) && (destination.Value.Y == 18 || tile == 0x10) ? (ushort)100 : (ushort)50;
         ushort elapsed = ActionCostRules.ScaleRatio(
             ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
-        AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired);
+        AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired, runeBlockedByHelm);
 
         if (elapsed != 0) data[0x4E2E] = 0;
         data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
@@ -316,7 +317,7 @@ public static class EpisodeTwoPlayerMovementRules
     }
 
     internal static void AdvanceCalendar(Span<byte> data, ushort elapsed, bool allowKnownDayEffectTick = false,
-        Action<string>? dayEffectExpired = null)
+        Action<string>? dayEffectExpired = null, bool runeBlockedByHelm = false)
     {
         uint clock = BinaryPrimitives.ReadUInt32LittleEndian(data[0x3D0A..]);
         if (uint.MaxValue - clock < elapsed) throw new NotSupportedException("C2 movement clock rollover is not recovered.");
@@ -338,7 +339,7 @@ public static class EpisodeTwoPlayerMovementRules
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, 0x4E14) == 6;
         bool runeCallback = effectType == 127 && Word(data, 0x4F22) == 0 &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
-        if (runeCallback && remainingEffect != 0 && level != 2)
+        if (runeCallback && remainingEffect != 0 && level != 2 && !runeBlockedByHelm)
             throw new NotSupportedException("C2 Rune of Return expiry is recovered only on level two.");
         bool singleKnownDayEffect = allowKnownDayEffectTick && remainingEffect != 0 &&
             (shieldCallback || runeCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
@@ -368,7 +369,7 @@ public static class EpisodeTwoPlayerMovementRules
                     if (runeCallback)
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(data[0x0410..], 0);
-                        BinaryPrimitives.WriteUInt16LittleEndian(data[0x023E..], 0);
+                        if (!runeBlockedByHelm) BinaryPrimitives.WriteUInt16LittleEndian(data[0x023E..], 0);
                     }
                 }
                 else BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], (ushort)(remainingEffect - days));
@@ -386,7 +387,7 @@ public static class EpisodeTwoPlayerMovementRules
                 37 => EpisodeTwoItemUseRules.LightningResistanceExpiredMessage,
                 38 => EpisodeTwoItemUseRules.AcidResistanceExpiredMessage,
                 39 => EpisodeTwoItemUseRules.FearResistanceExpiredMessage,
-                127 => EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+                127 => runeBlockedByHelm ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
                 _ => EpisodeTwoItemUseRules.DetectMonstersExpiredMessage
             });
         }

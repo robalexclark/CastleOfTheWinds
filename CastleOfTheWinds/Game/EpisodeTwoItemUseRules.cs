@@ -71,6 +71,7 @@ public static class EpisodeTwoItemUseRules
     internal const string FearResistanceExpiredMessage = "You feel less resistant to Fear!";
     internal const string RuneOfReturnCastMessage = "You feel the air charge around you...";
     internal const string RuneOfReturnExpiredMessage = "You feel yourself yanked in a direction you didn't know existed!";
+    internal const string RuneOfReturnHelmMessage = "The charge is absorbed by the helm!";
     public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersPotion);
     public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
     public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);

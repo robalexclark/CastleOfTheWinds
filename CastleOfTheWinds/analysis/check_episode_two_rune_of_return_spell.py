@@ -72,6 +72,27 @@ def snapshot():
         for handle, (pointer, length) in sorted(heap.items())])
 
 
+def insert_helm():
+    handle = call(10, 0x07C0, [64, 8, 9, 0])
+    pointer, length = heap[handle]
+    raw = bytes(cpu.mem_read(base + pointer, length))
+    assert raw[:2] == b"\x09\x08"
+    player = struct.unpack("<H", cpu.mem_read(base + 0x4EF0, 2))[0]
+    player_pointer, player_length = heap[player]
+    player_record = bytearray(cpu.mem_read(base + player_pointer, player_length))
+    bag = struct.unpack_from("<H", player_record, 43 + 13 * 5)[0]
+    bag_pointer, bag_length = heap[bag]
+    bag_record = bytearray(cpu.mem_read(base + bag_pointer, bag_length))
+    count, capacity = struct.unpack_from("<HH", bag_record, 36)
+    assert count == 0 and capacity >= 1
+    struct.pack_into("<HH", bag_record, 36, 1, capacity)
+    struct.pack_into("<H", bag_record, 43, handle)
+    cpu.mem_write(base + bag_pointer, bytes(bag_record))
+    struct.pack_into("<H", player_record, 0x3F, bag)
+    cpu.mem_write(base + player_pointer, bytes(player_record))
+    return handle, raw
+
+
 def slice_info(segment_index, offset, length):
     code = segments[segment_index]["original"]
     return dict(segmentIndex=segment_index, offset=offset, length=length,
@@ -133,15 +154,75 @@ expiry = dict(name="rune-of-return-level-two-day-expiry", setup=dict(level=2, da
 expiry["resultSha256"] = hashlib.sha256(
     json.dumps(expiry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
-digest = hashlib.sha256((cast["resultSha256"] + expiry["resultSha256"]).encode()).hexdigest()
-result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=[cast], expiry=expiry, limits=[
+reset(); assert call(spell_segment, 0, [26]) == 0
+helm_handle, helm_raw = insert_helm()
+before_helm_cast = snapshot()
+n["status_calls"].clear(); n["user_calls"].clear()
+assert call(spell_segment, 0x00E4, [26]) == 1
+after_helm_cast = snapshot()
+assert n["status_calls"] == [[1, "The charge is absorbed by the helm!"]]
+helm_data_before = bytes.fromhex(before_helm_cast["dataSegment"])
+helm_data_after = bytes.fromhex(after_helm_cast["dataSegment"])
+assert helm_data_after[0x410:0x412] == b"\x00\x00"
+assert helm_data_after[0x4F1E:0x4F28] == bytes(10)
+assert struct.unpack_from("<h", helm_data_after, 0x4E06)[0] == 1
+assert struct.unpack_from("<I", helm_data_after, 0x3D0A)[0] == struct.unpack_from("<I", helm_data_before, 0x3D0A)[0] + 50
+assert struct.unpack_from("<I", helm_data_after, 0x4FCA)[0] == struct.unpack_from("<I", helm_data_before, 0x4FCA)[0]
+helm_cast = dict(name="rune-of-return-level-two-helm-block", setup=dict(spellIndex=26, manaCost=4,
+    castingTime=50, initialMana=5, helmHandle=helm_handle, helmRecord=helm_raw.hex(),
+    learningSlice=slice_info(spell_segment, 0, 225),
+    castSlice=slice_info(spell_segment, 0x00E4, 251),
+    effectDispatcherSlice=slice_info(spell_segment, 0x01E0, 256),
+    runeEffectSlice=slice_info(effect_segment, 0x0CE8, 80),
+    effectSlice=slice_info(effect_segment, 0x070A, 1984),
+    helmFactorySlice=slice_info(10, 0x07C0, 615)),
+    before=before_helm_cast, after=after_helm_cast, nativeReturn=1,
+    statusCalls=n["status_calls"].copy(), userCalls=n["user_calls"].copy())
+helm_cast["resultSha256"] = hashlib.sha256(
+    json.dumps(helm_cast, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+reset(); assert call(spell_segment, 0, [26]) == 0
+assert call(spell_segment, 0x00E4, [26]) == 1
+helm_expiry_data = bytearray(bytes(cpu.mem_read(base, 0x10000)))
+helm_expiry_data[0x4D5C:0x4D5F] = bytes((11, 4, 9))
+helm_expiry_data[0x4F1E:0x4F20] = struct.pack("<H", 1)
+cpu.mem_write(base, bytes(helm_expiry_data))
+helm_handle, helm_raw = insert_helm()
+before_helm_expiry = snapshot()
+n["status_calls"].clear(); n["user_calls"].clear()
+assert call(calendar_segment, 0x0BB6, [0, 1]) == 0
+after_helm_expiry = snapshot()
+assert n["status_calls"] == [[1, "The charge is absorbed by the helm!"]]
+helm_expired = bytes.fromhex(after_helm_expiry["dataSegment"])
+assert helm_expired[0x4F1E:0x4F28].hex() == "00007f00000000000000"
+assert helm_expired[0x410:0x412] == b"\x00\x00"
+assert struct.unpack_from("<H", helm_expired, 0x023E)[0] == 0
+assert struct.unpack_from("<I", helm_expired, 0x3D0A)[0] == struct.unpack_from("<I", bytes.fromhex(before_helm_expiry["dataSegment"]), 0x3D0A)[0] + 1
+helm_expiry = dict(name="rune-of-return-level-two-helm-expiry", setup=dict(level=2, days=1,
+    initialCalendar=[2, 11, 4, 9], initialRemaining=1, initialType=127, helmHandle=helm_handle,
+    helmRecord=helm_raw.hex(), calendarSlice=slice_info(calendar_segment, 0x0BB6, 922),
+    timerSlice=slice_info(effect_segment, 0x02E4, 78),
+    dispatcherSlice=slice_info(effect_segment, 0x0332, 173),
+    runeExpirySlice=slice_info(effect_segment, 0x0D38, 202),
+    effectSlice=slice_info(effect_segment, 0x070A, 1984)),
+    before=before_helm_expiry, after=after_helm_expiry, nativeReturn=0,
+    statusCalls=n["status_calls"].copy(), userCalls=n["user_calls"].copy())
+helm_expiry["resultSha256"] = hashlib.sha256(
+    json.dumps(helm_expiry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+digest = hashlib.sha256((cast["resultSha256"] + expiry["resultSha256"] +
+                         helm_cast["resultSha256"] + helm_expiry["resultSha256"]).encode()).hexdigest()
+result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=[cast], expiry=expiry,
+    helm=dict(cast=helm_cast, expiry=helm_expiry), limits=[
     "Native1090:0000 learns spell index26; native1090:00e4 casts it at level two.",
     "Native1068:0ce8 installs effect0x7f with the C2 RNG-selected one-day duration.",
     "Native1040:0bb6 advances one day from a near-rollover calendar and runs native1068:02e4/0332/070a.",
     "The level-two expiry selects level two again, so the town-return loader transition is not executed.",
-    "The carried-Helm guard, expiry on other levels, active actors and the transition path remain unverified."])
+    "A factory-created kind9/subtype8 Helm of Absorption blocks the cast and expiry with the native helm message.",
+    "Expiry on other levels, active actors and the transition path remain unverified."])
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
     json.dump(result, output, separators=(",", ":"))
 print(json.dumps(dict(sourceSha256=SOURCE_HASH, resultSha256=digest,
                       cast=cast["resultSha256"], expiry=expiry["resultSha256"],
+                      helmCast=helm_cast["resultSha256"], helmExpiry=helm_expiry["resultSha256"],
                       output=str(OUTPUT)), indent=2))

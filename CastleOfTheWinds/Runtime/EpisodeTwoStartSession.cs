@@ -207,6 +207,8 @@ public sealed class EpisodeTwoStartSession
             bool allowKnownDayEffectTick = levelTwo && movementActors.All(actor => (actor[10] & 1) == 0);
             uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(movementWorld.Player.Data.AsSpan(0x3D0A));
             byte[] movementData = movementWorld.Player.Data;
+            bool runeBlockedByHelm = Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127 &&
+                Carries(new ItemStore(movementWorld, image), 9, 8);
             bool playerBumpTarget = levelTwo && action == 7 && movementData[0x4E22] == 15 &&
                 (movementData[0x4E23] == 14 && movementData[0x0CF2 + (15 * 64 + 13) * 3 + 2] == 42 ||
                  movementData[0x4E23] == 19 && movementData[0x0CF2 + (15 * 64 + 18) * 3 + 2] == 42) ||
@@ -231,7 +233,8 @@ public sealed class EpisodeTwoStartSession
                 keepStory, connector, levelOne, levelTwoConnector, levelTwo, importedPartOne, returnedDescentStep,
                 repeatedLevelOneReturnStep, repeatedReturnStep, coldConnectorStep || coldWalkedConnector, levelTwoReturn,
                 levelTwoReturnExitStep, returnedLevelTwoReentry, returnedLevelTwoArchwayEntry || returnedLevelTwoCorridorStep,
-                allowKnownDayEffectTick, message => expiredDayEffectMessage = message);
+                allowKnownDayEffectTick, dayEffectExpired: message => expiredDayEffectMessage = message,
+                runeBlockedByHelm: runeBlockedByHelm);
             string? actorMessage = moved && (levelTwo || levelTwoReturnExitStep || returnedLevelTwoReentry)
                 ? EpisodeTwoLevelTwoRecovery.RunSupportedMovementActors(image, movementWorld, movementActors, action, previousClock, importedPartOne)
                 : null;
@@ -928,9 +931,8 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException("C2 Rune of Return casting is recovered only on level two.");
                 if (Word(data, 0x4F1E) != 0 || Word(data, 0x4DEC) != 0)
                     throw new NotSupportedException("C2 Rune of Return with an existing timed effect is not recovered.");
-                if (Carries(items, 9, 8))
-                    throw new NotSupportedException("C2 Rune of Return while carrying the Helm of Absorption is not recovered.");
             }
+            bool runeBlockedByHelm = index == 26 && Carries(items, 9, 8);
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
             short manaAfter = unchecked((short)(mana - manaCost));
@@ -1026,12 +1028,15 @@ public sealed class EpisodeTwoStartSession
             }
             else if (index == 26)
             {
-                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
-                RandomStep roll = EpisodeTwoRandomRules.Next(random, 2);
-                random = roll.State;
-                PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
-                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
-                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0410), 1);
+                if (!runeBlockedByHelm)
+                {
+                    uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+                    RandomStep roll = EpisodeTwoRandomRules.Next(random, 2);
+                    random = roll.State;
+                    PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
+                    BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
+                    BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0410), 1);
+                }
             }
             else if (index == 9)
             {
@@ -1107,7 +1112,7 @@ public sealed class EpisodeTwoStartSession
                 10 => [resistanceMessage ?? throw new InvalidDataException("Missing C2 Identify item name.")],
                 17 => [],
                 12 => [EpisodeTwoItemUseRules.NeutralizePoisonMessage],
-                26 => [EpisodeTwoItemUseRules.RuneOfReturnCastMessage],
+                26 => [runeBlockedByHelm ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnCastMessage],
                 32 => ["You feel endangered!!"],
                 _ => ["You float into the air!"]
             }).ToArray());
@@ -1216,8 +1221,7 @@ public sealed class EpisodeTwoStartSession
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 26 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 &&
-                    Word(data, 0x0096) == 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 &&
-                    !Carries(snapshotItems, 9, 8) ||
+                    Word(data, 0x0096) == 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 ||
                     index == 27 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
                     SignedWord(data, 0x4E02) >= 0 &&
