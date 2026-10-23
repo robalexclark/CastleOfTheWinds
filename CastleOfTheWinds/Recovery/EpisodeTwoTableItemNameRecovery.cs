@@ -1,0 +1,114 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+internal static class EpisodeTwoTableItemNameRecovery
+{
+    const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
+    static readonly string[] PotionNames = [
+        "Distillation of Water", "Potion of Levitation", "Elixir of Heal Minor Wounds", "Potion of Blindness",
+        "Draught of Detect Monsters", "Draught of Detect Objects", "Potion of Confusion", "Potion of Banishing Fear",
+        "Draught of Detect Traps", "Potion of True Sight", "Elixir of Heal Medium Wounds", "Elixir of Neutralize Poison",
+        "Essence of Lesser Restore Mana", "Distillation of Invisibility", "Distillation of Heroism", "Elixir of Speed",
+        "Elixir of Heal Major Wounds", "Distillation of Greater Restore Mana", "Distillation of Resist Fire",
+        "Distillation of Resist Cold", "Distillation of Resist Lightning", "Distillation of Resist Acid",
+        "Distillation of Resist Fear", "Essence of Restore Strength", "Essence of Restore Intelligence",
+        "Essence of Restore Constitution", "Essence of Restore Dexterity", "Elixir of Healing",
+        "Essence of Restore All Mana", "Essence of Restoration", "Distillation of Red Dragon Blood",
+        "Distillation of White Dragon Blood", "Distillation of Blue Dragon Blood", "Distillation of Black Dragon Blood",
+        "Potion of Lose Strength", "Potion of Lose Intelligence", "Potion of Lose Constitution", "Potion of Lose Dexterity",
+        "Draught of Gain Strength", "Draught of Gain Intelligence", "Draught of Gain Constitution",
+        "Draught of Gain Dexterity", "Draught of Gain Level"];
+    static readonly string[] ScrollNames = [
+        "Blank Scroll", "Scroll of Summon Monster", "Scroll of Magic Arrow", "Scroll of Shield",
+        "Scroll of Heal Minor Wounds", "Scroll of Phase Door", "Scroll of Detect Objects", "Scroll of Detect Monsters",
+        "Scroll of Detect Traps", "Scroll of Rune of Return", "Scroll of Levitation", "Scroll of Identify",
+        "Scroll of Create Traps", "Scroll of Cold Bolt", "Scroll of Neutralize Poison", "Scroll of Clairvoyance",
+        "Scroll of Teleport", "Scroll of Map Quadrant", "Scroll of Lightning Bolt", "Scroll of Fire Bolt",
+        "Scroll of Cold Ball", "Scroll of Sleep Monster", "Scroll of Slow Monster", "Scroll of Sleep",
+        "Scroll of Resist Fire", "Scroll of Resist Cold", "Scroll of Resist Lightning", "Scroll of Resist Acid",
+        "Scroll of Resist Fear", "Scroll of Haste Monster", "Scroll of Heal Medium Wounds", "Scroll of Remove Curse",
+        "Scroll of Ball Lightning", "Scroll of Teleport Away", "Scroll of Clone Monster", "Scroll of Fireball",
+        "Scroll of Transmogrify Monster", "Scroll of Map Level"];
+    static readonly string[] SpellNames = [
+        "Heal Minor Wounds", "Detect Objects", "Light", "Magic Arrow", "Phase Door", "Shield", "Clairvoyance",
+        "Cold Bolt", "Detect Monsters", "Detect Traps", "Identify", "Levitation", "Neutralize Poison", "Cold Ball",
+        "Heal Medium Wounds", "Fire Bolt", "Lightning Bolt", "Remove Curse", "Resist Fire", "Resist Cold",
+        "Resist Lightning", "Resist Acid", "Resist Fear", "Sleep Monster", "Slow Monster", "Teleport", "Rune of Return",
+        "Heal Major Wounds", "Fireball", "Ball Lightning", "Healing", "Transmogrify Monster", "Create Traps",
+        "Haste Monster", "Teleport Away", "Clone Monster"];
+    static readonly string[] AmuletNames = [
+        "Necklace of Adornment", "Amulet of burden", "Charm of Resist Fire", "Pendant of Resist Cold",
+        "Brooch of Resist Lightning", "Medallion of Resist Acid", "Talisman of Resist Fear",
+        "Scarab of Resist Drain Life", "Talisman of Resist Confusion", "Amulet of Activation", "Amulet of Kings"];
+    static readonly string[] RingNames = ["Ring of Adornment", "Ring of Protection", "Ring of Strength", "Ring of Intelligence",
+        "Ring of Constitution", "Ring of Dexterity", "Ring of Invisibility"];
+    static readonly string[] BeltNames = ["Broken Belt", "2 Slot Belt", "3 Slot Belt", "4 Slot Belt", "Utility Belt", "Wand Quiver Belt"];
+    static readonly string[] BootNames = ["Broken Boots", "Normal Leather Boots", "Normal Boots of Levitation", "Normal 7 League Boots",
+        "Normal Boots of Displacement", "Normal Boots of Slowness", "Normal Boots of Speed", "Normal Boots of Stealth",
+        "Normal Boots of Heroism", "Normal Boots of Invisibility"];
+
+    public static bool IsSupported(ReadOnlySpan<byte> item) => IsSupported(item, ReadOnlySpan<byte>.Empty);
+
+    public static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
+        item.Length >= 12 && ItemStore.Word(item, 6) == 0 && (item[0] switch
+        {
+            1 => item.Length >= 22 && item[1] < PotionNames.Length && ((item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1])),
+            2 => item.Length >= 22 && (item[1] == 1
+                ? ItemStore.Read32(item, 16) < (uint)SpellNames.Length &&
+                  ((item[9] & 1) != 0 || data.Length > 0x55C + (int)ItemStore.Read32(item, 16) * 12 && data[0x55C + (int)ItemStore.Read32(item, 16) * 12] != 0xFF)
+                : item[1] < 39),
+            5 => item.Length >= 22 && item[1] < AmuletNames.Length,
+            13 => item[1] < RingNames.Length,
+            14 => item[1] < BootNames.Length,
+            15 => item[1] < BeltNames.Length,
+            _ => false
+        });
+
+    public static bool IsCapturedAmulet(ReadOnlySpan<byte> item) =>
+        item.Length >= 22 && item[0] == 5 && item[1] == 10 && ItemStore.Word(item, 6) == 0 && item[9] == 0x03;
+
+    public static string ReadName(NeImage image, ReadOnlySpan<byte> item)
+        => ReadName(image, item, ReadOnlySpan<byte>.Empty);
+
+    public static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 item names require the supplied Episode Two executable.");
+        if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind5, 13, 14 or 15 item with a captured subtype.", nameof(item));
+        if (item[0] == 1)
+        {
+            string potionPrefix = (item[9] & 6) switch { 0 or 2 => "", 4 => "Cursed ", 6 => "Uncursed ", _ => throw new InvalidDataException("C2 potion-name flag mask is invalid.") };
+            return potionPrefix + PotionNames[item[1]];
+        }
+        if (item[0] == 2)
+        {
+            if (item[1] == 1) return "Spell Book: " + SpellNames[checked((int)ItemStore.Read32(item, 16))];
+            if ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 2, item[1])) return "A Scroll";
+            return ScrollNames[item[1] == 0 ? 0 : item[1] - 1];
+        }
+        string[] names = item[0] switch { 5 => AmuletNames, 13 => RingNames, 14 => BootNames, 15 => BeltNames, _ => throw new ArgumentException(nameof(item)) };
+        if (item[0] == 13 && (item[9] & 1) == 0) return "A Ring";
+        if (item[0] == 5 && (item[9] & 1) == 0) return "An Amulet";
+        if (item[0] == 14 && (item[9] & 1) == 0) return "Boots";
+        string prefix = (item[9] & 1) == 0 ? "" : (item[9] & 6) switch
+        {
+            0 => "",
+            2 => "Enchanted ",
+            4 => "Cursed ",
+            6 => "Uncursed ",
+            _ => throw new InvalidDataException("C2 item-name flag mask is invalid.")
+        };
+        string name = names[item[1]];
+        if (item[0] == 14 && ((item[9] & 7) is 3 or 5 or 7) && name.StartsWith("Normal ", StringComparison.Ordinal))
+            name = name["Normal ".Length..];
+        return prefix + name;
+    }
+
+    internal static string ReadSpellName(NeImage image, int index)
+    {
+        if (image.Sha256 != SourceHash || (uint)index >= SpellNames.Length)
+            throw new ArgumentOutOfRangeException(nameof(index), "Expected a recovered C2 spell name.");
+        return SpellNames[index];
+    }
+}

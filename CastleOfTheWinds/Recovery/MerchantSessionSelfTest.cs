@@ -119,6 +119,29 @@ public static class MerchantSessionSelfTest
                 StateHash(session) != sale.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-{shop} sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
         }
+        if (shop == 7)
+        {
+            var refusal = root.GetProperty("transferRefusals").EnumerateArray().Single();
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            ItemStore.Put(session.Data, 0x96, level); ItemStore.Put32(session.Data, 0x4eb2, seed);
+            byte[] factoryData = session.Data.ToArray(); var factory = new GeneratedItemFactory(items, image, factoryData);
+            uint random = seed; var stockItems = new List<ushort>();
+            ushort Create(ShopItemRequest request) => factory.Create(request, ref random);
+            ushort stock = ShopStockRules.Create(shop, level, ShopDataRecovery.ReadCounts(image, shop), ShopDataRecovery.ReadFixedItems(image),
+                ref random, items.CreateContainer, Create, handle => items.Record(handle)[9] |= 1,
+                (destination, handle) => { if (!items.Append(destination, handle)) return false; stockItems.Add(handle); return true; });
+            ushort item = stockItems[refusal.GetProperty("itemIndex").GetInt32()];
+            if (!items.Record(item).AsSpan().SequenceEqual(Convert.FromHexString(refusal.GetProperty("itemHex").GetString()!)))
+                throw new InvalidDataException("Shop-seven refused item differs from the native transfer fixture.");
+            ushort bag = items.PlayerSlot(13);
+            items.Remove(stock, item);
+            if (items.Append(bag, item) ||
+                !items.Append(stock, item, false) ||
+                !items.Record(bag).AsSpan().SequenceEqual(Convert.FromHexString(refusal.GetProperty("bagHex").GetString()!)) ||
+                !items.Record(stock).AsSpan().SequenceEqual(Convert.FromHexString(refusal.GetProperty("stockHex").GetString()!)))
+                throw new InvalidDataException("Shop-seven native transfer refusal did not preserve the bag and restore stock.");
+        }
     }
     static void OpeningShopOneMatchesNative(NeImage image)
     {

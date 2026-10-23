@@ -42,6 +42,46 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
         };
     }
 
+    public static string ReadMagicArrowHit(NeImage image, byte species)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 Magic Arrow text requires the supplied episode-two executable.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort name = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        if (species != 19 || name != 504)
+            throw new NotSupportedException("C2 Magic Arrow hit text is recovered only for the captured Huge Ogre name.");
+        return "The Magic Arrow hit the Huge Ogre!";
+    }
+
+    public static string ReadColdBoltHit(NeImage image, byte species)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 Cold Bolt text requires the supplied episode-two executable.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort name = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        if (species != 19 || name != 504)
+            throw new NotSupportedException("C2 Cold Bolt hit text is recovered only for the captured Huge Ogre name.");
+        return "The Cold Bolt hit the Huge Ogre!";
+    }
+
+    public static string ReadFireBoltHit(NeImage image, byte species)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 Fire Bolt text requires the supplied episode-two executable.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort name = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        if (species != 19 || name != 504)
+            throw new NotSupportedException("C2 Fire Bolt hit text is recovered only for the captured Huge Ogre name.");
+        return "The Fire Bolt hit the Huge Ogre!";
+    }
+
+    public static string ReadLightningBoltHit(NeImage image, byte species)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 Lightning Bolt text requires the supplied episode-two executable.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort name = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        if (species != 19 || name != 504)
+            throw new NotSupportedException("C2 Lightning Bolt hit text is recovered only for the captured Huge Ogre name.");
+        return "The Lightning Bolt hit the Huge Ogre!";
+    }
+
     public static string ReadHugeOgreMiss(NeImage image, ushort message)
     {
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 player attack text requires the supplied episode-two executable.");

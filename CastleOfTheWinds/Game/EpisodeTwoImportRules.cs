@@ -80,7 +80,7 @@ internal static class EpisodeTwoImportRules
     }
 
     // Native CASTLE2 1098:1440..15b8 reads two optional LocalAlloc lists after their presence words.
-    // Native C2 save imports read these after the Part One path has already branched away.
+    // 0x7776 imports jump here; 0x7777 saves restore caches at 1098:12e7, then fall through here.
     internal static int ApplyEpisodeTwoSaveCollections(byte[] data, ItemStore items, ReadOnlySpan<byte> stream)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
@@ -103,12 +103,12 @@ internal static class EpisodeTwoImportRules
     static void EnsureListHandles(ItemStore items, int count)
     {
         if (count == 0) return;
-        if (items.NextHandle == 0) throw new NotSupportedException("Episode Two Part One import handles are exhausted.");
+        if (items.NextHandle == 0) throw new NotSupportedException("Episode Two save handles are exhausted.");
         uint last = (uint)items.NextHandle + (uint)(count - 1) * 2;
-        if (last > ushort.MaxValue - 2) throw new NotSupportedException("Episode Two Part One import handles are exhausted.");
+        if (last > ushort.MaxValue - 2) throw new NotSupportedException("Episode Two save handles are exhausted.");
         for (int i = 0; i < count; i++)
             if (items.Records.ContainsKey((ushort)(items.NextHandle + i * 2)))
-                throw new InvalidDataException("Episode Two Part One import handle is already occupied.");
+                throw new InvalidDataException("Episode Two save handle is already occupied.");
     }
 
     static byte[]? ReadLocalList(ReadOnlySpan<byte> stream, ref int cursor, ushort present)
@@ -117,8 +117,8 @@ internal static class EpisodeTwoImportRules
         if (stream.Length - cursor < 14) throw new InvalidDataException("Truncated Episode Two save collection header.");
         ushort count = BinaryPrimitives.ReadUInt16LittleEndian(stream[cursor..]);
         int length = Math.Max(14, checked(4 + count * 10));
-        if (length > ushort.MaxValue) throw new NotSupportedException("Episode Two Part One list exceeds the recovered LocalAlloc size.");
-        if (stream.Length - cursor < length) throw new InvalidDataException("Truncated Episode Two Part One list records.");
+        if (length > ushort.MaxValue) throw new NotSupportedException("Episode Two save list exceeds the recovered LocalAlloc size.");
+        if (stream.Length - cursor < length) throw new InvalidDataException("Truncated Episode Two save list records.");
         byte[] result = stream.Slice(cursor, length).ToArray();
         BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(2), count);
         cursor += length;

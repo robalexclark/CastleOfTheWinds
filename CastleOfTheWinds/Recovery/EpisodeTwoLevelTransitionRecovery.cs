@@ -16,6 +16,13 @@ public static class EpisodeTwoLevelTransitionRecovery
     const string ThirdReturnLevelZeroMapHash = "1996615276e3bb7474156773cb67ab674f465cd451d54d7515129e81982021d9";
     const string FourthDescentLevelOneMapHash = "d582f5de692a2fac9e84eb2d9834fac533eb83685de6881a8613c7133082f6c5";
     const string FourthReturnLevelZeroMapHash = "5a6482b2d8478c922c221dbe191c88f53a56ca1b065f5f62623bdd539f05c8ae";
+    const string FifthDescentLevelOneMapHash = "717b6237cc1ab264f2ca37492048b953f739b36e22416fabdab33642b4103608";
+    const string FifthReturnLevelZeroMapHash = "51a46f54c1c28aa1a3961ddd224603bdb520e92c4d23be995a01f5254ad08341";
+    const string SixthDescentLevelOneMapHash = "a7b182aaf73f245d5fb9fddbcc55e0699a3d93b1bfd3a321d4d312ceed7eba7f";
+    const string SixthReturnLevelZeroMapHash = "5e78d4d50665e77657c0291856963f095d38f60706f152fec027d1dca7ebc852";
+    const string SeventhDescentLevelOneMapHash = "fed592b6b112832922fc38a3e956592a8cf4d8672f6a7f76dfb9c0643fe26a71";
+    const string SeventhReturnLevelZeroMapHash = "5f4fb0b4a6a701668ea12b8a8a3b1c4e557c5eb5bdffff3c28d6d3ff89b4ce89";
+    const string ReturnedLevelOneMapHash = "6776b7bc56f0acfdbb8249d1a3cfe506c6489f80b6852ec821c2b7a4db4b6ba6";
 
     public static bool IsConnectorEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
     {
@@ -26,6 +33,38 @@ public static class EpisodeTwoLevelTransitionRecovery
         return data[cell] == 0x8C && data[cell + 1] == 7 && data[cell + 2] == 29;
     }
 
+    public static bool IsColdStartStep(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        return (action is 4 or 5 or 6) && MatchesColdConnectorMap(data, world) && data[0x4E23] == 20 && data[0x4E22] == 0 &&
+            data[0x0CF2 + 20 * 3] == 0x8C && data[0x0CF2 + 20 * 3 + 1] == 7 && data[0x0CF2 + 20 * 3 + 2] == 62;
+    }
+
+    public static bool IsColdBlockedStartInput(RecoveredEpisodeTwoStartWorld world, ushort action) =>
+        (action is 2 or 3 or 7 or 8) && MatchesColdConnectorMap(world.Player.Data, world) &&
+        world.Player.Data[0x4E23] == 20 && world.Player.Data[0x4E22] == 0;
+
+    public static bool IsColdWalkedConnectorEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        bool approach = action switch
+        {
+            1 => data[0x4E23] == 20 && data[0x4E22] == 1,
+            8 => data[0x4E23] == 21 && data[0x4E22] == 1,
+            2 => data[0x4E23] == 19 && data[0x4E22] == 1,
+            _ => false,
+        };
+        return approach && MatchesColdConnectorMap(data, world) &&
+            data[0x4E24] == 0 && data[0x4E25] == 20 &&
+            data.AsSpan(0x3D0A, 4).SequenceEqual(new byte[] { 0x19, 0, 0, 0 }) &&
+            data.AsSpan(0x4D58, 8).SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 2, 5, 0 });
+    }
+
+    static bool MatchesColdConnectorMap(byte[] data, RecoveredEpisodeTwoStartWorld world) =>
+        Word(data, 0x0096) == 0 && data[0x4FCE] == 1 && world.Width == 48 && world.Height == 48 &&
+        world.MapObjects.Count == 66 && world.ObjectHandles.Count == 66 &&
+        Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) == "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d";
+
     public static bool IsLevelTwoConnectorEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
     {
         byte[] data = world.Player.Data;
@@ -33,7 +72,122 @@ public static class EpisodeTwoLevelTransitionRecovery
             data[0x4E23] != 12 || data[0x4E22] != 1) return false;
         int cell = 0x0CF2 + 12 * 3;
         return data[cell] == 0x8E && data[cell + 1] == 7 &&
-            (data[cell + 2] == 34 || data[0x4FCE] == 1 && data[cell + 2] == 1);
+            (data[cell + 2] == 34 || data[0x4FCE] == 1 && data[cell + 2] == 1 ||
+             IsReturnedLevelTwoReentry(world, action) && data[cell + 2] == 45);
+    }
+
+    public static bool IsReturnedLevelTwoReentry(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        return action == 1 && Word(data, 0x0096) == 1 && data[0x4FCE] == 0 && world.Width == 64 && world.Height == 40 &&
+            data[0x4E23] == 12 && data[0x4E22] == 1 && data[0x4E24] == 0 && data[0x4E25] == 12 &&
+            Read32(data, 0x3D0A) == 0x0cfe && world.MapObjects.Count == 46 && world.ObjectHandles.Count == 46 &&
+            Word(data, 0x4FD2) != 0 && Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) == ReturnedLevelOneMapHash;
+    }
+
+    public static void RequireReturnedLevelTwoReentrySource(NeImage image, RecoveredEpisodeTwoStartWorld world, bool afterMove = false)
+    {
+        byte[] data = world.Player.Data;
+        byte y = afterMove ? (byte)0 : (byte)1;
+        uint clock = afterMove ? 0x0d17u : 0x0cfeu;
+        ushort listHandle = Word(data, 0x4FD2);
+        if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 ||
+            world.Width != 64 || world.Height != 40 || data[0x4E23] != 12 || data[0x4E22] != y ||
+            data[0x4E24] != (afterMove ? 1 : 0) || data[0x4E25] != 12 || Read32(data, 0x3D0A) != clock ||
+            world.MapObjects.Count != 46 || world.ObjectHandles.Count != 46 || listHandle == 0 ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != ReturnedLevelOneMapHash ||
+            !world.Player.Items.TryGetValue(listHandle, out byte[]? list) || list.Length != 10 || Word(list, 0) != 3 ||
+            Enumerable.Range(0, 3).Any(i => !world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) ||
+                actor.Length != 38 || actor[10] != 0x0e || Read32(actor, 14) != clock))
+            throw new NotSupportedException("C2 level-two stair re-entry is recovered only from the captured returned-level-one state.");
+    }
+
+    public static bool IsLevelTwoReturnEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        int origin = 0x0CF2 + (23 * 64 + 12) * 3;
+        int destination = 0x0CF2 + (24 * 64 + 12) * 3;
+        return action == 5 && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 &&
+            world.Width == 25 && world.Height == 25 && data[0x4E23] == 12 && data[0x4E22] == 23 &&
+            Read32(data, 0x3D0A) == 0x0cccu && Read32(data, 0x4FCA) == 0x22dc176bu &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) ==
+                "a7be2f3c6b27d716053e531af43364ad8032eb54721f58019391253d63a3f4fe" &&
+            data[origin] == 0x61 && data[origin + 1] == 7 && data[origin + 2] == 37 &&
+            data[destination] == 0x61 && data[destination + 1] == 7 && data[destination + 2] == 36;
+    }
+
+    public static void RequireLevelTwoReturnSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    {
+        if (image.Sha256 != SourceHash || !IsLevelTwoReturnEntry(world, 5) || world.MapObjects.Count != 44 ||
+            world.ObjectHandles.Count != 44 || !world.ObjectHandles.TryGetValue(36, out ushort firstHandle) ||
+            !world.ObjectHandles.TryGetValue(37, out ushort secondHandle) ||
+            Word(world.Player.Data, 0x4A66 + 36 * 2) != firstHandle || Word(world.Player.Data, 0x4A66 + 37 * 2) != secondHandle)
+            throw new NotSupportedException("C2 return from level two is recovered only on the captured fresh mode0 archway route.");
+    }
+
+    public static RecoveredEpisodeTwoStartWorld ReturnFromLevelTwo(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash || Word(data, 0x0096) != 2 || data[0x4FCE] != 0 ||
+            world.Width != 25 || world.Height != 25 || data[0x4E23] != 12 || data[0x4E22] != 24 ||
+            Read32(data, 0x3D0A) != 0x0ce5u || Read32(data, 0x4FCA) != 0x22dc176bu ||
+            world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44 ||
+            !world.ObjectHandles.TryGetValue(36, out ushort firstHandle) ||
+            !world.ObjectHandles.TryGetValue(37, out ushort secondHandle) ||
+            Word(data, 0x4A66 + 36 * 2) != firstHandle || Word(data, 0x4A66 + 37 * 2) != secondHandle)
+            throw new NotSupportedException("C2 return from level two is recovered only on the captured fresh mode0 archway route.");
+
+        RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 1);
+        byte[] map = data.AsSpan(0x0CF2, 0x3000).ToArray();
+        for (int y = 0; y < area.Height; y++)
+        for (int x = 0; x < area.Width; x++)
+        {
+            int cell = (y * 64 + x) * 3;
+            map[cell] = area.Map[cell];
+            map[cell + 1] = area.Map[cell + 1];
+        }
+        map[(12 * 3) + 2] = 45;
+        map[(39 * 64 + 51) * 3 + 2] = 46;
+        map.CopyTo(data, 0x0CF2);
+
+        var objects = world.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var handles = world.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
+        byte[] first = area.Objects[0].State.ToArray(), second = area.Objects[1].State.ToArray();
+        objects[37] = second;
+        objects.Add(45, first);
+        objects.Add(46, second);
+        handles.Add(45, firstHandle);
+        handles.Add(46, secondHandle);
+        Write(data, 0x4A66 + 45 * 2, firstHandle);
+        Write(data, 0x4A66 + 46 * 2, secondHandle);
+        data[0x4E24] = 24; data[0x4E25] = 12;
+        data[0x4E22] = 0; data[0x4E23] = 12;
+        Write(data, 0x0096, 1);
+        Write(data, 0x0388, area.Height);
+        Write(data, 0x038A, area.Width);
+        return new(world.Player, area.Width, area.Height, new(12, 0), objects, handles);
+    }
+
+    static uint Read32(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(data[offset..]);
+
+    public static bool IsLevelTwoReturnExitStep(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        return action == 5 && Word(data, 0x0096) == 1 && data[0x4FCE] == 0 && world.Width == 64 && world.Height == 40 &&
+            data[0x4E23] == 12 && data[0x4E22] == 0 && Read32(data, 0x3D0A) == 0x0ce5u &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) == ReturnedLevelOneMapHash;
+    }
+
+    public static void RequireLevelTwoReturnExitSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash || !IsLevelTwoReturnExitStep(world, 5) || world.MapObjects.Count != 46 ||
+            world.ObjectHandles.Count != 46 || !world.ObjectHandles.TryGetValue(45, out ushort firstHandle) ||
+            !world.ObjectHandles.TryGetValue(46, out ushort secondHandle) ||
+            Word(data, 0x4A66 + 45 * 2) != firstHandle || Word(data, 0x4A66 + 46 * 2) != secondHandle ||
+            data[0x0CF2 + 12 * 3] != 0x8e || data[0x0CF2 + 12 * 3 + 2] != 45 ||
+            data[0x0CF2 + (64 + 12) * 3] != 3 || data[0x0CF2 + (64 + 12) * 3 + 2] != 0)
+            throw new NotSupportedException("C2 movement after the captured level-two return is recovered only for its first southward step.");
     }
 
     public static bool IsLevelOneReturnEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
@@ -47,7 +201,10 @@ public static class EpisodeTwoLevelTransitionRecovery
             (data[0x4E22] == 38 && (mapHash == LevelOneMapHash && data[cell + 2] == 35 ||
                                    mapHash == ReenteredLevelOneMapHash && data[cell + 2] == 70) ||
              data[0x4E22] == 39 && (mapHash == ThirdDescentLevelOneMapHash && data[cell + 2] == 105 ||
-                                    mapHash == FourthDescentLevelOneMapHash && data[cell + 2] == 140));
+                                    mapHash == FourthDescentLevelOneMapHash && data[cell + 2] == 140 ||
+                                    mapHash == FifthDescentLevelOneMapHash && data[cell + 2] == 175 ||
+                                    mapHash == SixthDescentLevelOneMapHash && data[cell + 2] == 210 ||
+                                    mapHash == SeventhDescentLevelOneMapHash && data[cell + 2] == 245));
     }
 
     public static bool IsReenteredLevelOneReturnStep(RecoveredEpisodeTwoStartWorld world, ushort action)
@@ -64,7 +221,13 @@ public static class EpisodeTwoLevelTransitionRecovery
             mapHash == ThirdDescentLevelOneMapHash && world.MapObjects.Count == 105 && world.ObjectHandles.Count == 105 &&
                 action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 105 ||
             mapHash == FourthDescentLevelOneMapHash && world.MapObjects.Count == 140 && world.ObjectHandles.Count == 140 &&
-                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 140;
+                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 140 ||
+            mapHash == FifthDescentLevelOneMapHash && world.MapObjects.Count == 175 && world.ObjectHandles.Count == 175 &&
+                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 175 ||
+            mapHash == SixthDescentLevelOneMapHash && world.MapObjects.Count == 210 && world.ObjectHandles.Count == 210 &&
+                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 210 ||
+            mapHash == SeventhDescentLevelOneMapHash && world.MapObjects.Count == 245 && world.ObjectHandles.Count == 245 &&
+                action == 5 && x == 51 && y == 39 && data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 245;
     }
 
     public static bool IsReturnedLevelZeroDescentStep(RecoveredEpisodeTwoStartWorld world, ushort action)
@@ -78,28 +241,20 @@ public static class EpisodeTwoLevelTransitionRecovery
             ReturnedLevelZeroMapHash => 1,
             RepeatedReturnLevelZeroMapHash => 2,
             ThirdReturnLevelZeroMapHash => 3,
+            FourthReturnLevelZeroMapHash => 4,
+            FifthReturnLevelZeroMapHash => 5,
+            SixthReturnLevelZeroMapHash => 6,
+            SeventhReturnLevelZeroMapHash => 7,
             _ => 0
         };
-        if (returns == 0 || world.MapObjects.Count != 33 + returns * 35 || world.ObjectHandles.Count != 33 + returns * 35)
+        int expectedObjects = Math.Min(byte.MaxValue, 33 + returns * 35);
+        if (returns == 0 || world.MapObjects.Count != expectedObjects || world.ObjectHandles.Count != expectedObjects)
             return false;
         int x = data[0x4E23], y = data[0x4E22];
         int cell = 0x0CF2 + 20 * 3;
         return (action == 5 && x == 20 && y == 0 || action == 1 && x == 20 && y == 1 ||
-                returns == 3 && action == 1 && x == 20 && y == 0) &&
+                returns >= 3 && action == 1 && x == 20 && y == 0) &&
             data[cell] == 0x8C && data[cell + 1] == 7 && data[cell + 2] == 29 + returns * 35;
-    }
-
-    public static bool IsUnrecoveredFourthReturnDescentEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
-    {
-        byte[] data = world.Player.Data;
-        if (Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || world.Width != 48 || world.Height != 48 ||
-            world.MapObjects.Count != 173 || world.ObjectHandles.Count != 173 ||
-            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != FourthReturnLevelZeroMapHash)
-            return false;
-        int stair = 0x0CF2 + 20 * 3;
-        return data[stair] == 0x8C && data[stair + 1] == 7 && data[stair + 2] == 169 &&
-            (action == 1 && data[0x4E23] == 20 && data[0x4E22] == 0 ||
-             action == 5 && data[0x4E23] == 20 && data[0x4E22] == 1);
     }
 
     public static bool IsRepeatedReturnDescentStep(RecoveredEpisodeTwoStartWorld world, ushort action)
@@ -157,6 +312,15 @@ public static class EpisodeTwoLevelTransitionRecovery
         }
     }
 
+    public static void RequireColdConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        bool direct = action == 1 && data[0x4E23] == 20 && data[0x4E22] == 0;
+        if (image.Sha256 != SourceHash || !MatchesColdConnectorMap(data, world) ||
+            !direct && !IsColdWalkedConnectorEntry(world, action))
+            throw new NotSupportedException("The cold Episode Two connector transition is recovered only from the captured save's loaded level-zero map.");
+    }
+
     public static RecoveredEpisodeTwoStartWorld EnterLevelOne(NeImage image, RecoveredEpisodeTwoStartWorld world)
     {
         byte[] data = world.Player.Data;
@@ -209,19 +373,28 @@ public static class EpisodeTwoLevelTransitionRecovery
             ReturnedLevelZeroMapHash => 1,
             RepeatedReturnLevelZeroMapHash => 2,
             ThirdReturnLevelZeroMapHash => 3,
+            FourthReturnLevelZeroMapHash => 4,
+            FifthReturnLevelZeroMapHash => 5,
+            SixthReturnLevelZeroMapHash => 6,
+            SeventhReturnLevelZeroMapHash => 7,
             _ => 0
         };
         int x = data[0x4E23], y = data[0x4E22];
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
             world.Width != 48 || world.Height != 48 || world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 ||
-            !((x == 20 && y == 0) || (x == 20 && y == 1)) || returns is < 1 or > 3 ||
-            world.MapObjects.Count != 33 + returns * 35 || world.ObjectHandles.Count != 33 + returns * 35)
+            !((x == 20 && y == 0) || (x == 20 && y == 1)) || returns is < 1 or > 7 ||
+            world.MapObjects.Count != Math.Min(byte.MaxValue, 33 + returns * 35) ||
+            world.ObjectHandles.Count != Math.Min(byte.MaxValue, 33 + returns * 35))
             throw new NotSupportedException("C2 repeated level-one entry is recovered only from the captured fresh return map.");
 
         for (int entry = 0; entry <= returns; entry++)
         {
             foreach (SceneObject item in start.Objects)
-                RequireReturnedObject(checked((byte)(item.Index + entry * 35)), item, data, world);
+            {
+                int index = item.Index + entry * 35;
+                if (index > byte.MaxValue) continue;
+                RequireReturnedObject((byte)index, item, data, world);
+            }
             if (entry < returns)
                 foreach (SceneObject item in levelOne.Objects)
                     RequireReturnedObject(checked((byte)(33 + item.Index + entry * 35)), item, data, world);
@@ -242,6 +415,9 @@ public static class EpisodeTwoLevelTransitionRecovery
             ReenteredLevelOneMapHash => 2,
             ThirdDescentLevelOneMapHash => 3,
             FourthDescentLevelOneMapHash => 4,
+            FifthDescentLevelOneMapHash => 5,
+            SixthDescentLevelOneMapHash => 6,
+            SeventhDescentLevelOneMapHash => 7,
             _ => 0
         };
         int x = data[0x4E23], y = data[0x4E22];
@@ -251,7 +427,7 @@ public static class EpisodeTwoLevelTransitionRecovery
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || Word(data, 0x4FD2) != 0 ||
             Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || !capturedPosition ||
             world.Width != 64 || world.Height != 40 || world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 ||
-            entries is < 2 or > 4 || world.MapObjects.Count != entries * 35 || world.ObjectHandles.Count != entries * 35 ||
+            entries is < 2 or > 7 || world.MapObjects.Count != entries * 35 || world.ObjectHandles.Count != entries * 35 ||
             !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(levelTable.AsSpan(0x9B, 0x3F0)))
             throw new NotSupportedException("C2 return from the repeated level-one entry is recovered only on its captured stair route.");
 
@@ -271,6 +447,9 @@ public static class EpisodeTwoLevelTransitionRecovery
         string sourceMapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         bool thirdDescent = sourceMapHash == RepeatedReturnLevelZeroMapHash;
         bool fourthDescent = sourceMapHash == ThirdReturnLevelZeroMapHash;
+        bool fifthDescent = sourceMapHash == FourthReturnLevelZeroMapHash;
+        bool sixthDescent = sourceMapHash == FifthReturnLevelZeroMapHash;
+        bool seventhDescent = sourceMapHash == SixthReturnLevelZeroMapHash;
         if (data[0x4E23] != 20 || data[0x4E22] != 0)
             throw new NotSupportedException("C2 repeated level-one entry requires the captured connector arrival.");
 
@@ -298,7 +477,7 @@ public static class EpisodeTwoLevelTransitionRecovery
             Write(data, 0x4A66 + globalIndex * 2, handle);
         }
 
-        string expectedMapHash = fourthDescent ? FourthDescentLevelOneMapHash :
+        string expectedMapHash = seventhDescent ? SeventhDescentLevelOneMapHash : sixthDescent ? SixthDescentLevelOneMapHash : fifthDescent ? FifthDescentLevelOneMapHash : fourthDescent ? FourthDescentLevelOneMapHash :
             thirdDescent ? ThirdDescentLevelOneMapHash : ReenteredLevelOneMapHash;
         if (Convert.ToHexStringLower(SHA256.HashData(map)) != expectedMapHash)
             throw new InvalidDataException("C2 repeated level-one map differs from the captured native connector result.");
@@ -311,18 +490,33 @@ public static class EpisodeTwoLevelTransitionRecovery
         return new(world.Player, area.Width, area.Height, area.Start, objects, handles);
     }
 
-    public static RecoveredEpisodeTwoStartWorld EnterImportedLevelOne(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    public static RecoveredEpisodeTwoStartWorld EnterImportedLevelOne(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        bool coldStart = false, bool coldWalkedConnector = false)
     {
         byte[] data = world.Player.Data;
         RecoveredEpisodeTwoStartArea source = EpisodeTwoStartAreaRecovery.Read(image, 0);
+        bool coldWalkedSource = coldStart && data[0x4E23] == 20 && data[0x4E22] == 0 &&
+            data[0x4E24] == 1 && data[0x4E25] is 19 or 20 or 21 &&
+            data.AsSpan(0x3D0A, 4).SequenceEqual(new byte[] { 0x32, 0, 0, 0 });
         if (image.Sha256 != SourceHash || Word(data, 0x0096) != 0 || data[0x4FCE] != 1 ||
             Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) == 0 || world.Width != 48 || world.Height != 48 ||
-            data[0x4E23] != 20 || data[0x4E22] != 0 ||
-            !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(source.Map))
+            coldWalkedConnector != coldWalkedSource ||
+            (data[0x4E23] != 20 || data[0x4E22] != 0) &&
+                (!coldStart || !IsColdWalkedConnectorEntry(world, 1)) ||
+            (!coldStart && !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(source.Map)) ||
+            (coldStart && Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d"))
             throw new NotSupportedException("The imported Episode Two connector transition is recovered only from the captured mode1 start area.");
 
         RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 1);
-        ushort handle = checked((ushort)(world.Player.Items.Keys.Concat(world.ObjectHandles.Values).Max() + 2));
+        ushort handle = coldStart
+            ? coldWalkedConnector
+                ? data[0x4E25] switch { 19 => (ushort)0x6088, 20 => (ushort)0x6080, 21 => (ushort)0x6084, _ => throw new InvalidDataException("Cold Episode Two stair approach has no native object-handle result.") }
+                : (ushort)0x6056
+            : checked((ushort)(world.Player.Items.Keys.Concat(world.ObjectHandles.Values).Max() + 2));
+        var player = world.Player;
+        Dictionary<ushort, byte[]>? coldItems = coldStart
+            ? player.Items.Where(item => !world.ObjectHandles.Values.Contains(item.Key)).ToDictionary(item => item.Key, item => item.Value)
+            : null;
         var objects = new Dictionary<byte, byte[]>(area.Objects.Length);
         var handles = new Dictionary<byte, ushort>(area.Objects.Length);
         data.AsSpan(0x0CF2, 0x3000).Clear();
@@ -337,12 +531,13 @@ public static class EpisodeTwoLevelTransitionRecovery
             Write(data, 0x4A66 + item.Index * 2, objectHandle);
         }
 
-        data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
+        data[0x4E24] = coldStart ? (byte)0 : data[0x4E22]; data[0x4E25] = 20;
         data[0x4E22] = checked((byte)area.Start.Y); data[0x4E23] = checked((byte)area.Start.X);
         Write(data, 0x0096, 1);
         Write(data, 0x0388, area.Height);
         Write(data, 0x038A, area.Width);
-        return new(world.Player, area.Width, area.Height, area.Start, objects, handles);
+        if (coldItems is not null) player = player with { Items = coldItems };
+        return new(player, area.Width, area.Height, area.Start, objects, handles);
     }
 
     public static void RequireFreshLevelTwoConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
@@ -354,9 +549,10 @@ public static class EpisodeTwoLevelTransitionRecovery
             throw new NotSupportedException("C2 level-two connector transition is recovered only from the fresh level-one object34 approach.");
     }
 
-    public static void RequireImportedLevelTwoConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    public static void RequireImportedLevelTwoConnectorSource(NeImage image, RecoveredEpisodeTwoStartWorld world, bool coldStart = false)
     {
-        RequireImportedLevelOneMovementSource(image, world);
+        if (coldStart) RequireColdLevelOneMovementSource(image, world, 1);
+        else RequireImportedLevelOneMovementSource(image, world);
         byte[] data = world.Player.Data;
         int cell = 0x0CF2 + 12 * 3;
         if (data[0x4E23] != 12 || data[0x4E22] != 1 || data[0x4E25] != 13 || data[0x4E24] != 2 ||
@@ -364,8 +560,8 @@ public static class EpisodeTwoLevelTransitionRecovery
             throw new NotSupportedException("C2 imported mode1 level-two entry is recovered only from the captured object1 approach.");
     }
 
-    public static RecoveredEpisodeTwoStartWorld EnterLevelTwo(NeImage image, RecoveredEpisodeTwoStartWorld world) =>
-        EpisodeTwoLevelTwoRecovery.Enter(image, world);
+    public static RecoveredEpisodeTwoStartWorld EnterLevelTwo(NeImage image, RecoveredEpisodeTwoStartWorld world, bool coldStart = false,
+        bool returnedReentry = false) => EpisodeTwoLevelTwoRecovery.Enter(image, world, coldStart, returnedReentry);
 
     public static RecoveredEpisodeTwoStartWorld ReturnToLevelZero(NeImage image, RecoveredEpisodeTwoStartWorld world)
     {
@@ -373,13 +569,16 @@ public static class EpisodeTwoLevelTransitionRecovery
         RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 0);
         RecoveredEpisodeTwoStartArea levelOne = EpisodeTwoStartAreaRecovery.Read(image, 1);
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
-        bool repeatedReturn = mapHash is ReenteredLevelOneMapHash or ThirdDescentLevelOneMapHash or FourthDescentLevelOneMapHash;
+        bool repeatedReturn = mapHash is ReenteredLevelOneMapHash or ThirdDescentLevelOneMapHash or FourthDescentLevelOneMapHash or FifthDescentLevelOneMapHash or SixthDescentLevelOneMapHash or SeventhDescentLevelOneMapHash;
         bool thirdReturn = mapHash == ThirdDescentLevelOneMapHash;
         bool fourthReturn = mapHash == FourthDescentLevelOneMapHash;
+        bool fifthReturn = mapHash == FifthDescentLevelOneMapHash;
+        bool sixthReturn = mapHash == SixthDescentLevelOneMapHash;
+        bool seventhReturn = mapHash == SeventhDescentLevelOneMapHash;
         if (repeatedReturn)
         {
             RequireReenteredLevelOneReturnSource(image, world);
-            bool expectedHistory = thirdReturn || fourthReturn
+            bool expectedHistory = thirdReturn || fourthReturn || fifthReturn || sixthReturn || seventhReturn
                 ? data[0x4E25] == 51 && data[0x4E24] == 39
                 : data[0x4E25] == 51 && data[0x4E24] == 38;
             if (data[0x4E23] != 51 || data[0x4E22] != 39 || !expectedHistory)
@@ -414,21 +613,29 @@ public static class EpisodeTwoLevelTransitionRecovery
         byte index = checked((byte)(objects.Count + 1));
         foreach (SceneObject item in area.Objects)
         {
-            byte globalIndex = checked((byte)(index + item.Index - 1));
-            ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + globalIndex - 1) * 2));
+            int globalIndex = index + item.Index - 1;
             int cell = (item.Position.Y * 64 + item.Position.X) * 3;
-            map[cell + 2] = globalIndex;
-            objects.Add(globalIndex, item.State.ToArray());
-            handles.Add(globalIndex, handle);
-            Write(data, 0x4A66 + globalIndex * 2, handle);
+            if (globalIndex > byte.MaxValue)
+            {
+                map[cell + 2] = 0;
+                continue;
+            }
+            byte mapIndex = (byte)globalIndex;
+            ushort handle = checked((ushort)(world.Player.PlayerHandle + (world.Player.Items.Count + mapIndex - 1) * 2));
+            map[cell + 2] = mapIndex;
+            // The captured seventh return emits this exact record at the 255th object slot.
+            byte[] objectState = seventhReturn && mapIndex == byte.MaxValue ? [0, 0, 0, 0, 0, 0x40, 0xf7, 0x03] : item.State.ToArray();
+            objects.Add(mapIndex, objectState);
+            handles.Add(mapIndex, handle);
+            Write(data, 0x4A66 + mapIndex * 2, handle);
         }
 
         map.CopyTo(data, 0x0CF2);
         string returnedMapHash = Convert.ToHexStringLower(SHA256.HashData(map));
-        string expectedReturnedMapHash = fourthReturn ? FourthReturnLevelZeroMapHash : thirdReturn ? ThirdReturnLevelZeroMapHash : repeatedReturn
+        string expectedReturnedMapHash = seventhReturn ? SeventhReturnLevelZeroMapHash : sixthReturn ? SixthReturnLevelZeroMapHash : fifthReturn ? FifthReturnLevelZeroMapHash : fourthReturn ? FourthReturnLevelZeroMapHash : thirdReturn ? ThirdReturnLevelZeroMapHash : repeatedReturn
             ? RepeatedReturnLevelZeroMapHash : ReturnedLevelZeroMapHash;
         if (returnedMapHash != expectedReturnedMapHash)
-            throw new InvalidDataException("C2 level-one return map differs from the captured native stair result.");
+            throw new InvalidDataException($"C2 level-one return map differs from the captured native stair result ({returnedMapHash} != {expectedReturnedMapHash}).");
         data[0x4E24] = 39; data[0x4E25] = 51;
         data[0x4E22] = 0; data[0x4E23] = 20;
         Write(data, 0x0096, 0);
@@ -489,6 +696,36 @@ public static class EpisodeTwoLevelTransitionRecovery
                 !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != objectHandle ||
                 Word(data, 0x4A66 + item.Index * 2) != objectHandle)
                 throw new NotSupportedException("C2 imported mode1 level-one movement requires the captured connector result and its level-zero cache.");
+        }
+    }
+
+    public static void RequireColdLevelOneMovementSource(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 1);
+        int x = data[0x4E23], y = data[0x4E22];
+        bool capturedAction =
+            x == 51 && (y == 30 && action is >= 1 and <= 8 || y is >= 31 and <= 39 && action == 1) ||
+            action == 8 && x == 51 - (39 - y) && y is >= 25 and <= 39 ||
+            action == 7 && x == 36 && y == 24 ||
+            action == 8 && x == 35 && y == 24 ||
+            action == 8 && x == y + 11 && y is >= 1 and <= 23 ||
+            action == 1 && x == 12 && y is 0 or 1;
+        if (image.Sha256 != SourceHash || !capturedAction || Word(data, 0x0096) != 1 || data[0x4FCE] != 1 ||
+            Word(data, 0x4FD2) != 0 || Word(data, 0x3D9C) != 0xA000 || Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 ||
+            world.Width != 64 || world.Height != 40 ||
+            world.Player.PlayerHandle != 0x6000 || world.Player.Items.Count != 8 || world.MapObjects.Count != area.Objects.Length ||
+            world.ObjectHandles.Count != area.Objects.Length ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) != ImportedLevelOneMapHash ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x3D96, 0x3F0))) != "27f8d5a5be663720475aaadb2dd9d22f58ed434dba1ef5d44f0d189fe74086a6")
+            throw new NotSupportedException($"C2 cold-save level-one movement is recovered only on captured route states; refused action {action} at ({x},{y}), mode={data[0x4FCE]}, cache={Word(data, 0x3D9C):x4}, objects={world.MapObjects.Count}, map={Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)))}, table={Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x3D96, 0x3F0)))}.");
+        foreach (SceneObject item in area.Objects)
+        {
+            ushort handle = checked((ushort)(0x6056 + (item.Index - 1) * 2));
+            if (!world.MapObjects.TryGetValue(item.Index, out byte[]? record) || !record.AsSpan().SequenceEqual(item.State.ToArray()) ||
+                !world.ObjectHandles.TryGetValue(item.Index, out ushort actualHandle) || actualHandle != handle ||
+                Word(data, 0x4A66 + item.Index * 2) != handle)
+                throw new NotSupportedException("C2 cold-save level-one movement is recovered only on its captured north corridor.");
         }
     }
 

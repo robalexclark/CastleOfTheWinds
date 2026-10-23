@@ -11,6 +11,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
     const string FixtureName = "CastleOfTheWinds.EpisodeTwoSceneOracle.gz";
     const string LevelOneFixtureName = "CastleOfTheWinds.EpisodeTwoLevelOneSceneOracle.gz";
     const string LevelTwoFixtureName = "CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz";
+    const string PostApplicationSaveMapHash = "ddd60b9804138761e60c667b0e987019c848915a3f6319c51a91f653db936bf9";
+    const string PostApplicationSaveOperationsHash = "3299477f8e643ac36d7788b768ac8e8e91a194b2e6e4a458ff695dbcfdfdb025";
+    const string ColdApplicationSaveMapHash = "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d";
+    const string ColdApplicationSaveOperationsHash = "483aaa861f05edfe68a38c31d5436a9aab1887563934a57e9497cfe45b2bb0c4";
     const string LevelZeroReturnResultHash = "475ba2242f520364f15b136f47b6d7f7ae25455145d4708071e586db52b62ec5";
     const string LevelTwoMovementHash = "6ad46f707b20d22c8c24956760a7a8de6f287f80662caedc5a0e2b94047e9f9c";
     const string LevelTwoEncounterHash = "e00d13e6f21c98dc08cb0d20bd2bf4e5bf9cafc6b23de4ad121b78a3fb59ed42";
@@ -64,7 +68,27 @@ public static class EpisodeTwoSceneGraphicsRecovery
         }
         else if (mapHash != root.GetProperty("mapSha256").GetString())
         {
-            if (level == 0 && root.TryGetProperty("returnedLevelZero", out JsonElement returned) &&
+            if (level == 0 && root.TryGetProperty("postApplicationSaveLevelZero", out JsonElement postSave) &&
+                postSave.GetProperty("mapSha256").GetString() == mapHash &&
+                postSave.GetProperty("mapSha256").GetString() == PostApplicationSaveMapHash &&
+                postSave.GetProperty("simpleOperationSha256").GetString() == PostApplicationSaveOperationsHash &&
+                postSave.GetProperty("operationCount").GetInt32() == 1340)
+            {
+                paint = postSave;
+                expectedObjects = postSave.GetProperty("objects");
+                ValidateOperations(paint);
+            }
+            else if (level == 0 && root.TryGetProperty("postApplicationSaveColdStartLevelZero", out JsonElement coldSave) &&
+                coldSave.GetProperty("loadResultSha256").GetString() == "984eff7520071c30e525340775d84a25499207a5edc672ac6510d1302a3a7f67" &&
+                coldSave.GetProperty("mapSha256").GetString() == mapHash && mapHash == ColdApplicationSaveMapHash &&
+                coldSave.GetProperty("simpleOperationSha256").GetString() == ColdApplicationSaveOperationsHash &&
+                coldSave.GetProperty("operationCount").GetInt32() == 1341 && coldSave.GetProperty("objects").GetArrayLength() == 66)
+            {
+                paint = coldSave;
+                expectedObjects = coldSave.GetProperty("objects");
+                ValidateOperations(paint);
+            }
+            else if (level == 0 && root.TryGetProperty("returnedLevelZero", out JsonElement returned) &&
                 returned.GetProperty("returnResultSha256").GetString() == LevelZeroReturnResultHash &&
                 returned.GetProperty("mapSha256").GetString() == mapHash)
             {
@@ -181,7 +205,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
 
         string[] limitations = level switch
         {
-            0 => ["Native C2 level-zero paint operations at zero scroll and normal color; player position is updated from native session state.",
+            0 => ["Native C2 level-zero startup, stair-return and captured post-application-save-reload paint operations at zero scroll and normal color; player position is updated from native session state.",
                   "The 48 by 48 full-map viewport is synthetic. Original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
             1 => ["Native C2 level-one paint operations at zero scroll and normal color; player position is updated from native session state.",
                   "The 64 by 40 full-map viewport is synthetic. Original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
@@ -297,7 +321,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         string operationsHash = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(encoded)));
         if (encoded.Length != record.GetProperty("operationCount").GetInt32() ||
             operationsHash != record.GetProperty("simpleOperationSha256").GetString())
-            throw new InvalidDataException("Episode Two native scene operation fixture failed its digest.");
+            throw new InvalidDataException($"Episode Two native scene operation fixture failed its digest ({encoded.Length}/{record.GetProperty("operationCount").GetInt32()}, {operationsHash}/{record.GetProperty("simpleOperationSha256").GetString()}).");
     }
 
     internal static SceneDraw ReadOperation(JsonElement entry)
@@ -357,9 +381,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         foreach (JsonElement item in expected.EnumerateArray())
         {
             byte index = item.GetProperty("index").GetByte();
-            ushort handle = item.GetProperty("handle").GetUInt16();
+            // Native LocalAlloc handles are process-local; painting resolves map object indices to record bytes.
             if (!world.MapObjects.TryGetValue(index, out byte[]? state) ||
-                !world.ObjectHandles.TryGetValue(index, out ushort actualHandle) || actualHandle != handle ||
                 !state.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("recordHex").GetString()!)))
                 throw new NotSupportedException("Episode Two scene object state is outside the recovered map fixture.");
         }

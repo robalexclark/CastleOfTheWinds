@@ -34,6 +34,9 @@ public static class SpellCastingRules
     public static ushort HealMediumWounds(ushort health, ushort maximumHealth)
         => HealWounds(health, maximumHealth, 16, 40);
 
+    public static ushort HealMajorWounds(ushort health, ushort maximumHealth)
+        => HealWounds(health, maximumHealth, 24, 60);
+
     internal static ushort HealWounds(ushort health, ushort maximumHealth, ushort minimum, ushort percent)
     {
         int amount = Math.Max(minimum, unchecked((ushort)(maximumHealth * percent)) / 100);

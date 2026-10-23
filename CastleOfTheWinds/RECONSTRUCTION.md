@@ -127,7 +127,7 @@ The workbench links `/api/1/opening-map`; fresh exports include `episode-1/openi
 
 ### Remaining work
 
-Fixed-object allocation/state and terrain-to-graphics mapping are now recovered for the static opening scene, as described below. A complete move must then preserve the original dispatcher’s order: boundary handling, closed-door change, active-entity encounter, terrain predicate, run-stop conditions, player position commit, traps/map transitions, and elapsed-time processing. These side effects must be recovered before connecting the current helpers into a playable movement loop. The original full Windows application has still not been replayed.
+This document began as a 2026-10-15 workbench snapshot; later runtime progress is tracked in [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md) and fixture detail in [analysis/README.md](analysis/README.md). Episode I now connects captured public routes through generated levels3–6 and recorded fixed-level stairs up to level20. Episode II now has native-backed startup, import/save handling, and selected public routes through level two. The full campaigns are still incomplete: broad movement and encounter states, remaining creatures and item effects, most Episode II floor routes, natural save/reload persistence, all-seed reachability, original Windows interaction and pixel comparison remain unverified or guarded.
 
 
 ## Fixed objects and static graphics milestone
@@ -154,7 +154,7 @@ The workbench now links `/opening-scene.html` and `/api/1/opening-scene`; fresh 
 
 The new `analysis/check_movement_entry.py` oracle pins segment 9 bytes `019e..020a`, executes the original branches and skips only redraw at `01d0`, verifying and removing its six argument bytes. It stops at the terrain call boundary (`0276`), encounter boundary (`020a`) or dispatcher exit (`03b5`). All 9,216 combinations of 256 terrain values, three cell flags, three repeat values and absent/inactive/two active object states match the C# output digest `b5a4f4a8aed40872246b3a302048b6bcee694ea11876947c2bf7cdee1e3978fd`. Source hash, encoding, ordering and shim limits are in `evidence/ghidra/movement-entry-oracle-episode-1.json`.
 
-The 50 is a raw dispatcher accumulator value, not yet interpreted as elapsed game time: the final path passes it through `1058:10fc`, `1058:10b8` and `1058:0bb0`. Ordinary movement later adds another 50. Those conversions and encounter effects remain unresolved. No episode-two equivalence is claimed for this new rule. The scene stays static until the subsequent run-stop checks, position commit, encounter resolution and turn effects are recovered.
+The 50 is a raw dispatcher accumulator value, not yet interpreted as elapsed game time: the final path passes it through `1058:10fc`, `1058:10b8` and `1058:0bb0`. Ordinary movement later adds another 50. Those conversions and encounter effects remain unresolved in this isolated helper analysis. Episode II equivalence is not claimed for this rule. Later captured movement routes are documented in `INTEGRATION_STATUS.md`; they do not establish general dispatcher coverage.
 
 Next trace coordinates: running checks `1040:027f..02e2`, position commit through `1040:0444`, encounter entry `1040:125a`, and final cost processing `1040:0397`. Encounter entry accesses a larger locked entity structure and calls additional routines; its field meanings and effects need independent validation before translation.
 

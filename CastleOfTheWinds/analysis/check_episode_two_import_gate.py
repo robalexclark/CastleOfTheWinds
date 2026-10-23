@@ -12,6 +12,8 @@ EXPECTED_SOURCE = 'a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05d
 SELECTOR = 0x1098
 HEADER_START, HEADER_END = 0x0e0c, 0x0e4d
 COMPLETION_START, COMPLETION_END = 0x0e87, 0x0e94
+DISPATCH_START, DISPATCH_END = 0x12de, 0x12e7
+CACHE_LOOP_EXIT_START, CACHE_LOOP_EXIT_END = 0x1438, 0x143d
 
 source = SOURCE.read_bytes()
 source_hash = hashlib.sha256(source).hexdigest()
@@ -104,6 +106,10 @@ for part_one, part_one_completed in ((False, False), (False, True), (True, False
 
 header_bytes = code[HEADER_START:HEADER_END]
 completion_bytes = code[COMPLETION_START:COMPLETION_END]
+dispatch_bytes = code[DISPATCH_START:DISPATCH_END]
+assert dispatch_bytes == bytes.fromhex('837ee6007403e95901')
+cache_loop_exit_bytes = code[CACHE_LOOP_EXIT_START:CACHE_LOOP_EXIT_END]
+assert cache_loop_exit_bytes == bytes.fromhex('3946f47303')
 encoded = bytearray()
 for case in header_cases:
     encoded.extend(struct.pack('<HBBBB', int(case['magic'], 16), case['byte2'], case['byte3'],
@@ -128,6 +134,20 @@ result = {
         'sliceSha256': hashlib.sha256(completion_bytes).hexdigest(),
         'stateByte': 'DS:4e20 bit1 (2)',
         'cases': completion_cases,
+    },
+    'postHeaderDispatch': {
+        'startOffset': DISPATCH_START, 'endOffsetExclusive': DISPATCH_END,
+        'instructionBytes': dispatch_bytes.hex(),
+        'sliceSha256': hashlib.sha256(dispatch_bytes).hexdigest(),
+        'routes': {'partOneFlagZero': '0x12e7 (C2 cache restore, then common list reader at 0x1440)',
+                   'partOneFlagNonzero': '0x1440 (common list reader for Episode I Part One import)'},
+        'cacheLoopExit': {
+            'startOffset': CACHE_LOOP_EXIT_START, 'endOffsetExclusive': CACHE_LOOP_EXIT_END,
+            'instructionBytes': cache_loop_exit_bytes.hex(),
+            'sliceSha256': hashlib.sha256(cache_loop_exit_bytes).hexdigest(),
+            'branchTarget': '0x1440 (common two-list reader)',
+        },
+        'execution': 'Static dispatch/cache-loop bytes; the 40 Unicorn cases execute the header and completion slices only.',
     },
     'stateBitEvidence': {
         'setAt': 'Episode II TEXTFILEWNDPROC 1070:1e77',

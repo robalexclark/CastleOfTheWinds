@@ -116,8 +116,9 @@ app.MapPost("/api/2/games", (EpisodeTwoGameCreation request) =>
     try
     {
         var session = new EpisodeTwoStartSession(games[1], request.Attributes.Select(value => checked((byte)value)).ToArray());
-        Guid id = Guid.NewGuid(); episodeTwoSessions[id] = session;
-        return Results.Ok(EpisodeTwoSessionResponse(id, session));
+        Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
+        episodeTwoSessions[id] = session;
+        return Results.Ok(response);
     }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (InvalidDataException ex) { return Results.Conflict(new { Message = ex.Message }); }
@@ -130,14 +131,44 @@ app.MapPost("/api/2/games/import", async (HttpRequest request) =>
     {
         RecoveredEpisodeTwoStartWorld world = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], bytes!);
         var session = new EpisodeTwoStartSession(games[1], world, showPartOneStory: true);
-        Guid id = Guid.NewGuid(); episodeTwoSessions[id] = session;
-        return Results.Ok(EpisodeTwoSessionResponse(id, session));
+        Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
+        episodeTwoSessions[id] = session;
+        return Results.Ok(response);
     }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (Exception ex) when (ex is InvalidDataException or ArgumentException or OverflowException)
     { return Results.BadRequest(new { Message = ex.Message }); }
 });
-app.MapGet("/api/2/games/{id:guid}", (Guid id) => episodeTwoSessions.TryGetValue(id, out var session) ? Results.Ok(EpisodeTwoSessionResponse(id, session)) : Results.NotFound());
+app.MapPost("/api/2/games/load", async (HttpRequest request) =>
+{
+    var (bytes, error) = await ReadBoundedBody(request, "Choose an Episode Two application-save file.");
+    if (error is not null) return error;
+    try
+    {
+        RecoveredEpisodeTwoStartWorld world = EpisodeTwoApplicationSaveRecovery.CreateCold(games[1], bytes!);
+        var session = new EpisodeTwoStartSession(games[1], world, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        Guid id = Guid.NewGuid(); var response = EpisodeTwoSessionResponse(id, session);
+        episodeTwoSessions[id] = session;
+        return Results.Ok(response);
+    }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (Exception ex) when (ex is InvalidDataException or ArgumentException or OverflowException)
+    { return Results.BadRequest(new { Message = ex.Message }); }
+});
+app.MapGet("/api/2/games/{id:guid}", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(EpisodeTwoSessionResponse(id, session)); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapGet("/api/2/games/{id:guid}/save", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.File(session.EncodeApplicationSave(), "application/octet-stream", "castle2.sav"); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (InvalidDataException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapGet("/api/2/games/{id:guid}/scene", (Guid id) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -150,6 +181,67 @@ app.MapPost("/api/2/games/{id:guid}/move", (Guid id, GameMove request) =>
     try { return Results.Ok(session.Move(request.Action)); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/get", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Pickup()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/use", (Guid id, GamePurchase request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Use(request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/target", (Guid id, GameMapTarget request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.X is not int x || request.Y is not int y) return Results.BadRequest(new { Message = "Choose a map tile for the pending item." });
+    try { return Results.Ok(session.CompleteClairvoyanceTarget(x, y)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/cancel", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CancelClairvoyanceTarget()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/spells/target", (Guid id, GameMapTarget request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.X is not int x || request.Y is not int y) return Results.BadRequest(new { Message = "Choose a map tile for the pending spell." });
+    try
+    {
+        if (session.Snapshot().Targeting is "magic-arrow" or "cold-bolt" or "cold-ball" or "sleep-monster" or "slow-monster" or "haste-monster" or "teleport-away" or "clone-monster" or "fireball" or "ball-lightning" or "fire-bolt" or "lightning-bolt") return Results.Ok(session.CompleteMagicArrowTarget(x, y));
+        if (session.Snapshot().Targeting == "clairvoyance-spell") return Results.Ok(session.CompleteClairvoyanceTarget(x, y));
+        return Results.Ok(session.CompleteLightTarget(x, y));
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/spells/cancel", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try
+    {
+        if (session.Snapshot().Targeting is "magic-arrow" or "cold-bolt" or "cold-ball" or "sleep-monster" or "slow-monster" or "haste-monster" or "teleport-away" or "clone-monster" or "fireball" or "ball-lightning" or "fire-bolt" or "lightning-bolt") return Results.Ok(session.CancelMagicArrowTarget());
+        if (session.Snapshot().Targeting == "clairvoyance-spell") return Results.Ok(session.CancelClairvoyanceTarget());
+        return Results.Ok(session.CancelLightTarget());
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/spells/cast", (Guid id, GameSpellChoice request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Index is not int index) return Results.BadRequest(new { Message = "Choose a learned spell." });
+    try { return Results.Ok(session.CastSpell(index, request.Handle, request.ContinueOverdraw)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
 app.MapPost("/api/2/games/{id:guid}/story/advance", (Guid id) =>
 {
@@ -350,10 +442,11 @@ public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 
 public sealed record GamePurchase(ushort Handle);
+public sealed record GameMapTarget(int? X, int? Y);
 
 public sealed record GameEquipmentSlot(ushort Slot);
 
-public sealed record GameSpellChoice(int? Index);
+public sealed record GameSpellChoice(int? Index, ushort? Handle = null, bool? ContinueOverdraw = null);
 
 public sealed record GameCastConfirmation(Guid? CastId, bool? Proceed);
 public sealed record GameCastFrame(Guid? CastId, int? Sequence);

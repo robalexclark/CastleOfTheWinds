@@ -1,0 +1,205 @@
+using System.Buffers.Binary;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+internal static class EpisodeTwoApplicationSaveRecovery
+{
+    const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
+    const int InventoryOffset = 1010;
+
+    public static RecoveredEpisodeTwoStartWorld Create(NeImage image, ReadOnlySpan<byte> input) => Create(image, input, coldStart: false);
+
+    public static RecoveredEpisodeTwoStartWorld CreateCold(NeImage image, ReadOnlySpan<byte> input)
+    {
+        return Create(image, input, coldStart: true);
+    }
+
+    static RecoveredEpisodeTwoStartWorld Create(NeImage image, ReadOnlySpan<byte> input, bool coldStart)
+    {
+        if (image.Sha256 != SourceHash) throw new InvalidDataException("Episode Two application-save recovery is established only for the supplied executable.");
+        if (input.Length < 256 || input.Length > 1_048_576 || Word(input, 0) != 0x7777 || input[2] != 1 || input[3] != 1 ||
+            input[5] != 0x43 || Word(input, 8) != 128)
+            throw new InvalidDataException("Unrecognized Episode Two version-one variant-one application save.");
+        byte[] save = input.ToArray();
+        int stateOffset = Word(save, 12), stateEnd = Word(save, 16), shopsOffset = Word(save, 20), shopsEnd = Word(save, 24);
+        int cacheTableOffset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(28)));
+        int listsOffset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(32)));
+        int inventoryEnd = stateOffset - 15, auxiliaryOffset = stateEnd, auxiliaryEnd = shopsOffset - 256;
+        if (stateOffset < InventoryOffset || stateEnd != stateOffset + 64 || inventoryEnd > save.Length || stateEnd > save.Length ||
+            auxiliaryEnd < auxiliaryOffset || shopsEnd < shopsOffset || shopsEnd > save.Length ||
+            shopsOffset != auxiliaryEnd + 256 || cacheTableOffset != shopsEnd + 198 ||
+            listsOffset < cacheTableOffset || listsOffset > save.Length - 4)
+            throw new InvalidDataException("Invalid Episode Two application-save block offsets.");
+
+        byte[] data = new byte[65536];
+        (coldStart ? image.Relocated(image.Segments[27]) : image.Data(image.Segments[27])).CopyTo(data, 0);
+        var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
+        ushort Allocate(byte[] record)
+        {
+            if (nextHandle > ushort.MaxValue - 2) throw new NotSupportedException("Episode Two application-save heap handles are exhausted.");
+            ushort handle = nextHandle; nextHandle += 2;
+            if (!records.TryAdd(handle, record)) throw new InvalidDataException("Duplicate Episode Two application-save heap handle.");
+            return handle;
+        }
+
+        ushort playerHandle = InventoryStorage.Decode(save.AsSpan(InventoryOffset, inventoryEnd - InventoryOffset), Allocate, out int inventoryBytes);
+        if (playerHandle == 0 || inventoryBytes != inventoryEnd - InventoryOffset)
+            throw new InvalidDataException("Invalid Episode Two application-save player inventory.");
+        Put(data, 0x4ef0, playerHandle);
+        var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
+        RecoveredEpisodeTwoStartWorld initialWorld;
+        if (coldStart)
+        {
+            RecoveredEpisodeTwoStartArea coldArea = EpisodeTwoStartAreaRecovery.Read(image, 0);
+            initialWorld = new(player, coldArea.Width, coldArea.Height, coldArea.Start,
+                new Dictionary<byte, byte[]>(), new Dictionary<byte, ushort>());
+        }
+        else initialWorld = EpisodeTwoStartWorldRecovery.Create(image, player);
+        var items = new ItemStore(initialWorld, image);
+
+        save.AsSpan(128, 128).CopyTo(data.AsSpan(0x4dee));
+        EpisodeTwoImportRules.ApplyCoreBlocks(data, save.AsSpan(256, InventoryOffset - 256));
+        EpisodeTwoImportRules.ApplyFixedFields(data, save.AsSpan(inventoryEnd, 15));
+        EpisodeTwoImportRules.ApplyStateBlock(data, save.AsSpan(stateOffset, 64), partOne: false);
+        int auxiliaryBytes = EpisodeTwoImportRules.ApplyAuxiliaryBlock(data, items, save.AsSpan(auxiliaryOffset, auxiliaryEnd - auxiliaryOffset));
+        if (auxiliaryOffset + auxiliaryBytes != auxiliaryEnd)
+            throw new InvalidDataException("Unexpected bytes after Episode Two application-save auxiliary data.");
+
+        const int shopCount = 12, shopTableOffset = 0x42a, shopRecordLength = 14;
+        if (shopsEnd - shopsOffset < shopCount * shopRecordLength)
+            throw new InvalidDataException("Truncated Episode Two application-save shop table.");
+        save.AsSpan(shopsOffset, shopCount * shopRecordLength).CopyTo(data.AsSpan(shopTableOffset));
+        int shopCursor = shopsOffset + shopCount * shopRecordLength;
+
+        int cacheWindowOffset = shopsEnd;
+        if (cacheTableOffset != cacheWindowOffset + 198) throw new InvalidDataException("Episode Two cache table moved past its native window block.");
+        int offsetsEnd = cacheTableOffset + 29 * 4, metadataEnd = offsetsEnd + 28 * 36, timestampsEnd = metadataEnd + 28 * 4;
+        if (timestampsEnd > save.Length || cacheTableOffset > listsOffset - 29 * 4)
+            throw new InvalidDataException("Truncated Episode Two cache tables.");
+        var cacheOffsets = new uint[29];
+        for (int i = 0; i < cacheOffsets.Length; i++) cacheOffsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(cacheTableOffset + i * 4));
+        if (cacheOffsets[0] != timestampsEnd || cacheOffsets[28] != listsOffset || cacheOffsets.Skip(1).Take(27).Any(value => value != 0))
+            throw new NotSupportedException("This Episode Two load supports only a single saved level-zero cache.");
+        save.AsSpan(offsetsEnd, 28 * 36).CopyTo(data.AsSpan(0x3d96));
+        save.AsSpan(metadataEnd, 28 * 4).CopyTo(data.AsSpan(0x4f48));
+        if (Word(data, 0x0096) != 0 || Word(data, 0x3d9c) == 0 || Word(data, 0x3d9e) != 0)
+            throw new NotSupportedException("This Episode Two save requires an active memory-backed level-zero cache.");
+
+        byte[] cache = save.AsSpan(checked((int)cacheOffsets[0]), checked((int)(cacheOffsets[28] - cacheOffsets[0]))).ToArray();
+        RestoredLevel restored = LevelStorage.DecodeUnoccupied(cache, items.Allocate, out int cacheBytes);
+        if (cacheBytes != cache.Length || restored.EffectQueueHandle != 0)
+            throw new NotSupportedException("Episode Two application-save actor or queued-effect caches are not recovered.");
+        RecoveredEpisodeTwoStartArea area = EpisodeTwoStartAreaRecovery.Read(image, 0);
+        if (!restored.Map.AsSpan().SequenceEqual(area.Map) || restored.Objects.Count != 33 ||
+            !restored.Objects.Keys.Order().SequenceEqual(Enumerable.Range(1, 33).Select(index => (byte)index)))
+            throw new NotSupportedException("Episode Two start-map rebinding is recovered only for the captured unmodified level-zero layout.");
+        byte[] mapTable = cache.AsSpan(16).ToArray();
+        _ = LevelMapStorage.Decode(mapTable, out int mapBytes);
+        ushort freeList = Word(mapTable, mapBytes);
+        restored.Map.CopyTo(data, 0x0cf2);
+        restored.LocalState.CopyTo(data, 0x4ee6);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x3d0a), restored.SavedClock);
+        data.AsSpan(0x4a66, 512).Clear(); Put(data, 0x4a66, freeList);
+        foreach (var pair in restored.ObjectHandles) Put(data, 0x4a66 + pair.Key * 2, pair.Value);
+        data.AsSpan(0x3d9c, 4).Clear();
+
+        int listBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(data, items, save.AsSpan(listsOffset));
+        if (listsOffset + listBytes != save.Length)
+            throw new InvalidDataException("Unexpected bytes after Episode Two application-save lists.");
+
+        area.Map.CopyTo(data, 0x0cf2);
+        byte[] areaData = image.Data(image.Segments[21]);
+        if (areaData.Length < 0x25e + 0x0c00) Array.Resize(ref areaData, 0x25e + 0x0c00);
+        var objects = restored.Objects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var objectHandles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
+        int rebuiltObjectCount = coldStart ? area.Objects.Length : 28;
+        for (int i = 0; i < rebuiltObjectCount; i++)
+        {
+            SceneObject source = area.Objects[i];
+            int cell = 0x0cf2 + (source.Position.Y * 64 + source.Position.X) * 3;
+            areaData.AsSpan(0xb1 + i * 13 + 2, 3).CopyTo(data.AsSpan(cell, 3));
+            if (!coldStart && i == 27) continue;
+            byte index = checked((byte)(34 + i));
+            byte[] record = source.State.ToArray(); ushort handle = items.Allocate(record);
+            objects.Add(index, record); objectHandles.Add(index, handle);
+            Put(data, 0x4a66 + index * 2, handle); data[cell + 2] = index;
+        }
+        for (int i = rebuiltObjectCount; i < area.Objects.Length; i++)
+        {
+            SceneObject source = area.Objects[i];
+            int tile = source.Position.Y * 64 + source.Position.X;
+            data[0x0cf2 + tile * 3] = areaData[0x25e + tile];
+            data[0x0cf2 + tile * 3 + 1] = 6;
+        }
+        for (int shop = 0; shop < shopCount; shop++)
+        {
+            int offset = shopTableOffset + shop * shopRecordLength;
+            ushort title = Word(data, offset + 10);
+            if (title != 0)
+            {
+                if (shopCursor >= shopsEnd) throw new InvalidDataException("Truncated Episode Two merchant title.");
+                int length = save[shopCursor++];
+                if (shopsEnd - shopCursor < length) throw new InvalidDataException("Truncated Episode Two merchant title bytes.");
+                byte[] text = new byte[length + 1]; save.AsSpan(shopCursor, length).CopyTo(text); shopCursor += length;
+                Put(data, offset + 10, items.Allocate(text));
+            }
+            if (Word(data, offset + 12) != 0)
+            {
+                ushort stock = InventoryStorage.Decode(save.AsSpan(shopCursor, shopsEnd - shopCursor), items.Allocate, out int stockBytes);
+                if (stock == 0) throw new InvalidDataException("Episode Two merchant stock resolved to a null handle.");
+                shopCursor += stockBytes; Put(data, offset + 12, stock);
+            }
+        }
+        if (shopCursor != shopsEnd) throw new InvalidDataException("Unexpected bytes after Episode Two merchant records.");
+        Put(data, 0x4a66, 0);
+        if (coldStart)
+            InitializeColdStartPosition(image, data, items);
+        var restoredPlayer = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, items.Records.ToDictionary(pair => pair.Key, pair => pair.Value));
+        return new(restoredPlayer, checked((short)Word(data, 0x038a)), checked((short)Word(data, 0x0388)), area.Start,
+            objects, objectHandles);
+    }
+
+    static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
+    static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);
+
+    static void InitializeColdStartPosition(NeImage image, byte[] data, ItemStore items)
+    {
+        uint state = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+        RandomStep row = EpisodeTwoRandomRules.Next(state, Word(data, 0x0388));
+        RandomStep column = EpisodeTwoRandomRules.Next(row.State, Word(data, 0x038A));
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), column.State);
+
+        byte[] definitions = image.Data(image.Segments[17]);
+        if (definitions.Length < 0x4F4) throw new InvalidDataException("Episode Two tile definitions are truncated during cold-load placement.");
+        int height = Word(data, 0x0388), width = Word(data, 0x038A);
+        int y = row.Value, x = column.Value;
+        for (int scanned = 0; scanned < height * width; scanned++)
+        {
+            int cell = 0x0CF2 + (y * 64 + x) * 3;
+            byte terrain = data[cell];
+            byte tileFlags = definitions[0xF6 + terrain * 4];
+            int appearance = tileFlags & 0x3F;
+            if (appearance == 0x30) appearance = data[0x411F + terrain];
+            bool passable = appearance != 0 && terrain is >= 0x67 and <= 0x80 && data[cell + 2] != 0 || (tileFlags & 0x80) != 0;
+            byte objectIndex = data[cell + 2];
+            bool occupied = passable && objectIndex != 0 &&
+                Word(items.Record(Word(data, 0x4A66 + objectIndex * 2)), 0) != 0;
+            if (passable && !occupied)
+            {
+                data[0x4E22] = checked((byte)y);
+                data[0x4E23] = checked((byte)x);
+                data[0x4E24] = checked((byte)y);
+                data[0x4E25] = checked((byte)x);
+                return;
+            }
+            if (++x == width)
+            {
+                x = 0;
+                if (++y == height) y = 0;
+            }
+        }
+        throw new NotSupportedException("Episode Two cold-load start-position search found no native-valid floor cell.");
+    }
+}

@@ -108,8 +108,12 @@ stubs = {0xF0000 + offset: key for key, offset in imports.items()}
 heap = {}
 next_handle = 0x6000
 next_pointer = 0xF000
+global_blocks = {}
+next_global_handle = [0xA000]
+next_global_offset = [0x1000]
 status_calls = []
 user_calls = []
+cursor_position = [0, 0]
 story_page_mode = False
 story_page_calls = []
 story_handler_entry = {}
@@ -169,6 +173,11 @@ def hook(cpu, address, size, user):
             story_page_calls.append(dict(name="GETDC", arguments=arguments, result=0))
             ret(2, 0)
             return
+        if not story_page_mode and ordinal == 66:
+            arguments = list(struct.unpack("<H", cpu.mem_read(args, 2)))
+            user_calls.append(dict(name="GETDC", arguments=arguments, result=0))
+            ret(2, 0)
+            return
         if story_page_mode and ordinal == 41:
             arguments = list(struct.unpack("<15H", cpu.mem_read(args, 30)))
             story_page_calls.append(dict(name="CREATEWINDOW", arguments=arguments, result=0x7779))
@@ -180,9 +189,26 @@ def hook(cpu, address, size, user):
             ret(4, 1)
             return
         # Scripted traces inject no Win16 queue messages, so PEEKMESSAGE returns false.
-        user_api = {109: ("PEEKMESSAGE", 14, 0), 124: ("UPDATEWINDOW", 2, 1), 175: ("LOADBITMAP", 6, 0x1234), 64: ("SETSCROLLRANGE", 10, 1),
+        user_api = {109: ("PEEKMESSAGE", 14, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),
+                    22: ("SETFOCUS", 2, 0), 28: ("CLIENTTOSCREEN", 6, 1), 29: ("SCREENTOCLIENT", 6, 1),
+                    34: ("ENABLEWINDOW", 4, 1), 69: ("SETCURSOR", 2, 0), 71: ("SHOWCURSOR", 2, 1),
+                    104: ("MESSAGEBEEP", 2, 1), 124: ("UPDATEWINDOW", 2, 1), 155: ("ENABLEMENUITEM", 6, 1),
+                    157: ("GETMENU", 2, 0), 158: ("SETMENU", 4, 1), 159: ("GETSUBMENU", 4, 0),
+                    160: ("DRAWMENUBAR", 2, 1), 174: ("LOADICON", 6, 0x1234),
+                    175: ("LOADBITMAP", 6, 0x1234), 64: ("SETSCROLLRANGE", 10, 1),
                     61: ("SCROLLWINDOW", 14, 1), 62: ("SETSCROLLPOS", 8, 1),
                     72: ("SETRECT", 12, 1), 125: ("INVALIDATERECT", 8, 1)}
+        if ordinal == 17:
+            pointer, segment = struct.unpack("<2H", cpu.mem_read(args, 4))
+            cpu.mem_write((segment << 4) + pointer, struct.pack("<2h", *cursor_position))
+            user_calls.append(dict(name="GETCURSORPOS", arguments=[pointer, segment], result=1, cursor=cursor_position.copy()))
+            ret(4, 1)
+            return
+        if ordinal == 70:
+            call_args = list(struct.unpack("<2H", cpu.mem_read(args, 4)))
+            user_calls.append(dict(name="SETCURSORPOS", arguments=call_args, result=1))
+            ret(0, 1)
+            return
         assert ordinal in user_api, ("unexpected USER import", ordinal,
                                      hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)))
         name, pop_bytes, result = user_api[ordinal]
@@ -192,6 +218,9 @@ def hook(cpu, address, size, user):
             bottom, right, top, left, offset, segment = call_args
             cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
         ret(pop_bytes, result)
+        return
+    if module == 2 and ordinal == 69:
+        ret(2, 1)
         return
     assert module == 1, ("unexpected imported module", module, ordinal,
                          hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)))
@@ -265,6 +294,44 @@ def hook(cpu, address, size, user):
         handle = struct.unpack("<H", cpu.mem_read(args, 2))[0]
         assert handle in heap
         ret(2)
+    elif ordinal == 15:
+        low, high, flags = struct.unpack("<3H", cpu.mem_read(args, 6))
+        length = low | high << 16
+        assert flags == 0x42 and length > 0, (flags, length)
+        handle, pointer = next_global_handle[0], next_global_offset[0]
+        next_global_handle[0] += 2
+        next_global_offset[0] += (length + 15) & ~15
+        assert next_global_offset[0] <= 0x10000, ("synthetic GlobalAlloc exhausted its arena", length)
+        global_blocks[handle] = {"offset": pointer, "length": length}
+        cpu.mem_write(0xE0000 + pointer, bytes(length))
+        ret(6, handle)
+    elif ordinal == 16:
+        flags, low, high, handle = struct.unpack("<4H", cpu.mem_read(args, 8))
+        length = low | high << 16
+        assert flags == 0x42 and length > 0 and handle in global_blocks, (flags, length, handle)
+        block = global_blocks[handle]
+        previous = bytes(cpu.mem_read(0xE0000 + block["offset"], min(block["length"], length)))
+        cpu.mem_write(0xE0000 + block["offset"], previous + bytes(max(0, length - len(previous))))
+        block["length"] = length
+        ret(8, handle)
+    elif ordinal == 17:
+        (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
+        assert handle in global_blocks, ("GlobalFree unknown handle", handle)
+        global_blocks.pop(handle)
+        ret(2, 0)
+    elif ordinal == 18:
+        (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
+        assert handle in global_blocks, ("GlobalLock unknown handle", handle)
+        ret(2, global_blocks[handle]["offset"])
+        cpu.reg_write(UC_X86_REG_DX, 0xE000)
+    elif ordinal == 19:
+        (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
+        assert handle in global_blocks, ("GlobalUnlock unknown handle", handle)
+        ret(2, 1)
+    elif ordinal == 20:
+        (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
+        assert handle in global_blocks, ("GlobalSize unknown handle", handle)
+        ret(2, global_blocks[handle]["length"])
     else:
         raise AssertionError(("unexpected KERNEL import", ordinal))
 

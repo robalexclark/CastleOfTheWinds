@@ -346,7 +346,7 @@
   "nativeResultSha256": "1748b49c98e84e9a80f0a416f15369152375c1ea3440d90cf634c83ca9ca652a",
   "limits": [
     "Executes original CASTLE2 instructions from 1098:1440 through 1098:15bb; file operations and successful LocalAlloc calls are boundary shims.",
-    "The captured save contains two absent lists. Synthetic streams exercise count-zero, one-record and multiple-record list blocks, including both lists in sequence.",
+    "The captured Episode I save contains two absent lists. Synthetic streams exercise count-zero, one-record and multiple-record list blocks, including both lists in sequence.",
     "Native movable-handle pointer cells are canonicalized; managed records retain the exact bytes copied/read into each allocated block.",
     "LocalAlloc failure UI/retry, malformed native heap states, the later Inventory window, character conversion, world creation, file/UI flow and Episode Two gameplay remain outside this fixture."
   ],

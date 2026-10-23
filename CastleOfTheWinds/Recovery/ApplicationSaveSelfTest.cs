@@ -209,6 +209,12 @@ public static class ApplicationSaveSelfTest
         if (nativeSave.Length != 5319 || Convert.ToHexStringLower(SHA256.HashData(nativeSave)) != "55e52fd9e8888f91bce5b7bbe3d7cddd60b36d82649e3facc8539c77cdb4e7e5" ||
             BinaryPrimitives.ReadUInt16LittleEndian(nativeSave) != 0x7777 || nativeSave[2] != 1 || nativeSave[3] != 1)
             throw new InvalidDataException("Native Episode Two save fixture header changed.");
+        var fresh = new EpisodeTwoStartSession(episodeTwo, new byte[] { 40, 40, 40, 40 });
+        byte[] freshData = fresh.World.Player.Data.ToArray();
+        try { _ = fresh.EncodeApplicationSave(); throw new InvalidDataException("An unrecovered fresh Episode Two save was emitted."); }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two save writing is recovered only for an imported level-zero character.") { }
+        if (!freshData.AsSpan().SequenceEqual(fresh.World.Player.Data))
+            throw new InvalidDataException("Refusing an unrecovered fresh Episode Two save changed player data.");
         VerifyEpisodeTwoNativeReloadFixture(episodeOne, episodeTwo, evidenceRoot);
         try
         {
@@ -216,13 +222,14 @@ public static class ApplicationSaveSelfTest
             throw new InvalidDataException("A native Episode Two save was treated as an Episode One application save.");
         }
         catch (NotSupportedException ex) when (ex.Message == "Episode Two application-save restoration is not connected.") { }
-        Console.WriteLine("PASS application-save load refuses both Episode Two header variants; the native reload fixture retains its complete post-load data and allocations.");
+        Console.WriteLine("PASS Episode I load refuses Episode Two saves; C2 zero-window save header and moved-character cold reload match native state, with only process-local and WNDPROC-unused stack bytes normalized.");
     }
 
     static void VerifyEpisodeTwoNativeReloadFixture(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
     {
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "episode-2-application-save-page15-oracle.json")));
         JsonElement trace = document.RootElement, loader = trace.GetProperty("loader");
+        VerifyStartAreaRebuildTrace(loader, 28, 27, expectLoopReturn: false);
         byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-page15.bin"));
         byte[] loadedData = Convert.FromHexString(trace.GetProperty("loadedData").GetString()!);
         string loadedDataHash = Convert.ToHexStringLower(SHA256.HashData(loadedData));
@@ -255,14 +262,40 @@ public static class ApplicationSaveSelfTest
             long length = (long)read.GetProperty("unit").GetInt32() * read.GetProperty("count").GetInt32();
             if (length <= 0 || offset < 0 || offset > nativeSave.Length - length || destination < 0 || destination > 0x10000 - length)
                 throw new InvalidDataException("Native Episode Two save read range is outside its stream or segment.");
+            if (offset < 1687 && offset + length > 1431)
+                throw new InvalidDataException("Native Episode Two loader began reading its 256-byte skipped window block.");
         }
+        JsonElement layoutRead = reads[28];
+        if (layoutRead.GetProperty("offset").GetInt32() != 1855 || layoutRead.GetProperty("destination").GetInt32() != 62522 ||
+            layoutRead.GetProperty("unit").GetInt32() != 198 || layoutRead.GetProperty("count").GetInt32() != 1 ||
+            Word(nativeSave, 1855) != 0 || Word(nativeSave, 1857) != Word(loadedData, 0x422e) ||
+            Word(nativeSave, 1859) != Word(loadedData, 0x4230))
+            throw new InvalidDataException("Native Episode Two zero-window descriptor header changed.");
         foreach (JsonElement seek in seeks)
             if (seek.GetProperty("offset").GetInt32() < 0 || seek.GetProperty("offset").GetInt32() > nativeSave.Length ||
                 seek.GetProperty("mode").GetInt32() is < 0 or > 2)
                 throw new InvalidDataException("Native Episode Two save seek is outside its stream.");
 
+        int listsOffset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(32)));
+        if (listsOffset != nativeSave.Length - 4 || reads[40].GetProperty("offset").GetInt32() != listsOffset ||
+            reads[40].GetProperty("destination").GetInt32() != 0x40c || reads[40].GetProperty("unit").GetInt32() != 2 ||
+            reads[41].GetProperty("offset").GetInt32() != listsOffset + 2 || reads[41].GetProperty("destination").GetInt32() != 0x40e ||
+            reads[41].GetProperty("unit").GetInt32() != 2 || Word(nativeSave, listsOffset) != 0 || Word(nativeSave, listsOffset + 2) != 0 ||
+            Word(loadedData, 0x40c) != 0 || Word(loadedData, 0x40e) != 0)
+            throw new InvalidDataException("Native C2 cache restore did not converge on the common empty list block.");
+
         byte[] importedSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
         RecoveredEpisodeTwoStartWorld importedWorld = EpisodeTwoPartOneImportRecovery.Create(episodeOne, episodeTwo, importedSave);
+        var customIconWorld = EpisodeTwoPartOneImportRecovery.Create(episodeOne, episodeTwo, importedSave);
+        var customIconSession = new EpisodeTwoStartSession(episodeTwo, customIconWorld, showPartOneStory: true);
+        _ = customIconSession.AdvanceStory();
+        customIconSession.World.Player.Data[0x4e29] = 1;
+        try { _ = customIconSession.EncodeApplicationSave(); throw new InvalidDataException("An unrecovered custom-icon C2 save was emitted."); }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two custom player-icon saves are not recovered.") { }
+        byte[] listData = importedWorld.Player.Data.ToArray();
+        int listBytes = EpisodeTwoImportRules.ApplyEpisodeTwoSaveCollections(listData, new ItemStore(importedWorld, episodeTwo), nativeSave.AsSpan(listsOffset));
+        if (listBytes != 4 || Word(listData, 0x40c) != Word(loadedData, 0x40c) || Word(listData, 0x40e) != Word(loadedData, 0x40e))
+            throw new InvalidDataException("Managed common list reader differs from the native C2 empty-list load.");
         JsonElement[] floorObjectsBefore = loader.GetProperty("floorObjectsBefore").EnumerateArray().ToArray();
         if (floorObjectsBefore.Length != importedWorld.MapObjects.Count)
             throw new InvalidDataException("Native Episode Two pre-load floor-object table changed.");
@@ -288,10 +321,122 @@ public static class ApplicationSaveSelfTest
             !restoredCache.Map.AsSpan().SequenceEqual(importedWorld.Player.Data.AsSpan(0x0cf2, 0x3000)) ||
             restoredCache.Objects.Count != importedWorld.MapObjects.Count)
             throw new InvalidDataException("Native C2 application-save cache did not decode to its imported level-zero state.");
+        if (!restoredCache.Map.AsSpan().SequenceEqual(EpisodeTwoStartAreaRecovery.Read(episodeTwo, 0).Map))
+            throw new InvalidDataException("Captured C2 cache map differs from the native fixed-area constructor before reload rebinding.");
         foreach (var (index, expected) in importedWorld.MapObjects)
             if (!restoredCache.Objects.TryGetValue(index, out byte[]? actual) || !expected.AsSpan().SequenceEqual(actual) ||
                 !cacheStore.Record(restoredCache.ObjectHandles[index]).AsSpan().SequenceEqual(expected))
                 throw new InvalidDataException($"Native C2 application-save cache object {index} differs from its imported record.");
+
+        var saveSession = new EpisodeTwoStartSession(episodeTwo, importedWorld, showPartOneStory: true);
+        _ = saveSession.AdvanceStory();
+        byte[] beforeSave = saveSession.World.Player.Data.ToArray();
+        byte[] managedSave = saveSession.EncodeApplicationSave();
+        if (!beforeSave.AsSpan().SequenceEqual(saveSession.World.Player.Data))
+            throw new InvalidDataException("Episode Two save writing mutated the live player data.");
+        byte[] comparableNativeSave = nativeSave.ToArray();
+        if (BinaryPrimitives.ReadUInt16LittleEndian(comparableNativeSave.AsSpan(188)) != 0x1234)
+            throw new InvalidDataException("The native Episode Two save fixture no longer contains the bounded LOADICON handle at DS:4e2a.");
+        comparableNativeSave.AsSpan(188, 2).Clear();
+        comparableNativeSave.AsSpan(1431, 256).Clear();
+        comparableNativeSave.AsSpan(1861, 192).Clear();
+        if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
+        {
+            if (managedSave.Length != comparableNativeSave.Length)
+                throw new InvalidDataException($"Managed Episode Two save length differs from the native writer ({managedSave.Length} vs {comparableNativeSave.Length}).");
+            int difference = Enumerable.Range(0, Math.Min(managedSave.Length, nativeSave.Length))
+                .FirstOrDefault(index => managedSave[index] != comparableNativeSave[index], -1);
+            if (difference >= 0)
+                throw new InvalidDataException($"Managed Episode Two save differs from the native writer at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}).");
+        }
+        var movedSaveSession = new EpisodeTwoStartSession(episodeTwo, importedWorld, showPartOneStory: true);
+        _ = movedSaveSession.AdvanceStory();
+        EpisodeTwoMoveResult savedMove = movedSaveSession.Move(1);
+        if (!savedMove.Moved) throw new InvalidDataException("The captured Episode Two north move could not prepare the save round-trip state.");
+        var coldSaveReload = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, movedSaveSession.EncodeApplicationSave());
+        var coldSaveSession = new EpisodeTwoStartSession(episodeTwo, coldSaveReload, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, coldStartConnector: true);
+        EpisodeTwoSessionSnapshot savedState = movedSaveSession.Snapshot(), loadedState = coldSaveSession.Snapshot();
+        byte[] EncodeInventory(RecoveredEpisodeTwoStartWorld source) => InventoryStorage.Encode(Word(source.Player.Data, 0x4ef0),
+            handle => source.Player.Items.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException("Missing round-trip inventory record."));
+        if (savedState.Health != loadedState.Health || savedState.MaximumHealth != loadedState.MaximumHealth ||
+            savedState.Mana != loadedState.Mana || savedState.MaximumMana != loadedState.MaximumMana ||
+            savedState.Clock != loadedState.Clock || !savedState.Attributes.AsSpan().SequenceEqual(loadedState.Attributes) ||
+            !EncodeInventory(movedSaveSession.World).AsSpan().SequenceEqual(EncodeInventory(coldSaveReload)))
+            throw new InvalidDataException("Episode Two save writing did not preserve the moved character's stats, clock, attributes or item records through cold reload.");
+
+        RecoveredEpisodeTwoStartWorld managedReload = EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, nativeSave);
+        if (managedReload.Player.Data.Length != loadedData.Length ||
+            !managedReload.Player.Data.AsSpan(0x0cf2, 0x3000).SequenceEqual(loadedData.AsSpan(0x0cf2, 0x3000)) ||
+            managedReload.MapObjects.Count != 60 || managedReload.ObjectHandles.Count != 60 ||
+            managedReload.ObjectHandles.Any(pair => Word(managedReload.Player.Data, 0x4a66 + pair.Key * 2) != pair.Value ||
+                !managedReload.Player.Items.TryGetValue(pair.Value, out byte[]? record) || !managedReload.MapObjects[pair.Key].AsSpan().SequenceEqual(record)) ||
+            Word(managedReload.Player.Data, 0x4ef0) != managedReload.Player.PlayerHandle ||
+            managedReload.Player.Items.Keys.Any(handle => handle == 0))
+            throw new InvalidDataException("Managed Episode Two application-save recovery differs from its native level-zero re-entry map, object table or player heap.");
+        RecoveredEpisodeTwoStartWorld encodedReload = EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, managedSave);
+        byte[] expectedReloadData = managedReload.Player.Data.ToArray();
+        expectedReloadData.AsSpan(0x4e2a, 2).Clear();
+        if (!encodedReload.Player.Data.AsSpan().SequenceEqual(expectedReloadData) ||
+            encodedReload.MapObjects.Count != managedReload.MapObjects.Count ||
+            encodedReload.MapObjects.Any(pair => !managedReload.MapObjects.TryGetValue(pair.Key, out byte[]? record) ||
+                !pair.Value.AsSpan().SequenceEqual(record)))
+            throw new InvalidDataException("Managed Episode Two save does not reload to the native imported level-zero state.");
+        foreach (JsonElement item in trace.GetProperty("loadedObjects").EnumerateArray())
+        {
+            byte index = item.GetProperty("index").GetByte(); byte[] nativeRecord = Convert.FromHexString(item.GetProperty("record").GetString()!);
+            if (!managedReload.MapObjects.TryGetValue(index, out byte[]? managedRecord) || !managedRecord.AsSpan().SequenceEqual(nativeRecord))
+                throw new InvalidDataException($"Managed Episode Two re-entry object {index} differs from the native allocation.");
+        }
+        var loadedSession = new EpisodeTwoStartSession(episodeTwo, managedReload, importedPartOne: true, showPartOneStory: false);
+        EpisodeTwoSessionSnapshot snapshot = loadedSession.Snapshot();
+        if (snapshot.Level != Word(loadedData, 0x0096) || snapshot.X != loadedData[0x4e23] || snapshot.Y != loadedData[0x4e22] ||
+            snapshot.Health != unchecked((short)Word(loadedData, 0x4e02)) || snapshot.MaximumHealth != unchecked((short)Word(loadedData, 0x4e04)) ||
+            snapshot.Mana != unchecked((short)Word(loadedData, 0x4e06)) || snapshot.MaximumMana != unchecked((short)Word(loadedData, 0x4e08)) ||
+            snapshot.Clock != BinaryPrimitives.ReadUInt32LittleEndian(loadedData.AsSpan(0x3d0a)) ||
+            snapshot.Width != Word(loadedData, 0x038a) || snapshot.Height != Word(loadedData, 0x0388) || snapshot.Story is not null ||
+            !snapshot.Attributes.AsSpan().SequenceEqual(loadedData.AsSpan(0x4dee, 8)) ||
+            !snapshot.Map.AsSpan().SequenceEqual(loadedData.AsSpan(0x0cf2, 0x3000)) || snapshot.Objects.Length != 60)
+            throw new InvalidDataException("Episode Two application-save session snapshot differs from the native reloaded player and world.");
+        RecoveredSceneGraphics loadedScene = loadedSession.Scene();
+        if (loadedScene.Scene.Width != 48 || loadedScene.Scene.Height != 48 || loadedScene.Operations.Count != 1340 ||
+            loadedScene.Assets.Count == 0 || !loadedScene.Scene.Limitations.Any(item => item.Contains("application-save-reload", StringComparison.Ordinal)))
+            throw new InvalidDataException("Episode Two reloaded level-zero scene differs from its captured native painter fixture.");
+        using (var movementFile = File.OpenRead(Path.Combine(evidenceRoot, "episode-2-application-save-movement-oracle.json.gz")))
+        using (var movementGzip = new GZipStream(movementFile, CompressionMode.Decompress))
+        using (JsonDocument movementDocument = JsonDocument.Parse(movementGzip))
+        {
+            JsonElement movement = movementDocument.RootElement;
+            EpisodeTwoMoveResult moved = loadedSession.Move(movement.GetProperty("action").GetUInt16());
+            if (movement.GetProperty("sourceSha256").GetString() != episodeTwo.Sha256 ||
+                movement.GetProperty("loadedDataSha256").GetString() != loadedDataHash ||
+                movement.GetProperty("nativeReturn").GetInt32() != 1 || movement.GetProperty("resultSha256").GetString() != "73563cf3e29668d672d15e0b0fab82ef4a720f11a969e91d35c4bfc581090e48" ||
+                movement.GetProperty("instructionSha256").GetString() != "5d9765011db63f4293f2c03a923a4b048b1f2c72ce30a21561a9f7e64b2879ac" ||
+                !moved.Moved || moved.State.X != 28 || moved.State.Y != 22 ||
+                moved.State.Clock != BinaryPrimitives.ReadUInt32LittleEndian(Convert.FromHexString(movement.GetProperty("state").GetProperty("clock").GetString()!)) ||
+                !moved.State.Map.AsSpan().SequenceEqual(Convert.FromHexString(movement.GetProperty("map").GetString()!)))
+                throw new InvalidDataException("Episode Two post-load floor movement differs from the original native dispatcher.");
+            foreach (JsonProperty range in movement.GetProperty("stateRanges").EnumerateObject())
+            {
+                if (range.Name == "objectHandles") continue;
+                int offset = range.Value[0].GetInt32(), length = range.Value[1].GetInt32();
+                if (!managedReload.Player.Data.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(movement.GetProperty("state").GetProperty(range.Name).GetString()!)))
+                    throw new InvalidDataException($"Episode Two post-load movement field {range.Name} differs from native execution.");
+            }
+            foreach (JsonProperty range in movement.GetProperty("calendarRanges").EnumerateObject())
+            {
+                int offset = range.Value[0].GetInt32(), length = range.Value[1].GetInt32();
+                if (!managedReload.Player.Data.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(movement.GetProperty("calendarEffects").GetProperty(range.Name).GetString()!)))
+                    throw new InvalidDataException($"Episode Two post-load calendar field {range.Name} differs from native execution.");
+            }
+            RecoveredSceneGraphics movedScene = loadedSession.Scene();
+            if (movedScene.Operations.Count != 1340 || movedScene.Scene.Start != new MapPosition(28, 22))
+                throw new InvalidDataException("Episode Two post-load scene did not follow the native player position after movement.");
+        }
+        bool truncatedC2Rejected = false;
+        try { EpisodeTwoApplicationSaveRecovery.Create(episodeTwo, nativeSave.AsSpan(0, nativeSave.Length - 1)); }
+        catch (InvalidDataException) { truncatedC2Rejected = true; }
+        if (!truncatedC2Rejected) throw new InvalidDataException("Episode Two application-save recovery accepted a truncated collection footer.");
 
         JsonElement map = loader.GetProperty("map");
         byte[] loadedMap = loadedData.AsSpan(0x0cf2, 0x3000).ToArray();
@@ -364,12 +509,13 @@ public static class ApplicationSaveSelfTest
                 !record.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("record").GetString()!)))
                 throw new InvalidDataException($"Native Episode Two application-save object {index} does not match its loaded allocation.");
         }
-        VerifyEpisodeTwoColdReloadFixture(episodeTwo, trace);
+        VerifyEpisodeTwoColdReloadFixture(episodeTwo, trace, evidenceRoot);
     }
 
-    static void VerifyEpisodeTwoColdReloadFixture(NeImage image, JsonElement trace)
+    static void VerifyEpisodeTwoColdReloadFixture(NeImage image, JsonElement trace, string evidenceRoot)
     {
         JsonElement cold = trace.GetProperty("coldLoad");
+        VerifyStartAreaRebuildTrace(cold, 33, 33, expectLoopReturn: true);
         byte[] initial = image.Relocated(image.Segments[27]);
         byte[] baseline = new byte[0x10000];
         initial.CopyTo(baseline, 0);
@@ -382,6 +528,27 @@ public static class ApplicationSaveSelfTest
             cold.GetProperty("seekCalls").GetInt32() != 9 || cold.GetProperty("bytesConsumed").GetInt32() != 5319 ||
             cold.GetProperty("objectRecordsAfterLoad").GetInt32() != 66 || cold.GetProperty("statusCalls").GetArrayLength() != 0)
             throw new InvalidDataException("Native Episode Two initial-data application-save reload fixture changed.");
+
+        JsonElement rngCalls = cold.GetProperty("generationRandomCalls");
+        JsonElement rngWrites = cold.GetProperty("generationRngWrites");
+        (int Offset, string State)[] expectedRngCalls = [(0x741, "00000000"), (0x74b, "01000000")];
+        if (cold.GetProperty("generationRng").GetString() != "ce0d0100" || rngCalls.GetArrayLength() != expectedRngCalls.Length ||
+            rngCalls.EnumerateArray().Where((call, i) => call.GetProperty("callerSegmentIndex").GetInt32() != 8 ||
+                call.GetProperty("callerOffset").GetInt32() != expectedRngCalls[i].Offset ||
+                call.GetProperty("bound").GetInt32() != 48 || call.GetProperty("state").GetString() != expectedRngCalls[i].State).Any() ||
+            rngWrites.GetArrayLength() != 4)
+            throw new InvalidDataException("Native Episode Two cold-load position-search RNG trace changed.");
+        (int Offset, int DataOffset, string Before, string After)[] expectedRngWrites =
+        [
+            (0x349, 0x4fca, "0000", "0100"), (0x34c, 0x4fcc, "0000", "0000"),
+            (0x349, 0x4fca, "0100", "ce0d"), (0x34c, 0x4fcc, "0000", "0100"),
+        ];
+        if (rngWrites.EnumerateArray().Where((write, i) => write.GetProperty("segmentIndex").GetInt32() != 8 ||
+                write.GetProperty("offset").GetInt32() != expectedRngWrites[i].Offset ||
+                write.GetProperty("addressOffset").GetInt32() != expectedRngWrites[i].DataOffset ||
+                write.GetProperty("before").GetString() != expectedRngWrites[i].Before ||
+                write.GetProperty("after").GetString() != expectedRngWrites[i].After).Any())
+            throw new InvalidDataException("Native Episode Two cold-load RNG state writes changed.");
 
         JsonElement map = cold.GetProperty("map");
         byte[] mapBytes = data.AsSpan(0x0cf2, 0x3000).ToArray();
@@ -435,6 +602,323 @@ public static class ApplicationSaveSelfTest
         var mapIndexes = Enumerable.Range(0, 4096).Select(cell => mapBytes[cell * 3 + 2]).Where(index => index != 0).Distinct().Order().ToArray();
         if (!mapIndexes.AsSpan().SequenceEqual(Enumerable.Range(34, 33).Select(index => (byte)index).ToArray()))
             throw new InvalidDataException("Native Episode Two initial-data map does not reference records34–66.");
+
+        byte[] save = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-page15.bin"));
+        RecoveredEpisodeTwoStartWorld managed = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+        if (!managed.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(mapBytes) ||
+            !managed.Player.Data.AsSpan(0x4FCA, 4).SequenceEqual(data.AsSpan(0x4FCA, 4)) ||
+            managed.Player.Data[0x4E22] != data[0x4E22] || managed.Player.Data[0x4E23] != data[0x4E23] ||
+            managed.MapObjects.Count != 66 || managed.ObjectHandles.Count != 66)
+            throw new InvalidDataException("Managed cold Episode Two save recovery differs from the native map, start position, RNG state or object-table shape.");
+        foreach (JsonElement item in objects)
+        {
+            byte index = item.GetProperty("index").GetByte();
+            byte[] expected = Convert.FromHexString(item.GetProperty("record").GetString()!);
+            if (!managed.MapObjects.TryGetValue(index, out byte[]? record) || !record.AsSpan().SequenceEqual(expected) ||
+                !managed.Player.Items.TryGetValue(managed.ObjectHandles[index], out byte[]? allocation) ||
+                !allocation.AsSpan().SequenceEqual(expected) || Word(managed.Player.Data, 0x4A66 + index * 2) != managed.ObjectHandles[index])
+                throw new InvalidDataException($"Managed cold Episode Two object {index} differs from the native cache or rebuilt allocation.");
+        }
+        var coldSession = new EpisodeTwoStartSession(image, managed, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        RecoveredSceneGraphics coldScene = coldSession.Scene();
+        if (coldScene.Scene.Width != 48 || coldScene.Scene.Height != 48 || coldScene.Operations.Count != 1341 ||
+            coldScene.Scene.Start != new MapPosition(data[0x4E23], data[0x4E22]))
+            throw new InvalidDataException($"Managed cold Episode Two scene differs from its native painter frame ({coldScene.Scene.Width}x{coldScene.Scene.Height}/{coldScene.Operations.Count} at {coldScene.Scene.Start}, data={managed.Player.Data[0x4E23]},{managed.Player.Data[0x4E22]}).");
+        using var movementStream = new GZipStream(File.OpenRead(Path.Combine(evidenceRoot, "episode-2-application-save-movement-oracle.json.gz")), CompressionMode.Decompress);
+        using JsonDocument movementDocument = JsonDocument.Parse(movementStream);
+        JsonElement movement = movementDocument.RootElement.GetProperty("coldStart");
+        byte[] nativeTransitionMap = Convert.FromHexString(movement.GetProperty("map").GetString()!);
+        if (movement.GetProperty("sourceSha256").GetString() != trace.GetProperty("episodeTwoExecutableSha256").GetString() ||
+            movement.GetProperty("loadedDataSha256").GetString() != cold.GetProperty("loadedDataSha256").GetString() ||
+            movement.GetProperty("resultSha256").GetString() != "3cf14443722eb03218af639944bf38250d0b9e701b810d0b8160d97a08b45d19" ||
+            movement.GetProperty("alternateConnectorRoutesSha256").GetString() != "c234cabb6a877d131d02e362b64d74d3710eaadadba34615d1fd18d94c78992e" ||
+            movement.GetProperty("generationRng").GetString() != "ce0d0100" ||
+            movement.GetProperty("generationRandomCalls").GetArrayLength() != 0 ||
+            movement.GetProperty("generationRngWrites").GetArrayLength() != 0 ||
+            movement.GetProperty("nativeReturn").GetInt32() != 1 || movement.GetProperty("state").GetProperty("level").GetString() != "0100" ||
+            movement.GetProperty("state").GetProperty("focusAndHistory").GetString() != "27330014" ||
+            Convert.ToHexStringLower(SHA256.HashData(nativeTransitionMap)) != movement.GetProperty("mapSha256").GetString() ||
+            movement.GetProperty("globalBlocks").GetArrayLength() != 1 || movement.GetProperty("globalBlocks")[0].GetProperty("length").GetInt32() != 2290)
+            throw new InvalidDataException("Native cold Episode Two connector movement fixture changed.");
+        byte[] nativeCache = Convert.FromHexString(movement.GetProperty("globalBlocks")[0].GetProperty("bytes").GetString()!);
+        byte[] managedCache = EpisodeTwoLevelCacheRecovery.EncodeUnoccupied(managed);
+        if (!managedCache.AsSpan().SequenceEqual(nativeCache))
+        {
+            int mismatch = Enumerable.Range(0, Math.Min(managedCache.Length, nativeCache.Length)).FirstOrDefault(i => managedCache[i] != nativeCache[i], -1);
+            throw new InvalidDataException($"Cold Episode Two level-zero cache differs from native GlobalAlloc contents ({managedCache.Length}/{nativeCache.Length}, mismatch {mismatch}).");
+        }
+        JsonElement southFloorPath = movement.GetProperty("southFloorPath");
+        if (southFloorPath.GetProperty("steps").GetArrayLength() != 16 ||
+            southFloorPath.GetProperty("resultSha256").GetString() != "2dc4c296c65a16d9db8e4bca95ded0e054f7405faf6304f5e6cad048dc34afe9")
+            throw new InvalidDataException("Native cold Episode Two south-floor movement fixture changed.");
+        var floorWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+        var floorSession = new EpisodeTwoStartSession(image, floorWorld, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        foreach (JsonElement expectedStep in southFloorPath.GetProperty("steps").EnumerateArray())
+        {
+            EpisodeTwoMoveResult step = floorSession.Move(expectedStep.GetProperty("action").GetUInt16());
+            CompareColdWalkedConnectorState(floorSession.World.Player.Data, step, expectedStep, movement);
+        }
+        byte[] floorData = floorSession.World.Player.Data.ToArray();
+        try
+        {
+            _ = floorSession.Move(4);
+            throw new InvalidDataException("Uncaptured cold Episode Two floor movement was accepted.");
+        }
+        catch (NotSupportedException ex) when (ex.Message == "Cold-start Episode Two supports only captured floor and level-one stair routes.") { }
+        if (!floorSession.World.Player.Data.AsSpan().SequenceEqual(floorData))
+            throw new InvalidDataException("Refused cold Episode Two floor movement changed player data.");
+        var floorAllocations = floorSession.World.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
+            .OrderBy(item => item.Handle).ToArray();
+        JsonElement[] floorExpectedAllocations = southFloorPath.GetProperty("allocations").EnumerateArray().ToArray();
+        if (floorAllocations.Length != floorExpectedAllocations.Length || floorAllocations.Where((item, i) =>
+                item.Handle != floorExpectedAllocations[i].GetProperty("handle").GetUInt16() ||
+                !item.Record.AsSpan().SequenceEqual(Convert.FromHexString(floorExpectedAllocations[i].GetProperty("record").GetString()!))).Any())
+        {
+            int mismatch = Enumerable.Range(0, Math.Min(floorAllocations.Length, floorExpectedAllocations.Length))
+                .FirstOrDefault(i => floorAllocations[i].Handle != floorExpectedAllocations[i].GetProperty("handle").GetUInt16() ||
+                    !floorAllocations[i].Record.AsSpan().SequenceEqual(Convert.FromHexString(floorExpectedAllocations[i].GetProperty("record").GetString()!)), -1);
+            throw new InvalidDataException($"Cold Episode Two south-floor heap differs from native ({floorAllocations.Length}/{floorExpectedAllocations.Length}, first mismatch {mismatch}).");
+        }
+        EpisodeTwoMoveResult nativeConnector = coldSession.Move(1);
+        byte[] movedData = coldSession.World.Player.Data;
+        if (!nativeConnector.Moved || nativeConnector.State.Level != 1 || nativeConnector.State.X != 51 || nativeConnector.State.Y != 39 ||
+            !movedData.AsSpan(0x0CF2, 0x3000).SequenceEqual(nativeTransitionMap))
+            throw new InvalidDataException("Cold Episode Two connector transition differs from native level-one map or position.");
+        foreach (JsonProperty range in movement.GetProperty("stateRanges").EnumerateObject())
+        {
+            int offset = range.Value[0].GetInt32(), length = range.Value[1].GetInt32();
+            if (!movedData.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(movement.GetProperty("state").GetProperty(range.Name).GetString()!)))
+                throw new InvalidDataException($"Cold Episode Two connector state {range.Name} differs from native movement.");
+        }
+        var actualAllocations = coldSession.World.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
+            .Concat(coldSession.World.ObjectHandles.Select(item => (Handle: item.Value, Record: coldSession.World.MapObjects[item.Key])))
+            .OrderBy(item => item.Handle).ToArray();
+        JsonElement[] expectedAllocations = movement.GetProperty("allocations").EnumerateArray().ToArray();
+        if (actualAllocations.Length != expectedAllocations.Length)
+            throw new InvalidDataException($"Cold Episode Two connector heap allocation count differs from native movement ({actualAllocations.Length}/{expectedAllocations.Length}; managed {string.Join(',', actualAllocations.Select(item => item.Handle.ToString("x4")))}).");
+        for (int i = 0; i < expectedAllocations.Length; i++)
+            if (actualAllocations[i].Handle != expectedAllocations[i].GetProperty("handle").GetUInt16() ||
+                !actualAllocations[i].Record.AsSpan().SequenceEqual(Convert.FromHexString(expectedAllocations[i].GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Cold Episode Two connector allocation {actualAllocations[i].Handle:x4} differs from native movement.");
+        if (coldSession.LevelZeroCache is null || !coldSession.LevelZeroCache.AsSpan().SequenceEqual(nativeCache))
+            throw new InvalidDataException("Cold Episode Two connector did not retain the native level-zero cache.");
+        JsonElement levelOneSteps = movement.GetProperty("levelOneSteps");
+        foreach (JsonElement expectedStep in levelOneSteps.EnumerateArray())
+        {
+            EpisodeTwoMoveResult step = coldSession.Move(expectedStep.GetProperty("action").GetUInt16());
+            if (step.Moved != (expectedStep.GetProperty("nativeReturn").GetInt32() != 0))
+                throw new InvalidDataException("Cold Episode Two level-one movement result differs from native execution.");
+            byte[] stepData = coldSession.World.Player.Data;
+            foreach (JsonProperty state in expectedStep.GetProperty("state").EnumerateObject())
+            {
+                JsonElement range = movement.GetProperty("stateRanges").GetProperty(state.Name);
+                int offset = range[0].GetInt32(), length = range[1].GetInt32();
+                if (!stepData.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(state.Value.GetString()!)))
+                    throw new InvalidDataException($"Cold Episode Two level-one movement {state.Name} differs from native execution.");
+            }
+            if (Convert.ToHexStringLower(SHA256.HashData(stepData.AsSpan(0x0CF2, 0x3000))) != expectedStep.GetProperty("mapSha256").GetString())
+                throw new InvalidDataException("Cold Episode Two level-one movement changed the native map.");
+        }
+        byte[] coldSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-page15.bin"));
+        foreach (JsonElement expectedProbe in movement.GetProperty("wallProbes").EnumerateArray())
+        {
+            RecoveredEpisodeTwoStartWorld probeWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, coldSave);
+            var probeSession = new EpisodeTwoStartSession(image, probeWorld, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true);
+            _ = probeSession.Move(1);
+            foreach (JsonElement levelOneStep in levelOneSteps.EnumerateArray()) _ = probeSession.Move(levelOneStep.GetProperty("action").GetUInt16());
+            EpisodeTwoMoveResult probe = probeSession.Move(expectedProbe.GetProperty("action").GetUInt16());
+            if (probe.Moved != (expectedProbe.GetProperty("nativeReturn").GetInt32() != 0))
+                throw new InvalidDataException($"Cold Episode Two action {expectedProbe.GetProperty("action").GetUInt16()} result differs from native execution.");
+            byte[] probeData = probeSession.World.Player.Data;
+            foreach (JsonProperty state in expectedProbe.GetProperty("state").EnumerateObject())
+            {
+                JsonElement range = movement.GetProperty("stateRanges").GetProperty(state.Name);
+                int offset = range[0].GetInt32(), length = range[1].GetInt32();
+                if (!probeData.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(state.Value.GetString()!)))
+                    throw new InvalidDataException($"Cold Episode Two action {expectedProbe.GetProperty("action").GetUInt16()} state {state.Name} differs from native execution.");
+            }
+            if (Convert.ToHexStringLower(SHA256.HashData(probeData.AsSpan(0x0CF2, 0x3000))) != expectedProbe.GetProperty("mapSha256").GetString())
+                throw new InvalidDataException("Cold Episode Two wall probe changed the native map.");
+        }
+        var approachWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, coldSave);
+        var approachSession = new EpisodeTwoStartSession(image, approachWorld, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        _ = approachSession.Move(1);
+        JsonElement[] levelTwoApproach = movement.GetProperty("levelTwoApproach").EnumerateArray().ToArray();
+        if (levelTwoApproach.Length != 39) throw new InvalidDataException("Native cold Episode Two level-two approach length changed.");
+        foreach (JsonElement expectedStep in levelTwoApproach)
+        {
+            EpisodeTwoMoveResult step = approachSession.Move(expectedStep.GetProperty("action").GetUInt16());
+            if (step.Moved != (expectedStep.GetProperty("nativeReturn").GetInt32() != 0))
+                throw new InvalidDataException("Cold Episode Two level-two approach movement result differs from native execution.");
+            byte[] stepData = approachSession.World.Player.Data;
+            foreach (JsonProperty state in expectedStep.GetProperty("state").EnumerateObject())
+            {
+                JsonElement range = movement.GetProperty("stateRanges").GetProperty(state.Name);
+                int offset = range[0].GetInt32(), length = range[1].GetInt32();
+                if (!stepData.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(state.Value.GetString()!)))
+                    throw new InvalidDataException($"Cold Episode Two level-two approach {state.Name} differs from native execution.");
+            }
+            if (Convert.ToHexStringLower(SHA256.HashData(stepData.AsSpan(0x0CF2, 0x3000))) != expectedStep.GetProperty("mapSha256").GetString())
+                throw new InvalidDataException("Cold Episode Two level-two approach changed the native map.");
+        }
+        if (approachSession.World.Player.Data[0x4E23] != 12 || approachSession.World.Player.Data[0x4E22] != 1)
+            throw new InvalidDataException("Cold Episode Two level-two approach did not reach the captured connector.");
+        JsonElement approachEnd = movement.GetProperty("levelTwoApproachEnd");
+        byte[] approachEndData = approachSession.World.Player.Data;
+        (int Segment, int Offset)[] expectedRandomCallers =
+        [
+            (11, 0x21dd), (11, 0x21e8), (11, 0x21f3), (11, 0x21fe),
+            (16, 0x1972), (16, 0x1972), (16, 0x1972), (16, 0x1998),
+            (11, 0x202e), (16, 0x1972), (16, 0x1972), (16, 0x1998),
+            (16, 0x1972), (16, 0x1972),
+        ];
+        JsonElement[] randomCalls = movement.GetProperty("levelTwoConnector").GetProperty("generationRandomCalls").EnumerateArray().ToArray();
+        if (randomCalls.Length != expectedRandomCallers.Length || randomCalls.Where((call, i) =>
+                call.GetProperty("callerSegmentIndex").GetInt32() != expectedRandomCallers[i].Segment ||
+                call.GetProperty("callerOffset").GetInt32() != expectedRandomCallers[i].Offset).Any())
+            throw new InvalidDataException("Native cold Episode Two level-two RNG callers changed; revisit the explicit stair refusal.");
+        byte[] nativeGenerationRng = Convert.FromHexString(approachEnd.GetProperty("generationRng").GetString()!);
+        if (!data.AsSpan(0x4FCA, 4).SequenceEqual(new byte[] { 0xCE, 0x0D, 0x01, 0x00 }) ||
+            !approachEndData.AsSpan(0x4FCA, 4).SequenceEqual(data.AsSpan(0x4FCA, 4)) ||
+            !nativeGenerationRng.AsSpan().SequenceEqual(new byte[] { 0xCE, 0x0D, 0x01, 0x00 }))
+            throw new InvalidDataException("Native cold Episode Two loader and movement RNG fixture changed; revisit the explicit level-two stair refusal.");
+        EpisodeTwoMoveResult levelTwoEntry = approachSession.Move(movement.GetProperty("levelTwoConnectorAction").GetUInt16());
+        JsonElement nativeLevelTwo = movement.GetProperty("levelTwoConnector");
+        byte[] levelTwoData = approachSession.World.Player.Data;
+        byte[] nativeLevelTwoMap = Convert.FromHexString(nativeLevelTwo.GetProperty("map").GetString()!);
+        byte[] nativeLevelTwoTable = Convert.FromHexString(nativeLevelTwo.GetProperty("levelTable").GetString()!);
+        int[] levelTableMismatches = Enumerable.Range(0, nativeLevelTwoTable.Length)
+            .Where(i => levelTwoData[0x3D96 + i] != nativeLevelTwoTable[i]).Take(16).ToArray();
+        if (!levelTwoEntry.Moved || nativeLevelTwo.GetProperty("nativeReturn").GetInt32() != 1 ||
+            Word(levelTwoData, 0x0096) != 2 ||
+            !levelTwoData.AsSpan(0x0CF2, 0x3000).SequenceEqual(nativeLevelTwoMap) ||
+            !levelTwoData.AsSpan(0x3D96, 0x3F0).SequenceEqual(nativeLevelTwoTable))
+            throw new InvalidDataException($"Cold Episode Two level-two constructor differs from native (moved={levelTwoEntry.Moved}, level={Word(levelTwoData, 0x0096)}, cache={Word(levelTwoData, 0x3DC0):x4}, map={Convert.ToHexStringLower(SHA256.HashData(levelTwoData.AsSpan(0x0CF2, 0x3000)))}/{nativeLevelTwo.GetProperty("mapSha256").GetString()}, tableMismatches={string.Join(',', levelTableMismatches.Select(i => $"{i:x}:{levelTwoData[0x3D96 + i]:x2}/{nativeLevelTwoTable[i]:x2}"))}).");
+        foreach (JsonProperty state in nativeLevelTwo.GetProperty("state").EnumerateObject())
+        {
+            JsonElement range = movement.GetProperty("stateRanges").GetProperty(state.Name);
+            if (!levelTwoData.AsSpan(range[0].GetInt32(), range[1].GetInt32()).SequenceEqual(Convert.FromHexString(state.Value.GetString()!)))
+                throw new InvalidDataException($"Cold Episode Two level-two constructor state {state.Name} differs from native.");
+        }
+        if (Convert.ToHexStringLower(SHA256.HashData(levelTwoData.AsSpan(0x0CF2, 0x3000))) != nativeLevelTwo.GetProperty("mapSha256").GetString())
+            throw new InvalidDataException("Cold Episode Two level-two map digest differs from native.");
+        var levelTwoAllocations = approachSession.World.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
+            .Concat(approachSession.World.ObjectHandles.Select(item => (Handle: item.Value, Record: approachSession.World.MapObjects[item.Key])))
+            .OrderBy(item => item.Handle).ToArray();
+        JsonElement[] nativeLevelTwoAllocations = nativeLevelTwo.GetProperty("allocations").EnumerateArray().ToArray();
+        if (levelTwoAllocations.Length != nativeLevelTwoAllocations.Length)
+            throw new InvalidDataException($"Cold Episode Two level-two allocation count differs from native ({levelTwoAllocations.Length}/{nativeLevelTwoAllocations.Length}).");
+        for (int i = 0; i < nativeLevelTwoAllocations.Length; i++)
+            if (levelTwoAllocations[i].Handle != nativeLevelTwoAllocations[i].GetProperty("handle").GetUInt16() ||
+                !levelTwoAllocations[i].Record.AsSpan().SequenceEqual(Convert.FromHexString(nativeLevelTwoAllocations[i].GetProperty("record").GetString()!)))
+                throw new InvalidDataException($"Cold Episode Two level-two allocation {levelTwoAllocations[i].Handle:x4} differs from native.");
+        JsonElement[] nativeCaches = nativeLevelTwo.GetProperty("globalBlocks").EnumerateArray().ToArray();
+        if (nativeCaches.Length != 2 || approachSession.LevelZeroCache is null || approachSession.LevelOneCache is null ||
+            !approachSession.LevelZeroCache.AsSpan().SequenceEqual(Convert.FromHexString(nativeCaches[0].GetProperty("bytes").GetString()!)) ||
+            !approachSession.LevelOneCache.AsSpan().SequenceEqual(Convert.FromHexString(nativeCaches[1].GetProperty("bytes").GetString()!)))
+            throw new InvalidDataException("Cold Episode Two level-two entry caches differ from native GlobalAlloc payloads.");
+        JsonElement walkedConnector = movement.GetProperty("walkedConnector");
+        var walkedWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+        var walkedSession = new EpisodeTwoStartSession(image, walkedWorld, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, coldStartConnector: true);
+        EpisodeTwoMoveResult walkedStep = walkedSession.Move(walkedConnector.GetProperty("step").GetProperty("action").GetUInt16());
+        CompareColdWalkedConnectorState(walkedSession.World.Player.Data, walkedStep, walkedConnector.GetProperty("step"), movement);
+        EpisodeTwoMoveResult walkedEntry = walkedSession.Move(walkedConnector.GetProperty("transition").GetProperty("action").GetUInt16());
+        JsonElement walkedNative = walkedConnector.GetProperty("transition");
+        CompareColdConnectorTransition(walkedSession, walkedEntry, walkedNative, movement);
+        foreach (JsonElement route in movement.GetProperty("alternateConnectorRoutes").EnumerateArray())
+        {
+            var routeWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+            var routeSession = new EpisodeTwoStartSession(image, routeWorld, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true);
+            ushort firstAction = route.GetProperty("firstAction").GetUInt16();
+            JsonElement firstProbe = movement.GetProperty("startActionProbes").EnumerateArray()
+                .Single(probe => probe.GetProperty("action").GetUInt16() == firstAction);
+            EpisodeTwoMoveResult firstStep = routeSession.Move(firstAction);
+            CompareColdWalkedConnectorState(routeSession.World.Player.Data, firstStep, firstProbe, movement);
+            JsonElement transition = route.GetProperty("transition");
+            EpisodeTwoMoveResult entry = routeSession.Move(transition.GetProperty("action").GetUInt16());
+            CompareColdConnectorTransition(routeSession, entry, transition, movement);
+        }
+        JsonElement[] startActionProbes = movement.GetProperty("startActionProbes").EnumerateArray().ToArray();
+        if (startActionProbes.Length != 7 || startActionProbes.Where((probe, i) =>
+                probe.GetProperty("action").GetUInt16() != i + 2 || !probe.TryGetProperty("position", out _)).Any())
+            throw new InvalidDataException("Native cold Episode Two first-direction probes or positions are incomplete.");
+        foreach (JsonElement probe in startActionProbes)
+        {
+            var probeWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(image, save);
+            var probeSession = new EpisodeTwoStartSession(image, probeWorld, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, coldStartConnector: true);
+            EpisodeTwoMoveResult probeResult = probeSession.Move(probe.GetProperty("action").GetUInt16());
+            CompareColdWalkedConnectorState(probeSession.World.Player.Data, probeResult, probe, movement);
+        }
+        Console.WriteLine("PASS Episode Two cold application-save recovery: native start-position RNG, scene/cache/connector, 15 south-floor steps and blocked step16, ten corridor steps, eight junction probes, 39 level-two approach steps and the complete level-two constructor heap/map.");
+    }
+
+    static void CompareColdWalkedConnectorState(byte[] data, EpisodeTwoMoveResult result, JsonElement expected, JsonElement fixture)
+    {
+        if (result.Moved != (expected.GetProperty("nativeReturn").GetInt32() != 0) ||
+            expected.TryGetProperty("position", out JsonElement position) &&
+                (result.State.X != position.GetProperty("x").GetInt32() || result.State.Y != position.GetProperty("y").GetInt32()) ||
+            !data.AsSpan(0x0CF2, 0x3000).SequenceEqual(Convert.FromHexString(expected.GetProperty("map").GetString()!)))
+            throw new InvalidDataException($"Cold Episode Two action {expected.GetProperty("action").GetUInt16()} position, movement or map differs from native execution.");
+        foreach (JsonProperty state in expected.GetProperty("state").EnumerateObject())
+        {
+            JsonElement range = fixture.GetProperty("stateRanges").GetProperty(state.Name);
+            if (!data.AsSpan(range[0].GetInt32(), range[1].GetInt32()).SequenceEqual(Convert.FromHexString(state.Value.GetString()!)))
+                throw new InvalidDataException($"Cold Episode Two action {expected.GetProperty("action").GetUInt16()} state {state.Name} differs from native execution.");
+        }
+    }
+
+    static void CompareColdConnectorTransition(EpisodeTwoStartSession session, EpisodeTwoMoveResult result,
+        JsonElement expected, JsonElement fixture)
+    {
+        byte[] data = session.World.Player.Data;
+        CompareColdWalkedConnectorState(data, result, expected, fixture);
+        if (!data.AsSpan(0x0096, 2).SequenceEqual(Convert.FromHexString(expected.GetProperty("level").GetString()!)) ||
+            !data.AsSpan(0x0388, 4).SequenceEqual(Convert.FromHexString(expected.GetProperty("levelDimensions").GetString()!)) ||
+            !data.AsSpan(0x3D96, 0x3F0).SequenceEqual(Convert.FromHexString(expected.GetProperty("levelTable").GetString()!)))
+            throw new InvalidDataException("Cold Episode Two connector level state differs from native execution.");
+        byte[] nativeCache = Convert.FromHexString(expected.GetProperty("globalBlocks")[0].GetProperty("bytes").GetString()!);
+        if (session.LevelZeroCache is null || !session.LevelZeroCache.AsSpan().SequenceEqual(nativeCache))
+            throw new InvalidDataException("Cold Episode Two connector cache differs from native GlobalAlloc contents.");
+        var allocations = session.World.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
+            .Concat(session.World.ObjectHandles.Select(item => (Handle: item.Value, Record: session.World.MapObjects[item.Key])))
+            .OrderBy(item => item.Handle).ToArray();
+        JsonElement[] expectedAllocations = expected.GetProperty("allocations").EnumerateArray().ToArray();
+        if (allocations.Length != expectedAllocations.Length || allocations.Where((item, i) =>
+                item.Handle != expectedAllocations[i].GetProperty("handle").GetUInt16() ||
+                !item.Record.AsSpan().SequenceEqual(Convert.FromHexString(expectedAllocations[i].GetProperty("record").GetString()!))).Any())
+            throw new InvalidDataException("Cold Episode Two connector allocations differ from native execution.");
+    }
+
+    static void VerifyStartAreaRebuildTrace(JsonElement load, int iterationCount, int allocationCount, bool expectLoopReturn)
+    {
+        JsonElement[] calls = load.GetProperty("startAreaRebuilds").EnumerateArray().ToArray();
+        if (calls.Length != 1) throw new InvalidDataException("Native Episode Two save load did not execute exactly one level-zero start-area rebuild.");
+        JsonElement call = calls[0];
+        JsonElement[] iterations = call.GetProperty("iterations").EnumerateArray().ToArray();
+        JsonElement[] allocations = call.GetProperty("allocations").EnumerateArray().ToArray();
+        if (iterations.Length != iterationCount || allocations.Length != allocationCount ||
+            (expectLoopReturn && call.GetProperty("loopCounter").GetInt32() != iterationCount) ||
+            (!expectLoopReturn && call.TryGetProperty("loopCounter", out _)))
+            throw new InvalidDataException("Native Episode Two start-area rebuild iteration or allocation boundary changed.");
+        for (int i = 0; i < iterations.Length; i++)
+            if (iterations[i].GetProperty("number").GetInt32() != i || Convert.FromHexString(iterations[i].GetProperty("row").GetString()!).Length != 13)
+                throw new InvalidDataException("Native Episode Two start-area source row trace changed.");
+        for (int i = 0; i < allocations.Length; i++)
+        {
+            JsonElement allocation = allocations[i]; byte[] row = Convert.FromHexString(iterations[i].GetProperty("row").GetString()!);
+            int y = row[0], x = row[1];
+            if (allocation.GetProperty("iteration").GetInt32() != i || allocation.GetProperty("slot").GetInt32() != 34 + i ||
+                allocation.GetProperty("handle").GetUInt16() == 0 || allocation.GetProperty("mapCell").GetInt32() != 0x0cf2 + (y * 64 + x) * 3 ||
+                allocation.GetProperty("record").GetString() != Convert.ToHexStringLower(row.AsSpan(5, 8)))
+                throw new InvalidDataException($"Native Episode Two start-area allocation at iteration{i} changed.");
+        }
     }
 
     static void VerifyOutOfRangeLevelSave(NeImage image, string nativeLevel3Path)

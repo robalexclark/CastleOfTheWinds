@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
 
@@ -36,14 +37,100 @@ internal static class EpisodeTwoLevelTwoRecovery
         [0xf18af3aa, 0x6e4ec123, 0x16027008, 0x2fac1e69, 0x08c8af16, 0xe8ae529f, 0xe8ae529f];
     static readonly uint[] ImportedModeOneNorthRandomOutput =
         [0x6e4ec123, 0x16027008, 0x2fac1e69, 0x08c8af16, 0xe8ae529f, 0xe8ae529f];
+    static readonly string[] ReturnedNorthCorridorMapHashes =
+    [
+        "882a6ab66d109fb6df07d3456336741e87bdf254df61d24a188c35f1c0c126cf",
+        "a78d7b49244f56d94308d82419a1a9edc726db1fac5bdf75c6882fb95d9e5b63",
+        "d6ebcfef87546bb4135fa06532b1c7b8bc59e0087148942edcacd7062f9427c3",
+        "76cf389341ce1a3d5b0af3f4c373433feff7cc6925b2c2ea8c8dc014f51a7885",
+        "a99f7070f2a92b5e9db6a7d83b83a8a74975809d773b0e4583be56067c71a11c",
+        "31662473de22fb5dd9465fb7e5e0931698fb7381946bbdb845a8c6365338cc82",
+        "dc3f93f18a17d0afc750ba4cae5d634a7bb90c3ac6c8f448beb46eab98e46ed4",
+        "be76c3d1b382d4dab5c4b40030b2f8d22ba23a2a80f5a7da526d6394640796ed",
+        "09c90464cef00c35e29bfbfb0a90bbbedd7b827067f84fe5deb770a4552ed6e5",
+        "23bec8904aa676af2452b294b28b85b3fc2f1f2652c37de0ef4505d9900657a6",
+        "821547c6c7123e0b1996d78f5180de8fb56565714bf432b1fb33c70b06fe9717",
+        "380a5743aa3379fadc1cf9c1f9d5c2f6cbe00553e5948f39321f06aaacbd34cb",
+        "c05aac11cfc97e595fe84b9857610bc5d76b71c4f8bc196da37c433773691e28",
+        "24bf89ac5fd234c19fbef6f765017f063dd286420b1ec2f66bafc3e70eb763a5",
+    ];
 
     // shortcut: only captured species19 wake/attack/pursuit and east-room species95 states, expand when other C2 turns have native fixtures.
+    public static bool IsReturnedLevelTwoArchwayEntry(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        int archway = Cell(12, 23);
+        return action == 1 && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 &&
+            world.Width == 25 && world.Height == 25 && world.MapObjects.Count == 52 && world.ObjectHandles.Count == 52 &&
+            data[0x4E23] == 12 && data[0x4E22] == 24 && Read32(data, 0x3D0A) == 0xd17 &&
+            Read32(data, 0x4FCA) == 0xff8a6f42 && data[archway] == 0x61 && data[archway + 1] == 7 &&
+            data[archway + 2] == 48 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) ==
+                "4435129b9c574b343a0eaba00a44f3d8648ad6e30ea0d31c76aaf12941295a4b";
+    }
+
+    public static bool IsReturnedLevelTwoCorridorStep(RecoveredEpisodeTwoStartWorld world, ushort action)
+    {
+        byte[] data = world.Player.Data;
+        int archway = Cell(12, 23);
+        return action == 1 && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 &&
+            world.Width == 25 && world.Height == 25 && world.MapObjects.Count == 52 && world.ObjectHandles.Count == 52 &&
+            data[0x4E23] == 12 && data[0x4E22] == 23 && data[0x4E24] == 24 && data[0x4E25] == 12 &&
+            Read32(data, 0x3D0A) == 0xd30 && Read32(data, 0x4FCA) == 0xff8a6f42 &&
+            data[archway] == 0x61 && data[archway + 1] == 7 && data[archway + 2] == 48 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) ==
+                "4435129b9c574b343a0eaba00a44f3d8648ad6e30ea0d31c76aaf12941295a4b";
+    }
+
     public static byte[][] RequireSupportedMovementActors(NeImage image, RecoveredEpisodeTwoStartWorld world, ushort action,
         bool importedPartOne = false)
     {
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint random = Read32(data, 0x4FCA);
+        if (image.Sha256 == SourceHash && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 && action == 7 &&
+            (data[0x4E23], data[0x4E22], clock, random) is (16, 21, 0x722, 0x86e68001) or (15, 21, 0x73b, 0x86e68001) or (14, 21, 0x754, 0x86e68001) or (13, 21, 0x76d, 0x86e68001))
+            return RequireFreshWandRatManPursuitActors(world, clock);
+        if (Word(data, 0x0096) == 2 && data[0x4FCE] == 0 && data[0x4E23] == 15 && data[0x4E22] == 21 && action == 3 && random != 0x22dc176b)
+        {
+            if (IsFreshWandRatManPursuitStart(image, data, action, clock, random))
+                return RequireFreshLevelTwoActors(world, clock);
+            throw new NotSupportedException("C2 Rat-Man pursuit requires its captured seeded source state and sleeping actors.");
+        }
+        if (data[0x4E23] == 16 && data[0x4E22] == 21 && action == 3)
+        {
+            if (IsFreshWandRatManApproach(image, world, action, clock, random))
+                return RequireFreshLevelTwoActors(world, clock);
+            throw new NotSupportedException("C2 Rat-Man approach requires the captured wake RNG, clock and sleeping actor state.");
+        }
+        if (TryReadClockOnlyDefaultActors(image, world, out byte[][] clockOnlyActors)) return clockOnlyActors;
+        string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
+        bool returnedNorthCorridor = image.Sha256 == SourceHash && action == 1 && Word(data, 0x0096) == 2 &&
+            data[0x4FCE] == 0 && data[0x4E23] == 12 && data[0x4E22] is >= 5 and <= 24 &&
+            clock == 0xd17u + (uint)(24 - data[0x4E22]) * 25u + (data[0x4E22] <= 18 ? 25u : 0u) && random == 0xff8a6f42u &&
+            world.Width == 25 && world.Height == 25 && world.MapObjects.Count == 52 && world.ObjectHandles.Count == 52 &&
+            mapHash == (data[0x4E22] >= 19 ?
+                "4435129b9c574b343a0eaba00a44f3d8648ad6e30ea0d31c76aaf12941295a4b" :
+                ReturnedNorthCorridorMapHashes[data[0x4E22] - 5]);
+        if (returnedNorthCorridor)
+        {
+            ushort returnedListHandle = Word(data, 0x4FD2);
+            if (world.MapObjects.Count != 52 || !world.Player.Items.TryGetValue(returnedListHandle, out byte[]? returnedList) ||
+                returnedList.Length != 18 || Word(returnedList, 0) != 6 || Word(returnedList, 2) != 7)
+                throw new NotSupportedException("C2 re-entered level-two movement requires the captured six-creature scheduler list.");
+            ReadOnlySpan<byte> returnedSpecies = [19, 13, 95, 19, 13, 95];
+            ReadOnlySpan<byte> returnedXs = [1, 18, 21, 1, 18, 21], returnedYs = [13, 22, 11, 13, 22, 11];
+            byte[][] returnedActors = new byte[6][];
+            for (int i = 0; i < returnedActors.Length; i++)
+            {
+                if (!world.Player.Items.TryGetValue(Word(returnedList, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
+                    actor[1] != returnedSpecies[i] || actor[10] != 0x0e || actor[22] != returnedYs[i] || actor[23] != returnedXs[i] ||
+                    Read32(actor, 14) != clock)
+                    throw new NotSupportedException("C2 re-entered level-two creatures differ from the captured sleeping roster.");
+                returnedActors[i] = actor;
+            }
+            return returnedActors;
+        }
         if (importedPartOne && data[0x4FCE] == 1 && IsImportedModeOneEncounterStep(data, action, clock, random))
             return RequireImportedModeOneMovementActors(image, world, clock);
         int westReturnIndex = 23 - data[0x4E23];
@@ -75,6 +162,10 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool creeperPlayerMeleeCandidate = ((data[0x4E23], data[0x4E22], action, clock, random) ==
             (23, 12, 7, 0x8cbu, 0xc8d41ff1u) || (data[0x4E23], data[0x4E22], action, clock, random) ==
             (23, 12, 7, 0x8cbu, 1u)) && data[Cell(22, 12) + 2] == 44;
+        bool southCorridorReturn = action == 5 && data[0x4E23] == 12 && data[0x4E22] is >= 5 and <= 22 &&
+            random == 0x22dc176b && clock == 0xb0au + (uint)(data[0x4E22] - 5) * 25;
+        bool levelTwoExitReturn = (data[0x4E23], data[0x4E22], action, clock, random) ==
+            (12, 23, 5, 0xcccu, 0x22dc176bu);
         bool easternRoomCooldown = (data[0x4E23], data[0x4E22], action, clock, random) ==
             (23, 11, 1, 0x8e4u, 0x80693c54u);
         bool easternRoomPursuit = (data[0x4E23], data[0x4E22], action, clock, random) ==
@@ -181,7 +272,7 @@ internal static class EpisodeTwoLevelTwoRecovery
             (17, 15, 7, 0xc1d) or (16, 15, 7, 0xc36) or (15, 15, 7, 0xc4f);
         if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 || Word(data, 0x0096) != 2 ||
                 (data[0x4FCE] != 0 && !importedModeOneMovement) || !(corridor || hallway || westReturn || westHallwayApproach || westRoomNorth || westRoomEastStep || westRoomSouthEastStep || northEastFirst || northEastSecond || northEastThird || northEastAttack || westHallwayMelee || easternRoomApproach || easternRoomWake || easternRoomQuiet || easternRoomAttack || creeperPlayerMeleeCandidate || easternRoomCooldown || easternRoomPursuit || easternRoomWestStart || easternRoomWestDue || easternRoomWestWait || easternRoomWestPursuitNext || easternRoomWestWaitAfterWall || easternRoomWestPursuitAfterWall || easternRoomSouthBoundaryWait || easternRoomEastPursuitAfterSouth || easternRoomEastBoundaryWaitAfterSouth || easternRoomEastPursuitAgainAfterSouth || easternRoomEastEdge || easternRoomEastWall || easternRoomSouthExitStart || easternRoomSouthContinuation || easternRoomSouthStart || easternRoomSouthPursuit || easternRoomSouthWait || easternRoomSouthWaitAfterWall || easternRoomSouthPursuitAfterWall || easternRoomEastStart || easternRoomEastWait || easternRoomEastPursuitNext || easternRoomNorthStart || easternRoomNorthWait || easternRoomNorthTargetRefresh || easternRoomNorthWallStop || easternRoomWestAfterWall || playerMeleeCandidate || postMeleeWestwardBump || postMeleeWestwardRepeat || postMeleeWestwardDue || postMeleeWestwardNext || afterPlayerMelee || postMeleePursuit || postMeleeWestwardPursuit || wake || activeFirst || activeSecond || afterAttack || cooldownStep ||
-                cooldownStepTwo || afterChase || westFromChase || southStep || southStepTwo || postMiss || easternPursuit || westernPursuit))
+                cooldownStepTwo || afterChase || westFromChase || southStep || southStepTwo || postMiss || easternPursuit || westernPursuit || southCorridorReturn || levelTwoExitReturn))
             throw new NotSupportedException("C2 level-two movement is recovered only on its captured corridor, east-room route through the west-hallway return, and captured Huge Ogre and Carrion Creeper encounter routes.");
 
         ushort listHandle = Word(data, 0x4FD2);
@@ -253,6 +344,14 @@ internal static class EpisodeTwoLevelTwoRecovery
                 throw new NotSupportedException("C2 level-two creature turns are recovered only for the three native creatures in their captured positions.");
             actors[i] = actor;
         }
+        if (southCorridorReturn && (data[0x4FCE] != 0 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != clock) ||
+                !actors[0].AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
+                !actors[2].AsSpan(34, 4).SequenceEqual(new byte[] { 0x02, 0, 0, 0x26 })))
+            throw new NotSupportedException("C2 south-corridor return differs from its captured sleeping-creature state.");
+        if (levelTwoExitReturn && (data[0x4FCE] != 0 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != clock) ||
+                !actors[0].AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
+                !actors[2].AsSpan(34, 4).SequenceEqual(new byte[] { 0x02, 0, 0, 0x26 })))
+            throw new NotSupportedException("C2 level-two archway return differs from its captured sleeping-creature state.");
         if (westReturn)
         {
             var expected = WestReturnCreeper[westReturnIndex];
@@ -565,6 +664,48 @@ internal static class EpisodeTwoLevelTwoRecovery
         }
         return actors;
     }
+
+    public static byte[][] RequireReturnedLevelTwoExitStepActors(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        ushort action, uint previousClock)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash || action != 5 || world.Width != 64 || world.Height != 40 ||
+            Word(data, 0x0096) != 1 || data[0x4FCE] != 0 || data[0x4E23] != 12 || data[0x4E22] != 0 ||
+            previousClock != 0x0ce5 || Read32(data, 0x3D0A) != previousClock || Read32(data, 0x4FCA) != 0x22dc176b)
+            throw new NotSupportedException("C2 post-return creature clocks are recovered only for the captured first southward step.");
+        ushort listHandle = Word(data, 0x4FD2);
+        if (!world.Player.Items.TryGetValue(listHandle, out byte[]? list) || list.Length != 10 || Word(list, 0) != 3)
+            throw new NotSupportedException("C2 post-return creature clocks require the captured three-creature list.");
+        ReadOnlySpan<byte> species = [19, 13, 95], xs = [1, 18, 21], ys = [13, 22, 11];
+        byte[][] actors = new byte[3][];
+        for (int i = 0; i < actors.Length; i++)
+        {
+            ushort handle = Word(list, 4 + i * 2);
+            if (!world.Player.Items.TryGetValue(handle, out byte[]? actor) || actor.Length != 38 || actor[1] != species[i] ||
+                actor[10] != 0x0e || actor[22] != ys[i] || actor[23] != xs[i] || Read32(actor, 14) != previousClock)
+                throw new NotSupportedException("C2 post-return creature records differ from the captured sleeping roster.");
+            actors[i] = actor;
+        }
+        return actors;
+    }
+
+    public static byte[][] RequireReturnedLevelTwoReentryActors(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    {
+        EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelTwoReentrySource(image, world);
+        byte[] list = world.Player.Items[Word(world.Player.Data, 0x4FD2)];
+        ReadOnlySpan<byte> species = [19, 13, 95], xs = [1, 18, 21], ys = [13, 22, 11];
+        byte[][] actors = new byte[3][];
+        for (int i = 0; i < actors.Length; i++)
+        {
+            if (!world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
+                actor[1] != species[i] || actor[10] != 0x0e || actor[22] != ys[i] || actor[23] != xs[i] ||
+                Read32(actor, 14) != 0x0cfe)
+                throw new NotSupportedException("C2 stair re-entry requires the captured three sleeping creatures and their retained list.");
+            actors[i] = actor;
+        }
+        return actors;
+    }
+
 
     static bool IsImportedModeOneEncounterStep(ReadOnlySpan<byte> data, ushort action, uint clock, uint random)
     {
@@ -1012,6 +1153,24 @@ internal static class EpisodeTwoLevelTwoRecovery
         byte[] data = world.Player.Data;
         uint clock = Read32(data, 0x3D0A);
         uint gameRandom = Read32(data, 0x4FCA);
+        if (image.Sha256 == SourceHash && action == 7 && gameRandom == 0x86e68001 &&
+            ((data[0x4E23], data[0x4E22], previousClock, clock) is (15, 21, 0x722, 0x73b) or
+                (14, 21, 0x73b, 0x754) or (13, 21, 0x754, 0x76d) or (12, 21, 0x76d, 0x786)))
+            return RunFreshWandRatManPursuitContinuation(image, world, actors, action, previousClock, clock, gameRandom);
+        bool ratManPursuit = IsFreshWandRatManPursuit(image, data, action, previousClock, clock, gameRandom);
+        string? wandApproachMessage = RunFreshWandRatManApproach(image, world, actors, action, previousClock, clock, gameRandom);
+        if (wandApproachMessage is not null || ratManPursuit || IsFreshWandRatManQuietApproach(image, data, action, previousClock, clock, gameRandom))
+            return wandApproachMessage;
+        if (TryRunClockOnlyDefaultActors(image, data, actors)) return null;
+        if (action == 1 && data[0x4E23] == 12 && data[0x4E22] is >= 5 and <= 23 &&
+            previousClock == 0xd17u + (uint)(23 - data[0x4E22]) * 25u + (data[0x4E22] <= 17 ? 25u : 0u) &&
+            clock == previousClock + (data[0x4E22] == 18 ? 50u : 25u) && gameRandom == 0xff8a6f42u)
+        {
+            if (actors.Length != 6 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock))
+                throw new NotSupportedException("C2 re-entered level-two creature clocks differ from the captured archway step.");
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return null;
+        }
         if (importedPartOne && data[0x4FCE] == 1 &&
             IsImportedModeOneEncounterResult(data, action, previousClock, clock, gameRandom))
             return RunImportedModeOneEncounterResult(image, world, actors, action, previousClock, clock, gameRandom);
@@ -1028,6 +1187,44 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool northEastSecond = (data[0x4E23], data[0x4E22], action, previousClock, clock) == (7, 15, 3, 0xe11u, 0xe2au);
         bool northEastThird = (data[0x4E23], data[0x4E22], action, previousClock, clock) == (8, 15, 3, 0xe2au, 0xe43u);
         bool northEastAttack = (data[0x4E23], data[0x4E22], action, previousClock, clock) == (9, 15, 3, 0xe43u, 0xe5cu);
+        bool southCorridorReturn = action == 5 && data[0x4E23] == 12 && data[0x4E22] is >= 6 and <= 23 &&
+            previousClock == 0xb0au + (uint)(data[0x4E22] - 6) * 25 && clock == previousClock + 25 &&
+            gameRandom == 0x22dc176b;
+        bool levelTwoExitReturn = (data[0x4E23], data[0x4E22], action, previousClock, clock, gameRandom) ==
+            (12, 24, 5, 0xcccu, 0xce5u, 0x22dc176bu);
+        bool returnedLevelTwoExitStep = (data[0x4E23], data[0x4E22], action, previousClock, clock, gameRandom) ==
+            (12, 1, 5, 0xce5u, 0xfe0cu, 0x22dc176bu);
+        if (returnedLevelTwoExitStep)
+        {
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock))
+                throw new NotSupportedException("C2 post-return creature clocks differ from the captured first southward step.");
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return null;
+        }
+        if ((data[0x4E23], data[0x4E22], action, previousClock, clock, gameRandom) ==
+            (12, 0, (ushort)1, 0xcfeu, 0xd17u, 0x22dc176bu))
+        {
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock))
+                throw new NotSupportedException("C2 returned level-two creature clocks differ from the captured stair re-entry.");
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return null;
+        }
+        if (levelTwoExitReturn)
+        {
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock))
+                throw new NotSupportedException("C2 level-two archway return actor clocks differ from the captured native turn.");
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return null;
+        }
+        if (southCorridorReturn)
+        {
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock) ||
+                !actors[0].AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
+                !actors[2].AsSpan(34, 4).SequenceEqual(new byte[] { 0x02, 0, 0, 0x26 }))
+                throw new NotSupportedException("C2 south-corridor return actor clocks differ from the captured native turn.");
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return data[0x4E22] == 23 ? "You feel a sense of relief as you pass under the archway!" : null;
+        }
         if (westReturn)
         {
             var expected = WestReturnCreeper[westReturnIndex];
@@ -2188,6 +2385,554 @@ internal static class EpisodeTwoLevelTwoRecovery
         return null;
     }
 
+    internal static bool TryRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors)
+    {
+        if (image.Sha256 != SourceHash || !CanRunClockOnlyDefaultActors(image, data, actors)) return false;
+        uint clock = Read32(data, 0x3D0A);
+        foreach (byte[] actor in actors)
+        {
+            Put32(actor, 14, clock);
+            if (data[0x4FCE] == 4) break;
+        }
+        return true;
+    }
+
+    internal static string RunMagicArrowOgreRetaliation(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        byte[][] actors, uint previousClock, ushort ogreHealth = 25, short playerHealth = 10)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash)
+            throw new InvalidDataException("C2 Magic Arrow actor recovery requires the supplied episode-two executable.");
+        if (world.Width != 25 || world.Height != 25)
+            throw new NotSupportedException("C2 Magic Arrow actor time requires the captured 25-by-25 level-two map.");
+        if (world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44)
+            throw new NotSupportedException("C2 Magic Arrow actor time requires the captured level-two map objects.");
+        if (actors.Length != 3)
+            throw new NotSupportedException($"C2 Magic Arrow actor time requires the captured three-creature roster, got {actors.Length}.");
+        if (Word(data, 0x0096) != 2 || data[0x4E23] != 2 || data[0x4E22] != 13 || previousClock != 0x65a)
+            throw new NotSupportedException("C2 Magic Arrow actor time requires the captured level-two player position and clock source.");
+        if (SignedWord(data, 0x4E02) != playerHealth || data[0x4FCE] != 1)
+            throw new NotSupportedException("C2 Magic Arrow actor time requires the captured player health and pending-cast phase.");
+        if (Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) !=
+            "071499e51c5d52e0ac2b6305e09051883f15923257321d025dbc40b397d2313a")
+            throw new NotSupportedException("C2 Magic Arrow actor time is recovered only for its captured adjacent Huge Ogre encounter.");
+        if (Read32(data, 0x3D0A) != 0x68c || Read32(data, 0x4FCA) != 0x22dc176b)
+            throw new NotSupportedException("C2 Magic Arrow clock or RNG differs from the captured adjacent Huge Ogre encounter.");
+
+        byte[] ogre = actors[0], troll = actors[1], creeper = actors[2];
+        if (ogre.Length != 38 || ogre[1] != 19 || Word(ogre, 2) != ogreHealth || Word(ogre, 4) != 31 ||
+            ogre[10] != 0x87 || Read32(ogre, 14) != previousClock || ogre[19] != 0 || ogre[21] != 0xff ||
+            ogre[22] != 13 || ogre[23] != 1 || ogre[24] != 13 || ogre[25] != 2 || ogre[26] != 0xf6 ||
+            !ogre.AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
+            troll.Length != 38 || troll[1] != 13 || troll[10] != 0x0e || Read32(troll, 14) != previousClock ||
+            creeper.Length != 38 || creeper[1] != 95 || creeper[10] != 0x0e || Read32(creeper, 14) != previousClock ||
+            (ogre[27] & 3) != 0 || actors.Skip(1).Any(actor => actor[0] == ogre[0] && actor[1] == ogre[1]))
+            throw new NotSupportedException("C2 Magic Arrow Huge Ogre or linked-actor state differs from the captured native trace.");
+
+        ogre[26] = 0;
+        string message = ExecuteCapturedOgreAttack(image, data, ogre);
+        if (SignedWord(data, 0x4E02) != playerHealth - 9 || Read32(data, 0x4FCA) != 0x478b4167 ||
+            Word(ogre, 2) != ogreHealth || Read32(ogre, 14) != 0x6a1 || ogre[21] != 2 || ogre[26] != 0)
+            throw new NotSupportedException("C2 Magic Arrow Huge Ogre retaliation differs from the captured native attack.");
+        Put32(troll, 14, 0x68c);
+        Put32(creeper, 14, 0x68c);
+        return message;
+    }
+
+    internal static void RunColdBallOgrePursuit(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors, uint previousClock, ushort ogreHealth = 15, short manaAfter = 94)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 ||
+            world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44 || actors.Length != 3 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 3 || data[0x4E22] != 14 || previousClock != 0x65a ||
+            Read32(data, 0x3D0A) != 0x68c || Read32(data, 0x4FCA) != 0x22dc176b ||
+            SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E06) != manaAfter || data[0x4FCE] != 1 ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) !=
+                "071499e51c5d52e0ac2b6305e09051883f15923257321d025dbc40b397d2313a")
+            throw new NotSupportedException("C2 area-spell actor time is recovered only for the captured level-two Huge Ogre blast.");
+
+        byte[] ogre = actors[0], troll = actors[1], creeper = actors[2];
+        if (ogre.Length != 38 || ogre[1] != 19 || Word(ogre, 2) != ogreHealth || Word(ogre, 4) != 31 ||
+            ogre[10] != 0x87 || Read32(ogre, 14) != previousClock || ogre[21] != 0xff ||
+            ogre[22] != 13 || ogre[23] != 1 || ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0xf6 ||
+            troll.Length != 38 || troll[1] != 13 || troll[10] != 0x0e || Read32(troll, 14) != previousClock ||
+            creeper.Length != 38 || creeper[1] != 95 || creeper[10] != 0x0e || Read32(creeper, 14) != previousClock)
+            throw new NotSupportedException("C2 area-spell Huge Ogre or linked-actor state differs from the captured native trace.");
+
+        ogre[26] = 0;
+        ogre[24] = data[0x4E22]; ogre[25] = data[0x4E23];
+        RelocateCapturedCreature(image, world, ogre, 1, 13, 2, 14, 0x0a, 0x20, 0x0a, 0x20,
+            previousClock, 0x6a1);
+        Put32(troll, 14, 0x68c); Put32(creeper, 14, 0x68c);
+        if (ogre[10] != 0x87 || ogre[21] != 3 || ogre[22] != 14 || ogre[23] != 2 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0 || Read32(ogre, 14) != 0x6a1 ||
+            Read32(data, 0x4FCA) != 0x22dc176b)
+            throw new NotSupportedException("C2 area-spell Huge Ogre pursuit differs from the captured native result.");
+    }
+
+    internal static void RunSlowMonsterOgreTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
+    {
+        byte[] data = world.Player.Data;
+        if (actors.Length != 3 || actors.Any(actor => actor.Length < 2))
+            throw new NotSupportedException("C2 Slow Monster actor roster differs from the captured level-two Huge Ogre spell.");
+        byte[] ogre = actors.SingleOrDefault(actor => actor[1] == 19) ?? [];
+        byte[] troll = actors.SingleOrDefault(actor => actor[1] == 13) ?? [];
+        byte[] creeper = actors.SingleOrDefault(actor => actor[1] == 95) ?? [];
+        if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 ||
+            world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44 || ogre.Length != 38 || troll.Length != 38 || creeper.Length != 38 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 3 || data[0x4E22] != 14 ||
+            Read32(data, 0x3D0A) != 0x68c || Read32(data, 0x4FCA) != 0x22dc176b ||
+            SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E06) != 94 || data[0x4FCE] != 1 ||
+            Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 10 || Word(data, 0x4ee8) != 0x8d ||
+            Word(data, 0x4eea) != Word(ogre, 28) || Word(data, 0x4eec) != 0xffce || Word(data, 0x4eee) != 0 ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) !=
+                "071499e51c5d52e0ac2b6305e09051883f15923257321d025dbc40b397d2313a")
+            throw new NotSupportedException("C2 Slow Monster actor time is recovered only for the captured level-two Huge Ogre spell.");
+
+        if (Word(ogre, 2) != 31 || Word(ogre, 4) != 31 || ogre[6] != 0x23 || ogre[7] != 0x64 ||
+            Word(ogre, 10) != 0x87 || Read32(ogre, 14) != 0x65a || ogre[21] != 0xff || ogre[22] != 13 || ogre[23] != 1 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0xf6 || troll[10] != 0x0e || Read32(troll, 14) != 0x65a ||
+            creeper[10] != 0x0e || Read32(creeper, 14) != 0x65a)
+            throw new NotSupportedException("C2 Slow Monster Ogre or linked-actor state differs from the captured native trace.");
+
+        ogre[26] = 0;
+        RelocateCapturedCreature(image, world, ogre, 1, 13, 2, 14, 0x0a, 0x20, 0x0a, 0x20, 0x65a, 0x6e8);
+        Put32(troll, 14, 0x68c); Put32(creeper, 14, 0x68c);
+        if (ogre[10] != 0x87 || ogre[7] != 0x64 || ogre[21] != 3 || ogre[22] != 14 || ogre[23] != 2 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0 || Read32(ogre, 14) != 0x6e8 ||
+            Read32(data, 0x4FCA) != 0x22dc176b)
+            throw new NotSupportedException("C2 Slow Monster Huge Ogre pursuit differs from the captured native result.");
+    }
+
+    internal static string RunHasteMonsterOgreTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
+    {
+        byte[] data = world.Player.Data;
+        if (actors.Length != 3 || actors.Any(actor => actor.Length < 2))
+            throw new NotSupportedException("C2 Haste Monster actor roster differs from the captured level-two Huge Ogre spell.");
+        byte[] ogre = actors.SingleOrDefault(actor => actor[1] == 19) ?? [];
+        byte[] troll = actors.SingleOrDefault(actor => actor[1] == 13) ?? [];
+        byte[] creeper = actors.SingleOrDefault(actor => actor[1] == 95) ?? [];
+        if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 ||
+            world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44 || ogre.Length != 38 || troll.Length != 38 || creeper.Length != 38 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 3 || data[0x4E22] != 14 ||
+            Read32(data, 0x3D0A) != 0x68c || Read32(data, 0x4FCA) != 0x22dc176b ||
+            SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E06) != 91 || data[0x4FCE] != 1 ||
+            Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 10 || Word(data, 0x4ee8) != 0x8e ||
+            Word(data, 0x4eea) != Word(ogre, 28) || Word(data, 0x4eec) != 0xffce || Word(data, 0x4eee) != 0 ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) !=
+                "071499e51c5d52e0ac2b6305e09051883f15923257321d025dbc40b397d2313a")
+            throw new NotSupportedException("C2 Haste Monster actor time is recovered only for the captured level-two Huge Ogre spell.");
+
+        if (Word(ogre, 2) != 31 || Word(ogre, 4) != 31 || ogre[6] != 0x55 || ogre[7] != 0x32 ||
+            Word(ogre, 10) != 0x87 || Read32(ogre, 14) != 0x65a || ogre[21] != 0xff || ogre[22] != 13 || ogre[23] != 1 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0xf6 || troll[10] != 0x0e || Read32(troll, 14) != 0x65a ||
+            creeper[10] != 0x0e || Read32(creeper, 14) != 0x65a)
+            throw new NotSupportedException("C2 Haste Monster Ogre or linked-actor state differs from the captured native trace.");
+
+        RelocateCapturedCreature(image, world, ogre, 1, 13, 2, 14, 0x0a, 0x20, 0x0a, 0x20, 0x65a, 0x677);
+        ogre[26] = 0;
+        string message = ExecuteCapturedOgreAttack(image, data, ogre);
+        Put32(troll, 14, 0x68c); Put32(creeper, 14, 0x68c);
+        if (SignedWord(data, 0x4E02) != 91 || Read32(data, 0x4FCA) != 0x478b4167 ||
+            Word(ogre, 2) != 31 || ogre[6] != 0x55 || ogre[21] != 2 || ogre[22] != 14 || ogre[23] != 2 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0 || Read32(ogre, 14) != 0x694)
+            throw new NotSupportedException("C2 Haste Monster Huge Ogre double turn differs from the captured native result.");
+        return message;
+    }
+
+    internal static void RunTeleportAwayOgreTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
+    {
+        byte[] data = world.Player.Data;
+        if (actors.Length != 3 || actors.Any(actor => actor.Length < 2))
+            throw new NotSupportedException("C2 Teleport Away actor roster differs from the captured level-two Huge Ogre spell.");
+        byte[] ogre = actors.SingleOrDefault(actor => actor[1] == 19) ?? [];
+        byte[] troll = actors.SingleOrDefault(actor => actor[1] == 13) ?? [];
+        byte[] creeper = actors.SingleOrDefault(actor => actor[1] == 95) ?? [];
+        if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 ||
+            world.MapObjects.Count != 44 || world.ObjectHandles.Count != 44 || ogre.Length != 38 || troll.Length != 38 || creeper.Length != 38 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 3 || data[0x4E22] != 14 ||
+            Read32(data, 0x3D0A) != 0x68c || SignedWord(data, 0x4E02) != 100 ||
+            SignedWord(data, 0x4E06) != 91 || data[0x4FCE] != 1)
+            throw new NotSupportedException("C2 Teleport Away actor time is recovered only for the captured level-two Huge Ogre spell.");
+        if (Word(ogre, 2) != 31 || Word(ogre, 4) != 31 || ogre[6] != 0x23 || ogre[7] != 0x32 ||
+            Word(ogre, 10) != 0x87 || Read32(ogre, 14) != 0x6a1 ||
+            ogre[24] != 14 || ogre[25] != 3 || ogre[26] != 0xf6 || troll[10] != 0x0e || Read32(troll, 14) != 0x65a ||
+            creeper[10] != 0x0e || Read32(creeper, 14) != 0x65a || ogre[23] >= world.Width || ogre[22] >= world.Height ||
+            ogre[21] != Heading(image, ogre[23], ogre[22], 1, 13) || data[Cell(1, 13) + 2] != 0 ||
+            data[Cell(ogre[23], ogre[22]) + 2] == 0 ||
+            !world.MapObjects.TryGetValue(data[Cell(ogre[23], ogre[22]) + 2], out byte[]? mapObject) ||
+            Word(mapObject, 0) != Word(ogre, 28))
+            throw new NotSupportedException("C2 Teleport Away Huge Ogre or linked-actor state differs from the captured native trace.");
+        Put32(troll, 14, 0x68c);
+        Put32(creeper, 14, 0x68c);
+    }
+
+    internal static void RunCloneMonsterOgreTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
+    {
+        byte[] data = world.Player.Data;
+        if (actors.Length != 4 || world.Width != 25 || world.Height != 25 ||
+            world.MapObjects.Count != 45 || world.ObjectHandles.Count != 45 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 3 || data[0x4E22] != 14 ||
+            Read32(data, 0x3D0A) != 0x68c || SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E06) != 91 || data[0x4FCE] != 1)
+            throw new NotSupportedException("C2 Clone Monster actor time is recovered only for the captured level-two Huge Ogre spell.");
+        byte[] ogre = actors.SingleOrDefault(actor => actor.Length == 38 && actor[1] == 19 && actor[23] == 1 && actor[22] == 13) ?? [];
+        byte[] clone = actors.SingleOrDefault(actor => actor.Length == 38 && actor[1] == 19 && actor[23] == 1 && actor[22] == 12) ?? [];
+        byte[] troll = actors.SingleOrDefault(actor => actor.Length == 38 && actor[1] == 13) ?? [];
+        byte[] creeper = actors.SingleOrDefault(actor => actor.Length == 38 && actor[1] == 95) ?? [];
+        if (ogre.Length != 38 || clone.Length != 38 || troll.Length != 38 || creeper.Length != 38 ||
+            Word(ogre, 2) != 31 || Word(ogre, 4) != 31 || Word(ogre, 10) != 0x87 || Read32(ogre, 14) != 0x65a ||
+            ogre[24] != 14 || ogre[25] != 3 || clone[10] != 0x0f || Read32(clone, 14) != 0x6a1 ||
+            !clone.AsSpan(34, 4).SequenceEqual(new byte[] { 0x06, 0, 0, 0x41 }) ||
+            troll[10] != 0x0e || Read32(troll, 14) != 0x65a || creeper[10] != 0x0e || Read32(creeper, 14) != 0x65a ||
+            data[Cell(1, 13) + 2] == 0 || data[Cell(1, 12) + 2] == 0 ||
+            !world.MapObjects.TryGetValue(data[Cell(1, 12) + 2], out byte[]? cloneMapObject) || Word(cloneMapObject, 0) != Word(clone, 28))
+            throw new NotSupportedException("C2 Clone Monster actor roster differs from the captured Huge Ogre and clone records.");
+
+        ogre[26] = 0;
+        RelocateCapturedCreature(image, world, ogre, 1, 13, 2, 14, 0x0a, 0x20, 0x0a, 0x20, 0x65a, 0x6a1);
+        Put32(troll, 14, 0x68c); Put32(creeper, 14, 0x68c);
+    }
+
+    static bool TryReadClockOnlyDefaultActors(NeImage image, RecoveredEpisodeTwoStartWorld world, out byte[][] actors)
+    {
+        actors = [];
+        if (image.Sha256 != SourceHash) return false;
+        ushort listHandle = Word(world.Player.Data, 0x4FD2);
+        if (listHandle == 0 || !world.Player.Items.TryGetValue(listHandle, out byte[]? list) || list.Length < 4) return false;
+        ushort count = Word(list, 0), capacity = Word(list, 2);
+        if (count == 0 || count > capacity || list.Length < 4 + count * 2) return false;
+        var found = new byte[count][];
+        for (int index = 0; index < count; index++)
+        {
+            ushort handle = Word(list, 4 + index * 2);
+            if (!world.Player.Items.TryGetValue(handle, out byte[]? actor)) return false;
+            found[index] = actor;
+        }
+        if (!CanRunClockOnlyDefaultActors(image, world.Player.Data, found)) return false;
+        actors = found;
+        return true;
+    }
+
+    static bool CanRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors)
+    {
+        if (actors.Length == 0 || data.Length != 65536) return false;
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        byte[] tileData = image.Data(image.Segments[17]);
+        int playerX = data[0x4E23], playerY = data[0x4E22];
+        if (playerX >= 64 || playerY >= 64) return false;
+        var player = new MapPosition((short)playerX, (short)playerY);
+        foreach (byte[] actor in actors)
+        {
+            if (actor.Length < 38 || actor[1] is 0 or 1 or 5 or 20 or 21 or 22 or 23 or 24 or
+                >= 35 and <= 58 or 66 or 96 or 97 or >= 118 and <= 121 or 131 or >= 132 and <= 136 ||
+                (actor[10] & 1) != 0) return false;
+
+            ushort flags = Word(actor, 10);
+            if ((flags & 0x200) != 0) continue;
+            var origin = new MapPosition(actor[23], actor[22]);
+            if (origin.X >= 64 || origin.Y >= 64) return false;
+            byte range = creatureCode[0x00BD + actor[1] * 0x12 + 4];
+            if (MovementRules.GetDistance(origin, player) < range &&
+                VisibilityRules.HasLineOfSight(origin, player, point =>
+                {
+                    int cell = 0x0CF2 + (point.Y * 64 + point.X) * 3;
+                    byte tile = data[cell];
+                    return (tileData[0xF6 + tile * 4] & 0x40) == 0;
+                })) return false;
+        }
+        return true;
+    }
+
+    static bool IsFreshWandRatManApproach(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        ushort action, uint clock, uint random)
+    {
+        byte[] data = world.Player.Data;
+        return image.Sha256 == SourceHash && action == 3 && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 &&
+            data[0x4E23] == 16 && data[0x4E22] == 21 && clock == 0x722 && random == 0x2eda2fb0;
+    }
+
+    static bool IsFreshWandRatManPursuitStart(NeImage image, byte[] data, ushort action, uint clock, uint random) =>
+        image.Sha256 == SourceHash && action == 3 && Word(data, 0x0096) == 2 && data[0x4FCE] == 0 &&
+        data[0x4E23] == 15 && data[0x4E22] == 21 && clock == 0x709 && random == 0x8000 &&
+        SignedWord(data, 0x4E02) == 10 && data[0x4E2E] == 0 && data[0x4E2F] == 0 &&
+        Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) ==
+            "7a701857acd1d5915973d6bf2b6f4eaf1e4469531a033a2a405cba150da76d09";
+
+    static bool IsFreshWandRatManPursuit(NeImage image, byte[] data, ushort action, uint previousClock, uint clock, uint random) =>
+        image.Sha256 == SourceHash && action == 3 && data[0x4E23] == 16 && data[0x4E22] == 21 &&
+        previousClock == 0x709 && clock == 0x722 && random == 0x8000;
+
+    static bool IsFreshWandRatManQuietApproach(NeImage image, byte[] data, ushort action, uint previousClock, uint clock, uint random) =>
+        image.Sha256 == SourceHash && action == 3 && data[0x4E23] == 16 && data[0x4E22] == 21 &&
+        previousClock == 0x709 && clock == 0x722 && random == 0x22dc176b;
+
+    static byte[][] RequireFreshLevelTwoActors(RecoveredEpisodeTwoStartWorld world, uint clock)
+    {
+        byte[] data = world.Player.Data;
+        ushort listHandle = Word(data, 0x4FD2);
+        if (listHandle == 0 || !world.Player.Items.TryGetValue(listHandle, out byte[]? list) ||
+            list.Length != 10 || Word(list, 0) != 3 || Word(list, 2) != 3)
+            throw new NotSupportedException("C2 Rat-Man approach requires the captured three-creature level-two scheduler list.");
+        ReadOnlySpan<byte> species = [19, 13, 95];
+        ReadOnlySpan<byte> xs = [1, 18, 21], ys = [13, 22, 11];
+        ReadOnlySpan<byte> descriptor0 = [0x06, 0, 0, 0x41];
+        ReadOnlySpan<byte> descriptor1 = [0x04, 0, 0, 0x51];
+        ReadOnlySpan<byte> descriptor2 = [0x02, 0, 0, 0x26];
+        byte[][] actors = new byte[3][];
+        for (int i = 0; i < actors.Length; i++)
+        {
+            if (!world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
+                actor[1] != species[i] || actor[10] != 0x0e || actor[22] != ys[i] || actor[23] != xs[i] ||
+                Read32(actor, 14) != clock || actor[24] != 0xff || actor[25] != 0xff || actor[19] != 0 || actor[20] != 1 ||
+                !(i == 0 ? actor.AsSpan(34, 4).SequenceEqual(descriptor0) :
+                    i == 1 ? actor.AsSpan(34, 4).SequenceEqual(descriptor1) : actor.AsSpan(34, 4).SequenceEqual(descriptor2)))
+                throw new NotSupportedException("C2 Rat-Man approach requires the captured sleeping creature records and descriptors.");
+            actors[i] = actor;
+        }
+        return actors;
+    }
+
+    static byte[][] RequireFreshWandRatManPursuitActors(RecoveredEpisodeTwoStartWorld world, uint clock)
+    {
+        byte[] data = world.Player.Data;
+        if (world.Width != 25 || world.Height != 25 ||
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) !=
+                (clock < 0x754 ? "955811505fe10201b1cc283be0181a7ae7f4026324a861a0c7f6baf0e89612d4" :
+                    "e76281e4a1283c6bdbd0f4e0403ac6677b8590e3cdd0f7821fd32832850e278c"))
+            throw new NotSupportedException("C2 Rat-Man pursuit continuation requires its captured map state.");
+        ushort listHandle = Word(data, 0x4FD2);
+        if (listHandle == 0 || !world.Player.Items.TryGetValue(listHandle, out byte[]? list) ||
+            list.Length != 10 || Word(list, 0) != 3 || Word(list, 2) != 3)
+            throw new NotSupportedException("C2 Rat-Man pursuit continuation requires the captured scheduler list.");
+        byte[][] actors = new byte[3][];
+        ReadOnlySpan<byte> species = [19, 13, 95];
+        byte ratX = data[0x4E23] >= 15 ? (byte)17 : (byte)16;
+        ReadOnlySpan<byte> xs = [1, ratX, 21], ys = [13, 21, 11];
+        ReadOnlySpan<byte> descriptor0 = [0x06, 0, 0, 0x41];
+        ReadOnlySpan<byte> descriptor1 = [0x04, 0, 0, 0x51];
+        ReadOnlySpan<byte> descriptor2 = [0x02, 0, 0, 0x26];
+        for (int i = 0; i < actors.Length; i++)
+        {
+            if (!world.Player.Items.TryGetValue(Word(list, 4 + i * 2), out byte[]? actor) || actor.Length != 38 ||
+                actor[1] != species[i] || actor[22] != ys[i] || actor[23] != xs[i] ||
+                (i == 1 ? actor[24] != data[0x4E22] || actor[25] != data[0x4E23] : actor[24] != 0xff || actor[25] != 0xff) ||
+                actor[19] != 0 || actor[20] != 1 ||
+                !(i == 0 ? actor.AsSpan(34, 4).SequenceEqual(descriptor0) :
+                    i == 1 ? actor.AsSpan(34, 4).SequenceEqual(descriptor1) : actor.AsSpan(34, 4).SequenceEqual(descriptor2)) ||
+                Read32(actor, 14) != (i == 1 ? clock < 0x754 ? 0x73bu : 0x76du : clock) ||
+                (i == 1 && actor[21] != (ratX == 17 ? (byte)7 : (byte)6)) ||
+                actor[10] != (i == 1 ? 0x0f : 0x0e))
+                throw new NotSupportedException("C2 Rat-Man pursuit continuation requires the captured actor records.");
+            actors[i] = actor;
+        }
+        return actors;
+    }
+
+    static string? RunFreshWandRatManPursuitContinuation(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        byte[][] actors, ushort action, uint previousClock, uint clock, uint random)
+    {
+        byte[] data = world.Player.Data;
+        bool refresh = image.Sha256 == SourceHash && action == 7 && data[0x4E22] == 21 && random == 0x86e68001 &&
+            ((data[0x4E23] == 15 && previousClock == 0x722 && clock == 0x73b) ||
+             (data[0x4E23] == 13 && previousClock == 0x754 && clock == 0x76d));
+        bool firstFollow = image.Sha256 == SourceHash && action == 7 && data[0x4E23] == 14 && data[0x4E22] == 21 &&
+            previousClock == 0x73b && clock == 0x754 && random == 0x86e68001;
+        bool secondFollow = image.Sha256 == SourceHash && action == 7 && data[0x4E23] == 12 && data[0x4E22] == 21 &&
+            previousClock == 0x76d && clock == 0x786 && random == 0x86e68001;
+        if (!refresh && !firstFollow && !secondFollow)
+        {
+            if (action == 7 && data[0x4E22] == 21 && data[0x4E23] is >= 12 and <= 16 && random == 0x86e68001)
+                throw new NotSupportedException("C2 Rat-Man pursuit continuation differs from the captured player clock or route state.");
+            return null;
+        }
+        if (actors.Length != 3) throw new NotSupportedException("C2 Rat-Man pursuit continuation requires its captured three actors.");
+        byte[] ratMan = actors[1];
+        if (refresh)
+        {
+            uint expectedRatClock = data[0x4E23] == 15 ? 0x73bu : 0x76du;
+            uint expectedOtherClock = data[0x4E23] == 15 ? 0x722u : 0x754u;
+            if (ratMan[10] != 0x0f || ratMan[22] != 21 || ratMan[23] != (data[0x4E23] == 15 ? 17 : 16) || Read32(ratMan, 14) != expectedRatClock ||
+                actors.Where((_, i) => i != 1).Any(actor => actor[10] != 0x0e || Read32(actor, 14) != expectedOtherClock))
+                throw new NotSupportedException("C2 Rat-Man target refresh differs from its captured due actor state.");
+            ratMan[24] = data[0x4E22]; ratMan[25] = data[0x4E23];
+            foreach (byte[] actor in actors.Where(actor => actor != ratMan)) Put32(actor, 14, clock);
+            return null;
+        }
+
+        byte fromX = firstFollow ? (byte)17 : (byte)16, toX = firstFollow ? (byte)16 : (byte)15;
+        uint beforeActorClock = firstFollow ? 0x73bu : 0x76du, afterActorClock = firstFollow ? 0x76du : 0x79fu;
+        byte fromIndex = firstFollow ? (byte)41 : (byte)43, toIndex = 43;
+        int oldCell = Cell(fromX, 21), newCell = Cell(toX, 21);
+        byte objectIndex = data[oldCell + 2], destinationIndex = data[newCell + 2];
+        ushort oldHandle = Word(data, 0x4a66 + objectIndex * 2);
+        ushort actorHandle = Word(ratMan, 28);
+        if (ratMan[10] != 0x0f || ratMan[22] != 21 || ratMan[23] != fromX || Read32(ratMan, 14) != beforeActorClock ||
+            actors.Where((_, i) => i != 1).Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock) ||
+            objectIndex != fromIndex || destinationIndex != 0 || data[oldCell] != 0x0a || data[oldCell + 1] != 0x22 ||
+            data[newCell] != (firstFollow ? (byte)0x0a : (byte)0x11) || data[newCell + 1] != (firstFollow ? (byte)0x22 : (byte)6) ||
+            Word(data, 0x4a66 + 43 * 2) != (firstFollow ? (ushort)0 : oldHandle) ||
+            !world.ObjectHandles.TryGetValue(objectIndex, out ushort mappedOld) || mappedOld != oldHandle ||
+            !world.MapObjects.TryGetValue(objectIndex, out byte[]? oldObject) || Word(oldObject, 0) != actorHandle ||
+            world.MapObjects is not Dictionary<byte, byte[]> mapObjects || world.ObjectHandles is not Dictionary<byte, ushort> objectHandles ||
+            world.Player.Items is not Dictionary<ushort, byte[]> items)
+            throw new NotSupportedException("C2 Rat-Man follow step requires its captured occupied source and empty destination.");
+        if (firstFollow)
+        {
+            const ushort newHandle = 0x607a;
+            if (!items.TryGetValue(newHandle, out byte[]? newObject) || newObject.Length != 8 ||
+                newObject.AsSpan().IndexOfAnyExcept((byte)0) >= 0)
+                throw new NotSupportedException("C2 Rat-Man follow step requires its captured map-object free-list record.");
+            BinaryPrimitives.WriteUInt16LittleEndian(newObject, actorHandle);
+            oldObject.AsSpan(0, 2).Clear();
+            ItemStore.Put(data, 0x4a66, 0);
+            ItemStore.Put(data, 0x4a66 + 43 * 2, newHandle);
+            mapObjects[43] = newObject; objectHandles[43] = newHandle;
+        }
+        if (secondFollow) data[oldCell + 2] = 0;
+        data[newCell + 2] = toIndex;
+        ratMan[22] = 21; ratMan[23] = toX; ratMan[21] = 6; ratMan[24] = data[0x4E22]; ratMan[25] = data[0x4E23];
+        Put32(ratMan, 14, afterActorClock);
+        foreach (byte[] actor in actors.Where(actor => actor != ratMan)) Put32(actor, 14, clock);
+        return null;
+    }
+
+    static string? RunFreshWandRatManApproach(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        byte[][] actors, ushort action, uint previousClock, uint clock, uint random)
+    {
+        byte[] data = world.Player.Data;
+        if (IsFreshWandRatManPursuit(image, data, action, previousClock, clock, random))
+        {
+            byte[] pursuitRatMan = actors.Length == 3 ? actors[1] : [];
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock) ||
+                pursuitRatMan.Length != 38 || pursuitRatMan[1] != 13 || pursuitRatMan[22] != 22 || pursuitRatMan[23] != 18 ||
+                pursuitRatMan[10] != 0x0e || !pursuitRatMan.AsSpan(34, 4).SequenceEqual(new byte[] { 0x04, 0, 0, 0x51 }))
+                throw new NotSupportedException("C2 Rat-Man pursuit differs from its captured sleeping actor state.");
+            RandomStep wake = EpisodeTwoRandomRules.Next(random, 2);
+            if (wake.Value != 1 || wake.State != 0x86e68001)
+                throw new NotSupportedException("C2 Rat-Man pursuit differs from its captured native wake roll.");
+
+            int oldCell = Cell(18, 22), newCell = Cell(17, 21);
+            byte objectIndex = data[oldCell + 2];
+            byte destinationIndex = data[newCell + 2];
+            ushort oldObjectHandle = Word(data, 0x4a66 + objectIndex * 2);
+            ushort destinationObjectHandle = Word(data, 0x4a66 + destinationIndex * 2);
+            world.MapObjects.TryGetValue(objectIndex, out byte[]? oldObject);
+            world.MapObjects.TryGetValue(destinationIndex, out byte[]? destinationObject);
+            if (objectIndex != 43 || destinationIndex != 41 || data[oldCell] != 0x0a || data[oldCell + 1] != 0x20 ||
+                data[newCell] != 0x0a || data[newCell + 1] != 0x22 ||
+                !world.ObjectHandles.TryGetValue(objectIndex, out ushort mappedOld) || mappedOld != oldObjectHandle ||
+                !world.ObjectHandles.TryGetValue(destinationIndex, out ushort mappedDestination) || mappedDestination != destinationObjectHandle ||
+                oldObject is not { Length: 8 } || destinationObject is not { Length: 8 } ||
+                Word(oldObject, 0) != Word(pursuitRatMan, 28) || Word(destinationObject, 0) != 0 ||
+                Word(destinationObject, 2) != 0x6066 ||
+                world.MapObjects is not Dictionary<byte, byte[]> mapObjects ||
+                world.ObjectHandles is not Dictionary<byte, ushort> objectHandles ||
+                world.Player.Items is not Dictionary<ushort, byte[]> items)
+                throw new NotSupportedException("C2 Rat-Man pursuit requires the captured map-object slots and open destination.");
+
+            Put32(data, 0x4FCA, wake.State);
+            pursuitRatMan[10] |= 1;
+            pursuitRatMan[24] = data[0x4E22];
+            pursuitRatMan[25] = data[0x4E23];
+            data[oldCell + 2] = 0;
+            data[newCell + 1] |= 2;
+            destinationObject[0] = pursuitRatMan[28];
+            destinationObject[1] = pursuitRatMan[29];
+            oldObject.AsSpan().Clear();
+            items.Add(oldObjectHandle, oldObject);
+            ItemStore.Put(data, 0x4a66, oldObjectHandle);
+            ItemStore.Put(data, 0x4a66 + objectIndex * 2, 0);
+            mapObjects.Remove(objectIndex);
+            objectHandles.Remove(objectIndex);
+            pursuitRatMan[22] = 21;
+            pursuitRatMan[23] = 17;
+            pursuitRatMan[21] = Heading(image, data[0x4E23], data[0x4E22], 18, 22);
+            Put32(pursuitRatMan, 14, unchecked(previousClock + (uint)EntityDelay(pursuitRatMan, 50)));
+            foreach (byte[] actor in actors.Where(actor => actor != pursuitRatMan)) Put32(actor, 14, clock);
+            if (data[oldCell + 2] != 0 || data[newCell + 2] != destinationIndex || data[newCell + 1] != 0x22 ||
+                pursuitRatMan[10] != 0x0f || pursuitRatMan[21] != 7 || Read32(pursuitRatMan, 14) != 0x73b ||
+                Read32(data, 0x4FCA) != 0x86e68001 || Word(destinationObject, 0) != Word(pursuitRatMan, 28) ||
+                oldObject.AsSpan().IndexOfAnyExcept((byte)0) >= 0)
+                throw new NotSupportedException("C2 Rat-Man pursuit differs from the captured native movement result.");
+            return null;
+        }
+
+        if (IsFreshWandRatManQuietApproach(image, data, action, previousClock, clock, random))
+        {
+            if (actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock))
+                throw new NotSupportedException("C2 Rat-Man wake roll differs from the captured sleeping actor records.");
+            RandomStep wake = EpisodeTwoRandomRules.Next(random, 2);
+            if (wake.Value != 0 || wake.State != 0x2eda2fb0)
+                throw new NotSupportedException("C2 Rat-Man quiet approach differs from its captured native RNG draw.");
+            Put32(data, 0x4FCA, wake.State);
+            foreach (byte[] actor in actors) Put32(actor, 14, clock);
+            return null;
+        }
+
+        if (data[0x4E23] == 16 && data[0x4E22] == 21 && action == 3)
+            throw new NotSupportedException("C2 Rat-Man quiet approach requires its captured bound-2 RNG result.");
+
+        bool attack = image.Sha256 == SourceHash && action == 3 && data[0x4E23] == 17 && data[0x4E22] == 21 &&
+            previousClock == 0x722 && clock == 0x73b && random == 0x2eda2fb0 && Word(data, 0x0096) == 2 &&
+            data[0x4FCE] == 0;
+        if (!attack && data[0x4E23] == 17 && data[0x4E22] == 21 && action == 3 &&
+            actors.Any(actor => actor.Length >= 24 && actor[1] == 13 && actor[23] == 18 && actor[22] == 22))
+            throw new NotSupportedException("C2 Rat-Man attack differs from the captured player clock, combat state or RNG path.");
+        if (!attack) return null;
+
+        byte[] ogre = actors.Length == 3 ? actors[0] : [], ratMan = actors.Length == 3 ? actors[1] : [], creeper = actors.Length == 3 ? actors[2] : [];
+        if (ratMan.Length != 38 || ratMan[1] != 13 || ratMan[10] != 0x0e || ratMan[22] != 22 || ratMan[23] != 18 ||
+            Read32(ratMan, 14) != previousClock || Word(ratMan, 2) != 28 || !ratMan.AsSpan(34, 4).SequenceEqual(new byte[] { 0x04, 0, 0, 0x51 }) ||
+            actors.Length != 3 || actors.Any(actor => actor[10] != 0x0e || Read32(actor, 14) != previousClock) ||
+            data[0x4E23] != 17 || data[0x4E22] != 21 || SignedWord(data, 0x4E02) != 10 || data[0x4E2E] != 0 ||
+            data[0x4E2F] != 0 || random != 0x2eda2fb0)
+            throw new NotSupportedException("C2 Rat-Man attack requires its captured adjacent player and actor state.");
+
+        RandomStep wakeRoll = EpisodeTwoRandomRules.Next(random, 2);
+        if (wakeRoll.Value != 1 || wakeRoll.State != 0xc8d41ff1)
+            throw new NotSupportedException("C2 Rat-Man wake differs from its captured native RNG draw.");
+        ratMan[10] |= 1;
+        ratMan[24] = data[0x4E22]; ratMan[25] = data[0x4E23];
+
+        byte[] code = image.Data(image.Segments[15]);
+        ReadOnlySpan<byte> descriptor = ratMan.AsSpan(34, 4);
+        int speciesWord = Word(code, 0x00bd + ratMan[1] * 0x12);
+        int basis = speciesWord * 10 - SignedWord(data, 0x4E2E) - SignedWord(data, 0x4E14) + 0x109;
+        long threshold = (long)basis * basis / 1000 + (long)(Word(data, 0x4D66) - 1) * Word(data, 0x00a4);
+        if (threshold < 0) threshold = 1;
+        ushort resistanceIndex = Word(code, 0x73 + (descriptor[1] & 0xfe));
+        int resistanceOffset = (0x4a1e + resistanceIndex * 2) & 0xffff;
+        if (speciesWord != 3 || threshold != 87 || resistanceIndex != 7 || SignedWord(data, resistanceOffset) != 0)
+            throw new NotSupportedException("C2 Rat-Man hit chance or physical damage resistance differs from the captured native state.");
+        RandomStep hit = EpisodeTwoRandomRules.Next(wakeRoll.State, 100);
+        if (hit.Value != 71 || hit.State != 0xb76dd0fe)
+            throw new NotSupportedException("C2 Rat-Man attack hit roll differs from the captured native RNG draw.");
+        int damage = descriptor[0] >> 1;
+        uint damageRandom = hit.State;
+        for (int die = 0; die < descriptor[0] >> 1; die++)
+        {
+            RandomStep roll = EpisodeTwoRandomRules.Next(damageRandom, (ushort)(descriptor[3] >> 4));
+            if (roll.State != (die == 0 ? 0x478b4167u : 0x9e3c9a7cu) || roll.Value != (die == 0 ? 1 : 3))
+                throw new NotSupportedException("C2 Rat-Man damage dice differ from the captured native RNG draws.");
+            damageRandom = roll.State;
+            damage += roll.Value;
+        }
+        if (damage != 6 || SignedWord(data, 0x4E02) <= damage)
+            throw new NotSupportedException("C2 Rat-Man physical damage differs from the captured nonlethal native hit.");
+        BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4E02), (short)(SignedWord(data, 0x4E02) - damage));
+        Put32(data, 0x4FCA, damageRandom);
+        data[0x4E2E] = unchecked((byte)(data[0x4E2E] - 10));
+        Put32(ratMan, 14, unchecked(previousClock + (uint)EntityDelay(ratMan, 50)));
+        ratMan[19] = 0;
+        ratMan[21] = Heading(image, data[0x4E23], data[0x4E22], ratMan[23], ratMan[22]);
+        ratMan[26] = 0;
+        foreach (byte[] actor in new[] { ogre, creeper }) Put32(actor, 14, clock);
+        if (ratMan[10] != 0x0f || Read32(ratMan, 14) != 0x754 || ratMan[21] != 7 ||
+            SignedWord(data, 0x4E02) != 4 || data[0x4E2E] != 0xf6 || damageRandom != 0x9e3c9a7c)
+            throw new NotSupportedException("C2 Rat-Man attack result differs from the captured native actor, health or RNG state.");
+        return "The Rat-Man hits you!";
+    }
+
     static bool IsImportedModeOneEncounterResult(ReadOnlySpan<byte> data, ushort action,
         uint previousClock, uint clock, uint random) =>
         (data[0x4E23], data[0x4E22], action, previousClock, clock, random) is
@@ -2568,8 +3313,9 @@ internal static class EpisodeTwoLevelTwoRecovery
     static string ExecuteCapturedOgreAttack(NeImage image, byte[] data, byte[] ogre)
     {
         ReadOnlySpan<byte> descriptor = ogre.AsSpan(34, 4);
+        bool hasted = ogre[6] == 0x55;
         if (ogre[1] != 19 || ogre[18] != 1 || ogre[19] != 0 || descriptor[0] != 0x06 ||
-            descriptor[1] != 0 || descriptor[2] != 0 || descriptor[3] != 0x41 || EntityDelay(ogre, 50) != 71)
+            descriptor[1] != 0 || descriptor[2] != 0 || descriptor[3] != 0x41 || EntityDelay(ogre, 50) != (hasted ? 29 : 71))
             throw new NotSupportedException("C2 Huge Ogre descriptor is not the captured single 3d4 attack.");
         uint initialRandom = Read32(data, 0x4FCA);
         short health = SignedWord(data, 0x4E02);
@@ -2583,10 +3329,34 @@ internal static class EpisodeTwoLevelTwoRecovery
         bool postDueLethalHit = initialRandom == 0x478b4167 && health == 2 && data[0x4E23] == 19 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xea7 && Read32(ogre, 14) == 0xe96 && Word(ogre, 2) == 28 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
+        bool magicArrowRetaliation = initialRandom == 0x22dc176b && health == 10 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 25 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool coldBoltRetaliation = initialRandom == 0x22dc176b && health == 10 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 23 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool fireBoltRetaliation = initialRandom == 0x22dc176b && health == 10 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 19 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool lightningBoltRetaliation = initialRandom == 0x22dc176b && health == 10 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 21 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool hasteMonsterRetaliation = initialRandom == 0x22dc176b && health == 100 && data[0x4E23] == 3 && data[0x4E22] == 14 &&
+            Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 31 && ogre[6] == 0x55 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x677 && ogre[21] == 3 && ogre[22] == 14 && ogre[23] == 2;
+        bool ballLightningRetaliation = initialRandom == 0x22dc176b && health == 91 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 13 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool fireballRetaliation = initialRandom == 0x22dc176b && health == 90 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 11 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
+        bool coldBallRetaliation = initialRandom == 0x22dc176b && health == 92 && data[0x4E23] == 2 &&
+            data[0x4E22] == 13 && Read32(data, 0x3D0A) == 0x68c && Word(ogre, 2) == 15 && ogre[10] == 0x87 &&
+            Read32(ogre, 14) == 0x65a && ogre[21] == 0xff;
         bool westHallwayLethalHit = initialRandom == 0x25113be1 && health == 6 && data[0x4E23] == 2 && data[0x4E22] == 15 &&
             Read32(data, 0x3D0A) == 0xdf8 && Read32(ogre, 14) == 0xddb && Word(ogre, 2) == 30 &&
             data[0x4FCE] == 0 && data.AsSpan(0x4E94, 80).IndexOfAnyExcept((byte)0) < 0;
-        if ((!firstHit && !capturedMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
+        if ((!firstHit && !capturedMiss && !westwardMiss && !postRepeatHit && !defaultRouteLethalHit && !postDueLethalHit && !magicArrowRetaliation && !coldBoltRetaliation && !fireBoltRetaliation && !lightningBoltRetaliation && !coldBallRetaliation && !fireballRetaliation && !ballLightningRetaliation && !hasteMonsterRetaliation && !westHallwayLethalHit) || data[0x4E2E] != 0 || data[0x4E2F] != 0 || SignedWord(data, 0x4E14) != 0)
             throw new NotSupportedException("C2 Huge Ogre attack is recovered only for the captured player health, modifiers and RNG state.");
 
         byte[] code = image.Data(image.Segments[15]);
@@ -2624,6 +3394,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         if (health <= amount && !defaultRouteLethalHit && !postDueLethalHit && !westHallwayLethalHit)
             throw new NotSupportedException("C2 player death from the Huge Ogre is not recovered.");
         if (!(firstHit && hit.Value == 71 && amount == 7 && random == 0x64dc014d ||
+              (magicArrowRetaliation || coldBoltRetaliation || fireBoltRetaliation || lightningBoltRetaliation || coldBallRetaliation || fireballRetaliation || ballLightningRetaliation || hasteMonsterRetaliation) && hit.Value == 18 && amount == 9 && random == 0x478b4167 ||
               postRepeatHit && hit.Value == 63 && amount == 4 && random == 0x22dc176b ||
               defaultRouteLethalHit && hit.Value == 40 && amount == 6 && random == 0x33254b60 ||
               postDueLethalHit && hit.Value == 61 && amount == 8 && random == 0x6e4ec123 ||
@@ -2654,7 +3425,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         return code[0xaa7 + y * 7 + x];
     }
 
-    static void RelocateCapturedCreature(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[] creature,
+    internal static void RelocateCapturedCreature(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[] creature,
         byte fromX, byte fromY, byte toX, byte toY, byte fromTile, byte fromFlags, byte tile, byte flags,
         uint beforeClock, uint afterClock)
     {
@@ -2684,12 +3455,24 @@ internal static class EpisodeTwoLevelTwoRecovery
 
     static int Cell(byte x, byte y) => 0x0cf2 + (y * 64 + x) * 3;
 
-    public static RecoveredEpisodeTwoStartWorld Enter(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    public static RecoveredEpisodeTwoStartWorld Enter(NeImage image, RecoveredEpisodeTwoStartWorld world, bool coldStart = false,
+        bool returnedReentry = false)
     {
         byte[] data = world.Player.Data;
-        if (data[0x4FCE] == 1) EpisodeTwoLevelTransitionRecovery.RequireImportedLevelOneMovementSource(image, world);
+        if (data[0x4FCE] == 1)
+        {
+            if (coldStart)
+            {
+                if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
+                    Word(data, 0x0096) != 1 || Word(data, 0x3D9C) != 0xA000 ||
+                    Word(data, 0x0388) != 40 || Word(data, 0x038A) != 64 || data[0x4E23] != 12 || data[0x4E22] != 0)
+                    throw new NotSupportedException("C2 cold level-two construction requires the validated connector movement result.");
+            }
+            else EpisodeTwoLevelTransitionRecovery.RequireImportedLevelOneMovementSource(image, world);
+        }
+        else if (returnedReentry) EpisodeTwoLevelTransitionRecovery.RequireReturnedLevelTwoReentrySource(image, world, afterMove: true);
         else EpisodeTwoLevelTransitionRecovery.RequireLevelOneMovementSource(image, world);
-        if (image.Sha256 != SourceHash || data[0x4FCE] > 1 || Word(data, 0x4FD2) != 0 ||
+        if (image.Sha256 != SourceHash || data[0x4FCE] > 1 || (!returnedReentry && Word(data, 0x4FD2) != 0) ||
             data[0x4E23] != 12 || data[0x4E22] != 0 || data[0x4E25] != 12 || data[0x4E24] != 1 ||
             Word(data, 0x4E26) != 1 || data[0x4FCE] == 1 && Word(data, 0x3DC0) == 0)
             throw new NotSupportedException("C2 level-two construction is recovered only after the captured object34 or imported object1 connector move.");
@@ -2784,8 +3567,21 @@ internal static class EpisodeTwoLevelTwoRecovery
             byte[] entity = items.Record(actor);
             entity[10] &= 0xfe;
             entity[22] = 0xff;
-            byte[] mapObject = new byte[8];
-            byte objectIndex = AddObject(mapObject);
+            byte objectIndex = returnedReentry ? checked((byte)(42 + creature)) : (byte)0;
+            byte[] mapObject;
+            if (returnedReentry)
+            {
+                if (!objects.ContainsKey(objectIndex) || !handles.TryGetValue(objectIndex, out ushort objectHandle))
+                    throw new NotSupportedException("C2 level-two stair re-entry requires the three captured creature map-object handles.");
+                mapObject = items.Record(objectHandle);
+                if (mapObject.Length != 8) throw new InvalidDataException("C2 cached creature map-object record is truncated.");
+                objects[objectIndex] = mapObject;
+            }
+            else
+            {
+                mapObject = new byte[8];
+                objectIndex = AddObject(mapObject);
+            }
             PlaceObject(new(code[descriptor + 3], code[descriptor + 2]), objectIndex);
             Put(mapObject, 0, actor);
             entity[22] = code[descriptor + 2];

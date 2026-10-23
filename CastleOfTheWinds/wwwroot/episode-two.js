@@ -1,7 +1,9 @@
 'use strict';
 const api='/api/2/games',form=document.getElementById('creation'),game=document.getElementById('game');
 const canvas=document.getElementById('scene'),viewport=document.getElementById('viewport'),message=document.getElementById('message');
-const fields=[...form.querySelectorAll('input[type=number]')],importFile=document.getElementById('import-save'),importButton=document.getElementById('import-character'),buttons=[...document.querySelectorAll('[data-action]')],images=new Map();
+const cancelTargetButton=document.getElementById('cancel-target');
+const overdrawDialog=document.getElementById('overdraw-confirmation');
+const fields=[...form.querySelectorAll('input[type=number]')],importFile=document.getElementById('import-save'),importButton=document.getElementById('import-character'),loadFile=document.getElementById('load-save'),loadButton=document.getElementById('load-character'),saveButton=document.getElementById('save-character'),getItemsButton=document.getElementById('get-items'),buttons=[...document.querySelectorAll('[data-action]')],images=new Map();
 let id=null,state=null,busy=false;
 
 async function request(url,options){
@@ -55,14 +57,33 @@ function showState(){
  document.getElementById('level').textContent=`Level ${state.level}`;
  document.getElementById('clock').textContent=`Clock ${state.clock}`;
  document.getElementById('position').textContent=`Column ${state.x}, row ${state.y}`;
+ canvas.style.cursor=state.targeting?'crosshair':'';
+ canvas.setAttribute('aria-label',state.targeting==='light'?'Choose a map tile for the Light spell.':state.targeting==='magic-arrow'?'Choose a Magic Arrow target.':state.targeting==='cold-ball'?'Choose the captured Huge Ogre target for Cold Ball.':state.targeting==='sleep-monster'?'Choose the captured Huge Ogre target for Sleep Monster.':state.targeting==='slow-monster'?'Choose the captured Huge Ogre target for Slow Monster.':state.targeting==='haste-monster'?'Choose the captured Huge Ogre target for Haste Monster.':state.targeting==='teleport-away'?'Choose the captured Huge Ogre target for Teleport Away.':state.targeting==='clone-monster'?'Choose the captured Huge Ogre target for Clone Monster.':state.targeting==='fireball'?'Choose the captured Huge Ogre target for Fireball.':state.targeting==='ball-lightning'?'Choose the captured Huge Ogre target for Ball Lightning.':state.targeting==='cold-bolt'?'Choose a Cold Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='fire-bolt'?'Choose a Fire Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='lightning-bolt'?'Choose a Lightning Bolt target; only the captured Huge Ogre route is connected.':state.targeting==='clairvoyance-spell'?'Choose a map tile for the Clairvoyance spell.':state.targeting?'Choose a map tile for the pending Clairvoyance effect.':'Episode II map. Use arrow keys or the movement buttons.');
+ cancelTargetButton.hidden=!state.targeting;
+ for(const [id,items] of [['bag',state.bag],['ground',state.ground]]){
+  const list=document.getElementById(id);list.replaceChildren();
+  if(!items.length){const empty=document.createElement('li');empty.textContent='Empty';list.append(empty);continue;}
+  for(const item of items){const entry=document.createElement('li');entry.append(document.createTextNode(item.name));
+   if(id==='bag'&&item.canUse){const use=document.createElement('button');use.type='button';use.className='use-item';use.textContent='Use';use.setAttribute('aria-label',`Use ${item.name}`);use.addEventListener('click',()=>useItem(item.handle));entry.append(' ',use);}
+   list.append(entry);}
+ }
+ const spells=document.getElementById('spells');spells.replaceChildren();
+ for(const spell of state.spells||[]){const entry=document.createElement('li');const mana=spell.manaCost<0?`${-spell.manaCost} mana gained`:`${spell.manaCost} mana`;entry.append(document.createTextNode(`${spell.name} (${mana})`));
+  if(spell.canCast){let target=null;if(spell.index===10||spell.index===17){target=document.createElement('select');target.setAttribute('aria-label',spell.index===10?'Item to identify':'Cursed item to uncurse');const items=spell.index===10?state.identifyTargets:state.removeCurseTargets;for(const item of items||[]){const option=document.createElement('option');option.value=item.handle;option.textContent=`${item.name} (${item.handle})`;target.append(option);}entry.append(' ',target);}const cast=document.createElement('button');cast.type='button';cast.className='cast-spell';cast.textContent='Cast';cast.setAttribute('aria-label',`Cast ${spell.name}`);cast.addEventListener('click',()=>castSpell(spell.index,target?Number(target.value):null));entry.append(' ',cast);}
+  spells.append(entry);}
  const story=document.getElementById('story');story.hidden=!state.story;
  if(state.story){document.getElementById('story-title').textContent='Story';document.getElementById('story-text').textContent=state.story.text;document.getElementById('continue-story').textContent=state.story.hasNext?'Next page':'Done';}
 }
 
 function setBusy(value){
  busy=value;fields.forEach(field=>field.disabled=value);document.getElementById('begin').disabled=value;
- importFile.disabled=value;importButton.disabled=value;
- buttons.forEach(button=>button.disabled=value||!!state?.story||!!state?.deathReason);document.getElementById('new-character').disabled=value||!!state?.story;
+ importFile.disabled=value;importButton.disabled=value;loadFile.disabled=value;loadButton.disabled=value;
+ saveButton.disabled=value||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
+ cancelTargetButton.disabled=value||!state?.targeting;
+ getItemsButton.disabled=value||!id||!!state?.story||!!state?.deathReason||!!state?.targeting;
+ document.querySelectorAll('.use-item').forEach(button=>button.disabled=value||!!state?.story||!!state?.deathReason||!!state?.targeting);
+ document.querySelectorAll('.cast-spell').forEach(button=>button.disabled=value||!!state?.story||!!state?.deathReason||!!state?.targeting);
+ buttons.forEach(button=>button.disabled=value||!!state?.story||!!state?.deathReason||!!state?.targeting);document.getElementById('new-character').disabled=value||!!state?.story||!!state?.targeting;
  document.getElementById('continue-story').disabled=value;
 }
 
@@ -71,7 +92,7 @@ async function attach(data){
  form.hidden=true;game.hidden=false;showState();await renderScene();
  viewport.scrollTop=Math.max(0,state.y*32-viewport.clientHeight/2);
  viewport.scrollLeft=Math.max(0,state.x*32-viewport.clientWidth/2);canvas.focus();
- message.textContent=state.deathReason||'Explore the recovered Episode II areas with the arrow keys or movement buttons.';
+ message.textContent=state.deathReason||(state.targeting?state.targeting==='light'?'Light is ready. Click a map tile to illuminate it.':state.targeting==='magic-arrow'?'Magic Arrow is ready. Click a map tile to choose a target.':state.targeting==='cold-ball'?'Cold Ball is ready for the captured level-two Huge Ogre route.':state.targeting==='sleep-monster'?'Sleep Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='slow-monster'?'Slow Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='haste-monster'?'Haste Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='teleport-away'?'Teleport Away is ready for the captured level-two Huge Ogre route.':state.targeting==='clone-monster'?'Clone Monster is ready for the captured level-two Huge Ogre route.':state.targeting==='fireball'?'Fireball is ready for the captured level-two Huge Ogre route.':state.targeting==='ball-lightning'?'Ball Lightning is ready for the captured level-two Huge Ogre route.':state.targeting==='cold-bolt'?'Cold Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='fire-bolt'?'Fire Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='lightning-bolt'?'Lightning Bolt is ready for the captured adjacent Huge Ogre route.':state.targeting==='clairvoyance-spell'?'Clairvoyance is ready. Click a map tile to reveal it.':'Command Pending: Magic Spell... Click a map tile to complete the target.':'Explore the recovered Episode II areas with the arrow keys or movement buttons.');
  if(state.deathReason)document.getElementById('new-character').focus();
 }
 
@@ -94,8 +115,28 @@ async function importCharacter(){
  finally{setBusy(false);}
 }
 
+async function loadCharacter(){
+ if(busy)return;const file=loadFile.files?.[0];
+ if(!file){message.textContent='Choose an Episode Two application-save file.';loadFile.focus();return;}
+ setBusy(true);message.textContent='Loading your Episode Two save…';
+ try{await attach(await request(api+'/load',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file}));message.textContent='Loaded '+file.name+'.';}
+ catch(error){message.textContent=error.message;}
+ finally{setBusy(false);}
+}
+
+async function saveCharacter(){
+ if(!id||busy)return;setBusy(true);message.textContent='Preparing your Episode II save…';
+ try{
+  const response=await fetch(`${api}/${id}/save`);
+  if(!response.ok){let data={};try{data=await response.json();}catch{}throw Error(data.message||`Save failed (HTTP ${response.status}).`);}
+  const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download='castle2.sav';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  message.textContent='Downloaded castle2.sav.';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
+}
+
 async function move(action){
- if(!id||busy||game.hidden||state?.deathReason)return;setBusy(true);
+ if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
  try{
   const result=await request(`${api}/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
   state=result.state;showState();await renderScene();
@@ -104,6 +145,65 @@ async function move(action){
   message.textContent=[result.message,state.deathReason].filter(Boolean).join('\n')|| (result.moved?' ':'Movement blocked.');
  }catch(error){message.textContent=error.message;}
  finally{setBusy(false);if(state?.deathReason)document.getElementById('new-character').focus();else if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+}
+
+async function getItems(){
+ if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
+ try{
+  const result=await request(`${api}/${id}/items/get`,{method:'POST'});state=result.state;showState();await renderScene();
+  message.textContent=result.messages.join('\n')||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);if(state?.story)document.getElementById('continue-story').focus();else canvas.focus();}
+}
+
+async function useItem(handle){
+ if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;setBusy(true);
+ try{
+  const result=await request(`${api}/${id}/items/use`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle})});
+  state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
+}
+
+function confirmOverdraw(){
+ return new Promise(resolve=>{
+  overdrawDialog.returnValue='';
+  overdrawDialog.addEventListener('close',()=>resolve(overdrawDialog.returnValue==='yes'),{once:true});
+  overdrawDialog.showModal();
+ });
+}
+
+async function castSpell(index,handle=null){
+ if(!id||busy||game.hidden||state?.deathReason||state?.targeting)return;
+ const spell=state.spells.find(item=>item.index===index),overdraw=spell&&state.mana<spell.manaCost;
+ if(overdraw&&!await confirmOverdraw())return;
+ setBusy(true);
+ try{
+  const choice={index,continueOverdraw:!!overdraw};if(handle!==null)choice.handle=handle;
+  const result=await request(`${api}/${id}/spells/cast`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(choice)});
+  state=result.state;showState();message.textContent=result.messages?.join('\n')||result.message||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
+}
+
+async function targetItem(x,y){
+ if(!id||busy||!state?.targeting)return;setBusy(true);
+ try{
+  const path=state.targeting==='light'||state.targeting==='magic-arrow'||state.targeting==='cold-bolt'||state.targeting==='cold-ball'||state.targeting==='sleep-monster'||state.targeting==='slow-monster'||state.targeting==='fireball'||state.targeting==='ball-lightning'||state.targeting==='fire-bolt'||state.targeting==='lightning-bolt'||state.targeting==='clairvoyance-spell'?'spells/target':'items/target';
+  const result=await request(`${api}/${id}/${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x,y})});
+  state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
+}
+
+async function cancelTarget(){
+ if(!id||busy||!state?.targeting)return;setBusy(true);
+ try{
+  const path=state.targeting==='light'||state.targeting==='magic-arrow'||state.targeting==='cold-bolt'||state.targeting==='cold-ball'||state.targeting==='sleep-monster'||state.targeting==='slow-monster'||state.targeting==='fireball'||state.targeting==='ball-lightning'||state.targeting==='fire-bolt'||state.targeting==='lightning-bolt'||state.targeting==='clairvoyance-spell'?'spells/cancel':'items/cancel';
+  const result=await request(`${api}/${id}/${path}`,{method:'POST'});
+  state=result.state;showState();await renderScene();message.textContent=result.messages?.join('\n')||result.message||' ';
+ }catch(error){message.textContent=error.message;}
+ finally{setBusy(false);canvas.focus();}
 }
 
 async function advanceStory(){
@@ -115,6 +215,15 @@ async function advanceStory(){
 
 form.addEventListener('submit',begin);
 importButton.addEventListener('click',importCharacter);
+loadButton.addEventListener('click',loadCharacter);
+saveButton.addEventListener('click',saveCharacter);
+getItemsButton.addEventListener('click',getItems);
+cancelTargetButton.addEventListener('click',cancelTarget);
+canvas.addEventListener('click',event=>{
+ if(!state?.targeting)return;
+ const bounds=canvas.getBoundingClientRect(),x=Math.floor((event.clientX-bounds.left)*canvas.width/bounds.width/32),y=Math.floor((event.clientY-bounds.top)*canvas.height/bounds.height/32);
+ targetItem(x,y);
+});
 buttons.forEach(button=>button.addEventListener('click',()=>move(Number(button.dataset.action))));
 document.getElementById('continue-story').addEventListener('click',advanceStory);
 canvas.addEventListener('keydown',event=>{

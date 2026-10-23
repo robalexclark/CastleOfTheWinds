@@ -1,0 +1,354 @@
+using System.Buffers.Binary;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Game;
+
+public static class EpisodeTwoItemUseRules
+{
+    // shortcut: exact captured item records only, broaden when additional native item-use cases are recovered.
+    static readonly byte[] DetectMonstersPotion = Convert.FromHexString(
+        "0104e80300000000540232005d907800ffff000000005d10000001000000000000000000000000000000");
+    static readonly byte[] DetectMonstersScroll = Convert.FromHexString(
+        "0208e803000000005402110069100000080000000000");
+    static readonly byte[] DistillationOfWater = Convert.FromHexString(
+        "01000000000000005000100000000000000000000000");
+    static readonly byte[] DetectObjectsPotion = Convert.FromHexString(
+        "0105e80300000000540211005c100000010000000000");
+    static readonly byte[] PhaseDoorScroll = Convert.FromHexString(
+        "02065802000000005402110069100000040000000000");
+    static readonly byte[] TeleportScroll = Convert.FromHexString(
+        "02100000000000005402110069100000060000000000");
+    static readonly byte[] DetectObjectsScroll = Convert.FromHexString(
+        "0207e80300000000540211005c100000000000000000");
+    static readonly byte[] DetectTrapsScroll = Convert.FromHexString(
+        "0209e803000000005402110069100000090000000000");
+    static readonly byte[] DetectTrapsPotion = Convert.FromHexString(
+        "0108e80300000000540211005f100000010000000000");
+    static readonly byte[] MapQuadrantScroll = Convert.FromHexString(
+        "0212080700000000540211003a100000010000000000");
+    static readonly byte[] MapLevelScroll = Convert.FromHexString(
+        "0226c40900000000540211003a100000020000000000");
+    static readonly byte[] SpellLearningBook = Convert.FromHexString(
+        "02019001000000005402110068100000010000000000");
+    static readonly byte[] LevitationPotion = Convert.FromHexString(
+        "0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000");
+    static readonly byte[] LevitationScroll = Convert.FromHexString(
+        "020b90010000000054021100691000000b0000000000");
+    static readonly byte[] HealMinorWoundsPotion = Convert.FromHexString(
+        "01029001000000005402110064100000140008000000");
+    static readonly byte[] HealMediumWoundsPotion = Convert.FromHexString(
+        "010a2003000000005402110064100000280010000000");
+    static readonly byte[] NoEffectHealMinorPotion = Convert.FromHexString(
+        "010200000000000000013200000028000000000000006910000009000000000000000000000000000000");
+    static readonly byte[][] RestoreAttributePotions =
+    [
+        Convert.FromHexString("0117a00f00000000540211006e100000010000000000"),
+        Convert.FromHexString("0118a00f00000000540211006f100000010000000000"),
+        Convert.FromHexString("0119a00f000000005402110070100000010000000000"),
+        Convert.FromHexString("011aa00f000000005402110071100000010000000000")
+    ];
+    static readonly byte[][] AttributeChangePotions =
+    [
+        Convert.FromHexString("01220000000000005402110004100000fcff04000000"),
+        Convert.FromHexString("01230000000000005402110005100000fcff04000000"),
+        Convert.FromHexString("01240000000000005402110006100000fcff04000000"),
+        Convert.FromHexString("01250000000000005402110007100000fcff04000000"),
+        Convert.FromHexString("0126204e000000005402110004100000040001000000"),
+        Convert.FromHexString("0127204e000000005402110005100000040001000000"),
+        Convert.FromHexString("0128204e000000005402110006100000040001000000"),
+        Convert.FromHexString("0129204e000000005402110007100000040001000000")
+    ];
+
+    public const string NoEffectMessage = "Nothing happens...";
+    internal const string NeutralizePoisonMessage = "Your body feels purged of toxins";
+    internal const string LevitationExpiredMessage = "You float gently to the ground";
+    internal const string DetectMonstersExpiredMessage = "You can no longer sense monsters";
+    internal const string ShieldExpiredMessage = "You feel less protected!";
+    internal const string FireResistanceExpiredMessage = "You feel less resistant to Fire!";
+    internal const string ColdResistanceExpiredMessage = "You feel less resistant to Cold!";
+    internal const string LightningResistanceExpiredMessage = "You feel less resistant to Lightning!";
+    internal const string AcidResistanceExpiredMessage = "You feel less resistant to Acid!";
+    internal const string FearResistanceExpiredMessage = "You feel less resistant to Fear!";
+    public static bool IsDetectMonstersPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersPotion);
+    public static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersScroll);
+    public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);
+    public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
+    public static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(PhaseDoorScroll);
+    public static bool IsTeleportScroll(ReadOnlySpan<byte> item) => item.Length == TeleportScroll.Length && item[0] == 2 && item[1] == 16 &&
+        item[4..].SequenceEqual(TeleportScroll.AsSpan(4));
+    public static bool IsDetectObjectsScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsScroll);
+    public static bool IsDetectTrapsScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectTrapsScroll);
+    public static bool IsDetectTrapsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectTrapsPotion);
+    public static bool IsMapQuadrantScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapQuadrantScroll);
+    public static bool IsMapLevelScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(MapLevelScroll);
+    public static bool IsSpellLearningBook(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 1 &&
+        item[2..16].SequenceEqual(SpellLearningBook.AsSpan(2, 14)) && item[18..].SequenceEqual(SpellLearningBook.AsSpan(18)) &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
+    public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
+    public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
+    public static bool IsHealMinorWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMinorWoundsPotion);
+    public static bool IsHealMediumWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMediumWoundsPotion);
+    public static bool TryReadRestoreAttributePotion(ReadOnlySpan<byte> item, out int attribute)
+    {
+        for (attribute = 0; attribute < RestoreAttributePotions.Length; attribute++)
+            if (item.SequenceEqual(RestoreAttributePotions[attribute])) return true;
+        attribute = -1;
+        return false;
+    }
+    public static bool TryReadAttributeChangePotion(ReadOnlySpan<byte> item, out int attribute, out bool increase)
+    {
+        for (int index = 0; index < AttributeChangePotions.Length; index++)
+            if (item.SequenceEqual(AttributeChangePotions[index]))
+            {
+                attribute = index % 4;
+                increase = index >= 4;
+                return true;
+            }
+        attribute = -1;
+        increase = false;
+        return false;
+    }
+    public static bool IsNeutralizePoisonPotion(ReadOnlySpan<byte> item) => CurePoisonItemRules.Matches(item) && item[0] == 1;
+    public static bool IsNeutralizePoisonScroll(ReadOnlySpan<byte> item) => CurePoisonItemRules.Matches(item) && item[0] == 2;
+    public static bool IsHealingPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && HealingItemRules.TryRead(item, out _, out _);
+    public static bool IsHealingScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && HealingItemRules.TryRead(item, out _, out _);
+    public static bool IsSupported(ReadOnlySpan<byte> item) => IsDetectMonstersPotion(item) || IsDetectMonstersScroll(item) ||
+        IsDistillationOfWater(item) || IsDetectObjectsPotion(item) || IsDetectObjectsScroll(item) || IsDetectTrapsScroll(item) || IsDetectTrapsPotion(item) || IsMapQuadrantScroll(item) || IsMapLevelScroll(item) || IsSpellLearningBook(item) || IsLevitationPotion(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsHealMinorWoundsPotion(item) || IsHealMediumWoundsPotion(item) ||
+        IsTeleportScroll(item) || IsHealingPotion(item) || IsHealingScroll(item) || ManaRestorationItemRules.TryRead(item, out _, out _) ||
+        IsNeutralizePoisonPotion(item) || IsNeutralizePoisonScroll(item) || TryReadRestoreAttributePotion(item, out _) ||
+        TryReadAttributeChangePotion(item, out _, out _) || item.SequenceEqual(NoEffectHealMinorPotion);
+
+    internal static string[] ApplyAttributeChangePotion(Span<byte> data, int attribute, bool increase, ItemStore items)
+    {
+        if ((uint)attribute >= 4 || data.Length != 65536)
+            throw new NotSupportedException("C2 stat-change potions are recovered only for legal level-two attributes.");
+        sbyte baseValue = unchecked((sbyte)data[0x4DEE + attribute]);
+        sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
+        sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
+        sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
+        if (baseValue is < 20 or > 72 || modifier4 != 0 || modifier2 != 0 || modifier8 != 0 ||
+            data[0x4DF2 + attribute] != baseValue)
+            throw new NotSupportedException("C2 stat-change potions are recovered only for legal base attributes with no active modifiers.");
+
+        var components = new AttributeComponents(baseValue, 0, 0, 0, (byte)baseValue);
+        var derived = ReadDerivedAttributes(data);
+        short delta = increase ? (short)4 : (short)-4;
+        var changed = AttributeEffectRules.Change(attribute, components, derived, increase ? (ushort)1 : (ushort)4, delta);
+        if (changed.DeathRequests != 0)
+            throw new NotSupportedException("C2 stat-change potion death handling is not recovered.");
+        WriteAttributeState(data, attribute, changed.Components, changed.Derived, items);
+        var messages = new List<string>(2) { AttributeChangeMessage(attribute, increase) };
+        if (changed.Components.Effective < 20) messages.Add(CriticalAttributeMessage(attribute));
+        return messages.ToArray();
+    }
+
+    internal static string[] ApplySpellConstitutionLoss(Span<byte> data, ushort loss, ItemStore items)
+    {
+        const int attribute = 2;
+        if (data.Length != 65536 || loss is < 5 or > 10)
+            throw new NotSupportedException("C2 spell Constitution loss is recovered only for native 5-to-10 point losses.");
+        sbyte baseValue = unchecked((sbyte)data[0x4DEE + attribute]);
+        sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
+        sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
+        sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
+        int effective = baseValue + modifier4 + modifier2 + modifier8;
+        if (baseValue is < 20 or > 72 || data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
+            throw new NotSupportedException("C2 spell Constitution loss requires a consistent legal player attribute record.");
+
+        var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + attribute]);
+        var changed = AttributeEffectRules.Change(attribute, components, ReadDerivedAttributes(data), 4, unchecked((short)-loss));
+        bool fatalConstitution = changed.Components.Base + changed.Components.Modifier4 +
+            changed.Components.Modifier2 + changed.Components.Modifier8 < 0 || changed.Derived.Health <= 0;
+        if (changed.DeathRequests != 0 && !fatalConstitution)
+            throw new NotSupportedException("C2 spell Constitution-loss death handling is not recovered.");
+        WriteAttributeState(data, attribute, changed.Components, changed.Derived, items);
+        if (fatalConstitution)
+        {
+            data[0x4FCE] = 4;
+            data.Slice(0x4E94, 80).Clear();
+            "Killed by a fatally low Constitution\0"u8.CopyTo(data[0x4E94..]);
+        }
+        return changed.Components.Effective < 20
+            ? ["You feel frailer!", CriticalAttributeMessage(attribute)]
+            : ["You feel frailer!"];
+    }
+
+    internal static string[] ApplyRestoreAttribute(Span<byte> data, int attribute, ItemStore items)
+    {
+        if ((uint)attribute >= 4 || data.Length != 65536)
+            throw new NotSupportedException("C2 single-attribute restoration is recovered only for legal level-two attributes.");
+        int offset = attribute;
+        sbyte baseValue = unchecked((sbyte)data[0x4DEE + offset]);
+        sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
+        sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
+        sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
+        int effective = baseValue + modifier4 + modifier2 + modifier8;
+        if (baseValue is < 20 or > 72 ||
+            !((modifier4, modifier2) is (0, 0) or (-5, 0) or (0, -5) or (-3, -2)) || modifier8 != 0 ||
+            data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
+            throw new NotSupportedException("C2 single-attribute restoration is recovered only for legal level-two attributes and captured modifier values.");
+
+        var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + offset]);
+        var derived = ReadDerivedAttributes(data);
+        var messages = new List<string>(2);
+        if (modifier4 < 0)
+        {
+            var changed = AttributeEffectRules.Change(attribute, components, derived, 4, (short)-modifier4);
+            if (changed.DeathRequests != 0) throw new NotSupportedException("C2 attribute restoration death handling is not recovered.");
+            components = changed.Components; derived = changed.Derived;
+            messages.Add(RestoreAttributeMessage(attribute));
+            if (components.Effective < 20) messages.Add(CriticalAttributeMessage(attribute));
+        }
+        if (modifier2 < 0)
+        {
+            var changed = AttributeEffectRules.Change(attribute, components, derived, 2, (short)-modifier2);
+            if (changed.DeathRequests != 0) throw new NotSupportedException("C2 attribute restoration death handling is not recovered.");
+            components = changed.Components; derived = changed.Derived;
+            messages.Add(RestoreAttributeMessage(attribute));
+            if (components.Effective < 20) messages.Add(CriticalAttributeMessage(attribute));
+        }
+
+        WriteAttributeState(data, attribute, components, derived, items);
+        return messages.ToArray();
+    }
+
+    static void WriteAttributeState(Span<byte> data, int attribute, AttributeComponents components,
+        DerivedAttributeState derived, ItemStore items)
+    {
+        data[0x4DEE + attribute] = unchecked((byte)components.Base);
+        data[0x4DF6 + attribute] = unchecked((byte)components.Modifier4);
+        data[0x4DFA + attribute] = unchecked((byte)components.Modifier2);
+        data[0x4DFE + attribute] = unchecked((byte)components.Modifier8);
+        data[0x4DF2 + attribute] = components.Effective;
+        ItemStore.Put(data, 0x4E02, unchecked((ushort)derived.Health));
+        ItemStore.Put(data, 0x4E04, unchecked((ushort)derived.MaxHealth));
+        ItemStore.Put(data, 0x4E06, unchecked((ushort)derived.Mana));
+        ItemStore.Put(data, 0x4E08, unchecked((ushort)derived.MaxMana));
+        ItemStore.Put(data, 0x4E14, unchecked((ushort)derived.Defense));
+        ItemStore.Put(data, 0x4E16, unchecked((ushort)derived.Word4d10));
+        ItemStore.Put(data, 0x4E18, unchecked((ushort)derived.Word4d12));
+        if (attribute == 0)
+        {
+            byte[] inventory = items.Record(items.PlayerHandle);
+            int strength = components.Effective;
+            uint capacity = strength < 32 ? (uint)(25000 - (32 - strength) * 500) : strength > 48 ? (uint)(strength * 1000 - 23000) : 25000;
+            ItemStore.Put32(inventory, 20, capacity);
+            var load = InventoryCapacityRules.RecalculateLoad(ItemStore.Read32(inventory, 12), capacity, true,
+                ItemStore.Word(data, 0x4E1E));
+            ItemStore.Put(data, 0x4E1E, load.Value);
+        }
+    }
+
+    static DerivedAttributeState ReadDerivedAttributes(ReadOnlySpan<byte> data) => new(
+        SignedWord(data, 0x4E02), SignedWord(data, 0x4E04), SignedWord(data, 0x4E06), SignedWord(data, 0x4E08),
+        SignedWord(data, 0x4E0A), SignedWord(data, 0x4E14), SignedWord(data, 0x4E16), SignedWord(data, 0x4E18));
+
+    internal static string RestoreAttributeMessage(int attribute) => attribute switch
+    {
+        0 => "You feel stronger!",
+        1 => "You feel smarter!",
+        2 => "You feel hardier!",
+        3 => "You feel nimbler!",
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute))
+    };
+
+    static string AttributeChangeMessage(int attribute, bool increase) => (attribute, increase) switch
+    {
+        (0, true) => "You feel stronger!", (1, true) => "You feel smarter!",
+        (2, true) => "You feel hardier!", (3, true) => "You feel nimbler!",
+        (0, false) => "You feel weaker!", (1, false) => "You feel stupider!",
+        (2, false) => "You feel frailer!", (3, false) => "You feel clumsier!",
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute))
+    };
+
+    static short SignedWord(ReadOnlySpan<byte> data, int offset) => unchecked((short)ItemStore.Word(data, offset));
+
+    static string CriticalAttributeMessage(int attribute) => $"Your {attribute switch
+    {
+        0 => "Strength",
+        1 => "Intelligence",
+        2 => "Constitution",
+        3 => "Dexterity",
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute))
+    }} is critically low!";
+
+    internal static void ApplyLevitation(Span<byte> data, bool scroll)
+    {
+        ApplyLevitationEffect(data, scroll ? (ushort)15 : (ushort)30);
+        data[scroll ? 0x3D8D : 0x3D7C] |= scroll ? (byte)0x08 : (byte)0x02;
+    }
+
+    internal static void ApplyLevitationSpell(Span<byte> data, ushort playerLevel) =>
+        ApplyLevitationEffect(data, unchecked((ushort)(playerLevel + 15)));
+
+    internal static bool ApplyDetectMonstersSpell(byte[] data, ItemStore items, ushort playerLevel)
+    {
+        PlayerExpiryQueue.InsertEpisodeTwoDetectMonsters(data, items, unchecked((ushort)(playerLevel + 15)));
+        bool first = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A48)) == 0;
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4A48), unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A48)) + 1)));
+        return first;
+    }
+
+    internal static bool ApplyShieldSpell(byte[] data, ItemStore items, ushort playerLevel)
+    {
+        if (PlayerExpiryQueue.CountEpisodeTwoShields(data, items) >= 5) return false;
+        PlayerExpiryQueue.InsertEpisodeTwoShield(data, items, unchecked((ushort)(playerLevel + 10)));
+        ItemStore.Put(data, 0x4E14, unchecked((ushort)(ItemStore.Word(data, 0x4E14) + 6)));
+        return true;
+    }
+
+    internal static string ApplyResistanceSpell(byte[] data, ItemStore items, int spellIndex)
+    {
+        if (spellIndex is < 18 or > 22) throw new ArgumentOutOfRangeException(nameof(spellIndex));
+        int resistance = spellIndex - 18;
+        int offset = 0x4A1E + resistance * 2;
+        ItemStore.Put(data, offset, checked((ushort)(ItemStore.Word(data, offset) + 1)));
+        PlayerExpiryQueue.InsertEpisodeTwoResistance(data, items, unchecked((ushort)(ItemStore.Word(data, 0x4E0A) + 10)),
+            (ushort)(35 + resistance));
+        return spellIndex switch
+        {
+            18 => "You feel more resistant to Fire!",
+            19 => "You feel more resistant to Cold!",
+            20 => "You feel more resistant to Lightning!",
+            21 => "You feel more resistant to Acid!",
+            _ => "You feel more resistant to Fear!"
+        };
+    }
+
+    internal static void ApplyNeutralizePoison(byte[] data, ItemStore items)
+    {
+        TimedDamageQueue.RequireSupported(data, items, 0x40C, 0x40E);
+        TimedDamageQueue.RemoveType(data, items, 0x40C, TimedDamageQueue.Damage32);
+        TimedDamageQueue.RemoveType(data, items, 0x40E, TimedDamageQueue.Damage32);
+    }
+
+    static void ApplyLevitationEffect(Span<byte> data, ushort duration)
+    {
+        if (data.Length != 65536 || BinaryPrimitives.ReadUInt16LittleEndian(data[0x4A34..]) != 0 ||
+            data[0x4F1E..0x4F28].IndexOfAnyExcept((byte)0) >= 0)
+            throw new NotSupportedException("C2 Levitation with an existing timed effect is not recovered.");
+
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4A34..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], duration);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F20..], 62);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F22..], 0xFFFF);
+    }
+
+    internal static void ApplyDetectMonstersPotion(Span<byte> data) => ApplyDetectMonsters(data, 30, 0x3D7C, 0x10);
+
+    internal static void ApplyDetectMonstersScroll(Span<byte> data) => ApplyDetectMonsters(data, 15, 0x3D8D, 0x01);
+
+    static void ApplyDetectMonsters(Span<byte> data, ushort duration, int discoveryOffset, byte discoveryMask)
+    {
+        if (data.Length != 65536 || (data[discoveryOffset] & discoveryMask) != 0 ||
+            BinaryPrimitives.ReadUInt16LittleEndian(data[0x4A48..]) != 0 ||
+            data[0x4F1E..0x4F28].IndexOfAnyExcept((byte)0) >= 0)
+            throw new NotSupportedException("C2 Detect Monsters use with an existing detection effect is not recovered.");
+
+        data[discoveryOffset] |= discoveryMask;
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4A48..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], duration);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F20..], 93);
+        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F22..], 0xFFFF);
+    }
+}

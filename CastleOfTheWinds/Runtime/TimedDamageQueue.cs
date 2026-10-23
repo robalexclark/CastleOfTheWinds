@@ -39,8 +39,11 @@ internal static class TimedDamageQueue
 
     // The type32 body is the only recovered1080:070a callback; anything else must be recovered before admission.
     internal static void RequireSupported(byte[] data, ItemStore items)
+        => RequireSupported(data, items, SlowPointer, FastPointer);
+
+    internal static void RequireSupported(byte[] data, ItemStore items, ushort firstPointer, ushort secondPointer)
     {
-        foreach (ushort pointer in new[] { SlowPointer, FastPointer })
+        foreach (ushort pointer in new[] { firstPointer, secondPointer })
         {
             ushort handle = ItemStore.Word(data, pointer);
             if (handle == 0) continue;

@@ -1,4 +1,4 @@
-"""Execute CASTLE2's Episode Two-save optional collection-list reader."""
+"""Execute CASTLE2's Part One-import optional collection-list reader."""
 import hashlib
 import json
 import struct
@@ -202,7 +202,7 @@ def main():
         "nativeResultSha256": hashlib.sha256(encoded).hexdigest(),
         "limits": [
             "Executes original CASTLE2 instructions from 1098:1440 through 1098:15bb; file operations and successful LocalAlloc calls are boundary shims.",
-            "The captured save contains two absent lists. Synthetic streams exercise count-zero, one-record and multiple-record list blocks, including both lists in sequence.",
+            "The captured Episode I save contains two absent lists. Synthetic streams exercise count-zero, one-record and multiple-record list blocks, including both lists in sequence.",
             "Native movable-handle pointer cells are canonicalized; managed records retain the exact bytes copied/read into each allocated block.",
             "LocalAlloc failure UI/retry, malformed native heap states, the later Inventory window, character conversion, world creation, file/UI flow and Episode Two gameplay remain outside this fixture.",
         ],

@@ -339,6 +339,24 @@
       }
     ]
   },
+  "postHeaderDispatch": {
+    "startOffset": 4830,
+    "endOffsetExclusive": 4839,
+    "instructionBytes": "837ee6007403e95901",
+    "sliceSha256": "5f0c58d393adffb7c79b80cd44514571b7b9f7896a8af46dcc1e51daa5f4b80f",
+    "routes": {
+      "partOneFlagZero": "0x12e7 (C2 cache restore, then common list reader at 0x1440)",
+      "partOneFlagNonzero": "0x1440 (common list reader for Episode I Part One import)"
+    },
+    "cacheLoopExit": {
+      "startOffset": 5176,
+      "endOffsetExclusive": 5181,
+      "instructionBytes": "3946f47303",
+      "sliceSha256": "e9648b30f22e077444ae3736e98f4305321549c4b7483596162d5298e281533c",
+      "branchTarget": "0x1440 (common two-list reader)"
+    },
+    "execution": "Static dispatch/cache-loop bytes; the 40 Unicorn cases execute the header and completion slices only."
+  },
   "stateBitEvidence": {
     "setAt": "Episode II TEXTFILEWNDPROC 1070:1e77",
     "condition": "close text page index 0x1a when DS:4fcf bit0 is clear",

@@ -1,34 +1,27 @@
 from pathlib import Path
 import sys
-from unicorn import UC_HOOK_MEM_WRITE
+from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 
 root = Path(__file__).resolve().parents[2]
 source_path = root / 'CastleOfTheWinds/analysis/check_episode_two_part_one_import.py'
 source = source_path.read_text()
-ordinal20 = '''    elif ordinal == 20:
-        handle = struct.unpack("<H", cpu.mem_read(args, 2))[0]
-        ret(2, global_blocks[handle]["length"])
-    else:
-        raise AssertionError(("unexpected KERNEL import", ordinal))'''
-ordinal23 = '''    elif ordinal == 20:
-        handle = struct.unpack("<H", cpu.mem_read(args, 2))[0]
-        ret(2, global_blocks[handle]["length"])
-    elif ordinal in (23, 24):
-        (segment,) = struct.unpack("<H", cpu.mem_read(args, 2))
-        assert segment == 0xffff, (ordinal, segment)
-        ret(2, 0)
-    else:
-        raise AssertionError(("unexpected KERNEL import", ordinal))'''
-# shortcut: flat Unicorn memory has no movable-segment lock state; upgrade if the replay dereferences locked selectors.
-assert source.count(ordinal20) == 1
-source = source.replace(ordinal20, ordinal23, 1)
+old_kernel_assert = '        assert old_kernel_end in source, "Episode Two kernel API dispatch changed."'
+new_kernel_assert = '''        global_kernel_markers = (
+            '    elif ordinal == 15:', '    elif ordinal == 16:', '    elif ordinal == 17:',
+            '    elif ordinal == 18:', '    elif ordinal == 19:', '    elif ordinal == 20:',
+        )
+        assert all(marker in source for marker in global_kernel_markers), "Episode Two Global* kernel API dispatch changed."'''
+assert source.count(old_kernel_assert) == 1
+source = source.replace(old_kernel_assert, new_kernel_assert, 1)
 # shortcut: the 4 KiB file buffer stays opaque because all native reads and writes are intercepted.
 assert source.count('        source = HARNESS.read_text()\n') == 1
 source = source.replace(
     '        source = HARNESS.read_text()\n',
     '        source = HARNESS.read_text()\n'
     '        source = source.replace(\'    if ordinal == 5:\\n        length, flags = struct.unpack("<HH", cpu.mem_read(args, 4))\\n        assert flags == 0x42 and 0 < length <= 512, (length, flags)\', '
-    '                           \'    if ordinal == 5:\\n        length, flags = struct.unpack("<HH", cpu.mem_read(args, 4))\\n        if flags == 0x20 and length == 0x1000:\\n            ret(4, 0x7700)\\n            return\\n        assert flags == 0x42 and 0 < length <= 512, (length, flags)\', 1)\n',
+    '                           \'    if ordinal == 5:\\n        length, flags = struct.unpack("<HH", cpu.mem_read(args, 4))\\n        if flags == 0x20 and length == 0x1000:\\n            ret(4, 0x7700)\\n            return\\n        assert flags == 0x42 and 0 < length <= 512, (length, flags)\', 1)\n'
+    '        source = source.replace(\'    else:\\n        raise AssertionError(("unexpected KERNEL import", ordinal))\', '
+    '                           \'    elif ordinal in (23, 24):\\n        (segment,) = struct.unpack("<H", cpu.mem_read(args, 2))\\n        assert segment == 0xffff, (ordinal, segment)\\n        ret(2, 0)\\n    else:\\n        raise AssertionError(("unexpected KERNEL import", ordinal))\', 1)\n',
     1)
 assert source.count('NATIVE_PAGE15_PROBE = sys.argv[1:] == ["--native-page15-save"]') == 1
 source = source.replace(
@@ -194,6 +187,9 @@ run_code = '''        if C2_WRITER_PROBE:
             ):
                 cpu.reg_write(register, value)
             map_writes = {}
+            position_writes = []
+            map_build_calls = []
+            current_map_build = [None]
             def trace_map_write(cpu, _access, address, size, value, _user):
                 for i in range(size):
                     offset = address + i - data_base
@@ -205,14 +201,42 @@ run_code = '''        if C2_WRITER_PROBE:
                         segment = cpu.reg_read(namespace["UC_X86_REG_CS"])
                         instruction = cpu.reg_read(namespace["UC_X86_REG_IP"])
                         segment_index = next(index for index, item in enumerate(segments) if item["address"] >> 4 == segment)
-                        map_writes[offset] = {
+                        write = {
                             "before": old, "after": new,
                             "segment": segment, "segmentIndex": segment_index,
                             "instruction": instruction,
                             "instructionBytes": bytes(cpu.mem_read((segment << 4) + instruction, 8)).hex(),
                         }
+                        if offset in (0x4e22, 0x4e23):
+                            position_writes.append({"offset": offset, **write})
+                        if 0x0CF2 <= offset < 0x3CF2:
+                            map_writes[offset] = write
             cpu.hook_add(UC_HOOK_MEM_WRITE, trace_map_write)
+            area_builder = segments[21]["address"]
+            def trace_area_builder(cpu, address, _size, _user):
+                bp0 = cpu.reg_read(namespace["UC_X86_REG_BP"])
+                if address == area_builder + 0x35:
+                    current_map_build[0] = {"iterations": [], "allocations": []}
+                    map_build_calls.append(current_map_build[0])
+                elif address == area_builder + 0x3a:
+                    bx0, cs0 = struct.unpack("<2H", cpu.mem_read(data_base + bp0 - 8, 4))
+                    iteration = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 0x0c, 2))[0]
+                    row = bytes(cpu.mem_read((cs0 << 4) + bx0, 13))
+                    current_map_build[0]["iterations"].append({"number": iteration, "row": row.hex()})
+                elif address == area_builder + 0x77:
+                    map_cell = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 0x0a, 2))[0]
+                    row_offset, row_segment = struct.unpack("<2H", cpu.mem_read(data_base + bp0 - 8, 4))
+                    row = bytes(cpu.mem_read((row_segment << 4) + row_offset, 13))
+                    slot = cpu.reg_read(namespace["UC_X86_REG_AX"]) & 0xff
+                    local_handle = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 4, 2))[0]
+                    iteration = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 0x0c, 2))[0]
+                    current_map_build[0]["allocations"].append({"iteration": iteration, "slot": slot,
+                        "handle": local_handle, "mapCell": map_cell, "record": row[5:13].hex()})
+                elif address == area_builder + 0xa7:
+                    current_map_build[0]["loopCounter"] = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 0x0c, 2))[0]
+            cpu.hook_add(UC_HOOK_CODE, trace_area_builder)
             cpu.emu_start(code19 + 0x0e0c, 0, count=100_000_000)
+            preloaded_map_build_calls = map_build_calls.copy()
             post_load_data = bytes(cpu.mem_read(data_base, 0x10000))
             comparable = {name: pre_save_data[offset:offset + length] == post_load_data[offset:offset + length]
                           for name, (offset, length) in namespace["MOVEMENT_RANGES"].items()}
@@ -296,6 +320,7 @@ run_code = '''        if C2_WRITER_PROBE:
                     "map": {"beforeSha256": pre_map_hash, "afterSha256": post_map_hash,
                             "changedBytes": len(map_differences), "changes": map_differences,
                             "instructionWrites": map_write_sites},
+                    "startAreaRebuilds": preloaded_map_build_calls,
                     "loadedDataSha256": post_hash,
                 },
                 "loadedData": post_load_data.hex(),
@@ -320,7 +345,8 @@ run_code = '''        if C2_WRITER_PROBE:
             namespace["user_calls"].clear(); namespace["status_calls"].clear()
             namespace["story_page_calls"].clear(); namespace["story_page_mode"] = False
             imported_story[:] = [{"kind": "C2 application save from initial data segment"}]
-            story_history_before.clear(); map_writes.clear()
+            story_history_before.clear(); map_writes.clear(); position_writes.clear()
+            map_build_calls.clear(); current_map_build[0] = None
             cpu.mem_write(data_base + bp - 0x300, stream[:128])
             cpu.mem_write(data_base + bp - 0x0e, struct.pack("<H", 1))
             for register, value in (
@@ -333,7 +359,39 @@ run_code = '''        if C2_WRITER_PROBE:
                 (namespace["UC_X86_REG_EFLAGS"], 0x202),
             ):
                 cpu.reg_write(register, value)
+            cold_rng_writes = []
+            cold_rng_calls = []
+            rng_start, rng_end = data_base + 0x4FCA, data_base + 0x4FCE
+            def trace_cold_rng_write(cpu, _access, address, size, value, _user):
+                if address >= rng_end or address + size <= rng_start:
+                    return
+                cs = cpu.reg_read(namespace["UC_X86_REG_CS"])
+                ip = cpu.reg_read(namespace["UC_X86_REG_IP"])
+                segment_index = next(index for index, item in enumerate(segments) if item["address"] >> 4 == cs)
+                old = bytes(cpu.mem_read(address, size))
+                new = bytes((value >> (i * 8)) & 0xff for i in range(size))
+                start, end = max(address, rng_start), min(address + size, rng_end)
+                cold_rng_writes.append({"segmentIndex": segment_index, "offset": ip,
+                    "instructionBytes": bytes(cpu.mem_read((cs << 4) + ip, 8)).hex(),
+                    "addressOffset": start - data_base,
+                    "before": old[start - address:end - address].hex(),
+                    "after": new[start - address:end - address].hex()})
+            random_entry = segments[8]["address"] + 0x031A
+            def trace_cold_rng_call(cpu, address, _size, _user):
+                if address != random_entry:
+                    return
+                sp = cpu.reg_read(namespace["UC_X86_REG_SP"])
+                return_offset, return_segment = struct.unpack("<HH", cpu.mem_read(data_base + sp, 4))
+                segment_index = next(index for index, item in enumerate(segments) if item["address"] >> 4 == return_segment)
+                (bound,) = struct.unpack("<H", cpu.mem_read(data_base + sp + 4, 2))
+                cold_rng_calls.append({"callerSegmentIndex": segment_index, "callerOffset": return_offset,
+                    "bound": bound, "state": bytes(cpu.mem_read(data_base + 0x4FCA, 4)).hex()})
+            cold_rng_hook = cpu.hook_add(UC_HOOK_MEM_WRITE, trace_cold_rng_write)
+            cold_rng_call_hook = cpu.hook_add(UC_HOOK_CODE, trace_cold_rng_call)
             cpu.emu_start(code19 + 0x0e0c, 0, count=100_000_000)
+            cpu.hook_del(cold_rng_hook)
+            cpu.hook_del(cold_rng_call_hook)
+            cold_map_build_calls = map_build_calls.copy()
             cold_data = bytes(cpu.mem_read(data_base, 0x10000))
             cold_objects = object_records(cold_data, heap)
             cold_indexes = sorted(cold_objects)
@@ -357,6 +415,12 @@ run_code = '''        if C2_WRITER_PROBE:
                 "map": {"beforeSha256": hashlib.sha256(cold_baseline[0x0cf2:0x3cf2]).hexdigest(),
                         "afterSha256": cold_map_hash, "changedBytes": len(cold_map_changes),
                         "changes": cold_map_changes, "instructionWrites": cold_map_sites},
+                "position": {"before": [cold_baseline[0x4e23], cold_baseline[0x4e22]],
+                             "after": [cold_data[0x4e23], cold_data[0x4e22]], "writes": position_writes},
+                "startAreaRebuilds": cold_map_build_calls,
+                "generationRng": cold_data[0x4FCA:0x4FCE].hex(),
+                "generationRngWrites": cold_rng_writes,
+                "generationRandomCalls": cold_rng_calls,
                 "objectRecordsAfterLoad": len(cold_indexes),
                 "loadedData": cold_data.hex(),
                 "loadedObjects": [{"index": index, "handle": cold_objects[index]["handle"],
@@ -382,4 +446,5 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
+    "UC_HOOK_CODE": UC_HOOK_CODE,
 })

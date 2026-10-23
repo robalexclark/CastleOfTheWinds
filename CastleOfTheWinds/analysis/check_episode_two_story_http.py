@@ -1,5 +1,6 @@
 """Check captured fresh and imported Episode Two routes through HTTP."""
 import gzip
+import base64
 import hashlib
 import json
 import os
@@ -35,6 +36,13 @@ def binary_json_request(path, body, expected=200):
     return json.loads(payload) if payload else None
 
 
+def download_save(game_id):
+    with urllib.request.urlopen(BASE + f"/api/2/games/{game_id}/save", timeout=30) as response:
+        assert response.status == 200
+        assert response.headers.get_filename() == "castle2.sav"
+        return response.read()
+
+
 def walk(game_id, actions):
     state = None
     messages = []
@@ -67,6 +75,8 @@ created = json_request("/api/2/games", {"attributes": [40, 40, 40, 40]})
 game_id = created["id"]
 state = created["state"]
 assert state["level"] == 0 and (state["x"], state["y"]) == (28, 23)
+fresh_save_refusal = json_request(f"/api/2/games/{game_id}/save", expected=409)
+assert fresh_save_refusal["message"] == "Episode Two save writing is recovered only for an imported level-zero character."
 
 scene = json_request(f"/api/2/games/{game_id}/scene")
 assert (scene["scene"]["width"], scene["scene"]["height"]) == (48, 48)
@@ -192,8 +202,23 @@ import_id, state = imported["id"], imported["state"]
 assert (state["level"], state["x"], state["y"], state["story"]["page"]) == (0, 28, 23, 1)
 state = json_request(f"/api/2/games/{import_id}/story/advance", {})
 assert state["story"] is None
+native_save = (evidence / "episode-2-application-save-page15.bin").read_bytes()
+managed_save = download_save(import_id)
+comparable_save = bytearray(native_save)
+assert comparable_save[1855:1861] == bytes(6)
+comparable_save[188:190] = bytes(2)
+comparable_save[1431:1687] = bytes(256)
+comparable_save[1861:2053] = bytes(192)
+assert managed_save == comparable_save
 state = json_request(f"/api/2/games/{import_id}/move", {"action": 1})["state"]
 assert (state["level"], state["x"], state["y"]) == (0, 28, 22)
+moved_save = download_save(import_id)
+moved_reloaded = binary_json_request("/api/2/games/load", moved_save)
+reloaded_state = moved_reloaded["state"]
+assert reloaded_state["level"] == 0 and (reloaded_state["x"], reloaded_state["y"]) == (20, 0)
+assert (reloaded_state["health"], reloaded_state["maximumHealth"], reloaded_state["mana"],
+        reloaded_state["maximumMana"], reloaded_state["clock"], reloaded_state["attributes"]) == (
+        state["health"], state["maximumHealth"], state["mana"], state["maximumMana"], state["clock"], state["attributes"])
 
 mode_one = imported_fixture["mode1Connector"]
 for action in mode_one["approachActions"]:
@@ -236,4 +261,146 @@ dead = json_request(f"/api/2/games/{import_id}/move", {"action": 7}, expected=40
 assert dead["message"] == "A dead Episode Two character cannot move."
 assert json_request(f"/api/2/games/{import_id}")["state"] == state
 
-print("PASS Episode Two HTTP: fresh mode0 route, native page15 import, mode1 connectors, 46 corridor steps and 59-action route match the captured Creeper death; non-winning save and post-death movement refuse explicitly.")
+native_c2_save = (evidence / "episode-2-application-save-page15.bin").read_bytes()
+native_c2 = binary_json_request("/api/2/games/load", native_c2_save)
+c2_id, state = native_c2["id"], native_c2["state"]
+assert (state["level"], state["x"], state["y"], state["story"]) == (0, 20, 0, None)
+c2_oracle = json.loads((evidence / "episode-2-application-save-page15-oracle.json").read_text())["coldLoad"]
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == c2_oracle["map"]["afterSha256"]
+assert len(state["objects"]) == 66
+for actual, expected in zip(state["objects"], c2_oracle["loadedObjects"]):
+    assert actual["index"] == expected["index"]
+    assert base64.b64decode(actual["state"]) == bytes.fromhex(expected["record"])
+scene = json_request(f"/api/2/games/{c2_id}/scene")
+assert (scene["scene"]["width"], scene["scene"]["height"], len(scene["operations"])) == (48, 48, 1341)
+with gzip.open(evidence / "episode-2-application-save-movement-oracle.json.gz", "rt") as source:
+    cold_movement = json.load(source)["coldStart"]
+floor_session = binary_json_request("/api/2/games/load", native_c2_save)
+for expected in cold_movement["southFloorPath"]["steps"]:
+    moved = json_request(f"/api/2/games/{floor_session['id']}/move", {"action": expected["action"]})
+    assert moved["moved"] == bool(expected["nativeReturn"])
+    state = moved["state"]
+    focus = bytes.fromhex(expected["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (0, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(expected["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == expected["mapSha256"]
+refused = json_request(f"/api/2/games/{floor_session['id']}/move", {"action": 4}, expected=409)
+assert refused["message"] == "Cold-start Episode Two supports only captured floor and level-one stair routes."
+assert json_request(f"/api/2/games/{floor_session['id']}")["state"] == state
+cold_connector = json_request(f"/api/2/games/{c2_id}/move", {"action": 1})
+assert cold_connector["moved"] and cold_connector["state"]["level"] == 1
+state = cold_connector["state"]
+assert (state["x"], state["y"]) == (51, 39)
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == cold_movement["mapSha256"]
+expected_objects = cold_movement["allocations"][-2:]
+assert len(state["objects"]) == 2
+for actual, expected in zip(state["objects"], expected_objects):
+    assert bytes.fromhex(expected["record"]) == base64.b64decode(actual["state"])
+
+# Follow the captured south step back onto the same cold-start stair.
+c2_walked = binary_json_request("/api/2/games/load", native_c2_save)
+c2_walked_id = c2_walked["id"]
+walked_native = cold_movement["walkedConnector"]
+walked_step = json_request(f"/api/2/games/{c2_walked_id}/move", {"action": walked_native["step"]["action"]})
+assert walked_step["moved"]
+state = walked_step["state"]
+focus = bytes.fromhex(walked_native["step"]["state"]["focusAndHistory"])
+assert (state["level"], state["y"], state["x"]) == (0, focus[0], focus[1])
+assert state["clock"] == int.from_bytes(bytes.fromhex(walked_native["step"]["state"]["clock"]), "little")
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == walked_native["step"]["mapSha256"]
+walked_entry = json_request(f"/api/2/games/{c2_walked_id}/move", {"action": walked_native["transition"]["action"]})
+assert walked_entry["moved"]
+state = walked_entry["state"]
+focus = bytes.fromhex(walked_native["transition"]["state"]["focusAndHistory"])
+assert (state["level"], state["y"], state["x"]) == (1, focus[0], focus[1])
+assert state["clock"] == int.from_bytes(bytes.fromhex(walked_native["transition"]["state"]["clock"]), "little")
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == walked_native["transition"]["mapSha256"]
+assert len(state["objects"]) == len(walked_native["transition"]["allocations"][-2:])
+for actual, expected in zip(state["objects"], walked_native["transition"]["allocations"][-2:]):
+    assert bytes.fromhex(expected["record"]) == base64.b64decode(actual["state"])
+
+for expected in cold_movement["startActionProbes"]:
+    probe_session = binary_json_request("/api/2/games/load", native_c2_save)
+    moved = json_request(f"/api/2/games/{probe_session['id']}/move", {"action": expected["action"]})
+    assert moved["moved"] == bool(expected["nativeReturn"]), moved
+    state = moved["state"]
+    focus = bytes.fromhex(expected["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (0, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(expected["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == expected["mapSha256"]
+
+for route in cold_movement["alternateConnectorRoutes"]:
+    route_session = binary_json_request("/api/2/games/load", native_c2_save)
+    route_id = route_session["id"]
+    first_action = route["firstAction"]
+    first_probe = next(probe for probe in cold_movement["startActionProbes"] if probe["action"] == first_action)
+    first = json_request(f"/api/2/games/{route_id}/move", {"action": first_action})
+    assert first["moved"]
+    state = first["state"]
+    focus = bytes.fromhex(first_probe["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (0, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(first_probe["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == first_probe["mapSha256"]
+    expected = route["transition"]
+    entry = json_request(f"/api/2/games/{route_id}/move", {"action": expected["action"]})
+    assert entry["moved"]
+    state = entry["state"]
+    focus = bytes.fromhex(expected["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (1, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(expected["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == expected["mapSha256"]
+    expected_objects = expected["allocations"][-2:]
+    assert len(state["objects"]) == len(expected_objects)
+    for actual, expected_object in zip(state["objects"], expected_objects):
+        assert bytes.fromhex(expected_object["record"]) == base64.b64decode(actual["state"])
+
+for expected in cold_movement["levelOneSteps"]:
+    moved = json_request(f"/api/2/games/{c2_id}/move", {"action": expected["action"]})
+    assert moved["moved"] == bool(expected["nativeReturn"]), moved
+    state = moved["state"]
+    focus = bytes.fromhex(expected["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (1, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(expected["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == expected["mapSha256"]
+east_probe = next(probe for probe in cold_movement["wallProbes"] if probe["action"] == 3)
+east_step = json_request(f"/api/2/games/{c2_id}/move", {"action": 3})
+assert east_step["moved"] == bool(east_probe["nativeReturn"])
+state = east_step["state"]
+focus = bytes.fromhex(east_probe["state"]["focusAndHistory"])
+assert (state["level"], state["y"], state["x"]) == (1, focus[0], focus[1])
+assert state["clock"] == int.from_bytes(bytes.fromhex(east_probe["state"]["clock"]), "little")
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == east_probe["mapSha256"]
+assert json_request(f"/api/2/games/{c2_id}")["state"] == state
+
+# Replay the independent captured route from the native cold start through level two.
+c2_approach = binary_json_request("/api/2/games/load", native_c2_save)
+c2_approach_id = c2_approach["id"]
+assert json_request(f"/api/2/games/{c2_approach_id}/move", {"action": 1})["state"]["level"] == 1
+for expected in cold_movement["levelTwoApproach"]:
+    moved = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": expected["action"]})
+    assert moved["moved"] == bool(expected["nativeReturn"]), moved
+    state = moved["state"]
+    focus = bytes.fromhex(expected["state"]["focusAndHistory"])
+    assert (state["level"], state["y"], state["x"]) == (1, focus[0], focus[1])
+    assert state["clock"] == int.from_bytes(bytes.fromhex(expected["state"]["clock"]), "little")
+    assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == expected["mapSha256"]
+native_level_two = cold_movement["levelTwoConnector"]
+level_two_entry = json_request(f"/api/2/games/{c2_approach_id}/move",
+                               {"action": cold_movement["levelTwoConnectorAction"]})
+state = level_two_entry["state"]
+assert level_two_entry["moved"] and state["level"] == 2 and (state["x"], state["y"]) == (12, 24)
+assert hashlib.sha256(base64.b64decode(state["map"])).hexdigest() == native_level_two["mapSha256"]
+native_dimensions = bytes.fromhex(native_level_two["levelDimensions"])
+assert (state["height"], state["width"]) == tuple(int.from_bytes(native_dimensions[offset:offset + 2], "little")
+                                                     for offset in (0, 2))
+native_handle_table = bytes.fromhex(native_level_two["state"]["objectHandles"])
+native_records = {item["handle"]: bytes.fromhex(item["record"]) for item in native_level_two["allocations"]}
+for obj in state["objects"]:
+    index = obj["index"]
+    handle = int.from_bytes(native_handle_table[index * 2:index * 2 + 2], "little")
+    assert handle in native_records and base64.b64decode(obj["state"]) == native_records[handle], index
+
+unsupported_c2 = binary_json_request("/api/2/games/load", nonwinner_save, expected=400)
+assert unsupported_c2["message"] == "Unrecognized Episode Two version-one variant-one application save."
+
+print("PASS Episode Two HTTP: fresh mode0 route, native page15 import, mode1 connectors, 46 corridor steps and 59-action route match the captured Creeper death; cold C2 load matches every first action, 15 south-floor steps and blocked step16, all three stair approaches and level-two route; the C2 zero-window save stream and moved cold reload match native; unsupported save states and malformed saves refuse.")

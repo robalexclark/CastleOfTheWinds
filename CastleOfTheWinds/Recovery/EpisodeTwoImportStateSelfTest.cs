@@ -284,14 +284,14 @@ public static class EpisodeTwoImportStateSelfTest
                 collectionSection.GetProperty("saveOffset").GetInt32() == collectionOffset && collectionOffset == 4209 &&
                 collectionSection.GetProperty("byteCount").GetInt32() == 4 && capturedCollections.SequenceEqual(new byte[4]) &&
                 Convert.ToHexStringLower(SHA256.HashData(capturedCollections)) == collectionSection.GetProperty("capturedSha256").GetString(),
-            "Episode Two native-save collection block no longer matches the captured save.");
+            "Episode Two Part One-import collection block no longer matches the captured save.");
         JsonElement collectionSlice = collectionRoot.GetProperty("instructionSlice");
         int collectionStart = collectionSlice.GetProperty("startOffset").GetInt32();
         int collectionEnd = collectionSlice.GetProperty("endOffsetExclusive").GetInt32();
         Require(collectionRoot.GetProperty("nativeEntry").GetString() == "1098:1440" &&
                 collectionStart == 0x1440 && collectionEnd == 0x15bb &&
                 Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(collectionStart, collectionEnd - collectionStart))) == collectionSlice.GetProperty("sha256").GetString(),
-            "Episode Two native-save collection-read instructions changed.");
+            "Episode Two Part One-import collection-read instructions changed.");
 
         using IncrementalHash collectionDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] collectionDeltaHeader = new byte[4];
@@ -395,7 +395,7 @@ public static class EpisodeTwoImportStateSelfTest
         }
         string collectionHash = collectionRoot.GetProperty("nativeResultSha256").GetString()!;
         Require(collectionTraces == 5 && Convert.ToHexStringLower(collectionDigest.GetHashAndReset()) == collectionHash && collectionHash == collectionResultHash,
-            "Episode Two native-save collection results differ from the pinned fixture.");
+            "Episode Two Part One-import collection results differ from the pinned fixture.");
 
         byte[] unchangedAuxiliary = initial.ToArray();
         var shortAuxiliaryItems = StoreFor(unchangedAuxiliary);

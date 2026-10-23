@@ -7,11 +7,12 @@ namespace CastleOfTheWinds.Runtime;
 internal static class PlayerExpiryQueue
 {
     // Native1080:0000/02e4/0332. Other effect callbacks must be recovered before admitting them here.
-    internal static void RequireSupported(byte[] data, ItemStore items) => _ = Read(data, items);
-    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items)
+    internal static void RequireSupported(byte[] data, ItemStore items) => _ = Read(data, items, 0x4e1e, 0x4ce6);
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items) => Read(data, items, 0x4e1e, 0x4ce6);
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, int currentOffset, int pendingOffset)
     {
-        var current = Effect(data, 0x4e1e); List<TimedEffect> pending = [];
-        ushort handle = ItemStore.Word(data, 0x4ce6);
+        var current = Effect(data, currentOffset); List<TimedEffect> pending = [];
+        ushort handle = ItemStore.Word(data, pendingOffset);
         if (handle != 0)
         {
             byte[] raw = items.Record(handle);
@@ -44,11 +45,23 @@ internal static class PlayerExpiryQueue
     }
     internal static int CountShields(byte[] data, ItemStore items)
     {
-        var (current, pending) = Read(data, items);
+        return CountShields(data, items, 0x4e1e, 0x4ce6);
+    }
+    internal static int CountEpisodeTwoShields(byte[] data, ItemStore items) => CountShields(data, items, 0x4f1e, 0x4dec);
+    static int CountShields(byte[] data, ItemStore items, int currentOffset, int pendingOffset)
+    {
+        var (current, pending) = Read(data, items, currentOffset, pendingOffset);
         return pending.Count(Shield) + (current.Remaining != 0 && Shield(current) ? 1 : 0);
     }
     internal static void Insert(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0));
     internal static void InsertDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0));
+    internal static void InsertEpisodeTwoDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoShield(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoResistance(byte[] data, ItemStore items, ushort duration, ushort type)
+    {
+        if (type is < 35 or > 39) throw new ArgumentOutOfRangeException(nameof(type));
+        Insert(data, items, new TimedEffect(duration, type, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+    }
     internal static void InsertLevitation(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 62, 0xffff, 0, 0));
     internal static void InsertResistance(byte[] data, ItemStore items, ushort duration, ushort type, short delta = 1)
     {
@@ -66,16 +79,17 @@ internal static class PlayerExpiryQueue
         if (duration == 0) throw new ArgumentOutOfRangeException(nameof(duration));
         Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0));
     }
-    static void Insert(byte[] data, ItemStore items, TimedEffect effect)
+    static void Insert(byte[] data, ItemStore items, TimedEffect effect) => Insert(data, items, effect, 0x4e1e, 0x4ce6);
+    static void Insert(byte[] data, ItemStore items, TimedEffect effect, int currentOffset, int pendingOffset)
     {
-        var (current, pending) = Read(data, items);
+        var (current, pending) = Read(data, items, currentOffset, pendingOffset);
         ExpiringEffectRules.Insert(ref current, pending, effect);
-        ushort handle = ItemStore.Word(data, 0x4ce6);
+        ushort handle = ItemStore.Word(data, pendingOffset);
         if (pending.Count != 0)
         {
             if (handle == 0)
             {
-                byte[] initial = new byte[14]; ItemStore.Put(initial, 2, 1); handle = items.Allocate(initial); ItemStore.Put(data, 0x4ce6, handle);
+                byte[] initial = new byte[14]; ItemStore.Put(initial, 2, 1); handle = items.Allocate(initial); ItemStore.Put(data, pendingOffset, handle);
             }
             byte[] raw = items.Record(handle); ushort capacity = ItemStore.Word(raw, 2);
             if (pending.Count > capacity)
@@ -85,7 +99,7 @@ internal static class PlayerExpiryQueue
             ItemStore.Put(raw, 0, checked((ushort)pending.Count));
             for (int i = 0; i < pending.Count; i++) Put(raw, 4 + i * 10, pending[i]);
         }
-        Put(data, 0x4e1e, current);
+        Put(data, currentOffset, current);
     }
     internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null)
     {

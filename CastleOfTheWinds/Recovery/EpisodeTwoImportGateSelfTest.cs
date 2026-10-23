@@ -10,12 +10,18 @@ public static class EpisodeTwoImportGateSelfTest
         const string sourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
         const string headerHash = "d3207a7a988f6ab192ebdd5d5741825e7276640c7b994c3981276bfdd6a265ba";
         const string completionHash = "a7cbea9dd389ace0daa5127e2df73fe44a459c989fd8bc7d4dd0f879a54468cf";
+        const string dispatchHash = "5f0c58d393adffb7c79b80cd44514571b7b9f7896a8af46dcc1e51daa5f4b80f";
         Require(games[1].Sha256 == sourceHash, "Episode II import gate belongs to a different executable.");
         byte[] code = games[1].Data(games[1].Segments[19]);
         Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(0x0e0c, 0x41))) == headerHash,
             "Episode II import header instructions changed.");
         Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(0x0e87, 0x0d))) == completionHash,
             "Episode II Part One completion guard instructions changed.");
+        Require(code.AsSpan(0x12de, 9).SequenceEqual(Convert.FromHexString("837ee6007403e95901")) &&
+                Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(0x12de, 9))) == dispatchHash,
+            "Episode II C2-save and Part One-import dispatch instructions changed.");
+        Require(code.AsSpan(0x1438, 5).SequenceEqual(Convert.FromHexString("3946f47303")),
+            "Episode II C2 cache loop no longer falls through to the common list reader.");
 
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Span<byte> result = stackalloc byte[6];
@@ -42,7 +48,7 @@ public static class EpisodeTwoImportGateSelfTest
         Require(cases == 40 && Convert.ToHexStringLower(digest.GetHashAndReset()) ==
             "2328c110148f32196d16674928b0998270d80d29562b8deb0c99cf3e968944a0",
             "Episode II native import-gate cases differ from the instruction oracle.");
-        Console.WriteLine("PASS Episode II import gate: 40 Unicorn instruction cases, source identity and slice hashes.");
+        Console.WriteLine("PASS Episode II import gate: 40 Unicorn instruction cases; both save routes converge on the common list reader.");
     }
 
     static void Require(bool condition, string message)

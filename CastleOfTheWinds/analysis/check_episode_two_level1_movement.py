@@ -396,7 +396,212 @@ return_result["fourthReturn"] = {
     "dataSegment": fourth_return_data.hex(),
     "allocations": fourth_return_allocations,
     "resultSha256": fourth_return_digest.hexdigest(),
-    "limitations": ["One return from the fourth captured level-one entry; a fifth connector descent remains guarded."],
+    "limitations": ["One return from the fourth captured level-one entry; the fifth descent is captured separately below."],
+}
+
+# Execute the fifth native descent from the fourth returned level-zero state.
+n["user_calls"].clear()
+n["invoke_transition_action"](1)
+fifth_descent_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+fifth_descent_map = fifth_descent_data[0x0CF2:0x0CF2 + 0x3000]
+fifth_descent_allocations = [dict(handle=handle, length=length,
+                                  hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                            for handle, (pointer, length) in sorted(heap.items())]
+fifth_descent_step = {
+    "action": 1,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: fifth_descent_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(fifth_descent_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert fifth_descent_step["nativeReturn"] == 1
+fifth_descent_digest = hashlib.sha256(bytes.fromhex(return_result["fourthReturn"]["resultSha256"]))
+fifth_descent_digest.update(struct.pack("<HB", fifth_descent_step["action"], fifth_descent_step["nativeReturn"]))
+for name in repeat_ranges:
+    fifth_descent_digest.update(bytes.fromhex(fifth_descent_step["state"][name]))
+fifth_descent_digest.update(json.dumps(fifth_descent_step["userCalls"], separators=(",", ":")).encode())
+fifth_descent_digest.update(bytes.fromhex(fifth_descent_step["mapSha256"]))
+fifth_descent_digest.update(fifth_descent_map)
+for allocation in fifth_descent_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    fifth_descent_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["fifthDescent"] = {
+    "step": fifth_descent_step,
+    "map": fifth_descent_map.hex(),
+    "dataSegment": fifth_descent_data.hex(),
+    "allocations": fifth_descent_allocations,
+    "resultSha256": fifth_descent_digest.hexdigest(),
+    "limitations": ["The native return from this fifth level-one instance is captured separately below."],
+}
+
+n["user_calls"].clear()
+n["invoke_transition_action"](5)
+fifth_return_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+fifth_return_map = fifth_return_data[0x0CF2:0x0CF2 + 0x3000]
+fifth_return_allocations = [dict(handle=handle, length=length,
+                                 hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                           for handle, (pointer, length) in sorted(heap.items())]
+fifth_return_step = {
+    "action": 5,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: fifth_return_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(fifth_return_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert fifth_return_step["nativeReturn"] == 1
+fifth_return_digest = hashlib.sha256(bytes.fromhex(return_result["fifthDescent"]["resultSha256"]))
+fifth_return_digest.update(struct.pack("<HB", fifth_return_step["action"], fifth_return_step["nativeReturn"]))
+for name in repeat_ranges:
+    fifth_return_digest.update(bytes.fromhex(fifth_return_step["state"][name]))
+fifth_return_digest.update(json.dumps(fifth_return_step["userCalls"], separators=(",", ":")).encode())
+fifth_return_digest.update(bytes.fromhex(fifth_return_step["mapSha256"]))
+fifth_return_digest.update(fifth_return_map)
+for allocation in fifth_return_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    fifth_return_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["fifthReturn"] = {
+    "step": fifth_return_step,
+    "map": fifth_return_map.hex(),
+    "dataSegment": fifth_return_data.hex(),
+    "allocations": fifth_return_allocations,
+    "resultSha256": fifth_return_digest.hexdigest(),
+    "limitations": ["The sixth descent from this returned map is captured separately below."],
+}
+
+n["user_calls"].clear()
+n["invoke_transition_action"](1)
+sixth_descent_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+sixth_descent_map = sixth_descent_data[0x0CF2:0x0CF2 + 0x3000]
+sixth_descent_allocations = [dict(handle=handle, length=length,
+                                  hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                            for handle, (pointer, length) in sorted(heap.items())]
+sixth_descent_step = {
+    "action": 1,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: sixth_descent_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(sixth_descent_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert sixth_descent_step["nativeReturn"] == 1
+sixth_descent_digest = hashlib.sha256(bytes.fromhex(return_result["fifthReturn"]["resultSha256"]))
+sixth_descent_digest.update(struct.pack("<HB", sixth_descent_step["action"], sixth_descent_step["nativeReturn"]))
+for name in repeat_ranges:
+    sixth_descent_digest.update(bytes.fromhex(sixth_descent_step["state"][name]))
+sixth_descent_digest.update(json.dumps(sixth_descent_step["userCalls"], separators=(",", ":")).encode())
+sixth_descent_digest.update(bytes.fromhex(sixth_descent_step["mapSha256"]))
+sixth_descent_digest.update(sixth_descent_map)
+for allocation in sixth_descent_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    sixth_descent_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["sixthDescent"] = {
+    "step": sixth_descent_step,
+    "map": sixth_descent_map.hex(),
+    "dataSegment": sixth_descent_data.hex(),
+    "allocations": sixth_descent_allocations,
+    "resultSha256": sixth_descent_digest.hexdigest(),
+    "limitations": ["The native return from this sixth level-one instance is captured separately below."],
+}
+
+n["user_calls"].clear()
+n["invoke_transition_action"](5)
+sixth_return_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+sixth_return_map = sixth_return_data[0x0CF2:0x0CF2 + 0x3000]
+sixth_return_allocations = [dict(handle=handle, length=length,
+                                 hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                           for handle, (pointer, length) in sorted(heap.items())]
+sixth_return_step = {
+    "action": 5,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: sixth_return_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(sixth_return_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert sixth_return_step["nativeReturn"] == 1
+sixth_return_digest = hashlib.sha256(bytes.fromhex(return_result["sixthDescent"]["resultSha256"]))
+sixth_return_digest.update(struct.pack("<HB", sixth_return_step["action"], sixth_return_step["nativeReturn"]))
+for name in repeat_ranges:
+    sixth_return_digest.update(bytes.fromhex(sixth_return_step["state"][name]))
+sixth_return_digest.update(json.dumps(sixth_return_step["userCalls"], separators=(",", ":")).encode())
+sixth_return_digest.update(bytes.fromhex(sixth_return_step["mapSha256"]))
+sixth_return_digest.update(sixth_return_map)
+for allocation in sixth_return_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    sixth_return_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["sixthReturn"] = {
+    "step": sixth_return_step,
+    "map": sixth_return_map.hex(),
+    "dataSegment": sixth_return_data.hex(),
+    "allocations": sixth_return_allocations,
+    "resultSha256": sixth_return_digest.hexdigest(),
+    "limitations": ["The next descent from this returned map is not captured."],
+}
+
+n["user_calls"].clear()
+n["invoke_transition_action"](1)
+seventh_descent_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+seventh_descent_map = seventh_descent_data[0x0CF2:0x0CF2 + 0x3000]
+seventh_descent_allocations = [dict(handle=handle, length=length,
+                                    hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                              for handle, (pointer, length) in sorted(heap.items())]
+seventh_descent_step = {
+    "action": 1,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: seventh_descent_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(seventh_descent_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert seventh_descent_step["nativeReturn"] == 1
+seventh_descent_digest = hashlib.sha256(bytes.fromhex(return_result["sixthReturn"]["resultSha256"]))
+seventh_descent_digest.update(struct.pack("<HB", seventh_descent_step["action"], seventh_descent_step["nativeReturn"]))
+for name in repeat_ranges:
+    seventh_descent_digest.update(bytes.fromhex(seventh_descent_step["state"][name]))
+seventh_descent_digest.update(json.dumps(seventh_descent_step["userCalls"], separators=(",", ":")).encode())
+seventh_descent_digest.update(bytes.fromhex(seventh_descent_step["mapSha256"]))
+seventh_descent_digest.update(seventh_descent_map)
+for allocation in seventh_descent_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    seventh_descent_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["seventhDescent"] = {
+    "step": seventh_descent_step,
+    "map": seventh_descent_map.hex(),
+    "dataSegment": seventh_descent_data.hex(),
+    "allocations": seventh_descent_allocations,
+    "resultSha256": seventh_descent_digest.hexdigest(),
+    "limitations": ["The native return from this seventh level-one instance is not captured."],
+}
+
+n["user_calls"].clear()
+n["invoke_transition_action"](5)
+seventh_return_data = bytes(cpu.mem_read(n["DATA_BASE"], 0x10000))
+seventh_return_map = seventh_return_data[0x0CF2:0x0CF2 + 0x3000]
+seventh_return_allocations = [dict(handle=handle, length=length,
+                                   hex=bytes(cpu.mem_read(n["DATA_BASE"] + pointer, length)).hex())
+                             for handle, (pointer, length) in sorted(heap.items())]
+seventh_return_step = {
+    "action": 5,
+    "nativeReturn": cpu.reg_read(UC_X86_REG_AX),
+    "state": {name: seventh_return_data[offset:offset + length].hex() for name, (offset, length) in repeat_ranges.items()},
+    "mapSha256": hashlib.sha256(seventh_return_map).hexdigest(),
+    "userCalls": n["user_calls"].copy(),
+}
+assert seventh_return_step["nativeReturn"] == 1
+seventh_return_digest = hashlib.sha256(bytes.fromhex(return_result["seventhDescent"]["resultSha256"]))
+seventh_return_digest.update(struct.pack("<HB", seventh_return_step["action"], seventh_return_step["nativeReturn"]))
+for name in repeat_ranges:
+    seventh_return_digest.update(bytes.fromhex(seventh_return_step["state"][name]))
+seventh_return_digest.update(json.dumps(seventh_return_step["userCalls"], separators=(",", ":")).encode())
+seventh_return_digest.update(bytes.fromhex(seventh_return_step["mapSha256"]))
+seventh_return_digest.update(seventh_return_map)
+for allocation in seventh_return_allocations:
+    raw = bytes.fromhex(allocation["hex"])
+    seventh_return_digest.update(struct.pack("<HH", allocation["handle"], allocation["length"]) + raw)
+return_result["seventhReturn"] = {
+    "step": seventh_return_step,
+    "map": seventh_return_map.hex(),
+    "dataSegment": seventh_return_data.hex(),
+    "allocations": seventh_return_allocations,
+    "resultSha256": seventh_return_digest.hexdigest(),
+    "limitations": ["The eighth descent from this returned map is not captured."],
 }
 
 with gzip.open(RETURN_OUTPUT, "wt", encoding="utf-8") as stream:

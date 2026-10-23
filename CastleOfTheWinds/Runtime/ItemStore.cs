@@ -30,7 +30,10 @@ internal sealed class ItemStore
         foreach (var pair in world.MapObjects)
         {
             if (pair.Key == 0 || pair.Value.Length != 8 || !world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) ||
-                Word(world.Player.Data, 0x4a66 + pair.Key * 2) != handle || !records.TryAdd(handle, pair.Value.ToArray()))
+                Word(world.Player.Data, 0x4a66 + pair.Key * 2) != handle ||
+                (records.TryGetValue(handle, out byte[]? existing)
+                    ? !existing.AsSpan().SequenceEqual(pair.Value)
+                    : !records.TryAdd(handle, pair.Value.ToArray())))
                 throw new InvalidDataException("Episode Two map-object handles do not match their native records.");
         }
         if (world.MapObjects.Count != world.ObjectHandles.Count || records.Count == 0)

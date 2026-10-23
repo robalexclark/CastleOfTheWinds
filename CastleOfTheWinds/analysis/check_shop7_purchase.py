@@ -15,6 +15,27 @@ seed, level = 0xcd305e6a, 5
 base = bytes(cpu.mem_read(0xd0000, 65536))
 base_heap = native["heap"].copy()
 base_next_handle = native["next_handle"]
+presentation_stubs = {address: pair for address, pair in native["stubs"].items()
+                      if pair in {(3, ordinal) for ordinal in (33, 61, 62, 66, 68, 85, 124)}}
+for address in presentation_stubs:
+    native["stubs"].pop(address)
+
+def purchase_presentation_hook(cpu, address, size, user):
+    if address not in presentation_stubs:
+        return
+    sp = cpu.reg_read(UC_X86_REG_SP)
+    _, ordinal = presentation_stubs[address]
+    if ordinal == 66:
+        ret(2, 0x7777)
+    elif ordinal == 33:
+        offset, selector = struct.unpack("<2H", cpu.mem_read(0xd0000 + sp + 4, 4))
+        cpu.mem_write((selector << 4) + offset, struct.pack("<4H", 0, 0, 640, 480))
+        ret(6, 1)
+    else:
+        purge = {61: 14, 62: 8, 68: 4, 85: 14, 124: 2}[ordinal]
+        ret(purge, 1)
+
+cpu.hook_add(UC_HOOK_CODE, purchase_presentation_hook)
 
 def record(handle):
     pointer, size = native["heap"][handle]
@@ -48,10 +69,13 @@ def reset():
     native["next_handle"] = base_next_handle
     cpu.mem_write(0xd0000 + 0x4eb2, struct.pack("<I", seed))
     cpu.mem_write(0xd0000 + 0x96, struct.pack("<H", level))
+    # Native1008:04ca derives DS:4134 from GetTextMetrics height + external leading.
+    cpu.mem_write(0xd0000 + 0x4134, struct.pack("<H", 24))
 
 knowledge_offsets = {1: 0x3d6c, 2: 0x3d7c, 3: 0x4100, 4: 0x3d81}
 cases = []
 skipped = []
+transfer_refusals = []
 for item_index in range(15):
     reset()
     call(12, 0x18f6, [0, 1500, 0])
@@ -71,16 +95,26 @@ for item_index in range(15):
         skipped.append(dict(itemIndex=item_index, itemKind=item_record[0], itemSubtype=item_record[1],
                             itemHex=item_record.hex(), value=value, price=price))
         continue
-    # The final stock entry is a coin purse whose insertion walks the unmodeled USER GETDC
-    # graphics path in this headless oracle; kind16 is already covered by items 12 and 13.
-    if item_index == 14:
-        skipped.append(dict(itemIndex=item_index, itemKind=item_record[0], itemSubtype=item_record[1],
-                            itemHex=item_record.hex(), value=value, price=price,
-                            reason="affordable, but the transfer reaches an unmodeled USER GETDC graphics path"))
-        continue
+    before_transfer = digest()
+    bag_before = record(bag)
     call(14, 0x6d4, [0xffff, stock, item])
     call(14, 0x162, [1, 0xffff, bag, item])
-    assert cpu.reg_read(UC_X86_REG_AX) != 0
+    if cpu.reg_read(UC_X86_REG_AX) == 0:
+        call(14, 0x162, [1, 0xffff, stock, item])
+        stock_count = struct.unpack_from("<H", record(stock), 36)[0]
+        assert (cpu.reg_read(UC_X86_REG_AX) != 0 and record(bag) == bag_before and
+                item in [slot(stock, i) for i in range(stock_count)]), item_index
+        after_transfer = digest()
+        transfer_refusals.append(dict(itemIndex=item_index, itemKind=item_record[0], itemSubtype=item_record[1],
+                                      itemHex=item_record.hex(), nativeReturn=0,
+                                      bagHex=record(bag).hex(), stockHex=record(stock).hex(),
+                                      beforeStateSha256=before_transfer, afterStateSha256=after_transfer,
+                                      clock=struct.unpack("<I", cpu.mem_read(0xd3cfa, 4))[0],
+                                      rng=struct.unpack("<I", cpu.mem_read(0xd4eb2, 4))[0]))
+        skipped.append(dict(itemIndex=item_index, itemKind=item_record[0], itemSubtype=item_record[1],
+                            itemHex=item_record.hex(), value=value, price=price,
+                            reason="native1068:0162 refuses insertion into the captured player's bag"))
+        continue
     if price:
         call(12, 0x176a, [price & 0xffff, price >> 16])
     pointer, _ = native["heap"][item]
@@ -202,11 +236,12 @@ for merchant, kind, subtype in ([(7, 1, 2), (7, 1, 15), (7, 2, 5), (7, 2, 18),
         stateSha256Before=state_before, stateSha256After=digest()))
 
 result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), shop=shop, level=level, seed=seed,
-              cases=cases, skipped=skipped, unidentifiedCases=unidentified_cases, unidentifiedSkipped=unidentified_skipped,
-              limitations=[f"Original shop-{shop_name} stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
+              cases=cases, skipped=skipped, transferRefusals=transfer_refusals,
+              unidentifiedCases=unidentified_cases, unidentifiedSkipped=unidentified_skipped,
+              limitations=[f"Original shop-{shop_name} stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
                            "Unidentified sale cases create mode64 records, insert them without the mode-two identification call, then execute the same acceptance weight, unknown-item sale quote, bag-to-stock transfer, credit plan and 100-unit scheduler charge. The quote covers kinds1/2/3/4/12/14 fallback values, charged records at merchant6 and the merchant-three cap; records and knowledge bytes remain unchanged.",
-                           "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but its transfer reaches an unmodeled USER GETDC graphics path; kind16 is covered by items 12 and 13.",
-                           "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."])
+                           "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but native1068:0162 refuses insertion in this captured starting inventory; its full merchant feedback/time wrapper is not exercised.",
+                           "The purse transfer calls native1048:00ca text/scroll presentation. USER drawing calls are bounded shims; DS:4134 is set to24 from the existing text-metric shim values (height16 plus external leading8). Original window geometry and pixels remain unverified."])
 out = Path(__file__).resolve().parents[1] / f"evidence/ghidra/shop{shop}-purchase-oracle-episode-1.json"
 out.write_text(json.dumps(result, indent=2) + "\n")
 print(f"wrote shop {shop}: {len(cases)} purchase cases, skipped {len(skipped)} entries and {len(unidentified_cases)} unidentified sale cases")

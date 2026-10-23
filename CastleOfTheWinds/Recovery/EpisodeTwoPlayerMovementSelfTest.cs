@@ -14,6 +14,8 @@ public static class EpisodeTwoPlayerMovementSelfTest
     const string ResultHash = "bc0a57d7ecca5eac44d1f970653d05caa86eb0bc4d10a49720173e4c20d4c4bc";
     const string TransitionResultHash = "dd42eb5db63130926ce8abf6167e67742fcfd149299631277f3d20bdaa50b812";
     const string LevelOneMovementResultHash = "e3d06bd57022998aa7a83aa0a552c3fb5b03fc30ddee28f3ed6bd8ba65883e48";
+    const string LevelOneStairRouteResultHash = "76ee7fc3cf26ccca38555c21f0845c80ebd17c9dcca528dbe3a59bd980de22e8";
+    const string LevelOneStairEntryResultHash = "1b0738ed1248f885084b66548063b9e191e864509902e696ecd29b6e154303f3";
     const string LevelOneReturnResultHash = "475ba2242f520364f15b136f47b6d7f7ae25455145d4708071e586db52b62ec5";
     const string LevelOneRepeatDescentResultHash = "6cf5272a6223f70df7b54cb6bb1c06aac023413c857e42899d3426852f9057e1";
     const string LevelOneSecondReturnResultHash = "d47413e18caa3d2e9717c82e630d86717e161b3955c9e62a764bd5ee3346fe13";
@@ -22,8 +24,25 @@ public static class EpisodeTwoPlayerMovementSelfTest
     const string LevelOneThirdReturnResultHash = "17abb721282744bb969b30e98f29b449b235f79d5ab94a6334c2b507785b315e";
     const string LevelOneFourthDescentResultHash = "0a45ad0532e1e129b41aaf10892d46731ba33e3a23dc2793b0bbcf49e2f78f06";
     const string LevelOneFourthReturnResultHash = "e607d2bdec5cb2caa6b91e64e4663b4b848a3eb1acba564e949fe2276d5860df";
+    const string LevelOneFifthDescentResultHash = "708ad7cf477f379d1dd3bcb105ad0be049c0acd5616e7107a27290710ba92abe";
+    const string LevelOneFifthReturnResultHash = "c1d2781483dff3ffead6d5fd292011e9aee7beafd60a9bb7cea2143add02107a";
+    const string LevelOneSixthDescentResultHash = "1444873bfacf974fdc67e04aeb97d661c89e5d5d8bf520577e3570e0d8866c8f";
+    const string LevelOneSixthReturnResultHash = "ce716c77833bf37e1cd3eae760eba6d26d31e056eca66a19978f8a71f5630a2d";
+    const string LevelOneSeventhDescentResultHash = "6926c5abb1e00acfe43badeece8d3a7e815681ed36ac15c77238b0e129696785";
+    const string LevelOneSeventhReturnResultHash = "c4821aafe42fd8cd2130df7c8169fe5186bc7edb9f412a9c623f0437d27ca6d8";
     const string LevelTwoEntryResultHash = "7ca6de5d4bd905380915318a15561f9f34e1fd9bdcf6ae5c6d2724e6d3e77b11";
+    const string WandApproachResultHash = "cf9d3f49de6eadda5a473157ba9f874f2cc6a7df0bffd6d0b516bee6a15e502f";
+    const string WandPickupResultHash = "d78a7890b6b5dc156c9f3fbcceeef308a598217ffd3337fe3e3fe9bb9461426f";
+    const string RatManPursuitResultHash = "6af7d43a4d2898f8a602ebc923f3bb39bef64468bb01ab530e828090dd622ea5";
+    const string RatManPursuitContinuationResultHash = "56929ada81cee9aa4a51a61c407d70413a9d2c59f4c7fe6d2e1ae3c65e056b79";
     const string LevelTwoMovementResultHash = "6ad46f707b20d22c8c24956760a7a8de6f287f80662caedc5a0e2b94047e9f9c";
+    const string LevelTwoSouthReturnResultHash = "d6da3290aa325ad816a3ea471d83f58bc5d87225369b7a99fa80d04ca868adb6";
+    const string LevelTwoReturnExitStepResultHash = "32afb0f0c11e068546144b68d05ee4768cc059bb009e505d0ddbccde54c63890";
+    const string LevelTwoReentryResultHash = "b2190d26b10c83ad282c709cc67dedd082854857de041f087685b9abd0c161a5";
+    const string LevelTwoReentryArchwayResultHash = "b4e5aca329e4c74c45c81b8e4f697f658a204cfa234a46b8c89ccee07fdfad6b";
+    const string LevelTwoReentryCorridorResultHash = "b06890d194a68e6aec2b5f2f89187e6cf32f6cd4dc4ddb94c5265697d4182227";
+    const string LevelTwoReentryNorthResultHash = "dd275fa53ae8b019c6a7cde37209c5f22ce5a31ac4b60cab3270f96f54561f91";
+    const string LevelTwoReturnToLevelOneResultHash = "30822e02c066bcaa512c0f331dd2dd1f792ce039315e39c441b02ae483867c21";
     const string LevelTwoEastRoomResultHash = "03c86745c9da7ac3d24fb6f90a68c93a216ef68cb70c5f84f4df77d359d5b5d1";
     const string LevelTwoCreeperHitSeedOneSetupHash = "930a7a8137d827c53958c041dc2f2391dc0af9766fecc897c8b9c8fc195e1418";
     const string LevelTwoCreeperHitSeedOneResultHash = "393e9f68e9a64606136af6b37af6122c0a32b47f9247cc59cef217bf0477a14c";
@@ -82,10 +101,18 @@ public static class EpisodeTwoPlayerMovementSelfTest
         var session = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
         RecoveredEpisodeTwoStartWorld actual = session.World;
         var snapshot = session.Snapshot();
+        var itemStore = new ItemStore(actual, image);
+        ushort bagHandle = itemStore.PlayerSlot(13);
+        int floorCell = 0x0CF2 + (snapshot.Y * 64 + snapshot.X) * 3;
+        byte floorIndex = actual.Player.Data[floorCell + 2];
+        ushort floorHandle = floorIndex == 0 ? (ushort)0 : ItemStore.Word(actual.MapObjects[floorIndex], 2);
         Require(snapshot.Level == 0 && snapshot.Width == 48 && snapshot.Height == 48 && snapshot.Objects.Length == 33 &&
                 snapshot.Attributes.AsSpan().SequenceEqual(new byte[] { 45, 45, 45, 45, 45, 45, 45, 45 }) &&
-                snapshot.Map.AsSpan().SequenceEqual(actual.Player.Data.AsSpan(0x0CF2, 0x3000)),
-            "Episode Two session snapshot differs from the recovered native start world.");
+                snapshot.Map.AsSpan().SequenceEqual(actual.Player.Data.AsSpan(0x0CF2, 0x3000)) &&
+                snapshot.Bag.Select(item => item.Handle).SequenceEqual(bagHandle == 0 ? [] : itemStore.Contents(bagHandle)) &&
+                snapshot.Ground.Select(item => item.Handle).SequenceEqual(floorHandle == 0 ? [] : itemStore.Contents(floorHandle)) &&
+                snapshot.Bag.All(item => item.Name.Length != 0) && snapshot.Ground.All(item => item.Name.Length != 0),
+            "Episode Two session snapshot differs from the recovered native start world or item heap.");
         var initialScene = session.Scene();
         Require(initialScene.Scene.Width == 48 && initialScene.Scene.Height == 48 && initialScene.Scene.Cells.Count == 48 * 48 &&
                 initialScene.Scene.Objects.Count == 33 && initialScene.Operations.Count == 1341 &&
@@ -425,7 +452,127 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(Convert.ToHexStringLower(digest.GetHashAndReset()) == TransitionResultHash,
             "Episode Two native transition digest differs from the captured route, map, calls and heap records.");
         RunLevelOneReturnFixture(image, session);
+        RunLevelOneStairRouteFixture(image, session);
         RunLevelOneMovementFixture(image, session);
+    }
+
+    static void RunLevelOneStairRouteFixture(NeImage image, EpisodeTwoStartSession levelOne)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level1-stair-route-oracle.json.gz"));
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("transitionResultSha256").GetString() == TransitionResultHash &&
+                root.GetProperty("resultSha256").GetString() == LevelOneStairRouteResultHash &&
+                root.GetProperty("start").GetProperty("x").GetInt32() == 51 && root.GetProperty("start").GetProperty("y").GetInt32() == 39 &&
+                root.GetProperty("target").GetProperty("x").GetInt32() == 12 && root.GetProperty("target").GetProperty("y").GetInt32() == 1 &&
+                root.GetProperty("steps").GetArrayLength() == 77,
+            "Episode Two native level1 stair route fixture identity or route changed.");
+        foreach (JsonProperty slice in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement info = slice.Value;
+            byte[] code = image.Data(image.Segments[info.GetProperty("segmentIndex").GetInt32()]);
+            int offset = info.GetProperty("offset").GetInt32(), length = info.GetProperty("length").GetInt32();
+            Require(offset >= 0 && length >= 0 && offset + length <= code.Length &&
+                    Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == info.GetProperty("sha256").GetString(),
+                $"Episode Two level1 stair instruction slice {slice.Name} changed.");
+        }
+
+        var branch = new EpisodeTwoStartSession(image, CopyWorld(levelOne.World));
+        using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(Convert.FromHexString(TransitionResultHash));
+        Span<byte> header = stackalloc byte[3];
+        int index = 0;
+        foreach (JsonElement step in root.GetProperty("steps").EnumerateArray())
+        {
+            ushort action = step.GetProperty("action").GetUInt16();
+            byte nativeReturn = step.GetProperty("nativeReturn").GetByte();
+            Require(nativeReturn == 1, $"C2 native stair route step {index} no longer moves.");
+            EpisodeTwoMoveResult moved = branch.Move(action);
+            Require(moved.Moved, $"C2 level1 stair route step {index} did not move.");
+            BinaryPrimitives.WriteUInt16LittleEndian(header, action);
+            header[2] = nativeReturn;
+            digest.AppendData(header);
+            foreach ((string name, int offset, int length) in Ranges)
+            {
+                byte[] native = Convert.FromHexString(step.GetProperty("state").GetProperty(name).GetString()!);
+                if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                    Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                        $"C2 level1 stair route step {index} changed native {name}.");
+                digest.AppendData(native);
+            }
+            AppendJson(digest, step.GetProperty("userCalls"));
+            byte[] mapHash = SHA256.HashData(branch.World.Player.Data.AsSpan(0x0CF2, 0x3000));
+            Require(Convert.ToHexStringLower(mapHash) == step.GetProperty("mapSha256").GetString(),
+                $"C2 level1 stair route step {index} changed the native map.");
+            digest.AppendData(mapHash);
+            index++;
+        }
+        var snapshot = branch.Snapshot();
+        string routeHash = Convert.ToHexStringLower(digest.GetHashAndReset());
+        Require(routeHash == LevelOneStairRouteResultHash &&
+                snapshot.Level == 1 && snapshot.X == 12 && snapshot.Y == 1 && branch.World.MapObjects.Count == 35,
+            "C2 level1 stair route digest or final player state changed.");
+
+        JsonElement entry = root.GetProperty("stairEntry");
+        Require(entry.GetProperty("action").GetUInt16() == 1 && entry.GetProperty("nativeReturn").GetByte() == 1,
+            "C2 native level-one stair connector result changed.");
+        EpisodeTwoMoveResult descended = branch.Move(1);
+        using IncrementalHash entryDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        entryDigest.AppendData(Convert.FromHexString(routeHash));
+        BinaryPrimitives.WriteUInt16LittleEndian(header, 1);
+        header[2] = 1;
+        entryDigest.AppendData(header);
+        foreach ((string name, int offset, int length) in Ranges)
+        {
+            byte[] native = Convert.FromHexString(entry.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 level-one stair descent changed native {name}.");
+            entryDigest.AppendData(native);
+        }
+        foreach ((string name, int offset, int length) in new[]
+                 { ("level", 0x0096, 2), ("levelDimensions", 0x0388, 4), ("levelTable", 0x3D96, 0x3F0) })
+        {
+            byte[] native = Convert.FromHexString(entry.GetProperty(name).GetString()!);
+            Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                $"C2 level-one stair descent changed native {name}.");
+            entryDigest.AppendData(native);
+        }
+        byte[] entryMap = Convert.FromHexString(entry.GetProperty("map").GetString()!);
+        Require(descended.Moved && descended.State.Level == 2 && descended.State.X == 12 && descended.State.Y == 24 &&
+                entryMap.Length == 0x3000 && branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(entryMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(entryMap)) == entry.GetProperty("mapSha256").GetString(),
+            "C2 native level-one stair descent changed the level-two map or arrival position.");
+        entryDigest.AppendData(entryMap);
+        AppendJson(entryDigest, entry.GetProperty("userCalls"));
+        var entryAllocations = branch.World.Player.Items.Select(item => (Handle: item.Key, Record: item.Value))
+            .Concat(branch.World.ObjectHandles.Select(item => (Handle: item.Value, Record: branch.World.MapObjects[item.Key])))
+            .OrderBy(item => item.Handle).ToArray();
+        JsonElement expectedAllocations = entry.GetProperty("allocations");
+        Require(entryAllocations.Length == expectedAllocations.GetArrayLength(),
+            "C2 native level-one stair descent allocation count changed.");
+        Span<byte> allocationHeader = stackalloc byte[4];
+        for (int i = 0; i < entryAllocations.Length; i++)
+        {
+            (ushort handle, byte[] record) = entryAllocations[i];
+            JsonElement expected = expectedAllocations[i];
+            ushort expectedHandle = expected.GetProperty("handle").GetUInt16();
+            ushort expectedLength = expected.GetProperty("length").GetUInt16();
+            byte[] expectedRecord = Convert.FromHexString(expected.GetProperty("hex").GetString()!);
+            Require(handle == expectedHandle && record.Length == expectedLength && record.AsSpan().SequenceEqual(expectedRecord),
+                $"C2 level-one stair descent allocation {handle:x4} differs from native.");
+            BinaryPrimitives.WriteUInt16LittleEndian(allocationHeader, handle);
+            BinaryPrimitives.WriteUInt16LittleEndian(allocationHeader[2..], checked((ushort)record.Length));
+            entryDigest.AppendData(allocationHeader);
+            entryDigest.AppendData(record);
+        }
+        Require(Convert.ToHexStringLower(entryDigest.GetHashAndReset()) == LevelOneStairEntryResultHash &&
+                entry.GetProperty("resultSha256").GetString() == LevelOneStairEntryResultHash,
+            "C2 continuous level-one stair route and descent digest differs from native.");
+        Console.WriteLine("PASS Episode Two level-one to level-two route: 77 native floor moves and the stair descent match the level-two map and all64 heap records.");
     }
 
     static void RunLevelOneMovementFixture(NeImage image, EpisodeTwoStartSession session)
@@ -828,16 +975,156 @@ public static class EpisodeTwoPlayerMovementSelfTest
                     draw.X == 20 * 32 && draw.Y == 0),
             "Episode Two fourth returned level-zero scene differs from its native painter or live player overlay.");
 
-        byte[] beforeUnsupportedDescent = branch.World.Player.Data.ToArray();
-        try
+        JsonElement fifthDescent = root.GetProperty("fifthDescent");
+        JsonElement fifthDescentStep = fifthDescent.GetProperty("step");
+        Require(fifthDescent.GetProperty("resultSha256").GetString() == LevelOneFifthDescentResultHash &&
+                fifthDescentStep.GetProperty("action").GetUInt16() == 1 && fifthDescentStep.GetProperty("nativeReturn").GetByte() == 1,
+            "Episode Two fifth descent fixture identity or route changed.");
+        Require(branch.Move(1).Moved, "C2 fifth descent differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
         {
-            branch.Move(1);
-            throw new InvalidDataException("The unrecovered descent after the fourth level-one return was accepted.");
+            byte[] native = Convert.FromHexString(fifthDescentStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 fifth descent changed native {name}.");
         }
-        catch (NotSupportedException ex) when (ex.Message == "C2 descent after the fourth level-one return is not recovered.") { }
-        Require(branch.World.Player.Data.AsSpan().SequenceEqual(beforeUnsupportedDescent),
-            "The refused fifth descent changed native state.");
-        Console.WriteLine("PASS Episode II stair returns: four native descents and returns match, including all 148/181 allocations and captured scenes; the fifth descent refuses before mutation.");
+        byte[] fifthDescentMap = Convert.FromHexString(fifthDescent.GetProperty("map").GetString()!);
+        byte[] fifthDescentData = Convert.FromHexString(fifthDescent.GetProperty("dataSegment").GetString()!);
+        Require(fifthDescentData.Length == 0x10000 && fifthDescentMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(fifthDescentMap)) == fifthDescentStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(fifthDescentMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(fifthDescentData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 1 && branch.Snapshot().X == 51 && branch.Snapshot().Y == 39 &&
+                branch.World.MapObjects.Count == 175 && branch.World.ObjectHandles.Count == 175,
+            "Episode Two fifth descent differs from the native level-one map or player state.");
+        RequireAllocations(fifthDescent.GetProperty("allocations"), "fifth-descent");
+
+        JsonElement fifthReturn = root.GetProperty("fifthReturn");
+        JsonElement fifthReturnStep = fifthReturn.GetProperty("step");
+        Require(fifthReturn.GetProperty("resultSha256").GetString() == LevelOneFifthReturnResultHash &&
+                fifthReturnStep.GetProperty("action").GetUInt16() == 5 && fifthReturnStep.GetProperty("nativeReturn").GetByte() == 1,
+            "Episode Two fifth return fixture identity or route changed.");
+        Require(branch.Move(5).Moved, "C2 fifth level-one return differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
+        {
+            byte[] native = Convert.FromHexString(fifthReturnStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 fifth return changed native {name}.");
+        }
+        byte[] fifthReturnMap = Convert.FromHexString(fifthReturn.GetProperty("map").GetString()!);
+        byte[] fifthReturnData = Convert.FromHexString(fifthReturn.GetProperty("dataSegment").GetString()!);
+        Require(fifthReturnData.Length == 0x10000 && fifthReturnMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(fifthReturnMap)) == fifthReturnStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(fifthReturnMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(fifthReturnData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 0 && branch.Snapshot().X == 20 && branch.Snapshot().Y == 0 &&
+                branch.World.MapObjects.Count == 208 && branch.World.ObjectHandles.Count == 208,
+            "Episode Two fifth return differs from the native level-zero map or player state.");
+        RequireAllocations(fifthReturn.GetProperty("allocations"), "fifth-return");
+
+        JsonElement sixthDescent = root.GetProperty("sixthDescent");
+        JsonElement sixthDescentStep = sixthDescent.GetProperty("step");
+        Require(sixthDescent.GetProperty("resultSha256").GetString() == LevelOneSixthDescentResultHash &&
+                sixthDescentStep.GetProperty("action").GetUInt16() == 1 && sixthDescentStep.GetProperty("nativeReturn").GetByte() == 1,
+            "Episode Two sixth descent fixture identity or route changed.");
+        Require(branch.Move(1).Moved, "C2 sixth descent differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
+        {
+            byte[] native = Convert.FromHexString(sixthDescentStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 sixth descent changed native {name}.");
+        }
+        byte[] sixthDescentMap = Convert.FromHexString(sixthDescent.GetProperty("map").GetString()!);
+        byte[] sixthDescentData = Convert.FromHexString(sixthDescent.GetProperty("dataSegment").GetString()!);
+        Require(sixthDescentData.Length == 0x10000 && sixthDescentMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(sixthDescentMap)) == sixthDescentStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(sixthDescentMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(sixthDescentData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 1 && branch.Snapshot().X == 51 && branch.Snapshot().Y == 39 &&
+                branch.World.MapObjects.Count == 210 && branch.World.ObjectHandles.Count == 210,
+            "Episode Two sixth descent differs from the native level-one map or player state.");
+        RequireAllocations(sixthDescent.GetProperty("allocations"), "sixth-descent");
+
+        JsonElement sixthReturn = root.GetProperty("sixthReturn");
+        JsonElement sixthReturnStep = sixthReturn.GetProperty("step");
+        Require(sixthReturn.GetProperty("resultSha256").GetString() == LevelOneSixthReturnResultHash &&
+                sixthReturnStep.GetProperty("action").GetUInt16() == 5 && sixthReturnStep.GetProperty("nativeReturn").GetByte() == 1,
+            "Episode Two sixth return fixture identity or route changed.");
+        Require(branch.Move(5).Moved, "C2 sixth level-one return differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
+        {
+            byte[] native = Convert.FromHexString(sixthReturnStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 sixth return changed native {name}.");
+        }
+        byte[] sixthReturnMap = Convert.FromHexString(sixthReturn.GetProperty("map").GetString()!);
+        byte[] sixthReturnData = Convert.FromHexString(sixthReturn.GetProperty("dataSegment").GetString()!);
+        Require(sixthReturnData.Length == 0x10000 && sixthReturnMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(sixthReturnMap)) == sixthReturnStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(sixthReturnMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(sixthReturnData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 0 && branch.Snapshot().X == 20 && branch.Snapshot().Y == 0 &&
+                branch.World.MapObjects.Count == 243 && branch.World.ObjectHandles.Count == 243,
+            "Episode Two sixth return differs from the native level-zero map or player state.");
+        RequireAllocations(sixthReturn.GetProperty("allocations"), "sixth-return");
+
+        JsonElement seventhDescent = root.GetProperty("seventhDescent");
+        JsonElement seventhDescentStep = seventhDescent.GetProperty("step");
+        Require(seventhDescent.GetProperty("resultSha256").GetString() == LevelOneSeventhDescentResultHash &&
+                seventhDescentStep.GetProperty("action").GetUInt16() == 1 && seventhDescentStep.GetProperty("nativeReturn").GetByte() == 1,
+            "Episode Two seventh descent fixture identity or route changed.");
+        Require(branch.Move(1).Moved, "C2 seventh descent differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
+        {
+            byte[] native = Convert.FromHexString(seventhDescentStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 seventh descent changed native {name}.");
+        }
+        byte[] seventhDescentMap = Convert.FromHexString(seventhDescent.GetProperty("map").GetString()!);
+        byte[] seventhDescentData = Convert.FromHexString(seventhDescent.GetProperty("dataSegment").GetString()!);
+        Require(seventhDescentData.Length == 0x10000 && seventhDescentMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(seventhDescentMap)) == seventhDescentStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(seventhDescentMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(seventhDescentData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 1 && branch.Snapshot().X == 51 && branch.Snapshot().Y == 39 &&
+                branch.World.MapObjects.Count == 245 && branch.World.ObjectHandles.Count == 245,
+            "Episode Two seventh descent differs from the native level-one map or player state.");
+        RequireAllocations(seventhDescent.GetProperty("allocations"), "seventh-descent");
+        JsonElement seventhReturn = root.GetProperty("seventhReturn");
+        JsonElement seventhReturnStep = seventhReturn.GetProperty("step");
+        Require(seventhReturn.GetProperty("resultSha256").GetString() == LevelOneSeventhReturnResultHash &&
+                seventhReturnStep.GetProperty("action").GetUInt16() == 5 && seventhReturnStep.GetProperty("nativeReturn").GetByte() == 1 &&
+                seventhReturn.GetProperty("allocations").GetArrayLength() == 263 &&
+                seventhReturnStep.GetProperty("mapSha256").GetString() == "5f4fb0b4a6a701668ea12b8a8a3b1c4e557c5eb5bdffff3c28d6d3ff89b4ce89",
+            "Episode Two seventh return native fixture identity or allocation table changed.");
+        Require(branch.Move(5).Moved, "C2 seventh level-one return differs from native.");
+        foreach ((string name, int offset, int length) in repeatRanges)
+        {
+            byte[] native = Convert.FromHexString(seventhReturnStep.GetProperty("state").GetProperty(name).GetString()!);
+            if (name is not ("viewX" or "viewY" or "viewRight" or "viewBottom"))
+                Require(branch.World.Player.Data.AsSpan(offset, length).SequenceEqual(native),
+                    $"C2 seventh return changed native {name}.");
+        }
+        byte[] seventhReturnMap = Convert.FromHexString(seventhReturn.GetProperty("map").GetString()!);
+        byte[] seventhReturnData = Convert.FromHexString(seventhReturn.GetProperty("dataSegment").GetString()!);
+        Require(seventhReturnData.Length == 0x10000 && seventhReturnMap.Length == 0x3000 &&
+                Convert.ToHexStringLower(SHA256.HashData(seventhReturnMap)) == seventhReturnStep.GetProperty("mapSha256").GetString() &&
+                branch.World.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(seventhReturnMap) &&
+                branch.World.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(seventhReturnData.AsSpan(0x4A66, 512)) &&
+                branch.Snapshot().Level == 0 && branch.Snapshot().X == 20 && branch.Snapshot().Y == 0 &&
+                branch.World.MapObjects.Count == 255 && branch.World.ObjectHandles.Count == 255,
+            "Episode Two seventh return differs from the native level-zero map or player state.");
+        int seventhReturnStair = 0x0CF2 + 20 * 3;
+        Require(branch.World.Player.Data[seventhReturnStair] == 0x8C && branch.World.Player.Data[seventhReturnStair + 1] == 7 &&
+                branch.World.Player.Data[seventhReturnStair + 2] == 0 &&
+                !EpisodeTwoLevelTransitionRecovery.IsReturnedLevelZeroDescentStep(branch.World, 1),
+            "Episode Two attempted to enable a native stair whose object index is zero after the 255-object limit.");
+        RequireAllocations(seventhReturn.GetProperty("allocations"), "seventh-return");
+        Console.WriteLine("PASS Episode II stair returns: seven descents and seven returns match managed replay, including the native 255-object limit.");
 
         void RequireAllocations(JsonElement expectedAllocations, string routeName)
         {
@@ -852,7 +1139,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 JsonElement expected = expectedAllocations[i];
                 Require(handle == expected.GetProperty("handle").GetUInt16() &&
                         record.AsSpan().SequenceEqual(Convert.FromHexString(expected.GetProperty("hex").GetString()!)),
-                    $"C2 {routeName} allocation {handle:x4} differs from native.");
+                    $"C2 {routeName} allocation {handle:x4} differs from native ({Convert.ToHexStringLower(record)} != {expected.GetProperty("hex").GetString()}).");
             }
         }
     }
@@ -1040,7 +1327,201 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"C2 managed level-two heap record {record.Key:x4} differs from native.");
         }
 
+        RunWandApproachFixture(image);
         RunLevelTwoMovementFixture(image, managed);
+    }
+
+    static void RunWandApproachFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-wand-approach-oracle.json.gz"));
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("entryResultSha256").GetString() == LevelTwoEntryResultHash &&
+                root.GetProperty("resultSha256").GetString() == WandApproachResultHash &&
+                root.GetProperty("pickup").GetProperty("resultSha256").GetString() == WandPickupResultHash &&
+                root.GetProperty("ratManPursuit").GetProperty("resultSha256").GetString() == RatManPursuitResultHash &&
+                root.GetProperty("ratManPursuitContinuation").GetProperty("resultSha256").GetString() == RatManPursuitContinuationResultHash &&
+                root.GetProperty("steps").GetArrayLength() == 8,
+            "C2 native Wand approach fixture identity or route changed.");
+
+        var session = CreateFreshWandApproachSession(image);
+        JsonElement steps = root.GetProperty("steps");
+        JsonElement pursuit = root.GetProperty("ratManPursuit");
+        var pursuitSession = CreateFreshWandApproachSession(image);
+        for (int i = 0; i < 6; i++) Require(pursuitSession.Move(steps[i].GetProperty("action").GetUInt16()).Moved,
+            "C2 Rat-Man pursuit fixture setup left the captured approach.");
+        byte[] pursuitData = pursuitSession.World.Player.Data;
+        JsonElement pursuitSource = steps[5];
+        using (var pursuitSourceDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareState(pursuitData, pursuitSource.GetProperty("state"), pursuitSourceDigest);
+        byte[] pursuitSourceMap = Convert.FromHexString(pursuitSource.GetProperty("map").GetString()!);
+        Require(pursuitData.AsSpan(0x0CF2, 0x3000).SequenceEqual(pursuitSourceMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(pursuitSourceMap)) == pursuitSource.GetProperty("mapSha256").GetString(),
+            "C2 Rat-Man pursuit source map differs from its native route fixture.");
+        using (var pursuitSourceDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(pursuitSession.World, image, pursuitSource.GetProperty("allocations"), pursuitSourceDigest);
+        Require(pursuit.GetProperty("sourceDataSha256").GetString() == "31ca58fe40c66313a19a780f244a9244ed68a7f212a107677c135a88f6f0cc5d",
+            "C2 Rat-Man pursuit native seed source hash changed.");
+        BinaryPrimitives.WriteUInt32LittleEndian(pursuitData.AsSpan(0x4FCA), pursuit.GetProperty("seed").GetUInt32());
+        BinaryPrimitives.WriteUInt32LittleEndian(pursuitData.AsSpan(0x4FCA), pursuit.GetProperty("seed").GetUInt32() ^ 1);
+        byte[] wrongSeedState = pursuitData.ToArray();
+        Dictionary<ushort, byte[]> wrongSeedRecords = new ItemStore(pursuitSession.World, image).Records
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        try
+        {
+            pursuitSession.Move(pursuit.GetProperty("action").GetUInt16());
+            throw new InvalidDataException("C2 Rat-Man accepted an uncaptured pursuit seed.");
+        }
+        catch (NotSupportedException) { }
+        Require(pursuitData.AsSpan().SequenceEqual(wrongSeedState), "C2 Rat-Man pursuit refusal changed player data.");
+        IReadOnlyDictionary<ushort, byte[]> refusedRecords = new ItemStore(pursuitSession.World, image).Records;
+        Require(refusedRecords.Count == wrongSeedRecords.Count && wrongSeedRecords.All(pair =>
+                    refusedRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
+            "C2 Rat-Man pursuit refusal changed heap records.");
+        BinaryPrimitives.WriteUInt32LittleEndian(pursuitData.AsSpan(0x4FCA), pursuit.GetProperty("seed").GetUInt32());
+        EpisodeTwoMoveResult pursuitResult = pursuitSession.Move(pursuit.GetProperty("action").GetUInt16());
+        pursuitData = pursuitSession.World.Player.Data;
+        JsonElement pursuitPosition = pursuit.GetProperty("position");
+        Require(pursuitResult.Moved && pursuitResult.State.X == pursuitPosition[0].GetByte() &&
+                pursuitResult.State.Y == pursuitPosition[1].GetByte() && pursuitResult.Message is null,
+            "C2 Rat-Man pursuit result differs from native position or messages.");
+        byte[] pursuitNativeData = Convert.FromHexString(pursuit.GetProperty("dataSegment").GetString()!);
+        Require(pursuitNativeData.Length == 0x10000 &&
+                pursuitData.AsSpan(0x4FCA, 4).SequenceEqual(pursuitNativeData.AsSpan(0x4FCA, 4)) &&
+                pursuitData.AsSpan(0x0CF2, 0x3000).SequenceEqual(Convert.FromHexString(pursuit.GetProperty("map").GetString()!)) &&
+                Convert.ToHexStringLower(SHA256.HashData(pursuitData.AsSpan(0x0CF2, 0x3000))) == pursuit.GetProperty("mapSha256").GetString(),
+            "C2 Rat-Man pursuit RNG or map differs from native.");
+        foreach ((string name, int offset, int length) in CalendarEffectRanges.Select(range =>
+                     range.Name == "levelOneSpawnLimit" ? ("levelTwoSpawnLimit", 0x3D98 + 2 * 0x24, 2) : range))
+            Require(pursuitData.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(pursuit.GetProperty("calendarEffects").GetProperty(name).GetString()!)),
+                $"C2 Rat-Man pursuit differs from native calendar state {name}.");
+        using (var pursuitDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareState(pursuitData, pursuit.GetProperty("state"), pursuitDigest);
+        using (var pursuitDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(pursuitSession.World, image, pursuit.GetProperty("allocations"), pursuitDigest);
+
+        JsonElement continuation = root.GetProperty("ratManPursuitContinuation");
+        JsonElement continuationSteps = continuation.GetProperty("steps");
+        Require(continuation.GetProperty("sourceDataSha256").GetString() == pursuit.GetProperty("dataSegmentSha256").GetString() &&
+                continuationSteps.GetArrayLength() == 4,
+            "C2 Rat-Man pursuit continuation fixture source or length changed.");
+        for (int i = 0; i < continuationSteps.GetArrayLength(); i++)
+        {
+            JsonElement expected = continuationSteps[i];
+            byte[] data = pursuitSession.World.Player.Data;
+            if (i == 0)
+            {
+                byte[] list = pursuitSession.World.Player.Items[BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4FD2))];
+                byte[] rat = pursuitSession.World.Player.Items[BinaryPrimitives.ReadUInt16LittleEndian(list.AsSpan(6))];
+                rat[24] ^= 1;
+                byte[] refusedData = data.ToArray();
+                byte[] refusedRat = rat.ToArray();
+                try
+                {
+                    pursuitSession.Move(expected.GetProperty("action").GetUInt16());
+                    throw new InvalidDataException("C2 Rat-Man continuation accepted an uncaptured target state.");
+                }
+                catch (NotSupportedException) { }
+                Require(data.AsSpan().SequenceEqual(refusedData) && rat.AsSpan().SequenceEqual(refusedRat),
+                    "C2 Rat-Man continuation refusal changed native source records.");
+                rat[24] ^= 1;
+            }
+            EpisodeTwoMoveResult result = pursuitSession.Move(expected.GetProperty("action").GetUInt16());
+            data = pursuitSession.World.Player.Data;
+            JsonElement position = expected.GetProperty("position");
+            Require(result.Moved && result.Message is null && result.State.X == position[0].GetByte() && result.State.Y == position[1].GetByte(),
+                $"C2 Rat-Man pursuit continuation action {i} differs from native position or messages.");
+            byte[] nativeData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+            string actualMapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
+            Require(nativeData.Length == 0x10000 &&
+                    data.AsSpan(0x0CF2, 0x3000).SequenceEqual(Convert.FromHexString(expected.GetProperty("map").GetString()!)) &&
+                    actualMapHash == expected.GetProperty("mapSha256").GetString(),
+                $"C2 Rat-Man pursuit continuation action {i} map differs from native.");
+            using (var stateDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+                CompareState(data, expected.GetProperty("state"), stateDigest);
+            foreach ((string name, int offset, int length) in CalendarEffectRanges.Select(range =>
+                         range.Name == "levelOneSpawnLimit" ? ("levelTwoSpawnLimit", 0x3D98 + 2 * 0x24, 2) : range))
+                Require(data.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(expected.GetProperty("calendarEffects").GetProperty(name).GetString()!)),
+                    $"C2 Rat-Man pursuit continuation action {i} differs from native calendar state {name}.");
+            using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            CompareLevelTwoAllocations(pursuitSession.World, image, expected.GetProperty("allocations"), digest);
+        }
+
+        for (int i = 0; i < steps.GetArrayLength(); i++)
+        {
+            JsonElement expected = steps[i];
+            ushort action = expected.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult result = session.Move(action);
+            byte[] data = session.World.Player.Data;
+            JsonElement expectedPosition = expected.GetProperty("position");
+            Require(result.Moved && result.State.Level == 2 && result.State.X == expectedPosition[0].GetByte() &&
+                    result.State.Y == expectedPosition[1].GetByte(), $"C2 Wand approach action {i} reached the wrong native cell.");
+            using var stateDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            CompareState(data, expected.GetProperty("state"), stateDigest);
+            Require(data.AsSpan(0x4FCA, 4).SequenceEqual(Convert.FromHexString(expected.GetProperty("state").GetProperty("gameRandomState").GetString()!)),
+                $"C2 Wand approach action {i} differs from native game RNG state: managed {Convert.ToHexString(data.AsSpan(0x4FCA, 4))}, native {expected.GetProperty("state").GetProperty("gameRandomState").GetString()}, message {result.Message ?? "<none>"}.");
+            foreach ((string name, int offset, int length) in CalendarEffectRanges.Select(range =>
+                         range.Name == "levelOneSpawnLimit" ? ("levelTwoSpawnLimit", 0x3D98 + 2 * 0x24, 2) : range))
+                Require(data.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(expected.GetProperty("calendarEffects").GetProperty(name).GetString()!)),
+                    $"C2 Wand approach action {i} differs from native calendar state {name}.");
+            byte[] nativeMap = Convert.FromHexString(expected.GetProperty("map").GetString()!);
+            Require(nativeMap.Length == 0x3000 && data.AsSpan(0x0CF2, 0x3000).SequenceEqual(nativeMap) &&
+                    Convert.ToHexStringLower(SHA256.HashData(nativeMap)) == expected.GetProperty("mapSha256").GetString(),
+                $"C2 Wand approach action {i} differs from the native map.");
+            JsonElement nativeMessages = expected.GetProperty("statusCalls");
+            string? message = nativeMessages.GetArrayLength() == 0 ? null : nativeMessages[0][1].GetString();
+            Require(result.Message == message, $"C2 Wand approach action {i} status differs from native.");
+            using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            CompareLevelTwoAllocations(session.World, image, expected.GetProperty("allocations"), digest);
+            if (i == 6)
+            {
+                byte[] random = data.AsSpan(0x4FCA, 4).ToArray();
+                data[0x4FCA] ^= 1;
+                byte[] unsupported = data.ToArray();
+                try
+                {
+                    session.Move(3);
+                    throw new InvalidDataException("C2 Rat-Man accepted an uncaptured wake RNG state.");
+                }
+                catch (NotSupportedException) { }
+                Require(data.AsSpan().SequenceEqual(unsupported), "C2 Rat-Man refusal changed the player data.");
+                random.CopyTo(data, 0x4FCA);
+            }
+        }
+
+        EpisodeTwoPickupResult pickup = session.Pickup();
+        ItemStore inventory = new(session.World, image);
+        byte[] pickupData = session.World.Player.Data;
+        byte[] nativePickupData = Convert.FromHexString(root.GetProperty("pickup").GetProperty("dataSegment").GetString()!);
+        byte[] nativePickupMap = Convert.FromHexString(root.GetProperty("pickup").GetProperty("map").GetString()!);
+        using var pickupDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        CompareLevelTwoAllocations(session.World, image, root.GetProperty("pickup").GetProperty("allocations"), pickupDigest);
+        Require(pickup.Messages.SequenceEqual(new[] { "Wand" }) && pickup.State.Level == 2 &&
+                pickup.State.X == 17 && pickup.State.Y == 21 &&
+                root.GetProperty("pickup").GetProperty("statusCalls")[0][1].GetString() == "Wand" &&
+                nativePickupData.Length == 0x10000 && nativePickupMap.Length == 0x3000 &&
+                pickupData.AsSpan(0x0CF2, 0x3000).SequenceEqual(nativePickupMap) &&
+                pickupData.AsSpan(0x4A66, 512).SequenceEqual(nativePickupData.AsSpan(0x4A66, 512)) &&
+                !session.World.MapObjects.ContainsKey(41) &&
+                inventory.Contents(inventory.PlayerSlot(13)).Any(handle =>
+                    inventory.Record(handle) is { Length: >= 2 } item && item[0] == 3 && item[1] == 5),
+            "C2 native Wand Get differs from its floor-cell fixture.");
+        Console.WriteLine("PASS C2 fresh mode0 Rat-Man: captured sleep, pursuit continuation and attack branches; native Get collects the Wand.");
+    }
+
+    static EpisodeTwoStartSession CreateFreshWandApproachSession(NeImage image)
+    {
+        var session = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
+        ushort[] levelZeroApproach = [1, 1, 1, 1, 1, 1, 1, 8, 7, 7, 8, 8, 8, 8, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+        foreach (ushort action in levelZeroApproach) Require(session.Move(action).Moved, "C2 Wand fixture setup left the level-zero corridor.");
+        Require(session.Move(1).State.Level == 1, "C2 Wand fixture setup did not enter level1.");
+        ushort[] levelOneStairRoute = [.. Enumerable.Repeat((ushort)8, 15), 7, .. Enumerable.Repeat((ushort)8, 23)];
+        foreach (ushort action in levelOneStairRoute) Require(session.Move(action).Moved, "C2 Wand fixture setup left the level-one route.");
+        Require(session.Move(1).State is { Level: 2, X: 12, Y: 24 }, "C2 Wand fixture setup did not enter level2 at its native arrival cell.");
+        return session;
     }
 
     static void RunLevelTwoEncounterFixture(NeImage image)
@@ -1492,7 +1973,19 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
                 root.GetProperty("levelTwoEntryResultSha256").GetString() == LevelTwoEntryResultHash &&
                 root.GetProperty("resultSha256").GetString() == LevelTwoMovementResultHash &&
-                root.GetProperty("steps").GetArrayLength() == 45 && root.GetProperty("blocked").GetProperty("nativeReturn").GetInt32() == 0,
+                root.GetProperty("steps").GetArrayLength() == 45 && root.GetProperty("blocked").GetProperty("nativeReturn").GetInt32() == 0 &&
+                root.GetProperty("southReturnResultSha256").GetString() == LevelTwoSouthReturnResultHash &&
+                root.GetProperty("southReturn").GetArrayLength() == 18 &&
+                root.GetProperty("levelOneReturnResultSha256").GetString() == LevelTwoReturnToLevelOneResultHash &&
+                root.GetProperty("levelOneReturnExitStepSha256").GetString() == LevelTwoReturnExitStepResultHash &&
+                root.GetProperty("levelTwoReentryResultSha256").GetString() == LevelTwoReentryResultHash &&
+                root.GetProperty("levelTwoReentryArchwayResultSha256").GetString() == LevelTwoReentryArchwayResultHash &&
+                root.GetProperty("levelTwoReentryCorridorResultSha256").GetString() == LevelTwoReentryCorridorResultHash &&
+                root.GetProperty("levelTwoReentryNorthResultSha256").GetString() == LevelTwoReentryNorthResultHash &&
+                root.GetProperty("levelTwoReentryNorth").GetArrayLength() == 17 &&
+                root.GetProperty("levelTwoReentryNorthBlocked").GetProperty("nativeReturn").GetInt32() == 0 &&
+                root.GetProperty("levelOneReturn").GetProperty("level").GetString() == "0100" &&
+                root.GetProperty("levelOneReturn").GetProperty("mapSha256").GetString() == "6776b7bc56f0acfdbb8249d1a3cfe506c6489f80b6852ec821c2b7a4db4b6ba6",
             "Episode Two native level-two movement fixture identity or route changed.");
         string scenePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level2-scene-oracle.json.gz"));
         using var sceneFile = File.OpenRead(scenePath);
@@ -1643,10 +2136,58 @@ public static class EpisodeTwoPlayerMovementSelfTest
             "C2 level-two native wall changed managed heap records.");
         CompareLevelTwoScene(session.Scene(), sceneRoot, session.World, renderedMaps);
 
-        byte[] beforeUnsupportedData = session.World.Player.Data.ToArray();
-        Reject(() => session.Move(5), "C2 level-two movement is recovered only on its captured corridor, east-room route through the west-hallway return, and captured Huge Ogre and Carrion Creeper encounter routes.");
-        Require(session.World.Player.Data.AsSpan().SequenceEqual(beforeUnsupportedData),
-            "C2 unsupported level-two direction changed the managed state.");
+        using IncrementalHash southDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        southDigest.AppendData(Convert.FromHexString(LevelTwoMovementResultHash));
+        JsonElement southSteps = root.GetProperty("southReturn");
+        Span<byte> southAction = stackalloc byte[3];
+        for (int i = 0; i < southSteps.GetArrayLength(); i++)
+        {
+            JsonElement expected = southSteps[i];
+            Require(expected.GetProperty("action").GetUInt16() == 5 && expected.GetProperty("nativeReturn").GetInt32() == 1,
+                $"C2 native south-corridor return step {i} changed.");
+            EpisodeTwoMoveResult moved = session.Move(5);
+            byte[] data = session.World.Player.Data;
+            Require(moved.Moved && moved.State.Level == 2 && moved.State.X == 12 && moved.State.Y == i + 6,
+                $"C2 south-corridor return step {i} differs from native position.");
+            BinaryPrimitives.WriteUInt16LittleEndian(southAction, 5);
+            southAction[2] = 1;
+            southDigest.AppendData(southAction);
+            foreach ((string name, int offset, int length) in stateRanges)
+            {
+                byte[] bytes = data.AsSpan(offset, length).ToArray();
+                Require(Convert.ToHexStringLower(bytes) == expected.GetProperty("state").GetProperty(name).GetString(),
+                    $"C2 south-corridor return step {i} differs from native {name}: managed {Convert.ToHexStringLower(bytes)}, native {expected.GetProperty("state").GetProperty(name).GetString()}.");
+                southDigest.AppendData(bytes);
+            }
+            foreach ((string name, int offset, int length) in calendarRanges)
+            {
+                byte[] bytes = data.AsSpan(offset, length).ToArray();
+                Require(Convert.ToHexStringLower(bytes) == expected.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                    $"C2 south-corridor return step {i} differs from native calendar state {name}.");
+                southDigest.AppendData(bytes);
+            }
+            JsonElement nativeMessages = expected.GetProperty("statusCalls");
+            string? message = nativeMessages.GetArrayLength() == 0 ? null : nativeMessages[0][1].GetString();
+            Require(nativeMessages.GetArrayLength() <= 1 && (nativeMessages.GetArrayLength() == 0 || nativeMessages[0][0].GetInt32() == 0) &&
+                    moved.Message == message,
+                $"C2 south-corridor return step {i} message differs from native.");
+            AppendJson(southDigest, expected.GetProperty("userCalls"));
+            AppendJson(southDigest, nativeMessages);
+            byte[] nativeMap = Convert.FromHexString(expected.GetProperty("map").GetString()!);
+            Require(nativeMap.Length == 0x3000 && data.AsSpan(0x0CF2, 0x3000).SequenceEqual(nativeMap) &&
+                    Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000))) == expected.GetProperty("mapSha256").GetString(),
+                $"C2 south-corridor return step {i} changed the native map.");
+            byte[] nativeData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+            Require(nativeData.Length == 0x10000 &&
+                    Convert.ToHexStringLower(SHA256.HashData(nativeData)) == expected.GetProperty("dataSegmentSha256").GetString(),
+                $"C2 south-corridor return step {i} native data-segment snapshot changed.");
+            southDigest.AppendData(Convert.FromHexString(expected.GetProperty("mapSha256").GetString()!));
+            southDigest.AppendData(Convert.FromHexString(expected.GetProperty("dataSegmentSha256").GetString()!));
+            CompareLevelTwoAllocations(session.World, image, expected.GetProperty("allocations"), southDigest);
+        }
+        Require(Convert.ToHexStringLower(southDigest.GetHashAndReset()) == LevelTwoSouthReturnResultHash &&
+                session.Snapshot().Level == 2 && session.Snapshot().X == 12 && session.Snapshot().Y == 23,
+            "C2 level-two south-corridor return digest or final position differs from native.");
         string wakePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level2-wake-oracle.json.gz"));
         using var wakeFile = File.OpenRead(wakePath);
         using var wakeGzip = new GZipStream(wakeFile, CompressionMode.Decompress);
@@ -1693,11 +2234,175 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 beforeWakeRecords.Zip(afterWakeRecords).All(pair => pair.First.Key == pair.Second.Key &&
                     pair.First.Item2.AsSpan().SequenceEqual(pair.Second.Item2)),
             "C2 unsupported Huge Ogre wake state changed managed state before refusing.");
+        wakeBoundaryData[0x4E23] = 12;
+        wakeBoundaryData[0x4E22] = 23;
+        JsonElement returned = root.GetProperty("levelOneReturn");
+        EpisodeTwoMoveResult returnedResult = session.Move(5);
+        Require(returnedResult.Moved && session.Snapshot().Level == 1 && session.Snapshot().X == 12 && session.Snapshot().Y == 0,
+            "C2 captured level-two archway return differs from native position.");
+        byte[] returnedData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(returnedData.AsSpan(offset, length)) == returned.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 level-two return {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+        {
+            Require(Convert.ToHexStringLower(returnedData.AsSpan(offset, length)) == returned.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 level-two return calendar range {name} differs from native.");
+        }
+        Require(Convert.ToHexStringLower(returnedData.AsSpan(0x0388, 4)) == returned.GetProperty("dimensions").GetString() &&
+                Convert.ToHexStringLower(returnedData.AsSpan(0x3D96, 0x3F0)) == returned.GetProperty("levelTable").GetString(),
+            "C2 level-two return dimensions or level table differ from native.");
+        byte[] returnedMap = Convert.FromHexString(returned.GetProperty("map").GetString()!);
+        Require(returnedMap.Length == 0x3000 && returnedData.AsSpan(0x0CF2, 0x3000).SequenceEqual(returnedMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(returnedData.AsSpan(0x0CF2, 0x3000))) == returned.GetProperty("mapSha256").GetString(),
+            "C2 level-two return map differs from native.");
+        Require(returned.GetProperty("statusCalls").GetArrayLength() == 0 && returnedResult.Message is null &&
+                session.World.MapObjects.Count == 46 && session.World.ObjectHandles.Count == 46,
+            "C2 level-two return status or object table differs from native.");
+        using (var returnDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, returned.GetProperty("allocations"), returnDigest);
+        JsonElement returnExit = root.GetProperty("levelOneReturnExitStep");
+        EpisodeTwoMoveResult exitStep = session.Move(5);
+        Require(exitStep.Moved && exitStep.Message is null && session.Snapshot().Level == 1 &&
+                session.Snapshot().X == 12 && session.Snapshot().Y == 1,
+            "C2 first southward step after the level-two return differs from native.");
+        byte[] returnExitData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(returnExitData.AsSpan(offset, length)) == returnExit.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 post-return step {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+            Require(Convert.ToHexStringLower(returnExitData.AsSpan(offset, length)) == returnExit.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 post-return step calendar range {name} differs from native.");
+        byte[] exitMap = Convert.FromHexString(returnExit.GetProperty("map").GetString()!);
+        Require(returnExit.GetProperty("nativeReturn").GetInt32() == 1 &&
+                Convert.ToHexStringLower(returnExitData.AsSpan(0x0388, 4)) == returnExit.GetProperty("dimensions").GetString() &&
+                Convert.ToHexStringLower(returnExitData.AsSpan(0x3D96, 0x3F0)) == returnExit.GetProperty("levelTable").GetString() &&
+                exitMap.Length == 0x3000 && returnExitData.AsSpan(0x0CF2, 0x3000).SequenceEqual(exitMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(exitMap)) == returnExit.GetProperty("mapSha256").GetString() &&
+                returnExit.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 first southward step after the level-two return differs from native map or output.");
+        using (var exitDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, returnExit.GetProperty("allocations"), exitDigest);
+        JsonElement reentry = root.GetProperty("levelTwoReentry");
+        EpisodeTwoMoveResult reentryResult = session.Move(1);
+        Require(reentryResult.Moved && reentryResult.Message is null && session.Snapshot().Level == 2 &&
+                session.Snapshot().X == 12 && session.Snapshot().Y == 24,
+            "C2 stair re-entry after the captured level-two return differs from native.");
+        byte[] reentryData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(reentryData.AsSpan(offset, length)) == reentry.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 stair re-entry {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+            Require(Convert.ToHexStringLower(reentryData.AsSpan(offset, length)) == reentry.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 stair re-entry calendar range {name} differs from native.");
+        byte[] reentryMap = Convert.FromHexString(reentry.GetProperty("map").GetString()!);
+        Require(reentry.GetProperty("nativeReturn").GetInt32() == 1 &&
+                Convert.ToHexStringLower(reentryData.AsSpan(0x0388, 4)) == reentry.GetProperty("dimensions").GetString() &&
+                Convert.ToHexStringLower(reentryData.AsSpan(0x3D96, 0x3F0)) == reentry.GetProperty("levelTable").GetString() &&
+                reentryMap.Length == 0x3000 && reentryData.AsSpan(0x0CF2, 0x3000).SequenceEqual(reentryMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(reentryMap)) == reentry.GetProperty("mapSha256").GetString() &&
+                reentry.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 level-two re-entry map or output differs from native.");
+        using (var reentryDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, reentry.GetProperty("allocations"), reentryDigest);
+        JsonElement reentryArchway = root.GetProperty("levelTwoReentryArchway");
+        EpisodeTwoMoveResult reentryArchwayResult = session.Move(1);
+        Require(reentryArchwayResult.Moved && reentryArchwayResult.Message ==
+                    "You feel a chill run down your spine as you pass under the archway!" &&
+                session.Snapshot().Level == 2 && session.Snapshot().X == 12 && session.Snapshot().Y == 23,
+            "C2 move into the level-two archway after re-entry differs from native.");
+        byte[] reentryArchwayData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(reentryArchwayData.AsSpan(offset, length)) == reentryArchway.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 post-re-entry archway {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+            Require(Convert.ToHexStringLower(reentryArchwayData.AsSpan(offset, length)) == reentryArchway.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 post-re-entry archway calendar range {name} differs from native.");
+        byte[] reentryArchwayMap = Convert.FromHexString(reentryArchway.GetProperty("map").GetString()!);
+        Require(reentryArchway.GetProperty("nativeReturn").GetInt32() == 1 &&
+                Convert.ToHexStringLower(reentryArchwayData.AsSpan(0x0388, 4)) == reentryArchway.GetProperty("dimensions").GetString() &&
+                Convert.ToHexStringLower(reentryArchwayData.AsSpan(0x3D96, 0x3F0)) == reentryArchway.GetProperty("levelTable").GetString() &&
+                reentryArchwayMap.Length == 0x3000 && reentryArchwayData.AsSpan(0x0CF2, 0x3000).SequenceEqual(reentryArchwayMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(reentryArchwayMap)) == reentryArchway.GetProperty("mapSha256").GetString() &&
+                reentryArchway.GetProperty("statusCalls").GetArrayLength() == 1,
+            "C2 post-re-entry archway map or native status output differs.");
+        using (var reentryArchwayDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, reentryArchway.GetProperty("allocations"), reentryArchwayDigest);
+        JsonElement reentryCorridor = root.GetProperty("levelTwoReentryCorridor");
+        EpisodeTwoMoveResult reentryCorridorResult = session.Move(1);
+        Require(reentryCorridorResult.Moved && reentryCorridorResult.Message is null &&
+                session.Snapshot().Level == 2 && session.Snapshot().X == 12 && session.Snapshot().Y == 22,
+            "C2 first corridor move after the level-two re-entry archway differs from native.");
+        byte[] reentryCorridorData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(reentryCorridorData.AsSpan(offset, length)) == reentryCorridor.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 post-re-entry corridor {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+            Require(Convert.ToHexStringLower(reentryCorridorData.AsSpan(offset, length)) == reentryCorridor.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 post-re-entry corridor calendar range {name} differs from native.");
+        byte[] reentryCorridorMap = Convert.FromHexString(reentryCorridor.GetProperty("map").GetString()!);
+        Require(reentryCorridor.GetProperty("nativeReturn").GetInt32() == 1 &&
+                Convert.ToHexStringLower(reentryCorridorData.AsSpan(0x0388, 4)) == reentryCorridor.GetProperty("dimensions").GetString() &&
+                Convert.ToHexStringLower(reentryCorridorData.AsSpan(0x3D96, 0x3F0)) == reentryCorridor.GetProperty("levelTable").GetString() &&
+                reentryCorridorMap.Length == 0x3000 && reentryCorridorData.AsSpan(0x0CF2, 0x3000).SequenceEqual(reentryCorridorMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(reentryCorridorMap)) == reentryCorridor.GetProperty("mapSha256").GetString() &&
+                reentryCorridor.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 post-re-entry corridor map or native output differs.");
+        using (var reentryCorridorDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, reentryCorridor.GetProperty("allocations"), reentryCorridorDigest);
+        JsonElement reentryNorth = root.GetProperty("levelTwoReentryNorth");
+        for (int i = 0; i < reentryNorth.GetArrayLength(); i++)
+        {
+            JsonElement step = reentryNorth[i];
+            EpisodeTwoMoveResult result = session.Move(1);
+            Require(result.Moved && result.Message is null && session.Snapshot().Level == 2 &&
+                    session.Snapshot().X == 12 && session.Snapshot().Y == 21 - i,
+                $"C2 post-re-entry north corridor move {i + 1} differs from native.");
+            byte[] stepData = session.World.Player.Data;
+            foreach ((string name, int offset, int length) in stateRanges)
+                Require(Convert.ToHexStringLower(stepData.AsSpan(offset, length)) == step.GetProperty("state").GetProperty(name).GetString(),
+                    $"C2 post-re-entry north corridor move {i + 1} state {name} differs from native.");
+            foreach ((string name, int offset, int length) in calendarRanges)
+                Require(Convert.ToHexStringLower(stepData.AsSpan(offset, length)) == step.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                    $"C2 post-re-entry north corridor move {i + 1} calendar {name} differs from native.");
+            byte[] stepMap = Convert.FromHexString(step.GetProperty("map").GetString()!);
+            Require(step.GetProperty("nativeReturn").GetInt32() == 1 && step.GetProperty("statusCalls").GetArrayLength() == 0 &&
+                    Convert.ToHexStringLower(stepData.AsSpan(0x0388, 4)) == step.GetProperty("dimensions").GetString() &&
+                    Convert.ToHexStringLower(stepData.AsSpan(0x3D96, 0x3F0)) == step.GetProperty("levelTable").GetString() &&
+                    stepMap.Length == 0x3000 && stepData.AsSpan(0x0CF2, 0x3000).SequenceEqual(stepMap) &&
+                    Convert.ToHexStringLower(SHA256.HashData(stepMap)) == step.GetProperty("mapSha256").GetString(),
+                $"C2 post-re-entry north corridor move {i + 1} map or native output differs.");
+            using var stepDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            CompareLevelTwoAllocations(session.World, image, step.GetProperty("allocations"), stepDigest);
+        }
+        JsonElement reentryNorthBlocked = root.GetProperty("levelTwoReentryNorthBlocked");
+        EpisodeTwoMoveResult reentryNorthBlockedResult = session.Move(1);
+        Require(!reentryNorthBlockedResult.Moved && reentryNorthBlockedResult.Message is null &&
+                session.Snapshot().Level == 2 && session.Snapshot().X == 12 && session.Snapshot().Y == 5,
+            "C2 post-re-entry north corridor wall stop differs from native.");
+        byte[] reentryNorthBlockedData = session.World.Player.Data;
+        foreach ((string name, int offset, int length) in stateRanges)
+            Require(Convert.ToHexStringLower(reentryNorthBlockedData.AsSpan(offset, length)) ==
+                    reentryNorthBlocked.GetProperty("state").GetProperty(name).GetString(),
+                $"C2 post-re-entry north corridor wall stop state {name} differs from native.");
+        foreach ((string name, int offset, int length) in calendarRanges)
+            Require(Convert.ToHexStringLower(reentryNorthBlockedData.AsSpan(offset, length)) ==
+                    reentryNorthBlocked.GetProperty("calendarEffects").GetProperty(name).GetString(),
+                $"C2 post-re-entry north corridor wall stop calendar {name} differs from native.");
+        byte[] reentryNorthBlockedMap = Convert.FromHexString(reentryNorthBlocked.GetProperty("map").GetString()!);
+        Require(reentryNorthBlocked.GetProperty("nativeReturn").GetInt32() == 0 &&
+                reentryNorthBlockedMap.Length == 0x3000 &&
+                reentryNorthBlockedData.AsSpan(0x0CF2, 0x3000).SequenceEqual(reentryNorthBlockedMap) &&
+                Convert.ToHexStringLower(SHA256.HashData(reentryNorthBlockedMap)) == reentryNorthBlocked.GetProperty("mapSha256").GetString() &&
+                reentryNorthBlocked.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 post-re-entry north corridor wall stop map or native output differs.");
+        using (var reentryNorthBlockedDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, reentryNorthBlocked.GetProperty("allocations"), reentryNorthBlockedDigest);
         Require(renderedMaps.Count == 28, "C2 native level-two scene fixture did not cover every distinct corridor and hallway map.");
         string actualDigest = Convert.ToHexStringLower(digest.GetHashAndReset());
         Require(actualDigest == LevelTwoMovementResultHash,
             $"C2 level-two movement digest {actualDigest} differs from native state, allocations and call traces.");
-        Console.WriteLine("PASS Episode Two level-two corridor and hallway: 45 native movement steps and all28 revealed-map scenes match; noncaptured wake states refuse.");
+        Console.WriteLine("PASS Episode Two level-two corridor and hallway: 45 outbound and 18 return moves, the captured return, its first level-one step, stair re-entry, and the complete post-re-entry north corridor to the y5 wall match native, including all 28 outbound scenes and the archway message.");
     }
 
     static void RunLevelTwoEastRoomFixture(NeImage image, RecoveredEpisodeTwoStartWorld entryWorld)

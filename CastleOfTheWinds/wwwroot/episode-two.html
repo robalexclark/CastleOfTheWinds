@@ -6,6 +6,8 @@
 <style>
 :root{font-family:Arial,sans-serif;color:#111;background:#507878}body{margin:0;padding:18px}.window{max-width:1120px;margin:auto;background:#c0c0c0;border:3px outset #eee;box-shadow:3px 3px #244242}header{background:#000080;color:white;padding:7px 12px;display:flex;gap:12px;align-items:center;justify-content:space-between}h1{font-size:19px;margin:0}header a{color:white}main{padding:14px}p{line-height:1.45}a{color:#000080}button,input{font:inherit}button{padding:7px 15px;background:#c0c0c0;border:2px outset white;color:#111;cursor:pointer}button:active{border-style:inset}button:disabled{cursor:default;color:#666}button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #b44200;outline-offset:3px}fieldset{border:2px groove white;margin:0 0 12px;padding:14px}legend{padding:0 6px}.attributes{display:flex;flex-wrap:wrap;gap:15px}.attributes label{display:flex;flex-direction:column;gap:5px}.attributes input{width:90px;padding:5px}.statusbar{display:flex;flex-wrap:wrap;gap:10px 24px;padding:10px;background:#dedede;border:2px inset white;margin:12px 0;font-variant-numeric:tabular-nums}.statusbar span{white-space:nowrap}.viewport{overflow:auto;max-height:72vh;border:3px inset white;background:white}canvas{display:block;image-rendering:pixelated;background:white}.controls{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:14px}.directions{display:grid;grid-template-columns:repeat(3,42px);gap:4px}.directions button{padding:7px 0}.directions .center{display:flex;align-items:center;justify-content:center;font-size:12px}#message{white-space:pre-wrap;min-height:1.5em;margin:12px 0 0}.note{font-size:14px;color:#333}#game[hidden],#creation[hidden],#viewport[hidden]{display:none}@media(max-width:600px){body{padding:6px}header{align-items:flex-start;flex-direction:column}main{padding:10px}}
 #story[hidden]{display:none}#story{position:fixed;inset:5vh 6vw;z-index:10;display:flex;flex-direction:column;gap:12px;padding:20px;background:#c0c0c0;border:3px outset white;box-shadow:4px 4px #244242}#story h2{margin:0;font-size:18px}#story-text{overflow:auto;white-space:pre-wrap;line-height:1.5;flex:1;min-height:0;background:#eee;padding:14px}#continue-story{align-self:center}
+#overdraw-confirmation{width:min(440px,80vw);background:#c0c0c0;border:3px outset white;box-shadow:4px 4px #244242}#overdraw-confirmation::backdrop{background:#0008}
+.items{display:flex;flex-wrap:wrap;gap:12px}.items section{min-width:220px;background:#dedede;border:2px inset white;padding:8px 12px}.items h2{font-size:16px;margin:0 0 6px}.items ul{margin:0;padding-left:20px}
 </style>
 </head>
 <body>
@@ -30,19 +32,28 @@
 <input id="import-save" type="file" accept=".sav,application/octet-stream">
 <button id="import-character" type="button">Import character</button>
 </fieldset>
+<fieldset>
+<legend>Continue an Episode II character</legend>
+<p>Load a compatible Episode II version-one save. The recovered cold-start path supports one active start-area cache and the captured level-one and level-two routes.</p>
+<label for="load-save">Episode II save file</label>
+<input id="load-save" type="file" accept=".sav,.bin,application/octet-stream">
+<button id="load-character" type="button">Load Episode II save</button>
+</fieldset>
 </form>
 <section id="game" hidden aria-label="Episode II recovered areas">
 <div class="statusbar" aria-label="Character status"><span id="health"></span><span id="mana"></span><span id="level"></span><span id="clock"></span><span id="position"></span></div>
 <div class="viewport" id="viewport"><canvas id="scene" tabindex="0" role="application" aria-label="Episode II map. Use arrow keys or the movement buttons.">The game requires canvas support.</canvas></div>
+<div class="items" aria-label="Items"><section><h2>Bag</h2><ul id="bag"></ul></section><section><h2>Spells</h2><ul id="spells"></ul></section><section><h2>On this tile</h2><ul id="ground"></ul><button id="get-items" type="button">Get items</button></section></div>
 <div class="controls"><div class="directions" aria-label="Movement controls">
 <button type="button" data-action="8" aria-label="Move northwest">↖</button><button type="button" data-action="1" aria-label="Move north">↑</button><button type="button" data-action="2" aria-label="Move northeast">↗</button>
 <button type="button" data-action="7" aria-label="Move west">←</button><span class="center" aria-hidden="true">Move</span><button type="button" data-action="3" aria-label="Move east">→</button>
 <button type="button" data-action="6" aria-label="Move southwest">↙</button><button type="button" data-action="5" aria-label="Move south">↓</button><button type="button" data-action="4" aria-label="Move southeast">↘</button>
-</div><button id="new-character" type="button">New character</button></div>
+</div><button id="cancel-target" type="button" hidden>Cancel target</button><button id="save-character" type="button" disabled>Save Episode II</button><button id="new-character" type="button">New character</button></div>
 <section id="story" hidden role="dialog" aria-modal="true" aria-labelledby="story-title"><h2 id="story-title">Story</h2><div id="story-text"></div><button id="continue-story" type="button">Next page</button></section>
 </section>
+<dialog id="overdraw-confirmation" aria-labelledby="overdraw-title" aria-describedby="overdraw-text"><h2 id="overdraw-title">Cast Spell</h2><p id="overdraw-text">You don't have enough mana.  Casting this spell may damage your health. Continue?</p><form method="dialog"><button value="no">No</button> <button value="yes">Yes</button></form></dialog>
 <p id="message" role="status" aria-live="polite" tabindex="-1">Create a character to explore the recovered Episode II areas.</p>
-<p class="note">The playable slice covers the captured 48×48 start map and fixed 64×40 level one. Scene drawing is native-backed, and the captured north corridor supports nine steps before its original wall. Level-one object events, imported-character transitions, later levels, enemy turns and inventory actions remain unavailable.</p>
+<p class="note">Episode II includes native-backed start maps, selected dungeon routes, creature encounters, item use and spell effects. A pending Scroll of Teleport target reveals its captured native map area; click a tile to complete it or cancel the target. Other unrecovered routes and effects remain guarded.</p>
 </main>
 </div>
 <script src="/episode-two.js"></script>

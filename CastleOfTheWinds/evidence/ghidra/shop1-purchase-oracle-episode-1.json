@@ -263,6 +263,32 @@
         "stockCount": 15,
         "stateSha256": "0f5aab64d373094ca7bff3e9b187d0bc4d806946c7cd42f2c4d7307c1b777dea"
       }
+    },
+    {
+      "itemIndex": 14,
+      "itemKind": 16,
+      "itemSubtype": 1,
+      "itemHex": "100119000000000000812a60e8030000e8030000e02e000050c300000000000000000000000001000000000000",
+      "value": 25,
+      "price": 26,
+      "clock": 101,
+      "wallet": 1474,
+      "rng": 572297550,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1,
+      "bagCount": 1,
+      "stockCount": 14,
+      "stateSha256": "077285c6ae573824fceff20381c9d7152f5428feab5003729e08a10c25187b47",
+      "sale": {
+        "price": 15,
+        "acceptance": 3,
+        "wallet": 1489,
+        "clock": 201,
+        "rng": 572297550,
+        "bagCount": 0,
+        "stockCount": 15,
+        "stateSha256": "ea7f3733b21bdd927bcd3e9adf7b10d68f594920917d423a85a8c05712dc7174"
+      }
     }
   ],
   "skipped": [
@@ -297,23 +323,15 @@
       "itemHex": "0e02102700000000830311003e0c0000010000000000",
       "value": 10000,
       "price": 10400
-    },
-    {
-      "itemIndex": 14,
-      "itemKind": 16,
-      "itemSubtype": 1,
-      "itemHex": "100119000000000000812a60e8030000e8030000e02e000050c300000000000000000000000001000000000000",
-      "value": 25,
-      "price": 26,
-      "reason": "affordable, but the transfer reaches an unmodeled USER GETDC graphics path"
     }
   ],
+  "transferRefusals": [],
   "unidentifiedCases": [],
   "unidentifiedSkipped": [],
   "limitations": [
-    "Original shop-one stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant except the final coin purse, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
+    "Original shop-one stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
     "Unidentified sale cases create mode64 records, insert them without the mode-two identification call, then execute the same acceptance weight, unknown-item sale quote, bag-to-stock transfer, credit plan and 100-unit scheduler charge. The quote covers kinds1/2/3/4/12/14 fallback values, charged records at merchant6 and the merchant-three cap; records and knowledge bytes remain unchanged.",
-    "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but its transfer reaches an unmodeled USER GETDC graphics path; kind16 is covered by items 12 and 13.",
-    "Successful logical heap and scheduler UI/message boundaries only; merchant entry/presentation and browser rendering are not replayed."
+    "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but native1068:0162 refuses insertion in this captured starting inventory; its full merchant feedback/time wrapper is not exercised.",
+    "The purse transfer calls native1048:00ca text/scroll presentation. USER drawing calls are bounded shims; DS:4134 is set to24 from the existing text-metric shim values (height16 plus external leading8). Original window geometry and pixels remain unverified."
   ]
 }
