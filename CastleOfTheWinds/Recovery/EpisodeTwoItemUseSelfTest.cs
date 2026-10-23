@@ -45,6 +45,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string TeleportAwaySpellResultHash = "2e84cb2daf2d2f506c212f91cce69a24e7d9f9409ced3ec55ee47d5c3a617cc7";
     const string CloneMonsterSpellResultHash = "f2ccd7c02f43f32438faecdea9e21a699bfedd1e2ac8a631f7e3b44d6b56b186";
     const string CreateTrapsSpellResultHash = "a802355740a8e472cf9a4a84ccfdf111fb3ee3546f51c39543919ab6e6b0b890";
+    const string TransmogrifyMonsterSpellResultHash = "a47fa8d5b07a7d4be6399cfc51c1b009d3836d3b85d9537853e46807049b071c";
 
     public static void Run(NeImage[] games)
     {
@@ -74,6 +75,7 @@ public static class EpisodeTwoItemUseSelfTest
         CheckProjectileBoltSpellFixture(image, "episode-2-teleport-away-spell-oracle.json.gz", TeleportAwaySpellResultHash, 34, 9, 0, 0, "Teleport Away", "teleport-away");
         CheckCloneMonsterSpellFixture(image);
         CheckCreateTrapsSpellFixture(image);
+        CheckTransmogrifyMonsterSpellFixture(image);
         CheckSpellOverdrawFixture(image);
         CheckLevitationSpellCastFixture(image);
         CheckHealMediumSpellCastFixture(image);
@@ -1665,6 +1667,79 @@ public static class EpisodeTwoItemUseSelfTest
             CompareRecords(new ItemStore(session.World, image).Records, trace.GetProperty("after").GetProperty("allocations"));
         }
         Console.WriteLine("PASS C2 Clone Monster: native Ogre wake, adjacent copy creation, heap/map allocation, pursuit clock and Escape; other targets refuse atomically.");
+    }
+
+    static void CheckTransmogrifyMonsterSpellFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-transmogrify-monster-spell-oracle.json.gz"));
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == TransmogrifyMonsterSpellResultHash &&
+                root.GetProperty("traces").GetArrayLength() == 6,
+            "C2 Transmogrify Monster fixture identity changed.");
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            JsonElement setup = trace.GetProperty("setup");
+            foreach (string key in new[] { "learningSlice", "castSlice", "targetStartSlice", "dispatcherSlice", "transmogrifySlice", "selectionSlice", "creationSlice", "wakeSlice", "inputDispatcherSlice" })
+            {
+                JsonElement slice = setup.GetProperty(key);
+                byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+                int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+                Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                    $"C2 Transmogrify Monster {key} instruction slice changed.");
+            }
+
+            RecoveredEpisodeTwoStartWorld initial = RestoreWorld(trace.GetProperty("initial"));
+            var session = new EpisodeTwoStartSession(image, initial, importedPartOne: false, showPartOneStory: false);
+            EpisodeTwoSpellCastResult started = session.CastSpell(31);
+            JsonElement before = trace.GetProperty("before");
+            byte[] expectedPending = Convert.FromHexString(before.GetProperty("dataSegment").GetString()!);
+            byte[] actualPending = session.World.Player.Data;
+            Require(started.Messages.SequenceEqual(trace.GetProperty("startMessages").EnumerateArray().Select(item => item[1].GetString()!)) &&
+                    started.State.Targeting == "transmogrify-monster" &&
+                    started.State.Spells.Single(spell => spell.Index == 31) is { Name: "Transmogrify Monster", ManaCost: 9, CanCast: true } &&
+                    actualPending.AsSpan(0x0098, 2).SequenceEqual(expectedPending.AsSpan(0x0098, 2)) &&
+                    actualPending.AsSpan(0x0238, 6).SequenceEqual(expectedPending.AsSpan(0x0238, 6)) &&
+                    actualPending.AsSpan(0x074E, 2).SequenceEqual(expectedPending.AsSpan(0x074E, 2)) &&
+                    actualPending.AsSpan(0x4E06, 2).SequenceEqual(expectedPending.AsSpan(0x4E06, 2)) &&
+                    actualPending.AsSpan(0x3D0A, 4).SequenceEqual(expectedPending.AsSpan(0x3D0A, 4)),
+                $"C2 Transmogrify Monster pending target differs from native at seed {setup.GetProperty("randomSeed").GetUInt32():x8}.");
+            CompareRecords(new ItemStore(session.World, image).Records, before.GetProperty("allocations"));
+
+            var lowMana = new EpisodeTwoStartSession(image, RestoreWorld(trace.GetProperty("initial")), importedPartOne: false, showPartOneStory: false);
+            BinaryPrimitives.WriteInt16LittleEndian(lowMana.World.Player.Data.AsSpan(0x4E06), 5);
+            byte[] lowManaBefore = lowMana.World.Player.Data.ToArray();
+            bool lowManaRefused = false;
+            try { _ = lowMana.CastSpell(31, continueOverdraw: true); }
+            catch (NotSupportedException exception) when (exception.Message.Contains("low-mana overdraw", StringComparison.Ordinal)) { lowManaRefused = true; }
+            Require(lowManaRefused && lowMana.World.Player.Data.AsSpan().SequenceEqual(lowManaBefore) && lowMana.Snapshot().Targeting is null,
+                "C2 Transmogrify Monster low-mana overdraw did not refuse without mutation.");
+
+            byte[] unchanged = actualPending.ToArray();
+            bool refused = false;
+            try { _ = session.CompleteMagicArrowTarget(0, 0); }
+            catch (NotSupportedException exception) when (exception.Message.Contains("captured level-two Huge Ogre", StringComparison.Ordinal)) { refused = true; }
+            Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "transmogrify-monster",
+                "C2 Transmogrify Monster unsupported target did not refuse without mutation.");
+
+            BinaryPrimitives.WriteUInt32LittleEndian(session.World.Player.Data.AsSpan(0x4FCA), 0);
+            bool speciesRefused = false;
+            try { _ = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32()); }
+            catch (NotSupportedException exception) when (exception.Message.Contains("uncaptured replacement species", StringComparison.Ordinal)) { speciesRefused = true; }
+            BinaryPrimitives.WriteUInt32LittleEndian(session.World.Player.Data.AsSpan(0x4FCA), setup.GetProperty("randomSeed").GetUInt32());
+            Require(speciesRefused && session.World.Player.Data.AsSpan().SequenceEqual(unchanged) && session.Snapshot().Targeting == "transmogrify-monster",
+                "C2 Transmogrify Monster unsupported species did not refuse without mutation.");
+
+            EpisodeTwoSpellCastResult result = session.CompleteMagicArrowTarget(setup.GetProperty("target")[0].GetInt32(), setup.GetProperty("target")[1].GetInt32());
+            byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            int mismatch = Enumerable.Range(0, 0x5000).FirstOrDefault(index => session.World.Player.Data[index] != expected[index], -1);
+            Require(result.Messages.SequenceEqual(trace.GetProperty("messages").EnumerateArray().Select(item => item[1].GetString()!)) &&
+                    result.State.Targeting is null && mismatch < 0,
+                $"C2 Transmogrify Monster result differs from native at seed {setup.GetProperty("randomSeed").GetUInt32():x8}, first data mismatch {mismatch}.");
+            CompareRecords(new ItemStore(session.World, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+        }
+        Console.WriteLine("PASS C2 Transmogrify Monster: native four-cell target, random species selection, health carry-over, map-object retargeting, scheduler list/replacement clock and six native seeds; other targets and species refuse atomically.");
     }
 
     static void CheckMagicArrowSpellFixture(NeImage image)

@@ -574,8 +574,9 @@ public sealed class EpisodeTwoStartSession
             bool hasteMonster = spellIndex == 33;
             bool teleportAway = spellIndex == 34;
             bool cloneMonster = spellIndex == 35;
+            bool transmogrifyMonster = spellIndex == 31;
             bool areaSpellSplash = areaDamage && current[0x4E23] == 2 && current[0x4E22] == 13;
-            if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35))
+            if (!pendingMagicArrowTarget || Word(current, 0x0098) != 6 || Word(current, 0x0238) != 0x29 || spellIndex is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
             if (Word(current, 0x023C) != 50) throw new NotSupportedException("C2 projectile target time is recovered only for 50-unit casts.");
@@ -603,6 +604,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Teleport Away target completion is recovered only for the captured level-two Huge Ogre.");
             if (cloneMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Clone Monster target completion is recovered only for the captured level-two Huge Ogre.");
+            if (transmogrifyMonster && (x != 1 || y != 13 || origin != new MapPosition(5, 13) || targetObject == 0 || map[targetCell] != 0x0a))
+                throw new NotSupportedException("C2 Transmogrify Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (sleepMonster && (x != 1 || y != 13 || origin != new MapPosition(3, 14) || targetObject == 0 || map[targetCell] != 0x0a))
                 throw new NotSupportedException("C2 Sleep Monster target completion is recovered only for the captured level-two Huge Ogre.");
             if (areaDamage && (x != 1 || y != 13 || (origin != new MapPosition(3, 14) && origin != new MapPosition(2, 13)) || targetObject == 0 || map[targetCell] != 0x0a))
@@ -708,12 +711,27 @@ public sealed class EpisodeTwoStartSession
                         stagedWorld = CreateCapturedOgreClone(image, stagedWorld, targetItems, creature, ref random);
                         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
                     }
+                    else if (transmogrifyMonster)
+                    {
+                        if (creature.Length != 38 || creature[1] != 19 || distance != 4 ||
+                            Word(creature, 2) != 31 || Word(creature, 4) != 31 || Word(creature, 10) != 0x0e ||
+                            BinaryPrimitives.ReadUInt32LittleEndian(creature.AsSpan(14)) != 0x65a || creature[27] != 0 ||
+                            data[0x4E23] != 5 || data[0x4E22] != 13 || data[0x4FCE] != 1 ||
+                            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x425a)) != 0 ||
+                            data.AsSpan(0x4EE6, 10).IndexOfAnyExcept((byte)0) >= 0)
+                            throw new NotSupportedException("C2 Transmogrify Monster is recovered only for the captured level-two Huge Ogre at four cells.");
+                        if (!stagedWorld.MapObjects.TryGetValue(targetObject, out byte[]? oldMapObject) ||
+                            ItemStore.Word(oldMapObject, 0) != ItemStore.Word(creature, 28))
+                            throw new NotSupportedException("C2 Transmogrify Monster map object differs from the captured Huge Ogre.");
+                        stagedWorld = CreateTransmogrifiedActor(image, stagedWorld, targetItems, creature, targetObject, ref random);
+                        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
+                    }
                     else if (creature.Length != 38 || creature[1] != 19 || distance != (areaDamage ? (areaSpellSplash ? 1 : 2) : 1) ||
                         !MagicArrowRules.Hits(distance, ref random) || random != BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA)) ||
                         Word(creature, 2) != 31 || Word(creature, 4) != 31 || creature[10] != 0x0e ||
                         BinaryPrimitives.ReadUInt32LittleEndian(creature.AsSpan(14)) != 0x65a || creature[27] != 0)
                         throw new NotSupportedException("C2 projectile creature effects are recovered only for the captured adjacent Huge Ogre.");
-                    if (!sleepMonster && !slowMonster && !hasteMonster && !teleportAway && !cloneMonster)
+                    if (!sleepMonster && !slowMonster && !hasteMonster && !teleportAway && !cloneMonster && !transmogrifyMonster)
                     {
                         byte[] creatureData = image.Data(image.Segments[15]);
                         int speciesOffset = creature[1] * 0x12;
@@ -736,7 +754,7 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             var messages = new List<string>();
-            if (!teleportAway && !cloneMonster)
+            if (!teleportAway && !cloneMonster && !transmogrifyMonster)
             {
                 if (creatureMessage is null)
                     messages.Add(map[targetCell] switch
@@ -773,6 +791,7 @@ public sealed class EpisodeTwoStartSession
             else if (hasteMonster) messages.Add(EpisodeTwoLevelTwoRecovery.RunHasteMonsterOgreTurn(image, stagedWorld, scheduledActors));
             else if (teleportAway) EpisodeTwoLevelTwoRecovery.RunTeleportAwayOgreTurn(image, stagedWorld, scheduledActors);
             else if (cloneMonster) EpisodeTwoLevelTwoRecovery.RunCloneMonsterOgreTurn(image, stagedWorld, scheduledActors);
+            else if (transmogrifyMonster) EpisodeTwoLevelTwoRecovery.RunTransmogrifyNewActorTurn(image, stagedWorld, scheduledActors);
             else if (areaSpellSplash) messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, coldBall ? (short)92 : fireball ? (short)90 : (short)91));
             else if (areaDamage && !areaSpellSplash) EpisodeTwoLevelTwoRecovery.RunColdBallOgrePursuit(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, fireball ? (short)93 : (short)94);
             else messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld, scheduledActors,
@@ -799,7 +818,7 @@ public sealed class EpisodeTwoStartSession
         lock (gate)
         {
             byte[] data = world.Player.Data;
-            if (!pendingMagicArrowTarget || Word(data, 0x0098) != 6 || Word(data, 0x0238) != 0x29 || Word(data, 0x074E) is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35))
+            if (!pendingMagicArrowTarget || Word(data, 0x0098) != 6 || Word(data, 0x0238) != 0x29 || Word(data, 0x074E) is not (3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35))
                 throw new ArgumentException("No Episode Two projectile spell target is pending.");
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 0);
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0238), 0);
@@ -817,7 +836,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (world.Player.Data[0x4FCE] == 4) throw new NotSupportedException("C2 spell casting after death is not recovered.");
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 27 or 28 or 29 or 30 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
             if (index is 10 or 17 && targetHandle is null || index is not (10 or 17) && targetHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified carried item." : index == 17 ? "Choose a cursed carried item." : "This spell does not take an item target.");
             if (index is >= 18 and <= 22 &&
@@ -884,6 +903,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Teleport mana cost is not recovered.");
             if (index == 32 && manaCost != 9)
                 throw new NotSupportedException("This C2 Create Traps mana cost is not recovered.");
+            if (index == 31 && manaCost != 9)
+                throw new NotSupportedException("This C2 Transmogrify Monster mana cost is not recovered.");
             short mana = SignedWord(data, 0x4E06);
             if (mana < manaCost && continueOverdraw is null)
                 throw new NotSupportedException("C2 spell overdraw requires confirmation.");
@@ -902,6 +923,8 @@ public sealed class EpisodeTwoStartSession
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
             short manaAfter = unchecked((short)(mana - manaCost));
+            if (index == 31 && manaAfter < 0)
+                throw new NotSupportedException("C2 Transmogrify Monster low-mana overdraw is not recovered.");
             BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4E06), manaAfter);
             List<string> overdrawMessages = [];
             if (manaAfter < 0)
@@ -917,7 +940,7 @@ public sealed class EpisodeTwoStartSession
                 }
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
             }
-            if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35)
+            if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
             {
                 if (data[0x4FCE] == 4)
                     throw new NotSupportedException("C2 targeted spell casting after fatal Constitution loss is not recovered.");
@@ -927,7 +950,7 @@ public sealed class EpisodeTwoStartSession
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x074E), (ushort)index);
                 data[0x4FCE] = 1;
                 pendingLightTarget = index == 2;
-                pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35;
+                pendingMagicArrowTarget = index is 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
                 HashSet<ushort> pendingObjects = stagedWorld.ObjectHandles.Values.ToHashSet();
                 world = stagedWorld with { Player = stagedWorld.Player with { Items = items.Records.Where(pair => !pendingObjects.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
                 return new(ReadState(), overdrawMessages.Concat(["Command Pending: Magic Spell..."]).ToArray());
@@ -1164,7 +1187,7 @@ public sealed class EpisodeTwoStartSession
                     index == 13 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 28 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 29 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
-                    (index is 33 or 34 or 35) && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
+                    (index is 31 or 33 or 34 or 35) && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 ||
                     index is 23 or 24 && data[0x55C + index * 12] == 6 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 8 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 300 ||
                     index is >= 18 and <= 22 && unchecked((sbyte)data[0x55C + index * 12]) == (index >= 21 ? -2 : 4) && Word(data, 0x55E + index * 12) == 50 &&
@@ -1198,7 +1221,7 @@ public sealed class EpisodeTwoStartSession
             inventory, ground, spells, storyPage == 0 ? null : new(storyPage, storyText!, storyPage == 2), deathReason,
             identifyTargets, curseTargets, pendingLightTarget ? "light" : pendingMagicArrowTarget ? Word(data, 0x074E) switch
             {
-                7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
+                7 => "cold-bolt", 13 => "cold-ball", 15 => "fire-bolt", 16 => "lightning-bolt", 23 => "sleep-monster", 24 => "slow-monster", 28 => "fireball", 29 => "ball-lightning", 31 => "transmogrify-monster", 33 => "haste-monster", 34 => "teleport-away", 35 => "clone-monster", _ => "magic-arrow"
             } : pendingClairvoyanceSpellTarget ? "clairvoyance-spell" : pendingClairvoyanceTarget ? "clairvoyance" : null);
     }
 
@@ -1344,6 +1367,90 @@ public sealed class EpisodeTwoStartSession
         items.RegisterEntity(actor);
         HashSet<ushort> objectHandles = world.ObjectHandles.Values.ToHashSet();
         return world with { Player = world.Player with { Items = items.Records.Where(pair => !objectHandles.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value) } };
+    }
+
+    static RecoveredEpisodeTwoStartWorld CreateTransmogrifiedActor(NeImage image, RecoveredEpisodeTwoStartWorld world,
+        ItemStore items, byte[] oldActor, byte objectIndex, ref uint random)
+    {
+        byte[] data = world.Player.Data;
+        byte[] definitions = image.Data(image.Segments[16]);
+        ushort depth = Word(data, 0x3D98 + 2 * 0x24);
+        (ushort species, ushort group) = EpisodeTwoTransmogrifyRules.Select(definitions, depth, ref random);
+        (int finalX, int finalY, uint finalClock) = species switch
+        {
+            12 => (2, 13, 0x698u),
+            29 => (3, 13, 0x6ACu),
+            30 => (2, 13, 0x68Cu),
+            93 => (3, 13, 0x68Cu),
+            94 => (2, 13, 0x68Cu),
+            _ => throw new NotSupportedException("C2 Transmogrify selected an uncaptured replacement species.")
+        };
+        int oldCell = 0x0CF2 + (13 * 64 + 1) * 3;
+        int finalCell = 0x0CF2 + (finalY * 64 + finalX) * 3;
+        if (data[finalCell + 2] != 0) throw new NotSupportedException("C2 Transmogrify destination cell is occupied.");
+        int templateOffset = ItemStore.Word(definitions, 0x11B8 + species * 2);
+        if (templateOffset == 0 || templateOffset + 34 > definitions.Length || definitions[templateOffset + 1] != species)
+            throw new NotSupportedException("C2 Transmogrify replacement template is not recovered.");
+        int templateLength = 34 + definitions[templateOffset + 18] * 4;
+        if (templateOffset + templateLength > definitions.Length) throw new InvalidDataException("C2 Transmogrify template is truncated.");
+        byte[] itemDefinitions = image.Data(image.Segments[11]);
+        ushort actor = EntityCreationRules.Create(definitions.AsSpan(templateOffset, templateLength), group,
+            Word(data, 0x3D98 + 2 * 0x24), Word(data, 0x4C60), Word(data, 0x00A8),
+            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3D0A)), itemDefinitions, ref random,
+            items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free,
+            randomStep: EpisodeTwoRandomRules.Next,
+            createCurrencyItem: (int denomination, ushort level, ref uint state) =>
+                EpisodeTwoCurrencyFactoryRules.Create(denomination, level, data, itemDefinitions, ref state));
+        if (actor == 0) throw new NotSupportedException("C2 Transmogrify replacement allocation failed.");
+
+        byte[] replacement = items.Record(actor);
+        ItemStore.Put(replacement, 2, EpisodeTwoTransmogrifyRules.PreserveHealth(Word(oldActor, 2), Word(oldActor, 4), Word(replacement, 4)));
+        replacement[10] = (byte)((replacement[10] | 0x85) & 0xF7);
+        replacement[22] = 13; replacement[23] = 1;
+        replacement[24] = data[0x4E22]; replacement[25] = data[0x4E23];
+        replacement[26] = 0;
+
+        ushort mapHandle = world.ObjectHandles[objectIndex];
+        if (!world.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject)) throw new InvalidDataException("C2 Transmogrify map object is missing.");
+        ItemStore.Put(mapObject, 0, actor);
+        ItemStore.Put(items.Record(mapHandle), 0, actor);
+
+        items.RegisterEntity(actor);
+        ushort oldHandle = ItemStore.Word(oldActor, 28);
+        ushort oldInventory = ItemStore.Word(oldActor, 8);
+        if (oldInventory != 0) items.FreeInventory(oldInventory);
+        RemoveScheduledActor(items, data, oldHandle);
+        items.Free(oldHandle);
+
+        data[oldCell + 2] = 0;
+        data[finalCell + 2] = objectIndex;
+        replacement[21] = 2;
+        replacement[22] = checked((byte)finalY); replacement[23] = checked((byte)finalX);
+        BinaryPrimitives.WriteUInt32LittleEndian(replacement.AsSpan(14), finalClock);
+        HashSet<ushort> objectHandles = world.ObjectHandles.Values.ToHashSet();
+        return world with
+        {
+            Player = world.Player with
+            {
+                Items = items.Records.Where(pair => !objectHandles.Contains(pair.Key))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value)
+            }
+        };
+    }
+
+    static void RemoveScheduledActor(ItemStore items, byte[] data, ushort actor)
+    {
+        ushort listHandle = Word(data, 0x4FD2);
+        byte[] list = items.Record(listHandle);
+        int count = Word(list, 0);
+        for (int index = 0; index < count; index++)
+        {
+            if (Word(list, 4 + index * 2) != actor) continue;
+            list.AsSpan(6 + index * 2, (count - index - 1) * 2).CopyTo(list.AsSpan(4 + index * 2));
+            ItemStore.Put(list, 0, (ushort)(count - 1));
+            return;
+        }
+        throw new InvalidDataException("C2 Transmogrify old actor is absent from the scheduler list.");
     }
 
     static RecoveredEpisodeTwoStartWorld CloneWorld(RecoveredEpisodeTwoStartWorld source) => source with

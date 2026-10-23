@@ -2567,6 +2567,32 @@ internal static class EpisodeTwoLevelTwoRecovery
         Put32(creeper, 14, 0x68c);
     }
 
+    internal static void RunTransmogrifyNewActorTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
+    {
+        byte[] data = world.Player.Data;
+        if (image.Sha256 != SourceHash || world.Width != 25 || world.Height != 25 || actors.Length != 3 ||
+            Word(data, 0x0096) != 2 || data[0x4E23] != 5 || data[0x4E22] != 13 ||
+            Read32(data, 0x3D0A) != 0x68C || SignedWord(data, 0x4E02) != 100 || SignedWord(data, 0x4E06) != 91 ||
+            data[0x4FCE] != 1)
+            throw new NotSupportedException("C2 Transmogrify actor time is recovered only for the captured level-two Huge Ogre spell.");
+
+        byte[] replacement = actors.SingleOrDefault(actor => actor.Length is 38 or 42 && actor[10] == 0x87) ?? [];
+        if (replacement.Length is not (38 or 42) || replacement[1] is not (12 or 29 or 30 or 93 or 94) ||
+            replacement[22] != 13 || replacement[23] is not (2 or 3) || replacement[21] != 2 ||
+            replacement[24] != 13 || replacement[25] != 5 || replacement[26] != 0 ||
+            actors.Count(actor => actor.Length is 38 or 42 && actor[10] == 0x87) != 1 ||
+            actors.Any(actor => actor != replacement && (actor.Length != 38 || actor[10] != 0x0e)))
+            throw new NotSupportedException("C2 Transmogrify replacement or linked-actor state differs from the captured native trace.");
+        uint expectedClock = replacement[1] switch { 12 => 0x698u, 29 => 0x6ACu, _ => 0x68Cu };
+        int expectedX = replacement[1] is 29 or 93 ? 3 : 2;
+        if (Read32(replacement, 14) != expectedClock || replacement[23] != expectedX ||
+            data[0x0CF2 + (13 * 64 + replacement[23]) * 3 + 2] == 0 ||
+            data[0x0CF2 + (13 * 64 + 1) * 3 + 2] != 0)
+            throw new NotSupportedException("C2 Transmogrify movement or map-object placement differs from the captured native trace.");
+        foreach (byte[] actor in actors)
+            if (actor != replacement) Put32(actor, 14, 0x68C);
+    }
+
     internal static void RunCloneMonsterOgreTurn(NeImage image, RecoveredEpisodeTwoStartWorld world, byte[][] actors)
     {
         byte[] data = world.Player.Data;

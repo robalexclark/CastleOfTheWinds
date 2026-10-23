@@ -222,6 +222,12 @@ def hook(cpu, address, size, user):
     if module == 2 and ordinal == 69:
         ret(2, 1)
         return
+    if module == 2 and ordinal == 128:
+        number, numerator, denominator = struct.unpack("<3h", cpu.mem_read(args, 6))
+        value = -1 if denominator == 0 else (number * numerator + (denominator // 2 if number * numerator >= 0 else -(denominator // 2))) // denominator
+        user_calls.append(dict(name="MULDIV", arguments=[number, numerator, denominator], result=value))
+        ret(6, value)
+        return
     assert module == 1, ("unexpected imported module", module, ordinal,
                          hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)))
     if story_page_mode and ordinal == 60:
