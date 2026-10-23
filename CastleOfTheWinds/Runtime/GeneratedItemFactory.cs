@@ -18,8 +18,9 @@ internal sealed class GeneratedItemFactory
     {
         bool level10FixedRoomItem = request.Mode == 64 && request.Subtype == 0 && request.Kind is 7 or 9;
         bool level20HrungnirItem = request.Mode == 6 && request.Subtype == 10 && request.Kind == 5 && request.Level == 8;
+        bool shopFiveStock = request.Mode == 2 && request.Kind == 6;
         bool shopSevenStock = request.Mode == 2 && request.Kind is 1 or 2 or 12 or 14 or 15 or 16;
-        if (request.Mode is not (0 or 32 or 162) && !level10FixedRoomItem && !level20HrungnirItem && !shopSevenStock || request.Kind > 16 && request.Kind is not (18 or 20) || request.Kind == 20 && request.Subtype > byte.MaxValue)
+        if (request.Mode is not (0 or 32 or 162) && !level10FixedRoomItem && !level20HrungnirItem && !shopFiveStock && !shopSevenStock || request.Kind > 16 && request.Kind is not (18 or 20) || request.Kind == 20 && request.Subtype > byte.MaxValue)
             throw new NotSupportedException("Only recovered dungeon item creation is connected.");
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };

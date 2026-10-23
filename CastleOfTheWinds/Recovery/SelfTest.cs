@@ -110,6 +110,7 @@ public static class SelfTest
         PlainItemFactorySelfTest.Run(games);
         ShopFourStockSelfTest.Run(games);
         ShopSevenStockSelfTest.Run(games);
+        ShopFiveStockSelfTest.Run(games);
         MerchantPricingSelfTest.Run(games);
         EquipmentNameSelfTest.Run(games);
         FixedItemNameSelfTest.Run(games);
