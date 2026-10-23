@@ -29,6 +29,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string DetectMonstersSpellCastResultHash = "458158035913a97bb36ea6bde92816ff86c8d4d68cf6a40c748b9548c973f271";
     const string ShieldSpellCastResultHash = "80dd6b5c3a71986c3ba7bd7f38752d3c0b681ea21af432b4cd4c7f2e75db8a65";
     const string ResistanceSpellCastResultHash = "24180393535752f5dd2eb9b48da0c200e7bac884b095f9697854a0539180666e";
+    const string RuneOfReturnSpellCastResultHash = "2cab11506fa63477270972e0f544f558ea5cd4a5b5ed03bf0cf3bf2cde8c3812";
     const string SpellOverdrawResultHash = "ac50d1ee855b4b56aad0df2a591c48462875da7dc2f284fa0a3bc41c15291553";
     const string LightSpellResultHash = "fea1e229894da903b9b1a861d07f1bfcbd0ca89a35781155ac240a664f5f80ff";
     const string ClairvoyanceSpellResultHash = "ecaf0fb3bdad8d180b1d6199d7d357e8c490dd6289c69496ca11f84b1f509a31";
@@ -92,6 +93,7 @@ public static class EpisodeTwoItemUseSelfTest
         CheckDetectMonstersSpellCastFixture(image);
         CheckShieldSpellCastFixture(image);
         CheckResistanceSpellCastFixture(image);
+        CheckRuneOfReturnSpellCastFixture(image);
         foreach ((string traceName, string message) in new[]
                  {
                      ("levitationExpiry", EpisodeTwoItemUseRules.LevitationExpiredMessage),
@@ -955,6 +957,78 @@ public static class EpisodeTwoItemUseSelfTest
                 unchangedRecords.Count == unsupportedCostRecords.Count && unsupportedCostRecords.All(pair =>
                     unchangedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "C2 Shield with an unknown learned cost did not refuse before mutation.");
+    }
+
+    static void CheckRuneOfReturnSpellCastFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-rune-of-return-spell-oracle.json.gz"));
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == RuneOfReturnSpellCastResultHash &&
+                root.GetProperty("traces").GetArrayLength() == 1,
+            "C2 Rune of Return spell-cast fixture identity changed.");
+        JsonElement trace = root.GetProperty("traces")[0], setup = trace.GetProperty("setup");
+        foreach (string key in new[] { "learningSlice", "castSlice", "effectDispatcherSlice", "runeEffectSlice", "effectSlice" })
+        {
+            JsonElement slice = setup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native Rune of Return {key} instruction slice changed.");
+        }
+        Require(trace.GetProperty("nativeReturn").GetInt32() == 1 &&
+                trace.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnCastMessage,
+            "C2 native Rune of Return cast result changed.");
+        RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("before"));
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoSpellView spell = session.Snapshot().Spells.Single(item => item.Index == 26);
+        Require(spell.Name == "Rune of Return" && spell.ManaCost == 4 && spell.CanCast,
+            "C2 learned Rune of Return is not exposed as castable.");
+        EpisodeTwoSpellCastResult result = session.CastSpell(26);
+        world = session.World;
+        byte[] expectedData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(result.Messages.SequenceEqual(new[] { EpisodeTwoItemUseRules.RuneOfReturnCastMessage }) &&
+                world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedData.AsSpan(0, 0x5000)),
+            "C2 managed Rune of Return cast differs from native.");
+        CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+
+        JsonElement expiry = root.GetProperty("expiry"), expirySetup = expiry.GetProperty("setup");
+        Require(expiry.GetProperty("resultSha256").GetString() == "fdaeea4e0973e14b938a6f6d01b3280d3cd5c947b6a99afde18e12543dde01b9" &&
+                expiry.GetProperty("nativeReturn").GetInt32() == 0 &&
+                expiry.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+            "C2 native Rune of Return day-rollover callback changed.");
+        foreach (string key in new[] { "calendarSlice", "timerSlice", "dispatcherSlice", "runeExpirySlice", "effectSlice" })
+        {
+            JsonElement slice = expirySetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 Rune of Return {key} instruction slice changed.");
+        }
+        byte[] expiryData = Convert.FromHexString(expiry.GetProperty("before").GetProperty("dataSegment").GetString()!);
+        string? expiryMessage = null;
+        EpisodeTwoPlayerMovementRules.AdvanceCalendar(expiryData, 1, allowKnownDayEffectTick: true,
+            dayEffectExpired: messageText => expiryMessage = messageText);
+        byte[] expectedExpiryData = Convert.FromHexString(expiry.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(expiryData.AsSpan(0, 0x5000).SequenceEqual(expectedExpiryData.AsSpan(0, 0x5000)) &&
+                expiryMessage == EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+            "C2 Rune of Return expiry state, callback or calendar differs from native.");
+
+        RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
+        altered.Player.Data[0x55C + 26 * 12] = 5;
+        byte[] unsupportedCostData = altered.Player.Data.ToArray();
+        var unsupportedCostRecords = new ItemStore(altered, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var unsupportedCostSession = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
+        bool refused = false;
+        try { _ = unsupportedCostSession.CastSpell(26); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("Rune of Return mana cost", StringComparison.Ordinal)) { refused = true; }
+        var unchangedRecords = new ItemStore(unsupportedCostSession.World, image).Records;
+        Require(refused && unsupportedCostSession.World.Player.Data.AsSpan().SequenceEqual(unsupportedCostData) &&
+                unchangedRecords.Count == unsupportedCostRecords.Count && unsupportedCostRecords.All(pair =>
+                    unchangedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+            "C2 Rune of Return with an unknown learned cost did not refuse before mutation.");
+        Console.WriteLine("PASS C2 Rune of Return: native spell learning, level-two cast, one-day RNG duration, effect list, mana/clock/RNG, day-rollover expiry, exact message and post-expiry state match; other levels and the carried-Helm guard refuse.");
     }
 
     static void CheckResistanceSpellCastFixture(NeImage image)

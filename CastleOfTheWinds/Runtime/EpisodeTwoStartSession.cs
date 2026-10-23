@@ -836,7 +836,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (world.Player.Data[0x4FCE] == 4) throw new NotSupportedException("C2 spell casting after death is not recovered.");
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
             if (index is 10 or 17 && targetHandle is null || index is not (10 or 17) && targetHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified carried item." : index == 17 ? "Choose a cursed carried item." : "This spell does not take an item target.");
             if (index is >= 18 and <= 22 &&
@@ -901,6 +901,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Remove Curse mana cost is not recovered.");
             if (index == 25 && manaCost != 4)
                 throw new NotSupportedException("This C2 Teleport mana cost is not recovered.");
+            if (index == 26 && manaCost != 4)
+                throw new NotSupportedException("This C2 Rune of Return mana cost is not recovered.");
             if (index == 32 && manaCost != 9)
                 throw new NotSupportedException("This C2 Create Traps mana cost is not recovered.");
             if (index == 31 && manaCost != 9)
@@ -920,6 +922,15 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 Levitation duration is outside the recovered range.");
 
             ItemStore items = new(stagedWorld, image);
+            if (index == 26)
+            {
+                if (Word(data, 0x0096) != 2)
+                    throw new NotSupportedException("C2 Rune of Return casting is recovered only on level two.");
+                if (Word(data, 0x4F1E) != 0 || Word(data, 0x4DEC) != 0)
+                    throw new NotSupportedException("C2 Rune of Return with an existing timed effect is not recovered.");
+                if (Carries(items, 9, 8))
+                    throw new NotSupportedException("C2 Rune of Return while carrying the Helm of Absorption is not recovered.");
+            }
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
             short manaAfter = unchecked((short)(mana - manaCost));
@@ -1013,6 +1024,15 @@ public sealed class EpisodeTwoStartSession
                 EpisodeTwoTeleportRules.Apply(data, tileDefinitions, tileCategories, tileRevealMarkers, stagedWorld.MapObjects, ref random);
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
             }
+            else if (index == 26)
+            {
+                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+                RandomStep roll = EpisodeTwoRandomRules.Next(random, 2);
+                random = roll.State;
+                PlayerExpiryQueue.InsertEpisodeTwoRuneOfReturn(data, items, (ushort)(roll.Value + 1));
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
+                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0410), 1);
+            }
             else if (index == 9)
             {
                 uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
@@ -1087,6 +1107,7 @@ public sealed class EpisodeTwoStartSession
                 10 => [resistanceMessage ?? throw new InvalidDataException("Missing C2 Identify item name.")],
                 17 => [],
                 12 => [EpisodeTwoItemUseRules.NeutralizePoisonMessage],
+                26 => [EpisodeTwoItemUseRules.RuneOfReturnCastMessage],
                 32 => ["You feel endangered!!"],
                 _ => ["You float into the air!"]
             }).ToArray());
@@ -1194,6 +1215,9 @@ public sealed class EpisodeTwoStartSession
                     Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 && Word(data, 0x4A1E + (index - 18) * 2) == 0 ||
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
+                    index == 26 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 &&
+                    Word(data, 0x0096) == 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 &&
+                    !Carries(snapshotItems, 9, 8) ||
                     index == 27 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
                     SignedWord(data, 0x4E02) >= 0 &&
@@ -1252,6 +1276,23 @@ public sealed class EpisodeTwoStartSession
 
     static ushort[] RemoveCurseHandles(ItemStore items)
         => CarriedHandles(items);
+
+    static bool Carries(ItemStore items, byte kind, byte subtype)
+    {
+        var pending = new Stack<ushort>();
+        var visited = new HashSet<ushort>();
+        for (int slot = 0; slot < 15; slot++) pending.Push(items.PlayerSlot(slot));
+        while (pending.TryPop(out ushort handle))
+        {
+            if (handle == 0 || !visited.Add(handle)) continue;
+            byte[] item = items.Record(handle);
+            if (item.Length < 10) throw new InvalidDataException("Truncated C2 carried item record.");
+            if (item[0] == kind && item[1] == subtype) return true;
+            if ((item[9] & 128) != 0)
+                foreach (ushort child in items.Contents(handle)) pending.Push(child);
+        }
+        return false;
+    }
 
     static ushort[] CarriedHandles(ItemStore items)
     {

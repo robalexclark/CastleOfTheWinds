@@ -336,10 +336,16 @@ public static class EpisodeTwoPlayerMovementRules
             effectType is >= 35 and <= 39 ? 0x4A1E + (effectType - 35) * 2 : -1;
         bool shieldCallback = effectType == 3 && Word(data, 0x4F22) == 0xFFFA &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, 0x4E14) == 6;
+        bool runeCallback = effectType == 127 && Word(data, 0x4F22) == 0 &&
+            Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
+        if (runeCallback && remainingEffect != 0 && level != 2)
+            throw new NotSupportedException("C2 Rune of Return expiry is recovered only on level two.");
         bool singleKnownDayEffect = allowKnownDayEffectTick && remainingEffect != 0 &&
-            (shieldCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
+            (shieldCallback || runeCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
              Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, counterOffset) == 1) &&
             Word(data, 0x4DEC) == 0;
+        if (days != 0 && runeCallback && remainingEffect != 0 && dayEffectExpired is null)
+            throw new NotSupportedException("C2 Rune of Return expiry requires its level-transition handler.");
         if (days != 0 &&
             (Word(data, 0x040C) != 0 || Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 ||
              remainingEffect != 0 && !singleKnownDayEffect || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
@@ -359,6 +365,11 @@ public static class EpisodeTwoPlayerMovementRules
                     BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], 0);
                     if (counterOffset >= 0) BinaryPrimitives.WriteUInt16LittleEndian(data[counterOffset..], 0);
                     if (shieldCallback) BinaryPrimitives.WriteUInt16LittleEndian(data[0x4E14..], 0);
+                    if (runeCallback)
+                    {
+                        BinaryPrimitives.WriteUInt16LittleEndian(data[0x0410..], 0);
+                        BinaryPrimitives.WriteUInt16LittleEndian(data[0x023E..], 0);
+                    }
                 }
                 else BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], (ushort)(remainingEffect - days));
             }
@@ -375,6 +386,7 @@ public static class EpisodeTwoPlayerMovementRules
                 37 => EpisodeTwoItemUseRules.LightningResistanceExpiredMessage,
                 38 => EpisodeTwoItemUseRules.AcidResistanceExpiredMessage,
                 39 => EpisodeTwoItemUseRules.FearResistanceExpiredMessage,
+                127 => EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
                 _ => EpisodeTwoItemUseRules.DetectMonstersExpiredMessage
             });
         }

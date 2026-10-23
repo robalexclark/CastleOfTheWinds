@@ -57,6 +57,8 @@ internal static class PlayerExpiryQueue
     internal static void InsertDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0));
     internal static void InsertEpisodeTwoDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0), 0x4f1e, 0x4dec);
     internal static void InsertEpisodeTwoShield(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoRuneOfReturn(byte[] data, ItemStore items, ushort duration) =>
+        Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0), 0x4f1e, 0x4dec);
     internal static void InsertEpisodeTwoResistance(byte[] data, ItemStore items, ushort duration, ushort type)
     {
         if (type is < 35 or > 39) throw new ArgumentOutOfRangeException(nameof(type));
