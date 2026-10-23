@@ -71,10 +71,12 @@ public static class MerchantSessionSelfTest
         if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
         ShopPurchaseMatchesNative(games[0], 7);
+        ShopPurchaseMatchesNative(games[0], 5);
+        ShopPurchaseMatchesNative(games[0], 6);
         ShopPurchaseMatchesNative(games[0], 1);
         OpeningShopOneMatchesNative(games[0]);
         UnidentifiedSaleMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven purchases and identified sale round-trips across all stock kinds and identification match; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven, shop five and shop six purchases and identified sale round-trips match native; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
     }
     static void ShopPurchaseMatchesNative(NeImage image, ushort shop)
     {

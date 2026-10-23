@@ -8,9 +8,10 @@ with contextlib.redirect_stdout(io.StringIO()):
 globals().update({key: value for key, value in env.items() if not key.startswith("__")})
 native = hook.__globals__
 shop = int(sys.argv[1]) if len(sys.argv) > 1 else 7
-if shop not in (1, 7):
-    raise SystemExit("shop must be 1 or 7")
-shop_name = {1: "one", 7: "seven"}[shop]
+if shop not in (1, 5, 6, 7):
+    raise SystemExit("shop must be 1, 5, 6 or 7")
+shop_name = {1: "one", 5: "five", 6: "six", 7: "seven"}[shop]
+stock_count = {1: 15, 5: 12, 6: 18, 7: 15}[shop]
 seed, level = 0xcd305e6a, 5
 base = bytes(cpu.mem_read(0xd0000, 65536))
 base_heap = native["heap"].copy()
@@ -76,7 +77,7 @@ knowledge_offsets = {1: 0x3d6c, 2: 0x3d7c, 3: 0x4100, 4: 0x3d81}
 cases = []
 skipped = []
 transfer_refusals = []
-for item_index in range(15):
+for item_index in range(stock_count):
     reset()
     call(12, 0x18f6, [0, 1500, 0])
     call(18, 0x7ee, [shop])

@@ -1,0 +1,235 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "shop": 6,
+  "level": 5,
+  "seed": 3442499178,
+  "cases": [
+    {
+      "itemIndex": 0,
+      "itemKind": 1,
+      "itemSubtype": 2,
+      "itemHex": "01029001000000005403110064100000140008000000",
+      "value": 400,
+      "price": 416,
+      "clock": 101,
+      "wallet": 1084,
+      "rng": 678374573,
+      "knowledgeOffset": 15724,
+      "knowledgeByte": 4,
+      "bagCount": 1,
+      "stockCount": 17,
+      "stateSha256": "304e9a73af6810d4aed8f90b27cde32e891d76a9882136209e573bdfe9b3497e",
+      "sale": {
+        "price": 240,
+        "acceptance": 4,
+        "wallet": 1324,
+        "clock": 201,
+        "rng": 678374573,
+        "bagCount": 0,
+        "stockCount": 18,
+        "stateSha256": "f05b1162ef178bc3e2ea4af324d2bc242c67a0ea1cb56eee318d59ab4c718e35"
+      }
+    },
+    {
+      "itemIndex": 2,
+      "itemKind": 1,
+      "itemSubtype": 1,
+      "itemHex": "0101900100000000540332003e907800ffff000000003e10000001000000000000000000000000000000",
+      "value": 400,
+      "price": 416,
+      "clock": 101,
+      "wallet": 1084,
+      "rng": 678374573,
+      "knowledgeOffset": 15724,
+      "knowledgeByte": 2,
+      "bagCount": 1,
+      "stockCount": 17,
+      "stateSha256": "c67166ec442e1aefd6ee6cacec8be66b871ce27acfb1015b5d68273022be9ae3",
+      "sale": {
+        "price": 240,
+        "acceptance": 4,
+        "wallet": 1324,
+        "clock": 201,
+        "rng": 678374573,
+        "bagCount": 0,
+        "stockCount": 18,
+        "stateSha256": "91108cff47d20bdfa51bf2a0157a1128ef1a41dcd866bc8af766e7612d2f3412"
+      }
+    },
+    {
+      "itemIndex": 3,
+      "itemKind": 1,
+      "itemSubtype": 1,
+      "itemHex": "0101900100000000540332003e907800ffff000000003e10000001000000000000000000000000000000",
+      "value": 400,
+      "price": 416,
+      "clock": 101,
+      "wallet": 1084,
+      "rng": 678374573,
+      "knowledgeOffset": 15724,
+      "knowledgeByte": 2,
+      "bagCount": 1,
+      "stockCount": 17,
+      "stateSha256": "a5e576c39054ce7f2024aa4d37ce609fe7179c2174a5ddd3666ab7f39a23df5b",
+      "sale": {
+        "price": 240,
+        "acceptance": 4,
+        "wallet": 1324,
+        "clock": 201,
+        "rng": 678374573,
+        "bagCount": 0,
+        "stockCount": 18,
+        "stateSha256": "e715037b7726405fef5fb5f4270b9aa6e4e01b3aac7f3ee7ee06069afe7a9489"
+      }
+    },
+    {
+      "itemIndex": 5,
+      "itemKind": 2,
+      "itemSubtype": 4,
+      "itemHex": "02049001000000005403110069100000050000000000",
+      "value": 400,
+      "price": 416,
+      "clock": 101,
+      "wallet": 1084,
+      "rng": 678374573,
+      "knowledgeOffset": 15740,
+      "knowledgeByte": 16,
+      "bagCount": 1,
+      "stockCount": 17,
+      "stateSha256": "03276222cd7ecd9098f3e03fc75e3d2166805b3c727a16f6dea74a3810cd758d",
+      "sale": {
+        "price": 240,
+        "acceptance": 4,
+        "wallet": 1324,
+        "clock": 201,
+        "rng": 678374573,
+        "bagCount": 0,
+        "stockCount": 18,
+        "stateSha256": "2d6bef3e6dafab9fab231e3c53c4521431eff35df121568e18ee700532928f9f"
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "itemIndex": 1,
+      "itemKind": 1,
+      "itemSubtype": 15,
+      "itemHex": "010fd00700000000540332003c907800ceff000000003c10000032000000000000000000000000000000",
+      "value": 2000,
+      "price": 2080
+    },
+    {
+      "itemIndex": 4,
+      "itemKind": 2,
+      "itemSubtype": 16,
+      "itemHex": "0210dc05000000005403110069100000060000000000",
+      "value": 1500,
+      "price": 1560
+    },
+    {
+      "itemIndex": 6,
+      "itemKind": 2,
+      "itemSubtype": 1,
+      "itemHex": "02014006000000005403110068100000060000000000",
+      "value": 1600,
+      "price": 1664
+    },
+    {
+      "itemIndex": 7,
+      "itemKind": 2,
+      "itemSubtype": 1,
+      "itemHex": "020140060000000054031100681000000c0000000000",
+      "value": 1600,
+      "price": 1664
+    },
+    {
+      "itemIndex": 8,
+      "itemKind": 3,
+      "itemSubtype": 1,
+      "itemHex": "0301730a0000000064033200000044000000000000006910000002000000000000000000000000000000",
+      "value": 2675,
+      "price": 2782
+    },
+    {
+      "itemIndex": 9,
+      "itemKind": 3,
+      "itemSubtype": 2,
+      "itemHex": "03021c0c000000006403320000003c000000000000006910000003000000000000000000000000000000",
+      "value": 3100,
+      "price": 3224
+    },
+    {
+      "itemIndex": 10,
+      "itemKind": 3,
+      "itemSubtype": 2,
+      "itemHex": "0302540b0000000064033200000034000000000000006910000003000000000000000000000000000000",
+      "value": 2900,
+      "price": 3016
+    },
+    {
+      "itemIndex": 11,
+      "itemKind": 4,
+      "itemSubtype": 1,
+      "itemHex": "0401901a000000006403320000001800000000000000691000000e000000000000000000000000000000",
+      "value": 6800,
+      "price": 7072
+    },
+    {
+      "itemIndex": 12,
+      "itemKind": 4,
+      "itemSubtype": 1,
+      "itemHex": "0401bc1b000000006403320000001c00000000000000691000000e000000000000000000000000000000",
+      "value": 7100,
+      "price": 7384
+    },
+    {
+      "itemIndex": 13,
+      "itemKind": 5,
+      "itemSubtype": 4,
+      "itemHex": "050410270000000083031100250c0000010000000000",
+      "value": 10000,
+      "price": 10400
+    },
+    {
+      "itemIndex": 14,
+      "itemKind": 5,
+      "itemSubtype": 4,
+      "itemHex": "050410270000000083031100250c0000010000000000",
+      "value": 10000,
+      "price": 10400
+    },
+    {
+      "itemIndex": 15,
+      "itemKind": 13,
+      "itemSubtype": 1,
+      "itemHex": "0d01ac0d0000000083031100030c0000050000000000",
+      "value": 3500,
+      "price": 3640
+    },
+    {
+      "itemIndex": 16,
+      "itemKind": 13,
+      "itemSubtype": 2,
+      "itemHex": "0d02ac0d0000000083031100040c0000050008000000",
+      "value": 3500,
+      "price": 3640
+    },
+    {
+      "itemIndex": 17,
+      "itemKind": 13,
+      "itemSubtype": 4,
+      "itemHex": "0d04ac0d0000000083031100060c0000050008000000",
+      "value": 3500,
+      "price": 3640
+    }
+  ],
+  "transferRefusals": [],
+  "unidentifiedCases": [],
+  "unidentifiedSkipped": [],
+  "limitations": [
+    "Original shop-six stock generation, selected item transfer, price, currency debit, mode-two identification and 100-unit scheduler charge execute for every stock entry affordable under the original 1,500-coin grant, followed by the native acceptance weight, sale price, bag-to-stock transfer, credit plan and second 100-unit scheduler charge.",
+    "Unidentified sale cases create mode64 records, insert them without the mode-two identification call, then execute the same acceptance weight, unknown-item sale quote, bag-to-stock transfer, credit plan and 100-unit scheduler charge. The quote covers kinds1/2/3/4/12/14 fallback values, charged records at merchant6 and the merchant-three cap; records and knowledge bytes remain unchanged.",
+    "Four stock entries priced above 1,500 exercise only the native unaffordable refusal; they are recorded under skipped and are not purchase cases. The final kind16/subtype5 purse is affordable but native1068:0162 refuses insertion in this captured starting inventory; its full merchant feedback/time wrapper is not exercised.",
+    "The purse transfer calls native1048:00ca text/scroll presentation. USER drawing calls are bounded shims; DS:4134 is set to24 from the existing text-metric shim values (height16 plus external leading8). Original window geometry and pixels remain unverified."
+  ]
+}
