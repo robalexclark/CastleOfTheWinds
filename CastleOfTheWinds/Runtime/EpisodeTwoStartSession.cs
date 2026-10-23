@@ -1183,7 +1183,7 @@ public sealed class EpisodeTwoStartSession
             {
                 7 when item[1] == 5 && item[9] == 0 => "Suit of Chain Mail",
                 >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
-                3 when item[1] == 5 && item[9] == 2 => "Wand",
+                3 or 4 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
                 1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
                 12 or 16 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
                 5 or 1 or 2 or 3 or 4 or (>= 12 and <= 16) => throw new NotSupportedException($"C2 item naming for kind {item[0]} is unrecovered."),

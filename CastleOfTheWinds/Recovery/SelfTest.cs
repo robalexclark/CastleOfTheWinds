@@ -114,7 +114,7 @@ public static class SelfTest
         ShopSixStockSelfTest.Run(games);
         MerchantPricingSelfTest.Run(games);
         EquipmentNameSelfTest.Run(games);
-        EpisodeTwoContainerNameSelfTest.Run(games);
+        EpisodeTwoTableItemNameSelfTest.Run(games);
         FixedItemNameSelfTest.Run(games);
         TableItemNameSelfTest.Run(games);
         CurrencySelfTest.Run(games);
