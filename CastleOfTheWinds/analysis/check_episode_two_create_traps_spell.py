@@ -1,4 +1,4 @@
-"""Capture native C2 Create Traps against the captured level-two map and actors."""
+"""Capture native C2 Create Traps with a type-two level descriptor and the level-two map."""
 import contextlib
 import gzip
 import hashlib
@@ -29,11 +29,14 @@ setup = dict(spellIndex=32, manaCost=9, castingTime=50,
              dispatcherSlice=slice_info(spell_segment, 0x01e0, 256),
              trapHandlerSlice=slice_info(spell_segment, 0x364a, 0xd8),
              trapTypeSlice=slice_info(11, 0x29f8, 0x88),
-             trapCreateSlice=slice_info(15, 0x0000, 0x180))
+             trapCreateSlice=slice_info(15, 0x0000, 0x180),
+             neighborSlice=slice_info(8, 0x11ac, 0x50))
 
-traces = []
-for seed in (0x22dc176b, 1, 0x12345678, 0x80000000, 0x9e3779b9):
-    reset((3, 14), (0, 0))
+def capture(player, level, seed):
+    reset(player, (0, 0))
+    data = bytearray(cpu.mem_read(base, 0x10000))
+    data[0x0096] = level
+    cpu.mem_write(base, bytes(data))
     assert call(spell_segment, 0, [32]) == 0
     cpu.mem_write(base + 0x4e02, struct.pack("<hh", 100, 100))
     cpu.mem_write(base + 0x4e06, struct.pack("<hh", 100, 100))
@@ -42,19 +45,42 @@ for seed in (0x22dc176b, 1, 0x12345678, 0x80000000, 0x9e3779b9):
     state["status_calls"].clear()
     native_return = call(spell_segment, 0x00e4, [32])
     after = native["snapshot"]()
-    trace = dict(setup={**setup, "randomSeed": seed}, initial=initial, after=after,
-                 messages=state["status_calls"].copy(), nativeReturn=native_return)
-    assert struct.unpack_from("<h", bytes.fromhex(initial["dataSegment"]), 0x4e06)[0] - \
-           struct.unpack_from("<h", bytes.fromhex(after["dataSegment"]), 0x4e06)[0] == 9
-    assert struct.unpack_from("<I", bytes.fromhex(after["dataSegment"]), 0x3d0a)[0] == \
-           struct.unpack_from("<I", bytes.fromhex(initial["dataSegment"]), 0x3d0a)[0] + 50
+    before_data = bytes.fromhex(initial["dataSegment"])
+    after_data = bytes.fromhex(after["dataSegment"])
+    traps = []
+    for y in range(25):
+        for x in range(25):
+            cell = 0x0cf2 + (y * 64 + x) * 3
+            if before_data[cell:cell + 3] == after_data[cell:cell + 3] or after_data[cell + 2] == 0:
+                continue
+            object_index = after_data[cell + 2]
+            object_handle = struct.unpack_from("<H", after_data, 0x4a66 + object_index * 2)[0]
+            record = next(item for item in after["allocations"] if item["handle"] == object_handle)
+            trap_type = bytes.fromhex(record["hex"])[4] & 0x7f
+            traps.append(dict(x=x, y=y, objectIndex=object_index, trapType=trap_type))
+    trace = dict(setup={**setup, "randomSeed": seed, "levelIndex": level, "player": list(player)},
+                 initial=initial, after=after, messages=state["status_calls"].copy(),
+                 nativeReturn=native_return, traps=traps)
+    assert struct.unpack_from("<h", before_data, 0x4e06)[0] - \
+           struct.unpack_from("<h", after_data, 0x4e06)[0] == 9
+    assert struct.unpack_from("<I", after_data, 0x3d0a)[0] == \
+           struct.unpack_from("<I", before_data, 0x3d0a)[0] + 50
+    assert len(traps) == (4 if level == 3 and player == (12, 15) else 1 if level == 3 else 0)
     trace["resultSha256"] = hashlib.sha256(json.dumps(trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    traces.append(trace)
+    return trace
 
+traces = [
+    capture((12, 15), 3, 0x22dc176b),
+    capture((12, 15), 3, 1),
+    capture((12, 15), 3, 0x12345678),
+    capture((6, 15), 3, 0xdeadbeef),
+    capture((12, 1), 2, 0x22dc176b),
+]
 result = dict(sourceSha256=native["SOURCE_HASH"], traces=traces, limits=[
     "Native CASTLE2 learns spell32 and executes1090:01e0 to1090:364a, which examines the eight cells around the player, chooses trap types through1058:29f8, and creates map objects through1070:0000.",
-    "Only the captured level-two player position/map, five native RNG seeds, and dormant-creature roster are replayed; other levels, existing traps and actor schedules remain guarded."])
+    "The success traces select the native type-two level descriptor at index3 while retaining the captured level-two 25-by-25 map, player records and dormant-creature roster. This is an instruction-level handler capture, not a naturally reached level-three dungeon.",
+    "The failure trace retains the captured type-three level index2. The managed port refuses the failure path, a successful cast with no adjacent floor cells, and non-type-two descriptors; other levels and actor schedules remain guarded."])
 result["resultSha256"] = hashlib.sha256("".join(trace["resultSha256"] for trace in traces).encode()).hexdigest()
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
     json.dump(result, output, separators=(",", ":"))
-print(json.dumps(dict(resultSha256=result["resultSha256"], output=str(OUTPUT)), indent=2))
+print(json.dumps(dict(resultSha256=result["resultSha256"], traces=len(traces), output=str(OUTPUT)), indent=2))

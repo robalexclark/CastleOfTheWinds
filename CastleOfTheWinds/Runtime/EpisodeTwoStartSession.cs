@@ -817,7 +817,7 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (world.Player.Data[0x4FCE] == 4) throw new NotSupportedException("C2 spell casting after death is not recovered.");
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 27 or 28 or 29 or 30 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or >= 18 and <= 24 or 25 or 27 or 28 or 29 or 30 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This C2 spell cast effect is not recovered.");
             if (index is 10 or 17 && targetHandle is null || index is not (10 or 17) && targetHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified carried item." : index == 17 ? "Choose a cursed carried item." : "This spell does not take an item target.");
             if (index is >= 18 and <= 22 &&
@@ -882,6 +882,8 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("This C2 Remove Curse mana cost is not recovered.");
             if (index == 25 && manaCost != 4)
                 throw new NotSupportedException("This C2 Teleport mana cost is not recovered.");
+            if (index == 32 && manaCost != 9)
+                throw new NotSupportedException("This C2 Create Traps mana cost is not recovered.");
             short mana = SignedWord(data, 0x4E06);
             if (mana < manaCost && continueOverdraw is null)
                 throw new NotSupportedException("C2 spell overdraw requires confirmation.");
@@ -1015,6 +1017,29 @@ public sealed class EpisodeTwoStartSession
             }
             else if (index == 17)
                 curseItem![9] |= 7;
+            else if (index == 32)
+            {
+                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+                CreateTrapPlan plan = EpisodeTwoCreateTrapsRules.Plan(data, world.Width, world.Height,
+                    stagedWorld.MapObjects, random);
+                int lastHandle = items.NextHandle + (plan.Placements.Length - 1) * 2;
+                if (lastHandle > ushort.MaxValue)
+                    throw new NotSupportedException("C2 Create Traps logical item handles are exhausted.");
+                foreach (CreateTrapPlacement placement in plan.Placements)
+                {
+                    byte[] record = new byte[8];
+                    record[4] = placement.TrapType;
+                    ushort handle = items.Allocate(record);
+                    ((Dictionary<byte, byte[]>)stagedWorld.MapObjects).Add(placement.ObjectIndex, record);
+                    ((Dictionary<byte, ushort>)stagedWorld.ObjectHandles).Add(placement.ObjectIndex, handle);
+                    ItemStore.Put(data, 0x4A66 + placement.ObjectIndex * 2, handle);
+                    int cell = 0x0CF2 + (placement.Y * 64 + placement.X) * 3;
+                    data[cell] = data[cell] == 1 ? (byte)0x22 : (byte)0x3D;
+                    data[cell + 1] |= 0x11;
+                    data[cell + 2] = placement.ObjectIndex;
+                }
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), plan.Random);
+            }
             else
                 EpisodeTwoItemUseRules.ApplyLevitationSpell(data, Word(data, 0x4E0A));
 
@@ -1039,6 +1064,7 @@ public sealed class EpisodeTwoStartSession
                 10 => [resistanceMessage ?? throw new InvalidDataException("Missing C2 Identify item name.")],
                 17 => [],
                 12 => [EpisodeTwoItemUseRules.NeutralizePoisonMessage],
+                32 => ["You feel endangered!!"],
                 _ => ["You float into the air!"]
             }).ToArray());
         }
@@ -1149,6 +1175,8 @@ public sealed class EpisodeTwoStartSession
                     index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
                     SignedWord(data, 0x4E02) >= 0 &&
                     SignedWord(data, 0x4E04) > 0 && SignedWord(data, 0x4E02) <= SignedWord(data, 0x4E04) && Word(data, 0x4E2E) == 0 ||
+                    index == 32 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
+                    Word(data, 0x3D96 + Word(data, 0x0096) * 0x24) == 2 ||
                     index == 17 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 600 &&
                     curseTargets.Length != 0 ||
                     index == 10 && data[0x55C + index * 12] == 3 && Word(data, 0x55E + index * 12) == 600 &&

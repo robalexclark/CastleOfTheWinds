@@ -44,6 +44,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string HasteMonsterSpellResultHash = "934f59d7aec8379fda87ef59f19bd0a4ce299b5fc7dfa5f37fc3e163f9d7b0ea";
     const string TeleportAwaySpellResultHash = "2e84cb2daf2d2f506c212f91cce69a24e7d9f9409ced3ec55ee47d5c3a617cc7";
     const string CloneMonsterSpellResultHash = "f2ccd7c02f43f32438faecdea9e21a699bfedd1e2ac8a631f7e3b44d6b56b186";
+    const string CreateTrapsSpellResultHash = "a802355740a8e472cf9a4a84ccfdf111fb3ee3546f51c39543919ab6e6b0b890";
 
     public static void Run(NeImage[] games)
     {
@@ -72,6 +73,7 @@ public static class EpisodeTwoItemUseSelfTest
         CheckProjectileBoltSpellFixture(image, "episode-2-haste-monster-spell-oracle.json.gz", HasteMonsterSpellResultHash, 33, 9, 0, 0, "Haste Monster", "haste-monster");
         CheckProjectileBoltSpellFixture(image, "episode-2-teleport-away-spell-oracle.json.gz", TeleportAwaySpellResultHash, 34, 9, 0, 0, "Teleport Away", "teleport-away");
         CheckCloneMonsterSpellFixture(image);
+        CheckCreateTrapsSpellFixture(image);
         CheckSpellOverdrawFixture(image);
         CheckLevitationSpellCastFixture(image);
         CheckHealMediumSpellCastFixture(image);
@@ -755,7 +757,7 @@ public static class EpisodeTwoItemUseSelfTest
         Require(refused && refusedBag != 0 && refusedWorld.Player.Data.AsSpan().SequenceEqual(refusedData) &&
                 unchanged.Count == refusedRecords.Count && refusedRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Unsupported C2 item use did not refuse without changing the world.");
-        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states are also covered; other unrecovered states refuse without mutation.");
+        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two level-descriptor casts over the level-two map and guards type-three/no-floor paths; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states are also covered; other unrecovered states refuse without mutation.");
     }
 
     static void CheckClairvoyanceTargetFixture(NeImage image, JsonElement root)
@@ -1767,6 +1769,78 @@ public static class EpisodeTwoItemUseSelfTest
             CompareRecords(new ItemStore(session.World, image).Records, trace.GetProperty("after").GetProperty("allocations"));
         }
         Console.WriteLine("PASS C2 Magic Arrow cast and target: native pending, cancellation, floor outcomes, adjacent Huge Ogre hit/retaliation, exact time/RNG/records; other creature targets refuse atomically.");
+    }
+
+    static void CheckCreateTrapsSpellFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-create-traps-spell-oracle.json.gz"));
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == CreateTrapsSpellResultHash &&
+                root.GetProperty("traces").GetArrayLength() == 5,
+            "C2 Create Traps spell-cast fixture identity changed.");
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            JsonElement setup = trace.GetProperty("setup");
+            Require(setup.GetProperty("spellIndex").GetInt32() == 32 && setup.GetProperty("manaCost").GetInt32() == 9 &&
+                    setup.GetProperty("castingTime").GetInt32() == 50 && trace.GetProperty("nativeReturn").GetInt32() == 1,
+                "C2 native Create Traps setup or result changed.");
+            foreach (string key in new[] { "learningSlice", "castSlice", "dispatcherSlice", "trapHandlerSlice", "trapTypeSlice", "trapCreateSlice", "neighborSlice" })
+            {
+                JsonElement slice = setup.GetProperty(key);
+                byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+                int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+                Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                    $"C2 native Create Traps {key} instruction slice changed.");
+            }
+            int level = setup.GetProperty("levelIndex").GetInt32();
+            int expectedTraps = level == 3 ? (setup.GetProperty("player")[0].GetInt32() == 12 ? 4 : 1) : 0;
+            Require(trace.GetProperty("traps").GetArrayLength() == expectedTraps &&
+                    trace.GetProperty("messages").GetArrayLength() == 1,
+                "C2 native Create Traps trap count or message changed.");
+            RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("initial"));
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+            EpisodeTwoSpellView spell = session.Snapshot().Spells.Single(item => item.Index == 32);
+            if (level != 3)
+            {
+                Require(!spell.CanCast, "C2 Create Traps remained castable on the captured type-three level.");
+                byte[] guardedData = world.Player.Data.ToArray();
+                var guardedRecords = new ItemStore(world, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool refused = false;
+                try { _ = session.CastSpell(32); }
+                catch (NotSupportedException ex) when (ex.Message.Contains("type-two level descriptor", StringComparison.Ordinal)) { refused = true; }
+                var unchanged = new ItemStore(session.World, image).Records;
+                Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(guardedData) &&
+                        unchanged.Count == guardedRecords.Count && guardedRecords.All(pair =>
+                            unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+                    "C2 Create Traps type-three level did not refuse before mutation.");
+                continue;
+            }
+            Require(spell.Name == "Create Traps" && spell.ManaCost == 9 && spell.CanCast,
+                "C2 learned Create Traps is not exposed as castable.");
+            EpisodeTwoSpellCastResult result = session.CastSpell(32);
+            world = session.World;
+            byte[] expectedData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            Require(result.Messages.SequenceEqual(new[] { "You feel endangered!!" }) &&
+                    world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedData.AsSpan(0, 0x5000)),
+                "C2 managed Create Traps map, allocation table, mana, time or RNG differs from native.");
+            CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+
+            RecoveredEpisodeTwoStartWorld noFloor = RestoreWorld(trace.GetProperty("initial"));
+            noFloor.Player.Data[0x4E23] = 12; noFloor.Player.Data[0x4E22] = 1;
+            byte[] noFloorData = noFloor.Player.Data.ToArray();
+            var noFloorRecords = new ItemStore(noFloor, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var noFloorSession = new EpisodeTwoStartSession(image, noFloor, importedPartOne: false, showPartOneStory: false);
+            bool noFloorRefused = false;
+            try { _ = noFloorSession.CastSpell(32); }
+            catch (NotSupportedException ex) when (ex.Message.Contains("at least one adjacent recovered floor cell", StringComparison.Ordinal)) { noFloorRefused = true; }
+            var noFloorAfter = new ItemStore(noFloorSession.World, image).Records;
+            Require(noFloorRefused && noFloorSession.World.Player.Data.AsSpan().SequenceEqual(noFloorData) &&
+                    noFloorAfter.Count == noFloorRecords.Count && noFloorRecords.All(pair =>
+                        noFloorAfter.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+                "C2 Create Traps with no adjacent floor did not refuse before mutation.");
+        }
     }
 
     static void CheckSpellOverdrawFixture(NeImage image)
