@@ -204,9 +204,11 @@ public sealed class EpisodeTwoStartSession
                     : returnedLevelTwoReentry
                         ? EpisodeTwoLevelTwoRecovery.RequireReturnedLevelTwoReentryActors(image, movementWorld)
                     : [];
-            bool allowKnownDayEffectTick = levelTwo && movementActors.All(actor => (actor[10] & 1) == 0);
-            uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(movementWorld.Player.Data.AsSpan(0x3D0A));
             byte[] movementData = movementWorld.Player.Data;
+            bool startLevelRune = Word(movementData, 0x0096) is 0 or 1 &&
+                Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127;
+            bool allowKnownDayEffectTick = (levelTwo || startLevelRune) && movementActors.All(actor => (actor[10] & 1) == 0);
+            uint previousClock = BinaryPrimitives.ReadUInt32LittleEndian(movementWorld.Player.Data.AsSpan(0x3D0A));
             bool runeBlockedByHelm = Word(movementData, 0x4F1E) != 0 && Word(movementData, 0x4F20) == 127 &&
                 Carries(new ItemStore(movementWorld, image), 9, 8);
             bool playerBumpTarget = levelTwo && action == 7 && movementData[0x4E22] == 15 &&
@@ -927,11 +929,12 @@ public sealed class EpisodeTwoStartSession
             ItemStore items = new(stagedWorld, image);
             if (index == 26)
             {
-                if (Word(data, 0x0096) != 2)
-                    throw new NotSupportedException("C2 Rune of Return casting is recovered only on level two.");
+                if (Word(data, 0x0096) > 2)
+                    throw new NotSupportedException("C2 Rune of Return casting is recovered only on levels zero through two.");
                 if (Word(data, 0x4F1E) != 0 || Word(data, 0x4DEC) != 0)
                     throw new NotSupportedException("C2 Rune of Return with an existing timed effect is not recovered.");
             }
+            bool startLevelWithoutRoster = index == 26 && Word(data, 0x0096) is 0 or 1 && Word(data, 0x4FD2) == 0;
             bool runeBlockedByHelm = index == 26 && Carries(items, 9, 8);
             byte[]? identifiedItem = index == 10 ? FindIdentifyTarget(items, data, targetHandle!.Value) : null;
             byte[]? curseItem = index == 17 ? FindRemoveCurseTarget(items, targetHandle!.Value) : null;
@@ -977,13 +980,15 @@ public sealed class EpisodeTwoStartSession
                 if (uint.MaxValue - clock < castingTime)
                     throw new NotSupportedException("C2 spell clock rollover after death is not recovered.");
                 BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x3D0A), clock + (uint)castingTime);
-                if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
+                if (!startLevelWithoutRoster &&
+                    !EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
                     throw new NotSupportedException("C2 fatal spell overdraw requires inactive, non-waking default-dispatch creatures.");
             }
             else
             {
                 EpisodeTwoPlayerMovementRules.AdvanceCalendar(data, checked((ushort)castingTime));
-                if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
+                if (!startLevelWithoutRoster &&
+                    !EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, ReadScheduledActors(data, items)))
                     throw new NotSupportedException("C2 spell time requires inactive, non-waking default-dispatch creatures.");
             }
             if (index == 6)
@@ -1221,7 +1226,7 @@ public sealed class EpisodeTwoStartSession
                     index is 4 or 14 && unchecked((sbyte)data[0x55C + index * 12]) > 0 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 25 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 26 && data[0x55C + index * 12] == 4 && Word(data, 0x55E + index * 12) == 50 &&
-                    Word(data, 0x0096) == 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 ||
+                    Word(data, 0x0096) <= 2 && Word(data, 0x4F1E) == 0 && Word(data, 0x4DEC) == 0 ||
                     index == 27 && data[0x55C + index * 12] == 7 && Word(data, 0x55E + index * 12) == 50 ||
                     index == 30 && data[0x55C + index * 12] == 9 && Word(data, 0x55E + index * 12) == 50 &&
                     SignedWord(data, 0x4E02) >= 0 &&

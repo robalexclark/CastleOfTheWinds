@@ -339,8 +339,8 @@ public static class EpisodeTwoPlayerMovementRules
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, 0x4E14) == 6;
         bool runeCallback = effectType == 127 && Word(data, 0x4F22) == 0 &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
-        if (runeCallback && remainingEffect != 0 && level != 2 && !runeBlockedByHelm)
-            throw new NotSupportedException("C2 Rune of Return expiry is recovered only on level two.");
+        if (runeCallback && remainingEffect != 0 && level > 2 && !runeBlockedByHelm)
+            throw new NotSupportedException("C2 Rune of Return expiry is recovered only on levels zero through two.");
         bool singleKnownDayEffect = allowKnownDayEffectTick && remainingEffect != 0 &&
             (shieldCallback || runeCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
              Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, counterOffset) == 1) &&

@@ -29,7 +29,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string DetectMonstersSpellCastResultHash = "458158035913a97bb36ea6bde92816ff86c8d4d68cf6a40c748b9548c973f271";
     const string ShieldSpellCastResultHash = "80dd6b5c3a71986c3ba7bd7f38752d3c0b681ea21af432b4cd4c7f2e75db8a65";
     const string ResistanceSpellCastResultHash = "24180393535752f5dd2eb9b48da0c200e7bac884b095f9697854a0539180666e";
-    const string RuneOfReturnSpellCastResultHash = "2cac3b4a6df15559f8814182730f0d4bb84ad23a01246ea397f41a2cdc8cd211";
+    const string RuneOfReturnSpellCastResultHash = "a3192e079b66690db5d828ac70a8806c452bc8890cf1248fc03f81b894ed24fa";
     const string SpellOverdrawResultHash = "ac50d1ee855b4b56aad0df2a591c48462875da7dc2f284fa0a3bc41c15291553";
     const string LightSpellResultHash = "fea1e229894da903b9b1a861d07f1bfcbd0ca89a35781155ac240a664f5f80ff";
     const string ClairvoyanceSpellResultHash = "ecaf0fb3bdad8d180b1d6199d7d357e8c490dd6289c69496ca11f84b1f509a31";
@@ -1063,6 +1063,67 @@ public static class EpisodeTwoItemUseSelfTest
                 helmExpiryMessage == EpisodeTwoItemUseRules.RuneOfReturnHelmMessage,
             "C2 Rune of Return Helm expiry state, callback or calendar differs from native.");
 
+        JsonElement startLevels = root.GetProperty("startLevels");
+        foreach (var (propertyName, label, castHash, expiryHash) in new[]
+        {
+            ("levelZero", "zero", "0b359824b857ebb51b162aca1019b2025968eb4f508ee99e3c60abc1ef728eaf",
+                "61e5e2dde8439365d755b6e72c6e480c50f127299fb23cad6b511b6d16bc09b9"),
+            ("levelOne", "one", "932311a9818958cca3f63b7ee7ee09fbb1fd6c71b0e7dc6523350f3ac627604f",
+                "ea4648ab8d5920552136dd4ca743bed0f591bea98366b667be9b1eb561342b63")
+        })
+        {
+            JsonElement startCast = startLevels.GetProperty(propertyName).GetProperty("cast");
+            JsonElement startExpiry = startLevels.GetProperty(propertyName).GetProperty("expiry");
+            Require(startCast.GetProperty("resultSha256").GetString() == castHash &&
+                    startExpiry.GetProperty("resultSha256").GetString() == expiryHash &&
+                    startCast.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnCastMessage &&
+                    startExpiry.GetProperty("statusCalls")[0][1].GetString() == EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+                $"C2 native Rune of Return level-{label} cast/expiry result changed.");
+            foreach (string key in new[] { "learningSlice", "castSlice", "effectDispatcherSlice", "runeEffectSlice", "effectSlice" })
+            {
+                JsonElement slice = startCast.GetProperty("setup").GetProperty(key);
+                byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+                int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+                Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                    $"C2 level-{label} Rune of Return {key} instruction slice changed.");
+            }
+            foreach (string key in new[] { "calendarSlice", "timerSlice", "dispatcherSlice", "runeExpirySlice", "effectSlice" })
+            {
+                JsonElement slice = startExpiry.GetProperty("setup").GetProperty(key);
+                byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+                int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+                Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                    $"C2 level-{label} Rune of Return {key} instruction slice changed.");
+            }
+
+            RecoveredEpisodeTwoStartWorld startWorld = RestoreWorld(startCast.GetProperty("before"));
+            ushort expectedLevel = (ushort)(propertyName == "levelZero" ? 0 : 1);
+            Require(BinaryPrimitives.ReadUInt16LittleEndian(startWorld.Player.Data.AsSpan(0x0096)) == expectedLevel,
+                $"C2 level-{label} Rune of Return fixture has the wrong source level.");
+            var startSession = new EpisodeTwoStartSession(image, startWorld, importedPartOne: false, showPartOneStory: false);
+            EpisodeTwoSpellView startSpell = startSession.Snapshot().Spells.Single(item => item.Index == 26);
+            Require(startSpell.Name == "Rune of Return" && startSpell.ManaCost == 4 && startSpell.CanCast,
+                $"C2 level-{label} Rune of Return is not exposed as castable.");
+            EpisodeTwoSpellCastResult startResult = startSession.CastSpell(26);
+            startWorld = startSession.World;
+            byte[] expectedStartData = Convert.FromHexString(startCast.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            Require(startResult.Messages.SequenceEqual(new[] { EpisodeTwoItemUseRules.RuneOfReturnCastMessage }) &&
+                    startWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedStartData.AsSpan(0, 0x5000)) &&
+                    BinaryPrimitives.ReadUInt16LittleEndian(startWorld.Player.Data.AsSpan(0x0096)) == expectedLevel,
+                $"C2 managed level-{label} Rune of Return cast differs from native.");
+            CompareRecords(new ItemStore(startWorld, image).Records, startCast.GetProperty("after").GetProperty("allocations"));
+
+            byte[] startExpiryData = Convert.FromHexString(startExpiry.GetProperty("before").GetProperty("dataSegment").GetString()!);
+            string? startExpiryMessage = null;
+            EpisodeTwoPlayerMovementRules.AdvanceCalendar(startExpiryData, 1, allowKnownDayEffectTick: true,
+                dayEffectExpired: messageText => startExpiryMessage = messageText);
+            byte[] expectedStartExpiryData = Convert.FromHexString(startExpiry.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            Require(startExpiryData.AsSpan(0, 0x5000).SequenceEqual(expectedStartExpiryData.AsSpan(0, 0x5000)) &&
+                    BinaryPrimitives.ReadUInt16LittleEndian(startExpiryData.AsSpan(0x0096)) == expectedLevel &&
+                    startExpiryMessage == EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+                $"C2 level-{label} Rune of Return expiry state, callback or calendar differs from native.");
+        }
+
         RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
         altered.Player.Data[0x55C + 26 * 12] = 5;
         byte[] unsupportedCostData = altered.Player.Data.ToArray();
@@ -1076,7 +1137,34 @@ public static class EpisodeTwoItemUseSelfTest
                 unchangedRecords.Count == unsupportedCostRecords.Count && unsupportedCostRecords.All(pair =>
                     unchangedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "C2 Rune of Return with an unknown learned cost did not refuse before mutation.");
-        Console.WriteLine("PASS C2 Rune of Return: native spell learning, level-two cast, one-day RNG duration, effect list, mana/clock/RNG, day-rollover expiry, exact message, post-expiry state and carried-Helm cast/expiry guard match; other levels refuse.");
+
+        RecoveredEpisodeTwoStartWorld levelThreeWorld = RestoreWorld(trace.GetProperty("before"));
+        levelThreeWorld.Player.Data[0x0096] = 3;
+        byte[] levelThreeData = levelThreeWorld.Player.Data.ToArray();
+        var levelThreeRecords = new ItemStore(levelThreeWorld, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var levelThreeSession = new EpisodeTwoStartSession(image, levelThreeWorld, importedPartOne: false, showPartOneStory: false);
+        bool levelThreeRefused = false;
+        try { _ = levelThreeSession.CastSpell(26); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("levels zero through two", StringComparison.Ordinal)) { levelThreeRefused = true; }
+        var levelThreeAfter = new ItemStore(levelThreeSession.World, image).Records;
+        Require(levelThreeRefused && levelThreeSession.World.Player.Data.AsSpan().SequenceEqual(levelThreeData) &&
+                levelThreeAfter.Count == levelThreeRecords.Count && levelThreeRecords.All(pair =>
+                    levelThreeAfter.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+            "C2 dungeon-level Rune of Return cast did not refuse before mutation.");
+
+        byte[] dungeonExpiryData = Convert.FromHexString(expiry.GetProperty("before").GetProperty("dataSegment").GetString()!);
+        dungeonExpiryData[0x0096] = 3;
+        byte[] dungeonExpiryBefore = dungeonExpiryData.ToArray();
+        bool dungeonExpiryRefused = false;
+        try
+        {
+            EpisodeTwoPlayerMovementRules.AdvanceCalendar(dungeonExpiryData, 1, allowKnownDayEffectTick: true,
+                dayEffectExpired: _ => { });
+        }
+        catch (NotSupportedException ex) when (ex.Message.Contains("levels zero through two", StringComparison.Ordinal)) { dungeonExpiryRefused = true; }
+        Require(dungeonExpiryRefused && dungeonExpiryData.AsSpan().SequenceEqual(dungeonExpiryBefore),
+            "C2 dungeon-level Rune of Return expiry did not refuse before mutation.");
+        Console.WriteLine("PASS C2 Rune of Return: native spell learning, level-zero/one/two casts, one-day RNG duration, effect list, mana/clock/RNG, day-rollover expiry, exact message, post-expiry state and carried-Helm cast/expiry guard match; dungeon levels refuse.");
     }
 
     static void CheckResistanceSpellCastFixture(NeImage image)
