@@ -8,8 +8,9 @@ public static class EquipmentNameRecovery
     // Episode I 1078:0808, ordinary equipment with base-name mode 1 (custom names are bypassed).
     public static string ReadBaseName(NeImage image, ReadOnlySpan<byte> item)
     {
-        if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0")
-            throw new InvalidDataException("Equipment names are recovered only for the supplied episode-one executable.");
+        if (image.Sha256 is not ("e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0" or
+                "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"))
+            throw new InvalidDataException("Equipment names are recovered only for the supplied Castle of the Winds executables.");
         if (item.Length < 10 || item[0] is < 6 or > 11 || (item[9] & 128) != 0) throw new ArgumentException("Expected ordinary equipment.", nameof(item));
         var (table, stride, count) = item[0] switch
         {
@@ -19,7 +20,8 @@ public static class EquipmentNameRecovery
         };
         if (item[1] >= count) throw new ArgumentOutOfRangeException(nameof(item));
         if ((item[9] & 1) == 0 && item[0] is 10 or 11) return OriginalTextRecovery.Read(image, item[0] == 10 ? (ushort)0x14b : (ushort)0x146);
-        var definitions = image.Data(image.Segments[15]); int entry = table + item[1] * stride;
+        int definitionsSegment = image.Sha256 == "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0" ? 15 : 12;
+        var definitions = image.Data(image.Segments[definitionsSegment]); int entry = table + item[1] * stride;
         ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(definitions.AsSpan(offset));
         var result = new StringBuilder();
         int quality = (item[9] & 6) >> 1;
