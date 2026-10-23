@@ -48,6 +48,11 @@ internal static class EpisodeTwoTableItemNameRecovery
     static readonly string[] BootNames = ["Broken Boots", "Normal Leather Boots", "Normal Boots of Levitation", "Normal 7 League Boots",
         "Normal Boots of Displacement", "Normal Boots of Slowness", "Normal Boots of Speed", "Normal Boots of Stealth",
         "Normal Boots of Heroism", "Normal Boots of Invisibility"];
+    static readonly string[] CloakNames = ["Ripped Cloak", "Wool Cloak", "Cape of Protection", "Cloak of True Sight",
+        "Cloak of Displacement", "Cloak of Stealth", "Cloak of Skill", "Cloak of Invisibility"];
+    static readonly string[] ContainerNames = ["Broken Pack", "Small Pack", "Small Bag", "Medium Pack", "Medium Bag",
+        "Small Chest", "Large Pack", "Large Bag", "Medium Chest", "Large Chest", "Small Pack Of Holding",
+        "Medium Pack Of Holding", "Large Pack Of Holding", "Purse"];
 
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsSupported(item, ReadOnlySpan<byte>.Empty);
 
@@ -60,9 +65,11 @@ internal static class EpisodeTwoTableItemNameRecovery
                   ((item[9] & 1) != 0 || data.Length > 0x55C + (int)ItemStore.Read32(item, 16) * 12 && data[0x55C + (int)ItemStore.Read32(item, 16) * 12] != 0xFF)
                 : item[1] < 39),
             5 => item.Length >= 22 && item[1] < AmuletNames.Length,
+            12 => item.Length >= 22 && item[1] < CloakNames.Length,
             13 => item[1] < RingNames.Length,
             14 => item[1] < BootNames.Length,
             15 => item[1] < BeltNames.Length,
+            16 => item.Length >= 22 && item[1] < ContainerNames.Length,
             _ => false
         });
 
@@ -75,7 +82,7 @@ internal static class EpisodeTwoTableItemNameRecovery
     public static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data)
     {
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 item names require the supplied Episode Two executable.");
-        if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind5, 13, 14 or 15 item with a captured subtype.", nameof(item));
+        if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind5, 12, 13, 14, 15 or 16 item with a captured subtype.", nameof(item));
         if (item[0] == 1)
         {
             string potionPrefix = (item[9] & 6) switch { 0 or 2 => "", 4 => "Cursed ", 6 => "Uncursed ", _ => throw new InvalidDataException("C2 potion-name flag mask is invalid.") };
@@ -86,6 +93,20 @@ internal static class EpisodeTwoTableItemNameRecovery
             if (item[1] == 1) return "Spell Book: " + SpellNames[checked((int)ItemStore.Read32(item, 16))];
             if ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 2, item[1])) return "A Scroll";
             return ScrollNames[item[1] == 0 ? 0 : item[1] - 1];
+        }
+        if (item[0] is 12 or 16)
+        {
+            string[] named = item[0] == 12 ? CloakNames : ContainerNames;
+            if ((item[9] & 1) == 0) return item[0] == 12 ? "A Cloak" : named[item[1]];
+            string containerPrefix = (item[9] & 6) switch
+            {
+                0 => "",
+                2 => "Enchanted ",
+                4 => "Cursed ",
+                6 => "Uncursed ",
+                _ => throw new InvalidDataException("C2 container-name flag mask is invalid.")
+            };
+            return containerPrefix + named[item[1]];
         }
         string[] names = item[0] switch { 5 => AmuletNames, 13 => RingNames, 14 => BootNames, 15 => BeltNames, _ => throw new ArgumentException(nameof(item)) };
         if (item[0] == 13 && (item[9] & 1) == 0) return "A Ring";

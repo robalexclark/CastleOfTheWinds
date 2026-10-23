@@ -1185,6 +1185,7 @@ public sealed class EpisodeTwoStartSession
                 >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
                 3 when item[1] == 5 && item[9] == 2 => "Wand",
                 1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
+                12 or 16 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
                 5 or 1 or 2 or 3 or 4 or (>= 12 and <= 16) => throw new NotSupportedException($"C2 item naming for kind {item[0]} is unrecovered."),
                 17 or 19 or 20 => FixedItemNameRecovery.ReadBaseName(image, item),
                 18 => EpisodeTwoQuantityNameRecovery.ReadBaseName(image, item),
@@ -1266,6 +1267,8 @@ public sealed class EpisodeTwoStartSession
         {
             byte[] item = items.Record(handle);
             if (item.Length < 10) throw new InvalidDataException("Truncated C2 carried item record.");
+            // Packs and purses are known by category and are never offered as identification targets.
+            if (item[0] is 16) continue;
             if ((item[8] & 0x20) == 0 && (item[9] & 1) == 0)
             {
                 byte[] identified = item.ToArray();
