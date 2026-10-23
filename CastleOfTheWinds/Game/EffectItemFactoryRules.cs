@@ -9,9 +9,10 @@ public static class EffectItemFactoryRules
     {
         bool level20HrungnirItem = request.Mode == 6 && request.Kind == 5 && request.Subtype == 10 && request.Level == 8;
         bool shopFourEquipment = request.Mode == 2 && request.Kind is >= 7 and <= 11;
+        bool shopSixEquipment = request.Mode == 2 && request.Kind is 5 or 13;
         bool shopSevenAccessories = request.Mode == 2 && request.Kind is 12 or 14;
         if ((request.Kind != 5 && request.Kind is < 7 or > 14) ||
-            (request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !level20HrungnirItem && !shopFourEquipment && !shopSevenAccessories))
+            (request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !level20HrungnirItem && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
             throw new NotSupportedException("Only the recovered effect-item factory modes are supported.");
         int count = request.Kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
         int selection = request.Kind switch { 5 => 0x201, 7 => 0x29a, 8 => 0x215, 9 => 0x20c, 10 => 0x19a, 11 => 0x223, 12 => 0x171, 14 => 0x290, _ => 0x179 };
@@ -22,6 +23,8 @@ public static class EffectItemFactoryRules
         if (subtype == 0 && (request.Mode & 64) == 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Kind == 5 && (request.Mode & 2) != 0 ? (ushort)Math.Max((int)request.Level, 4) : request.Level, definitions.Slice(selection, count), ref random);
         if (request.Kind == 5 && (request.Mode & 1) != 0) subtype = 0;
+        while (request.Kind == 5 && (request.Mode & 1) == 0 && (request.Mode & 2) != 0 && subtype <= 1)
+            subtype = LevelSelectionRules.Select(request.Mode, (ushort)Math.Max((int)request.Level, 4), definitions.Slice(selection, count), ref random);
         if ((request.Mode & 1) != 0 && request.Kind is 11 or 13) subtype = request.Kind == 13 ? (ushort)0 : (ushort)1;
         while (request.Kind == 14 && subtype == 5 && (request.Mode & 2) != 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(selection, count), ref random);

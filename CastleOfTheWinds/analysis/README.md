@@ -1188,9 +1188,9 @@ The same cold stair-entry fixture captures14 native calls to `1040:031a` and eac
 
 The cold movement oracle captures 16 action5 inputs from `(20,0)`: 15 successful steps reach `(20,15)`, and the next step toward `(20,16)` is a no-op. `EpisodeTwoStartSession` now routes these ordinary moves through the existing player movement rules. The Release fixture compares each result, native state ranges and full map, then verifies the unchanged 74 allocations; digest `2dc4c296c65a16d9db8e4bca95ded0e054f7405faf6304f5e6cad048dc34afe9`. The HTTP checker replays the same actions. Other cold saves, other paths and tile interactions remain unverified or refused.
 
-### Episode I shop-five weapon stock — 2026-10-23
+### Episode I shop-five/six stock — 2026-10-23
 
-`check_shop5_stock.py` executes the original `1088:07ee` shop-five stock loop and all twelve native `1070:23ea` weapon builds; fixture digest `9281a4736746932657dc736c74514289c4b53dd94146fcfb4eea847983fdecba`. `GeneratedItemFactory` admits the native mode-two kind6 request and `ShopFiveStockSelfTest` replays 128 complete stocks, comparing item bytes, identification flags, ordering, final RNG and case hashes. Merchant presentation, purchases and sales remain unverified; shop6 stock is still refused.
+`check_shop5_stock.py` executes the original `1088:07ee` shop-five stock loop and all twelve native `1070:23ea` weapon builds; fixture digest `9281a4736746932657dc736c74514289c4b53dd94146fcfb4eea847983fdecba`. `check_shop6_stock.py` executes the same loop for shop six and the native consumable, charged, effect and miscellaneous builders; fixture digest `6a8aebb90705737694d3beffc3cfe95d0ef2ab0b35042c46bfeb27d10ff1da9c`. `GeneratedItemFactory` admits the native mode-two requests, and `ShopFiveStockSelfTest`/`ShopSixStockSelfTest` replay 128 complete stocks each, comparing item bytes, identification flags, ordering, final RNG and case hashes. Merchant presentation, purchases and sales remain unverified.
 
 ### Shop-seven purse insertion refusal — 2026-10-22
 

@@ -49,7 +49,7 @@ public static class ShopFourStockSelfTest
         if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expectedHash)
             throw new InvalidDataException("Shop-4 complete stock records or final RNG differ from original execution.");
         uint unsupportedRandom = 5; bool refused = false;
-        try { EffectItemFactoryRules.Create(new(2, 0, 5, 3), definitions, ref unsupportedRandom); }
+        try { EffectItemFactoryRules.Create(new(2, 0, 6, 3), definitions, ref unsupportedRandom); }
         catch (NotSupportedException) { refused = true; }
         if (!refused || unsupportedRandom != 5)
             throw new InvalidDataException("Shop-4 mode2 leaked into a non-equipment item family or consumed RNG before refusal.");

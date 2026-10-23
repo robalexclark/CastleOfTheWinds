@@ -8,7 +8,7 @@ public static class ChargedItemFactoryRules
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random,
         int kindThreeTableOffset = 0x22d1, RandomStepProvider? randomStep = null)
     {
-        if (request.Kind is not (3 or 4) || request.Mode is not (0 or 32 or 64 or 1 or 65 or 162))
+        if (request.Kind is not (3 or 4) || request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
             throw new NotSupportedException("Only the recovered charged-item factory modes are supported.");
         int count = request.Kind == 3 ? 20 : 7;
         if (request.Subtype >= count || definitions.Length < 0x23e9) throw new ArgumentException("Invalid subtype or incomplete original definitions.");
@@ -16,8 +16,8 @@ public static class ChargedItemFactoryRules
         ushort subtype = request.Subtype;
         if (subtype == 0 && (request.Mode & 64) == 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 3 ? 0x180 : 0x2a5, count), ref state);
-        // Native mode162 retries these kind-specific subtype exclusions.
-        while (request.Mode == 162 && (request.Kind == 3 ? subtype is 0 or 6 or 7 or 12 or 15 : subtype == 3))
+        // Native mode2/162 retries these kind-specific subtype exclusions.
+        while (request.Mode is 2 or 162 && (request.Kind == 3 ? subtype is 0 or 6 or 7 or 12 or 15 : subtype == 3))
             subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 3 ? 0x180 : 0x2a5, count), ref state);
         if ((request.Mode & 1) != 0) subtype = 0;
         int entry = (request.Kind == 3 ? kindThreeTableOffset : 0x1f77) + subtype * 14;
