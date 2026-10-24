@@ -4,6 +4,44 @@ namespace CastleOfTheWinds.Game;
 
 public static class EpisodeTwoPlayerMovementRules
 {
+    internal static bool MoveGeneratedDungeonFloorStep(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action,
+        bool allowSpikeTrap = false, bool advanceCalendar = true)
+    {
+        if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
+            throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
+        ushort level = Word(data, 0x0096);
+        int size = level switch { 3 => 48, 4 => 56, 5 => 64, _ => 0 };
+        if (size == 0 || Word(data, 0x0388) != size || Word(data, 0x038A) != size)
+            throw new NotSupportedException("C2 generated-floor movement is recovered only for 48, 56 and 64 tile levels.");
+        if (data[0x4FCE] > 1 || data[0x023E] != 0 ||
+            Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 || Word(data, 0x4EE4) != 0 || Word(data, 0x3D06) != 0)
+            throw new NotSupportedException("C2 generated-floor movement with imported mode, pending state or a shifted viewport is not recovered.");
+
+        int x = data[0x4E23], y = data[0x4E22];
+        MapPosition? destination = MovementRules.GetBoundedDestination(action, new((short)x, (short)y), (short)size, (short)size, 0)?.Position;
+        if (destination is null) throw new NotSupportedException("C2 generated-floor movement at a map boundary is not recovered.");
+        int cell = 0x0CF2 + (destination.Value.Y * 64 + destination.Value.X) * 3;
+        byte tile = data[cell], flags = data[cell + 1];
+        if ((!allowSpikeTrap && (data[cell + 2] != 0 || (flags & 0x09) != 0)) ||
+            (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) || tile == 0x0D)
+            throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
+        if (!TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], 0)) return false;
+
+        ushort actionTime = tile == 0x10 ? (ushort)100 : (ushort)50;
+        ushort elapsed = ActionCostRules.ScaleRatio(
+            ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
+        if (advanceCalendar)
+        {
+            AdvanceCalendar(data, elapsed);
+            if (elapsed != 0) data[0x4E2E] = 0;
+        }
+        data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
+        data[0x4E22] = checked((byte)destination.Value.Y); data[0x4E23] = checked((byte)destination.Value.X);
+        if (tile == 0x10) data[cell] = 0x11;
+        VisibilityRules.MarkNearby(data.Slice(0x0CF2, size * 64 * 3), size, size, destination.Value, Word(data, 0x4E26));
+        return true;
+    }
+
     public static bool Move(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action, bool allowKeepStory,
         bool allowConnector = false, bool allowLevelOne = false, bool allowLevelTwoConnector = false,
         bool allowLevelTwoMovement = false, bool allowImportedPartOne = false, bool allowReturnedDescent = false,

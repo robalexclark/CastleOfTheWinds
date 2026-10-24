@@ -98,6 +98,11 @@ public static class SelfTest
         EpisodeTwoDormantActorSelfTest.Run(games);
         EpisodeTwoItemUseSelfTest.Run(games);
         EpisodeTwoPlayerMovementSelfTest.Run(games);
+        MapObjectReclaimSelfTest.Run(games);
+        EpisodeTwoGeneratedLevelMovementSelfTest.Run(games);
+        EpisodeTwoCreatureMovementSelfTest.Run(games);
+        EpisodeTwoCreaturePassabilitySelfTest.Run(games);
+        EpisodeTwoCreatureRelocationSelfTest.Run(games);
         EpisodeTwoImportCoreBlocksSelfTest.Run(games);
         EpisodeTwoStartAreaSelfTest.Run(games);
         OpeningSessionSelfTest.Run(games);
@@ -207,6 +212,7 @@ public static class SelfTest
         PhaseDoorSelfTest.Run();
         MagicArrowSelfTest.Run();
         DungeonRoomSelfTest.Run();
+        EpisodeTwoGeneratedRoomSelfTest.Run(games);
         FloorPlacementSelfTest.Run();
         DungeonCorridorSelfTest.Run();
         DungeonRoomExitSelfTest.Run();

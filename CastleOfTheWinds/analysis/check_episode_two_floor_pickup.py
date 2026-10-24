@@ -90,7 +90,7 @@ traces = [
     capture("empty-floor", 12, 20, 0, 0, 0, "Floor is Empty!", expected_return=0),
 ]
 
-def bag_expansion_overrides():
+def bag_expansion_overrides(without_purse=False):
     allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
     player_handle = struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]
     player = bytearray(allocations[player_handle])
@@ -100,7 +100,18 @@ def bag_expansion_overrides():
     bag = bytearray(allocations[bag_handle])
     struct.pack_into("<HH", bag, 36, 1, 1)
     struct.pack_into("<H", bag, 43, item_handle)
+    if without_purse:
+        struct.pack_into("<H", player, 43 + 14 * 5, 0)
     return {player_handle: bytes(player), bag_handle: bytes(bag)}
+
+def full_bag_overrides(without_purse=False):
+    overrides = bag_expansion_overrides(without_purse=without_purse)
+    player_handle = struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]
+    bag_handle = struct.unpack_from("<H", overrides[player_handle], 43 + 13 * 5)[0]
+    bag = bytearray(overrides[bag_handle])
+    bag[9] |= 0x40
+    overrides[bag_handle] = bytes(bag)
+    return overrides
 
 def potion_overrides(subtype, flags):
     allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
@@ -111,6 +122,16 @@ def potion_overrides(subtype, flags):
     potion[:10] = bytes(10)
     potion[0], potion[1], potion[9] = 1, subtype, flags
     return {item_handle: bytes(potion)}
+
+def scroll_overrides(subtype, flags):
+    allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
+    map_handle = struct.unpack_from("<H", n["level_two_data"], 0x4A66 + 41 * 2)[0]
+    root_handle = struct.unpack_from("<H", allocations[map_handle], 2)[0]
+    item_handle = struct.unpack_from("<H", allocations[root_handle], 43)[0]
+    scroll = bytearray(allocations[item_handle])
+    scroll[:] = bytes(len(scroll))
+    scroll[0], scroll[1], scroll[9], scroll[10] = 2, subtype, flags, 0x10
+    return {item_handle: bytes(scroll)}
 
 def native_item_name(item, known_potion=False, known_kind=None, spell_known=None):
     data = bytearray(n["level_two_data"])
@@ -175,6 +196,7 @@ def native_item_knowledge(mode, kind, subtype, flags, initial_byte):
                 changedItemOffsets=[index for index, (before, value) in enumerate(zip(item, after_item)) if before != value])
 
 bag_trace = capture("wand-bag-expand", 17, 21, 41, 3, 5, "Wand", overrides=bag_expansion_overrides())
+traces.append(capture("wand-full-bag", 17, 21, 41, 3, 5, None, overrides=full_bag_overrides()))
 bag_records = {item["handle"]: bytes.fromhex(item["hex"]) for item in bag_trace["before"]["allocations"]}
 bag_player = bag_records[struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]]
 bag_handle = struct.unpack_from("<H", bag_player, 43 + 13 * 5)[0]
@@ -188,7 +210,7 @@ for kind, subtype_count, flag_values in ((1, 43, (0, 1, 3, 5, 7)), (5, 11, range
             item = bytearray(22)
             item[0], item[1], item[9] = kind, subtype, flags
             probe = native_item_name(bytes(item))
-            item_name_cases.append(dict(kind=kind, subtype=subtype, flags=flags, managedSupported=kind != 1 or bool(flags & 1),
+            item_name_cases.append(dict(kind=kind, subtype=subtype, flags=flags, managedSupported=True,
                                          itemHex=bytes(item).hex(), **probe))
 for subtype in range(43):
     item = bytearray(22)
@@ -243,6 +265,33 @@ traces.append(capture("potion-get", 17, 21, 41, 1, 2, "Elixir of Heal Minor Woun
                       overrides=potion_overrides(2, 1)))
 traces.append(capture("potion-known-get", 17, 21, 41, 1, 2, "Elixir of Heal Minor Wounds",
                       overrides=potion_overrides(2, 0), data_overrides={0x3D7C: 1 << 2}))
+traces.append(capture("potion-unknown-get", 17, 21, 41, 1, 2, "A Potion",
+                      overrides=potion_overrides(2, 0)))
+traces.append(capture("scroll-identified-get", 17, 21, 41, 2, 14, "Scroll of Cold Bolt",
+                      overrides=scroll_overrides(14, 1)))
+traces.append(capture("scroll-identified-get-bag-expand", 17, 21, 41, 2, 14, "Scroll of Cold Bolt",
+                      overrides={**scroll_overrides(14, 1), **bag_expansion_overrides()}))
+traces.append(capture("scroll-known-get", 17, 21, 41, 2, 14, "Scroll of Cold Bolt",
+                      overrides=scroll_overrides(14, 0), data_overrides={0x3D8D: 1 << 6}))
+traces.append(capture("scroll-unknown-get", 17, 21, 41, 2, 14, "A Scroll",
+                      overrides=scroll_overrides(14, 0)))
+
+def named_item_overrides(kind, subtype, flags):
+    allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
+    map_handle = struct.unpack_from("<H", n["level_two_data"], 0x4A66 + 41 * 2)[0]
+    root_handle = struct.unpack_from("<H", allocations[map_handle], 2)[0]
+    item_handle = struct.unpack_from("<H", allocations[root_handle], 43)[0]
+    item = bytearray(len(allocations[item_handle]))
+    item[0], item[1], item[9] = kind, subtype, flags
+    return {item_handle: bytes(item)}
+
+for name, kind, subtype, flags, text in (
+        ("wand", 3, 5, 0, "Wand"), ("staff", 4, 1, 0, "Staff"),
+        ("amulet", 5, 10, 0, "An Amulet"), ("cloak", 12, 2, 0, "A Cloak"),
+        ("ring", 13, 1, 0, "A Ring"), ("boots", 14, 1, 0, "Boots"),
+        ("belt", 15, 1, 0, "2 Slot Belt")):
+    traces.append(capture(f"named-{name}-get", 17, 21, 41, kind, subtype, text,
+                          overrides=named_item_overrides(kind, subtype, flags)))
 
 def currency_overrides(denomination, quantity, without_purse=False):
     allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
@@ -274,6 +323,16 @@ for denomination in range(1, 5):
 traces.append(capture("coin-no-purse", 17, 21, 41, 18, 1,
                       ["You have no purse!", currency_name(1, 7)],
                       overrides=currency_overrides(1, 7, without_purse=True)))
+traces.append(capture("coin-no-purse-bag-expand", 17, 21, 41, 18, 1,
+                      ["You have no purse!", currency_name(1, 7)],
+                      overrides={**currency_overrides(1, 7, without_purse=True),
+                                 **bag_expansion_overrides(without_purse=True)}))
+full_coin_overrides = full_bag_overrides(without_purse=True)
+coin_overrides = currency_overrides(1, 7, without_purse=True)
+player_handle = struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]
+full_coin_overrides.update({handle: raw for handle, raw in coin_overrides.items() if handle != player_handle})
+traces.append(capture("coin-no-purse-full-bag", 17, 21, 41, 18, 1, ["You have no purse!"],
+                      overrides=full_coin_overrides))
 digest = hashlib.sha256()
 for trace in traces:
     digest.update(bytes.fromhex(trace["resultSha256"]))

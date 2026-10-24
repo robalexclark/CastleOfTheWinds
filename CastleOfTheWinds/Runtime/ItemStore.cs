@@ -40,8 +40,16 @@ internal sealed class ItemStore
             throw new InvalidDataException("Episode Two heap records or object handles are incomplete.");
         data = world.Player.Data; player = world.Player.PlayerHandle;
         tables = image.Data(image.Segments[12]);
-        next = checked((ushort)(records.Keys.Max() + 2));
+        ushort minimumNext = checked((ushort)(records.Keys.Max() + 2));
+        next = minimumNext;
         entityListOffset = 0x4fd2;
+    }
+    internal void RestoreNextHandle(ushort nativeNext)
+    {
+        ushort minimumNext = checked((ushort)(records.Keys.Max() + 2));
+        if (nativeNext < minimumNext || (nativeNext & 1) != 0)
+            throw new ArgumentOutOfRangeException(nameof(nativeNext), "Native C2 allocation handle must be aligned and above retained heap records.");
+        next = nativeNext;
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
     // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.

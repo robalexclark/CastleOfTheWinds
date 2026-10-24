@@ -10,7 +10,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoItemUseSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string ResultHash = "539483033e51814b8beea50ad86a6c56406d6619ce1dec282d97c47cc1e1808b";
+    const string ResultHash = "a8c142b1334a114c5ead9476dfede776ae9379e43483e2b644bd05e50613ee7e";
     const string RestoreAttributeResultHash = "faec307b9bb8b9b973e90633c0b84857fff992cba9992f6258191552708b21a7";
     const string StatChangePotionResultHash = "a3387e247e93c22fc143273ebbb41657afd904d0ac92a87814dfa74a21f523bf";
     const string SpellCastResultHash = "79ac58f23bd0a735423592b265e82ea06eead3ab645477a1f93d0bbff86810be";
@@ -55,7 +55,7 @@ public static class EpisodeTwoItemUseSelfTest
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash && root.GetProperty("resultSha256").GetString() == ResultHash &&
-                root.GetProperty("traces").GetArrayLength() == 51,
+                root.GetProperty("traces").GetArrayLength() == 52,
             "C2 item-use fixture identity changed.");
         CheckClairvoyanceTargetFixture(image, root);
         CheckRestoreAttributeFixture(image);
@@ -512,6 +512,30 @@ public static class EpisodeTwoItemUseSelfTest
                 activeEffectRecords.Count == afterActiveEffectRecords.Count &&
                 activeEffectRecords.All(pair => afterActiveEffectRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "C2 Levitation use with an active effect did not refuse without mutation.");
+
+        JsonElement activeLevitation = root.GetProperty("traces")[51];
+        Require(activeLevitation.GetProperty("name").GetString() == "generated-levitation-potion-active" &&
+                activeLevitation.GetProperty("nativeReturn").GetInt32() == 1 &&
+                activeLevitation.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 native active Levitation potion result changed.");
+        RecoveredEpisodeTwoStartWorld activeLevitationWorld = RestoreWorld(activeLevitation.GetProperty("before"));
+        ushort activeLevitationHandle = activeLevitation.GetProperty("setup").GetProperty("itemHandle").GetUInt16();
+        var activeLevitationSession = new EpisodeTwoStartSession(image, activeLevitationWorld, importedPartOne: false, showPartOneStory: false);
+        var activeLevitationBefore = activeLevitationSession.Snapshot();
+        EpisodeTwoItemUseResult activeLevitationResult = activeLevitationSession.Use(activeLevitationHandle);
+        activeLevitationWorld = activeLevitationSession.World;
+        expectedData = Convert.FromHexString(activeLevitation.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(activeLevitationResult.Messages.Length == 0 && activeLevitationResult.State.Bag.All(item => item.Handle != activeLevitationHandle) &&
+                activeLevitationResult.State.Clock - activeLevitationBefore.Clock == 100 &&
+                ItemStore.Word(activeLevitationWorld.Player.Data, 0x4A34) == 2 &&
+                activeLevitationWorld.Player.Data.AsSpan(0x4F1E, 10).SequenceEqual(expectedData.AsSpan(0x4F1E, 10)) &&
+                activeLevitationWorld.Player.Data.AsSpan(0x4DEC, 2).SequenceEqual(expectedData.AsSpan(0x4DEC, 2)) &&
+                activeLevitationWorld.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(expectedData.AsSpan(0x0CF2, 0x3000)) &&
+                activeLevitationWorld.Player.Data.AsSpan(0x3D0A, 4).SequenceEqual(expectedData.AsSpan(0x3D0A, 4)) &&
+                activeLevitationWorld.Player.Data.AsSpan(0x4D5C, 3).SequenceEqual(expectedData.AsSpan(0x4D5C, 3)) &&
+                activeLevitationWorld.Player.Data.AsSpan(0x4FCA, 4).SequenceEqual(expectedData.AsSpan(0x4FCA, 4)),
+            "C2 active Levitation potion stack, message, time, RNG or consumption differs from native.");
+        CompareRecords(new ItemStore(activeLevitationWorld, image).Records, activeLevitation.GetProperty("after").GetProperty("allocations"));
 
         JsonElement detectScroll = root.GetProperty("traces")[23], detectScrollSetup = detectScroll.GetProperty("setup");
         Require(detectScroll.GetProperty("name").GetString() == "generated-detect-monsters-scroll" &&
@@ -2759,7 +2783,7 @@ public static class EpisodeTwoItemUseSelfTest
 
     static void CompareRecords(IReadOnlyDictionary<ushort, byte[]> actual, JsonElement expected)
     {
-        Require(actual.Count == expected.GetArrayLength(), "C2 item-use heap ownership count differs from native.");
+        Require(actual.Count == expected.GetArrayLength(), $"C2 item-use heap ownership count differs from native: managed={actual.Count}, native={expected.GetArrayLength()}.");
         foreach (JsonElement item in expected.EnumerateArray())
         {
             ushort handle = item.GetProperty("handle").GetUInt16(); byte[] wanted = Convert.FromHexString(item.GetProperty("hex").GetString()!);

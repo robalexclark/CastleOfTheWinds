@@ -8,10 +8,16 @@ public static class EpisodeTwoCurrencyFactoryRules
     public static byte[] Create(int denomination, ushort level, ReadOnlySpan<byte> data,
         ReadOnlySpan<byte> definitions, ref uint random)
     {
-        if (denomination is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(denomination));
+        if (denomination is < 0 or > 4) throw new ArgumentOutOfRangeException(nameof(denomination));
         if (data.Length < 0x4d68 || definitions.Length < 0x20a0)
             throw new ArgumentException("Expected the complete Episode Two data and currency tables.");
         int effectiveLevel = Math.Min((int)level, 16);
+        if (denomination == 0)
+        {
+            ushort selected = EpisodeTwoLevelSelectionRules.Select(0, definitions.Slice(0x167, 10),
+                (ushort)effectiveLevel, ref random);
+            denomination = selected == 0 ? 1 : selected;
+        }
         int rolls = Math.Max(1, effectiveLevel - (definitions[0x167 + denomination] - 1));
         ushort bound = BinaryPrimitives.ReadUInt16LittleEndian(definitions[(0x2096 + denomination * 2)..]);
         uint quantity = 0;

@@ -13,17 +13,17 @@ internal static class EpisodeTwoFloorPickupActions
         byte index = data[cell];
         if (index == 0)
             return (world, ["Floor is Empty!"]);
-        if (ItemStore.Word(data, 0x0096) != 2)
-            throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
+        if (ItemStore.Word(data, 0x0096) is < 2 or > 5)
+            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
         if (!world.MapObjects.TryGetValue(index, out byte[]? mapObject) ||
             !world.ObjectHandles.TryGetValue(index, out ushort objectHandle))
-            throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
+            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
         ushort root = ItemStore.Word(mapObject, 2);
         if (root == 0)
             return (world, ["Floor is Empty!"]);
         if (ItemStore.Word(mapObject, 0) != 0 || (mapObject[5] & 0xFC) != 0 ||
             (mapObject[4] & 0x7F) != 0 || ItemStore.Word(mapObject, 6) != 0)
-            throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
+            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
         ushort[] contents = items.Contents(root);
         ushort bag = items.PlayerSlot(13);
         List<string> messages = [];
@@ -44,10 +44,9 @@ internal static class EpisodeTwoFloorPickupActions
             }
             else
             {
-                byte[] bagRecord = items.Record(bag);
-                if (ItemStore.Word(bagRecord, 36) != 0 || ItemStore.Word(bagRecord, 38) != 1)
-                    throw new NotSupportedException("C2 no-purse currency Get is recovered only for an empty one-slot bag.");
                 messages.Add("You have no purse!");
+                if (IsFullNonExpandingContainer(items, bag, contents[0]))
+                    return (world, messages.ToArray());
                 items.Remove(root, contents[0]);
                 if (!items.Append(bag, contents[0]))
                 {
@@ -68,21 +67,19 @@ internal static class EpisodeTwoFloorPickupActions
                 bagSupported = count == 0 && capacity == 1 || count == 1 && capacity == 1 &&
                     EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
             }
-            if (contents.Length != 1) throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
+            if (contents.Length != 1) throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
             byte[] item = items.Record(contents[0]);
-            pickupName = (data[0x4E23], data[0x4E22], index, item[0], item[1]) switch
-            {
-                (17, 21, 41, 3, 5) => "Wand",
-                (1, 14, 40, 7, 5) => "Suit of Chain Mail",
-                (17, 21, 41, 1, 2) when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
-                _ => throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.")
-            };
-            if (item.Length < 10) throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
-            bool capturedWandOrArmor = item[0] is 3 or 7 && item[1] == 5 && item[9] == (item[0] == 3 ? 2 : 0);
-            bool capturedPotion = data[0x4E23] == 17 && data[0x4E22] == 21 && index == 41 && item[0] == 1 && item[1] == 2 &&
-                item[9] is 0 or 1 && EpisodeTwoTableItemNameRecovery.IsSupported(item, data);
-            if (!(capturedWandOrArmor || capturedPotion) || !bagSupported)
-                throw new NotSupportedException("C2 Get is recovered only for the captured level-two Wand, Chain Mail and identified-potion cases.");
+            if (item.Length < 10)
+                throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
+            bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;
+            pickupName = capturedChainMail ? "Suit of Chain Mail" :
+                EpisodeTwoTableItemNameRecovery.IsSupported(item, data)
+                    ? EpisodeTwoTableItemNameRecovery.ReadName(image, item, data)
+                    : throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
+            if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsSupported(item, data)) || !bagSupported)
+                throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
+            if (IsFullNonExpandingContainer(items, bag, contents[0]))
+                return (world, []);
 
             items.Remove(root, contents[0]);
             if (!items.Append(bag, contents[0]))
@@ -111,5 +108,12 @@ internal static class EpisodeTwoFloorPickupActions
         data[cell] = 0;
         if (messages.Count == 0 && pickupName is not null) messages.Add(pickupName);
         return (world, messages.ToArray());
+    }
+
+    static bool IsFullNonExpandingContainer(ItemStore items, ushort container, ushort item)
+    {
+        byte[] record = items.Record(container);
+        return (items.Record(item)[9] & 0x80) == 0 && ItemStore.Word(record, 36) == ItemStore.Word(record, 38) && (record[9] & 0x40) != 0 &&
+            items.Admission(container, item).Result.Allowed;
     }
 }

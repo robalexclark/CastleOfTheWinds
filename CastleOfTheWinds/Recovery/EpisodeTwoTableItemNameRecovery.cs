@@ -64,7 +64,7 @@ internal static class EpisodeTwoTableItemNameRecovery
     public static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
         item.Length >= 12 && ItemStore.Word(item, 6) == 0 && (item[0] switch
         {
-            1 => item.Length >= 22 && item[1] < PotionNames.Length && ((item[9] & 1) != 0 || EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1])),
+            1 => item.Length >= 22 && item[1] < PotionNames.Length,
             2 => item.Length >= 22 && (item[1] == 1
                 ? ItemStore.Read32(item, 16) < (uint)SpellNames.Length &&
                   ((item[9] & 1) != 0 || data.Length > 0x55C + (int)ItemStore.Read32(item, 16) * 12 && data[0x55C + (int)ItemStore.Read32(item, 16) * 12] != 0xFF)
@@ -92,6 +92,7 @@ internal static class EpisodeTwoTableItemNameRecovery
         if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind3, 4, 5, 12, 13, 14, 15 or 16 item with a captured subtype.", nameof(item));
         if (item[0] == 1)
         {
+            if ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1])) return "A Potion";
             string potionPrefix = (item[9] & 6) switch { 0 or 2 => "", 4 => "Cursed ", 6 => "Uncursed ", _ => throw new InvalidDataException("C2 potion-name flag mask is invalid.") };
             return potionPrefix + PotionNames[item[1]];
         }

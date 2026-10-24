@@ -1068,7 +1068,7 @@ def capture_spell_learning_book(already_known):
 spell_learning_trace = capture_spell_learning_book(False)
 spell_learning_known_trace = capture_spell_learning_book(True)
 
-def capture_levitation_item(subtype, kind, expected_hex, name, duration):
+def capture_levitation_item(subtype, kind, expected_hex, name, duration, active=False):
     handle = create_level_two_potion(subtype, expected_hex, kind)
     player = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
     player_pointer, player_length = heap[player]
@@ -1082,6 +1082,9 @@ def capture_levitation_item(subtype, kind, expected_hex, name, duration):
     struct.pack_into("<H", player_record, 0x3F, bag)
     cpu.mem_write(data_base + bag_pointer, bytes(bag_record))
     cpu.mem_write(data_base + player_pointer, bytes(player_record))
+    if active:
+        cpu.mem_write(data_base + 0x4A34, struct.pack("<H", 1))
+        cpu.mem_write(data_base + 0x4F1E, struct.pack("<HHHHH", 7, 62, 0xFFFF, 0, 0))
     before_data = bytes(cpu.mem_read(data_base, 0x10000))
     before_allocations = [dict(handle=h, length=length,
                                hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
@@ -1094,7 +1097,11 @@ def capture_levitation_item(subtype, kind, expected_hex, name, duration):
                          for h, (pointer, length) in sorted(heap.items())]
     after_by_handle = {allocation["handle"]: bytes.fromhex(allocation["hex"])
                        for allocation in after_allocations}
-    assert native_return == 1 and len(n["status_calls"]) == 1, (name, native_return, n["status_calls"])
+    expected_status = [] if active else [[1 if kind == 1 else 0, "You float into the air!"]]
+    assert native_return == 1 and n["status_calls"] == expected_status, (name, native_return, n["status_calls"])
+    if active:
+        assert struct.unpack_from("<H", after_data, 0x4A34)[0] == 2
+        assert after_data[0x4F1E:0x4F28] == before_data[0x4F1E:0x4F28]
     assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + 100
     assert after_data[0x4FCA:0x4FCE] == before_data[0x4FCA:0x4FCE]
     assert handle not in after_by_handle
@@ -1102,7 +1109,7 @@ def capture_levitation_item(subtype, kind, expected_hex, name, duration):
         name=name,
         setup=dict(level=2, factorySlice=instruction_slice(10, 0x07C0, 615), factoryMode=64,
                    factorySubtype=subtype, factoryKind=kind, factoryLevel=0, itemHandle=handle,
-                   duration=duration, useSlot=15, activeContainerOffset=0x3F,
+                   duration=duration, activeEffect=active, useSlot=15, activeContainerOffset=0x3F,
                    useSlice=instruction_slice(10, 0x1538, 590),
                    effectSlice=instruction_slice(13, 0x070A, 1984),
                    knowledgeSlice=instruction_slice(10, 0x196C, 141),
@@ -1118,6 +1125,9 @@ levitation_traces = [
                             "generated-levitation-potion", 30),
     capture_levitation_item(11, 2, "020b90010000000054021100691000000b0000000000",
                             "generated-levitation-scroll", 15)]
+active_levitation_trace = capture_levitation_item(
+    1, 1, "0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000",
+    "generated-levitation-potion-active", 30, active=True)
 
 poison_handle = create_level_two_potion(11, "010bdc05000000005402110078100000010000000000")
 player = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
@@ -1250,7 +1260,7 @@ levitation_expiry = capture_day_effect_expiry(
 detect_monsters_expiry = capture_day_effect_expiry(
     trace, 93, 0x4A48, "You can no longer sense monsters", "detect-monsters")
 
-root = dict(sourceSha256=SOURCE_HASH, traces=[trace, no_wake_trace, no_effect_trace, water_trace, object_trace, *mana_traces, *heal_traces, scroll_trace, phase_door_trace, detect_objects_scroll_trace, detect_traps_scroll_trace, detect_traps_far_trace, detect_traps_potion_trace, *major_heal_traces, *map_quadrant_traces, map_level_trace, spell_learning_trace, spell_learning_known_trace, *levitation_traces, poison_trace, poison_scroll_trace, teleport_scroll_trace, teleport_cancel_trace, teleport_target_trace])
+root = dict(sourceSha256=SOURCE_HASH, traces=[trace, no_wake_trace, no_effect_trace, water_trace, object_trace, *mana_traces, *heal_traces, scroll_trace, phase_door_trace, detect_objects_scroll_trace, detect_traps_scroll_trace, detect_traps_far_trace, detect_traps_potion_trace, *major_heal_traces, *map_quadrant_traces, map_level_trace, spell_learning_trace, spell_learning_known_trace, *levitation_traces, poison_trace, poison_scroll_trace, teleport_scroll_trace, teleport_cancel_trace, teleport_target_trace, active_levitation_trace])
 root["levitationExpiry"] = levitation_expiry
 root["detectMonstersExpiry"] = detect_monsters_expiry
 root["resultSha256"] = hashlib.sha256(json.dumps(root, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

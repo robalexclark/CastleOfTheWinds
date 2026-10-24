@@ -32,6 +32,9 @@ public sealed class EpisodeTwoStartSession
     readonly byte[] tileCategories;
     readonly byte[] tileRevealMarkers;
     readonly byte[] terrainDefinitions;
+    readonly Func<DateTime> readLocalClock;
+    readonly StartupTimeZone startupTimeZone;
+    readonly Dictionary<ushort, byte[]> generatedFloorCaches = new();
     readonly object gate = new();
     bool importedPartOne;
     readonly bool movementAllowed;
@@ -40,6 +43,7 @@ public sealed class EpisodeTwoStartSession
     byte[]? levelZeroCache;
     byte[]? levelOneCache;
     ushort nextCacheToken = 1;
+    ushort nextGeneratedCacheHandle;
     ushort storyPage;
     string? storyText;
     bool pendingClairvoyanceTarget;
@@ -51,8 +55,10 @@ public sealed class EpisodeTwoStartSession
     internal byte[]? LevelZeroCache => levelZeroCache;
     internal byte[]? LevelOneCache => levelOneCache;
 
-    public EpisodeTwoStartSession(NeImage image, ReadOnlySpan<byte> attributes)
-        : this(image, EpisodeTwoStartWorldRecovery.Create(image, attributes), false)
+    public EpisodeTwoStartSession(NeImage image, ReadOnlySpan<byte> attributes,
+        StartupTimeZone? startupTimeZone = null)
+        : this(image, EpisodeTwoStartWorldRecovery.Create(image, attributes), false, false, true, false, null,
+            startupTimeZone)
     {
     }
 
@@ -72,15 +78,28 @@ public sealed class EpisodeTwoStartSession
     }
 
     internal EpisodeTwoStartSession(NeImage image, RecoveredEpisodeTwoStartWorld world, bool importedPartOne,
-        bool showPartOneStory, bool movementAllowed, bool coldStartConnector = false)
+        bool showPartOneStory, bool movementAllowed, bool coldStartConnector = false,
+        Func<DateTime>? readLocalClock = null, StartupTimeZone? startupTimeZone = null,
+        IReadOnlyDictionary<ushort, byte[]>? generatedFloorCaches = null)
     {
         this.image = image;
         this.world = world;
         this.importedPartOne = importedPartOne;
         this.movementAllowed = movementAllowed;
         this.coldStartConnector = coldStartConnector;
+        this.readLocalClock = readLocalClock ?? (() => DateTime.Now);
+        this.startupTimeZone = startupTimeZone ?? StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
+        if (generatedFloorCaches is not null)
+            foreach (var pair in generatedFloorCaches) this.generatedFloorCaches.Add(pair.Key, pair.Value.ToArray());
         byte[] tiles = terrainDefinitions = image.Data(image.Segments[17]);
         tileRevealMarkers = Enumerable.Range(0, 256).Select(tile => tiles[0xF5 + tile * 4]).ToArray();
+        nextGeneratedCacheHandle = 0xa000;
+        for (int level = 0; level < 28; level++)
+        {
+            ushort handle = Word(world.Player.Data, 0x3d9c + level * 36);
+            if (handle >= nextGeneratedCacheHandle && handle < 0xfffe)
+                nextGeneratedCacheHandle = (ushort)(handle + 2);
+        }
         tileDefinitions = Enumerable.Range(0, 256).Select(tile => tiles[0xF6 + tile * 4]).ToArray();
         tileCategories = Enumerable.Range(0, 256).Select(tile => tiles[0xF7 + tile * 4]).ToArray();
         if (showPartOneStory)
@@ -116,6 +135,9 @@ public sealed class EpisodeTwoStartSession
             if (storyPage != 0) throw new NotSupportedException("Continue the story before moving.");
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
+            if (Word(data, 0x0096) is >= 3 and <= 5) return MoveGeneratedDungeonFloor(action);
+            if (Word(data, 0x0096) == 2 && action is 9 or 10)
+                throw new NotSupportedException("C2 level-two stair transitions into generated floors are not yet recovered.");
             bool keepStory = IsKeepStoryTarget(data, action);
             bool connector = EpisodeTwoLevelTransitionRecovery.IsConnectorEntry(world, action) ||
                 coldStartConnector && action == 1 && data[0x4E23] == 20 && data[0x4E22] == 0 ||
@@ -292,6 +314,493 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
+    EpisodeTwoMoveResult MoveGeneratedDungeonFloor(ushort action)
+    {
+        if (action is 9 or 10)
+        {
+            return MoveGeneratedDungeonStair(action);
+        }
+        if (action == 42)
+            throw new NotSupportedException("C2 generated-floor Search requires the unrecovered 600-tick scheduler path.");
+        if (action is < 1 or > 8)
+            throw new NotSupportedException("C2 generated-floor actions outside movement, stairs and Search are not recovered.");
+        RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
+        byte[] data = stagedWorld.Player.Data;
+        Span<byte> calendar = stackalloc byte[4];
+        data.AsSpan(0x4d5b, 4).CopyTo(calendar);
+        var actorTarget = new MapPosition(data[0x4e23], data[0x4e22]);
+        MapPosition? destination = action is >= 1 and <= 8
+            ? MovementRules.GetBoundedDestination(action, actorTarget, (short)Word(data, 0x038a), (short)Word(data, 0x0388), 0)?.Position
+            : null;
+        byte trapIndex = 0;
+        bool supportedSpikeTrap = false;
+        bool randomTrapdoor = false;
+        if (destination is { } target)
+        {
+            int cell = 0x0cf2 + (target.Y * 64 + target.X) * 3;
+            if ((data[cell + 1] & 1) != 0)
+            {
+                supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects, target, out trapIndex);
+                randomTrapdoor = !supportedSpikeTrap && EpisodeTwoDungeonTrapActions.IsRandomTrapdoor(
+                    data, tileCategories, stagedWorld.MapObjects, target);
+                if (!supportedSpikeTrap && !randomTrapdoor)
+                    throw new NotSupportedException("This C2 generated-floor event or trap type is not recovered.");
+            }
+        }
+        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, action,
+                supportedSpikeTrap || randomTrapdoor, advanceCalendar: !randomTrapdoor))
+            return new(false, ReadState());
+        var items = new ItemStore(stagedWorld, image);
+        if (randomTrapdoor)
+        {
+            var transition = EpisodeTwoDungeonTrapActions.TriggerRandomTrapdoor(image, data, stagedWorld.MapObjects,
+                stagedWorld.ObjectHandles, items, destination!.Value);
+            stagedWorld = stagedWorld with
+            {
+                Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
+            };
+            return MoveGeneratedDungeonFloorToLevel(stagedWorld, transition.DestinationLevel, null, null,
+                [transition.Message], actionAlreadyAdvanced: false);
+        }
+        string[] trapMessages = supportedSpikeTrap
+            ? EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects, stagedWorld.ObjectHandles, items,
+                tileDefinitions, tileCategories, tileRevealMarkers, trapIndex)
+            : [];
+        var actorMessages = new List<string>();
+        byte[][] actors = ReadScheduledActors(data, items);
+        if (!RunGeneratedFloorActors(data, stagedWorld, items, actors,
+                new(data[0x4e23], data[0x4e22]), actorMessages,
+                allowCapturedRandomMoves: Word(data, 0x0096) == 5))
+            throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a clock-only branch.");
+        if (data[0x4fce] == 4) calendar.CopyTo(data.AsSpan(0x4d5b));
+        world = stagedWorld;
+        string message = string.Join("\n", trapMessages.Concat(actorMessages));
+        return new(true, ReadState(), message.Length == 0 ? null : message);
+    }
+
+    EpisodeTwoMoveResult MoveGeneratedDungeonStair(ushort action)
+    {
+        EpisodeTwoStairConnection connection = EpisodeTwoGeneratedStairRules.FindConnection(world.Player.Data, action)
+            ?? throw new NotSupportedException("C2 generated-level climb actions require the matching recorded stair and connection.");
+        if (connection.DestinationLevel is < 3 or > 5)
+            throw new NotSupportedException("C2 generated-level stair transitions to levels outside three through five are not recovered.");
+        return MoveGeneratedDungeonFloorToLevel(CloneWorld(world), connection.DestinationLevel,
+            connection.DestinationEntry, null, [], actionAlreadyAdvanced: false);
+    }
+
+    EpisodeTwoMoveResult MoveGeneratedDungeonFloorToLevel(RecoveredEpisodeTwoStartWorld stagedWorld,
+        ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
+        bool actionAlreadyAdvanced)
+    {
+        byte[] data = stagedWorld.Player.Data;
+        if (data[0x4fce] != 1 || Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
+            Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0))
+            throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
+        if (nextGeneratedCacheHandle is 0 or > 0xfffc)
+            throw new NotSupportedException("C2 generated-floor cache handle space is exhausted.");
+
+        var items = new ItemStore(stagedWorld, image);
+        ushort sourceLevel = Word(data, 0x0096), sourceCacheHandle = nextGeneratedCacheHandle;
+        byte[] sourceCache = EpisodeTwoLevelCacheRecovery.Save(stagedWorld, sourceCacheHandle);
+        int destinationDescriptor = 0x3d9c + destinationLevel * 36;
+        ushort destinationCacheHandle = Word(data, destinationDescriptor);
+        Dictionary<ushort, byte[]> stagedCaches = generatedFloorCaches.ToDictionary(pair => pair.Key, pair => pair.Value);
+        stagedCaches.Add(sourceCacheHandle, sourceCache);
+
+        stagedWorld = EpisodeTwoLevelCacheRecovery.ClearActiveFloor(stagedWorld, items);
+        ItemStore.Put(data, 0x0096, destinationLevel);
+        int levelDescriptor = 0x3da0 + destinationLevel * 36;
+        ItemStore.Put(data, 0x0388, data[levelDescriptor]);
+        ItemStore.Put(data, 0x038a, data[levelDescriptor + 1]);
+        if (destinationCacheHandle != 0)
+        {
+            if (!stagedCaches.Remove(destinationCacheHandle, out byte[]? cache))
+                throw new NotSupportedException("C2 generated-level cache handle has no session-owned floor payload.");
+            stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
+            if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
+            ItemStore.Put(data, destinationDescriptor, (ushort)0);
+        }
+        else
+        {
+            uint seed = generationSeed ?? StartupClockRules.Sample(readLocalClock, startupTimeZone);
+            stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, items, seed);
+        }
+
+        byte x, y;
+        if (destinationEntry is byte entryIndex)
+        {
+            int entry = 0x3da2 + destinationLevel * 36 + entryIndex * 4;
+            x = data[entry + 1];
+            y = data[entry];
+        }
+        else
+        {
+            uint random = ItemStore.Read32(data, 0x4fca);
+            MapPosition? landing = EpisodeTwoDungeonFloorPlacementRules.Find(data, 1, index =>
+            {
+                if (!stagedWorld.MapObjects.TryGetValue(index, out byte[]? record) || record.Length < 8)
+                    throw new InvalidDataException("C2 random floor arrival references an unresolved map object.");
+                return new(ItemStore.Word(record, 0), ItemStore.Word(record, 2), record[4], record[5],
+                    ItemStore.Word(record, 6));
+            }, ref random);
+            if (landing is not MapPosition point)
+                throw new NotSupportedException("C2 random floor arrival has no available native landing cell.");
+            ItemStore.Put32(data, 0x4fca, random);
+            x = checked((byte)point.Y);
+            y = checked((byte)point.X);
+        }
+        if (x >= stagedWorld.Width || y >= stagedWorld.Height)
+            throw new InvalidDataException("C2 generated-floor stair entry lies outside the loaded map.");
+        data[0x4e24] = data[0x4e22]; data[0x4e25] = data[0x4e23];
+        data[0x4e23] = x; data[0x4e22] = y;
+        VisibilityRules.MarkNearby(data.AsSpan(0x0cf2, stagedWorld.Height * 64 * 3), stagedWorld.Width,
+            stagedWorld.Height, new(x, y), Word(data, 0x4e26));
+        int cell = 0x0cf2 + (y * 64 + x) * 3;
+        if ((data[cell + 1] & 8) != 0)
+            RoomRevealRules.Reveal(data.AsSpan(0x0cf2, stagedWorld.Height * 64 * 3), stagedWorld.Width,
+                stagedWorld.Height, new(x, y), tileRevealMarkers, tileDefinitions);
+
+        if (destinationCacheHandle != 0) SynchronizeGeneratedFloorActorClocks(data, items);
+        if (!actionAlreadyAdvanced)
+        {
+            ushort elapsed = ActionCostRules.ScaleRatio(
+                ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
+            EpisodeTwoPlayerMovementRules.AdvanceCalendar(data, elapsed);
+            if (elapsed != 0) data[0x4e2e] = 0;
+        }
+        byte[][] actors = ReadScheduledActors(data, items);
+        var actorMessages = new List<string>();
+        if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, new(x, y), actorMessages,
+                allowCapturedRandomMoves: destinationCacheHandle != 0))
+            throw new NotSupportedException("C2 generated-floor transition reached an unrecovered actor turn.");
+
+        stagedWorld = stagedWorld with
+        {
+            Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
+        };
+        world = stagedWorld;
+        generatedFloorCaches.Clear();
+        foreach (var pair in stagedCaches) generatedFloorCaches.Add(pair.Key, pair.Value);
+        nextGeneratedCacheHandle = checked((ushort)(sourceCacheHandle + 2));
+        messages = [.. messages, .. actorMessages];
+        return new(true, ReadState(), messages.Length == 0 ? null : string.Join("\n", messages));
+    }
+
+    bool RunGeneratedFloorActors(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[][] actors, MapPosition actorTarget, List<string> messages, bool allowCapturedRandomMoves = false)
+    {
+        foreach (byte[] actor in actors)
+        {
+            uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+            uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+            if (allowCapturedRandomMoves && IsCapturedSpecies65ClockOnlyTurn(data, actor, due, now))
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+            else if ((actor[10] & 1) != 0 && due < now &&
+                (actor[1] is 97 or 115 or >= 35 and <= 58 || allowCapturedRandomMoves &&
+                    (IsCapturedGeneratedRandomMove(data, actor) || IsCapturedGeneratedWanderMove(actor))))
+            {
+                if (!RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages, allowCapturedRandomMoves))
+                    throw new NotSupportedException($"C2 generated-floor turn is unrecovered for species {actor[1]} at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
+            }
+            else if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, data, [actor], allowActiveDefault: true))
+                throw new NotSupportedException($"C2 generated-floor turn is unrecovered for species {actor[1]} at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
+            if (data[0x4fce] == 4) break;
+        }
+        return true;
+    }
+
+    static bool IsCapturedSpecies65ClockOnlyTurn(byte[] data, byte[] actor, uint due, uint now)
+    {
+        if (actor[1] != 65 || actor[10] != 0x05 || due >= now) return false;
+        int distance = MovementRules.GetDistance(new(actor[23], actor[22]), new(data[0x4e23], data[0x4e22]));
+        return distance >= 2;
+    }
+
+    static bool IsCapturedGeneratedRandomMove(byte[] data, byte[] actor)
+    {
+        if (actor[1] is not (19 or 20 or 31 or 53 or 73 or 83 or 104 or 115) ||
+            actor[24] != 0xff || actor[25] != 0xff) return false;
+        int cell = 0x0cf2 + (actor[22] * 64 + actor[23]) * 3;
+        return actor[21] == 0xff || (data[cell + 1] & 0x20) != 0;
+    }
+
+    static bool IsCapturedGeneratedWanderMove(byte[] actor) =>
+        (actor[1] is 31 or 53 or 83) && actor[21] <= 7 && actor[24] == 0xff && actor[25] == 0xff;
+
+    static void SynchronizeGeneratedFloorActorClocks(byte[] data, ItemStore items)
+    {
+        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        foreach (byte[] actor in ReadScheduledActors(data, items))
+            BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+    }
+
+    bool RelocateGeneratedActorToEmptyCell(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
+        ItemStore items, byte[] actor, MapPosition destination)
+    {
+        int width = stagedWorld.Width, height = stagedWorld.Height;
+        var indices = new byte[height * 64];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            indices[y * 64 + x] = data[0x0cf4 + (y * 64 + x) * 3];
+        var records = new MapObjectRecord?[256];
+        foreach (var pair in stagedWorld.MapObjects)
+        {
+            byte[] raw = pair.Value;
+            ushort contents = ItemStore.Word(raw, 2), count = 0;
+            if (contents != 0)
+            {
+                byte[] list = items.Record(contents);
+                if (list.Length < 0x26) return false;
+                count = ItemStore.Word(list, 0x24);
+            }
+            if (ItemStore.Word(data, 0x4a66 + pair.Key * 2) != stagedWorld.ObjectHandles[pair.Key]) return false;
+            records[pair.Key] = new(ItemStore.Word(raw, 0), contents, raw[4], raw[5],
+                ItemStore.Word(raw, 6), count);
+        }
+        byte[] code = image.Data(image.Segments[15]);
+        EntityRelocation relocation = EntityRelocationRules.Commit(
+            new MapPosition(actor[23], actor[22]), destination, stagedWorld.Width, stagedWorld.Height,
+            ItemStore.Word(actor, 28), actor[21], ItemStore.Read32(actor, 14), actor[7], actor[6],
+            indices, records, code.AsSpan(0x0aa7, 49));
+        if (!relocation.Success || stagedWorld.ObjectHandles is not Dictionary<byte, ushort> handles ||
+            stagedWorld.MapObjects is not Dictionary<byte, byte[]> mapObjects) return false;
+
+        var updatedObjects = new Dictionary<byte, byte[]>();
+        for (int slot = 1; slot < records.Length; slot++)
+        {
+            if (records[slot] is not MapObjectRecord value) continue;
+            byte index = checked((byte)slot);
+            if (!handles.TryGetValue(index, out ushort handle))
+            {
+                handle = ItemStore.Word(data, 0x4a66);
+                if (handle != 0)
+                {
+                    if (!items.Records.TryGetValue(handle, out byte[]? freeRecord) || freeRecord.Length != 8 ||
+                        freeRecord.AsSpan().ContainsAnyExcept((byte)0)) return false;
+                    ItemStore.Put(data, 0x4a66, (ushort)0);
+                    freeRecord.AsSpan().Clear();
+                }
+                else handle = items.Allocate(new byte[8]);
+                handles.Add(index, handle);
+                ItemStore.Put(data, 0x4a66 + index * 2, handle);
+            }
+            byte[] record = items.Record(handle);
+            ItemStore.Put(record, 0, value.EntityReference);
+            ItemStore.Put(record, 2, value.ContentsReference);
+            record[4] = value.Flags4; record[5] = value.Flags5;
+            ItemStore.Put(record, 6, value.Word6);
+            updatedObjects.Add(index, record);
+        }
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            data[0x0cf4 + (y * 64 + x) * 3] = indices[y * 64 + x];
+        actor[21] = relocation.Direction;
+        actor[22] = checked((byte)destination.Y); actor[23] = checked((byte)destination.X);
+        ItemStore.Put32(actor, 14, relocation.Clock);
+        mapObjects.Clear();
+        foreach (var pair in updatedObjects) mapObjects.Add(pair.Key, pair.Value);
+        return true;
+    }
+
+    bool RunGeneratedDefaultActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
+        byte[] actor, MapPosition actorTarget, uint now, List<string> messages, bool recycleEmptyMapObject = false)
+    {
+        if ((ItemStore.Word(actor, 10) & 0x202) != 2 || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
+            actor[24] == 0xff != (actor[25] == 0xff)) return false;
+        if (Enumerable.Range(0, actor[18]).Any(index => (actor[36 + index * 4] & 1) != 0)) return false;
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        byte[] creatureDefinitions = creatureCode;
+        uint random = ItemStore.Read32(data, 0x4fca);
+        ushort Next(ushort bound)
+        {
+            RandomStep step = EpisodeTwoRandomRules.Next(random, bound);
+            random = step.State;
+            ItemStore.Put32(data, 0x4fca, random);
+            return step.Value;
+        }
+        bool CanEnter(MapPosition point, ushort mode)
+        {
+            int cell = 0x0cf2 + (point.Y * 64 + point.X) * 3;
+            byte index = data[cell + 2];
+            ushort? first = null;
+            if (index != 0)
+            {
+                if (!stagedWorld.MapObjects.TryGetValue(index, out byte[]? record)) return false;
+                first = ItemStore.Word(record, 0);
+            }
+            return EpisodeTwoCreatureMovementRules.CanEnter(creatureDefinitions, terrainDefinitions,
+                Word(data, 0x038a), Word(data, 0x0388), actorTarget, point.X, point.Y,
+                data[cell], data[0x0cf2 + (actor[22] * 64 + actor[23]) * 3], mode, actor[1], first);
+        }
+        void Delay()
+        {
+            uint amount = (uint)Math.Max(1, actor[7] * 50 / actor[6]);
+            BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
+                BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + amount));
+        }
+        bool Relocate(MapPosition destination)
+        {
+            int oldCell = 0x0cf2 + (actor[22] * 64 + actor[23]) * 3;
+            int newCell = 0x0cf2 + (destination.Y * 64 + destination.X) * 3;
+            byte sourceIndex = data[oldCell + 2], destinationIndex = data[newCell + 2];
+            if (sourceIndex == 0 || !stagedWorld.ObjectHandles.TryGetValue(sourceIndex, out ushort sourceHandle) ||
+                !stagedWorld.MapObjects.TryGetValue(sourceIndex, out byte[]? sourceObject) ||
+                sourceHandle != ItemStore.Word(data, 0x4a66 + sourceIndex * 2) ||
+                ItemStore.Word(sourceObject, 0) != ItemStore.Word(actor, 28)) return false;
+            if (destinationIndex == 0)
+                return RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, destination);
+            if (!stagedWorld.MapObjects.TryGetValue(destinationIndex, out byte[]? destinationObject) ||
+                ItemStore.Word(destinationObject, 0) != 0) return false;
+            if (Word(sourceObject, 2) == 0)
+            {
+                if (recycleEmptyMapObject)
+                {
+                    if (Word(data, 0x4a66) != 0 ||
+                        stagedWorld.MapObjects is not Dictionary<byte, byte[]> mapObjects ||
+                        stagedWorld.ObjectHandles is not Dictionary<byte, ushort> objectHandles) return false;
+                    ItemStore.Put(data, 0x4a66, sourceHandle);
+                    ItemStore.Put(data, 0x4a66 + sourceIndex * 2, (ushort)0);
+                    mapObjects.Remove(sourceIndex);
+                    objectHandles.Remove(sourceIndex);
+                }
+                data[oldCell + 2] = 0;
+            }
+            ItemStore.Put(sourceObject, 0, 0);
+            ItemStore.Put(destinationObject, 0, ItemStore.Word(actor, 28));
+            sourceObject.CopyTo(items.Record(sourceHandle), 0);
+            destinationObject.CopyTo(items.Record(stagedWorld.ObjectHandles[destinationIndex]), 0);
+            actor[21] = creatureCode[0xaa7 + (destination.Y - actor[22] + 3) * 7 + destination.X - actor[23] + 3];
+            actor[22] = checked((byte)destination.Y);
+            actor[23] = checked((byte)destination.X);
+            Delay();
+            return true;
+        }
+
+        uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+        for (int turn = 0; due < now && turn < 16; turn++)
+        {
+            actor[26] = 0;
+            MapPosition? destination;
+            if (actor[1] == 97)
+            {
+                byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
+                var origin = new MapPosition(actor[23], actor[22]);
+                var player = new MapPosition(data[0x4e23], data[0x4e22]);
+                int distance = MovementRules.GetDistance(origin, player);
+                if (distance <= 1)
+                {
+                    bool canSeePlayer = VisibilityRules.HasLineOfSight(origin, player, point =>
+                        (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
+                    if (distance != 1 || !canSeePlayer) return false;
+                    actor[24] = data[0x4e22];
+                    actor[25] = data[0x4e23];
+                    EpisodeTwoManticoreAttacks.Run(data, actor, image, messages);
+                    due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+                    return due > now;
+                }
+                bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
+                    (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
+                int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
+                bool targetAvailable = distance < range || (data[playerCell + 1] & 4) != 0;
+                if (distance <= 1 || !targetAvailable || !visible) return false;
+                actor[24] = data[0x4e22];
+                actor[25] = data[0x4e23];
+                destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, player,
+                    point => CanEnter(point, 0));
+            }
+            else if (actor[1] is >= 35 and <= 58)
+            {
+                var origin = new MapPosition(actor[23], actor[22]);
+                int distance = MovementRules.GetDistance(origin, actorTarget);
+                byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
+                bool visible = distance < range && VisibilityRules.HasLineOfSight(origin, actorTarget, point =>
+                    (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
+                if (visible && distance < 2) return false;
+                bool viewport = origin.X >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3d84)) &&
+                    origin.X <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4dde)) &&
+                    origin.Y >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4be8)) &&
+                    origin.Y <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3cf6));
+                ushort counter = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30));
+                if (visible && (viewport || (actor[10] & 0x80) != 0))
+                {
+                    if (counter >= 4) BinaryPrimitives.WriteUInt16LittleEndian(actor.AsSpan(30), (ushort)(counter - 1));
+                    else if (counter != 0 && Next(4) == 0) return false;
+                }
+                if (visible)
+                {
+                    actor[24] = data[0x4e22];
+                    actor[25] = data[0x4e23];
+                    destination = EpisodeTwoCreatureMovementRules.ChoosePursuitStep(origin, actorTarget,
+                        point => CanEnter(point, 0));
+                }
+                else if (actor[21] == 0xff ||
+                    (data[0x0cf2 + (actor[22] * 64 + actor[23]) * 3 + 1] & 0x20) != 0)
+                {
+                    destination = null;
+                    for (int attempt = 0; attempt < 3; attempt++)
+                    {
+                        short[] delta = GeneratedDirection(Next(8));
+                        var point = new MapPosition((short)(actor[23] + delta[0]), (short)(actor[22] + delta[1]));
+                        if (!CanEnter(point, 3)) continue;
+                        destination = point;
+                        break;
+                    }
+                }
+                else
+                {
+                    destination = GeneratedWanderStep(actor, CanEnter);
+                    if (destination is null) actor[21] = 0xff;
+                }
+            }
+            else if (actor[21] == 0xff ||
+                (data[0x0cf2 + (actor[22] * 64 + actor[23]) * 3 + 1] & 0x20) != 0)
+            {
+                destination = null;
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    short[] delta = GeneratedDirection(Next(8));
+                    var point = new MapPosition((short)(actor[23] + delta[0]), (short)(actor[22] + delta[1]));
+                    if (!CanEnter(point, 3)) continue;
+                    destination = point;
+                    break;
+                }
+            }
+            else
+            {
+                destination = GeneratedWanderStep(actor, CanEnter);
+                if (destination is null) actor[21] = 0xff;
+            }
+
+            if (destination is { } move && !Relocate(move)) return false;
+            if (destination is null) Delay();
+            due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+        }
+        return due > now;
+    }
+
+    static MapPosition? GeneratedWanderStep(byte[] actor, Func<MapPosition, ushort, bool> canEnter)
+    {
+        for (int turn = 0; turn <= 4; turn++)
+        {
+            int[] offsets = turn == 0 ? [0] : turn < 4 ? [turn, -turn] : [-4];
+            foreach (int offset in offsets)
+            {
+                int direction = (actor[21] + offset + 8) % 8;
+                short[] delta = GeneratedDirection((ushort)direction);
+                var point = new MapPosition((short)(actor[23] + delta[0]), (short)(actor[22] + delta[1]));
+                if (canEnter(point, 2)) return point;
+            }
+        }
+        return null;
+    }
+
+    static short[] GeneratedDirection(ushort direction) => direction switch
+    {
+        0 => [0, -1], 1 => [1, -1], 2 => [1, 0], 3 => [1, 1],
+        4 => [0, 1], 5 => [-1, 1], 6 => [-1, 0], 7 => [-1, -1],
+        _ => throw new ArgumentOutOfRangeException(nameof(direction))
+    };
+
     public EpisodeTwoPickupResult Pickup()
     {
         lock (gate)
@@ -386,8 +895,9 @@ public sealed class EpisodeTwoStartSession
             if (mapQuadrant || mapLevel)
                 MapMappingRules.Reveal(data.AsSpan(0x0CF2, 0x3000), world.Width, world.Height,
                     new(data[0x4E23], data[0x4E22]), terrainDefinitions, mapLevel);
+            bool announceLevitation = true;
             if (levitationPotion || levitationScroll)
-                EpisodeTwoItemUseRules.ApplyLevitation(data, levitationScroll);
+                announceLevitation = EpisodeTwoItemUseRules.ApplyLevitation(data, items, levitationScroll);
             if (detectTrapsScroll || detectTrapsPotion)
             {
                 uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
@@ -463,7 +973,7 @@ public sealed class EpisodeTwoStartSession
                         .ToDictionary(pair => pair.Key, pair => pair.Value)
                 }
             };
-            string message = phaseDoor ? "" : spellLearningBook ? spellMessage : levitationPotion || levitationScroll ? "You float into the air!" : detectMonsters || detectMonstersScroll ? "You sense monsters" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
+            string message = phaseDoor ? "" : spellLearningBook ? spellMessage : levitationPotion || levitationScroll ? announceLevitation ? "You float into the air!" : "" : detectMonsters || detectMonstersScroll ? "You sense monsters" : detectObjects || detectObjectsScroll ? "You sense objects" : detectTrapsScroll || detectTrapsPotion ? "You sense traps" : mapQuadrant || mapLevel ? "You feel knowledgable!" :
                 healingItem ? "You feel healthier!" : restoreMana ? "You feel full of mystic power!" : restoreAttributePotion || attributeChangePotion ? "" : neutralizePoison ? EpisodeTwoItemUseRules.NeutralizePoisonMessage :
                 EpisodeTwoItemUseRules.NoEffectMessage;
             string[] messages = restoreAttributePotion ? restoreAttributeMessages : attributeChangePotion ? attributeChangeMessages : message.Length == 0 ? [] : [message];
@@ -1522,8 +2032,9 @@ public sealed class EpisodeTwoStartSession
         ushort listHandle = Word(data, 0x4FD2);
         if (listHandle == 0) throw new NotSupportedException("C2 item-use time has no recovered level-two creature roster.");
         byte[] list = items.Record(listHandle);
+        if (list.Length < 4) throw new InvalidDataException("C2 actor list record is truncated.");
         ushort count = Word(list, 0), capacity = Word(list, 2);
-        if (count == 0 || count > capacity || list.Length < 4 + count * 2)
+        if (count > capacity || list.Length < 4 + count * 2)
             throw new NotSupportedException("C2 item-use time has an invalid level-two creature roster.");
         var actors = new byte[count][];
         for (int index = 0; index < count; index++) actors[index] = items.Record(Word(list, 4 + index * 2));

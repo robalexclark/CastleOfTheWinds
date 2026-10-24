@@ -1,0 +1,1770 @@
+# SHA256	a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e
+# Scope	explicit register-based memory writes; implicit string stores are excluded
+1000:1a84	FUN_1000_1a62	word ptr [SI]	MOV word ptr [SI],AX
+1000:1a86	FUN_1000_1a62	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1008:0998	FUN_1008_04ca	word ptr [SI]	MOV word ptr [SI],AX
+1008:1458	FUN_1008_1328	word ptr [BP + 0xff42]	MOV word ptr [BP + 0xff42],AX
+1008:1465	FUN_1008_1328	word ptr [BX]	MOV word ptr [BX],0x300
+1008:1469	FUN_1008_1328	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x10
+1008:1487	FUN_1008_1328	word ptr [BX + SI + 0x4]	MOV word ptr [BX + SI + 0x4],AX
+1008:148a	FUN_1008_1328	word ptr [BX + SI + 0x6]	MOV word ptr [BX + SI + 0x6],DX
+1008:14dd	FUN_1008_1328	word ptr [BP + 0xff44]	MOV word ptr [BP + 0xff44],AX
+1008:14f2	FUN_1008_1328	word ptr [BP + 0xff4e]	MOV word ptr [BP + 0xff4e],AX
+1008:1544	FUN_1008_1328	word ptr [BX]	MOV word ptr [BX],AX
+1008:15ce	FUN_1008_1328	byte ptr [BX + 0x4]	MOV byte ptr [BX + 0x4],AL
+1008:15e0	FUN_1008_1328	byte ptr [BX + 0x5]	MOV byte ptr [BX + 0x5],AL
+1008:15f0	FUN_1008_1328	byte ptr [BX + 0x6]	MOV byte ptr [BX + 0x6],AL
+1008:16bd	FUN_1008_1328	word ptr [BP + 0xff52]	MOV word ptr [BP + 0xff52],AX
+1008:16c1	FUN_1008_1328	word ptr [BP + 0xff50]	MOV word ptr [BP + 0xff50],AX
+1008:16d4	FUN_1008_1328	word ptr [BP + 0xff42]	MOV word ptr [BP + 0xff42],AX
+1008:16e8	FUN_1008_1328	word ptr [BP + 0xff34]	MOV word ptr [BP + 0xff34],AX
+1008:171c	FUN_1008_1328	word ptr [BP + 0xff44]	MOV word ptr [BP + 0xff44],AX
+1008:172c	FUN_1008_1328	word ptr [BP + 0xff4e]	MOV word ptr [BP + 0xff4e],AX
+1008:1764	FUN_1008_1328	word ptr [BP + 0xff46]	MOV word ptr [BP + 0xff46],AX
+1008:17af	FUN_1008_1328	word ptr [BP + 0xff50]	imm-bit0=1	ADD word ptr [BP + 0xff50],0x349
+1008:17b5	FUN_1008_1328	word ptr [BP + 0xff52]	ADC word ptr [BP + 0xff52],0x0
+1008:17da	FUN_1008_1328	word ptr [BP + 0xff50]	MOV word ptr [BP + 0xff50],AX
+1008:17de	FUN_1008_1328	word ptr [BP + 0xff52]	MOV word ptr [BP + 0xff52],DX
+1008:182c	FUN_1008_1328	word ptr [BP + 0xff44]	MOV word ptr [BP + 0xff44],AX
+1008:1992	FUN_1008_18b8	word ptr [BP + 0xfeb6]	MOV word ptr [BP + 0xfeb6],AX
+1008:1d6b	FUN_1008_1d4c	byte ptr [BP + SI + 0xfedd]	MOV byte ptr [BP + SI + 0xfedd],0x5c
+1008:2266	FUN_1008_2242	byte ptr [BP + SI + 0xff75]	MOV byte ptr [BP + SI + 0xff75],0x5c
+1008:262c	FUN_1008_260c	byte ptr [BP + SI + 0xfef9]	MOV byte ptr [BP + SI + 0xfef9],0x5c
+1008:26ba	FUN_1008_260c	byte ptr [BX]	imm-bit0=1	XOR byte ptr [BX],0x55
+1008:2786	FUN_1008_26ec	byte ptr [BX]	imm-bit0=1	XOR byte ptr [BX],0x55
+1008:2959	FUN_1008_27ba	word ptr [BX + 0x50]	MOV word ptr [BX + 0x50],AX
+1008:295c	FUN_1008_27ba	word ptr [BX + 0x52]	MOV word ptr [BX + 0x52],DX
+1008:2981	FUN_1008_27ba	word ptr [BX + 0x54]	MOV word ptr [BX + 0x54],AX
+1008:2984	FUN_1008_27ba	word ptr [BX + 0x56]	MOV word ptr [BX + 0x56],DX
+1008:298e	FUN_1008_27ba	word ptr [BX + 0x58]	MOV word ptr [BX + 0x58],AX
+1008:2991	FUN_1008_27ba	word ptr [BX + 0x5a]	MOV word ptr [BX + 0x5a],DX
+1008:299e	FUN_1008_27ba	word ptr [BX + 0x5c]	XOR word ptr [BX + 0x5c],AX
+1008:29af	FUN_1008_27ba	word ptr [BX + 0x5c]	XOR word ptr [BX + 0x5c],AX
+1008:29b2	FUN_1008_27ba	word ptr [BX + 0x5e]	AND word ptr [BX + 0x5e],0xe000
+1008:2b28	HIGHSCOREWNDPROC	word ptr [BP + 0xfeb2]	MOV word ptr [BP + 0xfeb2],SI
+1008:2b2c	HIGHSCOREWNDPROC	word ptr [BP + 0xfeb4]	MOV word ptr [BP + 0xfeb4],CX
+1008:2d49	HIGHSCOREWNDPROC	word ptr [BP + 0xfeb0]	MOV word ptr [BP + 0xfeb0],AX
+1008:2f07	HIGHSCOREWNDPROC	word ptr [BP + 0xfeac]	MOV word ptr [BP + 0xfeac],DI
+1008:2f0b	HIGHSCOREWNDPROC	word ptr [BP + 0xfeae]	MOV word ptr [BP + 0xfeae],DX
+1008:2f18	HIGHSCOREWNDPROC	word ptr [BP + 0xfea8]	MOV word ptr [BP + 0xfea8],DI
+1008:2f1c	HIGHSCOREWNDPROC	word ptr [BP + 0xfeaa]	MOV word ptr [BP + 0xfeaa],DX
+1008:3271	FUN_1008_3168	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1008:32a7	FUN_1008_3168	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1008:3439	FUN_1008_337a	word ptr [SI + 0xa]	MOV word ptr [SI + 0xa],0x0
+1008:344c	FUN_1008_337a	word ptr [SI + 0xc]	MOV word ptr [SI + 0xc],0x0
+1008:34d3	FUN_1008_337a	byte ptr [SI + 0x4]	imm-bit0=1	MOV byte ptr [SI + 0x4],0xff
+1010:00d6	FUN_1010_00bc	byte ptr [BX + 0x6]	MOV byte ptr [BX + 0x6],0x0
+1010:01a0	FUN_1010_00bc	byte ptr [SI + 0x6]	MOV byte ptr [SI + 0x6],0x0
+1010:0267	FUN_1010_01fa	word ptr [SI + 0x2]	SUB word ptr [SI + 0x2],AX
+1010:026c	FUN_1010_01fa	word ptr [SI]	ADD word ptr [SI],AX
+1010:02b7	FUN_1010_01fa	byte ptr [BX]	MOV byte ptr [BX],AL
+1010:02c3	FUN_1010_01fa	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x10
+1010:02c9	FUN_1010_01fa	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:0357	FUN_1010_02ea	word ptr [SI + 0x2]	SUB word ptr [SI + 0x2],AX
+1010:035c	FUN_1010_02ea	word ptr [SI]	ADD word ptr [SI],AX
+1010:03da	FUN_1010_02ea	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:047a	FUN_1010_042e	byte ptr [DI + 0x6]	imm-bit0=1	MOV byte ptr [DI + 0x6],0x1
+1010:0491	FUN_1010_042e	byte ptr [BX]	MOV byte ptr [BX],AL
+1010:04c0	FUN_1010_042e	byte ptr [DI + 0x6]	MOV byte ptr [DI + 0x6],0x2
+1010:04cf	FUN_1010_042e	byte ptr [DI + 0x6]	MOV byte ptr [DI + 0x6],0x80
+1010:04f2	FUN_1010_042e	byte ptr [BX]	OR byte ptr [BX],0x40
+1010:0506	FUN_1010_042e	byte ptr [BX]	imm-bit0=1	AND byte ptr [BX],0xbf
+1010:0513	FUN_1010_042e	byte ptr [DI + 0x7]	MOV byte ptr [DI + 0x7],AL
+1010:0546	FUN_1010_0522	byte ptr [SI + 0x6]	imm-bit0=1	AND byte ptr [SI + 0x6],0xef
+1010:0559	FUN_1010_0522	word ptr [BP + 0x8]	ADD word ptr [BP + 0x8],AX
+1010:055c	FUN_1010_0522	word ptr [BP + 0xa]	ADC word ptr [BP + 0xa],DX
+1010:055f	FUN_1010_0522	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],0x0
+1010:0571	FUN_1010_0522	byte ptr [SI + 0x6]	AND byte ptr [SI + 0x6],0xfc
+1010:05ca	FUN_1010_05a4	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:0779	FUN_1010_0724	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x4
+1010:077d	FUN_1010_0724	byte ptr [DI]	MOV byte ptr [DI],0x0
+1010:0783	FUN_1010_0724	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1010:0786	FUN_1010_0724	word ptr [BP + 0xc]	imm-bit0=1	MOV word ptr [BP + 0xc],0x1
+1010:079f	FUN_1010_0724	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1010:07ae	FUN_1010_0724	byte ptr [SI + 0x6]	imm-bit0=1	AND byte ptr [SI + 0x6],0xfb
+1010:07b2	FUN_1010_0724	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x8
+1010:07b6	FUN_1010_0724	byte ptr [DI]	MOV byte ptr [DI],0x0
+1010:07c0	FUN_1010_0724	byte ptr [SI + 0x6]	imm-bit0=1	AND byte ptr [SI + 0x6],0xf3
+1010:07c4	FUN_1010_0724	byte ptr [DI]	imm-bit0=1	MOV byte ptr [DI],0x1
+1010:07ca	FUN_1010_0724	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1010:07d0	FUN_1010_0724	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1010:07d3	FUN_1010_0724	word ptr [SI]	MOV word ptr [SI],AX
+1010:07d5	FUN_1010_0724	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:07fe	FUN_1010_07e6	word ptr [SI]	MOV word ptr [SI],AX
+1010:0828	FUN_1010_07e6	byte ptr [BX]	MOV byte ptr [BX],0x0
+1010:08c8	FUN_1010_0846	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1010:08cb	FUN_1010_0846	word ptr [BX]	MOV word ptr [BX],AX
+1010:0a21	FUN_1010_0a00	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],CX
+1010:0a24	FUN_1010_0a00	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],DH
+1010:0a27	FUN_1010_0a00	byte ptr [BX]	MOV byte ptr [BX],DL
+1010:0a29	FUN_1010_0a00	byte ptr [BX + 0x4]	MOV byte ptr [BX + 0x4],AL
+1010:0a59	FUN_1010_0a38	byte ptr [BX]	MOV byte ptr [BX],CH
+1010:0a5b	FUN_1010_0a38	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],CL
+1010:0a5e	FUN_1010_0a38	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],DH
+1010:0a61	FUN_1010_0a38	byte ptr [BX + 0x3]	MOV byte ptr [BX + 0x3],DL
+1010:0a8a	FUN_1010_0a70	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1010:0a8d	FUN_1010_0a70	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],DX
+1010:0aa2	FUN_1010_0a70	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1010:0aa5	FUN_1010_0a70	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DX
+1010:0b52	FUN_1010_0b3c	word ptr [BX]	MOV word ptr [BX],AX
+1010:0b54	FUN_1010_0b3c	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1010:0b6f	FUN_1010_0b5c	word ptr [BX]	MOV word ptr [BX],AX
+1010:0b71	FUN_1010_0b5c	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1010:0b8d	FUN_1010_0b7a	word ptr [BX]	MOV word ptr [BX],AX
+1010:0b8f	FUN_1010_0b7a	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1010:0bae	FUN_1010_0b98	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1010:0bb1	FUN_1010_0b98	word ptr [BX]	MOV word ptr [BX],AX
+1010:0f31	FUN_1010_0f04	byte ptr ES:[BX]	MOV byte ptr ES:[BX],0x0
+1010:0fe0	FUN_1010_0f04	word ptr SS:[BX]	MOV word ptr SS:[BX],SI
+1010:1003	FUN_1010_0f04	word ptr SS:[BX]	MOV word ptr SS:[BX],DI
+1010:107d	FUN_1010_0f04	word ptr [BX]	MOV word ptr [BX],0x0
+1010:10fb	FUN_1010_1086	word ptr ES:[BX]	MOV word ptr ES:[BX],DI
+1010:1108	FUN_1010_1086	word ptr ES:[BX]	MOV word ptr ES:[BX],CX
+1010:11f2	FUN_1010_11d2	byte ptr [SI + 0x6]	MOV byte ptr [SI + 0x6],AL
+1010:1210	FUN_1010_11d2	word ptr [SI]	MOV word ptr [SI],AX
+1010:122c	FUN_1010_11d2	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:1232	FUN_1010_11d2	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:1238	FUN_1010_11d2	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x10
+1010:123c	FUN_1010_11d2	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:125a	FUN_1010_11d2	byte ptr [DI]	OR byte ptr [DI],0x20
+1010:125e	FUN_1010_11d2	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1010:1268	FUN_1010_11d2	word ptr [SI]	MOV word ptr [SI],BX
+1010:1290	FUN_1010_1276	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:12a0	FUN_1010_1276	word ptr [SI]	MOV word ptr [SI],CX
+1010:12a8	FUN_1010_1276	byte ptr [SI + 0x6]	MOV byte ptr [SI + 0x6],AL
+1010:12f9	FUN_1010_1276	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:1314	FUN_1010_1276	word ptr [SI]	MOV word ptr [SI],DX
+1010:131a	FUN_1010_1276	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+1010:1333	FUN_1010_1276	byte ptr [DI]	MOV byte ptr [DI],DL
+1010:1383	FUN_1010_1368	byte ptr [SI + 0x6]	imm-bit0=1	AND byte ptr [SI + 0x6],0xf7
+1010:1389	FUN_1010_1368	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1010:138c	FUN_1010_1368	word ptr [SI]	MOV word ptr [SI],AX
+1010:138e	FUN_1010_1368	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1010:13cf	FUN_1010_1394	word ptr [BP + 0x8]	INC word ptr [BP + 0x8]
+1010:149a	FUN_1010_1394	byte ptr [BX + 0x6]	MOV byte ptr [BX + 0x6],AL
+1010:149f	FUN_1010_1394	word ptr [DI]	MOV word ptr [DI],AX
+1010:14a1	FUN_1010_1394	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1010:14a7	FUN_1010_1394	byte ptr [DI + 0x7]	MOV byte ptr [DI + 0x7],AL
+1010:14b0	FUN_1010_1394	byte ptr [BX]	MOV byte ptr [BX],AL
+1010:14b4	FUN_1010_1394	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1010:14b7	FUN_1010_1394	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1010:1573	FUN_1010_151c	byte ptr [SI + 0x6]	imm-bit0=1	AND byte ptr [SI + 0x6],0xfd
+1010:157a	FUN_1010_151c	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x20
+1010:1584	FUN_1010_151c	word ptr [SI]	MOV word ptr [SI],AX
+1010:1586	FUN_1010_151c	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:1641	FUN_1010_1622	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],SI
+1010:1b27	FUN_1010_1b0a	byte ptr [SI + 0x6]	MOV byte ptr [SI + 0x6],0x0
+1010:1b2d	FUN_1010_1b0a	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1010:1b30	FUN_1010_1b0a	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1010:1b33	FUN_1010_1b0a	word ptr [SI]	MOV word ptr [SI],AX
+1010:1b35	FUN_1010_1b0a	byte ptr [SI + 0x7]	imm-bit0=1	MOV byte ptr [SI + 0x7],0xff
+1010:1b75	FUN_1010_1b46	byte ptr [BX + 0x8b8]	MOV byte ptr [BX + 0x8b8],0x0
+1010:1c4a	FUN_1010_1b7e	byte ptr [BX + 0x8b8]	imm-bit0=1	AND byte ptr [BX + 0x8b8],0xfd
+1010:1cc2	FUN_1010_1c52	byte ptr [BX + 0x8b8]	imm-bit0=1	AND byte ptr [BX + 0x8b8],0xfb
+1010:1cd9	FUN_1010_1c52	byte ptr [BX + 0x8b8]	OR byte ptr [BX + 0x8b8],0x4
+1010:1ce7	FUN_1010_1c52	byte ptr [BX + 0x8b8]	OR byte ptr [BX + 0x8b8],0x2
+1010:1cee	FUN_1010_1c52	byte ptr [DI]	MOV byte ptr [DI],AL
+1010:1de5	FUN_1010_1dbc	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],BX
+1010:218c	FUN_1010_2144	byte ptr [DI]	MOV byte ptr [DI],AL
+1010:2190	FUN_1010_2144	byte ptr [DI]	XCHG byte ptr [DI],AL
+1010:22e3	FUN_1010_22c4	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x8
+1010:22e7	FUN_1010_22c4	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x200
+1010:22ee	FUN_1010_22c4	byte ptr [SI + 0x6]	OR byte ptr [SI + 0x6],0x4
+1010:22f2	FUN_1010_22c4	word ptr [BX + 0x2]	imm-bit0=1	MOV word ptr [BX + 0x2],0x1
+1010:22fa	FUN_1010_22c4	word ptr [SI]	MOV word ptr [SI],AX
+1010:22fc	FUN_1010_22c4	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1010:22ff	FUN_1010_22c4	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1010:231b	FUN_1010_2308	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1010:24ca	FUN_1010_2308	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],CX
+1010:25c0	FUN_1010_2308	byte ptr [BX + 0x8b8]	MOV byte ptr [BX + 0x8b8],CL
+1010:2606	FUN_1010_25f8	word ptr [BP + 0x6]	imm-bit0=1	MOV word ptr [BP + 0x6],0x1
+1010:28ae	FUN_1010_27b6	byte ptr [BX]	MOV byte ptr [BX],0x0
+1010:2b77	FUN_1010_2b5e	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1010:2b7a	FUN_1010_2b5e	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],DX
+1010:2b8e	FUN_1010_2b5e	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1010:2b91	FUN_1010_2b5e	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DX
+1018:0604	FUN_1018_02de	word ptr [BP + 0xfdee]	MOV word ptr [BP + 0xfdee],BX
+1018:0616	FUN_1018_02de	word ptr [BP + 0xfdf0]	MOV word ptr [BP + 0xfdf0],BX
+1018:1025	FUN_1018_0e2c	word ptr ES:[DI + 0xa]	imm-bit0=1	SHR word ptr ES:[DI + 0xa],0x1
+1018:1029	FUN_1018_0e2c	word ptr ES:[DI + 0x8]	imm-bit0=1	RCR word ptr ES:[DI + 0x8],0x1
+1018:104d	FUN_1018_0e2c	word ptr [BP + 0xfe86]	MOV word ptr [BP + 0xfe86],DX
+1018:1051	FUN_1018_0e2c	word ptr [BP + 0xfe88]	MOV word ptr [BP + 0xfe88],CX
+1018:10d3	FUN_1018_0e2c	word ptr ES:[DI + 0xe]	imm-bit0=1	MOV word ptr ES:[DI + 0xe],0x1
+1018:10db	FUN_1018_0e2c	byte ptr ES:[DI + 0x28]	MOV byte ptr ES:[DI + 0x28],AL
+1018:10df	FUN_1018_0e2c	byte ptr ES:[DI + 0x2a]	MOV byte ptr ES:[DI + 0x2a],AL
+1018:10e3	FUN_1018_0e2c	byte ptr ES:[DI + 0x29]	MOV byte ptr ES:[DI + 0x29],AL
+1018:10e9	FUN_1018_0e2c	byte ptr ES:[DI + 0x2c]	MOV byte ptr ES:[DI + 0x2c],AL
+1018:10ed	FUN_1018_0e2c	byte ptr ES:[DI + 0x2e]	MOV byte ptr ES:[DI + 0x2e],AL
+1018:10f1	FUN_1018_0e2c	byte ptr ES:[DI + 0x2d]	MOV byte ptr ES:[DI + 0x2d],AL
+1018:12bb	CALLOBJECTDLGPROC	word ptr [BP + 0xfefc]	MOV word ptr [BP + 0xfefc],AX
+1018:12dc	CALLOBJECTDLGPROC	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1018:12e4	CALLOBJECTDLGPROC	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],0x0
+1018:1b57	CREATECHARDLGPROC	byte ptr [DI + 0x4df2]	ADD byte ptr [DI + 0x4df2],AL
+1018:2548	NUMBERDLGPROC	word ptr [SI + 0x12]	SUB word ptr [SI + 0x12],AX
+1018:254b	NUMBERDLGPROC	word ptr [SI + 0x14]	SBB word ptr [SI + 0x14],DX
+1018:2550	NUMBERDLGPROC	word ptr [SI + 0x12]	MOV word ptr [SI + 0x12],AX
+1018:2553	NUMBERDLGPROC	word ptr [SI + 0x14]	MOV word ptr [SI + 0x14],DX
+1018:257f	NUMBERDLGPROC	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1018:2582	NUMBERDLGPROC	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1018:25b1	NUMBERDLGPROC	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1018:25b4	NUMBERDLGPROC	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1018:2650	NUMBERDLGPROC	word ptr [BP + 0xfeda]	MOV word ptr [BP + 0xfeda],AX
+1018:2654	NUMBERDLGPROC	word ptr [BP + 0xfedc]	MOV word ptr [BP + 0xfedc],DX
+1018:28b8	SPELLMENUDLGPROC	word ptr [BX + 0x73a]	MOV word ptr [BX + 0x73a],DI
+1020:0dd6	FUN_1020_0af6	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1020:0e04	FUN_1020_0af6	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],0x0
+1020:0f2c	FUN_1020_0e2e	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],0x0
+1028:01c4	FUN_1028_0000	word ptr [SI]	MOV word ptr [SI],AX
+1028:026f	FUN_1028_0000	byte ptr [SI + 0x2]	MOV byte ptr [SI + 0x2],0x0
+1028:0901	FUN_1028_08b2	word ptr [BX]	MOV word ptr [BX],AX
+1028:0a9b	FUN_1028_09f8	word ptr [BX]	MOV word ptr [BX],AX
+1028:0bba	FUN_1028_0b12	word ptr [SI]	MOV word ptr [SI],AX
+1028:0e28	FUN_1028_0d36	word ptr [SI]	MOV word ptr [SI],AX
+1028:0e2a	FUN_1028_0d36	byte ptr [SI + 0x1]	AND byte ptr [SI + 0x1],0xfe
+1028:0e2e	FUN_1028_0d36	byte ptr [DI + 0x4]	AND byte ptr [DI + 0x4],0x80
+1028:0e47	FUN_1028_0d36	byte ptr [SI + 0x2]	MOV byte ptr [SI + 0x2],0x0
+1028:125e	FUN_1028_11d2	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x2
+1028:129b	FUN_1028_127e	byte ptr [SI + 0xa]	imm-bit0=1	AND byte ptr [SI + 0xa],0xf7
+1028:1317	FUN_1028_127e	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x85
+1028:131b	FUN_1028_127e	byte ptr [SI + 0xb]	imm-bit0=1	AND byte ptr [SI + 0xb],0xfd
+1028:133d	FUN_1028_127e	word ptr [SI + 0x1a]	MOV word ptr [SI + 0x1a],AX
+1028:1368	FUN_1028_127e	byte ptr [SI + 0xa]	OR byte ptr [SI + 0xa],0x84
+1028:137e	FUN_1028_127e	word ptr [SI + 0x1a]	MOV word ptr [SI + 0x1a],CX
+1028:1559	FUN_1028_14c2	word ptr [SI + 0x2]	SUB word ptr [SI + 0x2],AX
+1028:1655	FUN_1028_1608	word ptr [BX]	MOV word ptr [BX],AX
+1028:1664	FUN_1028_1608	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],0x0
+1028:1699	FUN_1028_1608	word ptr [BX]	MOV word ptr [BX],0x0
+1028:17a2	FUN_1028_16aa	byte ptr [SI + 0x1]	imm-bit0=1	AND byte ptr [SI + 0x1],0xef
+1028:17c5	FUN_1028_16aa	word ptr [SI]	MOV word ptr [SI],AX
+1030:0276	FUN_1030_020a	word ptr [SI + 0x4cf2]	MOV word ptr [SI + 0x4cf2],AX
+1030:05db	FUN_1030_05ba	word ptr [SI]	MOV word ptr [SI],0x0
+1030:06b6	FUN_1030_063c	word ptr [BP + 0xfeee]	MOV word ptr [BP + 0xfeee],DI
+1030:0a34	FUN_1030_09e8	word ptr [BP + 0xfee2]	MOV word ptr [BP + 0xfee2],AX
+1030:0d5e	FUN_1030_0d2e	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],DX
+1030:0d6e	FUN_1030_0d2e	word ptr [BX]	MOV word ptr [BX],CX
+1030:0d76	FUN_1030_0d2e	word ptr [BX]	ADD word ptr [BX],AX
+1030:0d7e	FUN_1030_0d2e	word ptr [DI]	MOV word ptr [DI],AX
+1030:0e26	FUN_1030_0d8c	word ptr [BP + 0xc]	ADD word ptr [BP + 0xc],0x4
+1030:0e6e	FUN_1030_0e48	word ptr [BP + 0xfef6]	MOV word ptr [BP + 0xfef6],AX
+1038:089f	FUN_1038_07d4	word ptr [BX + 0x3d9c]	MOV word ptr [BX + 0x3d9c],0x0
+1038:08c1	FUN_1038_07d4	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],0x0
+1038:0959	FUN_1038_07d4	byte ptr [BX + 0x16]	imm-bit0=1	MOV byte ptr [BX + 0x16],0xff
+1038:096f	FUN_1038_07d4	byte ptr [BX + 0xb]	OR byte ptr [BX + 0xb],0x4
+1038:0a76	FUN_1038_0a22	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],AX
+1038:0a79	FUN_1038_0a22	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1038:0b66	FUN_1038_0a22	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],CX
+1038:0b74	FUN_1038_0a22	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1038:0b7e	FUN_1038_0a22	word ptr [BX + 0xe]	MOV word ptr [BX + 0xe],AX
+1038:0b81	FUN_1038_0a22	word ptr [BX + 0x10]	MOV word ptr [BX + 0x10],DX
+1038:0c9a	FUN_1038_0c6c	word ptr [BX + 0x4f48]	MOV word ptr [BX + 0x4f48],AX
+1038:0c9e	FUN_1038_0c6c	word ptr [BX + 0x4f4a]	MOV word ptr [BX + 0x4f4a],DX
+1038:0f0f	FUN_1038_0c6c	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],AX
+1038:0f1f	FUN_1038_0c6c	byte ptr [BX + 0x3da2]	MOV byte ptr [BX + 0x3da2],AL
+1038:0f26	FUN_1038_0c6c	byte ptr [BX + 0x3da3]	MOV byte ptr [BX + 0x3da3],AL
+1038:0f6e	FUN_1038_0c6c	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],AX
+1038:0f7e	FUN_1038_0c6c	byte ptr [BX + 0x3da6]	MOV byte ptr [BX + 0x3da6],AL
+1038:0f85	FUN_1038_0c6c	byte ptr [BX + 0x3da7]	MOV byte ptr [BX + 0x3da7],AL
+1038:0fbb	FUN_1038_0c6c	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],AX
+1038:0fcb	FUN_1038_0c6c	byte ptr [BX + 0x3daa]	MOV byte ptr [BX + 0x3daa],AL
+1038:0fd2	FUN_1038_0c6c	byte ptr [BX + 0x3dab]	MOV byte ptr [BX + 0x3dab],AL
+1038:1013	FUN_1038_0c6c	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],AX
+1038:1023	FUN_1038_0c6c	byte ptr [BX + 0x3dae]	MOV byte ptr [BX + 0x3dae],AL
+1038:102a	FUN_1038_0c6c	byte ptr [BX + 0x3daf]	MOV byte ptr [BX + 0x3daf],AL
+1038:10aa	FUN_1038_104a	word ptr [BX]	MOV word ptr [BX],AX
+1038:10ac	FUN_1038_104a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x20
+1038:118d	FUN_1038_1130	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1038:13be	FUN_1038_1350	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],CX
+1038:13dc	FUN_1038_1350	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],AX
+1038:1424	FUN_1038_1350	word ptr [BX]	MOV word ptr [BX],AX
+1038:14d8	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:1513	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:153b	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:1563	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:158b	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:15a1	FUN_1038_1350	word ptr [SI]	MOV word ptr [SI],AX
+1038:165e	FUN_1038_1350	word ptr [BX]	MOV word ptr [BX],AX
+1038:16b6	FUN_1038_1350	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],CX
+1038:1719	FUN_1038_1350	byte ptr [DI + 0x2]	MOV byte ptr [DI + 0x2],AL
+1038:1728	FUN_1038_1350	word ptr [DI]	MOV word ptr [DI],AX
+1038:172a	FUN_1038_1350	byte ptr [DI + 0x1]	imm-bit0=1	OR byte ptr [DI + 0x1],0x11
+1038:1741	FUN_1038_1350	word ptr [SI + 0x4]	XOR word ptr [SI + 0x4],AX
+1038:1849	FUN_1038_17fc	word ptr [BX]	MOV word ptr [BX],SI
+1038:1851	FUN_1038_17fc	word ptr [BX]	MOV word ptr [BX],AX
+1038:188c	FUN_1038_1862	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DX
+1038:1a05	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1a0d	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],CX
+1038:1a28	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x0
+1038:1a43	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x6
+1038:1a5f	FUN_1038_18fe	word ptr [DI]	MOV word ptr [DI],AX
+1038:1a7d	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1a90	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1a9f	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],0x0
+1038:1ad9	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x2
+1038:1aef	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x0
+1038:1b08	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1b2e	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1b36	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1b47	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],0x2
+1038:1b77	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x4
+1038:1b8d	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x2
+1038:1ba6	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1bc2	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1bd5	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1be6	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],0x4
+1038:1c05	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x6
+1038:1c18	FUN_1038_18fe	word ptr [SI]	MOV word ptr [SI],0x4
+1038:1c31	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1c59	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1c62	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1c73	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],0x6
+1038:1c8d	FUN_1038_18fe	word ptr [BX]	MOV word ptr [BX],AX
+1038:1ce9	FUN_1038_1c9c	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0xc
+1038:1e56	FUN_1038_1da4	byte ptr [BX]	MOV byte ptr [BX],AL
+1038:1e6d	FUN_1038_1da4	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1038:1ec4	FUN_1038_1da4	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1038:1fd3	FUN_1038_1f24	byte ptr [SI + 0x2]	MOV byte ptr [SI + 0x2],AL
+1038:1fe2	FUN_1038_1f24	word ptr [SI]	MOV word ptr [SI],AX
+1038:1fe4	FUN_1038_1f24	byte ptr [SI + 0x1]	imm-bit0=1	OR byte ptr [SI + 0x1],0x11
+1038:1ff7	FUN_1038_1f24	word ptr [BX + 0x4]	XOR word ptr [BX + 0x4],AX
+1038:2096	FUN_1038_2012	byte ptr [SI + 0x2]	MOV byte ptr [SI + 0x2],AL
+1038:20c6	FUN_1038_2012	byte ptr [BX + 0x1b]	OR byte ptr [BX + 0x1b],0x2
+1038:2104	FUN_1038_2012	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1038:2118	FUN_1038_2012	byte ptr [BX + 0xa]	AND byte ptr [BX + 0xa],0xfe
+1038:211c	FUN_1038_2012	byte ptr [BX + 0xa]	imm-bit0=1	AND byte ptr [BX + 0xa],0xf7
+1038:2120	FUN_1038_2012	byte ptr [BX + 0x16]	imm-bit0=1	MOV byte ptr [BX + 0x16],0xff
+1038:229f	FUN_1038_21c4	word ptr [BX]	MOV word ptr [BX],AX
+1038:22a7	FUN_1038_21c4	word ptr [BX]	MOV word ptr [BX],AX
+1038:22b2	FUN_1038_21c4	word ptr [BX]	MOV word ptr [BX],AX
+1038:22bd	FUN_1038_21c4	word ptr [BX]	MOV word ptr [BX],AX
+1038:2381	FUN_1038_22ee	byte ptr [DI + 0x1]	OR byte ptr [DI + 0x1],0xc
+1038:238a	FUN_1038_22ee	byte ptr [DI + 0x1]	OR byte ptr [DI + 0x1],0x20
+1038:2393	FUN_1038_22ee	word ptr [DI]	MOV word ptr [DI],AX
+1038:23e5	FUN_1038_22ee	word ptr [BX]	MOV word ptr [BX],AX
+1038:2403	FUN_1038_22ee	byte ptr [DI + 0x2]	MOV byte ptr [DI + 0x2],AL
+1038:2425	FUN_1038_22ee	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1038:2436	FUN_1038_22ee	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1038:24a7	FUN_1038_22ee	word ptr [BX + 0x4]	XOR word ptr [BX + 0x4],AX
+1038:24aa	FUN_1038_22ee	byte ptr [DI + 0x1]	imm-bit0=1	OR byte ptr [DI + 0x1],0x1
+1038:24b3	FUN_1038_22ee	byte ptr [DI + 0x1]	OR byte ptr [DI + 0x1],0x10
+1038:2592	FUN_1038_24ce	byte ptr [BX]	MOV byte ptr [BX],AL
+1038:25f3	FUN_1038_24ce	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1038:264e	FUN_1038_24ce	byte ptr [BX]	MOV byte ptr [BX],AL
+1038:2665	FUN_1038_24ce	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1038:270c	FUN_1038_24ce	byte ptr [BX + 0x1b]	OR byte ptr [BX + 0x1b],0x2
+1038:2758	FUN_1038_24ce	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1038:27a3	FUN_1038_24ce	byte ptr [BX + 0x1b]	imm-bit0=1	OR byte ptr [BX + 0x1b],0x1
+1038:27e5	FUN_1038_24ce	byte ptr [BX + 0x1b]	OR byte ptr [BX + 0x1b],0x2
+1038:281d	FUN_1038_24ce	byte ptr [BX]	MOV byte ptr [BX],CL
+1038:2826	FUN_1038_24ce	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1038:2899	FUN_1038_24ce	byte ptr [BX + 0x1b]	OR byte ptr [BX + 0x1b],0x2
+1038:2901	FUN_1038_24ce	byte ptr [BX + 0x1b]	OR byte ptr [BX + 0x1b],0x2
+1038:291c	FUN_1038_24ce	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1038:292f	FUN_1038_24ce	word ptr [BX]	MOV word ptr [BX],AX
+1038:2937	FUN_1038_24ce	word ptr [BX]	MOV word ptr [BX],AX
+1040:00be	FUN_1040_0066	word ptr [BX]	MOV word ptr [BX],AX
+1040:00d5	FUN_1040_0066	word ptr [BX]	MOV word ptr [BX],AX
+1040:0197	FUN_1040_00e8	word ptr [BX]	MOV word ptr [BX],AX
+1040:01aa	FUN_1040_00e8	word ptr [BX]	MOV word ptr [BX],AX
+1040:0612	FUN_1040_04fa	word ptr [BX]	MOV word ptr [BX],AX
+1040:061a	FUN_1040_04fa	word ptr [BX]	MOV word ptr [BX],AX
+1040:070c	FUN_1040_0630	word ptr [BX]	MOV word ptr [BX],AX
+1040:0714	FUN_1040_0630	word ptr [BX]	MOV word ptr [BX],AX
+1040:085c	FUN_1040_072a	word ptr [BX]	MOV word ptr [BX],AX
+1040:0864	FUN_1040_072a	word ptr [BX]	MOV word ptr [BX],AX
+1040:08e4	FUN_1040_087a	word ptr [BX]	MOV word ptr [BX],AX
+1040:08ec	FUN_1040_087a	word ptr [BX]	MOV word ptr [BX],AX
+1040:0aff	FUN_1040_0a50	word ptr [DI]	MOV word ptr [DI],AX
+1040:0b16	FUN_1040_0a50	word ptr [BX]	MOV word ptr [BX],AX
+1040:0cfd	FUN_1040_0bb6	word ptr [BP + 0x8]	ADD word ptr [BP + 0x8],AX
+1040:0d5a	FUN_1040_0bb6	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],0x1000
+1040:0d5f	FUN_1040_0bb6	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],0x0
+1040:0fe0	FUN_1040_0f9e	word ptr [DI + 0x2]	INC word ptr [DI + 0x2]
+1040:1227	FUN_1040_11ac	word ptr [BX]	MOV word ptr [BX],AX
+1040:1237	FUN_1040_11ac	word ptr [BX]	MOV word ptr [BX],AX
+1040:1251	FUN_1040_11ac	word ptr [BX]	MOV word ptr [BX],AX
+1040:125a	FUN_1040_11ac	word ptr [BX]	MOV word ptr [BX],AX
+1040:17aa	FUN_1040_1768	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],AX
+1040:17ad	FUN_1040_1768	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1040:17e9	FUN_1040_1768	word ptr [BX + 0x12]	ADD word ptr [BX + 0x12],AX
+1040:17ec	FUN_1040_1768	word ptr [BX + 0x14]	ADC word ptr [BX + 0x14],DX
+1040:17f7	FUN_1040_1768	word ptr [BX + 0x12]	SUB word ptr [BX + 0x12],AX
+1040:17fa	FUN_1040_1768	word ptr [BX + 0x14]	SBB word ptr [BX + 0x14],DX
+1040:1894	FUN_1040_1820	word ptr [BX + 0x12]	ADD word ptr [BX + 0x12],AX
+1040:1897	FUN_1040_1820	word ptr [BX + 0x14]	ADC word ptr [BX + 0x14],DX
+1040:18a2	FUN_1040_1820	word ptr [BX + 0x12]	SUB word ptr [BX + 0x12],AX
+1040:18a5	FUN_1040_1820	word ptr [BX + 0x14]	SBB word ptr [BX + 0x14],DX
+1040:19b5	FUN_1040_18f4	word ptr [BX + 0x12]	ADD word ptr [BX + 0x12],AX
+1040:19b8	FUN_1040_18f4	word ptr [BX + 0x14]	ADC word ptr [BX + 0x14],DX
+1040:1d23	FUN_1040_1cd0	byte ptr [BX]	MOV byte ptr [BX],0x0
+1040:1d5c	FUN_1040_1d38	byte ptr ES:[BX]	MOV byte ptr ES:[BX],AL
+1040:1e51	FUN_1040_1db8	word ptr [DI]	MOV word ptr [DI],0x0
+1040:1e78	FUN_1040_1db8	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],0x0
+1048:3c56	FUN_1048_5018	byte ptr [BX + SI + 0x69]	ADD byte ptr [BX + SI + 0x69],CH
+1048:3c62	FUN_1048_5018	byte ptr GS:[SI + 0x72]	AND byte ptr GS:[SI + 0x72],DL
+1048:3c69	FUN_1048_5018	byte ptr [BX + DI + 0x64]	ADD byte ptr [BX + DI + 0x64],AL
+1048:3c71	FUN_1048_5018	byte ptr FS:[SI + 0x72]	AND byte ptr FS:[SI + 0x72],AL
+1048:3c7a	FUN_1048_5018	byte ptr [BP + 0x72]	ADD byte ptr [BP + 0x72],AL
+1048:3c7d	FUN_1048_5018	byte ptr GS:[BX + SI + 0x61]	AND byte ptr GS:[BX + SI + 0x61],CL
+1048:3c83	FUN_1048_5018	byte ptr FS:[BP + DI + 0x65]	ADD byte ptr FS:[BP + DI + 0x65],DL
+1048:3c89	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],AL
+1048:3c8c	FUN_1048_5018	byte ptr [BX + DI + 0x74]	AND byte ptr [BX + DI + 0x74],CL
+1048:3c91	FUN_1048_5018	byte ptr [BP + SI + 0x69]	ADD byte ptr [BP + SI + 0x69],DL
+1048:3c96	FUN_1048_5018	byte ptr FS:[BX + SI + 0x69]	ADD byte ptr FS:[BX + SI + 0x69],CL
+1048:3c9d	FUN_1048_5018	byte ptr [BX + 0x69]	AND byte ptr [BX + 0x69],AL
+1048:3ca8	FUN_1048_5018	byte ptr [DI + 0x65]	AND byte ptr [DI + 0x65],CL
+1048:3cc7	FUN_1048_5018	byte ptr [SI + 0x65]	ADD byte ptr [SI + 0x65],DL
+1048:3ccd	FUN_1048_5018	byte ptr GS:[BX + 0x66]	AND byte ptr GS:[BX + 0x66],CH
+1048:3cd1	FUN_1048_5018	byte ptr [BX + 0x64]	AND byte ptr [BX + 0x64],CL
+1048:3cdc	FUN_1048_5018	byte ptr GS:[BP + DI + 0x6f]	ADD byte ptr GS:[BP + DI + 0x6f],DL
+1048:3cf4	FUN_1048_5018	byte ptr CS:[EBX + 0x61]	ADD byte ptr CS:[EBX + 0x61],AL
+1048:3d01	FUN_1048_5018	byte ptr GS:[BP + SI + 0x6f]	AND byte ptr GS:[BP + SI + 0x6f],AH
+1048:3d07	FUN_1048_5018	byte ptr [BX + DI + 0x20]	AND byte ptr [BX + DI + 0x20],AH
+1048:3d0d	FUN_1048_5018	byte ptr [BX + SI + 0x61]	AND byte ptr [BX + SI + 0x61],CL
+1048:3d11	FUN_1048_5018	byte ptr FS:[BP + DI + 0x77]	AND byte ptr FS:[BP + DI + 0x77],DL
+1048:3d1a	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],AH
+1048:3d1d	FUN_1048_5018	byte ptr FS:[BX + DI + 0x20]	AND byte ptr FS:[BX + DI + 0x20],AH
+1048:3d26	FUN_1048_5018	byte ptr FS:[BP + 0x65]	ADD byte ptr FS:[BP + 0x65],DH
+1048:3d2c	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:3d31	FUN_1048_5018	byte ptr [BX + SI + 0x6f]	AND byte ptr [BX + SI + 0x6f],DH
+1048:3d43	FUN_1048_5018	byte ptr [BP + DI + 0x61]	ADD byte ptr [BP + DI + 0x61],AL
+1048:3d4f	FUN_1048_5018	byte ptr GS:[BP + DI + 0x61]	AND byte ptr GS:[BP + DI + 0x61],DH
+1048:3d55	FUN_1048_5018	byte ptr [BP + 0x69]	AND byte ptr [BP + 0x69],AH
+1048:3d59	FUN_1048_5018	byte ptr GS:[SI + 0x6f]	AND byte ptr GS:[SI + 0x6f],DH
+1048:3d6b	FUN_1048_5018	byte ptr [EBX + 0x61]	AND byte ptr [EBX + 0x61],DH
+1048:3d71	FUN_1048_5018	byte ptr [SI + 0x72]	ADD byte ptr [SI + 0x72],DL
+1048:3d8d	FUN_1048_5018	byte ptr GS:[BX + DI + 0x20]	AND byte ptr GS:[BX + DI + 0x20],AH
+1048:3d9b	FUN_1048_5018	byte ptr FS:[BX + 0x70]	AND byte ptr FS:[BX + 0x70],CH
+1048:3da2	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:3db3	FUN_1048_5018	byte ptr FS:[SI + 0x6f]	AND byte ptr FS:[SI + 0x6f],DH
+1048:3db7	FUN_1048_5018	byte ptr [SI + 0x68]	AND byte ptr [SI + 0x68],DH
+1048:3dba	FUN_1048_5018	byte ptr GS:[BP + DI + 0x61]	AND byte ptr GS:[BP + DI + 0x61],AL
+1048:3dc1	FUN_1048_5018	byte ptr GS:[BX + 0x61]	ADD byte ptr GS:[BX + 0x61],DH
+1048:3dcb	FUN_1048_5018	byte ptr [BX + DI + 0x20]	ADD byte ptr [BX + DI + 0x20],AL
+1048:3de7	FUN_1048_5018	byte ptr [BP + 0x6f]	AND byte ptr [BP + 0x6f],AL
+1048:3dfb	FUN_1048_5018	byte ptr [BP + 0x6f]	AND byte ptr [BP + 0x6f],DH
+1048:3e08	FUN_1048_5018	byte ptr [BX]	AND byte ptr [BX],AH
+1048:3e10	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],SP
+1048:3e21	FUN_1048_5018	word ptr GS:[BX]	AND word ptr GS:[BX],SP
+1048:3e24	FUN_1048_5018	byte ptr [BX + SI + 0x61]	ADD byte ptr [BX + SI + 0x61],DL
+1048:3e34	FUN_1048_5018	byte ptr GS:[ECX + 0x6e]	ADD byte ptr GS:[ECX + 0x6e],AL
+1048:3e39	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],AH
+1048:3e43	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],DH
+1048:3e57	FUN_1048_5018	byte ptr [BX + 0x61]	AND byte ptr [BX + 0x61],DH
+1048:3e6d	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	ADD byte ptr [BP + DI + 0x6f],AL
+1048:3e74	FUN_1048_5018	byte ptr FS:[BX + SI + 0x65]	AND byte ptr FS:[BX + SI + 0x65],DL
+1048:3e82	FUN_1048_5018	byte ptr CS:[DI]	ADD byte ptr CS:[DI],AH
+1048:3e8d	FUN_1048_5018	byte ptr [BX + SI]	ADD byte ptr [BX + SI],AH
+1048:3e8f	FUN_1048_5018	byte ptr [BX + 0x6e]	SUB byte ptr [BX + 0x6e],CL
+1048:3e9a	FUN_1048_5018	byte ptr [DI]	AND byte ptr [DI],AH
+1048:3e9c	FUN_1048_5018	byte ptr FS:[BX + SI + 0x6f]	AND byte ptr FS:[BX + SI + 0x6f],CH
+1048:3ea5	FUN_1048_5018	byte ptr [SI + 0x65]	ADD byte ptr [SI + 0x65],CL
+1048:3eab	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:3ead	FUN_1048_5018	byte ptr [BX + 0x65]	ADD byte ptr [BX + 0x65],DL
+1048:3ebe	FUN_1048_5018	byte ptr [BX + 0x65]	ADD byte ptr [BX + 0x65],DL
+1048:3ec5	FUN_1048_5018	byte ptr [BX + SI]	ADD byte ptr [BX + SI],AL
+1048:3ed2	FUN_1048_5018	byte ptr [BX + DI + 0x20]	ADD byte ptr [BX + DI + 0x20],AL
+1048:3edd	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	ADD byte ptr [BP + DI + 0x6f],AL
+1048:3ee1	FUN_1048_5018	byte ptr FS:[BP + DI + 0x74]	ADD byte ptr FS:[BP + DI + 0x74],DL
+1048:3ee7	FUN_1048_5018	byte ptr FS:[SI + 0x65]	AND byte ptr FS:[SI + 0x65],CL
+1048:3ef9	FUN_1048_5018	byte ptr [EDI + 0x61]	ADD byte ptr [EDI + 0x61],AL
+1048:3f07	FUN_1048_5018	byte ptr [DI + 0x65]	ADD byte ptr [DI + 0x65],CL
+1048:3f12	FUN_1048_5018	byte ptr FS:[BX + DI + 0x78]	AND byte ptr FS:[BX + DI + 0x78],AL
+1048:3f16	FUN_1048_5018	byte ptr GS:[BX + DI + 0x75]	ADD byte ptr GS:[BX + DI + 0x75],DL
+1048:3f23	FUN_1048_5018	byte ptr [BP + DI + 0x6e]	ADD byte ptr [BP + DI + 0x6e],DH
+1048:3f38	FUN_1048_5018	byte ptr GS:[SI + 0x6f]	AND byte ptr GS:[SI + 0x6f],DH
+1048:3f3c	FUN_1048_5018	byte ptr [BX + 0x70]	AND byte ptr [BX + 0x70],CH
+1048:3f41	FUN_1048_5018	byte ptr [BX + 0x72]	AND byte ptr [BX + 0x72],CH
+1048:3f44	FUN_1048_5018	byte ptr [BP + DI + 0x6c]	AND byte ptr [BP + DI + 0x6c],AH
+1048:3f4a	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:3f56	FUN_1048_5018	byte ptr [BP + 0x69]	ADD byte ptr [BP + 0x69],AL
+1048:3f5b	FUN_1048_5018	byte ptr [BP + SI + 0x6f]	AND byte ptr [BP + SI + 0x6f],AL
+1048:3f6d	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],AL
+1048:3f74	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	ADD byte ptr [BX + DI + 0x6f],BL
+1048:3f7c	FUN_1048_5018	byte ptr [DI + 0x6f]	AND byte ptr [DI + 0x6f],CH
+1048:3f82	FUN_1048_5018	byte ptr [EBX + 0x6c]	AND byte ptr [EBX + 0x6c],DH
+1048:3f93	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],CH
+1048:3f98	FUN_1048_5018	byte ptr [BX + DI + 0x20]	AND byte ptr [BX + DI + 0x20],AH
+1048:3f9f	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	ADD byte ptr [BX + DI + 0x6f],BL
+1048:3fab	FUN_1048_5018	byte ptr [BX + DI + 0x20]	AND byte ptr [BX + DI + 0x20],AH
+1048:3fb4	FUN_1048_5018	byte ptr [BX + 0x6c]	AND byte ptr [BX + 0x6c],AH
+1048:3fc0	FUN_1048_5018	byte ptr [ECX + 0x64]	AND byte ptr [ECX + 0x64],AL
+1048:3fc9	FUN_1048_5018	byte ptr FS:[SI + 0x72]	AND byte ptr FS:[SI + 0x72],AL
+1048:3fd2	FUN_1048_5018	byte ptr [SI + 0x61]	ADD byte ptr [SI + 0x61],CH
+1048:3fdd	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],AL
+1048:3fe0	FUN_1048_5018	byte ptr [BX + DI + 0x74]	AND byte ptr [BX + DI + 0x74],CL
+1048:3fe5	FUN_1048_5018	byte ptr [BX + SI + 0x75]	ADD byte ptr [BX + SI + 0x75],DL
+1048:3fea	FUN_1048_5018	byte ptr GS:[BP + 0x72]	ADD byte ptr GS:[BP + 0x72],AL
+1048:3ff1	FUN_1048_5018	byte ptr [BX + 0x69]	AND byte ptr [BX + 0x69],AL
+1048:3ffe	FUN_1048_5018	byte ptr [BP + 0x65]	AND byte ptr [BP + 0x65],AL
+1048:4005	FUN_1048_5018	byte ptr [BP + DI + 0x69]	AND byte ptr [BP + DI + 0x69],DH
+1048:400a	FUN_1048_5018	byte ptr [SI + 0x68]	AND byte ptr [SI + 0x68],DH
+1048:402b	FUN_1048_5018	byte ptr [BX + SI + 0x69]	AND byte ptr [BX + SI + 0x69],DH
+1048:4030	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	ADD byte ptr [BX + DI + 0x6f],BL
+1048:4035	FUN_1048_5018	byte ptr [BX + SI + 0x75]	AND byte ptr [BX + SI + 0x75],DH
+1048:403a	FUN_1048_5018	byte ptr GS:[BP + 0x65]	AND byte ptr GS:[BP + 0x65],AH
+1048:404a	FUN_1048_5018	byte ptr CS:[BX + SI]	ADD byte ptr CS:[BX + SI],AL
+1048:4058	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	AND byte ptr [BP + DI + 0x6f],AH
+1048:4063	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],CH
+1048:4066	FUN_1048_5018	byte ptr [BX + DI + 0x20]	AND byte ptr [BX + DI + 0x20],AH
+1048:406f	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:4082	FUN_1048_5018	byte ptr FS:[BX + DI + 0x65]	AND byte ptr FS:[BX + DI + 0x65],BH
+1048:4089	FUN_1048_5018	byte ptr [BP + DI + 0x75]	ADD byte ptr [BP + DI + 0x75],DL
+1048:4090	FUN_1048_5018	byte ptr [BP + 0x61]	AND byte ptr [BP + 0x61],DL
+1048:4099	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:409f	FUN_1048_5018	byte ptr GS:[DI + 0x6f]	AND byte ptr GS:[DI + 0x6f],CL
+1048:40af	FUN_1048_5018	byte ptr GS:[BX + DI + 0x20]	AND byte ptr GS:[BX + DI + 0x20],AH
+1048:40bc	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:40c2	FUN_1048_5018	byte ptr [BX + DI + 0x73]	AND byte ptr [BX + DI + 0x73],AH
+1048:40ca	FUN_1048_5018	byte ptr [BX + DI + 0x74]	ADD byte ptr [BX + DI + 0x74],CL
+1048:40cd	FUN_1048_5018	byte ptr [BP + DI + 0x68]	AND byte ptr [BP + DI + 0x68],DH
+1048:40d6	FUN_1048_5018	byte ptr [BX + 0x68]	AND byte ptr [BX + 0x68],DH
+1048:40ea	FUN_1048_5018	word ptr FS:[BX + SI]	AND word ptr FS:[BX + SI],AX
+1048:40ef	FUN_1048_5018	byte ptr [DI + 0x61]	AND byte ptr [DI + 0x61],CH
+1048:4100	FUN_1048_5018	byte ptr [BP + DI + 0x63]	AND byte ptr [BP + DI + 0x63],DH
+1048:4108	FUN_1048_5018	byte ptr [BX + SI + 0x61]	AND byte ptr [BX + SI + 0x61],DH
+1048:411a	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	AND byte ptr [BP + DI + 0x6f],DH
+1048:411e	FUN_1048_5018	byte ptr FS:[DI + 0x73]	AND byte ptr FS:[DI + 0x73],DH
+1048:4122	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:4126	FUN_1048_5018	byte ptr [DI + 0x75]	AND byte ptr [DI + 0x75],CH
+1048:414a	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:4151	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:4153	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:4155	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:4167	FUN_1048_5018	byte ptr CS:[BP + SI + 0x69]	ADD byte ptr CS:[BP + SI + 0x69],DL
+1048:416d	FUN_1048_5018	byte ptr [EAX + 0x61]	ADD byte ptr [EAX + 0x61],DL
+1048:4179	FUN_1048_5018	byte ptr GS:[BX + 0x66]	AND byte ptr GS:[BX + 0x66],CH
+1048:417d	FUN_1048_5018	byte ptr [SI + 0x68]	AND byte ptr [SI + 0x68],DH
+1048:4180	FUN_1048_5018	byte ptr GS:[BX + 0x69]	AND byte ptr GS:[BX + 0x69],DL
+1048:4193	FUN_1048_5018	byte ptr [SI + 0x65]	AND byte ptr [SI + 0x65],AH
+1048:419d	FUN_1048_5018	byte ptr [BX + 0x66]	AND byte ptr [BX + 0x66],CH
+1048:41a0	FUN_1048_5018	byte ptr [BX + 0x61]	AND byte ptr [BX + 0x61],DH
+1048:41b2	FUN_1048_5018	byte ptr FS:[SI + 0x65]	ADD byte ptr FS:[SI + 0x65],AL
+1048:41c4	FUN_1048_5018	byte ptr [BP + DI + 0x6d]	ADD byte ptr [BP + DI + 0x6d],DL
+1048:41ca	FUN_1048_5018	byte ptr [SI + 0x77]	ADD byte ptr [SI + 0x77],DL
+1048:41ce	FUN_1048_5018	byte ptr [BX + SI + 0x61]	AND byte ptr [BX + SI + 0x61],CL
+1048:41d2	FUN_1048_5018	byte ptr FS:[BP + DI + 0x70]	ADD byte ptr FS:[BP + DI + 0x70],DL
+1048:4200	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:4203	FUN_1048_5018	byte ptr [BP + DI + 0x63]	AND byte ptr [BP + DI + 0x63],DH
+1048:420a	FUN_1048_5018	byte ptr [BP + DI + 0x63]	AND byte ptr [BP + DI + 0x63],DH
+1048:4216	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:4219	FUN_1048_5018	byte ptr [BP + DI + 0x61]	AND byte ptr [BP + DI + 0x61],AH
+1048:4220	FUN_1048_5018	byte ptr [SI + 0x65]	ADD byte ptr [SI + 0x65],AL
+1048:422f	FUN_1048_5018	byte ptr [SI + 0x69]	ADD byte ptr [SI + 0x69],CL
+1048:4248	FUN_1048_5018	byte ptr FS:[SI + 0x72]	AND byte ptr FS:[SI + 0x72],AL
+1048:4251	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	ADD byte ptr [BX + DI + 0x6f],BL
+1048:425a	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	AND byte ptr [BP + DI + 0x6f],AH
+1048:4261	FUN_1048_5018	word ptr FS:[BX + SI]	AND word ptr FS:[BX + SI],AX
+1048:426e	FUN_1048_5018	byte ptr [EDX + 0x65]	AND byte ptr [EDX + 0x65],DL
+1048:4272	FUN_1048_5018	byte ptr FS:[SI + 0x72]	AND byte ptr FS:[SI + 0x72],AL
+1048:427a	FUN_1048_5018	byte ptr [BP + 0x65]	ADD byte ptr [BP + 0x65],DL
+1048:427f	FUN_1048_5018	byte ptr [BX + 0x6c]	AND byte ptr [BX + 0x6c],CL
+1048:4282	FUN_1048_5018	byte ptr FS:[BP + SI + 0x6c]	AND byte ptr FS:[BP + SI + 0x6c],AL
+1048:4288	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],AL
+1048:428f	FUN_1048_5018	byte ptr [BX + DI + 0x27]	ADD byte ptr [BX + DI + 0x27],CL
+1048:4294	FUN_1048_5018	byte ptr [BX + 0x69]	AND byte ptr [BX + 0x69],AH
+1048:4299	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	AND byte ptr [BX + DI + 0x6f],BH
+1048:429f	FUN_1048_5018	byte ptr GS:[SI + 0x6f]	AND byte ptr GS:[SI + 0x6f],AH
+1048:42aa	FUN_1048_5018	byte ptr [BX + 0x6f]	AND byte ptr [BX + 0x6f],DH
+1048:42b4	FUN_1048_5018	byte ptr [BX + DI + 0x74]	AND byte ptr [BX + DI + 0x74],CH
+1048:42bb	FUN_1048_5018	byte ptr [BP + 0x69]	ADD byte ptr [BP + 0x69],AL
+1048:42c0	FUN_1048_5018	byte ptr [BX + 0x69]	AND byte ptr [BX + 0x69],AL
+1048:42e8	FUN_1048_5018	byte ptr [SI + 0x68]	ADD byte ptr [SI + 0x68],DL
+1048:42eb	FUN_1048_5018	byte ptr GS:[SI + 0x68]	AND byte ptr GS:[SI + 0x68],DL
+1048:42fb	FUN_1048_5018	word ptr [BX + SI]	AND word ptr [BX + SI],AX
+1048:42fd	FUN_1048_5018	byte ptr [DI + 0x61]	ADD byte ptr [DI + 0x61],CL
+1048:4307	FUN_1048_5018	byte ptr [BX + SI]	ADD byte ptr [BX + SI],AH
+1048:4309	FUN_1048_5018	byte ptr [DI + 0x6f]	SUB byte ptr [DI + 0x6f],CH
+1048:4313	FUN_1048_5018	word ptr [BX + SI]	SUB word ptr [BX + SI],AX
+1048:431d	FUN_1048_5018	byte ptr [BX + DI + 0x77]	AND byte ptr [BX + DI + 0x77],AL
+1048:432f	FUN_1048_5018	byte ptr [DI + 0x65]	ADD byte ptr [DI + 0x65],CL
+1048:433e	FUN_1048_5018	byte ptr [SI + 0x68]	ADD byte ptr [SI + 0x68],DL
+1048:4341	FUN_1048_5018	byte ptr GS:[BX + SI + 0x72]	AND byte ptr GS:[BX + SI + 0x72],DL
+1048:4365	FUN_1048_5018	byte ptr [BP + DI + 0x70]	ADD byte ptr [BP + DI + 0x70],DL
+1048:4368	FUN_1048_5018	byte ptr FS:[BP + DI + 0x6c]	ADD byte ptr FS:[BP + DI + 0x6c],AL
+1048:4375	FUN_1048_5018	byte ptr [BP + 0x6c]	ADD byte ptr [BP + 0x6c],AH
+1048:4389	FUN_1048_5018	byte ptr [BP + 0x6c]	AND byte ptr [BP + 0x6c],AH
+1048:4392	FUN_1048_5018	byte ptr [BX + DI + 0x72]	AND byte ptr [BX + DI + 0x72],AH
+1048:43ac	FUN_1048_5018	byte ptr FS:[SI + 0x65]	ADD byte ptr FS:[SI + 0x65],DL
+1048:43bc	FUN_1048_5018	byte ptr [BX + SI + 0x65]	ADD byte ptr [BX + SI + 0x65],CL
+1048:43c6	FUN_1048_5018	byte ptr [BP + SI + 0x61]	ADD byte ptr [BP + SI + 0x61],AL
+1048:43ce	FUN_1048_5018	byte ptr [BX + 0x61]	ADD byte ptr [BX + 0x61],DL
+1048:43dd	FUN_1048_5018	byte ptr GS:[BX + 0x67]	AND byte ptr GS:[BX + 0x67],CL
+1048:43e3	FUN_1048_5018	byte ptr [BX + SI + 0x68]	ADD byte ptr [BX + SI + 0x68],DL
+1048:43e9	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],AL
+1048:43f2	FUN_1048_5018	byte ptr FS:[BP + SI + 0x6f]	AND byte ptr FS:[BP + SI + 0x6f],AL
+1048:4403	FUN_1048_5018	byte ptr [BP + DI + 0x61]	AND byte ptr [BP + DI + 0x61],DH
+1048:4408	FUN_1048_5018	byte ptr [BP + 0x69]	AND byte ptr [BP + 0x69],AH
+1048:440c	FUN_1048_5018	byte ptr GS:[BX + DI + 0x6f]	ADD byte ptr GS:[BX + DI + 0x6f],BL
+1048:4415	FUN_1048_5018	byte ptr [BP + DI + 0x74]	AND byte ptr [BP + DI + 0x74],DH
+1048:441e	FUN_1048_5018	byte ptr [BX + 0x69]	AND byte ptr [BX + 0x69],DH
+1048:4423	FUN_1048_5018	byte ptr [BP + 0x65]	AND byte ptr [BP + 0x65],AH
+1048:4429	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	ADD byte ptr [BX + DI + 0x6f],BL
+1048:4435	FUN_1048_5018	byte ptr [BX + DI + 0x20]	AND byte ptr [BX + DI + 0x20],AH
+1048:4440	FUN_1048_5018	byte ptr [BP + DI + 0x72]	AND byte ptr [BP + DI + 0x72],AH
+1048:444c	FUN_1048_5018	byte ptr FS:[BX + DI + 0x6e]	AND byte ptr FS:[BX + DI + 0x6e],CH
+1048:4450	FUN_1048_5018	byte ptr [SI + 0x68]	AND byte ptr [SI + 0x68],DH
+1048:4453	FUN_1048_5018	byte ptr GS:[SI + 0x6f]	AND byte ptr GS:[SI + 0x6f],DH
+1048:4459	FUN_1048_5018	byte ptr [BP + DI + 0x68]	AND byte ptr [BP + DI + 0x68],DH
+1048:445f	FUN_1048_5018	byte ptr [BX + 0x6c]	ADD byte ptr [BX + 0x6c],CL
+1048:4462	FUN_1048_5018	byte ptr FS:[BP + SI + 0x6c]	AND byte ptr FS:[BP + SI + 0x6c],AL
+1048:4468	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],AL
+1048:446f	FUN_1048_5018	byte ptr [BX + DI + 0x74]	ADD byte ptr [BX + DI + 0x74],CL
+1048:4475	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	AND byte ptr [BP + DI + 0x6f],AH
+1048:447a	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	AND byte ptr [BX + DI + 0x6f],BH
+1048:449b	FUN_1048_5018	byte ptr GS:[BX + 0x66]	AND byte ptr GS:[BX + 0x66],CH
+1048:449f	FUN_1048_5018	byte ptr [DI + 0x61]	AND byte ptr [DI + 0x61],CL
+1048:44ae	FUN_1048_5018	byte ptr [BX + SI + 0x65]	AND byte ptr [BX + SI + 0x65],CH
+1048:44b4	FUN_1048_5018	byte ptr [BP + 0x6f]	AND byte ptr [BP + 0x6f],AH
+1048:44bd	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:44d0	FUN_1048_5018	byte ptr [BP + 0x69]	ADD byte ptr [BP + 0x69],DL
+1048:44f4	FUN_1048_5018	byte ptr FS:[BX + DI + 0x6f]	ADD byte ptr FS:[BX + DI + 0x6f],BL
+1048:44fb	FUN_1048_5018	byte ptr [BP + SI + 0x6f]	AND byte ptr [BP + SI + 0x6f],AH
+1048:450b	FUN_1048_5018	byte ptr FS:[BX + 0x66]	AND byte ptr FS:[BX + 0x66],CH
+1048:4510	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:451f	FUN_1048_5018	byte ptr FS:[BX + SI + 0x6c]	ADD byte ptr FS:[BX + SI + 0x6c],DL
+1048:4526	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:4529	FUN_1048_5018	byte ptr [SI + 0x61]	AND byte ptr [SI + 0x61],AL
+1048:452d	FUN_1048_5018	byte ptr [BP + DI + 0x68]	ADD byte ptr [BP + DI + 0x68],DL
+1048:454f	FUN_1048_5018	byte ptr [BP + DI + 0x65]	ADD byte ptr [BP + DI + 0x65],DL
+1048:4552	FUN_1048_5018	byte ptr GS:[BX + DI + 0x6e]	AND byte ptr GS:[BX + DI + 0x6e],CL
+1048:455d	FUN_1048_5018	byte ptr [DI + 0x61]	ADD byte ptr [DI + 0x61],CL
+1048:4573	FUN_1048_5018	byte ptr [SI + 0x6f]	ADD byte ptr [SI + 0x6f],CL
+1048:4577	FUN_1048_5018	byte ptr [EBX + 0x61]	ADD byte ptr [EBX + 0x61],AL
+1048:458d	FUN_1048_5018	byte ptr [DI + 0x69]	AND byte ptr [DI + 0x69],CL
+1048:45ab	FUN_1048_5018	byte ptr [SI + 0x68]	AND byte ptr [SI + 0x68],DH
+1048:45ae	FUN_1048_5018	byte ptr GS:[BP + DI + 0x70]	AND byte ptr GS:[BP + DI + 0x70],DH
+1048:45b5	FUN_1048_5018	byte ptr [SI + 0x65]	ADD byte ptr [SI + 0x65],AL
+1048:45c5	FUN_1048_5018	byte ptr [BX + 0x6f]	ADD byte ptr [BX + 0x6f],DL
+1048:45ca	FUN_1048_5018	byte ptr FS:[BX + DI + 0x6f]	AND byte ptr FS:[BX + DI + 0x6f],BH
+1048:45d7	FUN_1048_5018	byte ptr [SI + 0x65]	AND byte ptr [SI + 0x65],AH
+1048:45e4	FUN_1048_5018	byte ptr [DI + 0x6f]	AND byte ptr [DI + 0x6f],CH
+1048:45f0	FUN_1048_5018	byte ptr GS:[BP + SI + 0x61]	AND byte ptr GS:[BP + SI + 0x61],AH
+1048:4602	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],AL
+1048:4609	FUN_1048_5018	byte ptr [BP + SI + 0x65]	ADD byte ptr [BP + SI + 0x65],AL
+1048:4613	FUN_1048_5018	byte ptr GS:[BP + DI + 0x74]	AND byte ptr GS:[BP + DI + 0x74],DL
+1048:4628	FUN_1048_5018	byte ptr [SI + 0x68]	ADD byte ptr [SI + 0x68],DL
+1048:4633	FUN_1048_5018	byte ptr [BP + SI + 0x6f]	AND byte ptr [BP + SI + 0x6f],DH
+1048:4638	FUN_1048_5018	byte ptr [BX + DI + 0x6e]	AND byte ptr [BX + DI + 0x6e],CH
+1048:463b	FUN_1048_5018	byte ptr [BX + DI + 0x6f]	AND byte ptr [BX + DI + 0x6f],BH
+1048:4640	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:4648	FUN_1048_5018	byte ptr [BX + 0x6c]	AND byte ptr [BX + 0x6c],CL
+1048:4662	FUN_1048_5018	byte ptr [SI + 0x68]	ADD byte ptr [SI + 0x68],DL
+1048:4665	FUN_1048_5018	byte ptr GS:[SI + 0x65]	AND byte ptr GS:[SI + 0x65],AL
+1048:466c	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],CL
+1048:4671	FUN_1048_5018	byte ptr [BP + DI + 0x75]	AND byte ptr [BP + DI + 0x75],DL
+1048:4678	FUN_1048_5018	byte ptr [SI + 0x65]	ADD byte ptr [SI + 0x65],AL
+1048:467d	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:467f	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:4685	FUN_1048_5018	byte ptr [SI + 0x6f]	AND byte ptr [SI + 0x6f],DH
+1048:4688	FUN_1048_5018	byte ptr [BX + SI + 0x69]	AND byte ptr [BX + SI + 0x69],CL
+1048:469e	FUN_1048_5018	byte ptr GS:[BP + DI + 0x6f]	ADD byte ptr GS:[BP + DI + 0x6f],AL
+1048:46ac	FUN_1048_5018	byte ptr [BP + DI + 0x2e]	ADD byte ptr [BP + DI + 0x2e],AL
+1048:46b0	FUN_1048_5018	byte ptr CS:[DI + 0x65]	ADD byte ptr CS:[DI + 0x65],CL
+1048:46c8	FUN_1048_5018	byte ptr [ESI + 0x65]	AND byte ptr [ESI + 0x65],AL
+1048:46f1	FUN_1048_5018	byte ptr [BX + DI + 0x20]	ADD byte ptr [BX + DI + 0x20],AL
+1048:46fa	FUN_1048_5018	byte ptr [BP + DI + 0x70]	AND byte ptr [BP + DI + 0x70],DL
+1048:470f	FUN_1048_5018	byte ptr [BP + DI + 0x72]	AND byte ptr [BP + DI + 0x72],AL
+1048:4720	FUN_1048_5018	byte ptr [ECX + 0x64]	AND byte ptr [ECX + 0x64],AL
+1048:472c	FUN_1048_5018	byte ptr [SI + 0x72]	AND byte ptr [SI + 0x72],AL
+1048:4733	FUN_1048_5018	byte ptr [BP + SI + 0x69]	ADD byte ptr [BP + SI + 0x69],DL
+1048:4742	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:4744	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:4746	FUN_1048_5018	byte ptr [BX + DI + 0x43]	ADD byte ptr [BX + DI + 0x43],AL
+1048:4749	FUN_1048_5018	byte ptr [BX + 0x61]	ADD byte ptr [BX + 0x61],DL
+1048:474d	FUN_1048_5018	byte ptr FS:[BP + SI + 0x65]	ADD byte ptr FS:[BP + SI + 0x65],AL
+1048:475f	FUN_1048_5018	byte ptr GS:[BP + DI + 0x74]	ADD byte ptr GS:[BP + DI + 0x74],DL
+1048:4766	FUN_1048_5018	byte ptr [DI + 0x69]	ADD byte ptr [DI + 0x69],CL
+1048:4778	FUN_1048_5018	byte ptr [DI + 0x61]	ADD byte ptr [DI + 0x61],CL
+1048:4787	FUN_1048_5018	byte ptr GS:[ECX + 0x6e]	ADD byte ptr GS:[ECX + 0x6e],CL
+1048:478e	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:4790	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AL
+1048:4798	FUN_1048_5018	byte ptr FS:[BX + SI + 0x65]	AND byte ptr FS:[BX + SI + 0x65],DL
+1048:47a8	FUN_1048_5018	byte ptr CS:[DI + 0x78]	ADD byte ptr CS:[DI + 0x78],AL
+1048:47bf	FUN_1048_5018	byte ptr [BX + DI + 0x72]	ADD byte ptr [BX + DI + 0x72],CL
+1048:47c4	FUN_1048_5018	byte ptr [BP + DI + 0x61]	ADD byte ptr [BP + DI + 0x61],AH
+1048:47d0	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:47d2	FUN_1048_5018	byte ptr [BX + SI]	AND byte ptr [BX + SI],AH
+1048:47d4	FUN_1048_5018	byte ptr [BP + DI + 0x6f]	ADD byte ptr [BP + DI + 0x6f],AL
+1048:47db	FUN_1048_5018	byte ptr FS:[BX + SI + 0x65]	AND byte ptr FS:[BX + SI + 0x65],DL
+1048:47ea	FUN_1048_5018	byte ptr CS:[BP + SI + 0x72]	ADD byte ptr CS:[BP + SI + 0x72],AL
+1048:47f2	FUN_1048_5018	byte ptr FS:[BX + SI]	ADD byte ptr FS:[BX + SI],AL
+1048:47fe	FUN_1048_5018	word ptr [BP + DI + 0x2c]	XOR word ptr [BP + DI + 0x2c],BX
+1048:4810	FUN_1048_5018	word ptr [BX + 0x282c]	XOR word ptr [BX + 0x282c],CX
+1048:4828	FUN_1048_5018	word ptr [SI]	AND word ptr [SI],BP
+1048:4840	FUN_1048_5018	word ptr [BX + 0x930c]	ADC word ptr [BX + 0x930c],DI
+1048:4846	FUN_1048_5018	word ptr [BP + 0x4a2c]	XOR word ptr [BP + 0x4a2c],SI
+1048:484c	FUN_1048_5018	word ptr [DI]	AND word ptr [DI],DI
+1048:4851	FUN_1048_5018	byte ptr [BX + DI]	SBB byte ptr [BX + DI],DL
+1048:505c	FUN_1048_5018	word ptr [BP + 0x10]	INC word ptr [BP + 0x10]
+1048:5081	FUN_1048_5018	word ptr [BP + 0x10]	INC word ptr [BP + 0x10]
+1048:517a	FUN_1048_5018	byte ptr [BX]	MOV byte ptr [BX],AL
+1048:52d3	FUN_1048_5018	byte ptr [BX]	imm-bit0=1	MOV byte ptr [BX],0x73
+1048:52f4	FUN_1048_5018	byte ptr [SI]	imm-bit0=1	MOV byte ptr [SI],0x41
+1048:52fa	FUN_1048_5018	byte ptr [SI]	imm-bit0=1	MOV byte ptr [SI],0x61
+1048:5353	FUN_1048_5018	word ptr [BP + 0x10]	INC word ptr [BP + 0x10]
+1048:539f	FUN_1048_5018	byte ptr [BX]	MOV byte ptr [BX],0x0
+1048:54fa	FUN_1048_54a8	byte ptr [BX]	MOV byte ptr [BX],CL
+1050:0033	FUN_1050_0000	byte ptr [BX + 0xa]	AND byte ptr [BX + 0xa],0xf0
+1050:0045	FUN_1050_0000	word ptr [BX + 0xa]	XOR word ptr [BX + 0xa],AX
+1050:00cb	FUN_1050_00a8	word ptr [BX + 0x26]	imm-bit0=1	MOV word ptr [BX + 0x26],0x1
+1050:00d0	FUN_1050_00a8	byte ptr [BX + 0x9]	OR byte ptr [BX + 0x9],0x80
+1050:00d8	FUN_1050_00a8	word ptr [BX + 0x18]	MOV word ptr [BX + 0x18],AX
+1050:00db	FUN_1050_00a8	word ptr [BX + 0x1a]	MOV word ptr [BX + 0x1a],DX
+1050:00de	FUN_1050_00a8	word ptr [BX + 0x14]	MOV word ptr [BX + 0x14],AX
+1050:00e1	FUN_1050_00a8	word ptr [BX + 0x16]	MOV word ptr [BX + 0x16],DX
+1050:021b	FUN_1050_0162	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],SI
+1050:0260	FUN_1050_0162	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],SI
+1050:026d	FUN_1050_0162	word ptr [SI + 0x26]	ADD word ptr [SI + 0x26],0x2
+1050:027f	FUN_1050_0162	word ptr [BX + SI + 0x2b]	MOV word ptr [BX + SI + 0x2b],AX
+1050:0282	FUN_1050_0162	word ptr [SI + 0x24]	INC word ptr [SI + 0x24]
+1050:02e0	FUN_1050_0162	word ptr [BX + 0x3]	MOV word ptr [BX + 0x3],DI
+1050:0304	FUN_1050_0162	word ptr [BX + 0xa]	MOV word ptr [BX + 0xa],SI
+1050:03bc	FUN_1050_0326	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1050:03bf	FUN_1050_0326	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],AX
+1050:03ca	FUN_1050_0326	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1050:03cd	FUN_1050_0326	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1050:045f	FUN_1050_044a	word ptr [BP + 0xe]	NEG word ptr [BP + 0xe]
+1050:0462	FUN_1050_044a	word ptr [BP + 0x10]	ADC word ptr [BP + 0x10],0x0
+1050:0466	FUN_1050_044a	word ptr [BP + 0x10]	NEG word ptr [BP + 0x10]
+1050:0469	FUN_1050_044a	word ptr [BP + 0xa]	NEG word ptr [BP + 0xa]
+1050:046c	FUN_1050_044a	word ptr [BP + 0xc]	ADC word ptr [BP + 0xc],0x0
+1050:0470	FUN_1050_044a	word ptr [BP + 0xc]	NEG word ptr [BP + 0xc]
+1050:0481	FUN_1050_044a	word ptr [BX + 0xc]	ADD word ptr [BX + 0xc],AX
+1050:0484	FUN_1050_044a	word ptr [BX + 0xe]	ADC word ptr [BX + 0xe],DX
+1050:048d	FUN_1050_044a	word ptr [BX + 0x10]	ADD word ptr [BX + 0x10],AX
+1050:0490	FUN_1050_044a	word ptr [BX + 0x12]	ADC word ptr [BX + 0x12],DX
+1050:049b	FUN_1050_044a	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1050:049e	FUN_1050_044a	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1050:04a9	FUN_1050_044a	word ptr [BP + 0x10]	MOV word ptr [BP + 0x10],AX
+1050:04ac	FUN_1050_044a	word ptr [BP + 0xe]	MOV word ptr [BP + 0xe],AX
+1050:04be	FUN_1050_044a	word ptr [SI]	MOV word ptr [SI],AX
+1050:072e	FUN_1050_06d2	word ptr [BX + 0x3]	MOV word ptr [BX + 0x3],0x0
+1050:075f	FUN_1050_06d2	word ptr [SI + 0x24]	DEC word ptr [SI + 0x24]
+1050:079c	FUN_1050_06d2	word ptr [BX + 0xa]	MOV word ptr [BX + 0xa],0x0
+1050:07e1	FUN_1050_07c0	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],0x0
+1050:0855	FUN_1050_07c0	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],SI
+1050:0b1c	FUN_1050_0ab2	byte ptr [BX]	MOV byte ptr [BX],AL
+1050:0b42	FUN_1050_0ab2	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1050:0bd0	FUN_1050_0b7a	word ptr [BP + 0x12]	MOV word ptr [BP + 0x12],AX
+1050:0bf3	FUN_1050_0b7a	word ptr [DI + 0xa]	XOR word ptr [DI + 0xa],AX
+1050:0c13	FUN_1050_0b7a	word ptr [BX]	XOR word ptr [BX],AX
+1050:0c18	FUN_1050_0b7a	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1050:0c21	FUN_1050_0b7a	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1050:0c24	FUN_1050_0b7a	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],DX
+1050:0c38	FUN_1050_0b7a	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],CX
+1050:0c41	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x4
+1050:0c45	FUN_1050_0b7a	byte ptr [DI + 0x8]	imm-bit0=1	OR byte ptr [DI + 0x8],0x1
+1050:0c4f	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x8
+1050:0c53	FUN_1050_0b7a	byte ptr [DI + 0x8]	OR byte ptr [DI + 0x8],0x2
+1050:0c5d	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x10
+1050:0c61	FUN_1050_0b7a	byte ptr [DI + 0x8]	OR byte ptr [DI + 0x8],0x4
+1050:0c6b	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x40
+1050:0c75	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x20
+1050:0c79	FUN_1050_0b7a	byte ptr [DI + 0x8]	OR byte ptr [DI + 0x8],0x8
+1050:0c83	FUN_1050_0b7a	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x80
+1050:0c90	FUN_1050_0b7a	word ptr [DI + 0xa]	XOR word ptr [DI + 0xa],AX
+1050:160b	FUN_1050_1538	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x1
+1050:161a	FUN_1050_1538	word ptr [SI + 0x2]	SUB word ptr [SI + 0x2],0x4
+1050:167d	FUN_1050_1538	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],AX
+1050:1680	FUN_1050_1538	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],DX
+1050:1818	FUN_1050_17b0	word ptr [BX + 0x12]	ADD word ptr [BX + 0x12],AX
+1050:181b	FUN_1050_17b0	word ptr [BX + 0x14]	ADC word ptr [BX + 0x14],DX
+1050:189b	FUN_1050_184a	word ptr [BX + 0x14]	MOV word ptr [BX + 0x14],AX
+1050:189e	FUN_1050_184a	word ptr [BX + 0x12]	MOV word ptr [BX + 0x12],AX
+1050:1942	FUN_1050_18da	word ptr [BX + 0x12]	SUB word ptr [BX + 0x12],AX
+1050:1945	FUN_1050_18da	word ptr [BX + 0x14]	SBB word ptr [BX + 0x14],DX
+1050:198b	FUN_1050_196c	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1050:19d1	FUN_1050_196c	byte ptr [BX + SI]	OR byte ptr [BX + SI],AL
+1050:1aa8	FUN_1050_1a78	byte ptr [SI + 0x9]	OR byte ptr [SI + 0x9],0x40
+1050:1aac	FUN_1050_1a78	byte ptr [SI + 0x9]	OR byte ptr [SI + 0x9],0x80
+1050:1ab0	FUN_1050_1a78	word ptr [SI + 0x26]	imm-bit0=1	MOV word ptr [SI + 0x26],0xf
+1050:1ab5	FUN_1050_1a78	word ptr [SI + 0x24]	imm-bit0=1	MOV word ptr [SI + 0x24],0xf
+1050:1aba	FUN_1050_1a78	word ptr [SI + 0x18]	MOV word ptr [SI + 0x18],0x4240
+1050:1abf	FUN_1050_1a78	word ptr [SI + 0x1a]	imm-bit0=1	MOV word ptr [SI + 0x1a],0xf
+1050:1ade	FUN_1050_1a78	word ptr [SI]	XOR word ptr [SI],AX
+1050:1aec	FUN_1050_1a78	byte ptr [SI + 0x69]	OR byte ptr [SI + 0x69],0x80
+1050:1af0	FUN_1050_1a78	byte ptr [SI + 0x70]	imm-bit0=1	MOV byte ptr [SI + 0x70],0xd
+1050:1b67	FUN_1050_1b10	word ptr [BX + DI + 0x2b]	MOV word ptr [BX + DI + 0x2b],AX
+1050:1ce2	FUN_1050_1bee	word ptr [DI + 0x3]	MOV word ptr [DI + 0x3],AX
+1058:0032	FUN_1058_0000	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1058:004d	FUN_1058_0000	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:0053	FUN_1058_0000	byte ptr [DI]	imm-bit0=1	MOV byte ptr [DI],0x5
+1058:0059	FUN_1058_0000	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:006f	FUN_1058_0000	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:0072	FUN_1058_0000	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],DX
+1058:007c	FUN_1058_0000	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:00b1	FUN_1058_0000	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:00e9	FUN_1058_0000	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:00f3	FUN_1058_0000	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1058:00f6	FUN_1058_0000	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:012d	FUN_1058_0000	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1058:02ec	FUN_1058_02ac	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:02ef	FUN_1058_02ac	byte ptr [SI]	imm-bit0=1	MOV byte ptr [SI],0x7
+1058:02f5	FUN_1058_02ac	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:02ff	FUN_1058_02ac	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:031d	FUN_1058_02ac	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:0320	FUN_1058_02ac	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:0329	FUN_1058_02ac	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1058:0408	FUN_1058_02ac	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],0x4e20
+1058:040d	FUN_1058_02ac	word ptr [BX + 0x4]	ADC word ptr [BX + 0x4],0x0
+1058:04aa	FUN_1058_0470	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:04ad	FUN_1058_0470	byte ptr [DI]	imm-bit0=1	MOV byte ptr [DI],0xf
+1058:04b3	FUN_1058_0470	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:04b6	FUN_1058_0470	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x41
+1058:04d5	FUN_1058_0470	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:04d8	FUN_1058_0470	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],DX
+1058:04df	FUN_1058_0470	word ptr [DI + 0xc]	MOV word ptr [DI + 0xc],AX
+1058:04e2	FUN_1058_0470	word ptr [DI + 0xe]	MOV word ptr [DI + 0xe],DX
+1058:04e5	FUN_1058_0470	word ptr [DI + 0x10]	MOV word ptr [DI + 0x10],AX
+1058:04e8	FUN_1058_0470	word ptr [DI + 0x12]	MOV word ptr [DI + 0x12],DX
+1058:04f3	FUN_1058_0470	word ptr [DI + 0x14]	MOV word ptr [DI + 0x14],AX
+1058:04f6	FUN_1058_0470	word ptr [DI + 0x16]	MOV word ptr [DI + 0x16],DX
+1058:0501	FUN_1058_0470	word ptr [DI + 0x18]	MOV word ptr [DI + 0x18],AX
+1058:0504	FUN_1058_0470	word ptr [DI + 0x1a]	MOV word ptr [DI + 0x1a],DX
+1058:052a	FUN_1058_0470	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1058:053a	FUN_1058_0470	word ptr [BX + 0x26]	MOV word ptr [BX + 0x26],AX
+1058:0540	FUN_1058_0470	word ptr [DI + 0x24]	MOV word ptr [DI + 0x24],AX
+1058:0559	FUN_1058_0470	word ptr [BX]	MOV word ptr [BX],AX
+1058:0564	FUN_1058_0470	word ptr [BX]	MOV word ptr [BX],AX
+1058:0586	FUN_1058_0470	word ptr [BX]	MOV word ptr [BX],AX
+1058:06e8	FUN_1058_068a	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:06ee	FUN_1058_068a	byte ptr [SI]	MOV byte ptr [SI],0xe
+1058:06f4	FUN_1058_068a	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:0709	FUN_1058_068a	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:0714	FUN_1058_068a	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:0717	FUN_1058_068a	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:0720	FUN_1058_068a	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1058:0763	FUN_1058_068a	byte ptr [SI + 0x9]	imm-bit0=1	AND byte ptr [SI + 0x9],0xf9
+1058:0789	FUN_1058_068a	word ptr [SI + 0x8]	XOR word ptr [SI + 0x8],AX
+1058:0811	FUN_1058_07ea	word ptr [BP + 0xa]	imm-bit0=1	MOV word ptr [BP + 0xa],0x1
+1058:081e	FUN_1058_07ea	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],0x2
+1058:0842	FUN_1058_07ea	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:0845	FUN_1058_07ea	byte ptr [DI]	MOV byte ptr [DI],0xa
+1058:084b	FUN_1058_07ea	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:0855	FUN_1058_07ea	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:086c	FUN_1058_07ea	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1058:086f	FUN_1058_07ea	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:0872	FUN_1058_07ea	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x1
+1058:0880	FUN_1058_07ea	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],0x64
+1058:0885	FUN_1058_07ea	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],0x0
+1058:088c	FUN_1058_07ea	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],0xc8
+1058:0891	FUN_1058_07ea	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],0x0
+1058:0966	FUN_1058_0900	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:096c	FUN_1058_0900	byte ptr [DI]	MOV byte ptr [DI],0xc
+1058:0972	FUN_1058_0900	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:098c	FUN_1058_0900	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:098f	FUN_1058_0900	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],DX
+1058:0999	FUN_1058_0900	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:09c6	FUN_1058_0900	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:09cf	FUN_1058_0900	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x1
+1058:0a15	FUN_1058_0900	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:0ac6	FUN_1058_0a58	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:0acc	FUN_1058_0a58	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:0ad2	FUN_1058_0a58	byte ptr [SI]	MOV byte ptr [SI],0x10
+1058:0ad8	FUN_1058_0a58	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:0aef	FUN_1058_0a58	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:0af2	FUN_1058_0a58	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:0afd	FUN_1058_0a58	word ptr [SI + 0xc]	MOV word ptr [SI + 0xc],AX
+1058:0b00	FUN_1058_0a58	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],DX
+1058:0b0b	FUN_1058_0a58	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],AX
+1058:0b0e	FUN_1058_0a58	word ptr [SI + 0x12]	MOV word ptr [SI + 0x12],DX
+1058:0b19	FUN_1058_0a58	word ptr [SI + 0x14]	MOV word ptr [SI + 0x14],AX
+1058:0b1c	FUN_1058_0a58	word ptr [SI + 0x16]	MOV word ptr [SI + 0x16],DX
+1058:0b27	FUN_1058_0a58	word ptr [SI + 0x18]	MOV word ptr [SI + 0x18],AX
+1058:0b2a	FUN_1058_0a58	word ptr [SI + 0x1a]	MOV word ptr [SI + 0x1a],DX
+1058:0b35	FUN_1058_0a58	word ptr [SI + 0x1c]	MOV word ptr [SI + 0x1c],AX
+1058:0b38	FUN_1058_0a58	word ptr [SI + 0x1e]	MOV word ptr [SI + 0x1e],DX
+1058:0b43	FUN_1058_0a58	word ptr [SI + 0x20]	MOV word ptr [SI + 0x20],AX
+1058:0b46	FUN_1058_0a58	word ptr [SI + 0x22]	MOV word ptr [SI + 0x22],DX
+1058:0b51	FUN_1058_0a58	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:0b54	FUN_1058_0a58	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:0b66	FUN_1058_0a58	word ptr [SI + 0x8]	XOR word ptr [SI + 0x8],AX
+1058:0b79	FUN_1058_0a58	word ptr [SI + 0x8]	XOR word ptr [SI + 0x8],AX
+1058:0b7c	FUN_1058_0a58	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1058:0baf	FUN_1058_0a58	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1058:0bc3	FUN_1058_0a58	byte ptr [BX + 0x9]	OR byte ptr [BX + 0x9],0x40
+1058:0bc7	FUN_1058_0a58	word ptr [BX + 0x26]	MOV word ptr [BX + 0x26],0x4
+1058:0bcc	FUN_1058_0a58	word ptr [BX + 0x24]	MOV word ptr [BX + 0x24],0x4
+1058:0be9	FUN_1058_0a58	word ptr [BX]	MOV word ptr [BX],AX
+1058:0eae	FUN_1058_0e92	byte ptr [BX]	imm-bit0=1	MOV byte ptr [BX],0x11
+1058:0eb4	FUN_1058_0e92	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],AL
+1058:0eb7	FUN_1058_0e92	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1058:0ebb	FUN_1058_0e92	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0xa
+1058:0ec0	FUN_1058_0e92	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:0f27	FUN_1058_0eda	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:0f39	FUN_1058_0eda	byte ptr [BX]	imm-bit0=1	MOV byte ptr [BX],0xb
+1058:0f3e	FUN_1058_0eda	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],DL
+1058:0f4a	FUN_1058_0eda	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],CX
+1058:0f73	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1058:0f76	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:0f79	FUN_1058_0eda	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1058:0f93	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x64
+1058:0f98	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:0fa3	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x3e8
+1058:0fa8	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:0fdd	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x5dc
+1058:0fe2	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:101d	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x5dc
+1058:1022	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:1043	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x7d0
+1058:1048	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:1079	FUN_1058_0eda	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x3a98
+1058:107e	FUN_1058_0eda	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:1124	FUN_1058_10e4	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:1127	FUN_1058_10e4	byte ptr [DI]	imm-bit0=1	MOV byte ptr [DI],0x9
+1058:112d	FUN_1058_10e4	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:1147	FUN_1058_10e4	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:114a	FUN_1058_10e4	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],DX
+1058:1153	FUN_1058_10e4	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x1
+1058:1161	FUN_1058_10e4	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:121f	FUN_1058_10e4	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:12ed	FUN_1058_12d4	byte ptr [BX]	imm-bit0=1	MOV byte ptr [BX],0x13
+1058:12f3	FUN_1058_12d4	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],AL
+1058:12f6	FUN_1058_12d4	byte ptr [BX + 0x9]	AND byte ptr [BX + 0x9],0xfe
+1058:12fa	FUN_1058_12d4	byte ptr [BX + 0x8]	OR byte ptr [BX + 0x8],0x20
+1058:1300	FUN_1058_12d4	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1058:1303	FUN_1058_12d4	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:136e	FUN_1058_1352	byte ptr [BX + 0x8]	OR byte ptr [BX + 0x8],0x10
+1058:1379	FUN_1058_1352	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:1396	FUN_1058_1352	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],0x0
+1058:13da	FUN_1058_1352	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:13e6	FUN_1058_1352	byte ptr [BX]	imm-bit0=1	MOV byte ptr [BX],0x1
+1058:13ec	FUN_1058_1352	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],AL
+1058:13f7	FUN_1058_1352	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:13fa	FUN_1058_1352	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],DX
+1058:1462	FUN_1058_1352	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:14c4	FUN_1058_1352	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:189b	FUN_1058_1838	byte ptr [SI]	imm-bit0=1	MOV byte ptr [SI],0xd
+1058:18a0	FUN_1058_1838	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:18aa	FUN_1058_1838	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:18c5	FUN_1058_1838	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:18c8	FUN_1058_1838	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:19fa	FUN_1058_1972	byte ptr [BX]	MOV byte ptr [BX],0x2
+1058:19ff	FUN_1058_1972	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],AL
+1058:1a02	FUN_1058_1972	byte ptr [BX + 0x8]	OR byte ptr [BX + 0x8],0x10
+1058:1a0d	FUN_1058_1972	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:1a6f	FUN_1058_1972	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:1a72	FUN_1058_1972	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+1058:1a95	FUN_1058_1972	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:1a98	FUN_1058_1972	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],DX
+1058:1ad9	FUN_1058_1972	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:1cb0	FUN_1058_1c70	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:1cb3	FUN_1058_1c70	byte ptr [SI]	MOV byte ptr [SI],0x8
+1058:1cb9	FUN_1058_1c70	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:1cc3	FUN_1058_1c70	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:1ce1	FUN_1058_1c70	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:1ce4	FUN_1058_1c70	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:1ced	FUN_1058_1c70	byte ptr [SI + 0x9]	imm-bit0=1	OR byte ptr [SI + 0x9],0x1
+1058:1e28	FUN_1058_1df0	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],SI
+1058:1e2e	FUN_1058_1df0	byte ptr [SI]	MOV byte ptr [SI],0x4
+1058:1e36	FUN_1058_1df0	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],CL
+1058:1e42	FUN_1058_1df0	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],CX
+1058:1e5d	FUN_1058_1df0	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:1e60	FUN_1058_1df0	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:1e94	FUN_1058_1df0	byte ptr [SI + 0x8]	OR byte ptr [SI + 0x8],0x20
+1058:1eac	FUN_1058_1df0	word ptr [SI + 0x2]	ADD word ptr [SI + 0x2],AX
+1058:1eaf	FUN_1058_1df0	word ptr [SI + 0x4]	ADC word ptr [SI + 0x4],DX
+1058:1ebb	FUN_1058_1df0	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:201f	FUN_1058_1fac	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:2022	FUN_1058_1fac	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],SI
+1058:20c6	FUN_1058_20aa	byte ptr [BX]	MOV byte ptr [BX],0x12
+1058:20cc	FUN_1058_20aa	byte ptr [BX + 0x1]	MOV byte ptr [BX + 0x1],AL
+1058:20cf	FUN_1058_20aa	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1058:20d3	FUN_1058_20aa	byte ptr [BX + 0x9]	OR byte ptr [BX + 0x9],0x8
+1058:20d9	FUN_1058_20aa	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1058:20dc	FUN_1058_20aa	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:20e5	FUN_1058_20aa	word ptr [BX + 0x12]	MOV word ptr [BX + 0x12],AX
+1058:20e8	FUN_1058_20aa	word ptr [BX + 0x14]	MOV word ptr [BX + 0x14],DX
+1058:2168	FUN_1058_2100	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:2192	FUN_1058_2100	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],DI
+1058:2198	FUN_1058_2100	byte ptr [SI]	imm-bit0=1	MOV byte ptr [SI],0x3
+1058:219e	FUN_1058_2100	byte ptr [SI + 0x1]	MOV byte ptr [SI + 0x1],AL
+1058:21a8	FUN_1058_2100	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:21c6	FUN_1058_2100	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1058:21c9	FUN_1058_2100	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],DX
+1058:2215	FUN_1058_2100	byte ptr [SI + 0x8]	OR byte ptr [SI + 0x8],0x20
+1058:222d	FUN_1058_2100	word ptr [SI + 0x2]	ADD word ptr [SI + 0x2],AX
+1058:2230	FUN_1058_2100	word ptr [SI + 0x4]	ADC word ptr [SI + 0x4],DX
+1058:223c	FUN_1058_2100	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1058:23f6	FUN_1058_23bc	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+1058:23f9	FUN_1058_23bc	byte ptr [DI]	MOV byte ptr [DI],0x6
+1058:23ff	FUN_1058_23bc	byte ptr [DI + 0x1]	MOV byte ptr [DI + 0x1],AL
+1058:2409	FUN_1058_23bc	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:2425	FUN_1058_23bc	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:2428	FUN_1058_23bc	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],DX
+1058:2431	FUN_1058_23bc	byte ptr [DI + 0x9]	imm-bit0=1	OR byte ptr [DI + 0x9],0x1
+1058:25d3	FUN_1058_2560	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1058:25d6	FUN_1058_2560	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1058:262a	FUN_1058_2560	word ptr [DI + 0x2]	ADD word ptr [DI + 0x2],AX
+1058:262d	FUN_1058_2560	word ptr [DI + 0x4]	ADC word ptr [DI + 0x4],DX
+1058:263f	FUN_1058_2560	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1058:26af	FUN_1058_2658	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:26c7	FUN_1058_2658	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1058:26f0	FUN_1058_2658	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],SI
+1058:274c	FUN_1058_2658	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],SI
+1058:27c9	FUN_1058_2658	word ptr [BX]	MOV word ptr [BX],AX
+1058:27ce	FUN_1058_2658	word ptr [BX + 0x2]	imm-bit0=1	MOV word ptr [BX + 0x2],0x1
+1058:27d3	FUN_1058_2658	word ptr [BP + 0x8]	DEC word ptr [BP + 0x8]
+1058:280a	FUN_1058_2658	word ptr [BP + 0x8]	DEC word ptr [BP + 0x8]
+1058:2864	FUN_1058_2658	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],AX
+1058:2867	FUN_1058_2658	word ptr [BX + 0x4]	ADC word ptr [BX + 0x4],DX
+1058:28ad	FUN_1058_2658	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],0x4e20
+1058:28b2	FUN_1058_2658	word ptr [BX + 0x4]	ADC word ptr [BX + 0x4],0x0
+1058:28f2	FUN_1058_2658	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],0x9c40
+1058:28f7	FUN_1058_2658	word ptr [BX + 0x4]	ADC word ptr [BX + 0x4],0x0
+1058:2905	FUN_1058_2658	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1058:2908	FUN_1058_2658	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1058:2c2b	FUN_1058_2bd2	word ptr [SI + 0x2]	SUB word ptr [SI + 0x2],AX
+1058:2c2e	FUN_1058_2bd2	word ptr [SI + 0x4]	SBB word ptr [SI + 0x4],DX
+1058:2ccf	FUN_1058_2c3c	word ptr [SI + 0x2]	ADD word ptr [SI + 0x2],AX
+1058:2cd2	FUN_1058_2c3c	word ptr [SI + 0x4]	ADC word ptr [SI + 0x4],DX
+1058:2ce6	FUN_1058_2c3c	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],DI
+1060:0033	FUN_1060_0000	word ptr [SI]	MOV word ptr [SI],AX
+1060:0035	FUN_1060_0000	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+1060:0047	FUN_1060_0000	word ptr [SI]	MOV word ptr [SI],AX
+1060:0049	FUN_1060_0000	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+1060:009f	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x96
+1060:00a3	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:00ab	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0xc8
+1060:00af	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:00bb	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0xc8
+1060:00bf	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:00c7	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x15e
+1060:00d1	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x2ee
+1060:00d5	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:00dd	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x1388
+1060:0104	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:0106	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:0114	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:0116	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:0158	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:015a	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:0183	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x1f4
+1060:0187	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:018f	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x7d0
+1060:0199	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x1f4
+1060:019d	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:01a5	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x1770
+1060:01af	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x1e
+1060:01b3	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:01bb	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x32
+1060:01c5	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0x5dc
+1060:01c9	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1060:01d1	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],0xfa0
+1060:01eb	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:01ed	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:0203	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:0205	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:020b	FUN_1060_0000	word ptr [BX]	MOV word ptr [BX],AX
+1060:020d	FUN_1060_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1060:08ad	FUN_1060_0808	word ptr [BP + 0xa]	ADD word ptr [BP + 0xa],AX
+1060:0b13	FUN_1060_0808	byte ptr [BX + SI]	MOV byte ptr [BX + SI],0x0
+1068:001a	FUN_1068_0000	word ptr [DI]	MOV word ptr [DI],AX
+1068:001f	FUN_1068_0000	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1068:0025	FUN_1068_0000	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1068:002e	FUN_1068_0000	word ptr [DI + 0x6]	MOV word ptr [DI + 0x6],AX
+1068:0031	FUN_1068_0000	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],DX
+1068:0045	FUN_1068_0000	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1068:0048	FUN_1068_0000	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],BX
+1068:0050	FUN_1068_0000	word ptr [DI]	MOV word ptr [DI],AX
+1068:0052	FUN_1068_0000	word ptr [BP + 0xe]	MOV word ptr [BP + 0xe],BX
+1068:005b	FUN_1068_0000	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1068:005e	FUN_1068_0000	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],BX
+1068:0073	FUN_1068_0000	word ptr [DI + 0x6]	MOV word ptr [DI + 0x6],AX
+1068:0076	FUN_1068_0000	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],DX
+1068:007f	FUN_1068_0000	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],AX
+1068:0082	FUN_1068_0000	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1068:009d	FUN_1068_0000	word ptr [BX]	MOV word ptr [BX],AX
+1068:00b1	FUN_1068_0000	word ptr [BX]	MOV word ptr [BX],0x0
+1068:00b5	FUN_1068_0000	word ptr [SI + 0x2]	imm-bit0=1	MOV word ptr [SI + 0x2],0x1
+1068:00f4	FUN_1068_0000	word ptr [DI]	MOV word ptr [DI],DX
+1068:00ff	FUN_1068_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1068:0150	FUN_1068_0000	word ptr [SI]	SUB word ptr [SI],DI
+1068:0175	FUN_1068_0000	word ptr [SI]	MOV word ptr [SI],DI
+1068:017a	FUN_1068_0000	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1068:0180	FUN_1068_0000	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1068:0189	FUN_1068_0000	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],AX
+1068:018c	FUN_1068_0000	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],DX
+1068:0192	FUN_1068_0000	word ptr [BX]	INC word ptr [BX]
+1068:01cd	FUN_1068_01a4	word ptr [SI]	MOV word ptr [SI],AX
+1068:01e6	FUN_1068_01a4	word ptr [BX]	ADD word ptr [BX],AX
+1068:01eb	FUN_1068_01a4	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1068:01f1	FUN_1068_01a4	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1068:01fa	FUN_1068_01a4	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1068:01fd	FUN_1068_01a4	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],DX
+1068:0202	FUN_1068_01a4	word ptr [BX]	DEC word ptr [BX]
+1068:0226	FUN_1068_01a4	word ptr [SI]	MOV word ptr [SI],0x0
+1068:022e	FUN_1068_01a4	word ptr [BX]	MOV word ptr [BX],0x0
+1068:0287	FUN_1068_01a4	word ptr [BX]	MOV word ptr [BX],CX
+1068:028c	FUN_1068_01a4	word ptr [BX]	DEC word ptr [BX]
+1068:029a	FUN_1068_01a4	word ptr [DI]	MOV word ptr [DI],0x0
+1068:02ae	FUN_1068_01a4	word ptr [SI + 0xa]	ADD word ptr [SI + 0xa],AX
+1068:0309	FUN_1068_02e4	word ptr [SI]	MOV word ptr [SI],0x0
+1068:0324	FUN_1068_02e4	word ptr [SI]	SUB word ptr [SI],DX
+1068:037b	FUN_1068_0332	word ptr [SI]	MOV word ptr [SI],AX
+1068:0383	FUN_1068_0332	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1068:0389	FUN_1068_0332	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1068:0392	FUN_1068_0332	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],AX
+1068:0395	FUN_1068_0332	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],DX
+1068:039a	FUN_1068_0332	word ptr [BX]	DEC word ptr [BX]
+1068:03c7	FUN_1068_0332	word ptr [DI]	MOV word ptr [DI],0x0
+1068:0404	FUN_1068_03e0	word ptr [SI]	MOV word ptr [SI],AX
+1068:0416	FUN_1068_03e0	word ptr [BX]	MOV word ptr [BX],0x0
+1068:041c	FUN_1068_03e0	word ptr [BX + 0x2]	imm-bit0=1	MOV word ptr [BX + 0x2],0x1
+1068:045b	FUN_1068_03e0	word ptr [SI]	MOV word ptr [SI],BX
+1068:0464	FUN_1068_03e0	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1068:04be	FUN_1068_03e0	word ptr [SI]	MOV word ptr [SI],AX
+1068:04c3	FUN_1068_03e0	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1068:04c9	FUN_1068_03e0	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1068:04d2	FUN_1068_03e0	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],AX
+1068:04d5	FUN_1068_03e0	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],DX
+1068:04db	FUN_1068_03e0	word ptr [BX]	INC word ptr [BX]
+1068:055d	FUN_1068_04ec	word ptr [BX]	MOV word ptr [BX],AX
+1068:0562	FUN_1068_04ec	word ptr [BX]	DEC word ptr [BX]
+1068:0570	FUN_1068_04ec	word ptr [SI]	MOV word ptr [SI],0x0
+1068:0663	FUN_1068_0618	word ptr [BP + 0x6]	DEC word ptr [BP + 0x6]
+1068:068a	FUN_1068_0618	word ptr [SI]	DEC word ptr [SI]
+1068:0691	FUN_1068_0618	word ptr [BX]	DEC word ptr [BX]
+1068:06ed	FUN_1068_0618	word ptr [SI]	MOV word ptr [SI],0x0
+1068:09a0	FUN_1068_070a	word ptr [BX + 0xc]	SUB word ptr [BX + 0xc],0x4e20
+1068:09a5	FUN_1068_070a	word ptr [BX + 0xe]	SBB word ptr [BX + 0xe],0x0
+1068:09be	FUN_1068_070a	word ptr [BX + 0xc]	ADD word ptr [BX + 0xc],0x4e20
+1068:09c3	FUN_1068_070a	word ptr [BX + 0xe]	ADC word ptr [BX + 0xe],0x0
+1068:0b0c	FUN_1068_070a	word ptr [BP + 0xe]	MOV word ptr [BP + 0xe],AX
+1068:0b0f	FUN_1068_070a	word ptr [BP + 0x8]	imm-bit0=1	MOV word ptr [BP + 0x8],0x1
+1068:0e79	FUN_1068_070a	byte ptr [SI + 0xb]	imm-bit0=1	AND byte ptr [SI + 0xb],0xfd
+1068:0ee6	FUN_1068_070a	byte ptr [SI + 0x7]	ADD byte ptr [SI + 0x7],AL
+1068:0f52	FUN_1068_070a	byte ptr [SI + 0x6]	ADD byte ptr [SI + 0x6],AL
+1068:107c	FUN_1068_1058	word ptr [BX]	MOV word ptr [BX],AX
+1068:1084	FUN_1068_1058	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1068:1087	FUN_1068_1058	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],DX
+1068:1157	FUN_1068_1094	byte ptr [BX + 0x4dee]	ADD byte ptr [BX + 0x4dee],AL
+1068:1160	FUN_1068_1094	byte ptr [BX + 0x4dee]	MOV byte ptr [BX + 0x4dee],0x0
+1068:1174	FUN_1068_1094	byte ptr [BX + 0x4dfa]	ADD byte ptr [BX + 0x4dfa],AL
+1068:1186	FUN_1068_1094	byte ptr [BX + 0x4df6]	ADD byte ptr [BX + 0x4df6],AL
+1068:1198	FUN_1068_1094	byte ptr [BX + 0x4dfe]	ADD byte ptr [BX + 0x4dfe],AL
+1068:1234	FUN_1068_1094	byte ptr [BX + 0x4df2]	MOV byte ptr [BX + 0x4df2],AL
+1068:1478	FUN_1068_1372	word ptr [BX + 0x4a1e]	ADD word ptr [BX + 0x4a1e],AX
+1068:16cc	FUN_1068_1664	word ptr [BX + 0x14]	MOV word ptr [BX + 0x14],AX
+1068:16cf	FUN_1068_1664	word ptr [BX + 0x16]	MOV word ptr [BX + 0x16],DX
+1070:004a	FUN_1070_0000	word ptr [DI + 0x4a66]	MOV word ptr [DI + 0x4a66],SI
+1070:0051	FUN_1070_0000	word ptr [BX]	MOV word ptr [BX],SI
+1070:01e1	FUN_1070_01c6	word ptr [BX + 0x4a66]	MOV word ptr [BX + 0x4a66],0x0
+1070:059b	FUN_1070_0564	word ptr [BX + 0x14]	MOV word ptr [BX + 0x14],AX
+1070:059e	FUN_1070_0564	word ptr [BX + 0x12]	MOV word ptr [BX + 0x12],AX
+1070:0840	FUN_1070_07bc	word ptr [DI + 0xc]	MOV word ptr [DI + 0xc],AX
+1070:0865	FUN_1070_07bc	word ptr [DI + 0xa]	MOV word ptr [DI + 0xa],AX
+1070:0874	FUN_1070_07bc	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1070:091a	FUN_1070_08a6	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1070:096f	FUN_1070_08a6	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1070:09d6	FUN_1070_08a6	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1070:0b79	FUN_1070_0a1a	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1070:0bce	FUN_1070_0baa	word ptr [BX + 0x42c]	MOV word ptr [BX + 0x42c],AX
+1070:0bd2	FUN_1070_0baa	word ptr [BX + 0x42e]	MOV word ptr [BX + 0x42e],DX
+1070:0c05	FUN_1070_0baa	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1070:0d35	FUN_1070_0c64	byte ptr [BX + 0x1]	imm-bit0=1	AND byte ptr [BX + 0x1],0xef
+1070:0db2	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0e0d	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0e5d	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0e71	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0efa	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:0f10	FUN_1070_0c64	word ptr [BP + 0xfeea]	MOV word ptr [BP + 0xfeea],AX
+1070:0f25	FUN_1070_0c64	word ptr [BX]	MOV word ptr [BX],AX
+1070:0f2a	FUN_1070_0c64	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:0f39	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0f75	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:0fca	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:1006	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:100f	FUN_1070_0c64	word ptr [BP + 0xfee8]	MOV word ptr [BP + 0xfee8],AX
+1070:1026	FUN_1070_0c64	word ptr [BX]	MOV word ptr [BX],AX
+1070:102f	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:105f	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:1088	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:1091	FUN_1070_0c64	word ptr [BP + 0xfee6]	MOV word ptr [BP + 0xfee6],AX
+1070:10ae	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:1124	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:112f	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:116f	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:117d	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:11cd	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:11d6	FUN_1070_0c64	word ptr [BP + 0xfee4]	MOV word ptr [BP + 0xfee4],AX
+1070:11f1	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:1241	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:124a	FUN_1070_0c64	word ptr [BP + 0xfee2]	MOV word ptr [BP + 0xfee2],AX
+1070:1265	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:12b5	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:12be	FUN_1070_0c64	word ptr [BP + 0xfee0]	MOV word ptr [BP + 0xfee0],AX
+1070:12d9	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:1328	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:1331	FUN_1070_0c64	word ptr [BP + 0xfede]	MOV word ptr [BP + 0xfede],AX
+1070:134b	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:136f	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:1378	FUN_1070_0c64	word ptr [BP + 0xfedc]	MOV word ptr [BP + 0xfedc],AX
+1070:1393	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:13d1	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:13da	FUN_1070_0c64	word ptr [BP + 0xfeda]	MOV word ptr [BP + 0xfeda],AX
+1070:13ef	FUN_1070_0c64	word ptr [BX]	MOV word ptr [BX],AX
+1070:13f1	FUN_1070_0c64	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:1401	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:146b	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:1474	FUN_1070_0c64	word ptr [BP + 0xfed8]	MOV word ptr [BP + 0xfed8],AX
+1070:148f	FUN_1070_0c64	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x80
+1070:14df	FUN_1070_0c64	word ptr [BP + 0xfed6]	MOV word ptr [BP + 0xfed6],AX
+1070:14e3	FUN_1070_0c64	word ptr [BP + 0xfed4]	MOV word ptr [BP + 0xfed4],BX
+1070:14f7	FUN_1070_0c64	word ptr [BX + 0xaa9]	MOV word ptr [BX + 0xaa9],AX
+1070:1539	FUN_1070_0c64	word ptr [BP + 0xfed2]	MOV word ptr [BP + 0xfed2],AX
+1070:153d	FUN_1070_0c64	word ptr [BP + 0xfed0]	MOV word ptr [BP + 0xfed0],BX
+1070:1551	FUN_1070_0c64	word ptr [BX + 0xaaf]	MOV word ptr [BX + 0xaaf],AX
+1070:1591	FUN_1070_0c64	word ptr [BP + 0xfece]	MOV word ptr [BP + 0xfece],AX
+1070:1595	FUN_1070_0c64	word ptr [BP + 0xfecc]	MOV word ptr [BP + 0xfecc],BX
+1070:15a9	FUN_1070_0c64	word ptr [BX + 0xab5]	MOV word ptr [BX + 0xab5],AX
+1070:15e9	FUN_1070_0c64	word ptr [BP + 0xfeca]	MOV word ptr [BP + 0xfeca],AX
+1070:15ed	FUN_1070_0c64	word ptr [BP + 0xfec8]	MOV word ptr [BP + 0xfec8],BX
+1070:1601	FUN_1070_0c64	word ptr [BX + 0xf2f]	MOV word ptr [BX + 0xf2f],AX
+1070:1641	FUN_1070_0c64	word ptr [BP + 0xfec6]	MOV word ptr [BP + 0xfec6],AX
+1070:1645	FUN_1070_0c64	word ptr [BP + 0xfec4]	MOV word ptr [BP + 0xfec4],BX
+1070:1659	FUN_1070_0c64	word ptr [BX + 0xf35]	MOV word ptr [BX + 0xf35],AX
+1070:1699	FUN_1070_0c64	word ptr [BP + 0xfec2]	MOV word ptr [BP + 0xfec2],AX
+1070:169d	FUN_1070_0c64	word ptr [BP + 0xfec0]	MOV word ptr [BP + 0xfec0],BX
+1070:16b1	FUN_1070_0c64	word ptr [BX + 0xf3b]	MOV word ptr [BX + 0xf3b],AX
+1070:16db	FUN_1070_0c64	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0x80
+1070:16e4	FUN_1070_0c64	word ptr [BP + 0xfebe]	MOV word ptr [BP + 0xfebe],AX
+1070:16f9	FUN_1070_0c64	word ptr [BX]	MOV word ptr [BX],AX
+1070:16fb	FUN_1070_0c64	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:17a6	FUN_1070_0c64	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],0x0
+1070:18ff	FUN_1070_0c64	byte ptr [SI + 0x5]	imm-bit0=1	AND byte ptr [SI + 0x5],0x3
+1070:1903	FUN_1070_0c64	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],0x0
+1070:190b	FUN_1070_0c64	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:193e	FUN_1070_0c64	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],0x0
+1070:1952	FUN_1070_0c64	word ptr [BP + 0xfebc]	MOV word ptr [BP + 0xfebc],SI
+1070:1987	FUN_1070_0c64	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1070:19cb	FUN_1070_0c64	word ptr [SI + 0x4]	MOV word ptr [SI + 0x4],AX
+1070:1a7d	FUN_1070_1a3c	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1070:1a80	FUN_1070_1a3c	word ptr [SI + 0xc]	MOV word ptr [SI + 0xc],0x0
+1070:1ad7	FUN_1070_1a96	word ptr [SI + 0xc]	MOV word ptr [SI + 0xc],AX
+1070:1ae2	FUN_1070_1a96	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+1070:1b95	FUN_1070_1b44	word ptr [BP + 0x6]	ADD word ptr [BP + 0x6],AX
+1070:1b98	FUN_1070_1b44	word ptr [BP + 0x8]	ADC word ptr [BP + 0x8],DX
+1070:1bad	FUN_1070_1b44	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],AX
+1070:1bb0	FUN_1070_1b44	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1070:1bd0	FUN_1070_1bbe	byte ptr [DI + 0x4e34]	imm-bit0=1	MOV byte ptr [DI + 0x4e34],0x1
+1070:2146	FUN_1070_20ea	byte ptr ES:[DI]	MOV byte ptr ES:[DI],AL
+1070:2156	FUN_1070_20ea	byte ptr ES:[DI]	MOV byte ptr ES:[DI],AL
+1070:2176	FUN_1070_20ea	byte ptr ES:[BX]	MOV byte ptr ES:[BX],0x20
+1070:21ba	FUN_1070_20ea	byte ptr ES:[DI]	MOV byte ptr ES:[DI],AL
+1070:21d1	FUN_1070_20ea	byte ptr ES:[DI]	MOV byte ptr ES:[DI],0x0
+1070:22b8	FUN_1070_21e2	byte ptr [SI + 0x4]	AND byte ptr [SI + 0x4],0x80
+1070:22eb	FUN_1070_21e2	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:22ef	FUN_1070_21e2	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],0x0
+1070:237a	FUN_1070_21e2	byte ptr [SI + 0x4]	AND byte ptr [SI + 0x4],0x80
+1070:23aa	FUN_1070_21e2	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],0x0
+1070:23ae	FUN_1070_21e2	byte ptr [BX + 0x1]	AND byte ptr [BX + 0x1],0xfe
+1070:27be	FUN_1070_25a6	byte ptr [BX + 0x18]	MOV byte ptr [BX + 0x18],AL
+1070:27c8	FUN_1070_25a6	byte ptr [BX + 0x19]	MOV byte ptr [BX + 0x19],AL
+1070:27cf	FUN_1070_25a6	byte ptr [BX + 0xa]	imm-bit0=1	OR byte ptr [BX + 0xa],0x1
+1070:29b6	FUN_1070_2914	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x1
+1078:0065	FUN_1078_0000	word ptr [BX]	DEC word ptr [BX]
+1078:1214	FUN_1078_1142	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:1232	FUN_1078_1142	byte ptr [SI + 0x18]	MOV byte ptr [SI + 0x18],AL
+1078:1238	FUN_1078_1142	byte ptr [SI + 0x19]	MOV byte ptr [SI + 0x19],AL
+1078:125c	FUN_1078_1142	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:1317	FUN_1078_1142	byte ptr [SI + 0xb]	imm-bit0=1	AND byte ptr [SI + 0xb],0xfb
+1078:1327	FUN_1078_1142	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:132a	FUN_1078_1142	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:1343	FUN_1078_1142	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:1346	FUN_1078_1142	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:136b	FUN_1078_1142	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:136e	FUN_1078_1142	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:1641	FUN_1078_15b0	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:166c	FUN_1078_15b0	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:1725	FUN_1078_15b0	byte ptr [SI + 0x15]	MOV byte ptr [SI + 0x15],AL
+1078:18bc	FUN_1078_15b0	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:18bf	FUN_1078_15b0	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:18c2	FUN_1078_15b0	word ptr [SI + 0x20]	DEC word ptr [SI + 0x20]
+1078:18e2	FUN_1078_15b0	word ptr [SI + 0x20]	DEC word ptr [SI + 0x20]
+1078:18ef	FUN_1078_15b0	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:18f2	FUN_1078_15b0	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:19d6	FUN_1078_1964	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:19fe	FUN_1078_1964	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:1a01	FUN_1078_1964	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:1a68	FUN_1078_1a34	word ptr [SI + 0x1e]	MOV word ptr [SI + 0x1e],AX
+1078:1a76	FUN_1078_1a34	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:1a79	FUN_1078_1a34	word ptr [SI + 0x1e]	ADD word ptr [SI + 0x1e],0x14
+1078:1c1f	FUN_1078_1b8e	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:1c4a	FUN_1078_1b8e	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:1ccd	FUN_1078_1b8e	word ptr [SI + 0x1e]	DEC word ptr [SI + 0x1e]
+1078:1cf1	FUN_1078_1b8e	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:1cf4	FUN_1078_1b8e	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:1dcf	FUN_1078_1d60	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:1dfb	FUN_1078_1d60	byte ptr [DI + 0xa]	imm-bit0=1	OR byte ptr [DI + 0xa],0x1
+1078:1e84	FUN_1078_1d60	byte ptr [DI + 0x1f]	imm-bit0=1	AND byte ptr [DI + 0x1f],0xfd
+1078:1f45	FUN_1078_1d60	word ptr [DI + 0x20]	DEC word ptr [DI + 0x20]
+1078:1f91	FUN_1078_1d60	word ptr [DI + 0x20]	DEC word ptr [DI + 0x20]
+1078:1f9d	FUN_1078_1d60	word ptr [DI + 0xe]	MOV word ptr [DI + 0xe],AX
+1078:1fa0	FUN_1078_1d60	word ptr [DI + 0x10]	MOV word ptr [DI + 0x10],DX
+1078:209e	FUN_1078_200e	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:20df	FUN_1078_200e	byte ptr [BX + 0x1a]	AND byte ptr [BX + 0x1a],AH
+1078:210c	FUN_1078_200e	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1078:211d	FUN_1078_200e	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],0x0
+1078:2197	FUN_1078_200e	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:219a	FUN_1078_200e	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:2251	FUN_1078_2206	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1078:233b	FUN_1078_2206	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:2366	FUN_1078_2206	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:239d	FUN_1078_2206	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],AX
+1078:23be	FUN_1078_2206	byte ptr [SI + 0x1e]	imm-bit0=1	OR byte ptr [SI + 0x1e],0x1
+1078:23c9	FUN_1078_2206	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:23cc	FUN_1078_2206	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:2407	FUN_1078_2206	byte ptr [SI + 0x1e]	OR byte ptr [SI + 0x1e],0x2
+1078:240b	FUN_1078_2206	word ptr [SI + 0x20]	MOV word ptr [SI + 0x20],0x2d0
+1078:241b	FUN_1078_2206	word ptr [SI + 0x20]	DEC word ptr [SI + 0x20]
+1078:2488	FUN_1078_2206	word ptr [SI + 0x1e]	MOV word ptr [SI + 0x1e],0x0
+1078:2497	FUN_1078_2206	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:249a	FUN_1078_2206	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:25ac	FUN_1078_2518	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:25d7	FUN_1078_2518	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:2663	FUN_1078_2518	word ptr [SI + 0x1e]	imm-bit0=1	MOV word ptr [SI + 0x1e],0x1
+1078:2692	FUN_1078_2518	byte ptr [BX + 0xa]	imm-bit0=1	AND byte ptr [BX + 0xa],0xf7
+1078:269e	FUN_1078_2518	byte ptr [BX + 0x18]	MOV byte ptr [BX + 0x18],CL
+1078:26a9	FUN_1078_2518	byte ptr [BX + 0x19]	MOV byte ptr [BX + 0x19],CL
+1078:26b6	FUN_1078_2518	word ptr [BP + 0xfe9e]	MOV word ptr [BP + 0xfe9e],AX
+1078:26c5	FUN_1078_2518	word ptr [BX + 0x1e]	imm-bit0=1	MOV word ptr [BX + 0x1e],0x1
+1078:2709	FUN_1078_2518	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:270c	FUN_1078_2518	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:2719	FUN_1078_2518	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:271c	FUN_1078_2518	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:2820	FUN_1078_278c	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:284b	FUN_1078_278c	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:291a	FUN_1078_278c	word ptr [SI + 0x20]	MOV word ptr [SI + 0x20],AX
+1078:294c	FUN_1078_278c	word ptr [SI + 0x1e]	imm-bit0=1	MOV word ptr [SI + 0x1e],0x1
+1078:2978	FUN_1078_278c	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:2981	FUN_1078_278c	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:2989	FUN_1078_278c	byte ptr [DI + 0x19]	MOV byte ptr [DI + 0x19],AL
+1078:299f	FUN_1078_278c	word ptr [BX + 0x1e]	imm-bit0=1	MOV word ptr [BX + 0x1e],0x1
+1078:29e5	FUN_1078_278c	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:29e8	FUN_1078_278c	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:29f5	FUN_1078_278c	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:29f8	FUN_1078_278c	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:2adc	FUN_1078_2a66	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:2b05	FUN_1078_2a66	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:2b30	FUN_1078_2a66	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:2c03	FUN_1078_2a66	word ptr [SI + 0x20]	MOV word ptr [SI + 0x20],AX
+1078:2c36	FUN_1078_2a66	word ptr [SI + 0x1e]	imm-bit0=1	MOV word ptr [SI + 0x1e],0x1
+1078:2c62	FUN_1078_2a66	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:2c6b	FUN_1078_2a66	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:2c73	FUN_1078_2a66	byte ptr [DI + 0x19]	MOV byte ptr [DI + 0x19],AL
+1078:2c89	FUN_1078_2a66	word ptr [BX + 0x1e]	imm-bit0=1	MOV word ptr [BX + 0x1e],0x1
+1078:2ccf	FUN_1078_2a66	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:2cd2	FUN_1078_2a66	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:2cdf	FUN_1078_2a66	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:2ce2	FUN_1078_2a66	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:2dc6	FUN_1078_2d50	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:2dd1	FUN_1078_2d50	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:2dfa	FUN_1078_2d50	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:2e25	FUN_1078_2d50	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:2eb2	FUN_1078_2d50	word ptr [SI + 0x1e]	imm-bit0=1	MOV word ptr [SI + 0x1e],0x1
+1078:2f2e	FUN_1078_2d50	byte ptr [BX + 0xa]	imm-bit0=1	AND byte ptr [BX + 0xa],0xf7
+1078:2f37	FUN_1078_2d50	byte ptr [BX + 0x18]	MOV byte ptr [BX + 0x18],AL
+1078:2f3f	FUN_1078_2d50	byte ptr [BX + 0x19]	MOV byte ptr [BX + 0x19],AL
+1078:2f53	FUN_1078_2d50	word ptr [BX + 0x1e]	imm-bit0=1	MOV word ptr [BX + 0x1e],0x1
+1078:2f7d	FUN_1078_2d50	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:2f86	FUN_1078_2d50	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:2f8e	FUN_1078_2d50	byte ptr [DI + 0x19]	MOV byte ptr [DI + 0x19],AL
+1078:2fb5	FUN_1078_2d50	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:2fbe	FUN_1078_2d50	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:2fc6	FUN_1078_2d50	byte ptr [DI + 0x19]	MOV byte ptr [DI + 0x19],AL
+1078:2fdc	FUN_1078_2d50	word ptr [BX + 0x1e]	imm-bit0=1	MOV word ptr [BX + 0x1e],0x1
+1078:2ff2	FUN_1078_2d50	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:2ff5	FUN_1078_2d50	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:3003	FUN_1078_2d50	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:3006	FUN_1078_2d50	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:30ea	FUN_1078_3074	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:30f5	FUN_1078_3074	word ptr [SI + 0x2]	INC word ptr [SI + 0x2]
+1078:311d	FUN_1078_3074	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1078:3148	FUN_1078_3074	byte ptr [BX + 0x1a]	MOV byte ptr [BX + 0x1a],0x0
+1078:3192	FUN_1078_3074	word ptr [SI + 0x20]	imm-bit0=1	MOV word ptr [SI + 0x20],0x1
+1078:32fc	FUN_1078_3074	word ptr [SI + 0x1e]	DEC word ptr [SI + 0x1e]
+1078:3365	FUN_1078_3074	byte ptr [BX + 0xa]	imm-bit0=1	AND byte ptr [BX + 0xa],0xf7
+1078:336e	FUN_1078_3074	byte ptr [BX + 0x18]	MOV byte ptr [BX + 0x18],AL
+1078:3376	FUN_1078_3074	byte ptr [BX + 0x19]	MOV byte ptr [BX + 0x19],AL
+1078:338a	FUN_1078_3074	word ptr [BX + 0x1e]	MOV word ptr [BX + 0x1e],0x0
+1078:33b4	FUN_1078_3074	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:33bd	FUN_1078_3074	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:33c5	FUN_1078_3074	byte ptr [DI + 0x19]	MOV byte ptr [DI + 0x19],AL
+1078:33db	FUN_1078_3074	word ptr [BX + 0x1e]	MOV word ptr [BX + 0x1e],0x0
+1078:33fb	FUN_1078_3074	byte ptr [DI + 0xa]	imm-bit0=1	AND byte ptr [DI + 0xa],0xf7
+1078:3404	FUN_1078_3074	byte ptr [DI + 0x18]	MOV byte ptr [DI + 0x18],AL
+1078:340c	FUN_1078_3074	byte ptr [BX + 0x19]	MOV byte ptr [BX + 0x19],AL
+1078:342f	FUN_1078_3074	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:3432	FUN_1078_3074	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:3465	FUN_1078_3074	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:3468	FUN_1078_3074	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:3520	FUN_1078_34b2	word ptr [SI + 0x1e]	imm-bit0=1	MOV word ptr [SI + 0x1e],0x1
+1078:35f6	FUN_1078_34b2	word ptr [SI + 0xe]	MOV word ptr [SI + 0xe],AX
+1078:35f9	FUN_1078_34b2	word ptr [SI + 0x10]	MOV word ptr [SI + 0x10],DX
+1078:36dc	FUN_1078_3672	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:36df	FUN_1078_3672	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:3713	FUN_1078_36fc	word ptr [BX + 0xe]	MOV word ptr [BX + 0xe],AX
+1078:3716	FUN_1078_36fc	word ptr [BX + 0x10]	MOV word ptr [BX + 0x10],DX
+1078:3784	FUN_1078_3750	byte ptr [SI + 0x18]	imm-bit0=1	MOV byte ptr [SI + 0x18],0xff
+1078:3964	FUN_1078_3794	byte ptr [SI + 0x18]	imm-bit0=1	MOV byte ptr [SI + 0x18],0xff
+1078:3974	FUN_1078_3794	word ptr [SI + 0xe]	ADD word ptr [SI + 0xe],AX
+1078:3977	FUN_1078_3794	word ptr [SI + 0x10]	ADC word ptr [SI + 0x10],DX
+1078:3a9c	FUN_1078_3986	byte ptr [DI + 0x15]	imm-bit0=1	MOV byte ptr [DI + 0x15],0xff
+1078:3aac	FUN_1078_3986	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:3aaf	FUN_1078_3986	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:3b25	FUN_1078_3abe	word ptr [BX + 0xcf2]	MOV word ptr [BX + 0xcf2],CX
+1078:3b42	FUN_1078_3abe	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:3b45	FUN_1078_3abe	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:3bb8	FUN_1078_3abe	word ptr [BX]	MOV word ptr [BX],0x0
+1078:3c10	FUN_1078_3abe	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],0x0
+1078:3c7b	FUN_1078_3abe	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],AL
+1078:3c85	FUN_1078_3abe	word ptr [BX]	MOV word ptr [BX],AX
+1078:3c8a	FUN_1078_3abe	byte ptr [DI + 0x16]	MOV byte ptr [DI + 0x16],AL
+1078:3c90	FUN_1078_3abe	byte ptr [DI + 0x17]	MOV byte ptr [DI + 0x17],AL
+1078:3c9a	FUN_1078_3abe	byte ptr [DI + 0x15]	imm-bit0=1	MOV byte ptr [DI + 0x15],0xff
+1078:3cb0	FUN_1078_3abe	byte ptr [DI + 0x15]	MOV byte ptr [DI + 0x15],AL
+1078:3cc7	FUN_1078_3abe	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:3cca	FUN_1078_3abe	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:3f87	FUN_1078_3f04	word ptr [BX]	imm-bit0=1	SHR word ptr [BX],0x1
+1078:3fbf	FUN_1078_3f04	word ptr [BX]	MOV word ptr [BX],AX
+1078:4132	FUN_1078_4022	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:4135	FUN_1078_4022	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:415b	FUN_1078_4022	byte ptr [DI + 0x15]	MOV byte ptr [DI + 0x15],AL
+1078:41c6	FUN_1078_4198	byte ptr [SI + 0x13]	INC byte ptr [SI + 0x13]
+1078:41d1	FUN_1078_4198	byte ptr [SI + 0x13]	MOV byte ptr [SI + 0x13],0x0
+1078:430e	FUN_1078_4204	word ptr [DI + 0xe]	ADD word ptr [DI + 0xe],AX
+1078:4311	FUN_1078_4204	word ptr [DI + 0x10]	ADC word ptr [DI + 0x10],DX
+1078:433c	FUN_1078_4204	byte ptr [DI + 0x15]	MOV byte ptr [DI + 0x15],AL
+1078:4421	FUN_1078_440c	word ptr [DI]	MOV word ptr [DI],0x0
+1078:4435	FUN_1078_440c	word ptr [DI]	imm-bit0=1	MOV word ptr [DI],0x159
+1078:44c5	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:44d3	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:45d6	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:45eb	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:466d	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:467b	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:470c	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:4719	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:4764	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:4771	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:480c	FUN_1078_440c	word ptr [BX]	imm-bit0=1	MOV word ptr [BX],0x159
+1078:4819	FUN_1078_440c	word ptr [BX]	MOV word ptr [BX],0x316
+1078:4a56	FUN_1078_499e	word ptr [SI + 0x2]	ADD word ptr [SI + 0x2],CX
+1078:4c11	FUN_1078_499e	word ptr [BX + 0xe]	ADD word ptr [BX + 0xe],AX
+1078:4c14	FUN_1078_499e	word ptr [BX + 0x10]	ADC word ptr [BX + 0x10],DX
+1078:4f89	FUN_1078_4f30	word ptr [BX]	DEC word ptr [BX]
+1078:4f98	FUN_1078_4f30	word ptr [SI + 0xa]	ADD word ptr [SI + 0xa],AX
+1078:554b	FUN_1078_5488	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x5
+1078:5552	FUN_1078_5488	byte ptr [SI + 0x18]	MOV byte ptr [SI + 0x18],AL
+1078:5558	FUN_1078_5488	byte ptr [SI + 0x19]	MOV byte ptr [SI + 0x19],AL
+1078:55ed	FUN_1078_55dc	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x85
+1078:55f1	FUN_1078_55dc	byte ptr [SI + 0xa]	imm-bit0=1	AND byte ptr [SI + 0xa],0xf7
+1078:5601	FUN_1078_55dc	word ptr [SI + 0x1a]	MOV word ptr [SI + 0x1a],CX
+1078:5607	FUN_1078_55dc	byte ptr [SI + 0x18]	MOV byte ptr [SI + 0x18],AL
+1078:560d	FUN_1078_55dc	byte ptr [SI + 0x19]	MOV byte ptr [SI + 0x19],AL
+1080:1895	FUN_1080_1880	word ptr [BP + 0xa]	imm-bit0=1	MOV word ptr [BP + 0xa],0x1
+1080:18eb	FUN_1080_1880	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],AX
+1080:193f	FUN_1080_1880	word ptr [DI + 0x1c]	MOV word ptr [DI + 0x1c],AX
+1080:1949	FUN_1080_1880	word ptr [DI + 0xe]	MOV word ptr [DI + 0xe],AX
+1080:194c	FUN_1080_1880	word ptr [DI + 0x10]	MOV word ptr [DI + 0x10],DX
+1080:1980	FUN_1080_1880	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1080:1983	FUN_1080_1880	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1080:19ad	FUN_1080_1880	word ptr [DI + 0x8]	MOV word ptr [DI + 0x8],AX
+1080:1b8b	FUN_1080_1880	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],0x0
+1080:1c61	FUN_1080_1bf0	word ptr [DI]	MOV word ptr [DI],AX
+1080:1c66	FUN_1080_1bf0	word ptr [SI]	MOV word ptr [SI],AX
+1080:1cb3	FUN_1080_1c88	word ptr [BX + 0x2]	imm-bit0=1	MOV word ptr [BX + 0x2],0x1
+1080:1cb8	FUN_1080_1c88	word ptr [SI]	MOV word ptr [SI],0x0
+1080:1ceb	FUN_1080_1c88	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],0x2
+1080:1cf6	FUN_1080_1c88	word ptr [BX + SI + 0x4]	MOV word ptr [BX + SI + 0x4],AX
+1080:1cf9	FUN_1080_1c88	word ptr [SI]	INC word ptr [SI]
+1080:1d46	FUN_1080_1d06	byte ptr [SI + 0xa]	AND byte ptr [SI + 0xa],0xfe
+1080:1d5e	FUN_1080_1d06	byte ptr [SI + 0xa]	imm-bit0=1	OR byte ptr [SI + 0xa],0x1
+1080:1d62	FUN_1080_1d06	byte ptr [SI + 0x16]	imm-bit0=1	MOV byte ptr [SI + 0x16],0xff
+1088:0a3a	FUN_1088_08fa	byte ptr [BX + 0xb]	imm-bit0=1	OR byte ptr [BX + 0xb],0x1
+1088:0d28	FUN_1088_08fa	word ptr [BX + 0x41f6]	imm-bit0=1	MOV word ptr [BX + 0x41f6],0x1
+1088:0e11	FUN_1088_08fa	byte ptr [BX + 0xb]	imm-bit0=1	OR byte ptr [BX + 0xb],0x1
+1088:1204	FUN_1088_113c	byte ptr [SI + 0xb]	AND byte ptr [SI + 0xb],0xfe
+1088:153c	FUN_1088_1504	word ptr [BP + 0xc]	MOV word ptr [BP + 0xc],AX
+1088:1594	FUN_1088_1504	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],BX
+1088:15c8	FUN_1088_1504	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DI
+1088:1823	FUN_1088_17ac	byte ptr [BX + 0x1]	imm-bit0=1	AND byte ptr [BX + 0x1],0xf7
+1088:186c	FUN_1088_17ac	word ptr [BX]	MOV word ptr [BX],AX
+1088:186e	FUN_1088_17ac	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x2
+1088:1888	FUN_1088_17ac	byte ptr [BX + 0x4]	OR byte ptr [BX + 0x4],0x2
+1088:188c	FUN_1088_17ac	byte ptr [BX + 0xff41]	OR byte ptr [BX + 0xff41],0x2
+1088:1891	FUN_1088_17ac	byte ptr [BX + 0xff44]	OR byte ptr [BX + 0xff44],0x2
+1088:1896	FUN_1088_17ac	byte ptr [BX + 0xc1]	OR byte ptr [BX + 0xc1],0x2
+1088:189b	FUN_1088_17ac	byte ptr [BX + 0xc4]	OR byte ptr [BX + 0xc4],0x2
+1088:18a5	FUN_1088_17ac	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x2
+1088:18a9	FUN_1088_17ac	byte ptr [BX + 0xff41]	OR byte ptr [BX + 0xff41],0x2
+1088:18ae	FUN_1088_17ac	byte ptr [BX + 0xc1]	OR byte ptr [BX + 0xc1],0x2
+1088:1aa5	FUN_1088_1a2e	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x4
+1088:1aee	FUN_1088_1a2e	word ptr [BX]	MOV word ptr [BX],AX
+1088:1af0	FUN_1088_1a2e	byte ptr [BX + 0x1]	OR byte ptr [BX + 0x1],0x8
+1088:2193	FUN_1088_2172	word ptr [SI]	MOV word ptr [SI],0x0
+1088:21d8	FUN_1088_21aa	byte ptr [BX + 0x4186]	MOV byte ptr [BX + 0x4186],AL
+1088:2206	FUN_1088_21aa	word ptr [DI + 0x4ef4]	MOV word ptr [DI + 0x4ef4],AX
+1090:005e	FUN_1090_0000	word ptr [BP + 0x6]	MOV word ptr [BP + 0x6],DI
+1090:007c	FUN_1090_0000	byte ptr [SI + 0x4]	MOV byte ptr [SI + 0x4],CL
+1090:0084	FUN_1090_0000	byte ptr [SI + 0x4]	imm-bit0=1	MOV byte ptr [SI + 0x4],0x1
+1090:00ab	FUN_1090_0000	word ptr [DI + 0x73a]	MOV word ptr [DI + 0x73a],AX
+1090:0505	FUN_1090_049a	byte ptr [BP + DI + 0xfefa]	imm-bit0=1	MOV byte ptr [BP + DI + 0xfefa],0x9
+1090:0a9d	FUN_1090_0808	word ptr [SI]	MOV word ptr [SI],AX
+1090:0b56	FUN_1090_0808	word ptr [BP + 0xfeea]	MOV word ptr [BP + 0xfeea],BX
+1090:0be8	FUN_1090_0808	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],0x0
+1090:0def	FUN_1090_0caa	word ptr [SI]	MOV word ptr [SI],AX
+1090:0df1	FUN_1090_0caa	byte ptr [SI + 0x1]	OR byte ptr [SI + 0x1],0x6
+1090:0fe4	FUN_1090_0f68	byte ptr [SI + 0x1]	OR byte ptr [SI + 0x1],0x2
+1090:10c8	FUN_1090_1036	byte ptr [SI + 0x1]	OR byte ptr [SI + 0x1],0x2
+1090:10cc	FUN_1090_1036	byte ptr [SI + 0x1]	imm-bit0=1	AND byte ptr [SI + 0x1],0xef
+1090:12f1	FUN_1090_122c	word ptr [BX]	MOV word ptr [BX],AX
+1090:12f9	FUN_1090_122c	word ptr [BX]	MOV word ptr [BX],AX
+1090:1396	FUN_1090_136c	byte ptr [BX + 0x9]	imm-bit0=1	OR byte ptr [BX + 0x9],0x7
+1090:15a6	FUN_1090_13fe	word ptr [BX]	MOV word ptr [BX],AX
+1090:15ab	FUN_1090_13fe	word ptr [BX]	MOV word ptr [BX],DI
+1090:207f	FUN_1090_2006	word ptr [BX]	MOV word ptr [BX],AX
+1090:2087	FUN_1090_2006	word ptr [BX]	MOV word ptr [BX],AX
+1090:2f67	FUN_1090_2f12	byte ptr [SI + 0x1]	OR byte ptr [SI + 0x1],0x2
+1090:2f80	FUN_1090_2f12	byte ptr [SI + 0x1]	imm-bit0=1	AND byte ptr [SI + 0x1],0xef
+1090:2f95	FUN_1090_2f12	word ptr [SI]	MOV word ptr [SI],AX
+1090:2fc8	FUN_1090_2f12	word ptr [SI]	MOV word ptr [SI],AX
+1090:2fca	FUN_1090_2f12	byte ptr [SI + 0x1]	OR byte ptr [SI + 0x1],0x4
+1090:30e8	FUN_1090_2ffe	byte ptr [SI + 0xa]	AND byte ptr [SI + 0xa],0xfe
+1090:30ec	FUN_1090_2ffe	byte ptr [SI + 0xb]	OR byte ptr [SI + 0xb],0x2
+1090:31c3	FUN_1090_311a	byte ptr [SI + 0x7]	ADD byte ptr [SI + 0x7],0x32
+1090:32f0	FUN_1090_3242	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1090:32fc	FUN_1090_3242	word ptr [BX + 0x2]	imm-bit0=1	MOV word ptr [BX + 0x2],0x1
+1090:3306	FUN_1090_3242	word ptr [BX]	MOV word ptr [BX],SI
+1090:330e	FUN_1090_3242	byte ptr [BX + 0x16]	MOV byte ptr [BX + 0x16],AL
+1090:3314	FUN_1090_3242	byte ptr [BX + 0x17]	MOV byte ptr [BX + 0x17],AL
+1090:3439	FUN_1090_3390	byte ptr [SI + 0x6]	ADD byte ptr [SI + 0x6],0x32
+1090:36f9	FUN_1090_364a	byte ptr [SI + 0x2]	MOV byte ptr [SI + 0x2],AL
+1090:3704	FUN_1090_364a	word ptr [BP + 0xff70]	MOV word ptr [BP + 0xff70],AX
+1090:3708	FUN_1090_364a	word ptr [BP + 0xff6e]	MOV word ptr [BP + 0xff6e],SI
+1090:371f	FUN_1090_364a	word ptr [BX]	MOV word ptr [BX],AX
+1090:3721	FUN_1090_364a	byte ptr [BX + 0x1]	imm-bit0=1	OR byte ptr [BX + 0x1],0x11
+1090:3738	FUN_1090_364a	word ptr [DI + 0x4]	XOR word ptr [DI + 0x4],AX
+1090:3900	FUN_1090_38c8	byte ptr [SI + 0x4]	MOV byte ptr [SI + 0x4],CL
+1090:3908	FUN_1090_38c8	byte ptr [SI + 0x4]	imm-bit0=1	MOV byte ptr [SI + 0x4],0x1
+1098:0090	FUN_1098_0000	byte ptr [BX]	MOV byte ptr [BX],0x0
+1098:00fe	FUN_1098_0000	byte ptr [BX]	MOV byte ptr [BX],0x0
+1098:012c	FUN_1098_0000	byte ptr [BP + 0xff10]	MOV byte ptr [BP + 0xff10],0x0
+1098:0359	FUN_1098_01fe	word ptr [BP + 0xfe58]	imm-bit0=1	MOV word ptr [BP + 0xfe58],0x7777
+1098:0361	FUN_1098_01fe	byte ptr [BP + 0xfe5a]	MOV byte ptr [BP + 0xfe5a],AL
+1098:0365	FUN_1098_01fe	byte ptr [BP + 0xfe5b]	MOV byte ptr [BP + 0xfe5b],AL
+1098:0369	FUN_1098_01fe	byte ptr [BP + 0xfe5c]	MOV byte ptr [BP + 0xfe5c],0x0
+1098:036e	FUN_1098_01fe	byte ptr [BP + 0xfe5d]	imm-bit0=1	MOV byte ptr [BP + 0xfe5d],0x43
+1098:0373	FUN_1098_01fe	word ptr [BP + 0xfe60]	MOV word ptr [BP + 0xfe60],0x80
+1098:0379	FUN_1098_01fe	word ptr [BP + 0xfe62]	MOV word ptr [BP + 0xfe62],0x0
+1098:0524	FUN_1098_01fe	word ptr [BP + 0xfe64]	MOV word ptr [BP + 0xfe64],AX
+1098:0528	FUN_1098_01fe	word ptr [BP + 0xfe66]	MOV word ptr [BP + 0xfe66],DX
+1098:05ba	FUN_1098_01fe	word ptr [BP + 0xfe68]	MOV word ptr [BP + 0xfe68],AX
+1098:05be	FUN_1098_01fe	word ptr [BP + 0xfe6a]	MOV word ptr [BP + 0xfe6a],DX
+1098:0664	FUN_1098_01fe	word ptr [BP + 0xfe6c]	MOV word ptr [BP + 0xfe6c],AX
+1098:0668	FUN_1098_01fe	word ptr [BP + 0xfe6e]	MOV word ptr [BP + 0xfe6e],DX
+1098:06d5	FUN_1098_01fe	word ptr [BP + 0xfe70]	MOV word ptr [BP + 0xfe70],AX
+1098:06d9	FUN_1098_01fe	word ptr [BP + 0xfe72]	MOV word ptr [BP + 0xfe72],DX
+1098:06e0	FUN_1098_01fe	word ptr [BP + 0xfd92]	MOV word ptr [BP + 0xfd92],AX
+1098:06e8	FUN_1098_01fe	word ptr [BP + 0xfd94]	MOV word ptr [BP + 0xfd94],CX
+1098:06f0	FUN_1098_01fe	word ptr [BP + 0xfd96]	MOV word ptr [BP + 0xfd96],CX
+1098:073d	FUN_1098_01fe	word ptr [DI]	MOV word ptr [DI],AX
+1098:0742	FUN_1098_01fe	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1098:074b	FUN_1098_01fe	word ptr [DI + 0x4]	MOV word ptr [DI + 0x4],AX
+1098:0754	FUN_1098_01fe	word ptr [DI + 0x6]	MOV word ptr [DI + 0x6],AX
+1098:075c	FUN_1098_01fe	word ptr [DI + 0x16]	imm-bit0=1	MOV word ptr [DI + 0x16],0xffff
+1098:07b5	FUN_1098_01fe	word ptr [BX]	MOV word ptr [BX],AX
+1098:0826	FUN_1098_01fe	word ptr [BP + 0xfe74]	MOV word ptr [BP + 0xfe74],AX
+1098:082a	FUN_1098_01fe	word ptr [BP + 0xfe76]	MOV word ptr [BP + 0xfe76],DX
+1098:08f4	FUN_1098_01fe	word ptr [DI]	MOV word ptr [DI],AX
+1098:08f6	FUN_1098_01fe	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],DX
+1098:0924	FUN_1098_01fe	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1098:0927	FUN_1098_01fe	word ptr [DI]	MOV word ptr [DI],AX
+1098:0944	FUN_1098_01fe	word ptr [BP + 0xff48]	MOV word ptr [BP + 0xff48],AX
+1098:0948	FUN_1098_01fe	word ptr [BP + 0xff4a]	MOV word ptr [BP + 0xff4a],DX
+1098:0999	FUN_1098_01fe	word ptr [BP + 0xfe78]	MOV word ptr [BP + 0xfe78],AX
+1098:099d	FUN_1098_01fe	word ptr [BP + 0xfe7a]	MOV word ptr [BP + 0xfe7a],DX
+1098:0a98	FUN_1098_01fe	word ptr [BP + 0xfd90]	MOV word ptr [BP + 0xfd90],BX
+1098:0ab5	FUN_1098_01fe	word ptr [BP + 0xfd90]	MOV word ptr [BP + 0xfd90],BX
+1098:0ab9	FUN_1098_01fe	word ptr [BX + 0x3d9c]	MOV word ptr [BX + 0x3d9c],0x0
+1098:0adb	FUN_1098_01fe	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],0x0
+1098:0c1c	FUN_1098_0ba6	byte ptr [BX]	MOV byte ptr [BX],0x0
+1098:0c8a	FUN_1098_0ba6	byte ptr [BX]	MOV byte ptr [BX],0x0
+1098:0cb8	FUN_1098_0ba6	byte ptr [BP + 0xfe94]	MOV byte ptr [BP + 0xfe94],0x0
+1098:0ccd	FUN_1098_0ba6	word ptr [BP + 0xff34]	MOV word ptr [BP + 0xff34],0x48
+1098:0cd3	FUN_1098_0ba6	word ptr [BP + 0xff36]	MOV word ptr [BP + 0xff36],0x0
+1098:0cdc	FUN_1098_0ba6	word ptr [BP + 0xff38]	MOV word ptr [BP + 0xff38],AX
+1098:0ce2	FUN_1098_0ba6	word ptr [BP + 0xff3c]	MOV word ptr [BP + 0xff3c],AX
+1098:0ce6	FUN_1098_0ba6	word ptr [BP + 0xff3e]	MOV word ptr [BP + 0xff3e],DS
+1098:0cea	FUN_1098_0ba6	word ptr [BP + 0xff48]	imm-bit0=1	MOV word ptr [BP + 0xff48],0x1
+1098:0cf0	FUN_1098_0ba6	word ptr [BP + 0xff4a]	MOV word ptr [BP + 0xff4a],0x0
+1098:0cfa	FUN_1098_0ba6	word ptr [BP + 0xff4c]	MOV word ptr [BP + 0xff4c],AX
+1098:0cfe	FUN_1098_0ba6	word ptr [BP + 0xff4e]	MOV word ptr [BP + 0xff4e],SS
+1098:0d06	FUN_1098_0ba6	word ptr [BP + 0xff54]	MOV word ptr [BP + 0xff54],AX
+1098:0d0a	FUN_1098_0ba6	word ptr [BP + 0xff56]	MOV word ptr [BP + 0xff56],SS
+1098:0d12	FUN_1098_0ba6	word ptr [BP + 0xff50]	MOV word ptr [BP + 0xff50],AX
+1098:0d16	FUN_1098_0ba6	word ptr [BP + 0xff52]	MOV word ptr [BP + 0xff52],DX
+1098:0d1a	FUN_1098_0ba6	word ptr [BP + 0xff58]	MOV word ptr [BP + 0xff58],AX
+1098:0d1e	FUN_1098_0ba6	word ptr [BP + 0xff5a]	MOV word ptr [BP + 0xff5a],DX
+1098:0d26	FUN_1098_0ba6	word ptr [BP + 0xff5c]	MOV word ptr [BP + 0xff5c],AX
+1098:0d2a	FUN_1098_0ba6	word ptr [BP + 0xff5e]	MOV word ptr [BP + 0xff5e],SS
+1098:0d2e	FUN_1098_0ba6	word ptr [BP + 0xff64]	MOV word ptr [BP + 0xff64],0x1804
+1098:0d34	FUN_1098_0ba6	word ptr [BP + 0xff66]	MOV word ptr [BP + 0xff66],0x0
+1098:0d3a	FUN_1098_0ba6	word ptr [BP + 0xff6c]	MOV word ptr [BP + 0xff6c],0x1fa
+1098:0d40	FUN_1098_0ba6	word ptr [BP + 0xff6e]	MOV word ptr [BP + 0xff6e],CS
+1098:0d56	FUN_1098_0ba6	word ptr [BP + 0xff60]	MOV word ptr [BP + 0xff60],AX
+1098:0d5a	FUN_1098_0ba6	word ptr [BP + 0xff62]	MOV word ptr [BP + 0xff62],SS
+1098:1268	FUN_1098_0ba6	word ptr [SI + 0xa]	MOV word ptr [SI + 0xa],AX
+1098:1280	FUN_1098_0ba6	word ptr [SI + 0xc]	MOV word ptr [SI + 0xc],AX
+1098:136e	FUN_1098_0ba6	word ptr [BP + 0xfc36]	MOV word ptr [BP + 0xfc36],AX
+1098:1372	FUN_1098_0ba6	word ptr [BP + 0xfc38]	MOV word ptr [BP + 0xfc38],DX
+1098:137a	FUN_1098_0ba6	word ptr [SI]	MOV word ptr [SI],0x0
+1098:137e	FUN_1098_0ba6	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1098:13d5	FUN_1098_0ba6	word ptr [SI]	MOV word ptr [SI],DI
+1098:13d7	FUN_1098_0ba6	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],0x0
+1098:13ec	FUN_1098_0ba6	word ptr [SI]	MOV word ptr [SI],0x0
+1098:1419	FUN_1098_0ba6	word ptr [SI]	MOV word ptr [SI],0x0
+1098:1427	FUN_1098_0ba6	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1098:1a05	FUN_1098_19b2	word ptr [BP + 0xa]	ADD word ptr [BP + 0xa],SI
+1098:1abb	FUN_1098_1a1c	word ptr [BX + 0xa]	MOV word ptr [BX + 0xa],AX
+1098:1ace	FUN_1098_1a1c	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1098:1b09	FUN_1098_1a1c	word ptr [SI + 0x3]	MOV word ptr [SI + 0x3],AX
+1098:1c6e	FUN_1098_1b82	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+1098:1d0e	FUN_1098_1ca0	byte ptr [BX + DI]	MOV byte ptr [BX + DI],BH
+1098:1d71	FUN_1098_1d1e	word ptr [BP + 0xa]	ADD word ptr [BP + 0xa],SI
+1098:1e23	FUN_1098_1d8e	word ptr ES:[BX]	MOV word ptr ES:[BX],AX
+1098:1e26	FUN_1098_1d8e	word ptr ES:[BX + 0x2]	MOV word ptr ES:[BX + 0x2],DX
+1098:1e4e	FUN_1098_1d8e	word ptr ES:[BX]	MOV word ptr ES:[BX],AX
+1098:1ecc	FUN_1098_1d8e	byte ptr ES:[BX]	MOV byte ptr ES:[BX],CL
+1098:1ed8	FUN_1098_1d8e	byte ptr ES:[BX]	MOV byte ptr ES:[BX],AL
+1098:1ef9	FUN_1098_1d8e	byte ptr ES:[BX]	MOV byte ptr ES:[BX],CL
+1098:1f05	FUN_1098_1d8e	byte ptr ES:[BX]	MOV byte ptr ES:[BX],AL
+1098:1fe9	FUN_1098_1d8e	word ptr [BX + 0x3d9c]	MOV word ptr [BX + 0x3d9c],CX
+1098:20ba	FUN_1098_1ffc	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+1098:214d	FUN_1098_1ffc	word ptr [BX]	MOV word ptr [BX],AX
+1098:21a9	FUN_1098_1ffc	word ptr [SI]	MOV word ptr [SI],DI
+1098:21d0	FUN_1098_1ffc	word ptr [BX + 0x1c]	MOV word ptr [BX + 0x1c],DI
+1098:21e7	FUN_1098_1ffc	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1098:220f	FUN_1098_1ffc	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+1098:2244	FUN_1098_1ffc	word ptr [BX + 0x3d9c]	MOV word ptr [BX + 0x3d9c],0x0
+1098:2279	FUN_1098_225a	word ptr [SI + 0x6]	MOV word ptr [SI + 0x6],0x0
+1098:22cb	FUN_1098_2290	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:22df	FUN_1098_2290	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:234f	FUN_1098_2290	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:2365	FUN_1098_2290	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:23c6	FUN_1098_2386	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:23d6	FUN_1098_2386	word ptr [BP + 0x8]	MOV word ptr [BP + 0x8],DX
+1098:2445	FUN_1098_23e6	word ptr [DI + 0xa]	MOV word ptr [DI + 0xa],AX
+1098:2456	FUN_1098_23e6	word ptr [DI + 0x6]	MOV word ptr [DI + 0x6],AX
+1098:245c	FUN_1098_23e6	word ptr [DI + 0x26]	MOV word ptr [DI + 0x26],AX
+1098:249a	FUN_1098_23e6	word ptr [SI + 0x3]	MOV word ptr [SI + 0x3],AX
+1098:24d4	FUN_1098_23e6	word ptr [SI + 0x3]	MOV word ptr [SI + 0x3],AX
+1098:24ff	FUN_1098_23e6	word ptr [DI + 0xa]	XOR word ptr [DI + 0xa],AX
+1098:2516	FUN_1098_23e6	word ptr [DI + 0x6]	MOV word ptr [DI + 0x6],AX
+1098:253d	FUN_1098_23e6	word ptr [BX]	MOV word ptr [BX],AX
+1098:253f	FUN_1098_23e6	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],DX
+1098:259d	FUN_1098_2552	byte ptr [BX + DI]	MOV byte ptr [BX + DI],0x0
+1098:25a6	FUN_1098_2552	word ptr [SI]	MOV word ptr [SI],DI
+1098:25a8	FUN_1098_2552	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],CX
+1098:262e	FUN_1098_25c2	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],AX
+1098:2868	FUN_1098_25c2	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],AX
+1098:2a6f	FUN_1098_2876	word ptr [BX]	MOV word ptr [BX],AX
+1098:2ab8	FUN_1098_2876	word ptr [DI]	MOV word ptr [DI],SI
+1098:2b46	FUN_1098_2876	word ptr [BX + 0x1c]	MOV word ptr [BX + 0x1c],SI
+1098:2b5c	FUN_1098_2876	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+1098:2b87	FUN_1098_2876	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],AX
+1098:2bcc	FUN_1098_2876	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],0x0
+1098:2c55	FUN_1098_2876	word ptr [BX + 0x3d9e]	MOV word ptr [BX + 0x3d9e],0x0
+1098:2e10	FUN_1098_2df2	word ptr [SI + 0x8]	MOV word ptr [SI + 0x8],0x0
+1098:2ec3	FUN_1098_2e60	word ptr [BP + 0xe]	MOV word ptr [BP + 0xe],DX
+1098:2f56	FUN_1098_2f04	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+1098:2fd1	FUN_1098_2f8c	byte ptr [BX + 0x4]	AND byte ptr [BX + 0x4],0xfe
+10a8:0025	FUN_10a8_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],AL
+10a8:0029	FUN_10a8_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],0x6
+10a8:007a	FUN_10a8_0000	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],AL
+10b0:0025	FUN_10b0_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],AL
+10b0:0029	FUN_10b0_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],0x6
+10b0:007a	FUN_10b0_0000	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],AL
+10b8:0030	FUN_10b8_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],AL
+10b8:0034	FUN_10b8_0000	byte ptr DS:[DI]	MOV byte ptr DS:[DI],BL
+10b8:0084	FUN_10b8_0000	byte ptr [BX + 0x2]	MOV byte ptr [BX + 0x2],AL
+10b8:0107	FUN_10b8_0000	byte ptr [BX + 0xcf4]	MOV byte ptr [BX + 0xcf4],AL
+10b8:0124	FUN_10b8_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10b8:017b	FUN_10b8_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+10c0:0326	INVENTORYWNDPROC	word ptr [BP + 0xfe44]	MOV word ptr [BP + 0xfe44],BX
+10c0:07ed	INVENTORYWNDPROC	word ptr [BP + 0xa]	MOV word ptr [BP + 0xa],AX
+10c0:0b3c	INVENTORYWNDPROC	word ptr [DI + 0xd]	MOV word ptr [DI + 0xd],SI
+10c0:0f39	FUN_10c0_0f06	word ptr [DI]	MOV word ptr [DI],0x0
+10c8:00a1	OBJLISTWNDPROC	word ptr [BX + 0x4c66]	MOV word ptr [BX + 0x4c66],SI
+10c8:014d	OBJLISTWNDPROC	word ptr [BP + 0xff2c]	MOV word ptr [BP + 0xff2c],BX
+10c8:0553	OBJLISTWNDPROC	word ptr [BP + 0xff2a]	MOV word ptr [BP + 0xff2a],AX
+10c8:05b3	OBJLISTWNDPROC	word ptr [BX + 0xd]	MOV word ptr [BX + 0xd],DI
+10c8:065b	OBJLISTWNDPROC	word ptr [BP + 0xff2c]	MOV word ptr [BP + 0xff2c],BX
+10c8:0751	OBJLISTWNDPROC	word ptr [BP + 0xff28]	MOV word ptr [BP + 0xff28],AX
+10c8:09a0	FUN_10c8_0958	byte ptr [BX + 0xa]	MOV byte ptr [BX + 0xa],AL
+10c8:0e52	FUN_10c8_0df2	word ptr [SI + 0xf]	MOV word ptr [SI + 0xf],DI
+10c8:0e61	FUN_10c8_0df2	word ptr [SI + 0xd]	MOV word ptr [SI + 0xd],0x0
+10c8:0e68	FUN_10c8_0df2	word ptr [SI + 0xd]	imm-bit0=1	MOV word ptr [SI + 0xd],0xffff
+10c8:0fdd	FUN_10c8_0ed2	word ptr [BP + 0xff0c]	MOV word ptr [BP + 0xff0c],AX
+10c8:10e3	FUN_10c8_0ed2	word ptr [DI + 0xf]	MOV word ptr [DI + 0xf],SI
+10c8:1612	FUN_10c8_0ed2	word ptr [BX + 0x432]	XOR word ptr [BX + 0x432],AX
+10c8:1769	FUN_10c8_0ed2	byte ptr [DI + 0x2]	MOV byte ptr [DI + 0x2],0x0
+10c8:1770	FUN_10c8_0ed2	word ptr [BX + 0xf]	MOV word ptr [BX + 0xf],0x0
+10c8:1857	FUN_10c8_0ed2	word ptr [BP + 0xff0a]	MOV word ptr [BP + 0xff0a],BX
+10c8:1860	FUN_10c8_0ed2	word ptr [BX]	MOV word ptr [BX],0x0
+10c8:18b2	FUN_10c8_0ed2	word ptr [BP + 0xff08]	MOV word ptr [BP + 0xff08],DI
+10c8:18c1	FUN_10c8_0ed2	word ptr [SI]	DEC word ptr [SI]
+10c8:18d2	FUN_10c8_0ed2	word ptr [BX + 0x4c73]	imm-bit0=1	MOV word ptr [BX + 0x4c73],0xffff
+10c8:19c7	FUN_10c8_1994	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+10c8:19d4	FUN_10c8_1994	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10c8:19e0	FUN_10c8_1994	word ptr [BX]	MOV word ptr [BX],AX
+10c8:19e7	FUN_10c8_1994	word ptr [BX]	MOV word ptr [BX],0x0
+10c8:19f6	FUN_10c8_1994	word ptr [BX]	SUB word ptr [BX],AX
+10c8:1a02	FUN_10c8_1994	word ptr [BX + 0x2]	SUB word ptr [BX + 0x2],AX
+10c8:1a10	FUN_10c8_1994	word ptr [BX]	ADD word ptr [BX],AX
+10c8:1a1c	FUN_10c8_1994	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],AX
+10c8:1a67	FUN_10c8_1a2a	word ptr [BX]	MOV word ptr [BX],0x0
+10c8:1a74	FUN_10c8_1a2a	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10c8:1a7d	FUN_10c8_1a2a	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],0x0
+10c8:1a8a	FUN_10c8_1a2a	word ptr [BX]	MOV word ptr [BX],AX
+10c8:1a96	FUN_10c8_1a2a	word ptr [BX]	SUB word ptr [BX],AX
+10c8:1aa2	FUN_10c8_1a2a	word ptr [BX + 0x2]	ADD word ptr [BX + 0x2],AX
+10c8:1ab0	FUN_10c8_1a2a	word ptr [BX + 0x2]	SUB word ptr [BX + 0x2],AX
+10c8:1abe	FUN_10c8_1a2a	word ptr [BX]	ADD word ptr [BX],AX
+10d0:0134	FUN_10d0_0000	word ptr [BX]	MOV word ptr [BX],AX
+10d0:0139	FUN_10d0_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10d0:0148	FUN_10d0_0000	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+10d0:0154	FUN_10d0_0000	word ptr [BX]	MOV word ptr [BX],AX
+10d0:0159	FUN_10d0_0000	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10d0:015c	FUN_10d0_0000	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],0x0
+10d0:01a3	FUN_10d0_0000	word ptr [DI + 0x2]	ADD word ptr [DI + 0x2],0x50
+10d0:01b2	FUN_10d0_0000	word ptr [DI + 0x2]	ADD word ptr [DI + 0x2],SI
+10d0:01f3	FUN_10d0_0000	word ptr [DI + 0x2]	ADD word ptr [DI + 0x2],0x50
+10d0:01fc	FUN_10d0_0000	word ptr [DI + 0x2]	ADD word ptr [DI + 0x2],SI
+10d0:032d	FUN_10d0_0298	word ptr [SI + 0xf]	MOV word ptr [SI + 0xf],AX
+10d0:0339	FUN_10d0_0298	word ptr [SI + 0xb]	XOR word ptr [SI + 0xb],CX
+10d0:034b	FUN_10d0_0298	word ptr [SI + 0xd]	MOV word ptr [SI + 0xd],0x0
+10d0:0352	FUN_10d0_0298	word ptr [SI + 0xd]	imm-bit0=1	MOV word ptr [SI + 0xd],0xffff
+10d0:0539	FUN_10d0_049e	word ptr [BX + 0x425e]	MOV word ptr [BX + 0x425e],AX
+10d0:07e9	FUN_10d0_07aa	byte ptr [BX]	MOV byte ptr [BX],AL
+10d0:0815	FUN_10d0_07aa	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],AX
+10d0:0892	FUN_10d0_0830	word ptr [BX + 0x2]	MOV word ptr [BX + 0x2],AX
+10d0:08a0	FUN_10d0_0830	word ptr [BX + 0x6]	MOV word ptr [BX + 0x6],AX
+10d0:08af	FUN_10d0_0830	word ptr [BX + 0x4]	MOV word ptr [BX + 0x4],AX
+10d0:08be	FUN_10d0_0830	word ptr [BX + 0x8]	MOV word ptr [BX + 0x8],AX
+10d0:0ae1	FUN_10d0_0a10	byte ptr [BX]	MOV byte ptr [BX],0x0
+10d0:108d	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:10ac	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:1106	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:1125	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:1182	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:11a1	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:11f3	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:1212	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:1264	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:1283	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:12e7	FUN_10d0_0eda	word ptr [SI + 0x2]	MOV word ptr [SI + 0x2],DX
+10d0:1306	FUN_10d0_0eda	word ptr [SI]	MOV word ptr [SI],AX
+10d0:138a	FUN_10d0_0eda	word ptr [DI + 0x2]	MOV word ptr [DI + 0x2],DX
+10d0:13a9	FUN_10d0_0eda	word ptr [DI]	MOV word ptr [DI],AX

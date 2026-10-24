@@ -110,7 +110,7 @@ public static class EpisodeTwoPhaseDoorRules
     }
 
     internal static void Relocate(byte[] data, int x, int y, int width, int height, string eventRefusal,
-        Action? revealRoom = null, bool forceRoomViewport = false)
+        Action? revealRoom = null, bool forceRoomViewport = false, bool allowUninitializedViewport = false)
     {
         int originX = data[0x4E23], originY = data[0x4E22];
         if (originX >= width || originY >= height || x < 0 || x >= width || y < 0 || y >= height)
@@ -122,12 +122,15 @@ public static class EpisodeTwoPhaseDoorRules
         if (data[0x00B4] != 0 && (data[destinationCell + 1] & 0x20) != 0 &&
             (forceRoomViewport || (data[originCell + 1] & 0x20) == 0))
         {
-            int viewX = Word(data, 0x3D92), viewY = Word(data, 0x4CEE);
-            int viewWidth = Word(data, 0x4A64), viewHeight = Word(data, 0x4E6E);
-            if (viewWidth == 0 || viewHeight == 0 || viewWidth > width || viewHeight > height ||
-                viewX + viewWidth > width || viewY + viewHeight > height ||
-                Word(data, 0x4EE4) != viewX + viewWidth || Word(data, 0x3D06) != viewY + viewHeight)
-                throw new NotSupportedException("C2 room viewport state is outside recovered map bounds or has inconsistent edges.");
+            if (!allowUninitializedViewport)
+            {
+                int viewX = Word(data, 0x3D92), viewY = Word(data, 0x4CEE);
+                int viewWidth = Word(data, 0x4A64), viewHeight = Word(data, 0x4E6E);
+                if (viewWidth == 0 || viewHeight == 0 || viewWidth > width || viewHeight > height ||
+                    viewX + viewWidth > width || viewY + viewHeight > height ||
+                    Word(data, 0x4EE4) != viewX + viewWidth || Word(data, 0x3D06) != viewY + viewHeight)
+                    throw new NotSupportedException("C2 room viewport state is outside recovered map bounds or has inconsistent edges.");
+            }
             UpdateRoomViewport(data, x, y, width, height);
         }
 

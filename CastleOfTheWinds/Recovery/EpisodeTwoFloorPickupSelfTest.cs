@@ -9,7 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoFloorPickupSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string ResultHash = "418b7075a05533cbe28d4185137c2e55906bb5c409b4ca2aca80ce428e644e38";
+    const string ResultHash = "3c4e53225542f6aea5b259a3086e88cb863bfd4d108b2542657cb67d34d03d7e";
+    const string GeneratedResultHash = "cdd8310b0c459cae5bd8aaf3bd3b0c1c5caaab428aa08f93464fb933193fcb8f";
 
     public static void Run(NeImage[] games)
     {
@@ -18,7 +19,7 @@ public static class EpisodeTwoFloorPickupSelfTest
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
-                root.GetProperty("resultSha256").GetString() == ResultHash && root.GetProperty("traces").GetArrayLength() == 15,
+                root.GetProperty("resultSha256").GetString() == ResultHash && root.GetProperty("traces").GetArrayLength() == 30,
             "C2 native floor pickup fixture identity or case count changed.");
 
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
@@ -95,9 +96,23 @@ public static class EpisodeTwoFloorPickupSelfTest
                     "wand-bag-expand" => ["Wand"],
                     "potion-get" => ["Elixir of Heal Minor Wounds"],
                     "potion-known-get" => ["Elixir of Heal Minor Wounds"],
+                    "potion-unknown-get" => ["A Potion"],
+                    "scroll-identified-get" => ["Scroll of Cold Bolt"],
+                    "scroll-identified-get-bag-expand" => ["Scroll of Cold Bolt"],
+                    "scroll-known-get" => ["Scroll of Cold Bolt"],
+                    "scroll-unknown-get" => ["A Scroll"],
+                    "named-wand-get" => ["Wand"],
+                    "named-staff-get" => ["Staff"],
+                    "named-amulet-get" => ["An Amulet"],
+                    "named-cloak-get" => ["A Cloak"],
+                    "named-ring-get" => ["A Ring"],
+                    "named-boots-get" => ["Boots"],
+                    "named-belt-get" => ["2 Slot Belt"],
+                    "wand-full-bag" => [],
+                    "coin-no-purse-full-bag" => ["You have no purse!"],
                     "chain-mail" => ["Suit of Chain Mail"],
                     "empty-floor" => ["Floor is Empty!"],
-                    "coin-no-purse" => ["You have no purse!", "7 pieces of Copper"],
+                    "coin-no-purse" or "coin-no-purse-bag-expand" => ["You have no purse!", "7 pieces of Copper"],
                     _ when caseName.StartsWith("coin-", StringComparison.Ordinal) => [ExpectedCoinName(caseName)],
                     _ => throw new InvalidDataException("Unknown C2 native Get case.")
                 }), "C2 native Get text changed.");
@@ -112,6 +127,36 @@ public static class EpisodeTwoFloorPickupSelfTest
             if (caseName == "wand-bag-expand") RequireNativeBagExpansion(trace);
             var pickup = session.Pickup(); world = session.World;
             JsonElement after = trace.GetProperty("after"); byte[] expectedData = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
+            if (caseName == "wand-full-bag")
+            {
+                Require(pickup.Messages.Length == 0 &&
+                        pickup.State.Bag.Select(item => item.Name).SequenceEqual(["Enchanted Amulet of Kings"]) &&
+                        pickup.State.Ground.Select(item => item.Name).SequenceEqual(["Wand"]) &&
+                        pickup.State.X == setup.GetProperty("x").GetByte() && pickup.State.Y == setup.GetProperty("y").GetByte(),
+                    "C2 full fixed-capacity bag Get did not leave the item on the floor without a message.");
+                Require(world.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(expectedData.AsSpan(0x0CF2, 0x3000)) &&
+                        world.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(expectedData.AsSpan(0x4A66, 512)) &&
+                        world.Player.Data.AsSpan(0x4E22, 2).SequenceEqual(expectedData.AsSpan(0x4E22, 2)) &&
+                        world.Player.Data.AsSpan(0x3D0A, 4).SequenceEqual(expectedData.AsSpan(0x3D0A, 4)),
+                    "C2 full fixed-capacity bag Get changed gameplay data beyond the captured position.");
+                CompareRecords(new ItemStore(world, image).Records, after.GetProperty("allocations"));
+                continue;
+            }
+            if (caseName == "coin-no-purse-full-bag")
+            {
+                Require(pickup.Messages.SequenceEqual(["You have no purse!"]) &&
+                        pickup.State.Bag.Select(item => item.Name).SequenceEqual(["Enchanted Amulet of Kings"]) &&
+                        pickup.State.Ground.Select(item => item.Name).SequenceEqual(["7 pieces of Copper"]) &&
+                        pickup.State.X == setup.GetProperty("x").GetByte() && pickup.State.Y == setup.GetProperty("y").GetByte(),
+                    "C2 no-purse Get into a full fixed-capacity bag changed the floor or feedback.");
+                Require(world.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(expectedData.AsSpan(0x0CF2, 0x3000)) &&
+                        world.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(expectedData.AsSpan(0x4A66, 512)) &&
+                        world.Player.Data.AsSpan(0x4E22, 2).SequenceEqual(expectedData.AsSpan(0x4E22, 2)) &&
+                        world.Player.Data.AsSpan(0x3D0A, 4).SequenceEqual(expectedData.AsSpan(0x3D0A, 4)),
+                    "C2 no-purse Get into a full fixed-capacity bag changed gameplay data beyond the captured position.");
+                CompareRecords(new ItemStore(world, image).Records, after.GetProperty("allocations"));
+                continue;
+            }
             if (caseName == "empty-floor")
             {
                 Require(pickup.Messages.SequenceEqual(nativeMessages) &&
@@ -121,9 +166,12 @@ public static class EpisodeTwoFloorPickupSelfTest
                 CompareRecords(new ItemStore(world, image).Records, after.GetProperty("allocations"));
                 continue;
             }
-            bool noPurse = caseName == "coin-no-purse";
+            bool noPurse = caseName is "coin-no-purse" or "coin-no-purse-bag-expand" or "coin-no-purse-full-bag";
             string? expectedCoinName = caseName.StartsWith("coin-", StringComparison.Ordinal) && !noPurse ? ExpectedCoinName(caseName) : null;
-            bool itemInBag = caseName is "potion-get" or "potion-known-get"
+            bool itemInBag = caseName is "potion-get" or "potion-known-get" or "potion-unknown-get" or
+                "scroll-identified-get" or "scroll-identified-get-bag-expand" or "scroll-known-get" or "scroll-unknown-get"
+                or "named-wand-get" or "named-staff-get" or "named-amulet-get" or "named-cloak-get" or
+                "named-ring-get" or "named-boots-get" or "named-belt-get"
                 ? pickup.State.Bag.Any(item => item.Name == nativeMessages[0])
                 : caseName == "wand-bag-expand"
                 ? pickup.State.Bag.Select(item => item.Name).SequenceEqual(["Enchanted Amulet of Kings", "Wand"])
@@ -152,12 +200,68 @@ public static class EpisodeTwoFloorPickupSelfTest
         var unsupportedRecords = new ItemStore(unsupportedWorld, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
         try { _ = new EpisodeTwoStartSession(image, unsupportedWorld, importedPartOne: false, showPartOneStory: false).Pickup(); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("captured level-two Wand, Chain Mail and identified-potion cases", StringComparison.Ordinal)) { refused = true; }
+        catch (NotSupportedException ex) when (ex.Message.Contains("levels two through five only", StringComparison.Ordinal)) { refused = true; }
         var unchanged = new ItemStore(unsupportedWorld, image).Records;
         Require(refused && unsupportedWorld.Player.Data.AsSpan().SequenceEqual(unsupportedData) &&
                 unchanged.Count == unsupportedRecords.Count && unsupportedRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Unsupported C2 Get state did not refuse before changing the world.");
-        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified potion names, 114 identified/discovered/unknown scroll names, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, 43 guarded unidentified-potion names, all 272 other table-name cases and all 15 Get traces match.");
+        RunGeneratedLevels(image);
+        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified potion names, 43 generic unidentified-potion names, 114 identified/discovered/unknown scroll names, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, all 272 other table-name cases and all 30 Get traces match.");
+    }
+
+    static void RunGeneratedLevels(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-generated-floor-pickup-oracle.json.gz"));
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == GeneratedResultHash &&
+                    root.GetProperty("traces").GetArrayLength() == 18,
+            "C2 generated-floor Get fixture identity or trace count changed.");
+        var constructors = new Dictionary<int, string>
+        {
+            [3] = "98308c760917a3bb0d0018cccc18d1d4ba6809285999193c9594b0e6c621dc7a",
+            [4] = "ed019f404a42a5e0aacfb02252be4ce767dfda86f75d29a6d9f2b84062700f90",
+            [5] = "92a0d463a8f54ae7abde9c95a30272f860159c8ca59163aed3ae3e4ceb73efc6"
+        };
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            int level = trace.GetProperty("level").GetInt32(); byte y = trace.GetProperty("y").GetByte(), x = trace.GetProperty("x").GetByte();
+            byte index = trace.GetProperty("objectIndex").GetByte(); string[] nativeMessages = trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).ToArray();
+            JsonElement instruction = trace.GetProperty("instructionSlice");
+            byte[] code = image.Data(image.Segments[instruction.GetProperty("segmentIndex").GetInt32()]);
+            int offset = instruction.GetProperty("offset").GetInt32(), length = instruction.GetProperty("length").GetInt32();
+            Require(constructors.TryGetValue(level, out string? constructorHash) &&
+                    trace.GetProperty("constructorResultSha256").GetString() == constructorHash &&
+                    Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == instruction.GetProperty("sha256").GetString() &&
+                    trace.GetProperty("nativeReturn").GetInt32() == 1 && nativeMessages.Length == 1,
+                $"C2 generated-floor Get level {level} native identity or result changed.");
+
+            RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("before"));
+            byte[] data = world.Player.Data; int cell = 0x0CF4 + (y * 64 + x) * 3;
+            Require(ItemStore.Word(data, 0x0096) == level && data[cell] == index &&
+                    data[0x4E22] == y && data[0x4E23] == x,
+                $"C2 generated-floor Get level {level} input state changed.");
+            byte[] before = data.ToArray();
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+            var pickup = session.Pickup(); world = session.World;
+            JsonElement after = trace.GetProperty("after"); byte[] expected = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
+            Require(pickup.Messages.SequenceEqual(nativeMessages) && pickup.State.Ground.Length == 0 &&
+                    pickup.State.Bag.Any(item => item.Name == nativeMessages[0]) && pickup.State.Level == level &&
+                    pickup.State.X == x && pickup.State.Y == y && data[cell] == 0 && !world.MapObjects.ContainsKey(index) &&
+                    world.Player.Data.AsSpan(0x0CF2, 0x3000).SequenceEqual(expected.AsSpan(0x0CF2, 0x3000)) &&
+                    world.Player.Data.AsSpan(0x4A66, 512).SequenceEqual(expected.AsSpan(0x4A66, 512)) &&
+                    world.Player.Data.AsSpan(0x4E22, 2).SequenceEqual(expected.AsSpan(0x4E22, 2)) &&
+                    world.Player.Data.AsSpan(0x3D0A, 4).SequenceEqual(before.AsSpan(0x3D0A, 4)),
+                $"C2 generated-floor Get level {level} message, inventory, map, object ownership, position or clock differs from native.");
+            var actualRecords = new ItemStore(world, image).Records;
+            ushort[] expectedHandles = after.GetProperty("allocations").EnumerateArray().Select(allocation => allocation.GetProperty("handle").GetUInt16()).ToArray();
+            Require(actualRecords.Count == expectedHandles.Length && actualRecords.Keys.Order().SequenceEqual(expectedHandles.Order()),
+                $"C2 generated-floor Get {trace.GetProperty("name").GetString()} heap ownership differs from native: extra=[{string.Join(",", actualRecords.Keys.Except(expectedHandles))}], missing=[{string.Join(",", expectedHandles.Except(actualRecords.Keys))}].");
+            CompareRecords(actualRecords, after.GetProperty("allocations"));
+        }
+        Console.WriteLine("PASS C2 generated-floor Get: 18 native single-item pickups across levels3–5 match names, inventory, maps, object handles, heap and unchanged time.");
     }
 
     static string ExpectedCoinName(string caseName)

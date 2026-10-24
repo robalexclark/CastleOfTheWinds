@@ -56,6 +56,11 @@ internal static class PlayerExpiryQueue
     internal static void Insert(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0));
     internal static void InsertDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0));
     internal static void InsertEpisodeTwoDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoLevitation(byte[] data, ItemStore items, ushort duration)
+    {
+        Insert(data, items, new TimedEffect(duration, 62, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+        ItemStore.Put(data, 0x4a34, checked((ushort)(ItemStore.Word(data, 0x4a34) + 1)));
+    }
     internal static void InsertEpisodeTwoShield(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0), 0x4f1e, 0x4dec);
     internal static void InsertEpisodeTwoRuneOfReturn(byte[] data, ItemStore items, ushort duration) =>
         Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0), 0x4f1e, 0x4dec);

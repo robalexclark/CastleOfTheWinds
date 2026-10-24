@@ -1,0 +1,106 @@
+namespace CastleOfTheWinds.Game;
+
+public static class EpisodeTwoDungeonConnectionRules
+{
+    public static void Connect(byte[] data, ReadOnlySpan<byte> tileAppearances,
+        ReadOnlySpan<byte> tileFloorClasses, ReadOnlySpan<byte> roomRecord, ushort direction,
+        ushort roomWidth, ushort roomHeight, ushort originX, ushort originY,
+        Func<MapPosition, byte, byte> createTrap, ref uint random)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected the original C2 data segment.");
+        if (direction is not (0 or 2 or 4 or 6)) throw new ArgumentOutOfRangeException(nameof(direction));
+        ArgumentNullException.ThrowIfNull(createTrap);
+        byte[] roomBytes = roomRecord.ToArray();
+        ushort mapWidth = Word(data, 0x0388), mapHeight = Word(data, 0x038A);
+        uint state = random;
+        ushort Next(ushort bound)
+        {
+            RandomStep step = EpisodeTwoRandomRules.Next(state, bound);
+            state = step.State;
+            return step.Value;
+        }
+
+        if (direction == 4)
+        {
+            if (Next(2) == 0)
+                direction = (ushort)(mapHeight - roomWidth - originX < originX ? 6 : 2);
+            else
+                direction = (ushort)(mapWidth - roomHeight - originY < originY ? 0 : 4);
+        }
+
+        ushort startX, startY, targetX, targetY;
+        do
+        {
+            (startX, startY, targetX, targetY) = direction switch
+            {
+                0 => North(),
+                2 => East(),
+                4 => South(),
+                6 => West(),
+                _ => throw new InvalidOperationException()
+            };
+        }
+        while (roomRecord.IsEmpty && data[Offset(data, targetX, targetY)] != 0);
+
+        EpisodeTwoDungeonCorridorRules.Carve(data, tileAppearances, tileFloorClasses,
+            direction, direction, new((short)startX, (short)startY), new((short)targetX, (short)targetY),
+            createTrap, ref state);
+        random = state;
+
+        (ushort, ushort, ushort, ushort) North()
+        {
+            targetY = roomBytes.Length == 0 ? (ushort)(originY - 1) : AddSigned(roomBytes, 4, originY);
+            targetX = roomBytes.Length == 0 ? (ushort)(Next((ushort)(roomWidth - 1)) + originX + 1) : AddSigned(roomBytes, 5, originX);
+            startX = targetX;
+            startY = EdgeOffset(targetY, Next(10));
+            return (startX, startY, targetX, targetY);
+        }
+
+        (ushort, ushort, ushort, ushort) East()
+        {
+            targetY = roomBytes.Length == 0 ? (ushort)(Next((ushort)(roomHeight - 1)) + originY + 1) : AddSigned(roomBytes, 6, originY);
+            targetX = roomBytes.Length == 0 ? (ushort)(roomWidth + originX) : AddSigned(roomBytes, 7, originX);
+            startY = targetY;
+            startX = (ushort)Math.Min(Next(10) + targetX + 6, mapHeight - 2);
+            return (startX, startY, targetX, targetY);
+        }
+
+        (ushort, ushort, ushort, ushort) South()
+        {
+            targetY = roomBytes.Length == 0 ? (ushort)(roomHeight + originY) : AddSigned(roomBytes, 8, originY);
+            targetX = roomBytes.Length == 0 ? (ushort)(Next((ushort)(roomWidth - 1)) + originX + 1) : AddSigned(roomBytes, 9, originX);
+            startX = targetX;
+            startY = (ushort)Math.Min(Next(10) + targetY + 6, mapWidth - 2);
+            return (startX, startY, targetX, targetY);
+        }
+
+        (ushort, ushort, ushort, ushort) West()
+        {
+            targetY = roomBytes.Length == 0 ? (ushort)(Next((ushort)(roomHeight - 1)) + originY + 1) : AddSigned(roomBytes, 10, originY);
+            targetX = roomBytes.Length == 0 ? (ushort)(originX - 1) : AddSigned(roomBytes, 11, originX);
+            startX = EdgeOffset(targetX, Next(10));
+            startY = targetY;
+            return (startX, startY, targetX, targetY);
+        }
+
+        ushort EdgeOffset(ushort edge, ushort roll)
+        {
+            ushort value = unchecked((ushort)(edge - roll - 6));
+            return value == 0 ? (ushort)1 : value;
+        }
+    }
+
+    static ushort AddSigned(ReadOnlySpan<byte> roomRecord, int offset, ushort origin)
+        => unchecked((ushort)(origin + (sbyte)roomRecord[offset]));
+
+    static int Offset(ReadOnlySpan<byte> data, ushort x, ushort y)
+    {
+        ushort width = Word(data, 0x0388), height = Word(data, 0x038A);
+        if (width is < 1 or > 64 || height is < 1 or > 64 || x >= width || y >= height)
+            throw new ArgumentOutOfRangeException(nameof(x));
+        return 0x0CF2 + (y * 64 + x) * 3;
+    }
+
+    static ushort Word(ReadOnlySpan<byte> data, int offset)
+        => System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
+}

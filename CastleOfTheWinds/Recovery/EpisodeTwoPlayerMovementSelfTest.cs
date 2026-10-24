@@ -1302,6 +1302,16 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(entry.Moved && entry.State.Level == 2 && entry.State.Width == 25 && entry.State.Height == 25 &&
                 entry.State.X == 12 && entry.State.Y == 24,
             "C2 managed object34 transition did not enter level2 at the native arrival position.");
+        byte[] beforeUnsupportedStairs = managed.World.Player.Data.ToArray();
+        foreach (ushort action in new ushort[] { 9, 10 })
+        {
+            NotSupportedException? refusal = null;
+            try { _ = managed.Move(action); }
+            catch (NotSupportedException exception) { refusal = exception; }
+            Require(refusal?.Message == "C2 level-two stair transitions into generated floors are not yet recovered." &&
+                    managed.World.Player.Data.AsSpan().SequenceEqual(beforeUnsupportedStairs),
+                $"C2 level-two climb action {action} did not refuse explicitly without changing the world.");
+        }
         byte[] managedData = managed.World.Player.Data;
         foreach ((string name, int offset, int length) in Ranges.Concat(CalendarEffectRanges))
             Require(managedData.AsSpan(offset, length).SequenceEqual(data.AsSpan(offset, length)),

@@ -111,6 +111,7 @@ next_pointer = 0xF000
 global_blocks = {}
 next_global_handle = [0xA000]
 next_global_offset = [0x1000]
+next_global_segment = [0xE000]
 status_calls = []
 user_calls = []
 cursor_position = [0, 0]
@@ -304,20 +305,29 @@ def hook(cpu, address, size, user):
         low, high, flags = struct.unpack("<3H", cpu.mem_read(args, 6))
         length = low | high << 16
         assert flags == 0x42 and length > 0, (flags, length)
-        handle, pointer = next_global_handle[0], next_global_offset[0]
+        if next_global_offset[0] + length > 0x10000:
+            next_global_segment[0] += 0x1000
+            next_global_offset[0] = 0x1000
+        handle, pointer, segment = next_global_handle[0], next_global_offset[0], next_global_segment[0]
         next_global_handle[0] += 2
         next_global_offset[0] += (length + 15) & ~15
-        assert next_global_offset[0] <= 0x10000, ("synthetic GlobalAlloc exhausted its arena", length)
-        global_blocks[handle] = {"offset": pointer, "length": length}
-        cpu.mem_write(0xE0000 + pointer, bytes(length))
+        assert next_global_offset[0] <= 0x10000 and segment <= 0xFFFF, ("synthetic GlobalAlloc exhausted far memory", length)
+        global_blocks[handle] = {"offset": pointer, "length": length, "segment": segment}
+        cpu.mem_write(segment * 16 + pointer, bytes(length))
         ret(6, handle)
     elif ordinal == 16:
         flags, low, high, handle = struct.unpack("<4H", cpu.mem_read(args, 8))
         length = low | high << 16
         assert flags == 0x42 and length > 0 and handle in global_blocks, (flags, length, handle)
         block = global_blocks[handle]
-        previous = bytes(cpu.mem_read(0xE0000 + block["offset"], min(block["length"], length)))
-        cpu.mem_write(0xE0000 + block["offset"], previous + bytes(max(0, length - len(previous))))
+        previous = bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], min(block["length"], length)))
+        if block["offset"] + length > 0x10000:
+            next_global_segment[0] += 0x1000
+            next_global_offset[0] = 0x1000
+            block["segment"], block["offset"] = next_global_segment[0], next_global_offset[0]
+            next_global_offset[0] += (length + 15) & ~15
+            assert next_global_segment[0] <= 0xFFFF and next_global_offset[0] <= 0x10000
+        cpu.mem_write(block["segment"] * 16 + block["offset"], previous + bytes(max(0, length - len(previous))))
         block["length"] = length
         ret(8, handle)
     elif ordinal == 17:
@@ -329,7 +339,7 @@ def hook(cpu, address, size, user):
         (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
         assert handle in global_blocks, ("GlobalLock unknown handle", handle)
         ret(2, global_blocks[handle]["offset"])
-        cpu.reg_write(UC_X86_REG_DX, 0xE000)
+        cpu.reg_write(UC_X86_REG_DX, global_blocks[handle]["segment"])
     elif ordinal == 19:
         (handle,) = struct.unpack("<H", cpu.mem_read(args, 2))
         assert handle in global_blocks, ("GlobalUnlock unknown handle", handle)

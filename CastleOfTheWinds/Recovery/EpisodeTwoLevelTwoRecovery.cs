@@ -2385,15 +2385,32 @@ internal static class EpisodeTwoLevelTwoRecovery
         return null;
     }
 
-    internal static bool TryRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors)
+    internal static bool TryRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors, bool allowActiveDefault = false)
     {
-        if (image.Sha256 != SourceHash || !CanRunClockOnlyDefaultActors(image, data, actors)) return false;
+        if (image.Sha256 != SourceHash || !CanRunClockOnlyDefaultActors(image, data, actors, allowActiveDefault)) return false;
         uint clock = Read32(data, 0x3D0A);
+        uint random = Read32(data, 0x4FCA);
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        byte[] tileData = image.Data(image.Segments[17]);
         foreach (byte[] actor in actors)
         {
-            Put32(actor, 14, clock);
+            if (actor[1] == 97)
+            {
+                uint due = Read32(actor, 14);
+                if (due < clock && (actor[10] & 1) == 0) Put32(actor, 14, clock);
+                else if (!EpisodeTwoCreatureMovementRules.TryRunSpecies97NoDueTurn(data, actor, creatureCode, tileData))
+                    throw new InvalidDataException("C2 species97 actor left the verified no-due turn branch.");
+                random = Read32(data, 0x4FCA);
+            }
+            else if (actor[1] is >= 35 and <= 58)
+            {
+                if (!EpisodeTwoCreatureMovementRules.TryRunCommonClockOnlyTurn(data, actor, creatureCode, tileData, ref random))
+                    throw new InvalidDataException("C2 common actor left the verified no-wake clock-sync branch.");
+            }
+            else if ((actor[10] & 1) == 0) Put32(actor, 14, clock);
             if (data[0x4FCE] == 4) break;
         }
+        Put32(data, 0x4FCA, random);
         return true;
     }
 
@@ -2639,7 +2656,7 @@ internal static class EpisodeTwoLevelTwoRecovery
         return true;
     }
 
-    static bool CanRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors)
+    static bool CanRunClockOnlyDefaultActors(NeImage image, byte[] data, byte[][] actors, bool allowActiveDefault = false)
     {
         if (actors.Length == 0 || data.Length != 65536) return false;
         byte[] creatureCode = image.Data(image.Segments[15]);
@@ -2647,24 +2664,54 @@ internal static class EpisodeTwoLevelTwoRecovery
         int playerX = data[0x4E23], playerY = data[0x4E22];
         if (playerX >= 64 || playerY >= 64) return false;
         var player = new MapPosition((short)playerX, (short)playerY);
+        uint random = Read32(data, 0x4FCA);
         foreach (byte[] actor in actors)
         {
-            if (actor.Length < 38 || actor[1] is 0 or 1 or 5 or 20 or 21 or 22 or 23 or 24 or
-                >= 35 and <= 58 or 66 or 96 or 97 or >= 118 and <= 121 or 131 or >= 132 and <= 136 ||
-                (actor[10] & 1) != 0) return false;
+            if (actor.Length < 38 || actor[1] is 0 or 1 or 5 or 21 or 22 or 23 or 24 or
+                66 or 96 or >= 118 and <= 121 or 131 or >= 132 and <= 136) return false;
 
+            if (actor[1] is >= 35 and <= 58)
+            {
+                byte[] copy = actor.ToArray();
+                if (!EpisodeTwoCreatureMovementRules.TryRunCommonClockOnlyTurn(data, copy, creatureCode, tileData, ref random)) return false;
+                continue;
+            }
             ushort flags = Word(actor, 10);
+            bool active = (flags & 1) != 0;
+            if (actor[1] == 97)
+            {
+                if (!allowActiveDefault || active && Read32(actor, 14) < Read32(data, 0x3D0A)) return false;
+                if (!active && Read32(actor, 14) < Read32(data, 0x3D0A))
+                {
+                    var dormantPosition = new MapPosition(actor[23], actor[22]);
+                    byte awareness = creatureCode[0x00BD + actor[1] * 0x12 + 4];
+                    bool canWake = (flags & 0x201) == 0 && MovementRules.GetDistance(dormantPosition, player) < awareness &&
+                        VisibilityRules.HasLineOfSight(dormantPosition, player, point =>
+                        {
+                            int cell = 0x0CF2 + (point.Y * 64 + point.X) * 3;
+                            return (tileData[0xF6 + data[cell] * 4] & 0x40) == 0;
+                        });
+                    if (canWake) return false;
+                }
+                continue;
+            }
+            if (actor[1] == 20 && (!allowActiveDefault || !active)) return false;
+            if (active && !allowActiveDefault) return false;
+            if (active && (flags & 0x200) != 0) return false;
             if ((flags & 0x200) != 0) continue;
             var origin = new MapPosition(actor[23], actor[22]);
             if (origin.X >= 64 || origin.Y >= 64) return false;
             byte range = creatureCode[0x00BD + actor[1] * 0x12 + 4];
-            if (MovementRules.GetDistance(origin, player) < range &&
-                VisibilityRules.HasLineOfSight(origin, player, point =>
+            int distance = MovementRules.GetDistance(origin, player);
+            bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
                 {
                     int cell = 0x0CF2 + (point.Y * 64 + point.X) * 3;
                     byte tile = data[cell];
                     return (tileData[0xF6 + tile * 4] & 0x40) == 0;
-                })) return false;
+                });
+            bool canAcquire = distance < range && visible && (!allowActiveDefault ||
+                (data[0x0CF2 + (player.Y * 64 + player.X) * 3 + 1] & 4) != 0);
+            if ((!active && canAcquire) || active && Read32(actor, 14) < Read32(data, 0x3D0A)) return false;
         }
         return true;
     }
@@ -3465,12 +3512,8 @@ internal static class EpisodeTwoLevelTwoRecovery
             !world.ObjectHandles.TryGetValue(objectIndex, out ushort mappedHandle) || mappedHandle != objectHandle ||
             !world.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) || Word(mapObject, 0) != Word(creature, 28))
             throw new NotSupportedException("C2 creature relocation is recovered only for its captured record and empty destination cell.");
-        data[oldCell + 2] = 0;
-        data[newCell + 2] = objectIndex;
-        creature[22] = toY;
-        creature[23] = toX;
-        creature[21] = Heading(image, toX, toY, fromX, fromY);
-        Put32(creature, 14, unchecked(beforeClock + (uint)EntityDelay(creature, 50)));
+        EpisodeTwoCreatureMovementRules.RelocateToEmptyCell(data, creature, mapObject,
+            image.Data(image.Segments[15]), objectIndex, new MapPosition(toX, toY));
         if (Read32(creature, 14) != afterClock)
             throw new NotSupportedException("C2 creature pursuit delay differs from its captured native turn.");
     }
