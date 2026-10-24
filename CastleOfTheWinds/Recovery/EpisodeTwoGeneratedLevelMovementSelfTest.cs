@@ -421,24 +421,14 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         JsonElement attackSource = root.GetProperty("levelFourAttackSource");
         byte[] attackSourceData = Convert.FromHexString(attackSource.GetProperty("dataSegment").GetString()!);
         Dictionary<ushort, byte[]> attackSourceRecords = ReadAllocations(attackSource.GetProperty("allocations"));
-        var attackObjects = new Dictionary<byte, byte[]>();
-        var attackHandles = new Dictionary<byte, ushort>();
-        for (int index = 1; index <= byte.MaxValue; index++)
-        {
-            ushort handle = ItemStore.Word(attackSourceData, 0x4a66 + index * 2);
-            if (handle == 0) continue;
-            attackObjects.Add((byte)index, attackSourceRecords[handle]);
-            attackHandles.Add((byte)index, handle);
-        }
-        var attackWorld = new RecoveredEpisodeTwoStartWorld(
-            new RecoveredEpisodeTwoNewPlayer(attackSourceData, ItemStore.Word(attackSourceData, 0x4ef0), attackSourceRecords),
-            (short)ItemStore.Word(attackSourceData, 0x0388), (short)ItemStore.Word(attackSourceData, 0x038a),
-            new(attackSourceData[0x4e23], attackSourceData[0x4e22]), attackObjects, attackHandles);
-        var attackSession = new EpisodeTwoStartSession(games[1], attackWorld,
-            importedPartOne: false, showPartOneStory: false);
+        bool attackInputRecordsMatch = levelFourSession.World.Player.Items.Count == attackSourceRecords.Count &&
+            attackSourceRecords.All(pair => levelFourSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
+                (current.AsSpan().SequenceEqual(pair.Value) || hasNativeDrawingState && IsViewBuffer(levelFourData, pair.Key)));
+        if (!LevelFourDataMatches(levelFourSession.World.Player.Data, attackSourceData) || !attackInputRecordsMatch)
+            throw new InvalidDataException("C2 sequential level-four route does not reach the captured Manticore attack input state.");
         try
         {
-            attackMove = attackSession.Move(attackTrace.GetProperty("action").GetUInt16());
+            attackMove = levelFourSession.Move(attackTrace.GetProperty("action").GetUInt16());
         }
         catch (NotSupportedException exception)
         {
@@ -446,20 +436,20 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         }
         byte[] attackNativeData = Convert.FromHexString(attackTrace.GetProperty("dataSegment").GetString()!);
         Dictionary<ushort, byte[]> attackNativeRecords = ReadAllocations(attackTrace.GetProperty("allocations"));
-        bool attackRecordsMatch = attackSession.World.Player.Items.Count == attackNativeRecords.Count && attackNativeRecords.All(pair =>
-            attackSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
+        bool attackRecordsMatch = levelFourSession.World.Player.Items.Count == attackNativeRecords.Count && attackNativeRecords.All(pair =>
+            levelFourSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
             (current.AsSpan().SequenceEqual(pair.Value) || hasNativeDrawingState && IsViewBuffer(levelFourData, pair.Key)));
         string nativeAttackMessage = string.Join("\n", attackTrace.GetProperty("statusCalls").EnumerateArray()
             .Select(call => call[1].GetString()).Where(message => message is not null));
         if (!attackMove.Moved) throw new InvalidDataException("C2 native Manticore attack step did not move the player.");
         if (attackMove.Message != nativeAttackMessage)
             throw new InvalidDataException($"C2 Manticore attack message differs: expected '{nativeAttackMessage}', got '{attackMove.Message}'.");
-        int attackDifference = FirstDifference(attackSession.World.Player.Data, attackNativeData, 0x8000);
+        int attackDifference = FirstDifference(levelFourSession.World.Player.Data, attackNativeData, 0x8000);
         if (attackDifference >= 0)
-            throw new InvalidDataException($"C2 Manticore attack data differs at 0x{attackDifference:X}: expected 0x{attackNativeData[attackDifference]:X2}, got 0x{attackSession.World.Player.Data[attackDifference]:X2}.");
+            throw new InvalidDataException($"C2 Manticore attack data differs at 0x{attackDifference:X}: expected 0x{attackNativeData[attackDifference]:X2}, got 0x{levelFourSession.World.Player.Data[attackDifference]:X2}.");
         if (!attackRecordsMatch)
         {
-            ushort mismatch = attackNativeRecords.First(pair => !attackSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) ||
+            ushort mismatch = attackNativeRecords.First(pair => !levelFourSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) ||
                 !(current.AsSpan().SequenceEqual(pair.Value) || hasNativeDrawingState && IsViewBuffer(levelFourData, pair.Key))).Key;
             throw new InvalidDataException($"C2 Manticore attack heap record 0x{mismatch:X4} differs from native.");
         }
@@ -583,7 +573,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             throw new InvalidDataException("C2 generated stair refusal mutated the source world.");
         if (!root.GetProperty("limitations").EnumerateArray().Any(item => item.GetString()!.Contains("do not establish other seeds", StringComparison.Ordinal)))
             throw new InvalidDataException("C2 generated-level movement fixture no longer states its captured scope.");
-        Console.WriteLine("PASS C2 generated-level movement: captured level-five route, seven level-four steps, seeded species97 attacks, trap outcomes, and linked-content actor relocation.");
+        Console.WriteLine("PASS C2 generated-level movement: captured level-five route, full eight-step level-four route, seeded species97 attacks, trap outcomes, and linked-content actor relocation.");
     }
 
     static void CompareGeneratedTeleportTrap(NeImage image, JsonElement trace)
