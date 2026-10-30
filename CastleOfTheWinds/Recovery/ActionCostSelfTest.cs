@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
@@ -35,6 +37,44 @@ public static class ActionCostSelfTest
         catch (ArgumentOutOfRangeException) { rejected = true; }
         Require(rejected, "Zero divisor accepted.");
         Console.WriteLine("PASS episode-one cost scaling: 9,100 cases match original arithmetic and runtime helpers.");
+        RunEpisodeTwo(games[1]);
+    }
+
+    static void RunEpisodeTwo(NeImage game)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-action-cost-oracle.json.gz"));
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        Require(game.Sha256 == root.GetProperty("sourceSha256").GetString(), "C2 action-cost fixture belongs to another executable.");
+        JsonElement slice = root.GetProperty("instructionSlice");
+        byte[] code = game.Data(game.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+        int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+        Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+            "C2 1040:10b6 instruction slice changed.");
+
+        JsonElement cases = root.GetProperty("cases");
+        Require(cases.GetArrayLength() == 60, "C2 action-cost fixture case count changed.");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> output = stackalloc byte[8];
+        foreach (JsonElement item in cases.EnumerateArray())
+        {
+            ushort cost = item.GetProperty("cost").GetUInt16();
+            ushort factor = item.GetProperty("factor").GetUInt16();
+            ushort divisor = item.GetProperty("divisor").GetUInt16();
+            ushort expected = item.GetProperty("result").GetUInt16();
+            Require(ActionCostRules.ScaleRatio(cost, factor, divisor) == expected, "C2 action-cost result differs from native.");
+            BinaryPrimitives.WriteUInt16LittleEndian(output, cost);
+            BinaryPrimitives.WriteUInt16LittleEndian(output[2..], factor);
+            BinaryPrimitives.WriteUInt16LittleEndian(output[4..], divisor);
+            BinaryPrimitives.WriteUInt16LittleEndian(output[6..], expected);
+            hash.AppendData(output);
+        }
+        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == root.GetProperty("resultsSha256").GetString(),
+            "C2 action-cost results differ from the native fixture digest.");
+        Console.WriteLine("PASS episode-two cost scaling: 60 native 1040:10b6 cases for equipment's 50/100-unit actions.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

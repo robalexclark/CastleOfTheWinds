@@ -3,6 +3,48 @@
   "casesPerMode": 4096,
   "dispatchSha256": "b0d4dd1093e8fd186c3c4c0254621ea747064a24eeaaf4fe24790b7d64275a53",
   "plainEffectsSha256": "6f4fcab506455720f57bd5041dd63be26d26d73d3ed7feca42f843ab19ec2aec",
+  "conditionalWeaponBonus": {
+    "count": 1,
+    "row": "48003412cdab"
+  },
+  "conditionalWeaponRemoval": {
+    "count": 2,
+    "table": "080001000b00800003002100a00004002c00a00004002c00"
+  },
+  "conditionalWeaponDispatcher": {
+    "append": {
+      "count": 1,
+      "row": "48003412cdab",
+      "events": [
+        [
+          14,
+          72,
+          4660,
+          43981,
+          0,
+          1,
+          0,
+          0
+        ]
+      ]
+    },
+    "removal": {
+      "count": 0,
+      "table": "000000000000000000000000000000000000000000000000",
+      "events": [
+        [
+          14,
+          72,
+          4660,
+          43981,
+          0,
+          0,
+          1,
+          0
+        ]
+      ]
+    }
+  },
   "ranges": [
     {
       "segment": 14,
@@ -21,12 +63,31 @@
       "start": 1802,
       "endExclusive": 5242,
       "sha256": "c67c7d7426b451b90c524c3be7f3048e93af1a3ee949b8b24232c996b10045ab"
+    },
+    {
+      "segment": 17,
+      "start": 4434,
+      "endExclusive": 4493,
+      "sha256": "35cc4d15557910e585060773f3ab7a1adf73127124b6f458b9f73408ac248355"
+    },
+    {
+      "segment": 17,
+      "start": 4352,
+      "endExclusive": 4434,
+      "sha256": "942e33d6b9a71d11ff7c91b3b09ef1509fe4ac4425475690ebeda4f99b8b8ced"
+    },
+    {
+      "segment": 3,
+      "start": 2354,
+      "endExclusive": 2432,
+      "sha256": "36f0f389c7b852a05232fabee1efa622374b9888aaca1f845d84eb9b0ba019ae"
     }
   ],
-  "encoding": "52 item bytes, player0090..0095 and4d0e..4d0f, eventcountbyte, each event8ushortLE(kind,parameter,arg0,arg1,duration,mode,reverse,scheduled)",
+  "encoding": "52 item bytes, player0090..0095 and4d0e..4d0f, eventcountbyte, each event8ushortLE(kind,parameter,arg0,arg1,duration,mode,reverse,scheduled); conditionalWeaponBonus row is6 bytes mask, Arg0, Arg1 LE; conditionalWeaponRemoval table is four6-byte rows after removal",
   "limitations": [
     "Successful logical lock/unlock shims. Actual slot applicability and identification execute for ordinary kinds6..11.",
     "Mode0 skips all effect bodies and supplies scheduled success test%3!=0; mode1 executes native immediate13/56 bodies including defense helper.",
+    "Conditional bonus fixture executes native 1080:1152 and 1080:1100 plus native 1010:0932 memory move; the relocation target is loaded at its C1 segment selector.",
     "No inventory transfer, curse dispatcher, UI, scheduler, effect-list mutation or episode2 equivalence."
   ]
 }

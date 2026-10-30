@@ -1,5 +1,40 @@
 from pathlib import Path
 import sys
+MULTICACHE_PROBE = sys.argv[1:] == ["--native-multicache"]
+ACTIVE_LEVEL_PROBE = sys.argv[1:] in (["--native-active-floor"], ["--native-active-floor-cold"],
+    ["--native-active-level-six"], ["--native-active-level-six-cold"],
+    ["--native-active-level-seven"], ["--native-active-level-seven-cold"],
+    ["--native-active-level-eight"], ["--native-active-level-eight-cold"],
+    ["--native-active-level-nine"], ["--native-active-level-nine-cold"],
+    ["--native-active-level-ten"], ["--native-active-level-ten-cold"],
+    ["--native-active-level-eleven"], ["--native-active-level-eleven-cold"],
+    ["--native-active-level-twelve"], ["--native-active-level-twelve-cold"],
+    ["--native-active-level-thirteen"], ["--native-active-level-thirteen-cold"],
+    ["--native-active-level-fourteen"], ["--native-active-level-fourteen-cold"],
+    ["--native-active-level-fifteen"], ["--native-active-level-fifteen-cold"],
+    ["--native-active-level-sixteen"], ["--native-active-level-sixteen-cold"],
+    ["--native-active-level-seventeen"], ["--native-active-level-seventeen-cold"],
+    ["--native-active-level-eighteen"], ["--native-active-level-eighteen-cold"],
+    ["--native-active-level-nineteen"], ["--native-active-level-nineteen-cold"],
+    ["--native-active-level-twenty"], ["--native-active-level-twenty-cold"])
+ACTIVE_LEVEL = 20 if sys.argv[1:] in (["--native-active-level-twenty"], ["--native-active-level-twenty-cold"]) else \
+    19 if sys.argv[1:] in (["--native-active-level-nineteen"], ["--native-active-level-nineteen-cold"]) else \
+    18 if sys.argv[1:] in (["--native-active-level-eighteen"], ["--native-active-level-eighteen-cold"]) else \
+    17 if sys.argv[1:] in (["--native-active-level-seventeen"], ["--native-active-level-seventeen-cold"]) else \
+    16 if sys.argv[1:] in (["--native-active-level-sixteen"], ["--native-active-level-sixteen-cold"]) else \
+    15 if sys.argv[1:] in (["--native-active-level-fifteen"], ["--native-active-level-fifteen-cold"]) else \
+    14 if sys.argv[1:] in (["--native-active-level-fourteen"], ["--native-active-level-fourteen-cold"]) else \
+    13 if sys.argv[1:] in (["--native-active-level-thirteen"], ["--native-active-level-thirteen-cold"]) else \
+    12 if sys.argv[1:] in (["--native-active-level-twelve"], ["--native-active-level-twelve-cold"]) else \
+    11 if sys.argv[1:] in (["--native-active-level-eleven"], ["--native-active-level-eleven-cold"]) else \
+    10 if sys.argv[1:] in (["--native-active-level-ten"], ["--native-active-level-ten-cold"]) else \
+    9 if sys.argv[1:] in (["--native-active-level-nine"], ["--native-active-level-nine-cold"]) else \
+    8 if sys.argv[1:] in (["--native-active-level-eight"], ["--native-active-level-eight-cold"]) else \
+    7 if sys.argv[1:] in (["--native-active-level-seven"], ["--native-active-level-seven-cold"]) else \
+    6 if sys.argv[1:] in (["--native-active-level-six"], ["--native-active-level-six-cold"]) else 5
+ACTIVE_FLOOR_COLD_PROBE = sys.argv[1:] in (["--native-active-floor-cold"], ["--native-active-level-six-cold"],
+    ["--native-active-level-seven-cold"], ["--native-active-level-eight-cold"], ["--native-active-level-nine-cold"])
+ACTIVE_FLOOR_COLD_PROBE = ACTIVE_FLOOR_COLD_PROBE or sys.argv[1:] in (["--native-active-level-ten-cold"], ["--native-active-level-eleven-cold"], ["--native-active-level-twelve-cold"], ["--native-active-level-thirteen-cold"], ["--native-active-level-fourteen-cold"], ["--native-active-level-fifteen-cold"], ["--native-active-level-sixteen-cold"], ["--native-active-level-seventeen-cold"], ["--native-active-level-eighteen-cold"], ["--native-active-level-nineteen-cold"], ["--native-active-level-twenty-cold"])
 from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 
 root = Path(__file__).resolve().parents[2]
@@ -26,7 +61,8 @@ source = source.replace(
 assert source.count('NATIVE_PAGE15_PROBE = sys.argv[1:] == ["--native-page15-save"]') == 1
 source = source.replace(
     'NATIVE_PAGE15_PROBE = sys.argv[1:] == ["--native-page15-save"]',
-    'NATIVE_PAGE15_PROBE = sys.argv[1:] == ["--native-page15-save"]\nC2_WRITER_PROBE = True', 1)
+    'NATIVE_PAGE15_PROBE = sys.argv[1:] == ["--native-page15-save"]\nC2_WRITER_PROBE = True\nACTIVE_FLOOR_PROBE = ' + repr(ACTIVE_LEVEL_PROBE) +
+    '\nACTIVE_FLOOR_COLD_PROBE = ' + repr(ACTIVE_FLOOR_COLD_PROBE) + '\nACTIVE_LEVEL = ' + str(ACTIVE_LEVEL), 1)
 anchor = '        def shim(cpu, address, size, user):\n'
 writer_hook = '''        writer_active = [False]
         writer_output = bytearray()
@@ -128,17 +164,103 @@ assert source.count(anchor) == 1
 source = source.replace(anchor, writer_hook + anchor + '            if writer_active[0] and c2_writer_hook(cpu, address, size, user):\n                return\n', 1)
 run_anchor = '        namespace["story_page_mode"] = False\n'
 run_code = '''        if C2_WRITER_PROBE:
+            if ACTIVE_FLOOR_PROBE:
+                if ACTIVE_LEVEL == 5:
+                    movement = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-movement-oracle.json.gz", "rt"))
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-transition-oracle.json.gz", "rt"))
+                    active, global_source = movement["initial"], transition["level5"]
+                elif ACTIVE_LEVEL == 6:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-transition-episode-2.json.gz", "rt"))
+                    active = global_source = transition["level6"]
+                elif ACTIVE_LEVEL == 7:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz", "rt"))
+                    active = global_source = transition["level7"]["state"]
+                elif ACTIVE_LEVEL == 8:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz", "rt"))
+                    active = global_source = transition["level8Descent"]["state"]
+                elif ACTIVE_LEVEL == 9:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz", "rt"))
+                    active = global_source = transition["level9Descent"]["state"]
+                elif ACTIVE_LEVEL == 10:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz", "rt"))
+                    active = global_source = transition["level10Descent"]["state"]
+                elif ACTIVE_LEVEL == 11:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-eleven-transition-oracle.json.gz", "rt"))
+                    active = global_source = transition["state"]
+                elif ACTIVE_LEVEL == 12:
+                    transition = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-twelve-transition-oracle.json.gz", "rt"))
+                    active = global_source = transition["state"]
+                elif ACTIVE_LEVEL >= 13:
+                    previous = {13: "twelve", 14: "thirteen", 15: "fourteen", 16: "fifteen",
+                                17: "sixteen", 18: "seventeen", 19: "eighteen", 20: "nineteen"}[ACTIVE_LEVEL]
+                    current = {13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
+                               17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty"}[ACTIVE_LEVEL]
+                    transition_path = ROOT / f"CastleOfTheWinds/evidence/ghidra/episode-2-level-{previous}-to-{current}-oracle.json.gz"
+                    transition = json.load(gzip.open(transition_path, "rt"))
+                    active = global_source = transition["stair"]["state"] if ACTIVE_LEVEL == 13 else transition["state"] if ACTIVE_LEVEL < 20 else transition["result"]
+                assert transition.get("nativeSourceSha256", transition.get("sourceSha256")) == namespace["SOURCE_HASH"]
+                active_data = bytes.fromhex(active["dataSegment"])
+                assert struct.unpack_from("<H", active_data, 0x0096)[0] == ACTIVE_LEVEL
+                cpu.mem_write(data_base, active_data)
+                heap.clear()
+                for allocation in active["allocations"]:
+                    handle, raw = allocation["handle"], bytes.fromhex(allocation["hex"])
+                    pointer = struct.unpack_from("<H", active_data, handle)[0]
+                    assert len(raw) == allocation["length"]
+                    heap[handle] = (pointer, len(raw))
+                    cpu.mem_write(data_base + pointer, raw)
+                namespace["next_handle"], namespace["next_pointer"] = active["nextHandle"], active["nextPointer"]
+                namespace["global_blocks"].clear()
+                for block in global_source["globalAllocations"]:
+                    namespace["global_blocks"][block["handle"]] = {key: block[key] for key in ("offset", "length", "segment")}
+                    cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+                namespace["next_global_handle"][0] = global_source["nextGlobalHandle"]
+                namespace["next_global_offset"][0] = global_source["nextGlobalOffset"]
+                namespace["next_global_segment"][0] = global_source["nextGlobalSegment"]
+                if ACTIVE_LEVEL >= 8:
+                    # 4000 overlaps loaded code; preserve later native selectors and move earlier ones to 5000.
+                    namespace["next_global_segment"][0] = max(namespace["next_global_segment"][0], 0x5000)
             pre_save_data = bytes(cpu.mem_read(data_base, 0x10000))
             pre_save_global_data = bytes(cpu.mem_read(0xE0000, 0x10000))
             pre_save_heap = heap.copy()
+            pre_save_allocations = [{"handle": handle, "length": length,
+                                     "record": bytes(cpu.mem_read(data_base + pointer, length)).hex()}
+                                    for handle, (pointer, length) in sorted(heap.items())]
             pre_save_global_blocks = {handle: values.copy() for handle, values in namespace["global_blocks"].items()}
+            pre_save_global_allocations = [{"handle": handle, "length": block["length"],
+                                            "offset": block["offset"], "segment": block["segment"],
+                                            "bytes": bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex()}
+                                           for handle, block in sorted(namespace["global_blocks"].items())]
             pre_save_counters = (namespace["next_handle"], namespace["next_global_handle"][0], namespace["next_global_offset"][0])
-            save_path = 0xe300
+            multi_cache_input = []
+            if MULTICACHE_PROBE:
+                cache_fixture = json.load(gzip.open(ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-transition-episode-2.json.gz", "rt"))
+                cache_data = bytes.fromhex(cache_fixture["level6"]["dataSegment"])
+                native_caches = {allocation["handle"]: bytes.fromhex(allocation["hex"])
+                                 for allocation in cache_fixture["level6"]["globalAllocations"]}
+                for level in (3, 4, 5):
+                    descriptor = 0x3d96 + level * 36
+                    cache_handle = struct.unpack_from("<H", cache_data, descriptor + 6)[0]
+                    cache_bytes = native_caches[cache_handle]
+                    assert cache_handle not in namespace["global_blocks"], hex(cache_handle)
+                    cache_offset = namespace["next_global_offset"][0]
+                    cache_end = cache_offset + ((len(cache_bytes) + 15) & ~15)
+                    assert cache_end <= 0x10000, (level, len(cache_bytes), hex(cache_offset))
+                    namespace["global_blocks"][cache_handle] = {"offset": cache_offset, "length": len(cache_bytes), "segment": 0xE000}
+                    cpu.mem_write(0xE0000 + cache_offset, cache_bytes)
+                    namespace["next_global_offset"][0] = cache_end
+                    cpu.mem_write(data_base + descriptor, cache_data[descriptor:descriptor + 36])
+                    multi_cache_input.append({"level": level, "handle": cache_handle, "bytes": len(cache_bytes),
+                                              "sha256": hashlib.sha256(cache_bytes).hexdigest()})
+            save_path = (0xc000 if ACTIVE_LEVEL >= 6 else 0xf000) if ACTIVE_FLOOR_PROBE else 0xe300
             cpu.mem_write(data_base + save_path, b"C2SAVE.SAV\\0")
             for handle, (pointer, length) in heap.items():
                 assert save_path + 11 <= pointer or pointer + length <= save_path, ("save path overlaps heap", hex(handle), hex(pointer), length)
             current_sp = cpu.reg_read(namespace["UC_X86_REG_SP"])
-            call_sp = current_sp - 6
+            call_sp = 0xe000 if ACTIVE_LEVEL >= 6 else current_sp - 6
+            if ACTIVE_LEVEL >= 6:
+                assert all(pointer + length <= 0xc800 or pointer >= 0xe000
+                           for pointer, length in heap.values()), "level-six native stack range overlaps the captured local heap"
             cpu.mem_write(data_base + call_sp, struct.pack("<3H", 0x0be0, code19 >> 4, save_path))
             writer_active[0] = True
             for register, value in (
@@ -155,44 +277,115 @@ run_code = '''        if C2_WRITER_PROBE:
             stream = bytes(writer_output)
             assert stream[:6] == b"\\x77\\x77\\x01\\x01\\x00C", stream[:8]
             save_hash = hashlib.sha256(stream).hexdigest()
-            assert save_hash == "55e52fd9e8888f91bce5b7bbe3d7cddd60b36d82649e3facc8539c77cdb4e7e5", save_hash
+            if not (MULTICACHE_PROBE or ACTIVE_FLOOR_PROBE):
+                assert save_hash == "55e52fd9e8888f91bce5b7bbe3d7cddd60b36d82649e3facc8539c77cdb4e7e5", save_hash
             save_status_calls = namespace["status_calls"].copy()
             assert save_status_calls == [[0, "Game Saved."]], save_status_calls
-
+            if ACTIVE_FLOOR_PROBE:
+                suffix = "active-floor" if ACTIVE_LEVEL == 5 else f"active-level-{ACTIVE_LEVEL}"
+                fixture = ROOT / f"CastleOfTheWinds/evidence/ghidra/episode-2-application-save-{suffix}.bin"
+                oracle = ROOT / f"CastleOfTheWinds/evidence/ghidra/episode-2-application-save-{suffix}-oracle.json"
+                fixture.write_bytes(stream)
+                oracle.write_text(json.dumps({
+                    "episodeTwoExecutableSha256": namespace["SOURCE_HASH"],
+                    "writer": f"CASTLE2 1098:01fe; direct native writer from the captured level-{ACTIVE_LEVEL} state",
+                    "activeLevel": ACTIVE_LEVEL,
+                    "movementOracleResultSha256": movement["resultSha256"] if ACTIVE_LEVEL == 5 else None,
+                    "transitionOracleResultSha256": transition.get("resultSha256"),
+                    "transitionOracleFileSha256": hashlib.sha256(transition_path.read_bytes()).hexdigest() if ACTIVE_LEVEL >= 13 else None,
+                    "sourceDataSha256": hashlib.sha256(pre_save_data).hexdigest(),
+                    "sourceHeap": pre_save_allocations,
+                    "sourceGlobalBlocks": pre_save_global_allocations,
+                    "nativeSave": {"bytes": len(stream), "sha256": save_hash, "header": stream[:128].hex()},
+                    "writerCalls": writer_calls,
+                    "statusCalls": save_status_calls,
+                    "limitations": [f"One generated level-{ACTIVE_LEVEL} constructor or transition state only; this does not establish arbitrary active-floor saves.",
+                                     "The source is a captured native state, not a naturally played or cold-loaded save."],
+                }, indent=2) + "\\n")
+                print(json.dumps({"nativeSaveBytes": len(stream), "nativeSaveSha256": save_hash,
+                                  "fixture": str(fixture.relative_to(ROOT)),
+                                  "oracle": str(oracle.relative_to(ROOT))}))
             cpu.mem_write(data_base, pre_save_data)
             cpu.mem_write(0xE0000, pre_save_global_data)
             heap.clear()
             heap.update(pre_save_heap)
+            loader_heap_relocations = []
+            if ACTIVE_LEVEL >= 7:
+                # The WNDPROC stack grows down through this captured heap's F000 high-water area.
+                stack_start, stack_end = 0xF000, 0x10000
+                next_pointer = 0x8000
+                for handle, (pointer, length) in sorted(heap.items()):
+                    if pointer >= stack_end or pointer + length <= stack_start:
+                        continue
+                    raw = bytes(cpu.mem_read(data_base + pointer, length))
+                    while any(handle != other and next_pointer < other_pointer + other_length and
+                              other_pointer < next_pointer + length
+                              for other, (other_pointer, other_length) in heap.items()):
+                        next_pointer = (next_pointer + 15) & ~15
+                    cpu.mem_write(data_base + next_pointer, raw)
+                    cpu.mem_write(data_base + handle, struct.pack("<H", next_pointer))
+                    heap[handle] = (next_pointer, length)
+                    loader_heap_relocations.append({"handle": handle, "from": pointer, "to": next_pointer,
+                                                    "length": length, "record": raw.hex()})
+                    next_pointer += (length + 15) & ~15
+                remaining_overlaps = [(hex(handle), hex(pointer), length)
+                                      for handle, (pointer, length) in heap.items()
+                                      if pointer < stack_end and pointer + length > stack_start]
+                assert not remaining_overlaps, (
+                    "captured movable heap still overlaps the live WNDPROC stack",
+                    hex(stack_start), hex(stack_end), remaining_overlaps)
+                namespace["next_pointer"] = next_pointer
             namespace["global_blocks"].clear()
             namespace["global_blocks"].update(pre_save_global_blocks)
             namespace["next_handle"], namespace["next_global_handle"][0], namespace["next_global_offset"][0] = pre_save_counters
             imported_save = bytearray(stream)
-            file_position[0] = 128
+            file_position[0] = 0 if ACTIVE_LEVEL >= 7 else 128
             writer_active[0] = False
             namespace["user_calls"].clear()
+            namespace["kernel_calls"].clear()
+            namespace["common_dialog_calls"].clear()
             namespace["status_calls"].clear()
             reads.clear(); seeks.clear(); presentation_shims.clear(); stopped.clear()
             result.clear(); imported_story[:] = [{"kind": "C2 native save load"}]
             story_history_before.clear()
             namespace["story_page_mode"] = False
-            cpu.mem_write(data_base + bp - 0x300, stream[:128])
-            cpu.mem_write(data_base + bp - 0x0e, struct.pack("<H", 1))
+            if ACTIVE_LEVEL >= 7:
+                namespace["dos_file"].update(data=stream, path=None, position=0, opened=False)
+                namespace["dos_calls"].clear()
+            loader_bp = bp - 0x72 if ACTIVE_LEVEL >= 7 else bp
+            cpu.mem_write(data_base + loader_bp - 0x300, stream[:128])
+            cpu.mem_write(data_base + loader_bp - 0x0e, struct.pack("<H", 1))
+            if ACTIVE_LEVEL >= 7:
+                cpu.mem_write(data_base + bp - 2, struct.pack("<H", data_selector))
+                cpu.mem_write(data_base + bp, struct.pack("<3H", bp - 1, 0, 0))
+                cpu.mem_write(data_base + bp - 0x6C, bytes(0x6C))
             for register, value in (
-                (namespace["UC_X86_REG_CS"], code19 >> 4),
+                (namespace["UC_X86_REG_CS"], (code0 if ACTIVE_LEVEL >= 7 else code19) >> 4),
                 (namespace["UC_X86_REG_DS"], data_selector),
                 (namespace["UC_X86_REG_SS"], data_selector),
                 (namespace["UC_X86_REG_ES"], data_selector),
                 (namespace["UC_X86_REG_BP"], bp),
-                (namespace["UC_X86_REG_SP"], bp - 0x3CE),
+                (namespace["UC_X86_REG_SP"], bp - (0x6A if ACTIVE_LEVEL >= 7 else 0x3CE)),
             ):
                 cpu.reg_write(register, value)
             map_writes = {}
             position_writes = []
+            loader_target_writes = []
             map_build_calls = []
             current_map_build = [None]
             def trace_map_write(cpu, _access, address, size, value, _user):
                 for i in range(size):
                     offset = address + i - data_base
+                    if 0x4A94 <= offset < 0x4A98 or 0x6206 <= offset < 0x620A or 0xEF80 <= offset < 0xEFC0:
+                        segment = cpu.reg_read(namespace["UC_X86_REG_CS"])
+                        instruction = cpu.reg_read(namespace["UC_X86_REG_IP"])
+                        segment_index = next(index for index, item in enumerate(segments) if item["address"] >> 4 == segment)
+                        loader_target_writes.append({
+                            "offset": offset, "before": cpu.mem_read(address + i, 1)[0],
+                            "after": (value >> (i * 8)) & 0xff, "segmentIndex": segment_index,
+                            "instruction": instruction,
+                            "instructionBytes": bytes(cpu.mem_read((segment << 4) + instruction, 8)).hex(),
+                        })
                     if not 0x0CF2 <= offset < 0x3CF2:
                         continue
                     old = cpu.mem_read(address + i, 1)[0]
@@ -235,9 +428,198 @@ run_code = '''        if C2_WRITER_PROBE:
                 elif address == area_builder + 0xa7:
                     current_map_build[0]["loopCounter"] = struct.unpack("<H", cpu.mem_read(data_base + bp0 - 0x0c, 2))[0]
             cpu.hook_add(UC_HOOK_CODE, trace_area_builder)
-            cpu.emu_start(code19 + 0x0e0c, 0, count=100_000_000)
+            cache_restore_trace = []
+            cache_restore_phase = ["preloaded"]
+            cache_restore_steps = {"preloaded": {"count": 0, "lastOffset": None},
+                                   "cold": {"count": 0, "lastOffset": None}}
+            cache_restore_tail = []
+            def trace_cache_restore(cpu, address, _size, _user):
+                if cache_restore_phase[0] == "cold":
+                    cache_restore_tail.append([cpu.reg_read(namespace["UC_X86_REG_CS"]),
+                                               cpu.reg_read(namespace["UC_X86_REG_IP"]),
+                                               cpu.reg_read(namespace["UC_X86_REG_AX"]),
+                                               cpu.reg_read(namespace["UC_X86_REG_SP"])])
+                    if len(cache_restore_tail) > 32:
+                        del cache_restore_tail[0]
+                if code19 + 0x1ffc <= address < code19 + 0x225a:
+                    step = cache_restore_steps[cache_restore_phase[0]]
+                    step["count"] += 1
+                    step["lastOffset"] = address - code19
+                if address in (code19 + 0x1ffc, code19 + 0x2876):
+                    level = struct.unpack("<H", cpu.mem_read(data_base + 0x0096, 2))[0]
+                    descriptor = 0x3d9c + level * 36
+                    sp = cpu.reg_read(namespace["UC_X86_REG_SP"])
+                    cache_restore_trace.append({
+                        "phase": cache_restore_phase[0],
+                        "event": "enter-memory-cache" if address == code19 + 0x1ffc else "enter-disk-cache",
+                        "level": level,
+                        "memoryHandle": struct.unpack("<H", cpu.mem_read(data_base + descriptor, 2))[0],
+                        "diskToken": struct.unpack("<H", cpu.mem_read(data_base + descriptor + 2, 2))[0],
+                        "nextLocalHandle": namespace["next_handle"],
+                        "returnAddress": [struct.unpack("<H", cpu.mem_read(data_base + sp + 2, 2))[0],
+                                          struct.unpack("<H", cpu.mem_read(data_base + sp, 2))[0]],
+                    })
+                elif address in (code19 + 0x1708, code19 + 0x170b, code19 + 0x1710, code19 + 0x1713,
+                                 code19 + 0x1745, code19 + 0x2259, code19 + 0x2c67):
+                    if address in (code19 + 0x1708, code19 + 0x1710):
+                        event = "call-memory-cache" if address == code19 + 0x1708 else "call-disk-cache"
+                    elif address == code19 + 0x1745:
+                        event = "cache-restore-fallback-complete"
+                    elif address in (code19 + 0x2259, code19 + 0x2c67):
+                        event = "exit-memory-cache" if address == code19 + 0x2259 else "exit-disk-cache"
+                    else:
+                        event = "return-memory-cache" if address == code19 + 0x170b else "return-disk-cache"
+                    cache_restore_trace.append({
+                        "phase": cache_restore_phase[0],
+                        "event": event,
+                        "ax": cpu.reg_read(namespace["UC_X86_REG_AX"]),
+                        "dx": cpu.reg_read(namespace["UC_X86_REG_DX"]),
+                        "sp": cpu.reg_read(namespace["UC_X86_REG_SP"]),
+                        "returnFrame": bytes(cpu.mem_read(data_base + cpu.reg_read(namespace["UC_X86_REG_SP"]), 4)).hex(),
+                        "nextLocalHandle": namespace["next_handle"],
+                        "mapObjectHandles23_24": bytes(cpu.mem_read(data_base + 0x4a94, 4)).hex(),
+                        "handleSlots6206_6208": bytes(cpu.mem_read(data_base + 0x6206, 4)).hex(),
+                    })
+            cpu.hook_add(UC_HOOK_CODE, trace_cache_restore)
+            if ACTIVE_LEVEL >= 7:
+                loader_return_address = import_return_address
+                import_return_address = -1
+                try:
+                    cpu.emu_start(code0 + 0x07CE, code0 + 0x07D3, count=100_000_000)
+                except Exception as error:
+                    raise AssertionError(("loader callback failed", str(error),
+                        hex(cpu.reg_read(namespace["UC_X86_REG_CS"])),
+                        hex(cpu.reg_read(namespace["UC_X86_REG_IP"])),
+                        hex(cpu.reg_read(namespace["UC_X86_REG_SP"])),
+                        hex(cpu.reg_read(namespace["UC_X86_REG_BP"])),
+                        bytes(cpu.mem_read(data_base + cpu.reg_read(namespace["UC_X86_REG_SP"]), 16)).hex(), stopped)) from error
+                finally:
+                    import_return_address = loader_return_address
+                assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == code0 >> 4 and cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0x07D3
+            else:
+                cpu.emu_start(code19 + 0x0e0c, 0, count=100_000_000)
             preloaded_map_build_calls = map_build_calls.copy()
             post_load_data = bytes(cpu.mem_read(data_base, 0x10000))
+            if ACTIVE_FLOOR_PROBE:
+                assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == code0 >> 4 and cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0x07D3
+                suffix = "active-floor" if ACTIVE_LEVEL == 5 else f"active-level-{ACTIVE_LEVEL}"
+                oracle_path = ROOT / f"CastleOfTheWinds/evidence/ghidra/episode-2-application-save-{suffix}-oracle.json"
+                record = json.loads(oracle_path.read_text())
+                record["loader"] = {
+                    "nativeReturn": cpu.reg_read(namespace["UC_X86_REG_AX"]),
+                    "readCalls": len(reads), "reads": reads,
+                    "seekCalls": len(seeks), "seeks": seeks,
+                    "level": struct.unpack_from("<H", post_load_data, 0x0096)[0],
+                    "position": [post_load_data[0x4e23], post_load_data[0x4e22]],
+                    "dataSha256": hashlib.sha256(post_load_data).hexdigest(),
+                    "dataSegment": post_load_data.hex(),
+                    "allocations": [{"handle": handle, "pointer": pointer, "length": length,
+                                     "record": bytes(cpu.mem_read(data_base + pointer, length)).hex()}
+                                    for handle, (pointer, length) in sorted(heap.items())],
+                    "globalBlocks": [{"handle": handle, "offset": block["offset"], "length": block["length"],
+                                      "segment": block["segment"],
+                                      "bytes": bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex()}
+                                     for handle, block in sorted(namespace["global_blocks"].items())],
+                    "statusCalls": namespace["status_calls"],
+                    "kernelCalls": namespace["kernel_calls"],
+                    "commonDialogCalls": namespace["common_dialog_calls"],
+                    "dosCalls": namespace["dos_calls"],
+                    "userCalls": namespace["user_calls"],
+                    "mapBuildCalls": preloaded_map_build_calls,
+                    "loaderHeapRelocations": loader_heap_relocations,
+                    "limitations": [f"Original loader replay from one captured generated level-{ACTIVE_LEVEL} state.",
+                                     "Managed replay compares actor payloads and recursively compares player/floor inventory graphs by ownership, slots, names and payloads; quantity upper nibbles and container capacity word +0x26 are normalized because raw representations remain unresolved."],
+                }
+                oracle_path.write_text(json.dumps(record, indent=2) + "\\n")
+                print(json.dumps({"nativeReturn": record["loader"]["nativeReturn"],
+                                  "loadedLevel": record["loader"]["level"],
+                                  "loadedDataSha256": record["loader"]["dataSha256"],
+                                  "readCalls": record["loader"]["readCalls"],
+                                  "statusCalls": record["loader"]["statusCalls"],
+                                  "allocations": len(record["loader"]["allocations"])}))
+                if ACTIVE_FLOOR_COLD_PROBE:
+                    cache_restore_phase[0] = "cold"
+                    cold_restore_trace_start = len(cache_restore_trace)
+                    cold_baseline = bytes(namespace["initial_data"])
+                    cpu.mem_write(data_base, bytes(0x10000))
+                    cpu.mem_write(data_base, cold_baseline)
+                    cpu.mem_write(0xE0000, bytes(0x10000))
+                    heap.clear(); namespace["global_blocks"].clear()
+                    # Keep emulator-only overflow allocations below the live native stack.
+                    namespace["next_handle"], namespace["next_pointer"] = 0x6000, 0xD000
+                    namespace["next_global_handle"][0], namespace["next_global_offset"][0] = 0xA000, 0x1000
+                    writer_active[0] = False; file_position[0] = 128
+                    reads.clear(); seeks.clear(); presentation_shims.clear(); stopped.clear(); result.clear()
+                    namespace["user_calls"].clear(); namespace["status_calls"].clear()
+                    namespace["kernel_calls"].clear()
+                    namespace["common_dialog_calls"].clear()
+                    map_writes.clear(); position_writes.clear(); loader_target_writes.clear(); map_build_calls.clear(); current_map_build[0] = None
+                    cpu.mem_write(data_base + bp - 0x300, stream[:128])
+                    cpu.mem_write(data_base + bp - 0x0e, struct.pack("<H", 1))
+                    for register, value in (
+                        (namespace["UC_X86_REG_CS"], code19 >> 4),
+                        (namespace["UC_X86_REG_DS"], data_selector),
+                        (namespace["UC_X86_REG_SS"], data_selector),
+                        (namespace["UC_X86_REG_ES"], data_selector),
+                        (namespace["UC_X86_REG_BP"], bp),
+                        (namespace["UC_X86_REG_SP"], bp - 0x3CE),
+                        (namespace["UC_X86_REG_EFLAGS"], 0x202),
+                    ):
+                        cpu.reg_write(register, value)
+                    cpu.emu_start(code19 + 0x0e0c, 0, count=100_000_000)
+                    assert all(pointer + length <= 0xF000 for handle, (pointer, length) in heap.items()
+                               if handle >= 0x6060), "synthetic local allocations overlapped the measured stack region"
+                    cold_data = bytes(cpu.mem_read(data_base, 0x10000))
+                    cold_records = [{"handle": handle, "pointer": pointer, "length": length,
+                                     "record": bytes(cpu.mem_read(data_base + pointer, length)).hex()}
+                                    for handle, (pointer, length) in sorted(heap.items())]
+                    record["coldLoader"] = {
+                        "nativeReturn": cpu.reg_read(namespace["UC_X86_REG_AX"]),
+                        "nativeRegisters": {
+                            "ax": cpu.reg_read(namespace["UC_X86_REG_AX"]),
+                            "dx": cpu.reg_read(namespace["UC_X86_REG_DX"]),
+                            "cs": cpu.reg_read(namespace["UC_X86_REG_CS"]),
+                            "ip": cpu.reg_read(namespace["UC_X86_REG_IP"]),
+                            "sp": cpu.reg_read(namespace["UC_X86_REG_SP"]),
+                        },
+                        "completed": bool(stopped) and
+                                     cpu.reg_read(namespace["UC_X86_REG_CS"]) == code19 >> 4 and
+                                     cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0x1819,
+                        "returnHookCalls": len(stopped),
+                        "nextLocalHandle": namespace["next_handle"],
+                        "nextLocalPointer": namespace["next_pointer"],
+                        "readCalls": len(reads), "seekCalls": len(seeks),
+                        "level": struct.unpack_from("<H", cold_data, 0x0096)[0],
+                        "position": [cold_data[0x4e23], cold_data[0x4e22]],
+                        "dataSha256": hashlib.sha256(cold_data).hexdigest(), "dataSegment": cold_data.hex(),
+                        "targetWrites": loader_target_writes,
+                        "cacheRestoreTrace": cache_restore_trace[cold_restore_trace_start:],
+                        "memoryCacheInstructions": cache_restore_steps["cold"],
+                        "finalInstructionTrace": cache_restore_tail,
+                        "baselineBytes": {"handleSlots6206_6208": cold_baseline[0x6206:0x620A].hex(),
+                                         "referencedMemory": cold_baseline[0xEF80:0xEFC0].hex()},
+                        "targetBytes": {"mapObjectHandles23_24": cold_data[0x4A94:0x4A98].hex(),
+                                        "handleSlots6206_6208": cold_data[0x6206:0x620A].hex(),
+                                        "referencedMemory": cold_data[0xEF80:0xEFC0].hex()},
+                        "allocations": cold_records,
+                        "globalBlocks": [{"handle": handle, "offset": block["offset"], "length": block["length"],
+                                          "segment": block["segment"],
+                                          "bytes": bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex()}
+                                         for handle, block in sorted(namespace["global_blocks"].items())],
+                        "statusCalls": namespace["status_calls"],
+                        "limitations": [f"Original cold loader replay from one captured generated level-{ACTIVE_LEVEL} state.",
+                                        f"The cold restore allocates {len(cold_records)} local records; emulator GlobalAlloc storage uses selector 0x5000, checked not to overlap loaded segments or other blocks.",
+                                        "Cold 1098:0e0c reaches the traced 1098:1819 return hook after 1098:1ffc restores the active memory cache."]
+                    }
+                    oracle_path.write_text(json.dumps(record, indent=2) + "\\n")
+                    assert record["coldLoader"]["completed"], (record["coldLoader"]["nativeRegisters"], stopped)
+                    print(json.dumps({"coldLoadedLevel": record["coldLoader"]["level"],
+                                      "coldLoadedPosition": record["coldLoader"]["position"],
+                                      "coldLoadedDataSha256": record["coldLoader"]["dataSha256"],
+                                      "readCalls": record["coldLoader"]["readCalls"],
+                                      "allocations": len(cold_records),
+                                      "statusCalls": record["coldLoader"]["statusCalls"]}))
+                raise SystemExit(0)
             comparable = {name: pre_save_data[offset:offset + length] == post_load_data[offset:offset + length]
                           for name, (offset, length) in namespace["MOVEMENT_RANGES"].items()}
 
@@ -268,7 +650,7 @@ run_code = '''        if C2_WRITER_PROBE:
             save_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-page15.bin"
             oracle_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-page15-oracle.json"
             assert cpu.reg_read(namespace["UC_X86_REG_CS"]) == 0 and cpu.reg_read(namespace["UC_X86_REG_IP"]) == 0
-            assert file_position[0] == len(stream) and len(reads) == 42 and len(seeks) == 9
+            assert file_position[0] == len(stream) and (MULTICACHE_PROBE or (len(reads) == 42 and len(seeks) == 9))
             assert not namespace["status_calls"]
             assert all(value for name, value in comparable.items() if name != "objectHandles")
             assert old_indexes == list(range(1, 34)) and new_indexes == list(range(1, 61))
@@ -286,13 +668,16 @@ run_code = '''        if C2_WRITER_PROBE:
             loader_hash = hashlib.sha256(loader_asm.read_bytes()).hexdigest()
             assert c1_hash == "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0"
             assert c2_hash == "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-            assert import_hash == "5af43d2d8600d897e57ba362525bb5e25c0f3e300b1234366451dd225a3a7458"
+            assert import_hash == "f550757ee8ffed601b4b78a1c681150fdc076a014688670928d4300f571f73b1"
             assert part_one_save_hash == "26a9230a3f53f958091ed996afb4b30ba7a438f1e8a366a553febbb1a1e72953"
             assert writer_hash == "d68e2821c3cb1a4b9fecc3ebdf1f777f33385b008e2f6386b73414a27631c020"
             assert loader_hash == "437df8d9c96b05b5138bdb259b98b0988be1a4d608742cdf994aad1970abf059"
-            assert pre_hash == "33befa3542c22185a4f0592f758d08f4e4ac92a6f742a8a28cd3bef98b4c5ba3", pre_hash
-            assert post_hash == "bbdd353f3376552c9101ef928be6fb6708cbe0fcb2d4c0ef78ff740d3a9693fb", post_hash
-            assert pre_map_hash == "eade287c552871154e83cec29fa02d9f6b01a552e92857b12a9fd739446b3d10"
+            if not MULTICACHE_PROBE:
+                assert pre_hash == "33befa3542c22185a4f0592f758d08f4e4ac92a6f742a8a28cd3bef98b4c5ba3", pre_hash
+            if not MULTICACHE_PROBE:
+                assert post_hash == "bbdd353f3376552c9101ef928be6fb6708cbe0fcb2d4c0ef78ff740d3a9693fb", post_hash
+            if not MULTICACHE_PROBE:
+                assert pre_map_hash == "eade287c552871154e83cec29fa02d9f6b01a552e92857b12a9fd739446b3d10"
             assert post_map_hash == "ddd60b9804138761e60c667b0e987019c848915a3f6319c51a91f653db936bf9"
             record = {
                 "episodeOneExecutableSha256": c1_hash,
@@ -332,6 +717,23 @@ run_code = '''        if C2_WRITER_PROBE:
                     for handle, (pointer, length) in sorted(heap.items())
                 ],
             }
+            if MULTICACHE_PROBE:
+                cache_table = struct.unpack_from("<I", stream, 28)[0]
+                descriptors = cache_table + 29 * 4
+                cache_offsets = [struct.unpack_from("<I", stream, cache_table + level * 4)[0] for level in range(29)]
+                for item in multi_cache_input:
+                    level = item["level"]
+                    next_offset = next(offset for offset in cache_offsets[level + 1:] if offset)
+                    start = cache_offsets[level]
+                    raw = stream[start:next_offset]
+                    assert hashlib.sha256(raw).hexdigest() == item["sha256"], (level, len(raw), item)
+                    assert stream[descriptors + level * 36 + 6:descriptors + level * 36 + 8] == struct.pack("<H", item["handle"])
+                record["multiCacheInput"] = multi_cache_input
+                record["cacheOffsets"] = cache_offsets
+                record["cacheDescriptorOffset"] = descriptors
+                record["cachePayloadsMatchNativeSources"] = True
+                save_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache.bin"
+                oracle_fixture = ROOT / "CastleOfTheWinds/evidence/ghidra/episode-2-application-save-multicache-oracle.json"
 
             cold_baseline = bytes(namespace["initial_data"])
             cpu.mem_write(data_base, cold_baseline)
@@ -402,10 +804,11 @@ run_code = '''        if C2_WRITER_PROBE:
             cold_map_sites = [{"offset": offset, **map_writes[offset]} for offset, _, _ in cold_map_changes]
             cold_hash = hashlib.sha256(cold_data).hexdigest()
             cold_map_hash = hashlib.sha256(cold_map).hexdigest()
-            assert stopped and file_position[0] == len(stream) and len(reads) == 42 and len(seeks) == 9
+            assert stopped and file_position[0] == len(stream) and (MULTICACHE_PROBE or (len(reads) == 42 and len(seeks) == 9))
             assert not namespace["status_calls"] and cold_indexes == list(range(1, 67)) and len(heap) == 74
-            assert cold_hash == "984eff7520071c30e525340775d84a25499207a5edc672ac6510d1302a3a7f67", cold_hash
-            assert cold_map_hash == "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d", cold_map_hash
+            if not MULTICACHE_PROBE:
+                assert cold_hash == "984eff7520071c30e525340775d84a25499207a5edc672ac6510d1302a3a7f67", cold_hash
+                assert cold_map_hash == "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d", cold_map_hash
             record["coldLoad"] = {
                 "entry": "CASTLE2 1098:0e0c after the 128-byte header read from the executable's initial data segment",
                 "baselineDataSha256": hashlib.sha256(cold_baseline).hexdigest(),
@@ -446,5 +849,5 @@ source = source.replace(run_anchor, run_anchor + run_code, 1)
 sys.argv[:] = [str(source_path), "--native-page15-save"]
 exec(compile(source, str(source_path), "exec"), {
     "__file__": str(source_path), "__name__": "__main__", "UC_HOOK_MEM_WRITE": UC_HOOK_MEM_WRITE,
-    "UC_HOOK_CODE": UC_HOOK_CODE,
+    "UC_HOOK_CODE": UC_HOOK_CODE, "MULTICACHE_PROBE": MULTICACHE_PROBE,
 })

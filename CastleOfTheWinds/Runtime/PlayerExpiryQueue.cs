@@ -8,8 +8,9 @@ internal static class PlayerExpiryQueue
 {
     // Native1080:0000/02e4/0332. Other effect callbacks must be recovered before admitting them here.
     internal static void RequireSupported(byte[] data, ItemStore items) => _ = Read(data, items, 0x4e1e, 0x4ce6);
+    internal static void RequireSupportedEpisodeTwo(byte[] data, ItemStore items) => _ = Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
     static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items) => Read(data, items, 0x4e1e, 0x4ce6);
-    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, int currentOffset, int pendingOffset)
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, int currentOffset, int pendingOffset, bool episodeTwo = false)
     {
         var current = Effect(data, currentOffset); List<TimedEffect> pending = [];
         ushort handle = ItemStore.Word(data, pendingOffset);
@@ -21,21 +22,28 @@ internal static class PlayerExpiryQueue
             if (count > capacity || raw.Length != 4 + capacity * 10) throw new InvalidDataException("Truncated expiry queue.");
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
-        if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
+        if ((current.Remaining != 0 && !Supported(current, episodeTwo)) || pending.Any(effect => !Supported(effect, episodeTwo)))
             throw new NotSupportedException("This expiry callback needs additional effect integration.");
         return (current, pending);
     }
     static bool Shield(TimedEffect effect) => effect.Type == 3 && effect.Parameter == 0xfffa && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool DetectMonsters(TimedEffect effect) => effect.Type == 93 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Levitation(TimedEffect effect) => effect.Type == 62 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Resistance(TimedEffect effect) => (effect.Type is >= 35 and <= 39 ? effect.Parameter is 0xffff or 0xfffe or 1 : effect.Type == 61 && effect.Parameter == 0xffff) && effect.Arg0 == 0 && effect.Arg1 == 0;
+    static bool Resistance(TimedEffect effect, bool episodeTwo) =>
+        (effect.Type is >= 35 and <= 39 || episodeTwo && effect.Type is >= 40 and <= 45
+            ? effect.Parameter is 0xffff or 0xfffe or 1
+            : effect.Type == 61 && effect.Parameter == 0xffff) && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Invisibility(TimedEffect effect) => effect.Type == 71 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool TrueSight(TimedEffect effect) => effect.Type == 73 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Type102(TimedEffect effect) => effect.Type == 102 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Speed(TimedEffect effect) => effect.Type == 60 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Fastness(TimedEffect effect) => effect.Type == 64 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect);
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect);
+    internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
+    {
+        if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered.");
+    }
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
     static void Put(byte[] raw, int offset, TimedEffect effect)
@@ -47,27 +55,35 @@ internal static class PlayerExpiryQueue
     {
         return CountShields(data, items, 0x4e1e, 0x4ce6);
     }
-    internal static int CountEpisodeTwoShields(byte[] data, ItemStore items) => CountShields(data, items, 0x4f1e, 0x4dec);
-    static int CountShields(byte[] data, ItemStore items, int currentOffset, int pendingOffset)
+    internal static int CountEpisodeTwoShields(byte[] data, ItemStore items) => CountShields(data, items, 0x4f1e, 0x4dec, true);
+    static int CountShields(byte[] data, ItemStore items, int currentOffset, int pendingOffset, bool episodeTwo = false)
     {
-        var (current, pending) = Read(data, items, currentOffset, pendingOffset);
+        var (current, pending) = Read(data, items, currentOffset, pendingOffset, episodeTwo);
         return pending.Count(Shield) + (current.Remaining != 0 && Shield(current) ? 1 : 0);
     }
     internal static void Insert(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0));
     internal static void InsertDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0));
-    internal static void InsertEpisodeTwoDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoDetectMonsters(byte[] data, ItemStore items, ushort duration) =>
+        Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0), 0x4f1e, 0x4dec, true);
+    internal static void InsertEpisodeTwoType102(byte[] data, ItemStore items, ushort duration) =>
+        Insert(data, items, new TimedEffect(duration, 102, 0xffff, 0, 0), 0x4f1e, 0x4dec, true);
     internal static void InsertEpisodeTwoLevitation(byte[] data, ItemStore items, ushort duration)
     {
-        Insert(data, items, new TimedEffect(duration, 62, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+        Insert(data, items, new TimedEffect(duration, 62, 0xffff, 0, 0), 0x4f1e, 0x4dec, true);
         ItemStore.Put(data, 0x4a34, checked((ushort)(ItemStore.Word(data, 0x4a34) + 1)));
     }
-    internal static void InsertEpisodeTwoShield(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0), 0x4f1e, 0x4dec);
+    internal static void InsertEpisodeTwoShield(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0), 0x4f1e, 0x4dec, true);
     internal static void InsertEpisodeTwoRuneOfReturn(byte[] data, ItemStore items, ushort duration) =>
-        Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0), 0x4f1e, 0x4dec);
+        Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0), 0x4f1e, 0x4dec, true);
+    internal static void InsertEpisodeTwoEffect(byte[] data, ItemStore items, TimedEffect effect)
+    {
+        RequireSupportedEpisodeTwoEffect(effect);
+        Insert(data, items, effect, 0x4f1e, 0x4dec, true);
+    }
     internal static void InsertEpisodeTwoResistance(byte[] data, ItemStore items, ushort duration, ushort type)
     {
-        if (type is < 35 or > 39) throw new ArgumentOutOfRangeException(nameof(type));
-        Insert(data, items, new TimedEffect(duration, type, 0xffff, 0, 0), 0x4f1e, 0x4dec);
+        if (type is < 35 or > 45) throw new ArgumentOutOfRangeException(nameof(type));
+        Insert(data, items, new TimedEffect(duration, type, 0xffff, 0, 0), 0x4f1e, 0x4dec, true);
     }
     internal static void InsertLevitation(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 62, 0xffff, 0, 0));
     internal static void InsertResistance(byte[] data, ItemStore items, ushort duration, ushort type, short delta = 1)
@@ -81,15 +97,18 @@ internal static class PlayerExpiryQueue
     internal static void InsertType102(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 102, 0xffff, 0, 0));
     internal static void InsertSpeed(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 60, 0xffce, 0, 0));
     internal static void InsertFastness(byte[] data, ItemStore items) => Insert(data, items, new TimedEffect(30, 64, 0xffce, 0, 0));
+    internal static void InsertEpisodeTwoFastness(byte[] data, ItemStore items, ushort duration) =>
+        Insert(data, items, new TimedEffect(duration, 64, 0xffce, 0, 0), 0x4f1e, 0x4dec, true);
     internal static void InsertRuneOfReturn(byte[] data, ItemStore items, ushort duration)
     {
         if (duration == 0) throw new ArgumentOutOfRangeException(nameof(duration));
         Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0));
     }
     static void Insert(byte[] data, ItemStore items, TimedEffect effect) => Insert(data, items, effect, 0x4e1e, 0x4ce6);
-    static void Insert(byte[] data, ItemStore items, TimedEffect effect, int currentOffset, int pendingOffset)
+    static void Insert(byte[] data, ItemStore items, TimedEffect effect, int currentOffset, int pendingOffset,
+        bool episodeTwo = false)
     {
-        var (current, pending) = Read(data, items, currentOffset, pendingOffset);
+        var (current, pending) = Read(data, items, currentOffset, pendingOffset, episodeTwo);
         ExpiringEffectRules.Insert(ref current, pending, effect);
         ushort handle = ItemStore.Word(data, pendingOffset);
         if (pending.Count != 0)
@@ -153,10 +172,65 @@ internal static class PlayerExpiryQueue
                 else if (result.Notice.Kind == 2) messages.Add(OriginalTextRecovery.Read(image, result.Notice.Message));
             }
         });
-        ushort handle = ItemStore.Word(data, 0x4ce6);
+        StoreAdvanced(data, items, current, pending, previousCount, 0x4e1e, 0x4ce6);
+        return messages.ToArray();
+    }
+
+    internal static string[] AdvanceEpisodeTwo(byte[] data, ItemStore items, ushort elapsed, bool runeBlockedByHelm = false)
+    {
+        var (current, pending) = Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
+        static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
+            (effect.Type == 3 && effect.Parameter == 0xfffa ||
+             effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
+             effect.Type is 62 or 71 or 73 or 93 && effect.Parameter == 0xffff || Type102(effect) || Fastness(effect) || RuneOfReturn(effect));
+        if (ItemStore.Word(data, 0x0096) != 2 &&
+            (current.Remaining != 0 && RuneOfReturn(current) || pending.Any(RuneOfReturn)))
+            throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two.");
+        if (current.Remaining != 0 && !Recovered(current) || pending.Any(effect => !Recovered(effect)) ||
+            ItemStore.Word(data, 0x4dec) != 0 && pending.Count == 0)
+            throw new NotSupportedException("C2 pending expiry rollover contains an unrecovered callback.");
+        int previousCount = pending.Count;
+        List<string> messages = [];
+        ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
+        {
+            if (TrueSight(effect))
+            {
+                ItemStore.Put(data, 0x4A46, unchecked((ushort)(ItemStore.Word(data, 0x4A46) - 1)));
+                return;
+            }
+            if (Invisibility(effect))
+            {
+                ItemStore.Put(data, 0x4A42, unchecked((ushort)(ItemStore.Word(data, 0x4A42) - 1)));
+                return;
+            }
+            if (Type102(effect)) return;
+            if (Fastness(effect))
+            {
+                ItemStore.Put(data, 0x4E1C, unchecked((ushort)(ItemStore.Word(data, 0x4E1C) + effect.Parameter)));
+                messages.Add(EpisodeTwoItemUseRules.SlowExpiredMessage);
+                return;
+            }
+            if (RuneOfReturn(effect))
+            {
+                ItemStore.Put(data, 0x0410, 0);
+                if (!runeBlockedByHelm) ItemStore.Put(data, 0x023E, 0);
+                messages.Add(runeBlockedByHelm ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage);
+                return;
+            }
+            string? message = EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, effect.Type, effect.Parameter, effect.Arg0, effect.Arg1, false);
+            if (message is not null) messages.Add(message);
+        });
+        StoreAdvanced(data, items, current, pending, previousCount, 0x4f1e, 0x4dec);
+        return messages.ToArray();
+    }
+
+    static void StoreAdvanced(byte[] data, ItemStore items, TimedEffect current, List<TimedEffect> pending,
+        int previousCount, int currentOffset, int pendingOffset)
+    {
+        ushort handle = ItemStore.Word(data, pendingOffset);
         if (handle != 0 && previousCount != pending.Count)
         {
-            if (pending.Count == 0) { items.Free(handle); ItemStore.Put(data, 0x4ce6, 0); }
+            if (pending.Count == 0) { items.Free(handle); ItemStore.Put(data, pendingOffset, 0); }
             else
             {
                 byte[] raw = items.Record(handle);
@@ -166,7 +240,7 @@ internal static class PlayerExpiryQueue
                 for (int i = 0; i < pending.Count; i++) Put(raw, 4 + i * 10, pending[i]);
             }
         }
-        Put(data, 0x4e1e, current); return messages.ToArray();
+        Put(data, currentOffset, current);
     }
 
     internal static string FormatNotice(NeImage image, ResistanceNotice notice)

@@ -1,0 +1,565 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
+{
+    const string FixtureHash = "ef146abea8a72e8d3805e1998ddc5e3fe9e0aa61b89ed3b2eb52baf19358573c";
+    const string ResultHash = "c0999fdf5e8709a3d94a75f55ade302d8d249bb117fe584a2b988fcb36dddac7";
+    const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
+    const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
+
+    public static void Run(NeImage[] games)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-player-melee-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) == FixtureHash,
+            "C2 generated player-melee fixture bytes changed.");
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        NeImage image = games[1];
+        Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == ResultHash &&
+                root.GetProperty("sourceMovementFixtureSha256").GetString() ==
+                    "b1ebd77ccd433e1468cd72998bc87a02eb26074c3422f4a8fa01983c48a93b10" &&
+                root.GetProperty("sourceTransitionFixtureSha256").GetString() ==
+                    "b0170bb0c7585506891f3942a70d8a8dc49ba51ca97e669acc1f454c5dfcb1e1" &&
+                root.GetProperty("sourceLevelEightFixtureSha256").GetString() ==
+                    "4d8240ffd6720fbd5ffae3566fafb314b420c6eb014b9b7bd0011c0ac930c87c",
+            "C2 generated player-melee fixture source identity changed.");
+        Require(root.GetProperty("sourceLevelSixFixtureSha256").GetString() == LevelSixSourceHash,
+            "C2 level-six melee source fixture identity changed.");
+        foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = property.Value;
+            byte[] segment = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(segment.AsSpan(offset, length))) ==
+                    slice.GetProperty("sha256").GetString(), $"C2 generated player-melee native {property.Name} bytes changed.");
+        }
+
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+            Replay(image, trace);
+        JsonElement[] additional = root.GetProperty("additionalLevelTraces").EnumerateArray().ToArray();
+        foreach (JsonElement trace in additional) Replay(image, trace);
+        JsonElement[] conditionalBonuses = root.GetProperty("conditionalBonusTraces").EnumerateArray().ToArray();
+        foreach (JsonElement trace in conditionalBonuses) Replay(image, trace);
+        Replay(image, root.GetProperty("levelEightManticoreBump"));
+        Replay(image, root.GetProperty("levelEightSpecies100Bump"));
+        Replay(image, root.GetProperty("levelEightBrownBearLethalBump"));
+        VerifyLevelUpCheckpoint(image, root.GetProperty("levelEightBrownBearLevelUpBump"));
+        VerifyLevelUpSession(image, root.GetProperty("levelEightBrownBearLevelUpBump"));
+        Replay(image, root.GetProperty("levelEightBrownBearApproach"));
+        JsonElement[] levelSixRoster = root.GetProperty("levelSixRosterBumps").EnumerateArray().ToArray();
+        Require(levelSixRoster.Length == 14 && levelSixRoster.Select(trace => trace.GetProperty("targetSpecies").GetByte())
+                .Distinct().Order().SequenceEqual(new byte[] { 19, 31, 35, 47, 83, 97, 106 }) &&
+                levelSixRoster.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte())
+                    .All(group => group.Select(trace => trace.GetProperty("seed").GetUInt32()).Order()
+                        .SequenceEqual(new uint[] { 0, 0x12345678 })),
+            "C2 native level-six melee fixture does not cover hit and miss for the eight captured species.");
+        foreach (JsonElement trace in levelSixRoster) ReplayLevelSixRosterAttack(image, trace);
+        Console.WriteLine("PASS C2 level-six player melee executor: 14 native hit/miss traces across seven captured species match narratives, actor records and RNG.");
+        Require(conditionalBonuses.Length == 3 &&
+                conditionalBonuses.Select(trace => trace.GetProperty("conditionalBonusMask").GetUInt16()).SequenceEqual(new ushort[] { 8, 8, 0 }) &&
+                conditionalBonuses.Select(trace => trace.GetProperty("conditionalHitBonus").GetByte()).SequenceEqual(new byte[] { 0, 80, 0 }) &&
+                conditionalBonuses.Select(trace => trace.GetProperty("conditionalDamageBonus").GetByte()).SequenceEqual(new byte[] { 3, 0, 0 }) &&
+                conditionalBonuses[2].GetProperty("equippedWeapon").GetBoolean() &&
+                conditionalBonuses[2].GetProperty("damageSides").GetUInt16() == 4 &&
+                conditionalBonuses[2].GetProperty("damageDice").GetUInt16() == 2,
+            "Native conditional player-melee bonus inputs changed.");
+        JsonElement[] goblinRoutes = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 8).ToArray();
+        JsonElement goblinRoute = goblinRoutes.Single(trace => trace.GetProperty("seed").GetUInt32() == 0x038f2185);
+        ushort[] routeActions = goblinRoute.GetProperty("actions").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+        ushort[] routeBounds = goblinRoute.GetProperty("output").GetProperty("randomCalls").EnumerateArray()
+            .Select(call => call.GetProperty("bound").GetUInt16()).ToArray();
+        string[] routeMessages = goblinRoute.GetProperty("output").GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        Require(goblinRoutes.Length == 3 && routeActions.SequenceEqual(new ushort[] { 6, 6, 6, 6, 6, 7, 7 }) &&
+                routeBounds.SequenceEqual(new ushort[] { 8, 2, 100, 2, 100 }) &&
+                routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
+                goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
+            "Native level-four Goblin route captures changed.");
+        Console.WriteLine("PASS C2 generated player melee: captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+    }
+
+    static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
+    {
+        byte[] data = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
+        byte[] native = Convert.FromHexString(trace.GetProperty("levelUpCheckpoint").GetProperty("dataSegment").GetString()!);
+        byte[] nativeCompletion = Convert.FromHexString(trace.GetProperty("levelUpSelection").GetProperty("output")
+            .GetProperty("dataSegment").GetString()!);
+        uint beforeExperience = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4e0c));
+        uint checkpointExperience = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(0x4e0c));
+        uint award = unchecked(checkpointExperience - beforeExperience);
+        uint preLevelRandom = trace.GetProperty("output").GetProperty("randomCalls").EnumerateArray()
+            .Single(call => call.GetProperty("bound").GetUInt16() == 5).GetProperty("state").GetUInt32();
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), preLevelRandom);
+        var requests = new List<ExperienceRequest>();
+        var progress = new EpisodeTwoExperienceProgress(data, award, requests.Add);
+        foreach (var (offset, length) in new (int Offset, int Length)[] { (0x4e02, 0x0c), (0x4e0e, 2),
+                     (0x4fca, 4), (0x558, 432), (0x73a, 20) })
+            Require(data.AsSpan(offset, length).SequenceEqual(native.AsSpan(offset, length)),
+                $"C2 native level-up checkpoint differs at DS:{offset:x4}.");
+        int[] expectedChoices = SpellLearningRules.Choices(native.AsSpan(0x558, 432),
+            BinaryPrimitives.ReadUInt16LittleEndian(native.AsSpan(0x4e0a)));
+        Require(!progress.IsComplete && progress.Level == 2 && progress.Choices.SequenceEqual(expectedChoices) &&
+                requests.SequenceEqual([new(ExperienceCall.RefreshStatus, 0), new(ExperienceCall.RefreshStatus, 1),
+                    new(ExperienceCall.LevelMessage, 2)]),
+            "C2 level-up did not stop at the native spell-choice boundary.");
+        byte[] beforeInvalid = data.ToArray(); int requestCount = requests.Count; bool refused = false;
+        try { progress.Choose(36); } catch (ArgumentOutOfRangeException) { refused = true; }
+        Require(refused && data.SequenceEqual(beforeInvalid) && requests.Count == requestCount,
+            "Invalid C2 level-up spell choice mutated native checkpoint state.");
+        int choice = progress.Choices[0];
+        Require(choice == trace.GetProperty("levelUpSelection").GetProperty("choice").GetInt32(),
+            "C2 native level-up selection is outside the captured offer order.");
+        progress.Choose(choice);
+        Require(progress.IsComplete && progress.Choices.Count == 0 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4e10)) == checkpointExperience &&
+                BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(0x73a)) == choice &&
+                data[0x55c + choice * 12] != 0xff &&
+                data.AsSpan(0x4e02, 0x12).SequenceEqual(nativeCompletion.AsSpan(0x4e02, 0x12)) &&
+                data.AsSpan(0x4fca, 4).SequenceEqual(nativeCompletion.AsSpan(0x4fca, 4)) &&
+                data.AsSpan(0x558, 432).SequenceEqual(nativeCompletion.AsSpan(0x558, 432)) &&
+                data.AsSpan(0x73a, 20).SequenceEqual(nativeCompletion.AsSpan(0x73a, 20)) &&
+                ProgressionTextRecovery.Read(image, requests.Single(request => request.Kind == ExperienceCall.LearnMessage)) ==
+                    trace.GetProperty("levelUpSelection").GetProperty("statusCalls")[0][1].GetString(),
+            "C2 level-up spell choice did not learn the selected spell and finish the award.");
+        Console.WriteLine("PASS C2 level-up: native pause and selected-spell continuation match XP, stats, RNG, spell table and shortcut state; invalid choice is atomic.");
+    }
+
+    static void VerifyLevelUpSession(NeImage image, JsonElement trace)
+    {
+        JsonElement input = trace.GetProperty("input");
+        byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            mapObjects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, capturedLevelEightFloor: true);
+        EpisodeTwoMoveResult paused = session.Move(trace.GetProperty("action").GetUInt16());
+        byte[] nativePause = Convert.FromHexString(trace.GetProperty("levelUpCheckpoint").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativePauseRecords = ReadAllocations(
+            trace.GetProperty("levelUpCheckpoint").GetProperty("allocations"));
+        Dictionary<ushort, byte[]> pauseRecords = SessionRecords(session);
+        int[] choices = SpellLearningRules.Choices(nativePause.AsSpan(0x558, 432),
+            BinaryPrimitives.ReadUInt16LittleEndian(nativePause.AsSpan(0x4e0a)));
+        string[] nativePauseMessages = trace.GetProperty("output").GetProperty("statusCalls")
+            .EnumerateArray().Select(call => call[1].GetString()!).ToArray();
+        if (paused.Moved || !paused.State.LevelUpChoices!.Select(choice => choice.Index).SequenceEqual(choices) ||
+            !(paused.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).SequenceEqual(nativePauseMessages) ||
+            !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(nativePause.AsSpan(0, 0x6000)) ||
+            !SameHeap(pauseRecords, nativePauseRecords))
+            throw new InvalidDataException("C2 generated-floor melee session differs from the native level-up pause.");
+
+        byte[] beforeInvalid = session.World.Player.Data.ToArray();
+        bool refused = false;
+        try { _ = session.ChooseLevelUpSpell(36); } catch (ArgumentOutOfRangeException) { refused = true; }
+        if (!refused || !session.World.Player.Data.AsSpan().SequenceEqual(beforeInvalid) ||
+            !session.Snapshot().LevelUpChoices!.Select(choice => choice.Index).SequenceEqual(choices))
+            throw new InvalidDataException("Invalid C2 session spell choice mutated or dismissed the pending level-up.");
+
+        EpisodeTwoLevelUpResult completed = session.ChooseLevelUpSpell(choices[0]);
+        JsonElement nativeSelection = trace.GetProperty("levelUpSelection");
+        JsonElement nativeOutput = nativeSelection.GetProperty("output");
+        byte[] expected = Convert.FromHexString(nativeOutput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(nativeOutput.GetProperty("allocations"));
+        string[] expectedMessages = nativeSelection.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        Dictionary<ushort, byte[]> completedRecords = SessionRecords(session);
+        bool dataMatches = session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000));
+        bool heapMatches = SameHeap(completedRecords, expectedRecords);
+        string dataDiff = string.Join(',', session.World.Player.Data.AsSpan(0, 0x6000).ToArray()
+            .Select((value, offset) => (value, offset)).Where(pair => pair.value != expected[pair.offset])
+            .Take(12).Select(pair => $"{pair.offset:x}:{pair.value:x2}/{expected[pair.offset]:x2}"));
+        string heapDiff = string.Join(',', expectedRecords.Where(pair =>
+                !completedRecords.TryGetValue(pair.Key, out byte[]? value) || !value.AsSpan().SequenceEqual(pair.Value))
+            .Take(8).Select(pair => $"{pair.Key:x4}:{(completedRecords.TryGetValue(pair.Key, out byte[]? value) ? Convert.ToHexString(value) : "missing")}/{Convert.ToHexString(pair.Value)}"));
+        if (completed.State.LevelUpChoices is { Length: > 0 } ||
+            !completed.Messages.SequenceEqual(expectedMessages) ||
+            !dataMatches || !heapMatches)
+            throw new InvalidDataException($"C2 generated-floor level-up completion differs: messages [{string.Join('|', completed.Messages)}]/[{string.Join('|', expectedMessages)}], data [{dataDiff}], heap [{heapDiff}], count {completedRecords.Count}/{expectedRecords.Count}.");
+        Console.WriteLine("PASS playable C2 level-up melee: native pause, spell-choice lock, invalid-choice refusal, learning, lethal cleanup and resumed turn match.");
+    }
+
+    static Dictionary<ushort, byte[]> SessionRecords(EpisodeTwoStartSession session)
+    {
+        var records = session.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in session.World.ObjectHandles)
+            if (!records.TryAdd(pair.Value, session.World.MapObjects[pair.Key]) &&
+                !records[pair.Value].AsSpan().SequenceEqual(session.World.MapObjects[pair.Key]))
+                throw new InvalidDataException("C2 level-up session has conflicting map-object records.");
+        return records;
+    }
+
+    static bool SameHeap(Dictionary<ushort, byte[]> actual, Dictionary<ushort, byte[]> expected) =>
+        actual.Count == expected.Count && expected.All(pair =>
+            actual.TryGetValue(pair.Key, out byte[]? value) && value.AsSpan().SequenceEqual(pair.Value));
+
+    static void Replay(NeImage image, JsonElement trace)
+    {
+        byte species = trace.GetProperty("targetSpecies").GetByte();
+        int level = trace.TryGetProperty("level", out JsonElement levelValue) ? levelValue.GetInt32() : 5;
+        JsonElement state = trace.GetProperty("input");
+        byte[] data = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(state.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            mapObjects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            capturedLevelEightFloor: level == 8 && species is 97 or 100);
+        bool hasActionSequence = trace.TryGetProperty("actions", out JsonElement actionSequence);
+        bool goblinRoute = trace.TryGetProperty("routeKind", out JsonElement routeKind) &&
+            routeKind.GetString() == "level-four-goblin";
+        ushort[] actions = hasActionSequence
+            ? actionSequence.EnumerateArray().Select(value => value.GetUInt16()).ToArray()
+            : [trace.GetProperty("action").GetUInt16()];
+        var replayed = new EpisodeTwoMoveResult[actions.Length];
+        byte previousX = data[0x4e23], previousY = data[0x4e22];
+        bool hasStepSnapshots = trace.TryGetProperty("stepSnapshots", out JsonElement stepSnapshots);
+        for (int index = 0; index < actions.Length; index++)
+        {
+            replayed[index] = session.Move(actions[index]);
+            if (hasStepSnapshots)
+            {
+                JsonElement nativeStep = stepSnapshots[index];
+                byte[] nativeStepData = Convert.FromHexString(nativeStep.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> nativeStepRecords = ReadAllocations(nativeStep.GetProperty("allocations"));
+                var actualStepRecords = session.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.World.ObjectHandles)
+                    if (!actualStepRecords.TryAdd(pair.Value, session.World.MapObjects[pair.Key]) &&
+                        !actualStepRecords[pair.Value].AsSpan().SequenceEqual(session.World.MapObjects[pair.Key]))
+                        throw new InvalidDataException("C2 generated player-melee route has conflicting map-object records.");
+                bool stepActorsMatch = Actors(nativeStepRecords).All(pair =>
+                    actualStepRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)) &&
+                    Actors(actualStepRecords).All(pair => nativeStepRecords.TryGetValue(pair.Key, out byte[]? record) &&
+                        record.AsSpan().SequenceEqual(pair.Value));
+                bool nativeMoved = trace.GetProperty("output").TryGetProperty("stepMoved", out JsonElement stepMoved)
+                    ? stepMoved[index].GetBoolean()
+                    : nativeStepData[0x4e23] != previousX || nativeStepData[0x4e22] != previousY;
+                if (replayed[index].Moved != nativeMoved ||
+                    !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(nativeStepData.AsSpan(0, 0x6000)) || !stepActorsMatch)
+                    throw new InvalidDataException($"C2 generated player-melee route action {index + 1} differs from native gameplay state.");
+                string[] nativeStepMessages = trace.GetProperty("output").GetProperty("stepStatusCalls")[index]
+                    .EnumerateArray().Select(call => call[1].GetString()!).ToArray();
+                string[] managedStepMessages = (replayed[index].Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                if (!nativeStepMessages.SequenceEqual(managedStepMessages))
+                    throw new InvalidDataException($"C2 generated player-melee route action {index + 1} messages differ from native.");
+                previousX = nativeStepData[0x4e23];
+                previousY = nativeStepData[0x4e22];
+            }
+        }
+        EpisodeTwoMoveResult[] moveResults = replayed;
+        EpisodeTwoMoveResult moved = moveResults[^1];
+        JsonElement native = trace.GetProperty("output");
+        byte[] expected = Convert.FromHexString(native.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(native.GetProperty("allocations"));
+        IReadOnlyDictionary<ushort, byte[]> actualRecords = session.World.Player.Items;
+        var allActual = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in session.World.ObjectHandles)
+            if (!allActual.TryAdd(pair.Value, session.World.MapObjects[pair.Key]) &&
+                !allActual[pair.Value].AsSpan().SequenceEqual(session.World.MapObjects[pair.Key]))
+                throw new InvalidDataException("C2 generated player melee map-object record conflicts with its item heap record.");
+        JsonElement target = native.GetProperty("target");
+        ushort targetHandle = target.GetProperty("actorHandle").GetUInt16();
+        byte[] actor = expectedRecords.GetValueOrDefault(targetHandle) ?? [];
+        uint seed = trace.GetProperty("seed").GetUInt32();
+        if (trace.TryGetProperty("routeKind", out JsonElement capturedRoute) &&
+            capturedRoute.GetString() == "brown-bear-approach")
+        {
+            string[] routeNativeMessages = native.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).ToArray();
+            string[] managedMessages = moveResults.SelectMany(result =>
+                (result.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)).ToArray();
+            ushort[][] expectedStepBounds =
+            [
+                [8, 8, 8, 8, 8, 8],
+                [8, 8, 8, 8, 8, 8, 8, 8, 8],
+                [8, 8, 8, 8, 8],
+                [8, 100, 8],
+                [100, 2, 2, 100, 6]
+            ];
+            bool boundsMatch = native.GetProperty("stepRandomCalls").EnumerateArray().Select((step, index) =>
+                step.EnumerateArray().Select(call => call.GetProperty("bound").GetUInt16())
+                    .SequenceEqual(expectedStepBounds[index])).All(match => match);
+            if (actions.Length != 5 || !moveResults.Select(result => result.Moved).SequenceEqual([true, true, true, true, false]) ||
+                !routeNativeMessages.SequenceEqual(managedMessages) || !boundsMatch ||
+                native.GetProperty("target").GetProperty("health").GetUInt16() != 37 ||
+                ItemStore.Word(actor, 2) != 37 || expected[0x4fce] != 4 ||
+                !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000)) ||
+                !Actors(expectedRecords).All(pair => allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) ||
+                !Actors(allActual).All(pair => expectedRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 level-eight Brown Bear approach differs from native movement, death, actor, text or RNG state.");
+            return;
+        }
+        if (trace.TryGetProperty("routeKind", out capturedRoute) &&
+            capturedRoute.GetString() is "lethal-carried-loot" or "lethal-carried-loot-merge")
+        {
+            bool merge = capturedRoute.GetString() == "lethal-carried-loot-merge";
+            string[] messages = native.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).ToArray();
+            Dictionary<ushort, byte[]> inputRecords = ReadAllocations(state.GetProperty("allocations"));
+            byte[] inputData = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+            ushort loot = ItemStore.Word(inputRecords[targetHandle], 8);
+            ushort mapHandle = ItemStore.Word(expected, 0x4a66 + target.GetProperty("objectIndex").GetByte() * 2);
+            byte[] mapObject = expectedRecords[mapHandle];
+            byte sourceObjectIndex = inputData[0x0cf2 + (1 * 64 + 19) * 3 + 2];
+            ushort sourceMapHandle = ItemStore.Word(inputData, 0x4a66 + sourceObjectIndex * 2);
+            ushort expectedFloor = merge ? ItemStore.Word(inputRecords[mapHandle], 2) : loot;
+            byte[] outputSourceMap = expectedRecords[sourceMapHandle];
+            string[] expectedMessages = species switch
+            {
+                19 => ["You hit the Huge Ogre!", "The Huge Ogre is dead!"],
+                53 => ["You hit the Young Green Dragon!", "The Young Green Dragon is dead!"],
+                _ => throw new InvalidDataException("C2 carried-loot fixture has an unknown generated species.")
+            };
+            bool dataMatches = session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000));
+            bool carriedLootHeapMatches = allActual.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            if (actions.Length != 1 || moved.Moved || moved.Message != string.Join("\n", messages) ||
+                !target.GetProperty("removed").GetBoolean() ||
+                !messages.SequenceEqual(expectedMessages) ||
+                !native.GetProperty("randomCalls").EnumerateArray().Select(call => call.GetProperty("bound").GetUInt16())
+                    .SequenceEqual(new ushort[] { 100, 2, 2 }) || ItemStore.Word(mapObject, 0) != 0 ||
+                ItemStore.Word(mapObject, 2) != expectedFloor || merge && expectedRecords.ContainsKey(loot) ||
+                merge && ItemStore.Word(outputSourceMap, 2) != 0 ||
+                !dataMatches || !carriedLootHeapMatches)
+                throw new InvalidDataException("C2 lethal generated-floor loot transfer differs from the captured native state.");
+            return;
+        }
+        if (trace.TryGetProperty("routeKind", out capturedRoute) &&
+            capturedRoute.GetString() == "brown-bear-lethal")
+        {
+            string[] lethalMessages = native.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).ToArray();
+            ushort[] bounds = native.GetProperty("randomCalls").EnumerateArray()
+                .Select(call => call.GetProperty("bound").GetUInt16()).ToArray();
+            bool lethalDataMatches = session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000));
+            bool lethalHeapMatches = allActual.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                allActual.All(pair => expectedRecords.ContainsKey(pair.Key));
+            if (actions.Length != 1 || moved.Moved || moved.Message != string.Join("\n", lethalMessages) ||
+                !bounds.SequenceEqual(new ushort[] { 100, 2, 2 }) ||
+                !target.GetProperty("removed").GetBoolean() || target.GetProperty("health").GetUInt16() != 0 ||
+                expected[0x4e0c] != 17 || !lethalDataMatches || !lethalHeapMatches || allActual.ContainsKey(targetHandle))
+            {
+                string dataDiff = string.Join(',', session.World.Player.Data.AsSpan(0, 0x6000).ToArray()
+                    .Select((value, offset) => (value, offset)).Where(pair => pair.value != expected[pair.offset])
+                    .Take(12).Select(pair => $"{pair.offset:x}:{pair.value:x2}/{expected[pair.offset]:x2}"));
+                string heapDiff = string.Join(',', expectedRecords.Where(pair =>
+                        !allActual.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value))
+                    .Take(8).Select(pair => $"{pair.Key:x4}:{(allActual.TryGetValue(pair.Key, out byte[]? actual) ? Convert.ToHexString(actual) : "missing")}/{Convert.ToHexString(pair.Value)}"));
+                throw new InvalidDataException($"C2 level-eight lethal Brown Bear melee differs: message '{moved.Message}', bounds [{string.Join(',', bounds)}], data[{dataDiff}], heap[{heapDiff}], counts {allActual.Count}/{expectedRecords.Count}, target {allActual.ContainsKey(targetHandle)}.");
+            }
+            return;
+        }
+        short strengthBonus = trace.TryGetProperty("strengthBonus", out JsonElement strengthValue)
+            ? strengthValue.GetInt16() : (short)0;
+        ushort damageBase = trace.TryGetProperty("damageBase", out JsonElement damageBaseValue)
+            ? damageBaseValue.GetUInt16() : (ushort)0;
+        byte conditionalHitBonus = trace.TryGetProperty("conditionalHitBonus", out JsonElement hitBonusValue)
+            ? hitBonusValue.GetByte() : (byte)0;
+        byte conditionalDamageBonus = trace.TryGetProperty("conditionalDamageBonus", out JsonElement damageBonusValue)
+            ? damageBonusValue.GetByte() : (byte)0;
+        (ushort Health, string Message, ushort[] Bounds, byte ObjectIndex) expectedCase = level switch
+        {
+            3 when species == 65 && seed == 0 => (10, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 16),
+            3 when species == 65 && seed == 0x12345678 => (10, "You miss the Slime by a league!", [100, 2, 2, 8, 8, 8], 16),
+            3 when species == 115 && seed == 0 => (57, "You hit the Dust Elemental!\nThe Dust Elemental buffets you!", [100, 2, 2, 100, 8, 8], 22),
+            3 when species == 115 && seed == 0x12345678 => (58, "The Dust Elemental dodges your attack!\nThe Dust Elemental buffets you!", [100, 2, 10, 100, 8, 8], 22),
+            3 when species == 93 && seed == 0 => (1, "You hit the Giant Rat!\nThe Giant Rat missed you!", [100, 2, 2, 100, 8, 8, 8], 18),
+            3 when species == 93 && seed == 0x12345678 => (2, "The Giant Rat dodges your attack!\nThe Giant Rat bites you!", [100, 2, 10, 100, 2, 8, 8, 8], 18),
+            3 when species == 2 && seed == 0 => (23, "You hit the Bandit!", [100, 2, 2, 8, 8, 8], 5),
+            3 when species == 2 && seed == 0x12345678 => (24, "The Bandit cowers under its shield, barely avoiding your blows.", [100, 2, 28, 8, 8, 8], 5),
+            3 when species == 19 && seed == 0xa2ed986c => (21, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10, 8], 8),
+            3 when species == 73 && seed == 0 => (16, "You hit the Walking Corpse!", [100, 2, 2, 8, 8, 8], 21),
+            3 when species == 73 && seed == 0x12345678 => (17, "The Walking Corpse parries your strike.", [100, 2, 16, 8, 8, 8], 21),
+            3 when species == 20 && seed == 0 => (29, "You hit the Gruesome Troll!", [100, 2, 2, 8, 8, 8], 19),
+            3 when species == 20 && seed == 0x12345678 => (30, "The Gruesome Troll ignores your puny attack.", [100, 2, 19, 8, 8, 8], 19),
+            3 when species == 104 && seed == 0 => (10, "You hit the Giant Red Ant!", [100, 2, 2, 8, 8, 8], 20),
+            3 when species == 104 && seed == 0x12345678 => (11, "The Giant Red Ant dodges your attack!", [100, 2, 10, 8, 8, 8], 20),
+            4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
+            4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
+            4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),
+            4 when species == 29 && seed == 0 => (7, "You hit the Large Snake!\nThe Large Snake missed you!", [100, 2, 2, 100, 8], 4),
+            4 when species == 29 && seed == 0x12345678 => (8, "The Large Snake avoids your blow.\nThe Large Snake bites you!", [100, 2, 12, 100, 5, 8, 8, 8], 4),
+            4 when species == 30 && seed == 0 => (8, "You hit the Viper!\nThe Large Snake missed you!", [100, 2, 2, 100, 8], 6),
+            4 when species == 30 && seed == 0x12345678 => (9, "The Viper avoids your blow.\nThe Large Snake bites you!", [100, 2, 12, 100, 5, 8, 8, 8], 6),
+            4 when species == 83 && seed == 0 => (49, "You hit the Shadow!", [100, 2, 2, 8, 8], 24),
+            4 when species == 83 && seed == 0x12345678 => (50, "The Shadow ignores your puny attack.", [100, 2, 12, 8], 24),
+            4 when species == 115 && seed == 0 => (57, "You hit the Dust Elemental!\nThe Dust Elemental buffets you!", [100, 2, 2, 100, 8, 8], 23),
+            4 when species == 115 && seed == 0x12345678 => (58, "The Dust Elemental dodges your attack!\nThe Dust Elemental buffets you!", [100, 2, 10, 100, 8, 8], 23),
+            4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),
+            4 when species == 97 && seed == 0x12345678 => (47, "The Manticore avoids your blow.", [100, 2, 11, 8], 14),
+            8 when species == 97 && seed == 0 => (41, "You hit the Manticore!\nThe Manticore attacks you 6 times and tailspikes hit you 2 times!", [100, 2, 2, 3, 100, 6, 100, 6], 10),
+            8 when species == 100 && seed == 0 => (37, "You hit the Brown Bear!\nThe Brown Bear bites you!", [100, 2, 2, 8, 8, 100, 6, 6], 23),
+            5 when species == 19 && trace.GetProperty("equippedWeapon").GetBoolean() =>
+                (18, "The Huge Ogre staggers from your furious assault.", [100, 4, 4, 2, 14], 17),
+            4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),
+            4 when species == 97 && seed == 0x12345678 => (47, "The Manticore avoids your blow.", [100, 2, 11, 8], 14),
+            5 when species == 19 && conditionalDamageBonus == 3 => (21, "You strike the Huge Ogre a glancing blow.", [100, 2, 2, 11], 17),
+            5 when species == 19 && conditionalHitBonus == 80 => (24, "You hit the Huge Ogre in the arm!", [100, 2, 2, 10], 17),
+            5 => damageBase switch
+            {
+                3 when species == 19 && seed == 0xa2ed986c && strengthBonus == 32763 => (25, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
+                3 when species == 19 && seed == 0xa2ed986c => (21, "You strike the Huge Ogre a glancing blow.", [100, 2, 2, 11], 17),
+                0 => ExpectedExistingCase(species, seed, strengthBonus),
+                _ => throw new InvalidDataException("C2 generated player melee fixture has an unknown damage base.")
+            },
+            _ => throw new InvalidDataException("C2 generated player melee fixture has an unknown level, target or seed.")
+        };
+        (ushort Health, string Message, ushort[] Bounds, byte ObjectIndex) ExpectedExistingCase(byte targetSpecies, uint targetSeed, short targetStrength)
+            => (targetSpecies, targetSeed, targetStrength) switch
+            {
+            (19, 0xa2ed986c, 0) => (24, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
+            (19, 0xa2ed986c, 2) => (22, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
+            (19, 0xa2ed986c, -2) => (25, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
+            (19, 0x12345678, 0) => (26, "The Huge Ogre ignores your puny attack.", [100, 2, 19], 17),
+            (31, 0xa2ed986c, 0) => (21, "You smite the Huge Lizard, driving it back a step.", [100, 2, 2, 10], 20),
+            (31, 0x12345678, 0) => (23, "The Huge Lizard avoids your blow.", [100, 2, 12], 20),
+            (35, 0, 0) => (21, "You hit the Young Red Dragon!", [100, 2, 2], 9),
+            (35, 0x5eedf00d, 0) => (22, "Your swing goes wide!", [100, 2, 13], 9),
+            (53, 0, 0) => (23, "You hit the Young Green Dragon!", [100, 2, 2], 18),
+            (53, 0x5eedf00d, 0) => (24, "Your swing goes wide!", [100, 2, 13], 18),
+            (106, 0, 0) => (18, "You hit the Giant Scorpion!", [100, 2, 2], 22),
+            (106, 0x12345678, 0) => (19, "The Giant Scorpion dodges your attack!", [100, 2, 10], 22),
+            (83, 0, 0) => (48, "You hit the Shadow!", [100, 2, 2], 16),
+            (83, 0x12345678, 0) => (49, "The Shadow ignores your puny attack.", [100, 2, 12], 16),
+            (47, 0, 0) => (24, "You hit the Young White Dragon!", [100, 2, 2], 21),
+            (47, 0x12345678, 0) => (25, "The Young White Dragon laughs fiendishly at your futile attack.", [100, 2, 13], 21),
+            (12, 0, 0) => (9, "You hit the Goblin Fighter!", [100, 2, 2, 2], 11),
+            (12, 0x12345678, 0) => (10, "The Goblin Fighter cowers under its shield, barely avoiding your blows.", [100, 2, 28, 2], 11),
+            (3, 0, 0) => (40, "You hit the Evil Warrior!", [100, 2, 2, 2], 19),
+            (3, 0x12345678, 0) => (41, "The Evil Warrior cowers under its shield, barely avoiding your blows.", [100, 2, 28, 2], 19),
+                _ => throw new InvalidDataException("C2 generated player melee fixture has an unknown target or seed.")
+            };
+        ushort expectedHealth = expectedCase.Health;
+        string expectedMessage = expectedCase.Message;
+        ushort[] expectedBounds = expectedCase.Bounds;
+        byte expectedObjectIndex = expectedCase.ObjectIndex;
+        string[] nativeMessages = native.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        bool stepMessagesMatch = !native.TryGetProperty("stepStatusCalls", out JsonElement stepCalls) ||
+            stepCalls.EnumerateArray().Select((step, index) => string.Join("\n",
+                step.EnumerateArray().Select(call => call[1].GetString())) == (moveResults[index].Message ?? ""))
+                .All(matches => matches);
+        bool stateMatches = session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000));
+        // Native level-four narration rewrites Win16 message allocations; the managed session returns text, so compare its modeled actors.
+        bool heapMatches = goblinRoute || level == 4 && species is 29 or 30 or 83 or 97 or 115 || level == 8 && species == 97
+            ? Actors(expectedRecords).All(pair => allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+              Actors(allActual).All(pair => expectedRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value))
+            : allActual.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        if (native.GetProperty("nativeReturn").GetInt32() != 0 || target.GetProperty("species").GetByte() != species ||
+            target.GetProperty("objectIndex").GetByte() != expectedObjectIndex ||
+            target.GetProperty("health").GetUInt16() != expectedHealth || actor[1] != species || ItemStore.Word(actor, 2) != expectedHealth ||
+            !native.GetProperty("randomCalls").EnumerateArray().Select(call => call.GetProperty("bound").GetUInt16())
+                .SequenceEqual(expectedBounds) || !nativeMessages.SequenceEqual(expectedMessage.Split('\n')) ||
+            !stepMessagesMatch || moved.Moved || moved.Message != expectedMessage || !stateMatches || !heapMatches)
+        {
+            string dataDiff = string.Join(',', session.World.Player.Data.AsSpan(0, 0x6000).ToArray()
+                .Select((value, offset) => (value, offset)).Where(pair => pair.value != expected[pair.offset])
+                .Take(12).Select(pair => $"{pair.offset:x}:{pair.value:x2}/{expected[pair.offset]:x2}"));
+            string heapDiff = string.Join(',', expectedRecords.Where(pair =>
+                    !allActual.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value))
+                .Take(5).Select(pair =>
+                {
+                    byte[] actual = allActual.GetValueOrDefault(pair.Key) ?? [];
+                    string diff = string.Join(',', pair.Value.Select((value, offset) => (value, offset))
+                        .Where(item => item.offset >= actual.Length || actual[item.offset] != item.value)
+                        .Take(8).Select(item => $"{item.offset:x}:{(item.offset < actual.Length ? actual[item.offset] : (byte)0):x2}/{item.value:x2}"));
+                    return $"{pair.Key:x4}[{diff}]";
+                }));
+            throw new InvalidDataException($"C2 generated player melee against species{species} seed 0x{seed:x8} differs: moved {moved.Moved}, message '{moved.Message}', data[{dataDiff}], heap[{heapDiff}], counts {allActual.Count}/{expectedRecords.Count}.");
+        }
+    }
+
+    static void ReplayLevelSixRosterAttack(NeImage image, JsonElement trace)
+    {
+        JsonElement input = trace.GetProperty("input"), native = trace.GetProperty("output");
+        byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            mapObjects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        var items = new ItemStore(world, image);
+        ushort actorHandle = native.GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] actor = items.Record(actorHandle);
+        EpisodeTwoGeneratedMeleeResult result = EpisodeTwoGeneratedPlayerMeleeActions.Run(image, data, actor, items);
+        byte[] expectedData = Convert.FromHexString(native.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(native.GetProperty("allocations"));
+        string[] messages = native.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        ushort[] bounds = native.GetProperty("randomCalls").EnumerateArray()
+            .Select(call => call.GetProperty("bound").GetUInt16()).ToArray();
+        Require(native.GetProperty("nativeReturn").GetInt32() == 0 && native.GetProperty("handlerCalls").GetArrayLength() == 0 &&
+                result.AttackMessage == messages.Single() && !result.Killed &&
+                actor.AsSpan().SequenceEqual(expectedRecords[actorHandle]) &&
+                data.AsSpan(0x4fca, 4).SequenceEqual(expectedData.AsSpan(0x4fca, 4)) &&
+                bounds.Length >= 3 && bounds[0] == 100 && bounds[1] == 2 &&
+                expectedData[0x4fce] == data[0x4fce],
+            $"C2 native level-six species{trace.GetProperty("targetSpecies").GetByte()} melee differs.");
+    }
+
+    static Dictionary<ushort, byte[]> ReadAllocations(JsonElement allocations)
+    {
+        var result = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement item in allocations.EnumerateArray())
+        {
+            ushort handle = item.GetProperty("handle").GetUInt16();
+            byte[] bytes = Convert.FromHexString(item.GetProperty("hex").GetString()!);
+            Require(bytes.Length == item.GetProperty("length").GetInt32() && result.TryAdd(handle, bytes),
+                "C2 generated player-melee fixture allocation is invalid.");
+        }
+        return result;
+    }
+
+    static Dictionary<ushort, byte[]> Actors(IReadOnlyDictionary<ushort, byte[]> records) => records
+        .Where(pair => pair.Value.Length is 38 or 42 or 50 && ItemStore.Word(pair.Value, 28) == pair.Key)
+        .ToDictionary(pair => pair.Key, pair => pair.Value);
+
+    static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidDataException(message);
+    }
+}

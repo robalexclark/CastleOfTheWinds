@@ -1109,7 +1109,7 @@ public static class EpisodeTwoRandomItemFactoryRules
             if (!EpisodeTwoItemPropertyRules.Append(ref item, 0, 0, 0, (ushort)amountSign,
                     Word(definitions, 0x2917 + draw.Value * 2), 3))
                 throw new InvalidDataException("C2 kind-six rare effect allocation failed.");
-            AddItemValue(item, data[0x4e20]);
+            AddItemValue(item, 0x4e20);
         }
         if (addExpensiveEffect)
         {

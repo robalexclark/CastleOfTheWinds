@@ -16,7 +16,7 @@ n = base["n"]
 cpu, heap = n["cpu"], n["heap"]
 data_base = 0xD0000
 
-def capture(subtype, attribute, base_value):
+def capture(subtype, attribute, base_value, current_health=None):
     handle = base["create_level_two_potion"](subtype, None)
     base["call"](13, 0x1094, [0, 1, (base_value - 45) & 0xFFFF, attribute + 4], False)
     data = bytes(cpu.mem_read(data_base, 0x10000))
@@ -43,6 +43,9 @@ def capture(subtype, attribute, base_value):
         struct.pack_into("<H", record, 10, 0x0202)
         cpu.mem_write(data_base + pointer, bytes(record))
 
+    if current_health is not None:
+        cpu.mem_write(data_base + 0x4E02, struct.pack("<h", current_health))
+
     before_data = bytes(cpu.mem_read(data_base, 0x10000))
     before_allocations = [dict(handle=key, length=length,
                                hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
@@ -54,13 +57,15 @@ def capture(subtype, attribute, base_value):
     after_allocations = [dict(handle=key, length=length,
                               hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
                          for key, (pointer, length) in sorted(heap.items())]
-    assert native_return == 1, (subtype, base_value, native_return, n["status_calls"])
+    assert native_return == (0 if current_health is not None else 1), (subtype, base_value, native_return, n["status_calls"])
     assert before_data[0x4DEE + attribute] == base_value
     assert after_data[0x4DEE + attribute] == (base_value + (4 if subtype >= 38 else 0))
     trace = dict(
-        name=f"stat-change-subtype-{subtype}-base-{base_value}",
+        name=f"stat-change-subtype-{subtype}-base-{base_value}" +
+             (f"-health-{current_health}" if current_health is not None else ""),
         setup=dict(level=2, factoryMode=64, factorySubtype=subtype, factoryKind=1,
                    attribute=attribute, base=base_value, itemHandle=handle, useSlot=15,
+                   currentHealth=current_health, deathCase=current_health is not None,
                    factorySlice=base["instruction_slice"](10, 0x07C0, 615),
                    useSlice=base["instruction_slice"](10, 0x1538, 590),
                    effectSlice=base["instruction_slice"](13, 0x070A, 1984),
@@ -80,6 +85,7 @@ for subtype in range(34, 42):
     attribute = (subtype - 34) % 4
     for base_value in (20, 31, 32, 45, 56, 57, 60, 61, 64, 65, 72):
         traces.append(capture(subtype, attribute, base_value))
+traces.append(capture(36, 2, 20, current_health=1))
 root = dict(sourceSha256=base["SOURCE_HASH"], traces=traces)
 root["resultSha256"] = hashlib.sha256(
     json.dumps(root, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

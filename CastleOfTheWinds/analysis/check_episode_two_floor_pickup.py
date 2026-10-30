@@ -13,6 +13,7 @@ from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X8
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 OUTPUT = EVIDENCE / "episode-2-floor-pickup-oracle.json.gz"
+POTION_AMULET_OUTPUT = EVIDENCE / "episode-2-floor-potion-amulet-get-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 ENTRY_HASH = "7ca6de5d4bd905380915318a15561f9f34e1fd9bdcf6ae5c6d2724e6d3e77b11"
 
@@ -34,7 +35,7 @@ cpu, heap, segments = n["cpu"], n["heap"], n["segments"]
 data_base = n["DATA_BASE"]
 cpu.mem_write(segments[26]["address"] + 0x049E, b"\xcb")
 
-def capture(name, x, y, object_index, kind, subtype, status_text, expected_return=1, overrides=None, data_overrides=None):
+def capture(name, x, y, object_index, kind, subtype, status_text, expected_return=1, overrides=None, data_overrides=None, setup=None, status_mode=0):
     before_data = bytearray(n["level_two_data"])
     for offset, value in (data_overrides or {}).items():
         before_data[offset] = value
@@ -50,6 +51,7 @@ def capture(name, x, y, object_index, kind, subtype, status_text, expected_retur
         cpu.mem_write(data_base + pointer, raw)
         before_records[handle] = raw
     n["next_handle"], n["next_pointer"] = n["level_two_next_handle"], n["level_two_next_pointer"]
+    setup_details = setup(before_data, before_records) if setup is not None else {}
     cpu.mem_write(data_base + 0x4E22, bytes((y, x)))
     n["user_calls"].clear()
     n["status_calls"].clear()
@@ -61,7 +63,7 @@ def capture(name, x, y, object_index, kind, subtype, status_text, expected_retur
     cpu.emu_start(segments[4]["address"] + 0x0AF6, 0xDFFF0, count=2_000_000)
     assert cpu.reg_read(UC_X86_REG_IP) == 0xFFF0 and cpu.reg_read(UC_X86_REG_AX) == expected_return
     expected_statuses = [] if status_text is None else status_text if isinstance(status_text, list) else [status_text]
-    assert n["status_calls"] == [[0, text] for text in expected_statuses], n["status_calls"]
+    assert n["status_calls"] == [[status_mode, text] for text in expected_statuses], n["status_calls"]
     after_data = bytes(cpu.mem_read(data_base, 0x10000))
     after_records = [dict(handle=handle, length=length,
                           hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
@@ -72,7 +74,7 @@ def capture(name, x, y, object_index, kind, subtype, status_text, expected_retur
     trace = dict(
         name=name,
         setup=dict(level=2, x=x, y=y, positionYX=f"{y:02x}{x:02x}", cellOffset=cell, objectIndex=object_index,
-                   itemKind=kind, itemSubtype=subtype,
+                   itemKind=kind, itemSubtype=subtype, **setup_details,
                    instructionSlice=dict(segmentIndex=4, offset=0x0AF6, length=820,
                    sha256=hashlib.sha256(segments[4]["original"][0x0AF6:0x0AF6 + 820]).hexdigest())),
         nativeReturn=cpu.reg_read(UC_X86_REG_AX),
@@ -84,7 +86,32 @@ def capture(name, x, y, object_index, kind, subtype, status_text, expected_retur
     trace["resultSha256"] = hashlib.sha256(json.dumps(trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return trace
 
+def two_item_pile(before_data, before_records):
+    player_handle = struct.unpack_from("<H", before_data, 0x4EF0)[0]
+    player = bytearray(before_records[player_handle])
+    amulet = struct.unpack_from("<H", player, 43 + 10 * 5)[0]
+    player[43 + 10 * 5:43 + 11 * 5] = bytes(5)
+    before_records[player_handle] = bytes(player)
+    pointer, _ = heap[player_handle]
+    cpu.mem_write(data_base + pointer, bytes(player))
+
+    map_handle = struct.unpack_from("<H", before_data, 0x4A66 + 41 * 2)[0]
+    root_handle = struct.unpack_from("<H", before_records[map_handle], 2)[0]
+    root = bytearray(before_records[root_handle] + bytes(5))
+    struct.pack_into("<HHH", root, 36, 2, 2, struct.unpack_from("<H", root, 43)[0])
+    struct.pack_into("<H", root, 48, amulet)
+    before_records[root_handle] = bytes(root)
+    pointer, _ = heap[root_handle]
+    heap[root_handle] = (pointer, len(root))
+    cpu.mem_write(data_base + pointer, bytes(root))
+    floor_item = before_records[struct.unpack_from("<H", root, 43)[0]]
+    return dict(floorContents=[
+        dict(slot=0, kind=floor_item[0], subtype=floor_item[1], recordSha256=hashlib.sha256(floor_item).hexdigest()),
+        dict(slot=1, kind=5, subtype=10, recordSha256=hashlib.sha256(before_records[amulet]).hexdigest()),
+    ])
+
 traces = [
+    capture("two-item-pile", 17, 21, 41, None, None, ["Enchanted Amulet of Kings", "Wand"], setup=two_item_pile),
     capture("wand", 17, 21, 41, 3, 5, "Wand"),
     capture("chain-mail", 1, 14, 40, 7, 5, "Suit of Chain Mail"),
     capture("empty-floor", 12, 20, 0, 0, 0, "Floor is Empty!", expected_return=0),
@@ -292,8 +319,14 @@ for name, kind, subtype, flags, text in (
         ("belt", 15, 1, 0, "2 Slot Belt")):
     traces.append(capture(f"named-{name}-get", 17, 21, 41, kind, subtype, text,
                           overrides=named_item_overrides(kind, subtype, flags)))
+for subtype in range(7, 17):
+    traces.append(capture(f"named-staff-{subtype}-get", 17, 21, 41, 4, subtype, "Staff",
+                          overrides=named_item_overrides(4, subtype, 0)))
+traces.append(capture("two-staff-amulet-pile", 17, 21, 41, None, None,
+                      ["Enchanted Amulet of Kings", "Staff"],
+                      overrides=named_item_overrides(4, 7, 0), setup=two_item_pile))
 
-def currency_overrides(denomination, quantity, without_purse=False):
+def currency_overrides(denomination, quantity, without_purse=False, without_bag=False):
     allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}
     map_handle = struct.unpack_from("<H", n["level_two_data"], 0x4A66 + 41 * 2)[0]
     root_handle = struct.unpack_from("<H", allocations[map_handle], 2)[0]
@@ -303,10 +336,13 @@ def currency_overrides(denomination, quantity, without_purse=False):
     coin[0], coin[1], coin[9], coin[10] = 18, denomination, 9, 0x10
     struct.pack_into("<I", coin, 18, quantity)
     overrides = {coin_handle: bytes(coin)}
-    if without_purse:
+    if without_purse or without_bag:
         player_handle = struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]
         player = bytearray(allocations[player_handle])
-        struct.pack_into("<H", player, 43 + 14 * 5, 0)
+        if without_purse:
+            struct.pack_into("<H", player, 43 + 14 * 5, 0)
+        if without_bag:
+            struct.pack_into("<H", player, 43 + 13 * 5, 0)
         overrides[player_handle] = bytes(player)
     return overrides
 
@@ -333,16 +369,32 @@ player_handle = struct.unpack_from("<H", n["level_two_data"], 0x4EF0)[0]
 full_coin_overrides.update({handle: raw for handle, raw in coin_overrides.items() if handle != player_handle})
 traces.append(capture("coin-no-purse-full-bag", 17, 21, 41, 18, 1, ["You have no purse!"],
                       overrides=full_coin_overrides))
+traces.append(capture("coin-player-capacity", 17, 21, 41, 18, 1, ["It's too heavy for you"],
+                      overrides=currency_overrides(1, 100000), status_mode=1))
+traces.append(capture("coin-purse-capacity", 17, 21, 41, 18, 1, ["It's too heavy for your Purse"],
+                      overrides=currency_overrides(1, 0x7fffffff), status_mode=1))
+traces.append(capture("coin-purse-no-bag", 17, 21, 41, 18, 1, currency_name(1, 7),
+                      overrides=currency_overrides(1, 7, without_bag=True)))
+traces.append(capture("coin-no-purse-no-bag", 17, 21, 41, 18, 1,
+                      ["You have no purse!", "You have no pack!"],
+                      overrides=currency_overrides(1, 7, without_purse=True, without_bag=True)))
 digest = hashlib.sha256()
 for trace in traces:
     digest.update(bytes.fromhex(trace["resultSha256"]))
 result = dict(sourceSha256=SOURCE_HASH, entryResultSha256=ENTRY_HASH,
               presentationShims=[dict(segment="10d0", offset="049e", operation="RETF", reason="inventory menu refresh")],
               traces=traces, resultSha256=digest.hexdigest())
-with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
-    json.dump(result, output, indent=2)
-    output.write("\n")
+OUTPUT.write_bytes(gzip.compress((json.dumps(result, indent=2) + "\n").encode("utf-8"), mtime=0))
+trace = capture("two-potion-amulet-pile", 17, 21, 41, None, None,
+    ["Enchanted Amulet of Kings", "Elixir of Heal Minor Wounds"],
+    overrides=potion_overrides(2, 1), setup=two_item_pile)
+potion_amulet = dict(sourceSha256=SOURCE_HASH,
+    baseFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(), trace=trace)
+potion_amulet["resultSha256"] = hashlib.sha256(
+    json.dumps(potion_amulet, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+POTION_AMULET_OUTPUT.write_bytes(gzip.compress(json.dumps(potion_amulet, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[
     dict(name=trace["name"], texts=trace["statusCalls"], beforeRecords=len(trace["before"]["allocations"]),
          afterRecords=len(trace["after"]["allocations"]), resultSha256=trace["resultSha256"]) for trace in traces],
-    output=str(OUTPUT)), indent=2))
+    output=str(OUTPUT), potionAmuletSha256=hashlib.sha256(POTION_AMULET_OUTPUT.read_bytes()).hexdigest(),
+    potionAmuletOutput=str(POTION_AMULET_OUTPUT)), indent=2))

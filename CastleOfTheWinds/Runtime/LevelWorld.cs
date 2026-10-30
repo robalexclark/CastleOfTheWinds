@@ -21,6 +21,7 @@ internal sealed class LevelWorld
     internal IReadOnlyList<string> Messages => combatMessages;
     internal void ClearMessages() => combatMessages.Clear();
     internal void PrependMessage(string message) => combatMessages.Insert(0, message);
+    internal void AppendMessage(ushort textId) => combatMessages.Add(OriginalTextRecovery.Read(image, textId));
     internal bool HasSpellChoice => experience is not null;
     internal ushort PendingSpellLevel => experience?.Level ?? 0;
     internal IReadOnlyList<int> PendingSpellChoices => experience?.Choices ?? Array.Empty<int>();
@@ -91,7 +92,7 @@ internal sealed class LevelWorld
     uint RestoreCachedLevel(byte[] stored)
     {
         var restored = LevelStorage.Decode(stored, items.Allocate, items.RegisterEntity, out int used);
-        if (used != stored.Length) throw new InvalidDataException("Trailing level cache records.");
+        if (!LevelStorage.HasValidNativePadding(stored, used)) throw new InvalidDataException("Trailing level cache records.");
         restored.Map.CopyTo(Data, 0xce2); restored.LocalState.CopyTo(Data, 0x4de0);
         ItemStore.Put(Data, 0x4154, restored.EffectQueueHandle);
         handles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -223,11 +224,27 @@ internal sealed class LevelWorld
         if (entry + 9 > code.Length) throw new InvalidDataException("Fountain effect table entry exceeds its original code segment.");
         uint random = ItemStore.Read32(Data, 0x4eb2);
         ReadOnlySpan<byte> effect = code.AsSpan(entry, 9);
+        bool runeOfReturn = FountainDrinkRules.IsRuneOfReturn(category, obj, effect);
+        bool speedIncrease = FountainDrinkRules.IsSpeedIncrease(category, obj, effect);
         bool curePoison = FountainDrinkRules.IsPoisonCure(category, obj, effect);
+        bool clairvoyance = FountainDrinkRules.IsClairvoyance(category, obj, effect);
         bool summonThief = FountainDrinkRules.IsThiefSummon(category, obj, effect);
         bool type32Damage = FountainDrinkRules.IsType32Damage(category, obj, effect);
         bool revealTraps = FountainDrinkRules.IsTrapReveal(category, obj, effect);
         bool detectMonsters = FountainDrinkRules.IsMonsterDetection(category, obj, effect);
+        ushort runeMessage = 0;
+        string? speedMessage = speedIncrease ? ApplySpeedPotion() : null;
+        if (runeOfReturn)
+        {
+            if (PlayerCarries(9, 8)) runeMessage = 0x402;
+            else
+            {
+                var duration = OriginalRandomRules.Next(random, 2); random = duration.State;
+                PlayerExpiryQueue.InsertRuneOfReturn(Data, items, (ushort)(duration.Value + 1));
+                ItemStore.Put(Data, 0x508, 1);
+                runeMessage = 0x2b3;
+            }
+        }
         if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items);
         if (type32Damage)
         {
@@ -267,6 +284,7 @@ internal sealed class LevelWorld
             random = ItemStore.Read32(Data, 0x4eb2);
         }
         string? monsterMessage = detectMonsters ? ApplyDetectMonsters(15) : null;
+        if (clairvoyance) BeginClairvoyanceTarget();
         var result = FountainDrinkRules.Apply(category, Data, obj, effect, ref random);
         if (!result.Applied) return result.MessageId == 0 ? [] : [OriginalTextRecovery.Read(image, result.MessageId)];
         ItemStore.Put32(Data, 0x4eb2, random);
@@ -278,6 +296,8 @@ internal sealed class LevelWorld
         }
         if (result.CurePoison)
             return [OriginalTextRecovery.Read(image, result.MessageId)];
+        if (speedIncrease) return [speedMessage!];
+        if (runeOfReturn) return [OriginalTextRecovery.Read(image, runeMessage)];
         if (result.MessageId != 0) return [OriginalTextRecovery.Read(image, result.MessageId)];
         if (detectMonsters) return monsterMessage is null ? [] : [monsterMessage];
         if (type32Damage) return [];
@@ -754,6 +774,27 @@ internal sealed class LevelWorld
         RequireNoSpellChoice(); combatMessages = [];
         MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
     }
+    internal void ApplyFireBolt(MapPosition target)
+    {
+        RequireNoSpellChoice(); combatMessages = [];
+        MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+    }
+    internal void ApplyLightningBolt(MapPosition target)
+    {
+        RequireNoSpellChoice(); combatMessages = [];
+        MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+    }
+    internal void ApplyColdBall(MapPosition target)
+    {
+        RequireNoSpellChoice(); combatMessages = [];
+        MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, combatMessages).Apply();
+    }
+
+    bool RemoveColdBallSplashEntity(byte index)
+    {
+        RemoveKilledEntity(index);
+        return RemoveIfEmpty(index);
+    }
 
     internal string[] PickupFloor()
     {
@@ -883,22 +924,53 @@ internal sealed class LevelWorld
     }
     internal bool BeginLightSpell(bool continueOverdraw) => BeginImmediateSpell(2, continueOverdraw, null);
     internal bool BeginMagicArrowSpell(bool continueOverdraw) => BeginImmediateSpell(3, continueOverdraw, null);
+    internal void BeginChargedTarget(ushort spellIndex)
+    {
+        if (spellIndex is not (2 or 3 or 7 or 15 or 16)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
+        RequireNoSpellChoice();
+        WorldScheduler.RequireSupported(this, items);
+        Data[0x4eb6] = 1;
+        ItemStore.Put(Data, 0x4eac, Word(0x3d74));
+        ItemStore.Put(Data, 0x32a, 0x29);
+        ItemStore.Put(Data, 0x830, spellIndex);
+        ItemStore.Put(Data, 0x98, 6);
+    }
+    internal bool BeginColdBoltSpell(bool continueOverdraw) => BeginImmediateSpell(7, continueOverdraw, null);
+    internal bool BeginColdBallSpell(bool continueOverdraw) => BeginImmediateSpell(13, continueOverdraw, null);
+    internal bool BeginFireBoltSpell(bool continueOverdraw) => BeginImmediateSpell(15, continueOverdraw, null);
+    internal bool BeginLightningBoltSpell(bool continueOverdraw) => BeginImmediateSpell(16, continueOverdraw, null);
+    internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
+    internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, identifyTarget: handle);
+    internal bool BeginRemoveCurseSpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(17, continueOverdraw, null, identifyTarget: handle);
     internal bool BeginPhaseDoorSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
         => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
-    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null)
+    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null)
     {
         RequireNoSpellChoice();
         if (Data[0x4eb6] != 1) throw new NotSupportedException("This character cannot cast now.");
         if (Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
         ushort spellTime = Word(0x640 + index * 12);
-        ushort expectedTime = index is 1 or 8 or 9 ? (ushort)300 : (ushort)50;
+        ushort expectedTime = index is 10 or 17 ? (ushort)600 : index is 1 or 6 or 8 or 9 ? (ushort)300 : (ushort)50;
         if (spellTime != expectedTime) throw new NotSupportedException("This casting duration needs additional integration.");
+        if (index == 10)
+        {
+            if (identifyTarget is not ushort handle || !IsCarried(handle)) throw new ArgumentException("Choose a carried item for Identify.", nameof(identifyTarget));
+            byte[] item = items.Record(handle);
+            if (item[0] != 6 || MerchantIdentificationRules.IsKnown(item, Data))
+                throw new NotSupportedException("Identify is recovered only for an unidentified kind-6 item.");
+        }
+        if (index == 17)
+        {
+            if (identifyTarget is not ushort handle || !IsCarried(handle)) throw new ArgumentException("Choose a carried cursed item for Remove Curse.", nameof(identifyTarget));
+            if ((items.Record(handle)[9] & 6) != 4)
+                throw new NotSupportedException("Remove Curse is recovered only for identified cursed carried items.");
+        }
         uint random = ItemStore.Read32(Data, 0x4eb2);
         var debit = SpellCastingRules.DebitMana(unchecked((short)Word(0x4d00)), unchecked((sbyte)Data[0x63e + index * 12]), continueOverdraw, ref random);
         if (!debit.Accepted) return false;
         WorldScheduler.RequireSupported(this, items);
         string applied;
-        if (index is 4 or 8 or 11 or >= 18 and <= 20) applied = "";
+        if (index is 4 or 8 or 10 or 11 or 17 or >= 18 and <= 20) applied = "";
         else if (index == 12) applied = OriginalTextRecovery.Read(image, 900);
         else if (index is 0 or 14 or 30)
         {
@@ -906,7 +978,7 @@ internal sealed class LevelWorld
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
             applied = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
         }
-        else if (index is 1 or 2 or 3 or 9) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
+        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
         else
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
@@ -919,12 +991,12 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-        if (index is 2 or 3)
+        if (index is 2 or 3 or 7 or 13 or 15 or 16)
         {
             // The original targeted dispatcher restores phase1 even after fatal overdraw.
             Data[0x4eb6] = 1; combatMessages.Add(applied);
             ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
-            ItemStore.Put(Data, 0x830, (ushort)index); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 50);
+            ItemStore.Put(Data, 0x830, (ushort)index); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, spellTime);
             return true;
         }
         if (index == 4)
@@ -941,6 +1013,23 @@ internal sealed class LevelWorld
         if (spellTime > 100 && !AdvanceTurns(ActionCostRules.ScaleRatio(spellTime, Word(0x4d16), Word(0x4d14)), true).NativeResult)
         {
             combatMessages.Add(OriginalTextRecovery.Read(image, 0x27f)); return true;
+        }
+        if (index == 6)
+        {
+            Data[0x4eb6] = 1;
+            ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
+            ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 0);
+            return true;
+        }
+        if (index == 10)
+        {
+            if (identifyTarget is ushort handle && IsCarried(handle)) MerchantIdentificationRules.Apply(items.Record(handle), Data);
+            return true;
+        }
+        if (index == 17)
+        {
+            items.Record(identifyTarget!.Value)[9] |= 7;
+            return true;
         }
         bool apply = index != 5 || PlayerExpiryQueue.CountShields(Data, items) < 5;
         void Finish()
@@ -978,6 +1067,12 @@ internal sealed class LevelWorld
         }
         if (apply && animate is not null && Word(0xb6) != 0 && Data[0x4eb6] == 1) animate(Finish); else Finish();
         return true;
+    }
+
+    bool IsCarried(ushort target)
+    {
+        for (int slot = 0; slot < 15; slot++) if (items.PlayerSlot(slot) == target) return true;
+        return false;
     }
 
     (uint Random, PositionUpdate Position, byte[] Map) PlanPhaseDoor(uint random)
@@ -1031,13 +1126,41 @@ internal sealed class LevelWorld
     bool HasTarget(int index) => Word(0x830) == index && Word(0x98) == 6 && Word(0x32a) == 0x29;
     internal bool HasLightTarget => HasTarget(2);
     internal bool HasMagicArrowTarget => HasTarget(3);
+    internal bool HasColdBoltTarget => HasTarget(7);
+    internal bool HasColdBallTarget => HasTarget(13);
+    internal bool HasFireBoltTarget => HasTarget(15);
+    internal bool HasLightningBoltTarget => HasTarget(16);
+    internal bool HasClairvoyanceTarget => HasTarget(6);
+    void BeginClairvoyanceTarget()
+    {
+        ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
+        ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6);
+    }
     internal void CompleteMagicArrowTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(3, target, animate);
+    internal void CompleteColdBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(7, target, animate);
+    internal void CompleteColdBallTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(13, target, animate);
+    internal void CompleteFireBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(15, target, animate);
+    internal void CompleteLightningBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(16, target, animate);
+    void CompleteProjectileTarget(int index, MapPosition target, Action<ProjectileAnimation, Action> animate)
     {
         RequireNoSpellChoice();
-        if (!HasMagicArrowTarget) throw new ArgumentException("No Magic Arrow target is pending.");
+        if (!HasTarget(index)) throw new ArgumentException(index switch { 3 => "No Magic Arrow target is pending.", 7 => "No Cold Bolt target is pending.", 13 => "No Cold Ball target is pending.", 15 => "No Fire Bolt target is pending.", _ => "No Lightning Bolt target is pending." });
         WorldScheduler.RequireSupported(this, items);
         var messages = new List<string>();
-        var plan = MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, messages);
+        var plan = index switch
+        {
+            3 => MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
+            7 => MagicArrowActions.PrepareColdBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
+            13 => MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages),
+            15 => MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
+            16 => MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
+            _ => throw new ArgumentOutOfRangeException(nameof(index))
+        };
         ushort elapsed = Word(0x32e); combatMessages = messages;
         ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72));
         void FinishTime()
@@ -1069,8 +1192,25 @@ internal sealed class LevelWorld
         if (elapsed != 0) AdvanceTurns(ActionCostRules.ScaleRatio(elapsed, Word(0x4d16), Word(0x4d14)));
         ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x32a, 0);
     }
+    internal void CompleteClairvoyanceTarget(MapPosition target)
+    {
+        RequireNoSpellChoice();
+        if (!HasClairvoyanceTarget) throw new ArgumentException("No Clairvoyance target is pending.");
+        if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
+        WorldScheduler.RequireSupported(this, items);
+        byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
+        EpisodeTwoClairvoyanceRules.Reveal(map, World.Width, World.Height, target, image.Data(image.Segments[20]));
+        combatMessages = [OriginalTextRecovery.Read(image, 0x39c)];
+        ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72)); map.CopyTo(Data, 0xce2);
+        ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x32a, 0);
+    }
     internal void CancelLightTarget() => CancelTarget(2);
     internal void CancelMagicArrowTarget() => CancelTarget(3);
+    internal void CancelColdBoltTarget() => CancelTarget(7);
+    internal void CancelColdBallTarget() => CancelTarget(13);
+    internal void CancelFireBoltTarget() => CancelTarget(15);
+    internal void CancelLightningBoltTarget() => CancelTarget(16);
+    internal void CancelClairvoyanceTarget() => CancelTarget(6);
     void CancelTarget(int index)
     {
         RequireNoSpellChoice();
@@ -1099,7 +1239,7 @@ internal sealed class LevelWorld
         if (experience.IsComplete)
         {
             experience = null; var continuation = finishExperience!; finishExperience = null; continuation();
-            var encounter = finishEncounter; finishEncounter = null; encounter?.Invoke();
+            if (experience is null) { var encounter = finishEncounter; finishEncounter = null; encounter?.Invoke(); }
         }
         return combatMessages.ToArray();
     }
@@ -1168,6 +1308,44 @@ internal sealed class LevelWorld
         var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
         DispatchQueuedTime();
         return result;
+    }
+
+    internal void RestUntilHealed()
+    {
+        while (unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe)))
+        {
+            var advance = AdvanceTurns(50, true);
+            bool nearby = advance.NativeResult && HasNearbyRestInterruptEntity();
+            if (advance.NativeResult && !nearby) continue;
+            if (unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe))) AppendMessage(0x27f);
+            return;
+        }
+    }
+
+    bool HasNearbyRestInterruptEntity()
+    {
+        ushort handle = Word(0x4eba);
+        if (handle == 0) return false;
+        byte[] list = items.Record(handle);
+        int count = ItemStore.Word(list, 0);
+        if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
+        byte[] graphics = image.Data(image.Segments[20]);
+        var player = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+        for (int i = 0; i < count; i++)
+        {
+            byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
+            if (entity.Length < 24) throw new InvalidDataException("Truncated creature record.");
+            var position = new MapPosition(entity[23], entity[22]);
+            if (position.X >= 64 || position.Y >= 64) throw new NotSupportedException("Health-rest creature scan outside the native map is not recovered.");
+            bool visible = VisibilityRules.HasLineOfSight(position, player,
+                point => (graphics[0x10e + Data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
+            if (!visible) continue;
+            int cell = 0xce2 + (position.Y * 64 + position.X) * 3;
+            if ((Data[cell + 1] & 4) == 0 &&
+                EntityDataRecovery.ReadDisplayRange(image, entity[1]) < MovementRules.GetDistance(position, player)) continue;
+            return true;
+        }
+        return false;
     }
 
     internal void SearchNearby()

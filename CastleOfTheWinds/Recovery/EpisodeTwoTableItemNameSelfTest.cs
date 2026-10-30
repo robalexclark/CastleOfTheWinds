@@ -9,7 +9,7 @@ public static class EpisodeTwoTableItemNameSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string ContainerHash = "80d08592da3be24344a3b1ee7add9f659465ed1732fd9e2e4a5b757737fca165";
-    const string ChargedHash = "89ace8a8f8b197c1842f4ce93857cecbf0d46b42d2de2722737fcf5a4214f77c";
+    const string ChargedHash = "d8c9d99c17b0954dc16801a3ea367cae13e377056b83cf6557effa38f1cf2535";
 
     public static void Run(NeImage[] games)
     {
@@ -17,22 +17,30 @@ public static class EpisodeTwoTableItemNameSelfTest
         Require(image.Sha256 == SourceHash, "C2 table item-name fixtures belong to a different executable.");
         using JsonDocument container = Load("episode-2-container-item-names.json.gz");
         using JsonDocument charged = Load("episode-2-charged-item-names.json.gz");
+        using JsonDocument fixedNames = Load("episode-2-fixed-item-names.json.gz");
         int containerCases = Replay(image, container.RootElement, ContainerHash, 212, "cloak/container");
-        int chargedCases = Replay(image, charged.RootElement, ChargedHash, 324, "wand/staff");
+        int chargedCases = Replay(image, charged.RootElement, ChargedHash, 404, "wand/staff");
+        int fixedNameCases = Replay(image, fixedNames.RootElement,
+            "cff1dde1291072ab938b9a7ed8cfe26e53a69653a8e973901fa4a8f143f166ef", 32, "fixed item");
 
         byte[] unsupportedCloak = new byte[22]; unsupportedCloak[0] = 12; unsupportedCloak[1] = 8; unsupportedCloak[9] = 1;
         byte[] unsupportedContainer = new byte[45]; unsupportedContainer[0] = 16; unsupportedContainer[1] = 14;
         unsupportedContainer[9] = 0x81;
         byte[] unsupportedWand = new byte[42]; unsupportedWand[0] = 3; unsupportedWand[1] = 20; unsupportedWand[9] = 1;
-        byte[] unsupportedStaff = new byte[42]; unsupportedStaff[0] = 4; unsupportedStaff[1] = 7; unsupportedStaff[9] = 1;
+        byte[] unsupportedStaff = new byte[42]; unsupportedStaff[0] = 4; unsupportedStaff[1] = 17; unsupportedStaff[9] = 1;
+        byte[] unsupportedFood = new byte[22]; unsupportedFood[0] = 17; unsupportedFood[1] = 1;
+        byte[] unsupportedDevice = new byte[22]; unsupportedDevice[0] = 19; unsupportedDevice[1] = 2;
         Require(!EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedCloak) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedContainer) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedWand) &&
-                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedStaff),
-            "C2 unsupported cloak, container or charged-item subtype was admitted.");
+                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedStaff) &&
+                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedFood) &&
+                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedDevice),
+            "C2 unsupported cloak, container, charged-item or fixed-item subtype was admitted.");
 
-        RunSnapshotWiring(image, container.RootElement.GetProperty("names"), charged.RootElement.GetProperty("names"));
-        Console.WriteLine($"PASS C2 table item names: {containerCases} cloak/container and {chargedCases} charged wand/staff native subtype/flag cases match; carried-item snapshot wiring also matches.");
+        RunSnapshotWiring(image, container.RootElement.GetProperty("names"), charged.RootElement.GetProperty("names"),
+            fixedNames.RootElement.GetProperty("names"));
+        Console.WriteLine($"PASS C2 table item names: {containerCases} cloak/container, {chargedCases} wand/staff and {fixedNameCases} fixed item native subtype/flag cases match; carried-item snapshot wiring also matches.");
     }
 
     static JsonDocument Load(string name)
@@ -66,8 +74,9 @@ public static class EpisodeTwoTableItemNameSelfTest
             byte flags = row.GetProperty("flags").GetByte();
             byte[] item = Convert.FromHexString(row.GetProperty("itemHex").GetString()!);
             string expected = row.GetProperty("text").GetString()!;
-            Require(item[0] == kind && item[1] == subtype && item[9] == flags &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(item) &&
+            bool fixedNameItem = item.Length >= 10 && item[0] is 17 or 19 or 20;
+            bool supported = fixedNameItem || EpisodeTwoTableItemNameRecovery.IsSupported(item);
+            Require(item[0] == kind && item[1] == subtype && item[9] == flags && supported &&
                     EpisodeTwoTableItemNameRecovery.ReadName(image, item) == expected,
                 $"C2 native kind{kind} subtype{subtype} flags{flags} name changed.");
             cases++;
@@ -75,7 +84,7 @@ public static class EpisodeTwoTableItemNameSelfTest
         return cases;
     }
 
-    static void RunSnapshotWiring(NeImage image, JsonElement containers, JsonElement charged)
+    static void RunSnapshotWiring(NeImage image, JsonElement containers, JsonElement charged, JsonElement fixedNames)
     {
         string itemUsePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
             "CastleOfTheWinds/evidence/ghidra/episode-2-item-use-oracle.json.gz"));
@@ -117,6 +126,17 @@ public static class EpisodeTwoTableItemNameSelfTest
         state = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false).Snapshot();
         Require(state.Bag.Any(item => item.Handle == handle && item.Name == "Staff of Heal Medium Wounds 6 charges"),
             "C2 identified staff is not exposed in the bag.");
+
+        foreach ((byte kind, string name) in new (byte Kind, string Name)[] { (17, "Food"), (19, "A magical device"), (20, "A scrap of parchment") })
+        {
+            JsonElement row = fixedNames.EnumerateArray().First(item => item.GetProperty("kind").GetByte() == kind &&
+                item.GetProperty("flags").GetByte() == 0);
+            world = AddBagItem(RestoreWorld(before), Convert.FromHexString(row.GetProperty("itemHex").GetString()!));
+            handle = OnlyBagItem(world);
+            state = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false).Snapshot();
+            Require(state.Bag.Any(item => item.Handle == handle && item.Name == name),
+                $"C2 kind{kind} fixed name is not exposed in the bag.");
+        }
     }
 
     static RecoveredEpisodeTwoStartWorld RestoreWorld(JsonElement input)

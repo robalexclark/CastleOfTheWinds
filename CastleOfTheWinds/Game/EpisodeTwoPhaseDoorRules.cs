@@ -187,7 +187,7 @@ public static class EpisodeTwoPhaseDoorRules
         WriteWord(data, 0x4EE4, viewX + viewWidth);
     }
 
-    static void UpdateViewport(Span<byte> data, int x, int y, int width, int height)
+    internal static void UpdateViewport(Span<byte> data, int x, int y, int width, int height)
     {
         if (x < Word(data, 0x0244) + Word(data, 0x3D92) ||
             unchecked((ushort)(Word(data, 0x4EE4) - Word(data, 0x0244))) < x)

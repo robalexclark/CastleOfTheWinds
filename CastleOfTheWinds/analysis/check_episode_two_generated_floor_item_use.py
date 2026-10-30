@@ -1,0 +1,386 @@
+"""Capture one native C2 generated-floor consumable use on levels three through five."""
+import contextlib
+import argparse
+import gzip
+import hashlib
+import io
+import json
+import runpy
+import struct
+import sys
+from pathlib import Path
+
+from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS,
+                               UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
+
+ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
+parser = argparse.ArgumentParser()
+parser.add_argument("--level", type=int, choices=(3, 4, 5), default=3)
+parser.add_argument("--item", choices=("water", "minor-healing", "healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion"), default="water")
+parser.add_argument("--kind", type=int, choices=(1, 2))
+parser.add_argument("--subtype", type=int)
+parser.add_argument("--health", type=int, default=8)
+parser.add_argument("--maximum-health", type=int, default=10)
+parser.add_argument("--mana", type=int, default=0)
+parser.add_argument("--maximum-mana", type=int, default=5)
+parser.add_argument("--repeat-active", action="store_true",
+                    help="use a second supported status potion while its native timed effect is active")
+parser.add_argument("--repeat-active-twice", action="store_true",
+                    help="capture a third use after the first two status potions")
+args = parser.parse_args()
+if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
+    parser.error("--repeat-active-twice is currently captured only for a resistance potion")
+if args.repeat_active_twice:
+    args.repeat_active = True
+if args.repeat_active and args.item not in ("blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion"):
+    parser.error("--repeat-active is recovered only for Blindness, Invisibility, True Sight and resistance potions")
+if args.item == "healing" and (args.kind, args.subtype) not in {
+        (1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31)}:
+    parser.error("healing requires one recovered native kind/subtype pair")
+if args.item == "mana" and args.subtype not in (12, 17, 28):
+    parser.error("mana requires a recovered native subtype 12, 17 or 28")
+if args.item == "neutralize-poison" and (args.kind, args.subtype) not in {(1, 11), (2, 15)}:
+    parser.error("neutralize-poison requires potion (kind1/subtype11) or scroll (kind2/subtype15)")
+if args.item == "attribute-change" and (args.kind, args.subtype) not in {(1, subtype) for subtype in range(34, 42)}:
+    parser.error("attribute-change requires potion kind1 subtype34 through41")
+if args.item == "restore-attribute" and (args.kind, args.subtype) not in {(1, subtype) for subtype in range(23, 27)}:
+    parser.error("restore-attribute requires potion kind1 subtype23 through26")
+if args.item == "map-quadrant" and (args.kind, args.subtype) != (2, 18):
+    parser.error("map-quadrant requires scroll kind2 subtype18")
+if args.item == "map-level" and (args.kind, args.subtype) != (2, 38):
+    parser.error("map-level requires scroll kind2 subtype38")
+if args.item == "object-potion" and (args.kind, args.subtype) != (1, 5):
+    parser.error("object-potion requires potion kind1 subtype5")
+if args.item == "object-scroll" and (args.kind, args.subtype) != (2, 7):
+    parser.error("object-scroll requires scroll kind2 subtype7")
+if args.item == "trap-potion" and (args.kind, args.subtype) != (1, 8):
+    parser.error("trap-potion requires potion kind1 subtype8")
+if args.item == "trap-scroll" and (args.kind, args.subtype) != (2, 9):
+    parser.error("trap-scroll requires scroll kind2 subtype9")
+if args.item == "monsters-potion" and (args.kind, args.subtype) != (1, 4):
+    parser.error("monsters-potion requires potion kind1 subtype4")
+if args.item == "monsters-scroll" and (args.kind, args.subtype) != (2, 8):
+    parser.error("monsters-scroll requires scroll kind2 subtype8")
+if args.item == "levitation-potion" and (args.kind, args.subtype) != (1, 1):
+    parser.error("levitation-potion requires potion kind1 subtype1")
+if args.item == "levitation-scroll" and (args.kind, args.subtype) != (2, 11):
+    parser.error("levitation-scroll requires scroll kind2 subtype11")
+if args.item == "blindness-potion" and (args.kind, args.subtype) != (1, 3):
+    parser.error("blindness-potion requires potion kind1 subtype3")
+if args.item == "true-sight-potion" and (args.kind, args.subtype) != (1, 9):
+    parser.error("true-sight-potion requires potion kind1 subtype9")
+if args.item == "invisibility-potion" and (args.kind, args.subtype) != (1, 13):
+    parser.error("invisibility-potion requires potion kind1 subtype13")
+if args.item == "resist-fire-potion" and (args.kind, args.subtype) != (1, 18):
+    parser.error("resist-fire-potion requires potion kind1 subtype18")
+if args.item == "resistance-potion" and (args.kind != 1 or args.subtype not in range(18, 23)):
+    parser.error("resistance-potion requires potion kind1 subtype18 through22")
+if args.item in ("water", "minor-healing") and (args.kind is not None or args.subtype is not None):
+    parser.error("--kind/--subtype are used only with healing and mana")
+if args.item != "healing" and (args.health != 8 or args.maximum_health != 10):
+    parser.error("health arguments are only used with --item healing")
+if args.item != "mana" and (args.mana != 0 or args.maximum_mana != 5):
+    parser.error("mana arguments are only used with --item mana")
+if not -32768 <= args.mana <= args.maximum_mana <= 32767:
+    parser.error("mana must be a valid signed C2 pair")
+if not 0 <= args.health <= args.maximum_health <= 32767:
+    parser.error("healing health must be a valid nonnegative signed C2 health pair")
+health_suffix = "" if (args.health, args.maximum_health) == (8, 10) else f"-health{args.health}-max{args.maximum_health}"
+if args.item == "water":
+    output_name = "episode-2-generated-floor-item-use-oracle.json.gz" if args.level == 3 else f"episode-2-generated-floor-item-use-level{args.level}-oracle.json.gz"
+elif args.repeat_active_twice:
+    output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-twice-oracle.json.gz"
+elif args.repeat_active and args.item == "resistance-potion":
+    output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-oracle.json.gz"
+elif args.repeat_active:
+    output_name = f"episode-2-generated-floor-{args.item}-level{args.level}-repeat-active-oracle.json.gz"
+elif args.item in ("map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion"):
+    output_name = f"episode-2-generated-floor-{args.item}-level{args.level}-oracle.json.gz"
+elif args.item == "resistance-potion":
+    output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-oracle.json.gz"
+elif args.item == "healing":
+    output_name = f"episode-2-generated-floor-healing-level{args.level}-kind{args.kind}-subtype{args.subtype}{health_suffix}-oracle.json.gz"
+elif args.item == "restore-attribute":
+    output_name = f"episode-2-generated-floor-restore-attribute-level{args.level}-subtype{args.subtype}-oracle.json.gz"
+elif args.item == "attribute-change":
+    output_name = f"episode-2-generated-floor-attribute-change-level{args.level}-subtype{args.subtype}-oracle.json.gz"
+elif args.item == "neutralize-poison":
+    output_name = f"episode-2-generated-floor-neutralize-poison-level{args.level}-kind{args.kind}-subtype{args.subtype}-oracle.json.gz"
+elif args.item == "mana":
+    output_name = f"episode-2-generated-floor-mana-level{args.level}-subtype{args.subtype}-mana{args.mana}-max{args.maximum_mana}-oracle.json.gz"
+else:
+    output_name = f"episode-2-generated-floor-minor-healing-level{args.level}-oracle.json.gz"
+OUTPUT = EVIDENCE / output_name
+TEMP_GENERATOR = Path(f"/tmp/episode-2-generated-floor-{args.item}-level{args.level}.json.gz")
+
+sys.argv = ["check_episode_two_generated_level_generator.py", "--level", str(args.level),
+            "--output", str(TEMP_GENERATOR)]
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        generated = runpy.run_path(str(ROOT / "CastleOfTheWinds/analysis/check_episode_two_generated_level_generator.py"))
+finally:
+    TEMP_GENERATOR.unlink(missing_ok=True)
+
+cpu, heap, data_base, segments = (generated[key] for key in ("cpu", "heap", "base", "segments"))
+native = generated["native"]
+native_globals = generated["native_globals"]
+# The generator's DOS-time shim leaves the next handle occupied by an 8-byte
+# allocator record. Continue at free logical storage, as the other item-use oracle does.
+native_globals["next_handle"] = max(heap) + 2
+native_globals["next_pointer"] = max(pointer + ((length + 15) & ~15)
+                                     for pointer, length in heap.values())
+
+
+def call(segment, offset, arguments):
+    sp = 0xE000
+    cpu.mem_write(data_base + sp, struct.pack("<HH" + "H" * len(arguments), 0xFFF0, 0xD000, *arguments))
+    for register, value in ((UC_X86_REG_CS, segments[segment]["address"] >> 4),
+                            (UC_X86_REG_DS, data_base >> 4),
+                            (UC_X86_REG_SS, data_base >> 4),
+                            (UC_X86_REG_SP, sp)):
+        cpu.reg_write(register, value)
+    cpu.emu_start(segments[segment]["address"] + offset, 0xDFFF0, count=2_000_000)
+    assert (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)) == (0xD000, 0xFFF0)
+    return cpu.reg_read(UC_X86_REG_AX)
+
+
+before_data = bytes(cpu.mem_read(data_base, 0x10000))
+assert struct.unpack_from("<H", before_data, 0x0096)[0] == args.level
+assert (before_data[0x0388], before_data[0x038A]) == (24 + args.level * 8,) * 2
+before_handles = set(heap)
+subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 2
+kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 1
+item_handle = call(10, 0x07C0, [64, subtype, kind, 0])
+assert item_handle not in before_handles
+
+player_handle = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
+player_pointer, player_length = heap[player_handle]
+player = bytearray(cpu.mem_read(data_base + player_pointer, player_length))
+bag_handle = struct.unpack_from("<H", player, 43 + 13 * 5)[0]
+bag_pointer, bag_length = heap[bag_handle]
+bag = bytearray(cpu.mem_read(data_base + bag_pointer, bag_length))
+count, capacity = struct.unpack_from("<HH", bag, 36)
+assert count == 0 and capacity == 1
+struct.pack_into("<HH", bag, 36, 1, 1)
+struct.pack_into("<H", bag, 43, item_handle)
+struct.pack_into("<H", player, 0x3F, bag_handle)
+cpu.mem_write(data_base + bag_pointer, bytes(bag))
+cpu.mem_write(data_base + player_pointer, bytes(player))
+if args.item in ("minor-healing", "healing"):
+    cpu.mem_write(data_base + 0x4E02, struct.pack("<HH", args.health, args.maximum_health))
+elif args.item == "mana":
+    cpu.mem_write(data_base + 0x4E06, struct.pack("<hh", args.mana, args.maximum_mana))
+
+before_data = bytes(cpu.mem_read(data_base, 0x10000))
+before_allocations = [dict(handle=handle, length=length,
+                           hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                      for handle, (pointer, length) in sorted(heap.items())]
+native["status_calls"].clear()
+native["user_calls"].clear()
+native_return = call(10, 0x1538, [15])
+after_data = bytes(cpu.mem_read(data_base, 0x10000))
+after_allocations = [dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())]
+if args.repeat_active:
+    second_handle = call(10, 0x07C0, [64, subtype, kind, 0])
+    player_handle = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
+    player_pointer, player_length = heap[player_handle]
+    player = bytearray(cpu.mem_read(data_base + player_pointer, player_length))
+    bag_handle = struct.unpack_from("<H", player, 43 + 13 * 5)[0]
+    bag_pointer, bag_length = heap[bag_handle]
+    bag = bytearray(cpu.mem_read(data_base + bag_pointer, bag_length))
+    assert struct.unpack_from("<HH", bag, 36) == (0, 1)
+    struct.pack_into("<HH", bag, 36, 1, 1)
+    struct.pack_into("<H", bag, 43, second_handle)
+    struct.pack_into("<H", player, 0x3F, bag_handle)
+    cpu.mem_write(data_base + bag_pointer, bytes(bag))
+    cpu.mem_write(data_base + player_pointer, bytes(player))
+    item_handle = second_handle
+    before_data = bytes(cpu.mem_read(data_base, 0x10000))
+    before_allocations = [dict(handle=handle, length=length,
+                               hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                          for handle, (pointer, length) in sorted(heap.items())]
+    native["status_calls"].clear()
+    native["user_calls"].clear()
+    native_return = call(10, 0x1538, [15])
+    after_data = bytes(cpu.mem_read(data_base, 0x10000))
+    after_allocations = [dict(handle=handle, length=length,
+                              hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                         for handle, (pointer, length) in sorted(heap.items())]
+    if args.repeat_active_twice:
+        third_handle = call(10, 0x07C0, [64, subtype, kind, 0])
+        player_handle = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
+        player_pointer, player_length = heap[player_handle]
+        player = bytearray(cpu.mem_read(data_base + player_pointer, player_length))
+        bag_handle = struct.unpack_from("<H", player, 43 + 13 * 5)[0]
+        bag_pointer, bag_length = heap[bag_handle]
+        bag = bytearray(cpu.mem_read(data_base + bag_pointer, bag_length))
+        assert struct.unpack_from("<HH", bag, 36) == (0, 1)
+        struct.pack_into("<HH", bag, 36, 1, 1)
+        struct.pack_into("<H", bag, 43, third_handle)
+        struct.pack_into("<H", player, 0x3F, bag_handle)
+        cpu.mem_write(data_base + bag_pointer, bytes(bag))
+        cpu.mem_write(data_base + player_pointer, bytes(player))
+        item_handle = third_handle
+        before_data = bytes(cpu.mem_read(data_base, 0x10000))
+        before_allocations = [dict(handle=handle, length=length,
+                                   hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                              for handle, (pointer, length) in sorted(heap.items())]
+        native["status_calls"].clear()
+        native["user_calls"].clear()
+        native_return = call(10, 0x1538, [15])
+        after_data = bytes(cpu.mem_read(data_base, 0x10000))
+        after_allocations = [dict(handle=handle, length=length,
+                                  hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                             for handle, (pointer, length) in sorted(heap.items())]
+true_sight_expiry = None
+if args.item == "true-sight-potion" and not args.repeat_active:
+    current_before = bytes(cpu.mem_read(data_base + 0x4F1E, 10)).hex()
+    counter_before = struct.unpack_from("<H", after_data, 0x4A46)[0]
+    message_count = len(native["status_calls"])
+    expiry_return = call(13, 0x02E4, [30, 0x4DEC, 0x4F1E])
+    expiry_data = bytes(cpu.mem_read(data_base, 0x10000))
+    true_sight_expiry = dict(
+        duration=30, nativeReturn=expiry_return, currentBefore=current_before,
+        currentAfter=expiry_data[0x4F1E:0x4F28].hex(), queueHandleBefore=struct.unpack_from("<H", after_data, 0x4DEC)[0],
+        queueHandleAfter=struct.unpack_from("<H", expiry_data, 0x4DEC)[0],
+        counterBefore=counter_before, counterAfter=struct.unpack_from("<H", expiry_data, 0x4A46)[0],
+        resistanceWordBefore=struct.unpack_from("<H", after_data, 0x4940)[0],
+        resistanceWordAfter=struct.unpack_from("<H", expiry_data, 0x4940)[0],
+        dataSegment=expiry_data.hex(),
+        allocations=[dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())],
+        statusCalls=native["status_calls"][message_count:])
+    expected_expiry_data = bytearray(after_data)
+    struct.pack_into("<H", expected_expiry_data, 0x4A46, (counter_before - 1) & 0xFFFF)
+    struct.pack_into("<H", expected_expiry_data, 0x4F1E, 0)
+    assert expiry_return == 1 and expiry_data[:0x6000] == expected_expiry_data[:0x6000] and \
+        expiry_data[0x4F1E:0x4F28] == bytes.fromhex("00004900ffff00000000") and \
+        struct.unpack_from("<H", expiry_data, 0x4A46)[0] == 0 and \
+        struct.unpack_from("<H", expiry_data, 0x4940)[0] == struct.unpack_from("<H", after_data, 0x4940)[0] and \
+        struct.unpack_from("<H", expiry_data, 0x4DEC)[0] == 0 and \
+        native["status_calls"][message_count:] == [] and \
+        [dict(handle=handle, length=length, hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+         for handle, (pointer, length) in sorted(heap.items())] == after_allocations
+invisibility_expiry = None
+if args.item == "invisibility-potion" and not args.repeat_active:
+    current_before = bytes(cpu.mem_read(data_base + 0x4F1E, 10)).hex()
+    counter_before = struct.unpack_from("<H", after_data, 0x4A42)[0]
+    message_count = len(native["status_calls"])
+    expiry_return = call(13, 0x02E4, [30, 0x4DEC, 0x4F1E])
+    expiry_data = bytes(cpu.mem_read(data_base, 0x10000))
+    invisibility_expiry = dict(
+        duration=30, nativeReturn=expiry_return, currentBefore=current_before,
+        currentAfter=expiry_data[0x4F1E:0x4F28].hex(), queueHandleBefore=struct.unpack_from("<H", after_data, 0x4DEC)[0],
+        queueHandleAfter=struct.unpack_from("<H", expiry_data, 0x4DEC)[0],
+        counterBefore=counter_before, counterAfter=struct.unpack_from("<H", expiry_data, 0x4A42)[0],
+        statusWordBefore=struct.unpack_from("<H", after_data, 0x493C)[0],
+        statusWordAfter=struct.unpack_from("<H", expiry_data, 0x493C)[0],
+        dataSegment=expiry_data.hex(),
+        allocations=[dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())],
+        statusCalls=native["status_calls"][message_count:])
+    expected_expiry_data = bytearray(after_data)
+    struct.pack_into("<H", expected_expiry_data, 0x4A42, (counter_before - 1) & 0xFFFF)
+    struct.pack_into("<H", expected_expiry_data, 0x4F1E, 0)
+    assert expiry_return == 0xFFFF and expiry_data[:0x6000] == expected_expiry_data[:0x6000] and \
+        expiry_data[0x4F1E:0x4F28] == bytes.fromhex("00004700ffff00000000") and \
+        struct.unpack_from("<H", expiry_data, 0x4A42)[0] == 0 and \
+        struct.unpack_from("<H", expiry_data, 0x493C)[0] == struct.unpack_from("<H", after_data, 0x493C)[0] and \
+        struct.unpack_from("<H", expiry_data, 0x4DEC)[0] == 0 and \
+        native["status_calls"][message_count:] == [] and \
+        [dict(handle=handle, length=length, hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+         for handle, (pointer, length) in sorted(heap.items())] == after_allocations
+blindness_expiry = None
+if args.item == "blindness-potion" and args.repeat_active:
+    current_before = bytes(cpu.mem_read(data_base + 0x4F1E, 10)).hex()
+    queue_before = struct.unpack_from("<H", after_data, 0x4DEC)[0]
+    message_count = len(native["status_calls"])
+    expiry_return = call(13, 0x02E4, [29, 0x4DEC, 0x4F1E])
+    expiry_data = bytes(cpu.mem_read(data_base, 0x10000))
+    blindness_expiry = dict(
+        duration=29, nativeReturn=expiry_return, currentBefore=current_before,
+        currentAfter=expiry_data[0x4F1E:0x4F28].hex(), queueHandleBefore=queue_before,
+        queueHandleAfter=struct.unpack_from("<H", expiry_data, 0x4DEC)[0],
+        dataSegment=expiry_data.hex(),
+        allocations=[dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())],
+        statusCalls=native["status_calls"][message_count:])
+    expected_expiry_data = bytearray(after_data)
+    struct.pack_into("<H", expected_expiry_data, 0x4DEC, 0)
+    struct.pack_into("<H", expected_expiry_data, 0x4F1E, 0)
+    assert expiry_return == 0xFEC0 and expiry_data[:0x6000] == expected_expiry_data[:0x6000] and \
+        expiry_data[0x4F1E:0x4F28] == bytes.fromhex("00006600ffff00000000") and \
+        struct.unpack_from("<H", expiry_data, 0x4DEC)[0] == 0 and \
+        native["status_calls"][message_count:] == []
+attribute_messages = {34: "You feel weaker!", 35: "You feel stupider!", 36: "You feel frailer!", 37: "You feel clumsier!",
+                      38: "You feel stronger!", 39: "You feel smarter!", 40: "You feel hardier!", 41: "You feel nimbler!"}
+expected_message = "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel healthier!"
+expected_status_calls = [] if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll") else 1, expected_message]]
+assert native_return == 1 and native["status_calls"] == expected_status_calls, \
+    f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
+assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + 100
+if args.item == "blindness-potion":
+    assert struct.unpack_from("<HHHHH", after_data, 0x4F1E) == ((29 if args.repeat_active else 30), 102, 0xFFFF, 0, 0)
+knowledge_offset = 0x3D7C if kind == 1 else 0x3D8C
+assert after_data[knowledge_offset + (subtype >> 3)] & (1 << (subtype & 7))
+if args.item in ("minor-healing", "healing"):
+    assert struct.unpack_from("<H", before_data, 0x4E02)[0] == args.health
+    assert struct.unpack_from("<H", before_data, 0x4E04)[0] == args.maximum_health
+    assert args.health <= struct.unpack_from("<H", after_data, 0x4E02)[0] <= args.maximum_health
+elif args.item == "mana":
+    assert struct.unpack_from("<h", before_data, 0x4E06)[0] == args.mana
+    assert struct.unpack_from("<h", before_data, 0x4E08)[0] == args.maximum_mana
+    assert args.mana <= struct.unpack_from("<h", after_data, 0x4E06)[0] <= args.maximum_mana
+assert all(allocation["handle"] != item_handle for allocation in after_allocations)
+
+instruction_slices = {
+    name: dict(segmentIndex=segment, offset=offset, length=length,
+               sha256=hashlib.sha256(segments[segment]["original"][offset:offset + length]).hexdigest())
+    for name, segment, offset, length in (
+        ("factory", 10, 0x07C0, 615), ("use", 10, 0x1538, 590),
+        ("knowledge", 10, 0x196C, 141), ("calendar", 13, 0x0000, 1737),
+        ("mapReveal", 18, 0x2E56, 184), ("objectScan", 18, 0x0F68, 0x3CE),
+        ("trapScan", 18, 0x1036, 218), ("distance", 8, 0x1176, 53),
+        ("category", 17, 0x2290, 37), ("dispatch", 18, 0x01E0, 256),
+        ("effect", 13, 0x070A, 1984))}
+trace = dict(
+    setup=dict(level=args.level, dimensions=[24 + args.level * 8] * 2,
+               generatedLevelResultSha256=generated["result"]["resultSha256"],
+               item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,
+               initialMana=struct.unpack_from("<h", before_data, 0x4E06)[0],
+               expectedMana=struct.unpack_from("<h", after_data, 0x4E06)[0], maximumMana=struct.unpack_from("<h", before_data, 0x4E08)[0],
+               factorySlice=instruction_slices["factory"], useSlice=instruction_slices["use"],
+               knowledgeSlice=instruction_slices["knowledge"], calendarSlice=instruction_slices["calendar"],
+               mapRevealSlice=instruction_slices["mapReveal"],
+               objectScanSlice=instruction_slices["objectScan"],
+               trapScanSlice=instruction_slices["trapScan"], distanceSlice=instruction_slices["distance"],
+               categorySlice=instruction_slices["category"], dispatchSlice=instruction_slices["dispatch"],
+               effectSlice=instruction_slices["effect"],
+               itemHandle=item_handle, playerHandle=player_handle, bagHandle=bag_handle, useSlot=15,
+               initialHealth=struct.unpack_from("<H", before_data, 0x4E02)[0],
+               expectedHealth=struct.unpack_from("<H", after_data, 0x4E02)[0]),
+    before=dict(dataSegment=before_data.hex(), allocations=before_allocations),
+    after=dict(dataSegment=after_data.hex(), allocations=after_allocations),
+    nativeReturn=native_return, statusCalls=native["status_calls"].copy(), trueSightExpiry=true_sight_expiry,
+    invisibilityExpiry=invisibility_expiry,
+    userCalls=native["user_calls"].copy())
+if args.repeat_active:
+    trace["setup"]["repeatActive"] = True
+    trace["setup"]["repeatCount"] = 2 if args.repeat_active_twice else 1
+if blindness_expiry is not None:
+    trace["blindnessExpiry"] = blindness_expiry
+trace["resultSha256"] = hashlib.sha256(json.dumps(trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+fixture = dict(sourceSha256=native["SOURCE_HASH"], trace=trace)
+fixture["resultSha256"] = hashlib.sha256(json.dumps(fixture, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+encoded = gzip.compress(json.dumps(fixture, separators=(",", ":")).encode(), mtime=0)
+OUTPUT.write_bytes(encoded)
+print(json.dumps(dict(output=str(OUTPUT), compressedSha256=hashlib.sha256(encoded).hexdigest(),
+                      resultSha256=fixture["resultSha256"], traceResultSha256=trace["resultSha256"],
+                      itemHandle=item_handle, item=args.item, level=args.level, nativeReturn=native_return,
+                      statusCalls=native["status_calls"]), sort_keys=True))

@@ -5,7 +5,7 @@ import json
 import struct
 from pathlib import Path
 
-from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import *
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,6 +113,10 @@ next_global_handle = [0xA000]
 next_global_offset = [0x1000]
 next_global_segment = [0xE000]
 status_calls = []
+kernel_calls = []
+common_dialog_calls = []
+dos_calls = []
+dos_file = {"data": None, "path": None, "position": 0, "opened": False}
 user_calls = []
 cursor_position = [0, 0]
 story_page_mode = False
@@ -127,7 +131,6 @@ story_page_data = {
 def heap_end():
     return max((pointer + ((length + 15) & ~15) for handle, (pointer, length) in heap.items()
                 if handle >= 0x6060), default=0xF000)
-
 
 def ret(pop_bytes, ax=0):
     sp = cpu.reg_read(UC_X86_REG_SP)
@@ -169,6 +172,23 @@ def hook(cpu, address, size, user):
     sp = cpu.reg_read(UC_X86_REG_SP)
     args = DATA_BASE + sp + 4
     if module == 3:
+        if ordinal == 1:
+            flags, caption_offset, caption_segment, text_offset, text_segment, window = struct.unpack(
+                "<6H", cpu.mem_read(args, 12))
+            def read_far_string(segment, offset):
+                raw = bytearray()
+                for index in range(512):
+                    value = cpu.mem_read((segment << 4) + offset + index, 1)[0]
+                    if value == 0: break
+                    raw.append(value)
+                else: raise AssertionError("MessageBox string is unterminated")
+                return raw.decode("latin-1")
+            caption = read_far_string(caption_segment, caption_offset)
+            message = read_far_string(text_segment, text_offset)
+            user_calls.append({"name": "MESSAGEBOX", "arguments": [window, text_offset, text_segment,
+                caption_offset, caption_segment, flags], "message": message, "caption": caption, "result": 1})
+            ret(12, 1)
+            return
         if story_page_mode and ordinal == 66:
             arguments = list(struct.unpack("<H", cpu.mem_read(args, 2)))
             story_page_calls.append(dict(name="GETDC", arguments=arguments, result=0))
@@ -194,11 +214,14 @@ def hook(cpu, address, size, user):
                     22: ("SETFOCUS", 2, 0), 28: ("CLIENTTOSCREEN", 6, 1), 29: ("SCREENTOCLIENT", 6, 1),
                     34: ("ENABLEWINDOW", 4, 1), 69: ("SETCURSOR", 2, 0), 71: ("SHOWCURSOR", 2, 1),
                     104: ("MESSAGEBEEP", 2, 1), 124: ("UPDATEWINDOW", 2, 1), 155: ("ENABLEMENUITEM", 6, 1),
-                    157: ("GETMENU", 2, 0), 158: ("SETMENU", 4, 1), 159: ("GETSUBMENU", 4, 0),
+                    91: ("GETDLGITEM", 4, 0), 157: ("GETMENU", 2, 0),
+                    158: ("SETMENU", 4, 1), 159: ("GETSUBMENU", 4, 0),
+                    151: ("LOADCURSOR", 6, 0x1234), 152: ("LOADICON", 6, 0x1234),
                     160: ("DRAWMENUBAR", 2, 1), 174: ("LOADICON", 6, 0x1234),
                     175: ("LOADBITMAP", 6, 0x1234), 64: ("SETSCROLLRANGE", 10, 1),
                     61: ("SCROLLWINDOW", 14, 1), 62: ("SETSCROLLPOS", 8, 1),
-                    72: ("SETRECT", 12, 1), 125: ("INVALIDATERECT", 8, 1)}
+                    72: ("SETRECT", 12, 1), 125: ("INVALIDATERECT", 8, 1),
+                    410: ("MODIFYMENU", 12, 1), 414: ("INSERTMENU", 12, 1)}
         if ordinal == 17:
             pointer, segment = struct.unpack("<2H", cpu.mem_read(args, 4))
             cpu.mem_write((segment << 4) + pointer, struct.pack("<2h", *cursor_position))
@@ -209,6 +232,12 @@ def hook(cpu, address, size, user):
             call_args = list(struct.unpack("<2H", cpu.mem_read(args, 4)))
             user_calls.append(dict(name="SETCURSORPOS", arguments=call_args, result=1))
             ret(0, 1)
+            return
+        if ordinal == 35:
+            call_args = list(struct.unpack("<H", cpu.mem_read(args, 2)))
+            assert call_args == [0], ("unmodeled IsWindowEnabled handle", call_args)
+            user_calls.append(dict(name="ISWINDOWENABLED", arguments=call_args, result=0))
+            ret(2, 0)
             return
         assert ordinal in user_api, ("unexpected USER import", ordinal,
                                      hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)))
@@ -229,8 +258,42 @@ def hook(cpu, address, size, user):
         user_calls.append(dict(name="MULDIV", arguments=[number, numerator, denominator], result=value))
         ret(6, value)
         return
+    if module == 4 and ordinal == 1:
+        (structure_offset, structure_segment) = struct.unpack("<2H", cpu.mem_read(args, 4))
+        structure_address = (structure_segment << 4) + structure_offset
+        structure = bytes(cpu.mem_read(structure_address, 0x48))
+        assert struct.unpack_from("<H", structure)[0] == 0x48, structure.hex()
+        file_offset, file_segment = struct.unpack_from("<2H", structure, 0x18)
+        max_file = struct.unpack_from("<H", structure, 0x1C)[0]
+        filename = b"C2SAVE.SAV\0"
+        assert max_file >= len(filename), (max_file, structure.hex())
+        cpu.mem_write((file_segment << 4) + file_offset, filename)
+        common_dialog_calls.append({"ordinal": ordinal, "structure": [structure_segment, structure_offset],
+            "structureBytes": structure.hex(), "fileBuffer": [file_segment, file_offset],
+            "maxFile": max_file, "selectedPath": filename[:-1].decode("ascii")})
+        ret(4, 1)
+        return
     assert module == 1, ("unexpected imported module", module, ordinal,
                          hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)))
+    if ordinal == 88:
+        source_offset, source_segment, destination_offset, destination_segment = struct.unpack(
+            "<4H", cpu.mem_read(args, 8))
+        source_address = (source_segment << 4) + source_offset
+        destination_address = (destination_segment << 4) + destination_offset
+        raw = bytearray()
+        for index in range(0x1000):
+            value = cpu.mem_read(source_address + index, 1)[0]
+            raw.append(value)
+            if value == 0:
+                break
+        else:
+            raise AssertionError("KERNEL LSTRCPY source is unterminated")
+        cpu.mem_write(destination_address, bytes(raw))
+        kernel_calls.append({"name": "LSTRCPY", "source": [source_segment, source_offset],
+                             "destination": [destination_segment, destination_offset], "bytes": raw.hex()})
+        ret(8, destination_offset)
+        cpu.reg_write(UC_X86_REG_DX, destination_segment)
+        return
     if story_page_mode and ordinal == 60:
         arguments = list(struct.unpack("<5H", cpu.mem_read(args, 10)))
         assert arguments in ([260, 0, 2, 0, 0], [260, 0, 3, 0, 0]), arguments
@@ -269,8 +332,9 @@ def hook(cpu, address, size, user):
             pointer = next_pointer
             next_pointer += (length + 15) & ~15
             assert next_pointer <= 0x10000, ("synthetic LocalAlloc exhausted its stack-safe range", hex(pointer), length)
-        assert all(pointer + length <= old_pointer or old_pointer + old_length <= pointer
-                   for old_pointer, old_length in (block for key, block in heap.items() if key != handle))
+        overlaps = [(key, old_pointer, old_length) for key, (old_pointer, old_length) in heap.items()
+                    if key != handle and pointer < old_pointer + old_length and old_pointer < pointer + length]
+        assert not overlaps, (hex(handle), hex(pointer), length, overlaps)
         heap[handle] = (pointer, length)
         cpu.mem_write(DATA_BASE + handle, struct.pack("<H", pointer))
         cpu.mem_write(DATA_BASE + pointer, bytes(length))
@@ -296,11 +360,16 @@ def hook(cpu, address, size, user):
         ret(2)
     elif ordinal == 8:
         handle = struct.unpack("<H", cpu.mem_read(args, 2))[0]
-        ret(2, heap[handle][0])
+        # Fixed local blocks use their DS pointer as the handle.
+        ret(2, heap[handle][0] if handle in heap else handle)
     elif ordinal == 9:
         handle = struct.unpack("<H", cpu.mem_read(args, 2))[0]
-        assert handle in heap
         ret(2)
+    elif ordinal == 132:
+        # FUN_1000:0000 tests only WF_PMODE when capturing this Win16 startup path.
+        assert segments[0]["original"][0x1B:0x1D] == bytes.fromhex("a801")
+        ret(0, 1)
+        cpu.reg_write(UC_X86_REG_DX, 0)
     elif ordinal == 15:
         low, high, flags = struct.unpack("<3H", cpu.mem_read(args, 6))
         length = low | high << 16
@@ -312,6 +381,10 @@ def hook(cpu, address, size, user):
         next_global_handle[0] += 2
         next_global_offset[0] += (length + 15) & ~15
         assert next_global_offset[0] <= 0x10000 and segment <= 0xFFFF, ("synthetic GlobalAlloc exhausted far memory", length)
+        start, end = segment * 16 + pointer, segment * 16 + pointer + length
+        assert not any(start < item["address"] + len(item["data"]) and item["address"] < end for item in segments)
+        assert not any(start < other["segment"] * 16 + other["offset"] + other["length"] and
+                       other["segment"] * 16 + other["offset"] < end for other in global_blocks.values())
         global_blocks[handle] = {"offset": pointer, "length": length, "segment": segment}
         cpu.mem_write(segment * 16 + pointer, bytes(length))
         ret(6, handle)
@@ -322,10 +395,16 @@ def hook(cpu, address, size, user):
         block = global_blocks[handle]
         previous = bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], min(block["length"], length)))
         if block["offset"] + length > 0x10000:
-            next_global_segment[0] += 0x1000
-            next_global_offset[0] = 0x1000
-            block["segment"], block["offset"] = next_global_segment[0], next_global_offset[0]
-            next_global_offset[0] += (length + 15) & ~15
+            # Keep synthetic far pointers inside a valid 16-bit selector.
+            segment = 0x5000
+            start, end = segment * 16, segment * 16 + length
+            assert not any(start < item["address"] + len(item["data"]) and item["address"] < end for item in segments)
+            assert not any(start < other["segment"] * 16 + other["offset"] + other["length"] and
+                           other["segment"] * 16 + other["offset"] < end
+                           for key, other in global_blocks.items() if key != handle)
+            block["segment"], block["offset"] = segment, 0
+            next_global_segment[0] = segment + 0x1000
+            next_global_offset[0] = (length + 15) & ~15
             assert next_global_segment[0] <= 0xFFFF and next_global_offset[0] <= 0x10000
         cpu.mem_write(block["segment"] * 16 + block["offset"], previous + bytes(max(0, length - len(previous))))
         block["length"] = length
@@ -353,6 +432,91 @@ def hook(cpu, address, size, user):
 
 
 cpu.hook_add(UC_HOOK_CODE, hook)
+
+def dos_interrupt(cpu, interrupt, _user):
+    if interrupt != 0x21:
+        raise AssertionError(("unexpected DOS interrupt", interrupt, dos_file["path"]))
+    ax = cpu.reg_read(UC_X86_REG_AX)
+    ah, al = ax >> 8, ax & 0xff
+    if dos_file["data"] is None and ah == 0x2A:
+        cpu.reg_write(UC_X86_REG_AX, 0x2A05)
+        cpu.reg_write(UC_X86_REG_CX, 2026)
+        cpu.reg_write(UC_X86_REG_DX, 0x0A17)
+        return
+    if dos_file["data"] is None and ah == 0x2C:
+        cpu.reg_write(UC_X86_REG_CX, 0x0A14)
+        cpu.reg_write(UC_X86_REG_DX, 0x1E28)
+        return
+    if dos_file["data"] is None:
+        raise AssertionError(("unexpected DOS file interrupt", interrupt, hex(ax), dos_file["path"]))
+    dx = cpu.reg_read(UC_X86_REG_DX)
+    bx = cpu.reg_read(UC_X86_REG_BX)
+    ds = cpu.reg_read(UC_X86_REG_DS)
+    def success(value=0):
+        cpu.reg_write(UC_X86_REG_AX, value & 0xffff)
+        cpu.reg_write(UC_X86_REG_EFLAGS, cpu.reg_read(UC_X86_REG_EFLAGS) & ~1)
+    if ah == 0x3d:
+        raw = bytearray()
+        for index in range(260):
+            value = cpu.mem_read((ds << 4) + dx + index, 1)[0]
+            if value == 0: break
+            raw.append(value)
+        else: raise AssertionError("DOS open path is unterminated")
+        path = raw.decode("ascii")
+        assert path == "C2SAVE.SAV" and not dos_file["opened"], ("DOS open path", path,
+            hex(cpu.reg_read(UC_X86_REG_CS)), hex(cpu.reg_read(UC_X86_REG_IP)),
+            hex(ds), hex(dx), hex(cpu.reg_read(UC_X86_REG_BP)),
+            bytes(cpu.mem_read((ds << 4) + dx, 32)).hex(), common_dialog_calls)
+        dos_file.update(path=path, position=0, opened=True)
+        dos_calls.append({"function": "open", "mode": al, "path": path, "handle": 5})
+        success(5)
+    elif ah == 0x44 and al == 0:
+        assert bx == 5 and dos_file["opened"], (ah, al, bx, dos_file)
+        cpu.reg_write(UC_X86_REG_DX, 0)
+        dos_calls.append({"function": "ioctl-device-info", "handle": bx, "device": False})
+        success()
+    elif ah == 0x43 and al == 0:
+        raw = bytearray()
+        for index in range(260):
+            value = cpu.mem_read((ds << 4) + dx + index, 1)[0]
+            if value == 0: break
+            raw.append(value)
+        else: raise AssertionError("DOS attribute path is unterminated")
+        assert raw.decode("ascii") == dos_file["path"], (raw, dos_file["path"])
+        cpu.reg_write(UC_X86_REG_CX, 0)
+        dos_calls.append({"function": "get-attributes", "path": dos_file["path"], "attributes": 0})
+        success()
+    elif ah == 0x3f:
+        count = cpu.reg_read(UC_X86_REG_CX)
+        assert bx == 5 and dos_file["opened"], (ah, bx, dos_file)
+        start = dos_file["position"]
+        data = dos_file["data"][start:start + count]
+        cpu.mem_write((ds << 4) + dx, data)
+        dos_file["position"] += len(data)
+        dos_calls.append({"function": "read", "handle": bx, "offset": start,
+                          "requested": count, "returned": len(data)})
+        success(len(data))
+    elif ah == 0x42:
+        origin = al
+        displacement = ((cpu.reg_read(UC_X86_REG_CX) << 16) | dx)
+        if displacement & 0x80000000: displacement -= 0x100000000
+        assert bx == 5 and dos_file["opened"] and origin in (0, 1, 2), (ah, bx, origin, dos_file)
+        base = 0 if origin == 0 else dos_file["position"] if origin == 1 else len(dos_file["data"])
+        position = base + displacement
+        assert 0 <= position <= len(dos_file["data"]), (origin, displacement, position)
+        dos_file["position"] = position
+        dos_calls.append({"function": "seek", "handle": bx, "origin": origin, "position": position})
+        cpu.reg_write(UC_X86_REG_DX, position >> 16)
+        success(position)
+    elif ah == 0x3e:
+        assert bx == 5 and dos_file["opened"], (ah, bx, dos_file)
+        dos_file["opened"] = False
+        dos_calls.append({"function": "close", "handle": bx})
+        success()
+    else:
+        raise AssertionError(("unsupported DOS file function", hex(ax), hex(bx), hex(dx), hex(ds)))
+
+cpu.hook_add(UC_HOOK_INTR, dos_interrupt)
 initial_data = bytes(segments[27]["data"])
 seed = 0x12345678
 

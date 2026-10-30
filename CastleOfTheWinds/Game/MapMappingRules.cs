@@ -2,10 +2,19 @@ namespace CastleOfTheWinds.Game;
 
 public static class MapMappingRules
 {
-    // Episode I 10a8:2e56/2f12. The map-level scroll scans the whole map; the map-quadrant scroll picks the
-    // player's half in each axis. Screen invalidation is left to the caller.
+    // Native 10a8:2e56/2f12 and C2 1050:1538 reveal the full map or the player's half on each axis.
+    // Episode II uses its tile marker table at 0xf5; Episode I uses its terrain field at 0x10f.
+    // Screen invalidation is left to the caller.
     public static void Reveal(Span<byte> map, int width, int height, MapPosition player,
         ReadOnlySpan<byte> terrainDefinitions, bool wholeLevel)
+        => Reveal(map, width, height, player, terrainDefinitions, wholeLevel, episodeTwo: false);
+
+    public static void RevealEpisodeTwo(Span<byte> map, int width, int height, MapPosition player,
+        ReadOnlySpan<byte> terrainDefinitions, bool wholeLevel)
+        => Reveal(map, width, height, player, terrainDefinitions, wholeLevel, episodeTwo: true);
+
+    static void Reveal(Span<byte> map, int width, int height, MapPosition player,
+        ReadOnlySpan<byte> terrainDefinitions, bool wholeLevel, bool episodeTwo)
     {
         if (width is < 1 or > 64 || height is < 1 or > 64 || map.Length < height * 64 * 3)
             throw new ArgumentException("Expected a nonempty original bounded map stride.", nameof(map));
@@ -25,7 +34,8 @@ public static class MapMappingRules
             int cell = (y * 64 + x) * 3;
             byte terrain = map[cell];
             map[cell + 1] |= 2;
-            if (terrainDefinitions[0x10f + terrain * 4] == 11) map[cell + 1] &= 0xef;
+            if (episodeTwo ? terrainDefinitions[0xf5 + terrain * 4] != 0 : terrainDefinitions[0x10f + terrain * 4] == 11)
+                map[cell + 1] &= 0xef;
             if (terrain == 0x19) map[cell] = terrain = 0x10;
             if ((map[cell + 1] & 8) != 0)
             {

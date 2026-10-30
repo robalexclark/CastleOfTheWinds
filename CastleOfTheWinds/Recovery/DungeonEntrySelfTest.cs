@@ -5,7 +5,7 @@ using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
-// This fixture covers the public3–6 route, with level6 restricted to recorded stairs.
+// Level6 constructor/cache behavior is internal; player routes stop at level5.
 public static class DungeonEntrySelfTest
 {
     public static void Run(NeImage[] games)
@@ -112,15 +112,23 @@ public static class DungeonEntrySelfTest
             if (!levels.CanEnter(destination, destinationEntry)) throw new InvalidDataException($"Generated level {destination} remains guarded.");
             if (destination == 6)
             {
-                byte[] beforeInvalidEntry = data.ToArray(); string? refusal = null;
-                try { levels.RequirePlayerRoute(6, 2); } catch (NotSupportedException error) { refusal = error.Message; }
-                if (refusal != "Level6 is connected only through level5's recorded down stairs." || !data.SequenceEqual(beforeInvalidEntry))
-                    throw new InvalidDataException("Unrecorded level6 entry did not refuse before mutation.");
+                if (!levels.CanEnterPlayerRoute(6, destinationEntry))
+                    throw new InvalidDataException("Recorded level5 stair entry to level6 is guarded.");
+                byte[] beforeWrongEntry = data.ToArray(); string? wrongEntryRefusal = null;
+                try { levels.RequirePlayerRoute(6, 2); } catch (NotSupportedException error) { wrongEntryRefusal = error.Message; }
+                if (wrongEntryRefusal != "Level6 is connected only through level5's recorded down stairs." ||
+                    !data.SequenceEqual(beforeWrongEntry) || levels.CanEnterPlayerRoute(6, 2))
+                    throw new InvalidDataException("Level6 admitted an unrecorded player entry.");
+                levels.RequirePlayerRoute(destination, destinationEntry);
+                levels.Enter(destination, destinationEntry);
             }
-            if (!levels.CanEnterPlayerRoute(destination, destinationEntry))
-                throw new InvalidDataException($"Recorded player stair entry to generated level {destination} is guarded.");
-            levels.RequirePlayerRoute(destination, destinationEntry);
-            levels.Enter(destination, destinationEntry);
+            else
+            {
+                if (!levels.CanEnterPlayerRoute(destination, destinationEntry))
+                    throw new InvalidDataException($"Recorded player stair entry to generated level {destination} is guarded.");
+                levels.RequirePlayerRoute(destination, destinationEntry);
+                levels.Enter(destination, destinationEntry);
+            }
 
             int destinationMetadata = 0x3d86 + destination * 36;
             int upEntry = destinationMetadata + 12 + destinationEntry * 4;
@@ -152,8 +160,8 @@ public static class DungeonEntrySelfTest
         byte level6Entry = data[level5Metadata + 12 + 2 * 4 + 3];
         byte[] level5Entries = [data[level6Metadata + 12 + 3], data[level6Metadata + 12 + 4 + 3]];
         if (ItemStore.Word(data, 0x96) != 6 || level5Entries.Any(entry => entry is not (2 or 3) || !levels.CanEnterPlayerRoute(5, entry)) ||
-            levels.CanEnterPlayerRoute(6, 0) || levels.CanEnterPlayerRoute(6, ushort.MaxValue))
-            throw new InvalidDataException("Level6's recorded return stairs or random-entry guard changed.");
+            levels.CanEnterPlayerRoute(6, ushort.MaxValue))
+            throw new InvalidDataException("Level6's recorded-entry route or level5 return stairs changed.");
         if (data[level6Metadata + 12 + 2] != 5 || data[level6Metadata + 12 + 4 + 2] != 5)
             throw new InvalidDataException("Level6's two up stairs no longer connect to cached level5.");
         foreach (byte level5Entry in level5Entries)
@@ -161,7 +169,7 @@ public static class DungeonEntrySelfTest
             levels.RequirePlayerRoute(5, level5Entry);
             levels.Enter(5, level5Entry);
             if (ItemStore.Word(data, 0x96) != 5 || !levels.CanEnterPlayerRoute(6, level6Entry))
-                throw new InvalidDataException("Level6's recorded return did not restore level5 or its down stair.");
+                throw new InvalidDataException("Level6 return did not restore level5 and its recorded public entry.");
             levels.RequirePlayerRoute(6, level6Entry);
             levels.Enter(6, level6Entry);
             if (ItemStore.Word(data, 0x96) != 6 || !level6Map.AsSpan().SequenceEqual(data.AsSpan(0xce2, 0x3000)))
@@ -203,6 +211,6 @@ public static class DungeonEntrySelfTest
         if (map.AsSpan().SequenceEqual(later.Player.Data.AsSpan(0xce2, 0x3000)))
             throw new InvalidDataException("Distinct sampled seeds produced an identical generated level.");
 
-        Console.WriteLine("PASS dungeon entry: player stairs reach generated levels3–6; level6 random trapdoor and unlinked level10–20 entries from level6 refuse.");
+        Console.WriteLine("PASS dungeon entry: player stairs reach generated levels3–6; level6 random trapdoor and unlinked level7–20 entries from level6 refuse.");
     }
 }

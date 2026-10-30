@@ -20,7 +20,7 @@ def json_request(path, body=None, expected=200):
             status, payload = response.status, response.read()
     except urllib.error.HTTPError as error:
         status, payload = error.code, error.read()
-    assert status == expected, (path, status, payload)
+    assert expected is None or status == expected, (path, status, payload)
     return json.loads(payload) if payload else None
 
 
@@ -76,7 +76,7 @@ game_id = created["id"]
 state = created["state"]
 assert state["level"] == 0 and (state["x"], state["y"]) == (28, 23)
 fresh_save_refusal = json_request(f"/api/2/games/{game_id}/save", expected=409)
-assert fresh_save_refusal["message"] == "Episode Two save writing is recovered only for an imported level-zero character."
+assert fresh_save_refusal["message"] == "Episode Two save writing is recovered only for an imported character."
 
 scene = json_request(f"/api/2/games/{game_id}/scene")
 assert (scene["scene"]["width"], scene["scene"]["height"]) == (48, 48)
@@ -400,7 +400,50 @@ for obj in state["objects"]:
     handle = int.from_bytes(native_handle_table[index * 2:index * 2 + 2], "little")
     assert handle in native_records and base64.b64decode(obj["state"]) == native_records[handle], index
 
+# Reach generated level three through the live shade story and its recorded stair.
+with gzip.open(evidence / "episode-2-level-two-story-event-oracle.json.gz", "rt") as source:
+    shade_route = json.load(source)
+approach_message = None
+for action in shade_route["routeActions"]:
+    moved = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": action})
+    assert moved["moved"], moved
+    state = moved["state"]
+    if action == 7 and (state["x"], state["y"]) == (10, 5):
+        approach_message = moved["message"]
+assert approach_message and (state["level"], state["x"], state["y"]) == (2, 4, 5)
+story = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": 7})
+assert story["moved"] and story["state"]["story"] and (story["state"]["story"]["page"], story["state"]["story"]["hasNext"]) == (3, False)
+state = json_request(f"/api/2/games/{c2_approach_id}/story/advance", {})
+assert state["story"] is None
+for action in shade_route["descent"]["routeActions"]:
+    moved = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": action})
+    assert moved["moved"], moved
+    state = moved["state"]
+assert (state["level"], state["x"], state["y"]) == (2, 9, 14)
+descent = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": shade_route["descent"]["action"]}, expected=None)
+assert "state" in descent and descent["moved"] and \
+       (descent["state"]["level"], descent["state"]["width"], descent["state"]["height"]) == (3, 48, 48), descent
+level_three_entry = descent["state"]
+floor_move = None
+floor_move_action = None
+for action in range(1, 9):
+    before_candidate = json_request(f"/api/2/games/{c2_approach_id}")["state"]
+    candidate = json_request(f"/api/2/games/{c2_approach_id}/move", {"action": action}, expected=None)
+    if "state" not in candidate:
+        assert candidate.get("message"), candidate
+        assert json_request(f"/api/2/games/{c2_approach_id}")["state"] == before_candidate
+        continue
+    if candidate["moved"]:
+        floor_move = candidate
+        floor_move_action = action
+        break
+    assert candidate["state"] == before_candidate
+assert floor_move is not None and floor_move["message"] is None
+state = floor_move["state"]
+assert state["level"] == 3 and (state["x"], state["y"]) != (level_three_entry["x"], level_three_entry["y"])
+assert state["clock"] > level_three_entry["clock"] and len(base64.b64decode(state["map"])) == 0x3000
+
 unsupported_c2 = binary_json_request("/api/2/games/load", nonwinner_save, expected=400)
 assert unsupported_c2["message"] == "Unrecognized Episode Two version-one variant-one application save."
 
-print("PASS Episode Two HTTP: fresh mode0 route, native page15 import, mode1 connectors, 46 corridor steps and 59-action route match the captured Creeper death; cold C2 load matches every first action, 15 south-floor steps and blocked step16, all three stair approaches and level-two route; the C2 zero-window save stream and moved cold reload match native; unsupported save states and malformed saves refuse.")
+print(f"PASS Episode Two HTTP: fresh mode0 route, native page15 import, mode1 connectors, 46 corridor steps and 59-action route match the captured Creeper death; cold C2 load matches every first action, 15 south-floor steps and blocked step16, all three stair approaches and level-two approach/story route; action10 enters level3 and public action{floor_move_action} advances within that generated floor; the C2 zero-window save stream and moved cold reload match native; unsupported save states and malformed saves refuse.")

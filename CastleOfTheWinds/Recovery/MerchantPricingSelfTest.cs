@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
@@ -36,7 +37,36 @@ public static class MerchantPricingSelfTest
         bool rejected = false;
         try { MerchantPricingRules.IdentificationFee(0); } catch (ArgumentOutOfRangeException) { rejected = true; }
         Require(rejected, "Undefined native fee was exposed.");
-        Console.WriteLine("PASS episode-one merchant pricing: 8,192 native buy/sale/knowledge/fee cases and all 176 merchant-kind acceptance weights.");
+        CheckIdentificationFixture(games[0]);
+        Console.WriteLine("PASS episode-one merchant pricing and identification: 8,192 buy/sale/knowledge/fee cases, all 176 merchant-kind acceptance weights and 18 native identification mutations.");
+    }
+    static void CheckIdentificationFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/merchant-pricing-oracle-episode-1.json"));
+        using JsonDocument fixture = JsonDocument.Parse(File.ReadAllText(path)); var root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == image.Sha256 &&
+            root.GetProperty("identificationResultsSha256").GetString() == "efd48a8c8ffd99149426ae23194a9c8f4f706767098e87e597f23871445089b4",
+            "Native merchant identification fixture identity changed.");
+        var cases = root.GetProperty("identificationCases"); Require(cases.GetArrayLength() == 18, "Native merchant identification cases are incomplete.");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); Span<byte> metadata = stackalloc byte[7];
+        foreach (JsonElement test in cases.EnumerateArray())
+        {
+            byte kind = test.GetProperty("kind").GetByte(), subtype = test.GetProperty("subtype").GetByte();
+            byte[] item = Convert.FromHexString(test.GetProperty("before").GetString()!);
+            int knowledgeOffset = test.GetProperty("knowledgeOffset").GetInt32(); byte[] data = new byte[65536];
+            if (knowledgeOffset >= 0) data[knowledgeOffset] = 0xa0;
+            byte result = MerchantIdentificationRules.Apply(item, data);
+            byte knowledge = knowledgeOffset < 0 ? (byte)0xff : data[knowledgeOffset];
+            Require(result == test.GetProperty("returnValue").GetByte() &&
+                item.AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("after").GetString()!)) &&
+                (knowledgeOffset < 0 || knowledge == test.GetProperty("knowledgeByte").GetByte()),
+                $"Merchant identification kind{kind} differs from native mode3.");
+            metadata[0] = kind; metadata[1] = subtype; BinaryPrimitives.WriteInt32LittleEndian(metadata[2..], knowledgeOffset); metadata[6] = result;
+            hash.AppendData(metadata); hash.AppendData(item);
+            if (knowledgeOffset >= 0) hash.AppendData(data.AsSpan(knowledgeOffset, 1));
+        }
+        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == root.GetProperty("identificationResultsSha256").GetString(),
+            "Managed merchant identification digest differs from native fixture.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

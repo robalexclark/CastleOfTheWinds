@@ -33,4 +33,24 @@ for i in range(192):
   target=(origin[0],max(0,origin[1]-1));cpu.mem_write(0xd0ce2+(target[1]*64+target[0])*3,bytes(((0,16,clear)[i%8-4],6,0)))
  before=snapshot();texts=[];call(22,0x808,[target[0],target[1],0]);traces.append(dict(actor=actor,objectHandle=obj,target=target,before=before,after=snapshot(),texts=texts))
 with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/magic-arrow-effect-episode-1.json.gz','wt') as output:json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual0808/13fe(mode1)/3108/mode3 hostility/149e damage/15e4 kills and experience, original text formatting and all heap records.192 bounded second-area-derived horizontal corridors, opacity and empty tile0/16/ordinary targets; three original creature species, lethal/nonlethal health and varied hostility.','Projectile1602 presentation is a boundary; no spell entry, mana, target selection, scheduler, level-up dialog, nested loot/effect cleanup or browser claim.']),output,separators=(',',':'))
-print(json.dumps(dict(cases=len(traces),texts=sorted({text for t in traces for text in t['texts']})),indent=2))
+
+species_traces=[]
+lethal_species_traces=[]
+actor=actors[0]; actor_pointer,_=heap[actor]
+target=(19,19); origin=(18,19)
+template_code=segments[19]['original']
+species_ids=[species_id for species_id in range(77) if struct.unpack_from('<H',template_code,0xa96+species_id*2)[0]]
+for species_id in species_ids:
+ cpu.mem_write(0,memory);native['heap'].clear();native['heap'].update(heap);native['next_handle']=next_handle
+ record_bytes=bytearray(record(actor)); record_bytes[1]=species_id; struct.pack_into('<HH',record_bytes,2,1000,1000); record_bytes[10]=142; record_bytes[11]=2
+ cpu.mem_write(0xd0000+actor_pointer,bytes(record_bytes));cpu.mem_write(0xd4d1c,bytes((origin[1],origin[0])))
+ cpu.mem_write(0xd4eb2,struct.pack('<I',(0x12345678+species_id*0x10201)&0xffffffff))
+ before=snapshot();texts=[];call(22,0x808,[target[0],target[1],0]);species_traces.append(dict(scenario='nonlethal',species=species_id,actor=actor,target=target,before=before,after=snapshot(),texts=texts))
+ cpu.mem_write(0,memory);native['heap'].clear();native['heap'].update(heap);native['next_handle']=next_handle
+ record_bytes=bytearray(record(actor)); record_bytes[1]=species_id; struct.pack_into('<HH',record_bytes,2,1,1000); record_bytes[10]=142; record_bytes[11]=2
+ cpu.mem_write(0xd0000+actor_pointer,bytes(record_bytes));cpu.mem_write(0xd4d1c,bytes((origin[1],origin[0])))
+ cpu.mem_write(0xd4d04,struct.pack('<H',29));cpu.mem_write(0xd4eb2,struct.pack('<I',(0x87654321+species_id*0x10201)&0xffffffff))
+ before=snapshot();texts=[];call(22,0x808,[target[0],target[1],0]);lethal_species_traces.append(dict(scenario='one-health',species=species_id,actor=actor,target=target,before=before,after=snapshot(),texts=texts))
+with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/magic-arrow-species-episode-1.json.gz','wt') as output:
+ json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),speciesCount=len(species_ids),species=species_ids,traces=species_traces+lethal_species_traces,limits=['Actual original0808 executes adjacent Magic Arrow against a native-shaped record for each non-placeholder Episode I template, at1000 HP and at1 HP with player level29. The existing effect fixture covers clipping, hit/miss, loot and hostility branches. This validates species-table arithmetic, text and non-leveling lethal cleanup; level-up, carried loot/effects, other placements, scheduler and spell-presentation states remain outside this fixture.']),output,separators=(',',':'))
+print(json.dumps(dict(cases=len(traces),speciesCases=len(species_traces),speciesLethalCases=len(lethal_species_traces),texts=sorted({text for t in traces for text in t['texts']})),indent=2))

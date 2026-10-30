@@ -4,6 +4,116 @@ using System.Buffers.Binary;
 
 public static class EpisodeTwoCreatureMovementRules
 {
+    public static bool TryRunSpecies120NoDueTurn(byte[] data, byte[] actor,
+        byte[] creatureDefinitions, byte[] terrainDefinitions, out bool active)
+    {
+        active = false;
+        if (data.Length != 65536 || actor.Length < 38 || creatureDefinitions.Length < 0xbd + 121 * 0x12 ||
+            terrainDefinitions.Length < 0xf6 + 256 * 4)
+            throw new ArgumentException("Expected C2 world state, creature definitions and terrain definitions.");
+        if (actor[1] != 120 || actor[22] >= 64 || actor[23] >= 64 || data[0x4e22] >= 64 || data[0x4e23] >= 64)
+            return false;
+
+        if (actor[2] < actor[4]) actor[2]++;
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        int distance = MovementRules.GetDistance(origin, player);
+        bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
+        {
+            byte tile = data[0x0cf2 + (point.Y * 64 + point.X) * 3];
+            return (terrainDefinitions[0xf6 + tile * 4] & 0x40) == 0;
+        });
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(10));
+        if ((flags & 1) == 0 && distance < creatureDefinitions[0xbd + 120 * 0x12 + 4] && visible)
+        {
+            RandomStep wake = EpisodeTwoRandomRules.Next(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 2);
+            BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), wake.State);
+            if (wake.Value != 0) actor[10] |= 1;
+        }
+        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        if (active && BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;
+        BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+        return true;
+    }
+
+    public static bool TryRunSpecies24NoDueTurn(byte[] data, byte[] actor,
+        byte[] creatureDefinitions, byte[] terrainDefinitions, out bool active)
+    {
+        active = false;
+        if (data.Length != 65536 || actor.Length < 38 || creatureDefinitions.Length < 0xbd + 25 * 0x12 ||
+            terrainDefinitions.Length < 0xf6 + 256 * 4)
+            throw new ArgumentException("Expected C2 world state, species definitions and terrain definitions.");
+        if (actor[1] != 24 || actor[22] >= 64 || actor[23] >= 64 || data[0x4e22] >= 64 || data[0x4e23] >= 64)
+            return false;
+
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        int distance = MovementRules.GetDistance(origin, player);
+        byte range = creatureDefinitions[0xbd + 24 * 0x12 + 4];
+        bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
+        {
+            byte tile = data[0x0cf2 + (point.Y * 64 + point.X) * 3];
+            return (terrainDefinitions[0xf6 + tile * 4] & 0x40) == 0;
+        });
+        bool seesPlayer = visible && (distance < range ||
+            (data[0x0cf2 + (player.Y * 64 + player.X) * 3 + 1] & 4) != 0);
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(10));
+        if ((flags & 0x201) == 0 && distance < range && seesPlayer)
+        {
+            if ((flags & 0x80) == 0)
+            {
+                RandomStep wake = EpisodeTwoRandomRules.Next(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 2);
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), wake.State);
+                if (wake.Value != 0) actor[10] |= 1;
+            }
+            else actor[10] |= 1;
+        }
+        if ((actor[10] & 1) == 0)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14),
+                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a)));
+            return true;
+        }
+
+        actor[26] = 0;
+        if (seesPlayer) { actor[24] = data[0x4e22]; actor[25] = data[0x4e23]; }
+        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        if (BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now) return false;
+        return true;
+    }
+
+    public static bool TryRunSpecies119NoDueTurn(byte[] data, byte[] actor,
+        byte[] creatureDefinitions, byte[] terrainDefinitions, out bool active)
+    {
+        active = false;
+        if (data.Length != 65536 || actor.Length < 38 || creatureDefinitions.Length < 0xbd + 120 * 0x12 ||
+            terrainDefinitions.Length < 0xf6 + 256 * 4)
+            throw new ArgumentException("Expected C2 world state, species definitions and terrain definitions.");
+        if (actor[1] != 119 || actor[22] >= 64 || actor[23] >= 64 || data[0x4e22] >= 64 || data[0x4e23] >= 64)
+            return false;
+
+        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(10));
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
+        {
+            byte tile = data[0x0cf2 + (point.Y * 64 + point.X) * 3];
+            return (terrainDefinitions[0xf6 + tile * 4] & 0x40) == 0;
+        });
+        if ((flags & 1) == 0 && (flags & 0x201) == 0 &&
+            MovementRules.GetDistance(origin, player) < creatureDefinitions[0xbd + 119 * 0x12 + 4] && visible)
+        {
+            RandomStep wake = EpisodeTwoRandomRules.Next(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 2);
+            BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), wake.State);
+            if (wake.Value != 0) actor[10] |= 1;
+        }
+        if ((actor[10] & 1) != 0 && due < now) return false;
+        BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+        return true;
+    }
+
     public static bool TryRunSpecies97NoDueTurn(byte[] data, byte[] actor,
         byte[] creatureDefinitions, byte[] terrainDefinitions)
     {
@@ -62,6 +172,62 @@ public static class EpisodeTwoCreatureMovementRules
         BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
         return true;
     }
+
+    internal static bool TryRunCustomClockOnlyTurn(byte[] data, byte[] actor,
+        byte[] creatureDefinitions, byte[] terrainDefinitions, ref uint random)
+    {
+        if (data.Length != 65536 || actor.Length < 38 || creatureDefinitions.Length < 0xbd + 67 * 0x12 ||
+            terrainDefinitions.Length < 0xf6 + 256 * 4)
+            throw new ArgumentException("Expected C2 world state, creature definitions and terrain definitions.");
+        ushort wakeMask = actor[1] switch { 1 => 0x201, 66 => 1, _ => 0 };
+        if (wakeMask == 0) return false;
+        int x = actor[23], y = actor[22], playerX = data[0x4e23], playerY = data[0x4e22];
+        if (x >= 64 || y >= 64 || playerX >= 64 || playerY >= 64) return false;
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(10));
+        byte range = creatureDefinitions[0xbd + actor[1] * 0x12 + 4];
+        if ((flags & wakeMask) == 0 && MovementRules.GetDistance(new((short)x, (short)y), new((short)playerX, (short)playerY)) < range &&
+            VisibilityRules.HasLineOfSight(new((short)x, (short)y), new((short)playerX, (short)playerY), point =>
+            {
+                byte tile = data[0x0cf2 + (point.Y * 64 + point.X) * 3];
+                return (terrainDefinitions[0xf6 + tile * 4] & 0x40) == 0;
+            }))
+        {
+            RandomStep wake = EpisodeTwoRandomRules.Next(random, 2);
+            random = wake.State;
+            if (wake.Value != 0) actor[10] |= 1;
+        }
+        uint now = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3d0a));
+        if (BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) < now && (actor[10] & 1) != 0) return false;
+        BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+        return true;
+    }
+
+    internal static bool IsSpecies136ClockOnlyTurn(byte[] data, byte[] actor, byte[] terrainDefinitions)
+    {
+        if (data.Length != 65536 || actor.Length < 38 || terrainDefinitions.Length < 0xf6 + 256 * 4)
+            throw new ArgumentException("Expected C2 world state, actor and terrain definitions.");
+        if (actor[1] != 136 || actor[22] >= 64 || actor[23] >= 64 ||
+            data[0x4e22] >= 64 || data[0x4e23] >= 64) return false;
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        int distance = MovementRules.GetDistance(origin, player);
+        if (distance > 2 || distance == 2 && BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30)) != 0)
+            return true;
+        if (distance != 2) return false;
+        return !VisibilityRules.HasLineOfSight(origin, player, point =>
+        {
+            byte tile = data[0x0cf2 + (point.Y * 64 + point.X) * 3];
+            return (terrainDefinitions[0xf6 + tile * 4] & 0x40) == 0;
+        });
+    }
+
+    internal static bool IsSpecies136VisibleMessageTurn(byte[] data, byte[] actor, byte[] terrainDefinitions) =>
+        actor.Length >= 38 && actor[1] == 136 && actor[22] < 64 && actor[23] < 64 &&
+        data.Length == 65536 && data[0x4e22] < 64 && data[0x4e23] < 64 &&
+        MovementRules.GetDistance(new((short)actor[23], (short)actor[22]),
+            new((short)data[0x4e23], (short)data[0x4e22])) == 2 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(30)) == 0 &&
+        !IsSpecies136ClockOnlyTurn(data, actor, terrainDefinitions);
 
     public static void RelocateToEmptyCell(Span<byte> data, Span<byte> creature, Span<byte> mapObject,
         ReadOnlySpan<byte> creatureCode, byte objectIndex, MapPosition destination)

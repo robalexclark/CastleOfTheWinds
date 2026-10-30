@@ -6,12 +6,18 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EpisodeTwoApplicationSavePrefix
 {
-    internal static byte[] Encode(RecoveredEpisodeTwoStartWorld world)
+    internal static byte[] Encode(RecoveredEpisodeTwoStartWorld world,
+        IReadOnlyDictionary<ushort, byte[]>? savedLevelCaches = null, ushort activeCacheHandle = 0)
     {
         byte[] data = world.Player.Data;
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(world));
-        if (Word(data, 0x4fce) != 1 || Word(data, 0x0096) != 0)
-            throw new NotSupportedException("Episode Two save writing is recovered only for an imported level-zero character.");
+        ushort activeLevel = Word(data, 0x0096);
+        if (Word(data, 0x4fce) != 1)
+            throw new NotSupportedException("Episode Two save writing is recovered only for an imported character.");
+        if (activeLevel >= 28)
+            throw new NotSupportedException("Episode Two save writing is recovered only for levels zero through twenty-seven.");
+        if (activeLevel is not (0 or >= 5 and <= 20))
+            throw new NotSupportedException("Episode Two active-floor save writing is recovered only for the captured level-five through level-twenty states.");
         if (data[0x4e29] != 0)
             throw new NotSupportedException("Episode Two custom player-icon saves are not recovered.");
         if (Word(data, 0x4dec) != 0 || Word(data, 0x40c) != 0 || Word(data, 0x40e) != 0)
@@ -20,13 +26,32 @@ internal static class EpisodeTwoApplicationSavePrefix
             throw new NotSupportedException("Episode Two open inventory-window saves are not recovered.");
 
         byte[] saveData = data.ToArray();
+        int activeDescriptor = 0x3d96 + activeLevel * 36;
+        ushort existingActiveHandle = Word(saveData, activeDescriptor + 6);
+        ushort activeHandle = activeLevel == 0 ? (ushort)0xa000 : existingActiveHandle != 0 ? existingActiveHandle : activeCacheHandle;
+        if (activeHandle == 0 || Word(saveData, activeDescriptor + 8) != 0)
+            throw new NotSupportedException("Episode Two active-floor save requires a memory-backed cache handle.");
+        Put(saveData, activeDescriptor + 6, activeHandle);
+        byte[] activeCache;
+        if (activeLevel == 0) activeCache = EpisodeTwoLevelCacheRecovery.EncodeUnoccupied(world);
+        else
+        {
+            var cacheWorld = world with { Player = world.Player with { Data = saveData } };
+            activeCache = EpisodeTwoLevelCacheRecovery.Save(cacheWorld, activeHandle);
+        }
+        var requiredCacheHandles = new HashSet<ushort>();
         for (int level = 0; level < 28; level++)
         {
             int descriptor = 0x3d96 + level * 36;
             ushort memory = Word(saveData, descriptor + 6), disk = Word(saveData, descriptor + 8);
-            if (level != 0 && (memory != 0 || disk != 0) || level == 0 && disk != 0)
-                throw new NotSupportedException("Episode Two save writing supports only one active memory-backed level-zero cache.");
+            if (disk != 0) throw new NotSupportedException("Episode Two disk-backed saved caches are not recovered.");
+            if (memory != 0 && level != activeLevel) requiredCacheHandles.Add(memory);
         }
+        savedLevelCaches ??= world.SavedLevelCaches ?? new Dictionary<ushort, byte[]>();
+        var suppliedCacheHandles = savedLevelCaches.Keys.ToHashSet();
+        if (activeLevel != 0) suppliedCacheHandles.Remove(activeHandle);
+        if (!requiredCacheHandles.SetEquals(suppliedCacheHandles))
+            throw new NotSupportedException("Episode Two saved memory caches do not match the level descriptors.");
         for (int shop = 0; shop < 12; shop++)
         {
             int descriptor = 0x42a + shop * 14;
@@ -84,18 +109,26 @@ internal static class EpisodeTwoApplicationSavePrefix
         ushort cacheTableOffset = checked((ushort)output.Position);
         output.Write(new byte[29 * 4]);
         // shortcut: canonicalizes the unused stack tail with no open windows; recover window records before supporting them.
-        Put(saveData, 0x3d9c, 0xa000);
         output.Write(saveData.AsSpan(0x3d96, 28 * 36));
         output.Write(saveData.AsSpan(0x4f48, 28 * 4));
-        uint cacheStart = checked((uint)output.Position);
-        output.Write(EpisodeTwoLevelCacheRecovery.EncodeUnoccupied(world));
+        var cacheOffsets = new uint[29];
+        for (int level = 0; level < 28; level++)
+        {
+            int descriptor = 0x3d96 + level * 36;
+            ushort memory = Word(saveData, descriptor + 6);
+            if (memory == 0) continue;
+            cacheOffsets[level] = checked((uint)output.Position);
+            output.Write(level == activeLevel ? activeCache : savedLevelCaches[memory]);
+        }
         uint cacheEnd = checked((uint)output.Position), collectionsOffset = cacheEnd;
         output.Write(new byte[4]);
 
         output.Position = cacheTableOffset;
         Span<byte> offsetBytes = stackalloc byte[4];
-        BinaryPrimitives.WriteUInt32LittleEndian(offsetBytes, cacheStart); output.Write(offsetBytes);
-        for (int i = 1; i < 28; i++) output.Write(new byte[4]);
+        for (int i = 0; i < 28; i++)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(offsetBytes, cacheOffsets[i]); output.Write(offsetBytes);
+        }
         BinaryPrimitives.WriteUInt32LittleEndian(offsetBytes, cacheEnd); output.Write(offsetBytes);
 
         var header = new byte[128];

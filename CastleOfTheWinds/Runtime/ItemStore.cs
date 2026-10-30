@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Recovery;
 
@@ -52,6 +53,26 @@ internal sealed class ItemStore
         next = nativeNext;
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
+    internal string StateSha256()
+        => StateSha256(data.Length);
+    // Native DS:6000+ allocator placement is represented by logical records here.
+    internal string LogicalStateSha256()
+        => StateSha256(0x6000);
+    string StateSha256(int dataLength)
+    {
+        if (dataLength < 0 || dataLength > data.Length) throw new ArgumentOutOfRangeException(nameof(dataLength));
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(data.AsSpan(0, dataLength));
+        Span<byte> header = stackalloc byte[4];
+        foreach (var pair in records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            digest.AppendData(header);
+            digest.AppendData(pair.Value);
+        }
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    }
     // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.
     internal ushort NextHandle => next;
     public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
@@ -63,6 +84,22 @@ internal sealed class ItemStore
     public ushort Allocate(byte[] record)
     {
         ushort handle = ReserveHandle(); records.Add(handle, record); return handle;
+    }
+    internal byte[] AllocateMapObject(out ushort handle)
+    {
+        handle = Word(data, 0x4a66);
+        if (handle == 0)
+        {
+            byte[] created = new byte[8];
+            handle = Allocate(created);
+            return created;
+        }
+        byte[] record = Record(handle);
+        if (record.Length != 8 || record.AsSpan().ContainsAnyExcept((byte)0))
+            throw new InvalidDataException("C2 free map-object record is not a zeroed eight-byte allocation.");
+        Put(data, 0x4a66, (ushort)0);
+        record.AsSpan().Clear();
+        return record;
     }
     // Native1098:1228, shared by spawn and cache restoration to preserve allocation order.
     public void RegisterEntity(ushort actor)
@@ -289,8 +326,8 @@ internal sealed class ItemStore
         }
     }
     public ushort PlayerHandle => player;
-    public bool InsertPlayer(int slot, ushort item) => Insert(player, slot, item);
-    public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null)
+    public bool InsertPlayer(int slot, ushort item, bool recalculatePlayerLoad = true) => Insert(player, slot, item, recalculatePlayerLoad: recalculatePlayerLoad);
+    public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null, bool recalculatePlayerLoad = true)
     {
         var record = Record(destination); ValidateContainer(record);
         if (record[0] == 16 && record[1] == 13) throw new NotSupportedException("Currency-purse insertion requires its stacking path.");
@@ -304,7 +341,7 @@ internal sealed class ItemStore
         var result = check
             ? InventoryInsertionRules.InsertChecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination)
             : InventoryInsertionRules.InsertUnchecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination);
-        if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
+        if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad && recalculatePlayerLoad);
         foreach (ushort id in result.Messages) message?.Invoke(id);
         return result.Inserted;
     }
@@ -313,7 +350,8 @@ internal sealed class ItemStore
         var record = Record(source); ValidateContainer(record); ushort count = Word(record, 36);
         var handles = Chain(source); var totals = Capacities(handles).Select(node => node.Totals).ToArray();
         bool refresh = InventoryRemovalRules.Remove(record.AsSpan(40), ref count, -1, item, Record(item), tables, totals, Array.IndexOf(handles, player));
-        Put(record, 36, count); Apply(handles, totals, refresh);
+        Put(record, 36, count);
+        Apply(handles, totals, refresh);
     }
     public CurrencyWallet Wallet()
     {
@@ -449,7 +487,7 @@ internal sealed class ItemStore
     void Apply(ushort[] handles, ContainerTotals[] totals, bool refresh)
     {
         for (int i = 0; i < handles.Length; i++) { Put32(Record(handles[i]), 12, totals[i].Weight); Put32(Record(handles[i]), 16, totals[i].Word10); }
-        if (refresh)
+        if (refresh && entityListOffset == 0x4eba)
         {
             var record = Record(player);
             var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true, Word(data, 0x4d18));

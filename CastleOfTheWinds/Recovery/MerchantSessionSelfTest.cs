@@ -21,8 +21,11 @@ public static class MerchantSessionSelfTest
         try { session.Buy(unavailable); } catch (ArgumentException) { rejected = true; }
         if (!rejected || session.Snapshot().Wallet != 240) throw new InvalidOperationException("Duplicate purchase charged money.");
         // The fourth fixed item is unaffordable; original rejection consumes no clock or ownership change.
-        uint clock = state.Clock; var insufficient = session.Buy(state.Merchant!.Stock[0].Handle);
-        if (insufficient.Clock != clock || insufficient.Wallet != 240 || insufficient.Merchant!.Stock.Length != 23) throw new InvalidOperationException("Insufficient funds partially mutated trade.");
+        uint clock = state.Clock; string beforeInsufficient = StateHash(session);
+        var insufficient = session.Buy(state.Merchant!.Stock[0].Handle);
+        if (insufficient.Clock != clock || insufficient.Wallet != 240 || insufficient.Merchant!.Stock.Length != 23 ||
+            insufficient.Message != OriginalTextRecovery.Read(games[0], 599) || StateHash(session) != beforeInsufficient)
+            throw new InvalidOperationException("Insufficient-funds refusal differs from native text or mutated trade state.");
         session.CloseMerchant();
         string actual = StateHash(session);
         if (actual != "d2d0f1507520be1760f30ec7953bdfab770ba8297e6246c4c8fbc2177e5c5337") throw new InvalidOperationException($"Playable merchant session differs from native state: {actual}.");
@@ -76,7 +79,63 @@ public static class MerchantSessionSelfTest
         ShopPurchaseMatchesNative(games[0], 1);
         OpeningShopOneMatchesNative(games[0]);
         UnidentifiedSaleMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, and shop four event15 entry, mode-two stock, buy/sell quotes, acceptance, currency/time, close and return match native heap/state; shop seven, shop five and shop six purchases and identified sale round-trips match native; twelve unidentified sales preserve records while native acceptance, unknown quotes, transfer, credit and time apply at merchant types three, six and seven.");
+        MerchantIdentificationMatchesNative(games[0]);
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, shop four event15 entry, mode-two stock and transactions, shop seven/five/six purchases and sales, twelve unidentified sales, and shop two confirmation/identification fee transactions match recovered native behavior.");
+    }
+    static void MerchantIdentificationMatchesNative(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/merchant-pricing-oracle-episode-1.json"));
+        using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 || root.GetProperty("identificationTransactions").GetArrayLength() != 4)
+            throw new InvalidDataException("Merchant identification transaction fixture does not match the original executable.");
+        foreach (JsonElement test in root.GetProperty("identificationTransactions").EnumerateArray())
+        {
+            byte kind = test.GetProperty("kind").GetByte(); uint fee = test.GetProperty("fee").GetUInt32();
+            JsonElement beforeNative = test.GetProperty("before"), afterNative = test.GetProperty("after");
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]); EnterIdentificationService(session);
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            ItemStore.Put32(session.Data, 0x3cfa, beforeNative.GetProperty("clock").GetUInt32());
+            byte[] raw = Convert.FromHexString(beforeNative.GetProperty("itemHex").GetString()!);
+            ushort handle = items.Allocate(raw);
+            if (!items.Append(items.PlayerSlot(13), handle)) throw new InvalidDataException($"Native identification kind{kind} did not fit the bag.");
+            ItemStore.Put32(session.Data, 0x4eb2, beforeNative.GetProperty("rng").GetUInt32());
+            var initial = session.Snapshot();
+            if (initial.Merchant is not { Type: 2, Stock: { Length: 0 } } || initial.Wallet != beforeNative.GetProperty("wallet").GetUInt32() ||
+                initial.Clock != beforeNative.GetProperty("clock").GetUInt32() || initial.Bag.All(item => item.Handle != handle || !item.CanIdentify || item.IdentificationFee != fee))
+                throw new InvalidDataException($"Native identification service kind{kind} entry, clock, wallet or target differs.");
+            string hashBefore = StateHash(session); var prompt = session.Identify(handle);
+            string expectedText = string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", fee, " ", OriginalTextRecovery.Read(image, 0x250));
+            if (prompt.Identification is not { } view || view.Handle != handle || view.Title != OriginalTextRecovery.Read(image, 0x24f) || view.Text != expectedText ||
+                StateHash(session) != hashBefore || session.Snapshot().Identification?.Text != expectedText)
+                throw new InvalidDataException($"Native merchant identification prompt for kind{kind} differs or mutated state before confirmation.");
+            var identified = session.ResolveIdentification(true); int knowledgeOffset = kind switch { 1 => 0x3d6c, 2 => 0x3d7c, 3 => 0x4100, 4 => 0x3d81, _ => -1 };
+            if (identified.Identification is not null || identified.Wallet != afterNative.GetProperty("wallet").GetUInt32() ||
+                identified.Clock != afterNative.GetProperty("clock").GetUInt32() || ItemStore.Read32(session.Data, 0x4eb2) != afterNative.GetProperty("rng").GetUInt32() ||
+                !items.Record(handle).AsSpan().SequenceEqual(Convert.FromHexString(afterNative.GetProperty("itemHex").GetString()!)) ||
+                knowledgeOffset >= 0 && (session.Data[knowledgeOffset] & (1 << 3)) == 0 ||
+                items.Contents(items.PlayerSlot(13)).Count(value => value == handle) != 1)
+                throw new InvalidDataException($"Native merchant identification kind{kind} fee, item, knowledge, clock, RNG or ownership differs.");
+        }
+
+        var cancel = new OpeningGameSession(image, [45, 45, 45, 45]); EnterIdentificationService(cancel);
+        var cancelItems = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(cancel)!;
+        ushort cancelItem = cancelItems.Allocate(Convert.FromHexString(root.GetProperty("identificationTransactions")[0].GetProperty("before").GetProperty("itemHex").GetString()!));
+        if (!cancelItems.Append(cancelItems.PlayerSlot(13), cancelItem)) throw new InvalidDataException("Identification cancel item did not fit the bag.");
+        string cancelBefore = StateHash(cancel); _ = cancel.Identify(cancelItem); _ = cancel.Snapshot(); var canceled = cancel.ResolveIdentification(false);
+        if (canceled.Identification is not null || StateHash(cancel) != cancelBefore) throw new InvalidDataException("Canceled merchant identification changed gameplay state.");
+
+        var insufficient = new OpeningGameSession(image, [45, 45, 45, 45]); EnterIdentificationService(insufficient);
+        var poorItems = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(insufficient)!;
+        ushort poorItem = poorItems.Allocate(Convert.FromHexString(root.GetProperty("identificationTransactions")[0].GetProperty("before").GetProperty("itemHex").GetString()!));
+        if (!poorItems.Append(poorItems.PlayerSlot(13), poorItem) || !poorItems.Pay(1500)) throw new InvalidDataException("Insufficient-funds identification precondition failed.");
+        string poorBefore = StateHash(insufficient); _ = insufficient.Identify(poorItem); var denied = insufficient.ResolveIdentification(true);
+        if (denied.Message != OriginalTextRecovery.Read(image, 599) || StateHash(insufficient) != poorBefore)
+            throw new InvalidDataException("Insufficient identification funds changed state or used the wrong native message.");
+    }
+    static void EnterIdentificationService(OpeningGameSession session)
+    {
+        foreach (ushort action in new ushort[] { 1, 1, 1, 1, 7, 7, 7 }) session.Move(action);
+        if (session.Snapshot().Merchant is not { Type: 2, Stock: { Length: 0 } }) throw new InvalidDataException("Original event1 did not enter merchant type2.");
     }
     static void ShopPurchaseMatchesNative(NeImage image, ushort shop)
     {

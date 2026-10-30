@@ -1271,6 +1271,15 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Use(amulet).Story is { Id: 15 }, "The second amulet activation did not open native story page15.");
         var ending = session.CloseStory();
         Require(ending.Ending is { Phase: "save" }, "Closing page15 did not enter the native Save As ending phase.");
+        byte[] completedPartOneSave = session.EncodeApplicationSave();
+        RecoveredEpisodeTwoStartWorld importedWorld = EpisodeTwoPartOneImportRecovery.Create(games[0], games[1], completedPartOneSave);
+        var importedSession = new EpisodeTwoStartSession(games[1], importedWorld,
+            importedPartOne: true, showPartOneStory: true);
+        EpisodeTwoSessionSnapshot importedSnapshot = importedSession.Snapshot();
+        Require(importedSnapshot.Level == 0 && importedSnapshot.Story is { Page: 1 } &&
+                importedSession.AdvanceStory().Story is null && importedSession.Snapshot().Level == 0 &&
+                importedWorld.Player.Data[0x4FCE] == 1 && importedWorld.Player.Data[0x4E35] == 1,
+            "The Part One Save As state did not import into the playable C2 story state.");
         var winner = session.ResolvePartOneEnding(1);
         Require(winner.Ending is null && session.Data[0x4eb6] == 4 &&
             ReadDeathText(session.Data).Contains("A Total Winner", StringComparison.Ordinal),
@@ -1314,7 +1323,7 @@ public static class BurnedTownEntryStorySelfTest
             guardedWorld.Player.Data.SequenceEqual(before) && guardedItems.Records.Count == recordsBefore.Count &&
             recordsBefore.All(pair => guardedItems.Records.TryGetValue(pair.Key, out var raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Callback-less town parchment entry did not refuse before changing game or inventory state.");
-        Console.WriteLine("PASS managed Part One victory route: from prepared quest state, public input traverses levels14–20, including both second-stair interior walks through native secret doors, level20's first-to-second up-stair walk and a walked state round trip through the native application-save format, defeats Hrungnir, collects and activates the cache-restored amulet through pages12–15, then resolves the modeled Save As success path to A Total Winner; the composed route has no single native end-to-end trace.");
+        Console.WriteLine("PASS managed Part One victory and handoff: public input traverses levels14–20, defeats Hrungnir, activates the amulet through pages12–15, completes Save As, encodes the resulting C1 save, imports it into C2 and closes the native page1 introduction; the composed C1 route has no single native end-to-end trace.");
     }
 
     static bool HasRecordedStairEntry(OpeningGameSession session, ushort action)

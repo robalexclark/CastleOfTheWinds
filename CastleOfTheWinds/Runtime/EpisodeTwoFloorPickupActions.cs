@@ -5,6 +5,36 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EpisodeTwoFloorPickupActions
 {
+    public static (RecoveredEpisodeTwoStartWorld World, string[] Messages) TakeToFreeHand(
+        RecoveredEpisodeTwoStartWorld world, ItemStore items, NeImage image)
+    {
+        byte[] data = world.Player.Data;
+        int cell = 0x0CF4 + (data[0x4E22] * 64 + data[0x4E23]) * 3;
+        byte index = data[cell];
+        if (index == 0) return (world, ["Floor is Empty!"]);
+        ushort level = ItemStore.Word(data, 0x0096);
+        bool laterGeneratedLevel = level is >= 6 and <= 20;
+        if (level is < 2 or > 5 && !laterGeneratedLevel ||
+            !world.MapObjects.TryGetValue(index, out byte[]? mapObject) ||
+            !world.ObjectHandles.TryGetValue(index, out ushort objectHandle))
+            throw new NotSupportedException("C2 free-hand pickup is recovered for supported items on levels two through twenty.");
+        ushort root = ItemStore.Word(mapObject, 2);
+        ushort[] contents = items.Contents(root);
+        if (contents.Length == 0) return (world, ["Floor is Empty!"]);
+        if (items.PlayerSlot(7) != 0) return (world, ["Free Hand is full"]);
+        if (contents.Length != 1 || items.Record(contents[0]) is not { Length: >= 12 } item ||
+            !EpisodeTwoTableItemNameRecovery.IsSupported(item, data) ||
+            ItemStore.Word(mapObject, 0) != 0 || (mapObject[5] & 0xFC) != 0 || (mapObject[4] & 0x7F) != 0 || ItemStore.Word(mapObject, 6) != 0)
+            throw new NotSupportedException("C2 free-hand pickup requires a supported item in a single-item floor object.");
+
+        items.Remove(root, contents[0]);
+        if (!items.InsertPlayer(7, contents[0], recalculatePlayerLoad: false))
+            throw new NotSupportedException("C2 free-hand insertion refusal is not recovered for this floor item.");
+        string name = EpisodeTwoTableItemNameRecovery.ReadName(image, item, data);
+        world = RemoveEmptyFloorObject(world, items, index, cell, objectHandle, mapObject, root);
+        return (world, [name]);
+    }
+
     public static (RecoveredEpisodeTwoStartWorld World, string[] Messages) Run(
         RecoveredEpisodeTwoStartWorld world, ItemStore items, NeImage image)
     {
@@ -13,31 +43,38 @@ internal static class EpisodeTwoFloorPickupActions
         byte index = data[cell];
         if (index == 0)
             return (world, ["Floor is Empty!"]);
-        if (ItemStore.Word(data, 0x0096) is < 2 or > 5)
-            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
+        ushort level = ItemStore.Word(data, 0x0096);
+        bool laterGeneratedLevel = level is >= 6 and <= 20;
+        if (level is < 2 or > 5 && !laterGeneratedLevel)
+            throw new NotSupportedException("C2 Get is recovered for levels two through five and supported single-item records on levels six through twenty.");
         if (!world.MapObjects.TryGetValue(index, out byte[]? mapObject) ||
             !world.ObjectHandles.TryGetValue(index, out ushort objectHandle))
-            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
+            throw new NotSupportedException("C2 Get requires a recovered floor-object record.");
         ushort root = ItemStore.Word(mapObject, 2);
         if (root == 0)
             return (world, ["Floor is Empty!"]);
-        if (ItemStore.Word(mapObject, 0) != 0 || (mapObject[5] & 0xFC) != 0 ||
-            (mapObject[4] & 0x7F) != 0 || ItemStore.Word(mapObject, 6) != 0)
-            throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
         ushort[] contents = items.Contents(root);
         ushort bag = items.PlayerSlot(13);
+        if (laterGeneratedLevel && (contents.Length != 1 || bag == 0 || ItemStore.Word(items.Record(bag), 36) != 0 || ItemStore.Word(items.Record(bag), 38) != 1))
+            throw new NotSupportedException("C2 level-six-to-twenty Get requires a single-item floor object and an empty one-slot bag.");
         List<string> messages = [];
         string? pickupName = null;
         if (contents.Length == 1 && items.Record(contents[0]) is { Length: >= 22 } coin && coin[0] == 18)
         {
-            if (coin[1] is < 1 or > 4 || coin[9] != 9 || coin[10] != 0x10 || bag == 0)
+            if (coin[1] is < 1 or > 4 || coin[9] != 9 || coin[10] != 0x10)
                 throw new NotSupportedException("C2 Get supports captured ordinary currency denominations only.");
-            pickupName = EpisodeTwoQuantityNameRecovery.ReadBaseName(image, coin);
             ushort purse = items.PlayerSlot(14);
+            pickupName = EpisodeTwoQuantityNameRecovery.ReadBaseName(image, coin);
             if (purse != 0)
             {
-                if (!items.CollectQuantity(contents[0], (_, _) => { }))
-                    throw new NotSupportedException("C2 currency-purse capacity refusals are still being recovered.");
+                if (!items.CollectQuantity(contents[0], (id, container) =>
+                    {
+                        string text = OriginalTextRecovery.Read(image, id);
+                        if (id is 0x2bd or 0x2be)
+                            text += EpisodeTwoTableItemNameRecovery.ReadName(image, items.Record(container), data);
+                        messages.Add(text);
+                    }))
+                    return (world, messages.ToArray());
                 messages.Add(pickupName);
                 items.Remove(root, contents[0]);
                 items.FreeInventory(contents[0]);
@@ -45,6 +82,11 @@ internal static class EpisodeTwoFloorPickupActions
             else
             {
                 messages.Add("You have no purse!");
+                if (bag == 0)
+                {
+                    messages.Add(OriginalTextRecovery.Read(image, 0x1db));
+                    return (world, messages.ToArray());
+                }
                 if (IsFullNonExpandingContainer(items, bag, contents[0]))
                     return (world, messages.ToArray());
                 items.Remove(root, contents[0]);
@@ -55,7 +97,6 @@ internal static class EpisodeTwoFloorPickupActions
                 }
                 messages.Add(pickupName);
             }
-            items.FreeInventory(root);
         }
         else
         {
@@ -67,47 +108,81 @@ internal static class EpisodeTwoFloorPickupActions
                 bagSupported = count == 0 && capacity == 1 || count == 1 && capacity == 1 &&
                     EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(items.Record(items.Contents(bag)[0]));
             }
-            if (contents.Length != 1) throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
-            byte[] item = items.Record(contents[0]);
-            if (item.Length < 10)
-                throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
-            bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;
-            pickupName = capturedChainMail ? "Suit of Chain Mail" :
-                EpisodeTwoTableItemNameRecovery.IsSupported(item, data)
-                    ? EpisodeTwoTableItemNameRecovery.ReadName(image, item, data)
-                    : throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
-            if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsSupported(item, data)) || !bagSupported)
-                throw new NotSupportedException("C2 Get is recovered for captured floor-object and inventory states on levels two through five only.");
-            if (IsFullNonExpandingContainer(items, bag, contents[0]))
-                return (world, []);
-
-            items.Remove(root, contents[0]);
-            if (!items.Append(bag, contents[0]))
+            if (contents.Length > 1)
             {
-                if (!items.Append(root, contents[0], false)) throw new InvalidDataException("Native floor restoration failed.");
-                throw new NotSupportedException("C2 Get for a full inventory is still being recovered.");
+                byte[] first = items.Record(contents[0]), second = items.Record(contents[1]);
+                bool capturedWandOrStaff = first.Length >= 10 &&
+                    (first[0] == 3 && first[1] == 5 || first[0] == 4 && first[1] is >= 7 and <= 16);
+                bool capturedPotion = first.Length >= 22 && first[0] == 1 && first[1] == 2 && first[9] == 1;
+                bool capturedPotionPair = first.Length >= 22 && second.Length >= 22 &&
+                    first[0] == 1 && second[0] == 1 &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                bool capturedScrollPair = first.Length >= 22 && second.Length >= 22 &&
+                    first[0] == 2 && first[1] != 1 && second[0] == 2 && second[1] != 1 &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                if (contents.Length != 2 || first.Length < 10 || second.Length < 10 || !bagSupported || ItemStore.Word(items.Record(bag), 36) != 0 ||
+                    !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair) ||
+                    !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair))
+                    throw new NotSupportedException("C2 multi-item Get is recovered only for captured wand, staff or potion with Amulet of Kings piles, and supported potion or scroll pairs.");
+                string[] names = contents.Select(handle => CapturedName(items.Record(handle), data, image)).ToArray();
+                foreach (int i in Enumerable.Range(0, contents.Length).Reverse())
+                {
+                    ushort handle = contents[i];
+                    items.Remove(root, handle);
+                    if (!items.Append(bag, handle)) throw new InvalidDataException("Captured C2 pile admission changed unexpectedly.");
+                    messages.Add(names[i]);
+                }
+                if (items.Contents(root).Length != 0) return (world, messages.ToArray());
             }
-            items.FreeInventory(root);
+            else
+            {
+                if (contents.Length != 1) throw new NotSupportedException("C2 Get does not support this floor-list shape.");
+                byte[] item = items.Record(contents[0]);
+                if (item.Length < 10)
+                    throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
+                bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;
+                pickupName = capturedChainMail ? "Suit of Chain Mail" : CapturedName(item, data, image);
+                if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsSupported(item, data)) || !bagSupported)
+                    throw new NotSupportedException("C2 Get requires a supported named item and an empty or captured one-item bag.");
+                bool beltSlot = item[0] == 15 && (item[9] & 0x80) != 0 && items.PlayerSlot(4) == 0;
+                if (!beltSlot && IsFullNonExpandingContainer(items, bag, contents[0]))
+                    return (world, []);
+
+                items.Remove(root, contents[0]);
+                bool inserted = beltSlot ? items.InsertPlayer(4, contents[0]) : items.Append(bag, contents[0]);
+                if (!inserted)
+                {
+                    if (!items.Append(root, contents[0], false)) throw new InvalidDataException("Native floor restoration failed.");
+                    throw new NotSupportedException("C2 Get inventory admission is still being recovered.");
+                }
+            }
         }
 
-        ItemStore.Put(mapObject, 2, 0);
-        var state = new MapObjectRecord(ItemStore.Word(mapObject, 0), 0, mapObject[4], mapObject[5], ItemStore.Word(mapObject, 6));
-        if (!state.IsDiscardable)
-            throw new InvalidDataException("The captured empty C2 floor object did not match native cleanup rules.");
-        items.Record(objectHandle).AsSpan().Clear();
-        mapObject.AsSpan().Clear();
-        var handles = world.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
-        handles.Remove(index);
-        ItemStore.Put(data, 0x4A66 + index * 2, 0);
-        if (ItemStore.Word(data, 0x4A66) == 0) ItemStore.Put(data, 0x4A66, objectHandle);
-        world = world with
-        {
-            MapObjects = world.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value),
-            ObjectHandles = handles
-        };
-        data[cell] = 0;
+        if (items.Contents(root).Length != 0) return (world, messages.ToArray());
+        world = RemoveEmptyFloorObject(world, items, index, cell, objectHandle, mapObject, root);
         if (messages.Count == 0 && pickupName is not null) messages.Add(pickupName);
         return (world, messages.ToArray());
+    }
+
+    internal static RecoveredEpisodeTwoStartWorld RemoveEmptyFloorObject(RecoveredEpisodeTwoStartWorld world,
+        ItemStore items, byte index, int cell, ushort objectHandle, byte[] mapObject, ushort root)
+    {
+        items.FreeInventory(root);
+        ItemStore.Put(mapObject, 2, 0);
+        var state = new MapObjectRecord(ItemStore.Word(mapObject, 0), 0, mapObject[4], mapObject[5], ItemStore.Word(mapObject, 6));
+        if (!state.IsDiscardable) return world;
+        items.Record(objectHandle).AsSpan().Clear();
+        mapObject.AsSpan().Clear();
+        world.Player.Data[cell] = 0;
+        ItemStore.Put(world.Player.Data, 0x4A66 + index * 2, 0);
+        if (ItemStore.Word(world.Player.Data, 0x4A66) == 0) ItemStore.Put(world.Player.Data, 0x4A66, objectHandle);
+        return world with
+        {
+            MapObjects = world.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value),
+            ObjectHandles = world.ObjectHandles.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value)
+        };
     }
 
     static bool IsFullNonExpandingContainer(ItemStore items, ushort container, ushort item)
@@ -115,5 +190,12 @@ internal static class EpisodeTwoFloorPickupActions
         byte[] record = items.Record(container);
         return (items.Record(item)[9] & 0x80) == 0 && ItemStore.Word(record, 36) == ItemStore.Word(record, 38) && (record[9] & 0x40) != 0 &&
             items.Admission(container, item).Result.Allowed;
+    }
+
+    static string CapturedName(byte[] item, byte[] data, NeImage image)
+    {
+        if (item.Length < 10 || !EpisodeTwoTableItemNameRecovery.IsSupported(item, data))
+            throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
+        return EpisodeTwoTableItemNameRecovery.ReadName(image, item, data);
     }
 }

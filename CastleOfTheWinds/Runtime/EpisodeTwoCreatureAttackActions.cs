@@ -1,0 +1,221 @@
+using System.Buffers.Binary;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal static class EpisodeTwoCreatureAttackActions
+{
+    static ushort Word(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes[offset..]);
+
+    internal static bool SupportsLevelSixTroll(ReadOnlySpan<byte> actor) => actor.Length == 42 && actor[1] == 20 &&
+        actor[18] == 2 && actor[20] == 1 && actor[34] == 4 && actor[35] == 0 && actor[36] == 0 &&
+        actor[37] == 0x42 && actor[38] == 4 && actor[39] == 0 && actor[40] == 0 && actor[41] == 0x61;
+
+    internal static void Run(byte[] data, byte[] actor, NeImage image, List<string> messages, ItemStore? items = null)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        if (data.Length != 0x10000 || actor[6] == 0 || actor[18] == 0 || actor[19] >= actor[18] ||
+            actor.Length < 34 + actor[18] * 4 || actor[20] == 0 || code.Length < 0x75 || code.Length < 0xaa7 + 49)
+            throw new InvalidDataException("C2 creature attack record or species table is incomplete.");
+
+        data[0x023e] = 0;
+        for (int action = 0; action < actor[20]; action++)
+        {
+            actor[19]++;
+            if (actor[19] == actor[18]) actor[19] = 0;
+            Execute(data, actor, code, image, messages, actor.AsSpan(34 + actor[19] * 4, 4), items);
+            if (action == actor[20] - 1)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
+                    BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + (uint)Math.Max(1, actor[7] * 50 / actor[6])));
+                data[0x4e2e] = unchecked((byte)(data[0x4e2e] - 10));
+            }
+        }
+
+        int dx = Math.Clamp(data[0x4e23] - actor[23] + 3, 0, 6);
+        int dy = Math.Clamp(data[0x4e22] - actor[22] + 3, 0, 6);
+        actor[21] = code[0xaa7 + dy * 7 + dx];
+    }
+
+    internal static void RunDescriptor(byte[] data, byte[] actor, NeImage image, List<string> messages,
+        ReadOnlySpan<byte> descriptor)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        bool supportedActor = actor.Length == 42 && actor[1] == 97 || actor.Length == 46 && actor[1] == 119;
+        if (data.Length != 0x10000 || !supportedActor || code.Length < 0xaa7 + 49)
+            throw new NotSupportedException("C2 descriptor execution requires a recovered actor record and direction table.");
+
+        data[0x023e] = 0;
+        Execute(data, actor, code, image, messages, descriptor);
+        BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
+            BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + (uint)Math.Max(1, actor[7] * 50 / actor[6])));
+        data[0x4e2e] = unchecked((byte)(data[0x4e2e] - 10));
+        int dx = Math.Clamp(data[0x4e23] - actor[23] + 3, 0, 6);
+        int dy = Math.Clamp(data[0x4e22] - actor[22] + 3, 0, 6);
+        actor[21] = code[0xaa7 + dy * 7 + dx];
+    }
+
+    internal static bool RunGlobParalysis(byte[] data, byte[] actor, NeImage image, List<string> messages)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        if (data.Length != 0x10000 || actor.Length != 38 || actor[1] != 66 || actor[6] == 0 ||
+            actor.Length < 34 + actor[18] * 4 || code.Length < 0xaa7 + 49)
+            throw new InvalidDataException("C2 Glob paralysis attack requires a complete species66 record and table.");
+
+        RandomStep attack = EpisodeTwoRandomRules.Next(
+            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), attack.State);
+        if (attack.Value != 0 || BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4a4a)) != 0) return false;
+        actor[26] = 0;
+        data[0x023e] = 0;
+        Execute(data, actor, code, image, messages, [0x01, 0x42, 0x00, 0x01]);
+        BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), unchecked(
+            BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14)) + (uint)Math.Max(1, actor[7] * 50 / actor[6])));
+        data[0x4e2e] = unchecked((byte)(data[0x4e2e] - 10));
+        int dx = Math.Clamp(data[0x4e23] - actor[23] + 3, 0, 6);
+        int dy = Math.Clamp(data[0x4e22] - actor[22] + 3, 0, 6);
+        actor[21] = code[0xaa7 + dy * 7 + dx];
+        return true;
+    }
+
+    static void Execute(byte[] data, byte[] actor, byte[] code, NeImage image, List<string> messages,
+        ReadOnlySpan<byte> descriptor, ItemStore? items = null)
+    {
+        byte flags = descriptor[0], kind = descriptor[1], hitByte = descriptor[2], damageByte = descriptor[3];
+        int type = kind >> 1;
+        int repeats = damageByte & 15;
+        short resistanceIndex = BinaryPrimitives.ReadInt16LittleEndian(code.AsSpan(0x73 + type * 2));
+        bool stoneGiantBoulder = actor[1] == 24 && flags == 6 && kind == 0x3b && hitByte == 0 && damageByte == 0xa1;
+        bool dustElementalBuffet = actor[1] == 115 && flags == 4 && kind == 0x40 && hitByte == 0 && damageByte == 0x81;
+        bool globParalysis = actor[1] == 66 && flags == 1 && kind == 0x42 && hitByte == 0 && damageByte == 1;
+        bool manticoreSpike = actor[1] == 97 && flags == 2 && kind == 0x3f && hitByte == 0 && damageByte == 0x66;
+        bool gruesomeTrollDoubleAttack = actor[1] == 20 && flags == 4 && kind == 0 && hitByte == 0 && damageByte == 0x42 && repeats == 2;
+        bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
+        bool castleWightTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
+            damageByte is 0x01 or 0x21 or 0x31;
+        if (type is not (0 or 1 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch ||
+            (flags & 1) != 0 && !globParalysis && !castleWightTouch ||
+            repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
+            resistanceIndex is < -1 or >= 11)
+            throw new NotSupportedException($"C2 creature attack descriptor is outside the recovered ordinary type set: species{actor[1]}, descriptor {Convert.ToHexString(descriptor)}.");
+
+        if (gruesomeTrollEmptyDescriptor) return;
+
+        int hits = 0;
+        ushort warning = 0;
+        bool perRound = castleWightTouch;
+        for (int repeat = 0; repeat < repeats; repeat++)
+        {
+            bool hit = (hitByte & 0xf0) != 0;
+            if (!hit)
+            {
+                int basis = unchecked((short)Word(code, 0xbd + actor[1] * 0x12)) * 10 -
+                    unchecked((sbyte)data[0x4e2e]) - unchecked((short)Word(data, 0x4e14)) + 0x109;
+                long threshold = (long)basis * basis / 1000 +
+                    (long)(Word(data, 0x4d66) - 1) * Word(data, 0x00a4);
+                uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca));
+                RandomStep roll = EpisodeTwoRandomRules.Next(random, 100);
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
+                hit = unchecked((uint)(threshold < 0 ? 1 : threshold)) > roll.Value;
+            }
+            if (!hit)
+            {
+                if (perRound) messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, 0, 1));
+                continue;
+            }
+
+            hits++;
+            if (perRound) messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, 1, 1));
+
+            if (globParalysis)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x023a), 0x0039);
+                BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x023c), 600);
+                continue;
+            }
+
+            if (castleWightTouch)
+            {
+                int wightAmount = flags >> 1;
+                for (int die = 0; die < flags >> 1; die++)
+                {
+                    RandomStep roll = EpisodeTwoRandomRules.Next(
+                        BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), 3);
+                    BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
+                    wightAmount += roll.Value;
+                }
+                short wightResistance = resistanceIndex == -1 ? (short)0 : unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2));
+                if (wightResistance != 0)
+                {
+                    warning = wightResistance > 0 ? (ushort)0x159 : (ushort)0x316;
+                    wightAmount = wightResistance > 0 ? unchecked((short)wightAmount) >> (wightResistance & 31)
+                        : unchecked((ushort)(wightAmount << (-wightResistance & 31)));
+                }
+                messages.AddRange(EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, damageByte >> 4,
+                    unchecked((short)-wightAmount), unchecked((ushort)(hitByte & 15)),
+                    items ?? throw new NotSupportedException("C2 creature attribute attacks require the player inventory.")));
+                continue;
+            }
+
+            int amount = flags >> 1;
+            for (int die = 0; die < flags >> 1; die++)
+            {
+                RandomStep roll = EpisodeTwoRandomRules.Next(
+                    BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4fca)), (ushort)(damageByte >> 4));
+                BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4fca), roll.State);
+                amount += roll.Value;
+            }
+            short resistance = resistanceIndex == -1 ? (short)0 : unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2));
+            if (resistance != 0)
+            {
+                warning = resistance > 0 ? (ushort)0x159 : (ushort)0x316;
+                amount = resistance > 0 ? unchecked((short)amount) >> (resistance & 31)
+                    : unchecked((ushort)(amount << (-resistance & 31)));
+            }
+            short health = unchecked((short)Word(data, 0x4e02));
+            short remaining = unchecked((short)(health - amount));
+            BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), remaining);
+            if (remaining < 1)
+            {
+                data[0x4fce] = 4;
+                ushort nameId = (ushort)(Word(code, 0x0c32 + actor[1] * 2) & 0x3fff);
+                byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, nameId) + "\0");
+                if (reason.Length > 80) throw new InvalidDataException("C2 creature death reason exceeds its native buffer.");
+                reason.CopyTo(data.AsSpan(0x4e94));
+            }
+            if (data[0x4fce] == 4) break;
+        }
+
+        if (!perRound && hits != 0)
+        {
+            if (gruesomeTrollDoubleAttack && hits == 2)
+            {
+                messages.Add("The Gruesome Troll attacks you 2 times and hits you 2 times!");
+                return;
+            }
+            messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, hits, repeats));
+            if (globParalysis) messages.Add("You can't move!");
+        }
+        else if (!perRound && repeats == 1) messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
+        if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
+    }
+
+    internal static void ApplyTimedPoisonGas(byte[] data, NeImage image, TimedEffect effect)
+    {
+        if (effect.Type != 32) throw new NotSupportedException("C2 creature effect is outside the recovered type-32 callback.");
+        byte[] code = image.Data(image.Segments[15]);
+        short resistanceIndex = unchecked((short)Word(code, 0x73 + 5 * 2));
+        if (resistanceIndex is < -1 or >= 11) throw new NotSupportedException("C2 Poison Gas resistance mapping is outside the recovered player table.");
+        if (resistanceIndex >= 0 && unchecked((short)Word(data, 0x4a1e + resistanceIndex * 2)) > 0) return;
+
+        short health = unchecked((short)Word(data, 0x4e02));
+        short remaining = unchecked((short)(health - unchecked((short)effect.Parameter)));
+        BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x4e02), remaining);
+        if (remaining >= 1) return;
+        data[0x4fce] = 4;
+        byte[] reason = System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, 0x27d) + "\0");
+        if (reason.Length > 80) throw new InvalidDataException("C2 Poison Gas death reason exceeds its native buffer.");
+        reason.CopyTo(data.AsSpan(0x4e94));
+    }
+}

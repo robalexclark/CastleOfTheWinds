@@ -1,4 +1,4 @@
-"""Capture native C2 Create Traps with a type-two level descriptor and the level-two map."""
+"""Capture native C2 Create Traps on type-two and captured type-three descriptors."""
 import contextlib
 import gzip
 import hashlib
@@ -75,6 +75,7 @@ traces = [
     capture((12, 15), 3, 0x12345678),
     capture((6, 15), 3, 0xdeadbeef),
     capture((12, 1), 2, 0x22dc176b),
+    capture((12, 15), 2, 0x12345678),
 ]
 result = dict(sourceSha256=native["SOURCE_HASH"], traces=traces, limits=[
     "Native CASTLE2 learns spell32 and executes1090:01e0 to1090:364a, which examines the eight cells around the player, chooses trap types through1058:29f8, and creates map objects through1070:0000.",

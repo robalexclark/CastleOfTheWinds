@@ -15,6 +15,7 @@ from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X8
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 OUTPUT = EVIDENCE / "episode-2-generated-level-transition-oracle.json.gz"
+TELEPORT_OUTPUT = EVIDENCE / "episode-2-generated-teleport-scroll-oracle.json.gz"
 GENERATED = [EVIDENCE / name for name in (
     "episode-2-new-player-oracle.json.gz", "episode-2-new-game-world-oracle.json.gz",
     "episode-2-player-movement-oracle.json.gz", "episode-2-level-transition-oracle.json.gz",
@@ -53,7 +54,9 @@ native["invoke_world"](0x07D4, (0, 0, 0))
 dos_calls = []
 
 def dos_interrupt(uc, interrupt, _):
-    assert interrupt == 0x21
+    assert interrupt == 0x21, (f"unmodeled interrupt {interrupt:02x} at "
+                               f"{uc.reg_read(UC_X86_REG_CS):04x}:{uc.reg_read(UC_X86_REG_IP):04x} "
+                               f"AX={uc.reg_read(UC_X86_REG_AX):04x} CX={uc.reg_read(UC_X86_REG_CX):04x}")
     function = uc.reg_read(UC_X86_REG_AX) >> 8
     dos_calls.append(function)
     if function == 0x2A:
@@ -183,25 +186,28 @@ def trace_special_room_stage(uc, address, _, __):
         return
     if offset == 0x21C4:
         sp = uc.reg_read(UC_X86_REG_SP)
-        return_ip = struct.unpack("<H", uc.mem_read(base + sp, 2))[0]
-        if return_ip != 0x252D:
-            return
+        call_words = struct.unpack("<8H", uc.mem_read(base + sp, 16))
+        return_ip = call_words[0]
         data = bytes(uc.mem_read(base, 0x10000))
         level = struct.unpack_from("<H", data, 0x0096)[0]
+        if return_ip != 0x252D and not (level == 8 and return_ip in (0x0E3B, 0x0E68)) and level != 11:
+            return
         if level in special_room_stages:
-            special_room_stages[level].append(dict(
-                before=dict(data=data.hex(), allocations=[dict(handle=handle, length=length,
+            stage = dict(before=dict(data=data.hex(), allocations=[dict(handle=handle, length=length,
                     hex=bytes(uc.mem_read(base + pointer, length)).hex())
                     for handle, (pointer, length) in sorted(heap.items())],
                     nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"]),
-                returnIp=return_ip))
+                returnIp=return_ip)
+            if level == 8:
+                stage["arguments"] = list(call_words[2:])
+            special_room_stages[level].append(stage)
             pending_special_rooms.setdefault(return_ip, []).append(special_room_stages[level][-1])
-    elif offset == 0x252D:
-        calls = pending_special_rooms.get(0x252D)
+    elif offset in (0x252D, 0x0E3B, 0x0E68):
+        calls = pending_special_rooms.get(offset)
         if calls:
             call = calls.pop()
             if not calls:
-                del pending_special_rooms[0x252D]
+                del pending_special_rooms[offset]
             data = bytes(uc.mem_read(base, 0x10000))
             call["after"] = dict(data=data.hex(), allocations=[dict(handle=handle, length=length,
                 hex=bytes(uc.mem_read(base + pointer, length)).hex())
@@ -367,11 +373,23 @@ def capture_transition_handler(uc, address, _size, _user):
     if name is None: return
     sp = uc.reg_read(UC_X86_REG_SP)
     words = struct.unpack("<7H", uc.mem_read(base + sp, 14))
-    handle = words[6]
-    pointer, length = heap[handle]
+    record_argument = words[6]
+    if record_argument in (0, 0xFFFF):
+        if name == "dispatch": transition_species[0] = None
+        transition_handler_calls.append(dict(handler=name, mode=words[5], recordPointer=record_argument, species=None))
+        return
+    if record_argument in heap:
+        pointer, length = heap[record_argument]
+    elif record_argument + 32 <= 0x10000:
+        pointer, length = record_argument, 32
+    else:
+        raise KeyError(f"{name} entity argument {record_argument:04x} is outside DS record storage")
     record = bytes(uc.mem_read(base + pointer, length))
     if name == "dispatch": transition_species[0] = record[1]
-    transition_handler_calls.append(dict(handler=name, mode=words[5], handle=handle, species=record[1]))
+    call = (dict(handler=name, mode=words[5], handle=record_argument, species=record[1])
+            if record_argument in heap else
+            dict(handler=name, mode=words[5], recordPointer=record_argument, species=record[1]))
+    transition_handler_calls.append(call)
 
 def capture_transition_branch(_uc, address, _size, _user):
     if not transition_trace_enabled[0]: return
@@ -468,6 +486,150 @@ def capture():
                 userCalls=globals_["user_calls"].copy(), statusCalls=globals_["status_calls"].copy(),
                 sha256=digest.hexdigest())
 
+def capture_generated_teleport_scroll(level_state):
+    saved_data = bytes(cpu.mem_read(base, 0x10000))
+    saved_heap = heap.copy()
+    saved_records = {handle: bytes(cpu.mem_read(base + pointer, length))
+                     for handle, (pointer, length) in saved_heap.items()}
+    saved_globals = copy.deepcopy(globals_["global_blocks"])
+    saved_global_bytes = {handle: bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"]))
+                          for handle, block in saved_globals.items()}
+    saved_allocator = (globals_["next_handle"], globals_["next_pointer"],
+                       globals_["next_global_handle"][0], globals_["next_global_offset"][0],
+                       globals_["next_global_segment"][0])
+    saved_calls = globals_["user_calls"].copy(), globals_["status_calls"].copy()
+    saved_cursor = globals_["cursor_position"].copy()
+    try:
+        item_fixture = json.loads(gzip.decompress(
+            (EVIDENCE / "episode-2-item-use-oracle.json.gz").read_bytes()))
+        item_trace = next(trace for trace in item_fixture["traces"]
+                          if trace["name"] == "generated-teleport-scroll")
+        item_record = bytes.fromhex(item_trace["setup"]["itemRecord"])
+        data = bytearray(saved_data)
+        data[0x4FCE] = 0
+        cpu.mem_write(base, bytes(data))
+        player_handle = struct.unpack_from("<H", data, 0x4EF0)[0]
+        player_pointer, player_length = heap[player_handle]
+        player = bytearray(cpu.mem_read(base + player_pointer, player_length))
+        bag = struct.unpack_from("<H", player, 108)[0]
+        bag_pointer, bag_length = heap[bag]
+        bag_record = bytearray(cpu.mem_read(base + bag_pointer, bag_length))
+        count, capacity = struct.unpack_from("<HH", bag_record, 36)
+        assert count < capacity, (count, capacity)
+        item_handle = globals_["next_handle"]
+        item_pointer = (globals_["next_pointer"] + 1) & ~1
+        heap[item_handle] = (item_pointer, len(item_record))
+        cpu.mem_write(base + item_pointer, item_record)
+        cpu.mem_write(base + item_handle, struct.pack("<H", item_pointer))
+        globals_["next_handle"] = item_handle + 2
+        globals_["next_pointer"] = item_pointer + ((len(item_record) + 15) & ~15)
+        struct.pack_into("<HH", bag_record, 36, count + 1, capacity)
+        struct.pack_into("<H", bag_record, 43 + count * 2, item_handle)
+        cpu.mem_write(base + bag_pointer, bytes(bag_record))
+        struct.pack_into("<H", player, 0x3F, bag)
+        cpu.mem_write(base + player_pointer, bytes(player))
+        before = dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
+                      allocations=[dict(handle=handle, length=length,
+                                        hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                                   for handle, (pointer, length) in sorted(heap.items())],
+                      nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"])
+        globals_["user_calls"].clear()
+        globals_["status_calls"].clear()
+        stack_pointer = 0xC000
+        cpu.mem_write(base + stack_pointer, struct.pack("<HHH", 0xFFF0, 0xD000, 15))
+        for register, value in ((UC_X86_REG_CS, segments[10]["address"] >> 4),
+                                (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
+                                (UC_X86_REG_SP, stack_pointer)):
+            cpu.reg_write(register, value)
+        cpu.emu_start(segments[10]["address"] + 0x1538, 0xDFFF0, count=2_000_000)
+        assert (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)) == (0xD000, 0xFFF0)
+        after = dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
+                     allocations=[dict(handle=handle, length=length,
+                                       hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                                  for handle, (pointer, length) in sorted(heap.items())],
+                     nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"])
+        use_return = cpu.reg_read(UC_X86_REG_AX)
+        use_status_calls = globals_["status_calls"].copy()
+        use_user_calls = globals_["user_calls"].copy()
+        target_data = bytearray(cpu.mem_read(base, 0x10000))
+        viewport_width, viewport_height = struct.unpack_from("<HH", target_data, 0x0388)
+        for offset, value in ((0x3D92, 0), (0x4CEE, 0), (0x4EE4, viewport_width),
+                              (0x3D06, viewport_height), (0x4A64, viewport_width),
+                              (0x4E6E, viewport_height)):
+            struct.pack_into("<H", target_data, offset, value)
+        struct.pack_into("<HH", target_data, 0x4232, viewport_width * 32, viewport_height * 32)
+        cpu.mem_write(base, bytes(target_data))
+        globals_["cursor_position"][:] = [16, 16]
+        globals_["user_calls"].clear()
+        globals_["status_calls"].clear()
+        target_before = dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
+                             allocations=[dict(handle=handle, length=length,
+                                               hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                                          for handle, (pointer, length) in sorted(heap.items())],
+                             nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"])
+        target_stack_pointer = 0xC000
+        cpu.mem_write(base + target_stack_pointer, struct.pack("<HH", 0xFFF0, 0xD000))
+        for register, value in ((UC_X86_REG_CS, segments[18]["address"] >> 4),
+                                (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
+                                (UC_X86_REG_SP, target_stack_pointer)):
+            cpu.reg_write(register, value)
+        start_transition_trace()
+        try:
+            cpu.emu_start(segments[18]["address"] + 0x0332, 0xDFFF0, count=10_000_000)
+        finally:
+            actor_trace = stop_transition_trace()
+        assert (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)) == (0xD000, 0xFFF0)
+        target_after = dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
+                            allocations=[dict(handle=handle, length=length,
+                                              hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                                         for handle, (pointer, length) in sorted(heap.items())],
+                            nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"])
+        target = dict(setup=dict(cursorPosition=[16, 16], viewport=[0, 0, viewport_width, viewport_height],
+                                 stackOffset=target_stack_pointer,
+                                 targetSlice=dict(segmentIndex=18, offset=0x0332, length=283,
+                                                  sha256=hashlib.sha256(segments[18]["original"][0x0332:0x0332 + 283]).hexdigest()),
+                                 cursorConversionSlice=dict(segmentIndex=8, offset=0x0066, length=130,
+                                                            sha256=hashlib.sha256(segments[8]["original"][0x0066:0x0066 + 130]).hexdigest()),
+                                 clairvoyanceSlice=dict(segmentIndex=18, offset=0x0E20, length=111,
+                                                        sha256=hashlib.sha256(segments[18]["original"][0x0E20:0x0E20 + 111]).hexdigest()),
+                                 targetEffectSlice=dict(segmentIndex=18, offset=0x2F12, length=233,
+                                                        sha256=hashlib.sha256(segments[18]["original"][0x2F12:0x2F12 + 233]).hexdigest())),
+                      before=target_before, after=target_after, nativeReturn=cpu.reg_read(UC_X86_REG_AX),
+                      statusCalls=globals_["status_calls"].copy(), userCalls=globals_["user_calls"].copy(),
+                      actorTrace=actor_trace)
+        target["resultSha256"] = hashlib.sha256(json.dumps(
+            target, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        use_slice = dict(segmentIndex=10, offset=0x1538, length=590,
+                         sha256=hashlib.sha256(segments[10]["original"][0x1538:0x1538 + 590]).hexdigest())
+        level = struct.unpack_from("<H", bytes.fromhex(level_state["dataSegment"]), 0x0096)[0]
+        trace = dict(name=f"generated-level{level}-teleport-scroll-pending",
+                     setup=dict(level=level, sourceSha256=level_state["sha256"], itemHandle=item_handle,
+                                factoryRecord=item_record.hex(),
+                                factorySlice=item_trace["setup"]["factorySlice"], useSlot=15,
+                                activeContainerOffset=0x3F, stackOffset=stack_pointer, useSlice=use_slice),
+                     before=before, after=after, nativeReturn=use_return,
+                     statusCalls=use_status_calls, userCalls=use_user_calls,
+                     target=target)
+        trace["resultSha256"] = hashlib.sha256(json.dumps(
+            trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return trace
+    finally:
+        cpu.mem_write(base, saved_data)
+        heap.clear()
+        heap.update(saved_heap)
+        for handle, raw in saved_records.items():
+            cpu.mem_write(base + heap[handle][0], raw)
+        globals_["global_blocks"].clear()
+        globals_["global_blocks"].update(saved_globals)
+        for handle, raw in saved_global_bytes.items():
+            block = saved_globals[handle]
+            cpu.mem_write(block["segment"] * 16 + block["offset"], raw)
+        (globals_["next_handle"], globals_["next_pointer"], globals_["next_global_handle"][0],
+         globals_["next_global_offset"][0], globals_["next_global_segment"][0]) = saved_allocator
+        globals_["user_calls"][:] = saved_calls[0]
+        globals_["status_calls"][:] = saved_calls[1]
+        globals_["cursor_position"][:] = saved_cursor
+
 def invoke_player_action(action: int):
     cpu.mem_write(base + 0xFF00, struct.pack("<HHH", 0x2F00, world_selector, action))
     for register, value in ((UC_X86_REG_CS, segments[5]["address"] >> 4),
@@ -480,6 +642,7 @@ def invoke_player_action(action: int):
     assert cpu.reg_read(UC_X86_REG_SP) == 0xFF06
 
 level3 = capture()
+teleport_traces = [capture_generated_teleport_scroll(level3)]
 world_selector = segments[7]["address"] >> 4
 stack = 0xFF00
 
@@ -613,8 +776,18 @@ def enter_next_generated_level(level: int, expected_dimensions: int):
 level3["stages"] = stage_captures[3]
 level4, transition3 = enter_next_generated_level(4, 56)
 level4["stages"] = stage_captures[4]
+teleport_traces.append(capture_generated_teleport_scroll(level4))
 level5, transition4 = enter_next_generated_level(5, 64)
 level5["stages"] = stage_captures[5]
+teleport_traces.append(capture_generated_teleport_scroll(level5))
+
+teleport_fixture = dict(teleport_traces[0], additionalLevels=teleport_traces[1:])
+teleport_fixture.pop("resultSha256")
+teleport_fixture["resultSha256"] = hashlib.sha256(json.dumps(
+    teleport_fixture, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+TELEPORT_OUTPUT.write_bytes(gzip.compress(
+    json.dumps(teleport_fixture, separators=(",", ":")).encode(), mtime=0))
+generated_teleport_use_result_sha256 = teleport_fixture["resultSha256"]
 
 # Replay the native container stage from its captured entry with ordinary seeded RNG states.
 saved_runtime = dict(data=bytes(cpu.mem_read(base, 0x10000)), heap=heap.copy(),

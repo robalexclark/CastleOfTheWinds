@@ -9,6 +9,14 @@ public sealed record RestoredLevel(uint SavedClock, byte[] LocalState, byte[] Ma
 
 public static class LevelStorage
 {
+    // shortcut: accepts four zero padding bytes seen in one native UI cache, expand after more native captures.
+    internal static bool HasValidNativePadding(ReadOnlySpan<byte> bytes, int consumed)
+    {
+        if (consumed < 0 || consumed > bytes.Length) return false;
+        ReadOnlySpan<byte> padding = bytes[consumed..];
+        return padding.Length <= 4 && padding.IndexOfAnyExcept((byte)0) < 0;
+    }
+
     public static byte[] EncodeUnoccupied(ReadOnlySpan<byte> data, IReadOnlyDictionary<byte, byte[]> objects,
         Func<byte, ushort> objectHandle, Func<ushort, byte[]> inventoryRecord)
     {

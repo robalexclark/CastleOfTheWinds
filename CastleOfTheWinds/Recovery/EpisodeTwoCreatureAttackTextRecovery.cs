@@ -4,11 +4,68 @@ namespace CastleOfTheWinds.Recovery;
 
 internal static class EpisodeTwoCreatureAttackTextRecovery
 {
+    public static string ReadWizardSpell(NeImage image, byte species, ushort message)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0x0c32 + species * 2)) & 0x3fff);
+        return $"The {OriginalTextRecovery.Read(image, nameId)} casts {OriginalTextRecovery.Read(image, message)}!";
+    }
+
     public static string Read(NeImage image, byte species, byte kind, int hits, int repeats)
     {
         int type = kind >> 1;
-        ushort verb = type switch { 20 => 0x221, 21 => 0x222, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
-        ushort templateId = repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
+        if (type == 32)
+        {
+            if (species != 115 || hits != 1 || repeats != 1)
+                throw new NotSupportedException("C2 Dust Elemental buffet text is recovered only for its captured single-hit attack.");
+            return "The Dust Elemental buffets you!";
+        }
+        if (type == 33)
+        {
+            if (species != 66 || hits != 1 || repeats != 1)
+                throw new NotSupportedException("C2 paralysis attack text is recovered only for the captured single-hit Glob attack.");
+            return "The Gelatinous Glob paralyzes you!";
+        }
+        if (type == 9)
+        {
+            if (species != 79 || repeats != 1 || hits is < 0 or > 1)
+                throw new NotSupportedException("C2 type-9 touch text is recovered only for the captured Castle Wight attack.");
+            byte[] wightCode = image.Data(image.Segments[15]);
+            ushort wightNameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(wightCode.AsSpan(0xc32 + species * 2)) & 0x3fff);
+            ushort wightTemplateId = hits == 0 ? (ushort)0x1b : (ushort)0x1a;
+            string wightTemplate = OriginalTextRecovery.Read(image, wightTemplateId);
+            string wightName = OriginalTextRecovery.Read(image, wightNameId);
+            string wightDeterminer = wightNameId is 0x367 or 0x368 ? ""
+                : OriginalTextRecovery.Read(image, wightTemplate.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
+            string wightText = wightTemplate.Replace("%t%i", wightDeterminer + wightName, StringComparison.Ordinal);
+            int wightVerbPosition = wightText.IndexOf("%i", StringComparison.Ordinal);
+            if (wightVerbPosition >= 0)
+                wightText = wightText[..wightVerbPosition] + OriginalTextRecovery.Read(image, 0x392) + wightText[(wightVerbPosition + 2)..];
+            if (wightText.Contains('%')) throw new NotSupportedException("C2 type-9 touch text has an unrecovered format token.");
+            return wightText;
+        }
+        if (type == 0)
+        {
+            string attackText = FormatActorText(image, species, 0x1a);
+            int verbIndex = attackText.IndexOf("%i", StringComparison.Ordinal);
+            if (verbIndex < 0) throw new InvalidDataException("C2 ordinary attack text template lost its verb token.");
+            return attackText[..verbIndex] + OriginalTextRecovery.Read(image, 0x216) + attackText[(verbIndex + 2)..];
+        }
+        if (type == 28)
+        {
+            if (hits != 1 || repeats != 1)
+                throw new NotSupportedException("C2 type-28 attack text is recovered only for its single-hit narrative.");
+            byte[] dragonCode = image.Data(image.Segments[15]);
+            ushort dragonNameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(dragonCode.AsSpan(0xc32 + species * 2)) & 0x3fff);
+            string dragonTemplate = OriginalTextRecovery.Read(image, 0xd4);
+            string dragonName = OriginalTextRecovery.Read(image, dragonNameId);
+            string dragonDeterminer = dragonNameId is 0x367 or 0x368 ? ""
+                : OriginalTextRecovery.Read(image, dragonTemplate.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
+            return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
+        }
+        bool stoneGiantBoulder = species == 24 && type == 29 && hits == 1 && repeats == 1;
+        ushort verb = type switch { 1 => 0x217, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
+        ushort templateId = stoneGiantBoulder ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
             : hits == 0 ? (ushort)0xd5 : (ushort)0xd3;
         byte[] code = image.Data(image.Segments[15]);
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
@@ -20,12 +77,50 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         int verbPosition = text.IndexOf("%i", StringComparison.Ordinal);
         if (verbPosition >= 0)
             text = text[..verbPosition] + OriginalTextRecovery.Read(image, verb) + text[(verbPosition + 2)..];
+        if (stoneGiantBoulder)
+        {
+            int outcomePosition = text.IndexOf("%i", StringComparison.Ordinal);
+            if (outcomePosition >= 0)
+                text = text[..outcomePosition] + OriginalTextRecovery.Read(image, 0x216) + text[(outcomePosition + 2)..];
+        }
         int countPosition = text.IndexOf("%d", StringComparison.Ordinal);
         if (countPosition >= 0)
             text = text[..countPosition] + repeats.ToString(System.Globalization.CultureInfo.InvariantCulture) + text[(countPosition + 2)..];
         text = text.Replace("%d", hits.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("%z", hits == 1 ? "" : "s", StringComparison.Ordinal);
         if (text.Contains('%')) throw new NotSupportedException("C2 Manticore attack text has an unrecovered format token.");
+        return text;
+    }
+
+    public static string ReadBreath(NeImage image, byte species, byte kind)
+    {
+        int type = kind >> 1;
+        if (type is < 23 or > 27) throw new NotSupportedException("C2 breath narrative is outside the recovered type set.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        string template = OriginalTextRecovery.Read(image, 0x2d);
+        string name = OriginalTextRecovery.Read(image, nameId);
+        string actor = nameId is 0x367 or 0x368 || template.StartsWith("The ", StringComparison.Ordinal) ? name
+            : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377) + name;
+        int nameToken = template.IndexOf("%i", StringComparison.Ordinal);
+        int breathToken = nameToken < 0 ? -1 : template.IndexOf("%i", nameToken + 2, StringComparison.Ordinal);
+        if (nameToken < 0 || breathToken < 0) throw new InvalidDataException("Native C2 breath narrative template changed.");
+        template = template[..breathToken] + OriginalTextRecovery.Read(image, (ushort)(type + 0x15b)) + template[(breathToken + 2)..];
+        return template[..nameToken] + actor + template[(nameToken + 2)..];
+    }
+
+    public static string ReadMiss(NeImage image, byte species) => FormatActorText(image, species, 0x1b);
+
+    static string FormatActorText(NeImage image, byte species, ushort templateId)
+    {
+        byte[] code = image.Data(image.Segments[15]);
+        ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        string template = OriginalTextRecovery.Read(image, templateId);
+        string name = OriginalTextRecovery.Read(image, nameId);
+        string determiner = nameId is 0x367 or 0x368 ? ""
+            : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
+        string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
+        if (templateId != 0x1a && text.Contains('%')) throw new NotSupportedException("C2 creature attack text has an unrecovered format token.");
         return text;
     }
 }

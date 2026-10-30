@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
@@ -60,7 +61,32 @@ public static class EquipmentSelfTest
         Require(rejected && unsupported.AsSpan().SequenceEqual(before) && player.AsSpan().SequenceEqual(previousPlayer), "Unsupported equipment changed state.");
         unsupported[9] = 4;
         Require(EquipmentRules.CannotRemove(2, unsupported) && !EquipmentRules.CannotRemove(7, unsupported), "Curse/applicability gate differs.");
-        Console.WriteLine("PASS episode-one equipment: 4,096 native dispatch/identification and 4,096 immediate weapon/defense effect cases.");
+        string fixturePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-1-equipment/oracle.json"));
+        using JsonDocument fixture = JsonDocument.Parse(File.ReadAllText(fixturePath));
+        var nativeRow = fixture.RootElement.GetProperty("conditionalWeaponBonus");
+        var conditional = new byte[22]; conditional[0] = 6; conditional[8] = 0x83; conditional[10] = 1;
+        BinaryPrimitives.WriteUInt16LittleEndian(conditional.AsSpan(12), 0xc0e);
+        BinaryPrimitives.WriteUInt16LittleEndian(conditional.AsSpan(16), 0x48);
+        BinaryPrimitives.WriteUInt16LittleEndian(conditional.AsSpan(18), 0x1234);
+        BinaryPrimitives.WriteUInt16LittleEndian(conditional.AsSpan(20), 0xabcd);
+        Array.Clear(player); EquipmentRules.ApplyPlain(2, conditional, player, true);
+        Require(BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x4d26)) == nativeRow.GetProperty("count").GetUInt16() &&
+            Convert.ToHexStringLower(player.AsSpan(0x4d70, 6)) == nativeRow.GetProperty("row").GetString(), "Conditional weapon row differs from native append fixture.");
+        EquipmentRules.ApplyPlain(2, conditional, player, false);
+        Require(BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x4d26)) == 0, "Conditional weapon row was not removed.");
+        Array.Clear(player); BinaryPrimitives.WriteUInt16LittleEndian(player.AsSpan(0x4d26), 3);
+        Convert.FromHexString("080001000b00480002001600800003002100a00004002c00").CopyTo(player, 0x4d70);
+        EquipmentRules.ApplyPlain(2, conditional, player, false);
+        var nativeRemoval = fixture.RootElement.GetProperty("conditionalWeaponRemoval");
+        Require(BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x4d26)) == nativeRemoval.GetProperty("count").GetUInt16() &&
+            Convert.ToHexStringLower(player.AsSpan(0x4d70, 24)) == nativeRemoval.GetProperty("table").GetString(), "Conditional weapon row removal differs from native compaction fixture.");
+        JsonElement dispatcher = fixture.RootElement.GetProperty("conditionalWeaponDispatcher");
+        JsonElement nativeEquip = dispatcher.GetProperty("append"), nativeUnequip = dispatcher.GetProperty("removal");
+        Require(nativeEquip.GetProperty("count").GetUInt16() == 1 && nativeEquip.GetProperty("row").GetString() == nativeRow.GetProperty("row").GetString() &&
+            nativeEquip.GetProperty("events")[0][0].GetUInt16() == 14 && nativeUnequip.GetProperty("count").GetUInt16() == 0 &&
+            nativeUnequip.GetProperty("table").GetString() == new string('0', 48) && nativeUnequip.GetProperty("events")[0][0].GetUInt16() == 14,
+            "Complete native item equip/unequip dispatch did not apply the conditional weapon effect.");
+        Console.WriteLine("PASS episode-one equipment: 4,096 native dispatch/identification, 4,096 immediate weapon/defense cases, and native conditional weapon-row append/removal through the equipment dispatcher.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

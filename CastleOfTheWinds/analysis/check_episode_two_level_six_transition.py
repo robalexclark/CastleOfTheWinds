@@ -1,0 +1,288 @@
+"""Capture the native C2 level-five-to-six stair loader with a stack-safe heap layout."""
+import contextlib
+import copy
+import gzip
+import hashlib
+import inspect
+import io
+import json
+import os
+import runpy
+import struct
+from pathlib import Path
+
+from unicorn import UC_HOOK_CODE
+
+ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
+TRANSITION = EVIDENCE / "episode-2-generated-level-transition-oracle.json.gz"
+OUTPUT = Path(os.environ.get("CASTLE_L6_OUTPUT", EVIDENCE / "episode-2-level-six-transition-episode-2.json.gz"))
+transition_before = TRANSITION.read_bytes()
+
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        native = runpy.run_path(str(ROOT / "CastleOfTheWinds/analysis/check_episode_two_generated_level_transition.py"))
+
+    globals_ = native["globals_"]
+    hook = globals_["hook"]
+    reusable_local_blocks = []
+
+    def allocate_local_block(length):
+        size = (length + 15) & ~15
+        for index, (pointer, available) in enumerate(reusable_local_blocks):
+            if available < size:
+                continue
+            if available == size:
+                reusable_local_blocks.pop(index)
+            else:
+                reusable_local_blocks[index] = pointer + size, available - size
+            return pointer
+        pointer = globals_["next_pointer"]
+        globals_["next_pointer"] += size
+        assert globals_["next_pointer"] <= 0x10000, ("synthetic LocalAlloc exhausted its stack-safe range",
+                                                      hex(pointer), length)
+        return pointer
+
+    def free_local_block(pointer, length):
+        reusable_local_blocks.append((pointer, (length + 15) & ~15))
+        reusable_local_blocks.sort()
+        merged = []
+        for start, size in reusable_local_blocks:
+            if merged and merged[-1][0] + merged[-1][1] == start:
+                merged[-1] = merged[-1][0], merged[-1][1] + size
+            else:
+                merged.append((start, size))
+        while merged and merged[-1][0] + merged[-1][1] == globals_["next_pointer"]:
+            globals_["next_pointer"] = merged.pop()[0]
+        reusable_local_blocks[:] = merged
+
+    hook_source = inspect.getsource(hook)
+    hook_source = hook_source.replace(
+        'pointer = next_pointer\n            next_pointer += (length + 15) & ~15\n            assert next_pointer <= 0x10000, ("synthetic LocalAlloc exhausted its stack-safe range", hex(pointer), length)',
+        "pointer = allocate_local_block(length)")
+    hook_source = hook_source.replace(
+        'pointer = next_pointer\n                next_pointer += (length + 15) & ~15\n                assert next_pointer <= 0x10000, ("synthetic LocalReAlloc exhausted its stack-safe range", hex(pointer), length)',
+        "old_pointer = pointer\n                pointer = allocate_local_block(length)")
+    hook_source = hook_source.replace(
+        'cpu.mem_write(DATA_BASE + pointer, bytes(cpu.mem_read(DATA_BASE + heap[handle][0], old_length)) + bytes(length - old_length))\n                cpu.mem_write(DATA_BASE + handle, struct.pack("<H", pointer))',
+        'cpu.mem_write(DATA_BASE + pointer, bytes(cpu.mem_read(DATA_BASE + old_pointer, old_length)) + bytes(length - old_length))\n                cpu.mem_write(DATA_BASE + handle, struct.pack("<H", pointer))\n                free_local_block(old_pointer, old_length)')
+    hook_source = hook_source.replace(
+        "heap.pop(handle)\n        ret(2)",
+        "pointer, length = heap.pop(handle)\n        if handle >= 0x6060:\n            free_local_block(pointer, length)\n        ret(2)")
+    if hook_source.count("allocate_local_block(length)") != 2 or hook_source.count("free_local_block(") != 2:
+        raise RuntimeError("C2 level-six return harness did not attach the reusable LocalAlloc shim.")
+    hook_globals = hook.__globals__
+    hook_globals.update(allocate_local_block=allocate_local_block, free_local_block=free_local_block)
+    exec(hook_source, hook_globals)
+    hook.__code__ = hook_globals["hook"].__code__
+
+    for name, value in (("stage_captures", {}), ("container_calls", []), ("item_property_calls", []),
+                        ("special_room_stages", []), ("special_room_dispatcher_stages", {}),
+                        ("special_room_placement_calls", []), ("special_room_creature_calls", [])):
+        native[name][6] = value
+
+    # The default level-three-through-five fixture puts SS:BP at the top of DS. Level six adds enough LocalAlloc
+    # blocks to reach that frame, so keep the native stack in the free 0xc000 range below the 0xd000 heap.
+    for key, callback in (("stage_hook", "capture_stage"), ("special_room_hook", "trace_special_room_stage"),
+                          ("item_hook", "trace_item_selection"), ("container_hook", "trace_container_factory"),
+                          ("property_hook", "trace_item_property_append")):
+        native[key] = native["cpu"].hook_add(UC_HOOK_CODE, native[callback])
+    native["stack"] = 0xC000
+    level_six_clock_override = [os.environ.get("CASTLE_L6_ALT_CLOCK") == "1" or
+                                "CASTLE_L6_DOS_DATE" in os.environ or "CASTLE_L6_DOS_TIME" in os.environ]
+    dos_date = os.environ.get("CASTLE_L6_DOS_DATE", "2026-10-18")
+    dos_time = os.environ.get("CASTLE_L6_DOS_TIME", "10:59:28.40")
+    year, month, day = (int(part) for part in dos_date.split("-"))
+    hour, minute, second, hundredth = (int(part) for part in dos_time.replace(".", ":").split(":"))
+
+    def override_level_six_clock(uc, interrupt, _):
+        if not level_six_clock_override[0] or interrupt != 0x21:
+            return
+        function = uc.reg_read(native["UC_X86_REG_AX"]) >> 8
+        if function == 0x2A:
+            uc.reg_write(native["UC_X86_REG_AX"], 0x2A05)
+            uc.reg_write(native["UC_X86_REG_CX"], year)
+            uc.reg_write(native["UC_X86_REG_DX"], month << 8 | day)
+        elif function == 0x2C:
+            uc.reg_write(native["UC_X86_REG_CX"], hour << 8 | minute)
+            uc.reg_write(native["UC_X86_REG_DX"], second << 8 | hundredth)
+
+    native["cpu"].hook_add(native["UC_HOOK_INTR"], override_level_six_clock)
+
+    # The level-six roster can extend into the old FF00 action stack during a due actor turn.
+    def invoke_player_action_level_six(action):
+        cpu, base, segments = native["cpu"], native["base"], native["segments"]
+        selector = segments[7]["address"] >> 4
+        stack = 0xC000
+        cpu.mem_write(base + stack, struct.pack("<HHH", 0x2F00, selector, action))
+        for register, value in ((native["UC_X86_REG_CS"], segments[5]["address"] >> 4),
+                                (native["UC_X86_REG_DS"], 0xD000), (native["UC_X86_REG_SS"], 0xD000),
+                                (native["UC_X86_REG_BP"], stack - 0x200),
+                                (native["UC_X86_REG_SP"], stack)):
+            cpu.reg_write(register, value)
+        cpu.emu_start(segments[5]["address"], 0, count=30_000_000)
+        assert cpu.reg_read(native["UC_X86_REG_CS"]) == selector
+        assert cpu.reg_read(native["UC_X86_REG_IP"]) == 0x2F00
+        assert cpu.reg_read(native["UC_X86_REG_SP"]) == stack + 6
+
+    native["invoke_player_action"] = invoke_player_action_level_six
+
+    def reject_map_backed_actor_record(uc, address, _size, _user):
+        if address != native["segments"][15]["address"] + 0x3672:
+            return
+        sp = uc.reg_read(native["UC_X86_REG_SP"])
+        return_ip, return_cs, record = struct.unpack("<3H", uc.mem_read(native["base"] + sp, 6))
+        if 0x0CF2 <= record < 0x3CF2:
+            raise AssertionError(f"Native level-six handler received map address DS:{record:04x} "
+                                 f"as an actor record (caller {return_cs:04x}:{return_ip:04x}).")
+
+    native["cpu"].hook_add(native["UC_HOOK_CODE"], reject_map_backed_actor_record)
+    source = inspect.getsource(native["enter_next_generated_level"])
+    source = source.replace("== expected_dimensions - 8",
+                            "== (expected_dimensions - 8 if level < 6 else expected_dimensions)")
+    if source.count("if level in (4, 5):") != 1:
+        raise RuntimeError("C2 transition harness no longer has one level-four/five stair-return branch.")
+    action_restore = '''    stair_action_captures.append(dict(action=10, sourceLevel=current_level,
+                                      destinationLevel=level, source=before_action_state,
+                                      trace=action_trace, state=action_state))
+    cpu.mem_write(base, before_action_data)'''
+    action_return = '''    stair_action_captures.append(dict(action=10, sourceLevel=current_level,
+                                      destinationLevel=level, source=before_action_state,
+                                      trace=action_trace, state=action_state))
+    if level == 6:
+        after_action = bytes(cpu.mem_read(base, 0x10000))
+        stair_y, stair_x = struct.unpack_from("<2B", after_action, 0x3da2 + level * 36)
+        return_input = bytearray(after_action)
+        return_input[0x4e22], return_input[0x4e23] = stair_y, stair_x
+        cpu.mem_write(base, bytes(return_input))
+        return_source = capture()
+        start_transition_trace()
+        try:
+            invoke_player_action(9)
+        finally:
+            return_trace = stop_transition_trace()
+        stair_return_captures.append(dict(action=9, sourceLevel=6, destinationLevel=5,
+                                          source=return_source, trace=return_trace, state=capture()))
+    cpu.mem_write(base, before_action_data)'''
+    if source.count(action_restore) != 1:
+        raise RuntimeError("C2 transition harness no longer has one action-state restore point.")
+    action_return = action_return.replace(
+        "        return_input = bytearray(after_action)",
+        "        assert after_action[0x0cf2 + (stair_y * 64 + stair_x) * 3] == 0x12\n"
+        "        return_input = bytearray(after_action)")
+    source = source.replace(action_restore, action_return)
+    source = source.replace("UC_X86_REG_BP, 0xFE00", "UC_X86_REG_BP, 0xBE00 if level == 6 else 0xFE00")
+    source = source.replace('assert globals_["next_pointer"] < minimum_sp[0] - 0x100',
+                            'assert 0x6000 < minimum_sp[0] <= stack < 0xD000')
+    exec(source, native)
+
+    generation_stages = {}
+
+    def capture_level_six_generation(uc, address, _size, _user):
+        offset = address - native["segments"][7]["address"]
+        if offset not in (0x0C6C, 0x0A10):
+            return
+        data = bytes(uc.mem_read(native["base"], 0x10000))
+        allocations = [dict(handle=handle, length=length,
+                            hex=bytes(uc.mem_read(native["base"] + pointer, length)).hex())
+                       for handle, (pointer, length) in sorted(native["heap"].items())]
+        generation_stages["input" if offset == 0x0C6C else "output"] = dict(
+            dataSegment=data.hex(), allocations=allocations,
+            nextHandle=native["globals_"]["next_handle"],
+            nextPointer=native["globals_"]["next_pointer"])
+
+    generation_hook = native["cpu"].hook_add(UC_HOOK_CODE, capture_level_six_generation,
+        begin=native["segments"][7]["address"] + 0x0C6C,
+        end=native["segments"][7]["address"] + 0x0C6C)
+    output_hook = native["cpu"].hook_add(UC_HOOK_CODE, capture_level_six_generation,
+        begin=native["segments"][7]["address"] + 0x0A10,
+        end=native["segments"][7]["address"] + 0x0A10)
+    level6, transition = native["enter_next_generated_level"](6, 64)
+    native["cpu"].hook_del(generation_hook)
+    native["cpu"].hook_del(output_hook)
+    assert tuple(generation_stages) == ("input", "output")
+    level6_return = copy.deepcopy(native["stair_return_captures"][-1])
+    assert level6_return["sourceLevel"] == 6 and level6_return["destinationLevel"] == 5
+    stair_action = native["stair_action_captures"][-1]
+    level6["stages"] = native["stage_captures"][6]
+    primary_builder_stages = copy.deepcopy(generation_stages)
+    primary_special_room_stages = copy.deepcopy(native["special_room_stages"][6])
+    primary_special_room_dispatcher_stages = copy.deepcopy(native["special_room_dispatcher_stages"][6])
+    primary_special_room_placement_calls = copy.deepcopy(native["special_room_placement_calls"][6])
+    primary_special_room_creature_calls = copy.deepcopy(native["special_room_creature_calls"][6])
+    data = bytes.fromhex(level6["dataSegment"])
+    assert transition["destinationLevel"] == 6 and stair_action["destinationLevel"] == 6
+    assert struct.unpack_from("<H", data, 0x0096)[0] == 6
+    assert (data[0x0388], data[0x038A]) == (64, 64)
+    if not level_six_clock_override[0]:
+        assert len(level6["allocations"]) == 95
+        assert struct.unpack_from("<I", data, 0x4FCA)[0] == 0x9A6B445D
+        assert data[0x3DA2 + 6 * 36 + 2:0x3DA2 + 6 * 36 + 4] == bytes((5, 2))
+        assert data[0x3DA2 + 6 * 36 + 6:0x3DA2 + 6 * 36 + 8] == bytes((5, 3))
+    else:
+        assert len(level6["allocations"]) > 8
+        assert struct.unpack_from("<I", data, 0x4F60)[0] != 0
+
+    slices = native["code_slices"]
+    effect_slices = {
+        "baseRoomStateEffect": dict(segmentIndex=7, offset=0x2012, length=0x15a,
+            sha256=hashlib.sha256(native["segments"][7]["original"][0x2012:0x216c]).hexdigest()),
+        "timedEffectInsertion": dict(segmentIndex=14, offset=0, length=0x1a3,
+            sha256=hashlib.sha256(native["segments"][14]["original"][:0x1a3]).hexdigest()),
+    }
+    world_code = native["segments"][7]["original"]
+    room_table_pointer = struct.unpack_from("<H", world_code, 0x9F + 6 * 0x24)[0]
+    catalog = native["segments"][20]["original"]
+    template_offset = 0x6E + 14 * 0x19
+    template = catalog[template_offset:template_offset + 0x19]
+    room_type = template[0]
+    header_offset = struct.unpack_from("<H", catalog, 0x43 + room_type * 2)[0]
+    room_offset = struct.unpack_from("<H", catalog, 0x6C5 + room_type * 2)[0]
+    header = catalog[header_offset:header_offset + 12]
+    room = catalog[room_offset:room_offset + header[0] * header[1]]
+    result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
+        input=dict(source=stair_action["source"], actionTrace=stair_action["trace"],
+                   actionState=stair_action["state"]),
+        transition=transition, level6=level6,
+        baseRoom=dict(pointer=room_table_pointer, bytes=world_code[room_table_pointer:room_table_pointer + 0x30].hex()),
+        specialRoomAsset=dict(templateIndex=14, type=room_type, template=template.hex(),
+            header=header.hex(), room=room.hex()),
+        level6Generation=dict(builderStages=primary_builder_stages,
+            specialRoomStages=primary_special_room_stages,
+            specialRoomDispatcherStages=primary_special_room_dispatcher_stages,
+            specialRoomPlacementCalls=primary_special_room_placement_calls,
+            specialRoomCreatureCalls=primary_special_room_creature_calls),
+        level6Return=level6_return,
+        instructionSlices={**{name: slices[name] for name in ("stairCaller", "stairConnectionFinder", "levelLoader",
+            "levelDispatcher", "generatedBuilder", "containerPopulation", "arrivalSceneEntry", "markNearby")},
+            **effect_slices},
+        emulator="Original CASTLE2 action10 and 1038:0bf6 level loader in Unicorn. DOS date/time and RNG are seeded inputs; local allocations begin at DS:0xd000 and the native stack frame remains below DS:0xd000.",
+        limitations=["Player is placed on the native level-five down stair before action10; the walking approach is outside this trace.",
+                     "The level6 return trace starts on the first up stair after native 1038:0bf6 construction; walking to the stair is outside this trace.",
+                     "Win16 drawing, message windows and graphics are represented by the existing bounded import shims."])
+    digest = hashlib.sha256()
+    digest.update(bytes.fromhex(result["sourceSha256"]))
+    digest.update(bytes.fromhex(result["input"]["source"]["sha256"]))
+    digest.update(bytes.fromhex(level6["sha256"]))
+    digest.update(bytes.fromhex(result["baseRoom"]["bytes"]))
+    digest.update(bytes.fromhex(result["specialRoomAsset"]["template"]))
+    digest.update(bytes.fromhex(result["specialRoomAsset"]["header"]))
+    digest.update(bytes.fromhex(result["specialRoomAsset"]["room"]))
+    digest.update(bytes.fromhex(level6_return["state"]["sha256"]))
+    digest.update(json.dumps(dict(transition=transition, trace=stair_action["trace"], slices=result["instructionSlices"]),
+                             separators=(",", ":")).encode())
+    digest.update(json.dumps(dict(trace=level6_return["trace"], sourceSha256=level6_return["source"]["sha256"]),
+                             separators=(",", ":")).encode())
+    result["resultSha256"] = digest.hexdigest()
+    OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
+    print(json.dumps(dict(level6Sha256=level6["sha256"], allocations=len(level6["allocations"]),
+                          seed=hex(struct.unpack_from("<I", data, 0x4F60)[0]),
+                          nextPointer=level6["nextPointer"],
+                          rng=hex(struct.unpack_from("<I", data, 0x4FCA)[0]),
+                          level6ReturnSha256=level6_return["state"]["sha256"],
+                          level6ReturnTrace={"handlers": len(level6_return["trace"]["handlerCalls"]),
+                                             "branches": len(level6_return["trace"]["branchCalls"]),
+                                             "random": len(level6_return["trace"]["randomCalls"])},
+                          resultSha256=result["resultSha256"], output=str(OUTPUT)), indent=2))
+finally:
+    TRANSITION.write_bytes(transition_before)

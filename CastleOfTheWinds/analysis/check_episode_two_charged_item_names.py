@@ -1,4 +1,4 @@
-"""Capture CASTLE2 base names for wands and recoverable staves."""
+"""Capture CASTLE2 item names for wands and staff records."""
 import contextlib
 import gzip
 import hashlib
@@ -31,7 +31,7 @@ finally:
 
 assert hashlib.sha256(n["source"]).hexdigest() == SOURCE_HASH
 cpu, heap, segments, data_base = n["cpu"], n["heap"], n["segments"], 0xD0000
-FACTORY_SEGMENT, NAMING_SEGMENT = 10, 12
+FACTORY_SEGMENT, NAME_SEGMENT = 10, 12
 
 
 def call(segment_index, offset, arguments):
@@ -65,11 +65,11 @@ def reset():
     n["status_calls"].clear(); n["user_calls"].clear()
 
 
-def base_name(item):
+def item_name(item):
     cpu.mem_write(data_base + 0x9000, bytes(item))
     cpu.mem_write(data_base + 0x8000, struct.pack("<H", 0x9000))
     cpu.mem_write(data_base + 0x9400, bytes(256))
-    call(NAMING_SEGMENT, 0x808, [0, 1, 0x9400, 0x8000])
+    call(NAME_SEGMENT, 0x808, [0, 1, 0x9400, 0x8000])
     text = bytes(cpu.mem_read(data_base + 0x9400, 256)).split(b"\0")[0]
     assert text and len(text) < 255
     return text.decode("latin1")
@@ -81,7 +81,7 @@ def charge_bytes(charges):
 
 
 cases, digest = [], hashlib.sha256()
-for kind, count in ((3, 20), (4, 7)):
+for kind, count in ((3, 20), (4, 17)):
     for subtype in range(count):
         reset()
         handle = call(FACTORY_SEGMENT, 0x07C0, [64, subtype, kind, 0])
@@ -89,18 +89,18 @@ for kind, count in ((3, 20), (4, 7)):
         pointer, length = heap[handle]
         item = bytes(cpu.mem_read(data_base + pointer, length))
         assert (item[0], item[1]) == (kind, subtype) and length >= 22
-        flag_values = sorted({0, 1, 2, 3, 4, 5, 6, 7, item[9], item[9] & ~1,
-                              item[9] | 1, item[9] | 0x80})
+        flag_values = sorted(range(8)) if kind == 4 and subtype >= 7 else sorted(
+            {0, 1, 2, 3, 4, 5, 6, 7, item[9], item[9] & ~1, item[9] | 1, item[9] | 0x80})
         for flags in flag_values:
             probe = bytearray(item); probe[9] = flags
-            text = base_name(probe)
+            text = item_name(probe)
             case = dict(kind=kind, subtype=subtype, flags=flags, charges=struct.unpack_from("<H", probe, 14)[0] >> 2,
                         itemHex=bytes(probe).hex(), text=text)
             cases.append(case)
             digest.update(struct.pack("<BBBHH", kind, subtype, flags, case["charges"], 0) + bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
-        for charges in (0, 1, 2):
+        for charges in (() if kind == 4 and subtype >= 7 else (0, 1, 2)):
             probe = bytearray(item); probe[9] = 1; probe[14:16] = charge_bytes(charges)
-            text = base_name(probe)
+            text = item_name(probe)
             case = dict(kind=kind, subtype=subtype, flags=1, charges=charges,
                         itemHex=bytes(probe).hex(), text=text)
             cases.append(case)
@@ -108,11 +108,10 @@ for kind, count in ((3, 20), (4, 7)):
 
 result = dict(sourceSha256=SOURCE_HASH, cases=len(cases), resultsSha256=digest.hexdigest(),
               factorySlice=instruction_slice(FACTORY_SEGMENT, 0x07C0, 615),
-              namingSlice=instruction_slice(NAMING_SEGMENT, 0x808, 320), names=cases,
+              namingSlice=instruction_slice(NAME_SEGMENT, 0x808, 1535), names=cases,
               limitations=[
-                  "Actual CASTLE2 mode64 factory records and 1078:0808 base-name mode1, 1060:0000 text lookup and formatter execute.",
-                  "Kind3 all 20 wand subtypes and kind4 staff subtypes 0..6; kind4 7..16 native quantity placeholders remain outside the managed formatter.",
+                  "Actual CASTLE2 mode64 factory records and the complete 1060:0808 name function execute.",
+                  "Kind3 all 20 wand subtypes and kind4 staff subtypes 0..16 are covered; identified kind4 subtypes7..16 preserve the native literal price/quantity templates, while unidentified records use the generic Staff name.",
                   "Flags cover identified/unidentified, all quality prefixes and charge values zero, one and two."])
-with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
-    json.dump(result, output, separators=(",", ":"))
+OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode("utf-8"), mtime=0))
 print(json.dumps({key: value for key, value in result.items() if key != "names"}, indent=2))

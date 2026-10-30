@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
@@ -99,13 +100,198 @@ public static class ChargedItemUseSelfTest
             }
         }
         if (count != expectedUses || expectedUses != 22) throw new InvalidDataException("Charged item use fixture cases missing.");
+        CheckChargedMagicArrowTarget(games[0], definitions);
+        CheckChargedLightTarget(games[0]);
+        CheckChargedProjectileTarget(games[0], "charged-cold-bolt-wand-episode-1.json.gz",
+            "17409284726393f7bee42cc5e2287d20c36b36d7bedff9a9fb23fc06a770743c", "9f28661edaf80226276a41ce56818a572182226025634cf0dad90c47b97cfb7b", 9, 7, "Cold Bolt");
+        CheckChargedProjectileTarget(games[0], "charged-fire-bolt-wand-episode-1.json.gz",
+            "13450bce6d3fafa3f2984ef39f9b96ad269097cdb7df29962b744ddc2c8918fb", "3a0a67fe0839a2561fb2d52de07031ba8f3c126836bf4ea684fb81dbad924812", 14, 15, "Fire Bolt");
+        CheckChargedProjectileTarget(games[0], "charged-lightning-bolt-wand-episode-1.json.gz",
+            "0521cffd4204a219594f063b7ac471d52b7ce3759fbce79a570d15c611196d74", "2bfa42e9385834b41b40530a05f776a8a6f37e33eafd6a22e27935682d00b651", 10, 16, "Lightning Bolt");
         CheckUnsupportedChargedItems(games[0], definitions);
         Console.WriteLine($"PASS charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
     }
 
+    static void CheckChargedMagicArrowTarget(NeImage image, byte[] definitions)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/charged-magic-arrow-wand-episode-1.json.gz"));
+        byte[] fixture = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixture)) != "179771f9d8bfb27cf2d5a3bee994b6e9bd887ded3f34952179710ba6258fa3ce")
+            throw new InvalidDataException("Charged Magic Arrow fixture bytes changed.");
+        using var file = new MemoryStream(fixture); using var input = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument oracle = JsonDocument.Parse(input);
+        JsonElement use = oracle.RootElement.GetProperty("traces")[0].GetProperty("uses")[0];
+        if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            oracle.RootElement.GetProperty("resultSha256").GetString() != "65d64da056e03385df203222d5a011feafd0b89339cf1e135d62f6c53c96e7c0" ||
+            oracle.RootElement.GetProperty("traces")[0].GetProperty("kind").GetByte() != 3 ||
+            oracle.RootElement.GetProperty("traces")[0].GetProperty("subtype").GetUInt16() != 2)
+            throw new InvalidDataException("Charged Magic Arrow fixture identity changed.");
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: clock);
+        ItemStore.Put(session.Data, 0x412c, 48 * 32); ItemStore.Put(session.Data, 0x412e, 40 * 32);
+        ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
+        OpeningSnapshot pending = session.Use(handle);
+        CastingView target = pending.Casting ?? throw new InvalidDataException("Charged Magic Arrow did not open target selection.");
+        JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
+        if (target.Phase != "target" || target.SpellIndex != 3 || pending.Message != "Command Pending: Magic Spell..." ||
+            !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)) ||
+            session.Data[0x4100] != nativePendingData[0x4100] || ItemStore.Word(session.Data, 0x98) != 6 ||
+            ItemStore.Word(session.Data, 0x830) != 3 || ItemStore.Word(session.Data, 0x32a) != 0x29 ||
+            ItemStore.Word(session.Data, 0x32e) != use.GetProperty("deferredTime").GetUInt16() ||
+            session.Data[0x4eb6] != nativePendingData[0x4eb6] || ItemStore.Word(session.Data, 0x4d00) != mana ||
+            ItemStore.Word(session.Data, 0x4d00) != ItemStore.Word(nativePendingData, 0x4d00) ||
+            ItemStore.Read32(session.Data, 0x4eb2) != random ||
+            ItemStore.Read32(session.Data, 0x3cfa) != ItemStore.Read32(nativePendingData, 0x3cfa))
+            throw new InvalidDataException("Charged Magic Arrow did not match native pending selection, charge, mana, RNG and deferred-time state.");
+        JsonElement nativeTarget = use.GetProperty("target");
+        int x = nativeTarget.GetProperty("targetPosition")[0].GetInt32();
+        int y = nativeTarget.GetProperty("targetPosition")[1].GetInt32();
+        if (session.Data[0x4d1d] != x || session.Data[0x4d1c] != y)
+            throw new InvalidDataException("Charged Magic Arrow target coordinates differ from the native trace.");
+        OpeningSnapshot completed = session.TargetSpell(target.Id, x, y);
+        string nativeMessage = nativeTarget.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("text").GetString())
+            .Last(message => message != "Command Pending: Magic Spell...")!;
+        if (completed.Message != nativeMessage || session.Data[0x98] != 0 || ItemStore.Word(session.Data, 0x830) != 0xffff ||
+            ItemStore.Word(session.Data, 0x32a) != 0 || ItemStore.Word(session.Data, 0x4d00) != mana ||
+            ItemStore.Read32(session.Data, 0x4eb2) != random || unchecked(ItemStore.Read32(session.Data, 0x3cfa) - initialClock) != 100 ||
+            !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)))
+            throw new InvalidDataException("Charged Magic Arrow target completion differs from the native effect or deferred item cost.");
+
+        var canceledSession = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(canceledSession.Data, 0x412c, 48 * 32); ItemStore.Put(canceledSession.Data, 0x412e, 40 * 32);
+        ushort canceledHandle = AttachItem(canceledSession, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        CastingView canceledTarget = canceledSession.Use(canceledHandle).Casting!;
+        OpeningSnapshot canceled = canceledSession.CancelTarget(canceledTarget.Id);
+        if (canceled.Message != "Command Aborted." || canceledSession.Data[0x98] != 0 ||
+            ItemStore.Word(canceledSession.Data, 0x830) != 0xffff || ItemStore.Word(canceledSession.Data, 0x32a) != 0 ||
+            ItemStore.Word(canceledSession.Data, 0x32e) != 100 ||
+            !canceledSession.ItemRecords[canceledHandle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)))
+            throw new InvalidDataException("Charged Magic Arrow cancellation refunded the charge or diverged from native target state.");
+        Console.WriteLine("PASS charged Magic Arrow wand: native charge/knowledge mutation, mana-free deferred target time, projectile completion and cancellation.");
+    }
+
+    static void CheckChargedLightTarget(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/charged-light-wand-episode-1.json.gz"));
+        byte[] fixture = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixture)) != "2a255b5dee8a5ebb1b5081fe6fe4790bdbff5c6209edf7625f2ae79d606c41ee")
+            throw new InvalidDataException("Charged Light wand fixture bytes changed.");
+        using var file = new MemoryStream(fixture); using var input = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument oracle = JsonDocument.Parse(input);
+        JsonElement root = oracle.RootElement, use = root.GetProperty("traces")[0].GetProperty("uses")[0];
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("resultSha256").GetString() != "f5f780185b24bb1054fcbfcca043263f5e7cb782e079bda3811956ad3dad3ac5" ||
+            root.GetProperty("traces")[0].GetProperty("kind").GetByte() != 3 ||
+            root.GetProperty("traces")[0].GetProperty("subtype").GetUInt16() != 1)
+            throw new InvalidDataException("Charged Light wand fixture identity changed.");
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(session.Data, 0x412c, 48 * 32); ItemStore.Put(session.Data, 0x412e, 40 * 32);
+        ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
+        OpeningSnapshot pending = session.Use(handle);
+        CastingView target = pending.Casting ?? throw new InvalidDataException("Charged Light wand did not open target selection.");
+        JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
+        if (target.Phase != "target" || target.SpellIndex != 2 || pending.Message != "Command Pending: Magic Spell..." ||
+            !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)) ||
+            session.Data[0x4100] != nativePendingData[0x4100] || ItemStore.Word(session.Data, 0x98) != 6 ||
+            ItemStore.Word(session.Data, 0x830) != 2 || ItemStore.Word(session.Data, 0x32a) != 0x29 ||
+            ItemStore.Word(session.Data, 0x32e) != use.GetProperty("deferredTime").GetUInt16() ||
+            ItemStore.Word(session.Data, 0x4d00) != mana || ItemStore.Read32(session.Data, 0x4eb2) != random ||
+            ItemStore.Read32(session.Data, 0x3cfa) != ItemStore.Read32(nativePendingData, 0x3cfa))
+            throw new InvalidDataException("Charged Light wand pending state differs from native charge, knowledge, mana, RNG or deferred-time state.");
+        JsonElement nativeTarget = use.GetProperty("target");
+        int x = nativeTarget.GetProperty("targetPosition")[0].GetInt32(); int y = nativeTarget.GetProperty("targetPosition")[1].GetInt32();
+        if (session.Data[0x4d1d] != 13 || session.Data[0x4d1c] != 17 || x != 15 || y != 17)
+            throw new InvalidDataException("Charged Light wand target coordinates differ from the native trace.");
+        OpeningSnapshot completed = session.TargetSpell(target.Id, x, y);
+        byte[] nativeTargetData = Convert.FromHexString(nativeTarget.GetProperty("data").GetString()!);
+        if (completed.Message.Length != 0 || !session.Data.Slice(0xce2, 0x3000).SequenceEqual(nativeTargetData.AsSpan(0xce2, 0x3000)) ||
+            ItemStore.Word(session.Data, 0x98) != 0 || ItemStore.Word(session.Data, 0x830) != 0xffff ||
+            ItemStore.Word(session.Data, 0x32a) != 0 || ItemStore.Word(session.Data, 0x4d00) != mana ||
+            ItemStore.Read32(session.Data, 0x4eb2) != random || unchecked(ItemStore.Read32(session.Data, 0x3cfa) - initialClock) != 100)
+            throw new InvalidDataException("Charged Light target completion differs from the native map effect, resources or deferred action time.");
+
+        var canceled = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(canceled.Data, 0x412c, 48 * 32); ItemStore.Put(canceled.Data, 0x412e, 40 * 32);
+        ushort canceledHandle = AttachItem(canceled, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        CastingView canceledTarget = canceled.Use(canceledHandle).Casting!;
+        OpeningSnapshot cancel = canceled.CancelTarget(canceledTarget.Id);
+        if (cancel.Message != "Command Aborted." || canceled.Data[0x98] != 0 ||
+            ItemStore.Word(canceled.Data, 0x830) != 0xffff || ItemStore.Word(canceled.Data, 0x32a) != 0 ||
+            ItemStore.Word(canceled.Data, 0x32e) != 100 || ItemStore.Read32(canceled.Data, 0x3cfa) != initialClock ||
+            !canceled.ItemRecords[canceledHandle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)))
+            throw new InvalidDataException("Charged Light cancellation refunded the charge or advanced time.");
+        Console.WriteLine("PASS charged Light wand: native charge/knowledge mutation, mana-free target, deferred time and cancellation.");
+    }
+
+    static void CheckChargedProjectileTarget(NeImage image, string fixtureName, string fixtureHash, string resultHash,
+        ushort subtype, ushort spellIndex, string spellName)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixtureName));
+        byte[] fixture = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixture)) != fixtureHash)
+            throw new InvalidDataException($"Charged {spellName} wand fixture bytes changed.");
+        using var file = new MemoryStream(fixture); using var input = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument oracle = JsonDocument.Parse(input);
+        JsonElement root = oracle.RootElement, use = root.GetProperty("traces")[0].GetProperty("uses")[0];
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("resultSha256").GetString() != resultHash ||
+            root.GetProperty("traces")[0].GetProperty("kind").GetByte() != 3 ||
+            root.GetProperty("traces")[0].GetProperty("subtype").GetUInt16() != subtype)
+            throw new InvalidDataException($"Charged {spellName} wand fixture identity changed.");
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        byte[] nativeBefore = Convert.FromHexString(use.GetProperty("preUseData").GetString()!);
+        ItemStore.Put(session.Data, 0xb6, ItemStore.Word(nativeBefore, 0xb6));
+        ItemStore.Put(session.Data, 0x412c, 48 * 32); ItemStore.Put(session.Data, 0x412e, 40 * 32);
+        ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
+        OpeningSnapshot pending = session.Use(handle);
+        CastingView target = pending.Casting ?? throw new InvalidDataException($"Charged {spellName} wand did not open target selection.");
+        JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
+        if (target.Phase != "target" || target.SpellIndex != spellIndex || pending.Message != "Command Pending: Magic Spell..." ||
+            !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)) ||
+            session.Data[0x4100] != nativePendingData[0x4100] || ItemStore.Word(session.Data, 0x98) != 6 ||
+            ItemStore.Word(session.Data, 0x830) != spellIndex || ItemStore.Word(session.Data, 0x32a) != 0x29 ||
+            ItemStore.Word(session.Data, 0x32e) != use.GetProperty("deferredTime").GetUInt16() ||
+            ItemStore.Word(session.Data, 0x4d00) != mana || ItemStore.Read32(session.Data, 0x4eb2) != random ||
+            ItemStore.Read32(session.Data, 0x3cfa) != ItemStore.Read32(nativePendingData, 0x3cfa))
+            throw new InvalidDataException($"Charged {spellName} pending state differs from native charge, knowledge, mana, RNG or deferred-time state.");
+        JsonElement nativeTarget = use.GetProperty("target");
+        int x = nativeTarget.GetProperty("targetPosition")[0].GetInt32(); int y = nativeTarget.GetProperty("targetPosition")[1].GetInt32();
+        if (session.Data[0x4d1d] != 13 || session.Data[0x4d1c] != 17 || x != 15 || y != 17)
+            throw new InvalidDataException($"Charged {spellName} target coordinates differ from the native trace.");
+        OpeningSnapshot completed = session.TargetSpell(target.Id, x, y);
+        string nativeMessage = nativeTarget.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("text").GetString())
+            .Last(message => message != "Command Pending: Magic Spell...")!;
+        byte[] nativeTargetData = Convert.FromHexString(nativeTarget.GetProperty("data").GetString()!);
+        if (completed.Message != nativeMessage || !session.Data.Slice(0xce2, 0x3000).SequenceEqual(nativeTargetData.AsSpan(0xce2, 0x3000)) ||
+            ItemStore.Word(session.Data, 0x98) != 0 || ItemStore.Word(session.Data, 0x830) != 0xffff ||
+            ItemStore.Word(session.Data, 0x32a) != 0 || ItemStore.Word(session.Data, 0x4d00) != mana ||
+            ItemStore.Read32(session.Data, 0x4eb2) != random || unchecked(ItemStore.Read32(session.Data, 0x3cfa) - initialClock) != 100)
+            throw new InvalidDataException($"Charged {spellName} completion differs from the native narrative, map, resources or deferred time.");
+        var canceled = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(canceled.Data, 0xb6, ItemStore.Word(nativeBefore, 0xb6));
+        ItemStore.Put(canceled.Data, 0x412c, 48 * 32); ItemStore.Put(canceled.Data, 0x412e, 40 * 32);
+        ushort canceledHandle = AttachItem(canceled, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
+        CastingView canceledTarget = canceled.Use(canceledHandle).Casting!;
+        OpeningSnapshot cancel = canceled.CancelTarget(canceledTarget.Id);
+        if (cancel.Message != "Command Aborted." || canceled.Data[0x98] != 0 ||
+            ItemStore.Word(canceled.Data, 0x830) != 0xffff || ItemStore.Word(canceled.Data, 0x32a) != 0 ||
+            ItemStore.Word(canceled.Data, 0x32e) != 100 || ItemStore.Read32(canceled.Data, 0x3cfa) != initialClock ||
+            !canceled.ItemRecords[canceledHandle].SequenceEqual(Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!)))
+            throw new InvalidDataException($"Charged {spellName} cancellation refunded the charge or advanced time.");
+        Console.WriteLine($"PASS charged {spellName} wand: native charge/knowledge mutation, mana-free target, effect text, deferred time and cancellation.");
+    }
+
     static void CheckUnsupportedChargedItems(NeImage image, byte[] definitions)
     {
-        foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)1), ((ushort)3, (ushort)6), ((ushort)3, (ushort)7), ((ushort)4, (ushort)2), ((ushort)4, (ushort)3), ((ushort)4, (ushort)4) })
+        foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)6), ((ushort)3, (ushort)7), ((ushort)4, (ushort)2), ((ushort)4, (ushort)3), ((ushort)4, (ushort)4) })
         {
             uint random = 0; byte[] item = ChargedItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, ref random);
             var session = new OpeningGameSession(image, [45, 45, 45, 45]); ushort handle = AttachItem(session, image, item);

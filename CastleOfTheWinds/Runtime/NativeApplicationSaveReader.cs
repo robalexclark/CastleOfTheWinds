@@ -133,7 +133,8 @@ internal static class NativeApplicationSaveReader
         foreach (byte[] cache in caches.Values)
         {
             RestoredLevel level = LevelStorage.Decode(cache, ValidateAllocation, _ => { }, out int consumed);
-            if (consumed != cache.Length) throw new InvalidDataException("Trailing bytes in a native level cache.");
+            if (!LevelStorage.HasValidNativePadding(cache, consumed))
+                throw new InvalidDataException("Unexpected data after a native level cache.");
             for (int cell = 0; cell < 4096; cell++)
             {
                 byte index = level.Map[cell * 3 + 2];

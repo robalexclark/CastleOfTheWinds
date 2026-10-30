@@ -1,0 +1,23 @@
+// Ghidra-generated pseudocode, not original source. SHA256 a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e
+// Entry 1068:16e0; signature and types are provisional.
+// Calls: []
+// Callers: [FUN_1068_070a]
+
+undefined2 __stdcall16far FUN_1068_16e0(int param_1)
+
+{
+  int *piVar1;
+  int *piVar2;
+  
+  if (DAT_10d8_4fd2 != (int *)0x0) {
+    piVar1 = (int *)*DAT_10d8_4fd2;
+    for (piVar2 = piVar1 + 2; piVar2 < piVar1 + *piVar1 + 2; piVar2 = piVar2 + 1) {
+      if (*piVar2 == param_1) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+

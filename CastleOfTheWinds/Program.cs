@@ -188,10 +188,30 @@ app.MapPost("/api/2/games/{id:guid}/items/get", (Guid id) =>
     try { return Results.Ok(session.Pickup()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/2/games/{id:guid}/items/take-to-free-hand", (Guid id) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.TakeFloorItemToFreeHand()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/2/games/{id:guid}/items/use", (Guid id, GamePurchase request) =>
 {
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
     try { return Results.Ok(session.Use(request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/equip", (Guid id, GamePurchase request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Equip(request.Handle, request.Slot)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/items/unequip", (Guid id, GameEquipmentSlot request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Unequip(request.Slot)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -240,6 +260,14 @@ app.MapPost("/api/2/games/{id:guid}/spells/cast", (Guid id, GameSpellChoice requ
     if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
     if (request.Index is not int index) return Results.BadRequest(new { Message = "Choose a learned spell." });
     try { return Results.Ok(session.CastSpell(index, request.Handle, request.ContinueOverdraw)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/2/games/{id:guid}/spells/learn", (Guid id, GameSpellChoice request) =>
+{
+    if (!episodeTwoSessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Index is not int index) return Results.BadRequest(new { Message = "Choose an offered spell." });
+    try { return Results.Ok(session.ChooseLevelUpSpell(index)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -327,6 +355,20 @@ app.MapPost("/api/games/{id:guid}/merchant/sell", (Guid id, GamePurchase request
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/merchant/identify", (Guid id, GamePurchase request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Identify(request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/merchant/identify/resolve", (Guid id, GameIdentificationConfirmation request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Proceed is null) return Results.BadRequest(new { Message = "Choose Yes or No." });
+    try { return Results.Ok(session.ResolveIdentification(request.Proceed.Value)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/merchant/close", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -360,7 +402,7 @@ app.MapPost("/api/games/{id:guid}/spells/cast", (Guid id, GameSpellChoice reques
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
     if (request.Index is not int index) return Results.BadRequest(new { Message = "Choose a learned spell." });
-    try { return Results.Ok(session.CastSpell(index)); }
+    try { return Results.Ok(session.CastSpell(index, request.Handle)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -441,7 +483,8 @@ public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSp
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 
-public sealed record GamePurchase(ushort Handle);
+public sealed record GamePurchase(ushort Handle, ushort? Slot = null);
+public sealed record GameIdentificationConfirmation(bool? Proceed);
 public sealed record GameMapTarget(int? X, int? Y);
 
 public sealed record GameEquipmentSlot(ushort Slot);

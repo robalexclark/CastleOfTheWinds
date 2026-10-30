@@ -3,9 +3,253 @@
   "cases": 8192,
   "acceptanceCases": 176,
   "resultsSha256": "75d57ae2f47afcce3faf0c535e830ceadd29ce3d3ff35345d778177327dec582",
+  "identificationCases": [
+    {
+      "kind": 1,
+      "subtype": 3,
+      "before": "01030000000000000002000000000000000000000000",
+      "after": "01030000000000000003000000000000000000000000",
+      "returnValue": 1,
+      "knowledgeOffset": 15724,
+      "knowledgeByte": 168
+    },
+    {
+      "kind": 2,
+      "subtype": 3,
+      "before": "02030000000000000002000000000000000000000000",
+      "after": "02030000000000000003000000000000000000000000",
+      "returnValue": 1,
+      "knowledgeOffset": 15740,
+      "knowledgeByte": 168
+    },
+    {
+      "kind": 3,
+      "subtype": 3,
+      "before": "03030000000000000002000000000000000000000000",
+      "after": "03030000000000000003000000000000000000000000",
+      "returnValue": 1,
+      "knowledgeOffset": 16640,
+      "knowledgeByte": 168
+    },
+    {
+      "kind": 4,
+      "subtype": 3,
+      "before": "04030000000000000002000000000000000000000000",
+      "after": "04030000000000000003000000000000000000000000",
+      "returnValue": 1,
+      "knowledgeOffset": 15745,
+      "knowledgeByte": 168
+    },
+    {
+      "kind": 5,
+      "subtype": 3,
+      "before": "05030000000000000002000000000000000000000000",
+      "after": "05030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 6,
+      "subtype": 3,
+      "before": "06030000000000000002000000000000000000000000",
+      "after": "06030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 7,
+      "subtype": 3,
+      "before": "07030000000000000002000000000000000000000000",
+      "after": "07030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 8,
+      "subtype": 3,
+      "before": "08030000000000000002000000000000000000000000",
+      "after": "08030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 9,
+      "subtype": 3,
+      "before": "09030000000000000002000000000000000000000000",
+      "after": "09030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 10,
+      "subtype": 3,
+      "before": "0a030000000000000002000000000000000000000000",
+      "after": "0a030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 11,
+      "subtype": 3,
+      "before": "0b030000000000000002000000000000000000000000",
+      "after": "0b030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 12,
+      "subtype": 3,
+      "before": "0c030000000000000002000000000000000000000000",
+      "after": "0c030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 13,
+      "subtype": 3,
+      "before": "0d030000000000000002000000000000000000000000",
+      "after": "0d030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 14,
+      "subtype": 3,
+      "before": "0e030000000000000002000000000000000000000000",
+      "after": "0e030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 15,
+      "subtype": 3,
+      "before": "0f030000000000000002000000000000000000000000",
+      "after": "0f030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 16,
+      "subtype": 3,
+      "before": "10030000000000000002000000000000000000000000",
+      "after": "10030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 17,
+      "subtype": 3,
+      "before": "11030000000000000002000000000000000000000000",
+      "after": "11030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    },
+    {
+      "kind": 18,
+      "subtype": 3,
+      "before": "12030000000000000002000000000000000000000000",
+      "after": "12030000000000000003000000000000000000000000",
+      "returnValue": 0,
+      "knowledgeOffset": -1,
+      "knowledgeByte": -1
+    }
+  ],
+  "identificationResultsSha256": "efd48a8c8ffd99149426ae23194a9c8f4f706767098e87e597f23871445089b4",
+  "identificationTransactions": [
+    {
+      "kind": 1,
+      "fee": 100,
+      "feeReturn": 1,
+      "before": {
+        "itemHex": "01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000",
+        "wallet": 1500,
+        "clock": 1,
+        "rng": 0,
+        "bagHex": "100119000000000000810060b0040000b0040000e02e000050c300000000000000000000010001000000002a60"
+      },
+      "after": {
+        "itemHex": "01039001000000005403320066907800ffff000000006610000001000000000000000000000000000000",
+        "wallet": 1400,
+        "clock": 1,
+        "rng": 0,
+        "bagHex": "100119000000000000810060b0040000b0040000e02e000050c300000000000000000000010001000000002a60"
+      }
+    },
+    {
+      "kind": 2,
+      "fee": 100,
+      "feeReturn": 1,
+      "before": {
+        "itemHex": "02039001000000005402110069100000030000000000",
+        "wallet": 1500,
+        "clock": 1,
+        "rng": 0,
+        "bagHex": "1001190000000000008100607e040000b0040000e02e000050c300000000000000000000010001000000002a60"
+      },
+      "after": {
+        "itemHex": "02039001000000005403110069100000030000000000",
+        "wallet": 1400,
+        "clock": 1,
+        "rng": 0,
+        "bagHex": "1001190000000000008100607e040000b0040000e02e000050c300000000000000000000010001000000002a60"
+      }
+    },
+    {
+      "kind": 3,
+      "fee": 500,
+      "feeReturn": 1,
+      "before": {
+        "itemHex": "03039a100000000064023200000028000000000000006910000001000000000000000000000000000000",
+        "wallet": 1500,
+        "clock": 1,
+        "rng": 3277404108,
+        "bagHex": "100119000000000000810060b004000046050000e02e000050c300000000000000000000010001000000002a60"
+      },
+      "after": {
+        "itemHex": "03039a100000000064033200000028000000000000006910000001000000000000000000000000000000",
+        "wallet": 1000,
+        "clock": 1,
+        "rng": 3277404108,
+        "bagHex": "100119000000000000810060b004000046050000e02e000050c300000000000000000000010001000000002a60"
+      }
+    },
+    {
+      "kind": 4,
+      "fee": 1000,
+      "feeReturn": 1,
+      "before": {
+        "itemHex": "040300000000000064023200000018000000000000007d10000000000000000000000000000000000000",
+        "wallet": 1500,
+        "clock": 1,
+        "rng": 69070,
+        "bagHex": "100119000000000000810060d606000070170000e02e000050c300000000000000000000010001000000002a60"
+      },
+      "after": {
+        "itemHex": "040300000000000064033200000018000000000000007d10000000000000000000000000000000000000",
+        "wallet": 500,
+        "clock": 1,
+        "rng": 69070,
+        "bagHex": "100119000000000000810060d606000070170000e02e000050c300000000000000000000010001000000002a60"
+      }
+    }
+  ],
   "limitations": [
     "Original buy/sale arithmetic, unsigned compiler multiplication/division helpers, subtype-knowledge predicate, merchant-three cap, acceptance lookup and supported service fees execute without pricing stubs.",
-    "Only supported item kinds0..20 and bounded equipment subtypes; all 16-bit coefficient/level ranges sampled, synthetic uint32 values and knowledge bits. This is quote computation, not purchasing or money/inventory mutation.",
+    "Only supported item kinds0..20 and bounded equipment subtypes; all 16-bit coefficient/level ranges sampled, synthetic uint32 values and knowledge bits. This is quote computation, not purchasing or merchant UI mutation.",
+    "Native1068:1956 mode3 flags and shared subtype-knowledge writes match for kinds1..18. Four mode64-built kinds1..4 also replay through native fee debit and identification; native confirmation, insufficient-funds dialogs and USER menu updates are outside these direct calls.",
     "Identification fee is compared only for kinds1..18; unsupported native kinds have an undefined high return word."
   ]
 }

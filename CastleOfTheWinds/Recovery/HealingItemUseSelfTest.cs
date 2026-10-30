@@ -564,7 +564,24 @@ public static class HealingItemUseSelfTest
         CheckShieldScrollSession(games[0], definitions, spells);
         CheckSpellLearningScrollSession(games[0], definitions, spells);
         CheckTrapDetectionWorld(games[0]);
+        CheckEpisodeSpecificExpiryAdmission(games[0]);
         Console.WriteLine($"PASS item use: {count} native traces cover Distillation of Water, Potion of Blindness (native type102 no-op), Heroism, Elixir of Speed, elemental resistance potions and scrolls, four resistance-mixture potions, Gain Level, healing, Shield, Phase Door and spell-learning scrolls, fear/attribute restoration, four single-attribute restore potions and eight attribute potions, Invisibility and True Sight, Levitation potion/scroll, mana restoration, Neutralize Poison potion/scroll, Detect Monsters potion/scroll, Detect Objects, Detect Traps potion/scroll, Map Quadrant/Map Level scrolls, the level-six story parchment and Hrungnir's amulet, including reveal, expiry, page state, spell-choice deferral, messages, timed-list cleanup, item retention/consumption, time, detection RNG and Phase Door relocation on native-save levels3–5.");
+    }
+
+    static void CheckEpisodeSpecificExpiryAdmission(NeImage image)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var items = new ItemStore(world, image);
+        byte[] data = world.Player.Data;
+        ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 40); ItemStore.Put(data, 0x4e22, 0xffff);
+        bool episodeOneRefused = false;
+        try { PlayerExpiryQueue.RequireSupported(data, items); }
+        catch (NotSupportedException) { episodeOneRefused = true; }
+        ItemStore.Put(data, 0x4e1e, 0); ItemStore.Put(data, 0x4e20, 0); ItemStore.Put(data, 0x4e22, 0);
+        ItemStore.Put(data, 0x4f1e, 1); ItemStore.Put(data, 0x4f20, 40); ItemStore.Put(data, 0x4f22, 0xffff);
+        PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
+        PlayerExpiryQueue.RequireSupportedEpisodeTwoEffect(new(1, 40, 0xffff, 0, 0));
+        if (!episodeOneRefused) throw new InvalidDataException("C1 admitted a C2-only timed resistance callback.");
     }
 
     static void CheckAttributeRestoreFixture(NeImage image, JsonElement trace)

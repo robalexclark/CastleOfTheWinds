@@ -57,7 +57,30 @@ public static class EquipmentRules
         Process(slot, item, activate, effect => { effects.Add(effect); return true; });
         foreach (var effect in effects)
         {
-            if (effect.Kind == 13)
+            if (effect.Kind == 14)
+            {
+                int count = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d26..]);
+                int row = 0x4d70;
+                if (effect.Reverse == 0)
+                {
+                    if (count >= 4) throw new NotSupportedException("The native conditional weapon table has four rows.");
+                    row += count * 6;
+                    BinaryPrimitives.WriteUInt16LittleEndian(player[row..], effect.Parameter);
+                    BinaryPrimitives.WriteUInt16LittleEndian(player[(row + 2)..], effect.Arg0);
+                    BinaryPrimitives.WriteUInt16LittleEndian(player[(row + 4)..], effect.Arg1);
+                    BinaryPrimitives.WriteUInt16LittleEndian(player[0x4d26..], (ushort)(count + 1));
+                }
+                else
+                {
+                    int index = 0;
+                    while (index < count && BinaryPrimitives.ReadUInt16LittleEndian(player[(row + index * 6)..]) != effect.Parameter) index++;
+                    if (index == count) throw new InvalidOperationException("The conditional weapon bonus to remove is not equipped.");
+                    int source = row + (index + 1) * 6;
+                    player.Slice(source, (3 - index) * 6).CopyTo(player[(row + index * 6)..]);
+                    BinaryPrimitives.WriteUInt16LittleEndian(player[0x4d26..], (ushort)(count - 1));
+                }
+            }
+            else if (effect.Kind == 13)
             {
                 Put(player, 0x90, effect.Reverse == 0 ? effect.Arg1 : (ushort)2);
                 Put(player, 0x92, effect.Reverse == 0 ? effect.Arg0 : (ushort)1);
@@ -75,7 +98,7 @@ public static class EquipmentRules
         for (int index = 0; index < (item[10] & 15); index++)
         {
             ushort word = BinaryPrimitives.ReadUInt16LittleEndian(item[(12 + index * 10)..]);
-            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 56)))
+            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 56)))
                 return false;
         }
         return true;

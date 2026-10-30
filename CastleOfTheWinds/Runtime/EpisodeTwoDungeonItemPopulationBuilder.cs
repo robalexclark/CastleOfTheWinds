@@ -9,11 +9,81 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
         IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> objectHandles, ref uint random)
     {
         ushort level = ItemStore.Word(data, 0x0096);
+        ushort depth = level <= 20 ? ItemStore.Word(data, 0x3d98 + level * 0x24) : (ushort)0;
         if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
-            data.Length != 65536 || level is < 3 or > 5 ||
-            ItemStore.Word(data, 0x0388) != 24 + level * 8 ||
-            ItemStore.Word(data, 0x038a) != 24 + level * 8)
-            throw new NotSupportedException("C2 generated floor-item population is recovered only for captured levels three through five.");
+            data.Length != 65536 || level is < 3 or > 20 ||
+            ItemStore.Word(data, 0x0388) != Math.Min(64, 24 + level * 8) ||
+            ItemStore.Word(data, 0x038a) != Math.Min(64, 24 + level * 8) ||
+            level == 6 && !(depth == 9 && (
+                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x7ba988ae &&
+                items.NextHandle == 0x616e && items.Records.Count == 173 &&
+                items.LogicalStateSha256() == "60518582846293460879ab8e84e143ef46804ac91c82a52eeb22b94a733a195c" &&
+                Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                    "cf0b013a0304c49bc0262449855746f39bbef43ec5146d2494baa0f25786b28b" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x01444fc2 &&
+                items.NextHandle == 0x6184 && items.Records.Count == 125 &&
+                items.LogicalStateSha256() == "b43c7d675f5f60f0f9406d4ccc3309ebdd7f5023e7b4306004d8084ad52d8312" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee87675e && random == 0x01444fc2 &&
+                items.NextHandle == 0x6288 && items.Records.Count == 69 &&
+                items.LogicalStateSha256() == "a03876d71ff54044d6a04eaa54afd87f1cdd5d428a335b88164993584eaba5d9" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee891662 && random == 0x3b83b099 &&
+                items.NextHandle == 0x6286 && items.Records.Count == 68 &&
+                items.LogicalStateSha256() == "3c981a6c79e73d66e1cd2b2c3948421eaed751c41e197a17d20e0e3d592ac5a3" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee8a37f0 && random == 0x37ea2318 &&
+                items.NextHandle == 0x6292 && items.Records.Count == 72 &&
+                items.LogicalStateSha256() == "dbad7cf29b9fd71c9052b8ce2a4cc2cdee206c46f5404673e3680779c0fba8a2" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee8a3dd0 && random == 0xfac7327d &&
+                items.NextHandle == 0x628c && items.Records.Count == 67 &&
+                items.LogicalStateSha256() == "08ecfa8ce2f76f5f3aaf926d6ed63144cdc5b49f626aac6dc0f32d44e73e8abd" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee98d1f2 && random == 0x0c0589ed &&
+                items.NextHandle == 0x6290 && items.Records.Count == 69 &&
+                items.LogicalStateSha256() == "d964e4f985d5f7e73d058b56dfe2946590ab5f98ba5246f074f17dacc6e40278" ||
+                ItemStore.Read32(data, 0x4f60) == 0xee9c7e3e && random == 0x19804eae &&
+                items.NextHandle == 0x62a2 && items.Records.Count == 74 &&
+                items.LogicalStateSha256() == "3e3687cac85ddb7322626b4a23c78642974b83cfe237819ec8f3cdaa8834b209")) ||
+            level == 7 && !(depth == 10 && ItemStore.Read32(data, 0x4f64) == 0xee80d900 &&
+                random == 0x05da5229 && items.NextHandle == 0x632a && items.Records.Count == 59 &&
+                items.LogicalStateSha256() == "4c278e6626ac6de7c6929415a8b836fbeddc51a6088a273a2384a2981e5c5895") ||
+            level == 8 && !(depth == 10 && ItemStore.Read32(data, 0x4f68) == 0xee80d900 &&
+                random == 0x261c0377 && items.NextHandle == 0x63be && items.Records.Count == 65 &&
+                items.LogicalStateSha256() == "e23dadf64cbd7c0a093eb4c205ed09f9ecad92f3c1a88a30804cfe68c6af8dab") ||
+            level == 9 && !(depth == 11 && ItemStore.Read32(data, 0x4f6c) == 0xee80d900 &&
+                random == 0x938d590d && items.NextHandle == 0x646c && items.Records.Count == 60 &&
+                items.LogicalStateSha256() == "b9a946d057e216aab68c3bb8f21c03bcb364c0276801d296f44c151429102322") ||
+            level == 10 && !(depth == 11 && ItemStore.Read32(data, 0x4f70) == 0xee80d900 &&
+                random == 0xf29165d4 && items.NextHandle == 0x6534 && items.Records.Count == 64 &&
+                items.LogicalStateSha256() == "9333e3c100f99bee676ca2a8645513b0f45c34978f6232db5618a0c4ed2cadc8") ||
+            level == 11 && !(depth == 12 && ItemStore.Read32(data, 0x4f74) == 0xee87675e &&
+                random == 0x6799bdeb && items.NextHandle == 0x65c2 && items.Records.Count == 62 &&
+                items.LogicalStateSha256() == "cb1c01548cdc3379cd0cf9b7b17cc566d3a41f2c4421b19650b8775107a9cdb5") ||
+            level == 12 && !(depth == 12 && ItemStore.Read32(data, 0x4f78) == 0xee87675e &&
+                random == 0x3362813b && items.NextHandle == 0x66a0 && items.Records.Count == 76 &&
+                items.LogicalStateSha256() == "4bb135a83efc8251b47facb48280a482676a9d0135a29e1a9ed1aadd445a7c55") ||
+            level == 13 && !(depth == 13 && ItemStore.Read32(data, 0x4f7c) == 0xee87675e &&
+                random == 0x9b77f6fc && items.NextHandle == 0x6774 && items.Records.Count == 65 &&
+                items.LogicalStateSha256() == "19ea607dbf4adc65772fdcafd07114e7ff13b3c8d2f3290fe3d4013b1f5680c7") ||
+            level == 14 && !(depth == 13 && ItemStore.Read32(data, 0x4f80) == 0xee87675e &&
+                random == 0xc234c09d && items.NextHandle == 0x684c && items.Records.Count == 79 &&
+                items.LogicalStateSha256() == "48f575a47f291296e83588b0f72406faa5bb92bb9df654a7eef894243034f6a1") ||
+            level == 15 && !(depth == 14 && ItemStore.Read32(data, 0x4f84) == 0xee87675e &&
+                random == 0x0f02d488 && items.NextHandle == 0x6946 && items.Records.Count == 68 &&
+                items.LogicalStateSha256() == "70743eb4c8b2c5578055a2c7f24e3b4090379f6848a2d53db69c9d35acbea696") ||
+            level == 16 && !(depth == 14 && ItemStore.Read32(data, 0x4f88) == 0xee87675e &&
+                random == 0x7ba988ae && items.NextHandle == 0x6a4a && items.Records.Count == 76 &&
+                items.LogicalStateSha256() == "169dee0a7e18e677960b6383e78428d9d2ee62801de01c3d2df3e2726512237a") ||
+            level == 17 && !(depth == 15 && ItemStore.Read32(data, 0x4f8c) == 0xee87675e &&
+                random == 0x0f02d488 && items.NextHandle == 0x6af6 && items.Records.Count == 70 &&
+                items.LogicalStateSha256() == "b2b6ad2e99bfaf723a0e366914ec9148241981188bc8ede6f799389dc0572494") ||
+            level == 18 && !(depth == 15 && ItemStore.Read32(data, 0x4f90) == 0xee87675e &&
+                random == 0x636369d8 && items.NextHandle == 0x6c3a && items.Records.Count == 117 &&
+                items.LogicalStateSha256() == "d8d6e49a61ba083210876d1c3c371e94d8fe7608f8a4fb675613b1e331329ea4") ||
+            level == 19 && !(depth == 16 && ItemStore.Read32(data, 0x4f94) == 0xee87675e &&
+                random == 0x01444fc2 && items.NextHandle == 0x6cf8 && items.Records.Count == 76 &&
+                items.LogicalStateSha256() == "ac259a8bb7ad3ef7a69c4fc44a98d7dc7285460e839822615ac9e4187efe9af3") ||
+            level == 20 && !(depth == 16 && ItemStore.Read32(data, 0x4f98) == 0xee87675e &&
+                random == 0x46b01da1 && items.NextHandle == 0x6e46 && items.Records.Count == 118 &&
+                items.LogicalStateSha256() == "86c375242485ea8d526a1e73565f4c710e15e1e27595b9c4c0c084601c5c6c17"))
+            throw new NotSupportedException($"C2 generated floor-item population is unrecovered for level {level}, depth {depth}, seed 0x{ItemStore.Read32(data, 0x4f48 + level * 4):x8}, RNG 0x{random:x8}, next handle 0x{items.NextHandle:x4}, {items.Records.Count} records ({items.LogicalStateSha256()}).");
         if (random != ItemStore.Read32(data, 0x4fca))
             throw new ArgumentException("C2 floor-item population RNG differs from DS:4fca.", nameof(random));
 
@@ -23,7 +93,6 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
         byte[] kindTables = image.Data(image.Segments[10]);
         byte[] spellPrices = image.Data(image.Segments[27]);
         byte[] contributionTables = image.Data(image.Segments[12]);
-        ushort depth = ItemStore.Word(data, 0x3d98 + level * 0x24);
         RandomStep draw = EpisodeTwoRandomRules.Next(random, depth);
         random = draw.State;
         ushort attempts = unchecked((ushort)(draw.Value + ItemStore.Word(data, 0x00a0) * ItemStore.Word(data, 0x4d66) + 3));
@@ -69,7 +138,14 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                         state, items.Allocate, items.Record, items.CreateContainer,
                         (container, child) => items.Append(container, child, false),
                         (purse, coin) => items.StackThiefCoin(purse, coin),
-                        items.Free));
+                        items.Free),
+                    createRandomItemWithParameters: (mode, subtype, kind, itemLevel, state) =>
+                    {
+                        ushort child = EpisodeTwoDungeonContainerPopulationBuilder.CreateItem(kind, mode, itemLevel,
+                            definitions, data, spellPrices, kindTables, contributionTables, items, ref state, subtype);
+                        return (child, state);
+                    },
+                    appendWithMode: (parent, child, mode) => items.Append(parent, child, mode == 1));
                 if (item == 0) continue;
 
                 byte[] entity = items.Record(item);
@@ -87,8 +163,7 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                 {
                     index = MapObjectAllocation.FindFreeSlot(ObjectSlots(objects));
                     if (index == 0) throw new InvalidDataException("C2 map-object availability changed during item placement.");
-                    mapObject = new byte[8];
-                    ushort objectHandle = items.Allocate(mapObject);
+                    mapObject = items.AllocateMapObject(out ushort objectHandle);
                     objects.Add(index, mapObject);
                     objectHandles.Add(index, objectHandle);
                     ItemStore.Put(data, 0x4a66 + index * 2, objectHandle);

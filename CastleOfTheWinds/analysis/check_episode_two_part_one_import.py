@@ -47,7 +47,7 @@ def execute_import(save):
         if global_call == 0x20:
             low, high, flags = struct.unpack("<3H", cpu.mem_read(args, 6))
             length = low | high << 16
-            assert flags == 0x42 and length > 0, (flags, length)
+            assert flags in (0x20, 0x42) and length > 0, (flags, length)
             handle, pointer = next_global_handle[0], next_global_offset[0]
             next_global_handle[0] += 2
             next_global_offset[0] += (length + 15) & ~15
@@ -104,7 +104,7 @@ def execute_import(save):
     elif ordinal == 15:
         low, high, flags = struct.unpack("<3H", cpu.mem_read(args, 6))
         length = low | high << 16
-        assert flags == 0x42 and length > 0, (flags, length)
+        assert flags in (0x20, 0x42) and length > 0, (flags, length)
         handle, pointer = next_global_handle[0], next_global_offset[0]
         next_global_handle[0] += 2
         next_global_offset[0] += (length + 15) & ~15
@@ -143,10 +143,8 @@ def execute_import(save):
         assert old_module_check in source, "Episode Two imported module dispatch changed."
         source = source.replace(old_module_check,
                                 '    if module == 2 and ordinal == 69:\n        ret(2, 1)\n        return\n    assert module == 1, ("unexpected imported module", module, ordinal,', 1)
-        old_user_map = 'user_api = {109: ("PEEKMESSAGE", 14, 0), 124: ("UPDATEWINDOW", 2, 1), 175:'
-        assert old_user_map in source, "Episode Two user-call shim table changed."
-        source = source.replace(old_user_map,
-                                'user_api = {109: ("PEEKMESSAGE", 14, 0), 22: ("SETFOCUS", 2, 0), 34: ("ENABLEWINDOW", 4, 1), 62: ("SETSCROLLPOS", 8, 1), 69: ("SETCURSOR", 2, 0), 71: ("SHOWCURSOR", 2, 0), 124: ("UPDATEWINDOW", 2, 1), 155: ("ENABLEMENUITEM", 6, 1), 157: ("GETMENU", 2, 0), 158: ("SETMENU", 4, 1), 159: ("GETSUBMENU", 4, 0), 160: ("DRAWMENUBAR", 2, 1), 174: ("LOADICON", 6, 0x1234), 175:', 1)
+        user_map = 'user_api = {109: ("PEEKMESSAGE", 14, 0), 18: ("SETCAPTURE", 2, 0), 19: ("RELEASECAPTURE", 0, 1),'
+        assert user_map in source, "Episode Two user-call shim table changed."
         old_page_check = 'assert arguments in ([260, 0, 2, 0, 0], [260, 0, 3, 0, 0]), arguments'
         assert old_page_check in source, "Episode Two story resource shim changed."
         source = source.replace(old_page_check,

@@ -11,12 +11,509 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string FixtureHash = "50290b7e64b2c2d8be3a2d7e2a0b8677cd42a52a74844ff6649d3abd75f5e523";
+    const string FixtureHash = "b1ebd77ccd433e1468cd72998bc87a02eb26074c3422f4a8fa01983c48a93b10";
+    const string GeneratedSceneFixtureHash = "7fefcc845dad56d261e0c78ed46c77ecef6d326a99dec13446f6e4eeb1a89cc2";
+    const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
     const int NativeLevelFourStackEnd = 0xB006;
 
     public static void Run(NeImage[] games)
     {
+        MatchViewportScroll(games[1]);
+        CheckLevelFiveSeedSearch(games[1]);
+        CheckLevelFiveAlternateSeedStairRoute(games[1]);
+        CheckLevelFiveSeedCorridorSearch(games[1]);
+        CheckLevelFiveSeedFrontier(games[1], "search-entry-frontier", "a328555d2f4a93a866a6583711e03c3ab665381d916bff9d78258f4bdff2f6fa",
+            "ac7bc741fd53ab843b4411dd9afe8fe27ad83f0a35529b490c505f19862b54b5",
+            "a99cdc0ce75006bf7b7a60d43dc85055758e142c13b7baae5a1da2b0c13920e6",
+            "fd61fbf5414aa372f74c1cca3266e4463e758c47ebebf214b12d1716e277dc1a", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-east-frontier", "cb6ec0a102ff64920bd73b736ba1ffdf4f3d53d47022a1951df1c946ada92e54",
+            "e9fed306a18ba5d8589ac267b991378facd25351ccbe37c171cf09b250518268",
+            "a328555d2f4a93a866a6583711e03c3ab665381d916bff9d78258f4bdff2f6fa",
+            "ac7bc741fd53ab843b4411dd9afe8fe27ad83f0a35529b490c505f19862b54b5", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-southeast-frontier", "269a39d19028dea62a9ded82d9cf9e5086b8053d9da08c1445a94b256ce0dd2e",
+            "051226ae3fae8053cff11bc6e8501a494efecd7b8addb8019958c2a9994b7bae",
+            "cb6ec0a102ff64920bd73b736ba1ffdf4f3d53d47022a1951df1c946ada92e54",
+            "e9fed306a18ba5d8589ac267b991378facd25351ccbe37c171cf09b250518268", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-southeast2-frontier", "c2cd4bebb8dd8f42f63dae8b304d8bc6a989563ef780ce6d7d8f5ee46ed013c3",
+            "d5056efb7c1cfb99b425b2709cb0cd6f59032b551c58b549e9d0bd916065c558",
+            "269a39d19028dea62a9ded82d9cf9e5086b8053d9da08c1445a94b256ce0dd2e",
+            "051226ae3fae8053cff11bc6e8501a494efecd7b8addb8019958c2a9994b7bae", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-southeast3-frontier", "51bedd210434bd2eeda6f5dc25f880f691b776047e19d0a07cef9ad95fd64a63",
+            "a568aee683bd97c50026ebafb3bd1317746b68cff28ddf37661908395bbf9552",
+            "c2cd4bebb8dd8f42f63dae8b304d8bc6a989563ef780ce6d7d8f5ee46ed013c3",
+            "d5056efb7c1cfb99b425b2709cb0cd6f59032b551c58b549e9d0bd916065c558", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-southeast4-frontier", "e07845aa46b517fd40e19f7e5d41d86dd07e05df8ec0c79a8630669e714e53c1",
+            "084cf8230beacd603fd7629079cc876827ce5a60dbb1e9e8fe50ef4191729467",
+            "51bedd210434bd2eeda6f5dc25f880f691b776047e19d0a07cef9ad95fd64a63",
+            "a568aee683bd97c50026ebafb3bd1317746b68cff28ddf37661908395bbf9552", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-southeast5-frontier", "4f66507cd1c84d801905e116fecc44de0eb78537227381214a8485493c0ffd86",
+            "cdc6bd76830d52ecb3ae9178b8affa0fe767b880971cbcdf0961f4aadd7a134f",
+            "e07845aa46b517fd40e19f7e5d41d86dd07e05df8ec0c79a8630669e714e53c1",
+            "084cf8230beacd603fd7629079cc876827ce5a60dbb1e9e8fe50ef4191729467", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north-frontier", "55bc2851d1b9a7a9883f43e36a67e543e9ce0768cfa025a3ea308fc91729ace8",
+            "ac2af42528ba17f21e0d9235ca965f6409ac27ca5cf6475f8560421f1478d7fe",
+            "e07845aa46b517fd40e19f7e5d41d86dd07e05df8ec0c79a8630669e714e53c1",
+            "084cf8230beacd603fd7629079cc876827ce5a60dbb1e9e8fe50ef4191729467", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north2-frontier", "0fddc47e5789e3aa8eadf35ee6c76c7c3cdff7eac7d484346478bf499b687a45",
+            "c313748eea08d2f6515ace0b17ea575aca1f7dac488dc0b8b849ed00c18f9a00",
+            "55bc2851d1b9a7a9883f43e36a67e543e9ce0768cfa025a3ea308fc91729ace8",
+            "ac2af42528ba17f21e0d9235ca965f6409ac27ca5cf6475f8560421f1478d7fe", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north3-frontier", "d2f1d65ea66adc9e14e441b75cde78697a4fd2dcaf41ae6504d93ddd9a36f2f1",
+            "76f8b1b2680e411d7cd04efca7c77a8802ca67979d242577e7d6f7d86e793b25",
+            "0fddc47e5789e3aa8eadf35ee6c76c7c3cdff7eac7d484346478bf499b687a45",
+            "c313748eea08d2f6515ace0b17ea575aca1f7dac488dc0b8b849ed00c18f9a00", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north4-frontier", "bc2072934e5878027ff22cc3273730e0b3122815bcafa38d0c0dd776070ea4c0",
+            "cbccb165d5cdedc4b696aa5c22bb7c1ddcccd3772e31b7147b7bf7597e90a970",
+            "d2f1d65ea66adc9e14e441b75cde78697a4fd2dcaf41ae6504d93ddd9a36f2f1",
+            "76f8b1b2680e411d7cd04efca7c77a8802ca67979d242577e7d6f7d86e793b25", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north5-frontier", "3edd08a94809469023dd62eb5d8cc64ef19851fa77ac6de8a342803b7a156585",
+            "aaf1194993f42650b12e6f3a02938d5f4ead5f230f1b530fe992f7f0501c7401",
+            "bc2072934e5878027ff22cc3273730e0b3122815bcafa38d0c0dd776070ea4c0",
+            "cbccb165d5cdedc4b696aa5c22bb7c1ddcccd3772e31b7147b7bf7597e90a970", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north6-frontier", "940791a38c45c83e9cb5cb921000741ce7a22692eac97008bf5387a84d6e06c9",
+            "bf273d237c173b7f3f4e65db6722be739da4dd6fa954777e4733abd6525fe0db",
+            "3edd08a94809469023dd62eb5d8cc64ef19851fa77ac6de8a342803b7a156585",
+            "aaf1194993f42650b12e6f3a02938d5f4ead5f230f1b530fe992f7f0501c7401", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north7-frontier", "e13ed1e43d1f9f1894ca1f21b605d152e3126846d7a97c393b92817e376d9934",
+            "9cb710f9c8b9f8c7bb3e0e68fc32f9212ecba365584f800a7135b6be5cd4db23",
+            "940791a38c45c83e9cb5cb921000741ce7a22692eac97008bf5387a84d6e06c9",
+            "bf273d237c173b7f3f4e65db6722be739da4dd6fa954777e4733abd6525fe0db", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-north8-frontier", "b27fd6a05749e73ff0ed6c59eb85becc97e58bb844d9bedfcd2e5955bcc48948",
+            "890d09b2c3a151a13471d355c5bf97ccb3291d6d8df792c62c5430163aa009ff",
+            "e13ed1e43d1f9f1894ca1f21b605d152e3126846d7a97c393b92817e376d9934",
+            "9cb710f9c8b9f8c7bb3e0e68fc32f9212ecba365584f800a7135b6be5cd4db23", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-frontier", "78bf9ba0d807e2f309df311f25d4897c1000235598a96fcf68c746fd15e40eda",
+            "a6d068cfbf7b8b2e5a2e318689f248f677ca5657e511f7188931fe6db61acf68",
+            "4f66507cd1c84d801905e116fecc44de0eb78537227381214a8485493c0ffd86",
+            "cdc6bd76830d52ecb3ae9178b8affa0fe767b880971cbcdf0961f4aadd7a134f", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east-frontier", "f65ba562c559f6d4daa29252408022c79bc62ced570d7f89fc9f83bfb07a73c5",
+            "fcdae0bdd709298de7ff8caf7789c2318420edf729bdc94b4a231fdf35513086",
+            "78bf9ba0d807e2f309df311f25d4897c1000235598a96fcf68c746fd15e40eda",
+            "a6d068cfbf7b8b2e5a2e318689f248f677ca5657e511f7188931fe6db61acf68", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-south-frontier", "61331f71341b922e470f5b148f15b62d5ddecd6a80a11aa80c9883c8daf2ec16",
+            "e52f5b5902e640aaa46571accde7968e2981bbcae239e1d44abedd39e5bc11f6",
+            "f65ba562c559f6d4daa29252408022c79bc62ced570d7f89fc9f83bfb07a73c5",
+            "fcdae0bdd709298de7ff8caf7789c2318420edf729bdc94b4a231fdf35513086", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east2-frontier", "6e503330e57945a62cbd46b0b4703ee524e680d961628550a673cfd0f52dddea",
+            "aa390d5fde064e439466ef2c065a5c400a7f61eb52b318be3e1bbd6068b26df0",
+            "61331f71341b922e470f5b148f15b62d5ddecd6a80a11aa80c9883c8daf2ec16",
+            "e52f5b5902e640aaa46571accde7968e2981bbcae239e1d44abedd39e5bc11f6", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east3-frontier", "9f983f38450f2e15fc6eeb84f2a19bebfcd8462d252819be1ebcc1389c989468",
+            "5e17aae6690ce442076860f27b07e8f5cff1fb0513597c4c1b1b93cda115aea9",
+            "6e503330e57945a62cbd46b0b4703ee524e680d961628550a673cfd0f52dddea",
+            "aa390d5fde064e439466ef2c065a5c400a7f61eb52b318be3e1bbd6068b26df0", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east4-frontier", "97099441588a359304525fed8ae9e4e012a4deda5fadd9399c6d209d1f359cde",
+            "702010e8ba668a5f77bad0d879e792108b89af99b8b10f74182198f15b52a3cd",
+            "9f983f38450f2e15fc6eeb84f2a19bebfcd8462d252819be1ebcc1389c989468",
+            "5e17aae6690ce442076860f27b07e8f5cff1fb0513597c4c1b1b93cda115aea9", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east5-frontier", "12fa73f0a4035e2e68920756781d111361ca157d42e5bef13b07e759534aac2d",
+            "a4ddd59ec5fccb82e339824527d0e6262f78c5278cca14069f9ddd5ec3d7fd5b",
+            "97099441588a359304525fed8ae9e4e012a4deda5fadd9399c6d209d1f359cde",
+            "702010e8ba668a5f77bad0d879e792108b89af99b8b10f74182198f15b52a3cd", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east6-frontier", "cda300c4711312e3402a6bda06a1c458fb91430fa36b6bf5c9453ffaa18a6f23",
+            "d147394c82c7cb0888111b1c58b556b9c796c914f9b081d0a196e095de641615",
+            "12fa73f0a4035e2e68920756781d111361ca157d42e5bef13b07e759534aac2d",
+            "a4ddd59ec5fccb82e339824527d0e6262f78c5278cca14069f9ddd5ec3d7fd5b", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east7-frontier", "8aa20f6e223a4f4db8ac3a38c48df7793d302677eb0adc13b3ea210738c9d54f",
+            "20983df3a675e1adaf782c5d85f00dae79a1ce925e6b4870ba9f04770e58883c",
+            "cda300c4711312e3402a6bda06a1c458fb91430fa36b6bf5c9453ffaa18a6f23",
+            "d147394c82c7cb0888111b1c58b556b9c796c914f9b081d0a196e095de641615", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east8-frontier", "a9450a9b21a9f03d03ab9e89dfe7e8f33f4f6f51a869940d0b50442071277a84",
+            "50b413e97d72f2ba83a6290acb6fb9f165e899cf5d1ac3d5dfa2c842450d1b7e",
+            "8aa20f6e223a4f4db8ac3a38c48df7793d302677eb0adc13b3ea210738c9d54f",
+            "20983df3a675e1adaf782c5d85f00dae79a1ce925e6b4870ba9f04770e58883c", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east9-frontier", "24d9e5b8dce5c93d31aa8ed8bd34e04b97c32a97014ef85a905a4b67b5e30e7b",
+            "20b1bd73f309cd8fac06e87a40be97427fc6e82a5ae9059e4fdb63a3e1d2fa20",
+            "a9450a9b21a9f03d03ab9e89dfe7e8f33f4f6f51a869940d0b50442071277a84",
+            "50b413e97d72f2ba83a6290acb6fb9f165e899cf5d1ac3d5dfa2c842450d1b7e", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east10-frontier", "8f425d2ce572a58035d4977a1cbe33a6438ea9dd80784f955883d33f3bd509bf",
+            "7ac2ed1452a2aea4ab0eb4e2aa42c61573c7bf4cd6d5e18354db3f79649defdd",
+            "24d9e5b8dce5c93d31aa8ed8bd34e04b97c32a97014ef85a905a4b67b5e30e7b",
+            "20b1bd73f309cd8fac06e87a40be97427fc6e82a5ae9059e4fdb63a3e1d2fa20", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-northeast-frontier", "f49330911cb4a9a7fcbe12c7589452739a2b22dcb8ce358e5b58888f0d597940",
+            "fabfca93889795f611ef0992274b13be8544eb5c1d200bc744889f395b4d50b4",
+            "8f425d2ce572a58035d4977a1cbe33a6438ea9dd80784f955883d33f3bd509bf",
+            "7ac2ed1452a2aea4ab0eb4e2aa42c61573c7bf4cd6d5e18354db3f79649defdd", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east11-frontier", "07501d5e0ab11edb19c6b21f8193174441f6eba8195db409c618a12d592caab6",
+            "25db42ab1f40069d7599698c3c099830fd3eb5719e784186b3dffd10c5f253b1",
+            "f49330911cb4a9a7fcbe12c7589452739a2b22dcb8ce358e5b58888f0d597940",
+            "fabfca93889795f611ef0992274b13be8544eb5c1d200bc744889f395b4d50b4", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor1-frontier", "1af27358167c6a73880733e3d6478015404f91c1674c7674dbf9a80c6807356a",
+            "bce8c6549af0b55babded3146a025c5b53dfd7c3f8dd5782a4a9167f899091c3",
+            "07501d5e0ab11edb19c6b21f8193174441f6eba8195db409c618a12d592caab6",
+            "25db42ab1f40069d7599698c3c099830fd3eb5719e784186b3dffd10c5f253b1", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor2-frontier", "8771c0e6b33f8e23929f55ecf71e73d0ecb3322746e1d6e2f67b898ad0455fa5",
+            "045822c0d3785d64f878d58a3fd8a971767221714c2efc0150b69b44a2cff04f",
+            "1af27358167c6a73880733e3d6478015404f91c1674c7674dbf9a80c6807356a",
+            "bce8c6549af0b55babded3146a025c5b53dfd7c3f8dd5782a4a9167f899091c3", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor3-frontier", "c6ac646638349c2d1335dac3a5b32c8f45fd0ff8ace905aa0d403b558e3fb5dc",
+            "e075234e6acf379330483aa8ea902e241ce713eaa8a1094f41fa30b4aac34e40",
+            "8771c0e6b33f8e23929f55ecf71e73d0ecb3322746e1d6e2f67b898ad0455fa5",
+            "045822c0d3785d64f878d58a3fd8a971767221714c2efc0150b69b44a2cff04f", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor4-frontier", "1adb47aa4cb44c3a21ddb4c9be1b573ea3c184169506155eebc741bd3723d38d",
+            "a113968252cc678d7a1e4c0a4d6813bed85266b3deba7d86c2d3ef05bf961356",
+            "c6ac646638349c2d1335dac3a5b32c8f45fd0ff8ace905aa0d403b558e3fb5dc",
+            "e075234e6acf379330483aa8ea902e241ce713eaa8a1094f41fa30b4aac34e40", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor5-frontier", "3f9e2384d8effd3388525b4bb7a099237183daa1bd46e5ae4f6654bf99aa7b88",
+            "4645f8266d513a99c2c5e94c639f7e531833c6e7312df22423e01b9e051ba01f",
+            "1adb47aa4cb44c3a21ddb4c9be1b573ea3c184169506155eebc741bd3723d38d",
+            "a113968252cc678d7a1e4c0a4d6813bed85266b3deba7d86c2d3ef05bf961356", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt-frontier", "6f96d023f58518e7dd19256e8c33d5cd9dff34ae708578ec495b4be50e3867e1",
+            "d20f99bce3412eb6d0835a9d436cdb82578a6a5cf63e831af489c424c2ccbd5a",
+            "3f9e2384d8effd3388525b4bb7a099237183daa1bd46e5ae4f6654bf99aa7b88",
+            "4645f8266d513a99c2c5e94c639f7e531833c6e7312df22423e01b9e051ba01f", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt2-frontier", "8d5ad3b78c4aa1a0d6a0889aef35420713276fc390abd7b5fa0fe15ef1f0c681",
+            "2c33ba098ae9c35f599324d8f5e7953d0f7ef3644002509eec4fa4a80819e898",
+            "6f96d023f58518e7dd19256e8c33d5cd9dff34ae708578ec495b4be50e3867e1",
+            "d20f99bce3412eb6d0835a9d436cdb82578a6a5cf63e831af489c424c2ccbd5a", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt3-frontier", "d7ab86c9d81ce0d6ccdb00ddedaf5888c94077a77a274b162dfdd7213ead3988",
+            "b10ee051cee49fee47cb5d9ac8926b3dd109ba289721d0376f2718a3969601b7",
+            "8d5ad3b78c4aa1a0d6a0889aef35420713276fc390abd7b5fa0fe15ef1f0c681",
+            "2c33ba098ae9c35f599324d8f5e7953d0f7ef3644002509eec4fa4a80819e898", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt4-frontier", "43bdfc23a4a91435d701a48a55203d0dbc9f52c6575248461b6b971e20f8b04e",
+            "d1eb1509f3c6af1c72306d72b37aec26d94dae02a558a86bb8190148d95e4adc",
+            "d7ab86c9d81ce0d6ccdb00ddedaf5888c94077a77a274b162dfdd7213ead3988",
+            "b10ee051cee49fee47cb5d9ac8926b3dd109ba289721d0376f2718a3969601b7", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt5-frontier", "573fbbd8b8172bad5c9fa15207275f9dae68cb1941615b2afe59da40a3e17b76",
+            "dfb773d6b3b8fa557cd7371286025db30ce3ad0e7269d19e6dc364ac1cc98975",
+            "43bdfc23a4a91435d701a48a55203d0dbc9f52c6575248461b6b971e20f8b04e",
+            "d1eb1509f3c6af1c72306d72b37aec26d94dae02a558a86bb8190148d95e4adc", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt6-frontier", "76480be6c59504a890477a3bcfe8a369a2eb3b924d68e368b24d419eb6cc5f21",
+            "1e3a3f953c92084dcfcf925af30efb1c34395285fbd2d730f5bc9e6c70d004af",
+            "573fbbd8b8172bad5c9fa15207275f9dae68cb1941615b2afe59da40a3e17b76",
+            "dfb773d6b3b8fa557cd7371286025db30ce3ad0e7269d19e6dc364ac1cc98975", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt7-frontier", "d3e4d05e7d6b494699305c16a3d0f89bd7f388887b137a219f8c1ee15c959cc8",
+            "67821634ff8cd2d6bfa4dacbaf6a187121c8a263115df1e834fbab0718f371f5",
+            "76480be6c59504a890477a3bcfe8a369a2eb3b924d68e368b24d419eb6cc5f21",
+            "1e3a3f953c92084dcfcf925af30efb1c34395285fbd2d730f5bc9e6c70d004af", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt8-frontier", "5afd04e4167ef2227416e29198902a37b1fa686d3711a82fb061913b2af4806e",
+            "892dad6c15ef489e8b56f829681d8994f4a0658706fa889a8e7b8d9c2717bdb6",
+            "d3e4d05e7d6b494699305c16a3d0f89bd7f388887b137a219f8c1ee15c959cc8",
+            "67821634ff8cd2d6bfa4dacbaf6a187121c8a263115df1e834fbab0718f371f5", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt9-frontier", "9fd19104d11111e831dd9f149cf79d11f5d045aea6a73ba5c3658f7c25e7c920",
+            "e0c9db85d9939eb14004de92f23ddd6fe8f1e7f9a86a419508558027c93be41b",
+            "5afd04e4167ef2227416e29198902a37b1fa686d3711a82fb061913b2af4806e",
+            "892dad6c15ef489e8b56f829681d8994f4a0658706fa889a8e7b8d9c2717bdb6", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt10-frontier", "276deeae627ac43d096ec758a98fe11bae5369e5f4adfa4e278801dfdd98b850",
+            "7e0ce548780b31a29887f1bfb0cc0fce8ca122c3b036ecf34f8737db3cff0565",
+            "9fd19104d11111e831dd9f149cf79d11f5d045aea6a73ba5c3658f7c25e7c920",
+            "e0c9db85d9939eb14004de92f23ddd6fe8f1e7f9a86a419508558027c93be41b", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt11-frontier", "b7f7b2eb93c88da4c5bce89021b5d0af65535f6f91fe7d59b27a06441be5c726",
+            "ce00041f9b244c348af25174a3dcfd0c99744adff0d1db12b1b60a3187de570d",
+            "276deeae627ac43d096ec758a98fe11bae5369e5f4adfa4e278801dfdd98b850",
+            "7e0ce548780b31a29887f1bfb0cc0fce8ca122c3b036ecf34f8737db3cff0565", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt12-frontier", "95da7b09668c07ca6acc89e3650d0a81517cffe818cce8c19784dc21cfb69516",
+            "927e8f234c90804f47bd0ed71ac223bfc435ba4c9bc7a20bf5a955516c821eb2",
+            "b7f7b2eb93c88da4c5bce89021b5d0af65535f6f91fe7d59b27a06441be5c726",
+            "ce00041f9b244c348af25174a3dcfd0c99744adff0d1db12b1b60a3187de570d", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt13-frontier", "bd0534fc7e338e64d81deb2077fa5abbf304c049b039bf163015736924b3a80c",
+            "5dfe66c82bf8852492949bcf79761715677c289ba60b8f563eecc15478e081b0",
+            "3f9e2384d8effd3388525b4bb7a099237183daa1bd46e5ae4f6654bf99aa7b88",
+            "4645f8266d513a99c2c5e94c639f7e531833c6e7312df22423e01b9e051ba01f", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt14-frontier", "d81f8e26b866d7f702ec8e61718b039dba7908072284834a22895bc19448e88a",
+            "a77161dbe6cbaafac3174108583975951dca003623f6742fc6e3f093eee4e5f1",
+            "bd0534fc7e338e64d81deb2077fa5abbf304c049b039bf163015736924b3a80c",
+            "5dfe66c82bf8852492949bcf79761715677c289ba60b8f563eecc15478e081b0", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt15-frontier", "a0b4bc3368e77dcb7081efe58df153226bbf8684b9e02b0f63f623880f78b097",
+            "86f66c963c75a237d467ba96cee67bb4976f9af38bdaa8d1628f86a818320df4",
+            "d81f8e26b866d7f702ec8e61718b039dba7908072284834a22895bc19448e88a",
+            "a77161dbe6cbaafac3174108583975951dca003623f6742fc6e3f093eee4e5f1", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt16-frontier", "54417d4265072139a4dd0ab8f135bd1f9cb5a8bf5fbd849afaf43f57048ce932",
+            "35d5756f570e8fc4e6f28d207af87370a45a7b915343224fc21502b9385c6bfc",
+            "a0b4bc3368e77dcb7081efe58df153226bbf8684b9e02b0f63f623880f78b097",
+            "86f66c963c75a237d467ba96cee67bb4976f9af38bdaa8d1628f86a818320df4", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt17-frontier", "b86e10a55d69fc9b4f689771339689be42355f140105704ac0201c8f96ec92e5",
+            "e57f57788ccc8ab64b62b065baa1be10986f60cf57c02d5d1028821673fd0e1e",
+            "54417d4265072139a4dd0ab8f135bd1f9cb5a8bf5fbd849afaf43f57048ce932",
+            "35d5756f570e8fc4e6f28d207af87370a45a7b915343224fc21502b9385c6bfc", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt18-frontier", "281fd6f5dfe565002e22ddf909dff0301159668b8798fcc7ec183ebef3d64af6",
+            "fd8fdf8e5d4b531106c75b75e448f43d99cafd271b0d8efcb91caa149b878560",
+            "b86e10a55d69fc9b4f689771339689be42355f140105704ac0201c8f96ec92e5",
+            "e57f57788ccc8ab64b62b065baa1be10986f60cf57c02d5d1028821673fd0e1e", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt19-frontier", "efc9320e09e08e6748900c714951b88ab8af4a5aeba87b0871e3b6996bdd1653",
+            "f13ca60f5790be704b8d507903c57c41a4db9c2ae8482222fd5ed813a164e32a",
+            "281fd6f5dfe565002e22ddf909dff0301159668b8798fcc7ec183ebef3d64af6",
+            "fd8fdf8e5d4b531106c75b75e448f43d99cafd271b0d8efcb91caa149b878560", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt20-frontier", "d0c96e9b0605738e77c6ffbfc33404759c6fd44a91d44ae1d484956b0785963e",
+            "2a644b5c9a87968034affa41ed664d73607aab7fc197f5386a3b30c90d3d2807", "efc9320e09e08e6748900c714951b88ab8af4a5aeba87b0871e3b6996bdd1653",
+            "f13ca60f5790be704b8d507903c57c41a4db9c2ae8482222fd5ed813a164e32a", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt21-frontier", "9bfd8e740d724e55901b9ab225fe2292235b1968c3900233c6ee91d537150162",
+            "f246c03a4d7ca14f315d589a99b81868736c2d91290348abaea84002738808a7", "d0c96e9b0605738e77c6ffbfc33404759c6fd44a91d44ae1d484956b0785963e",
+            "2a644b5c9a87968034affa41ed664d73607aab7fc197f5386a3b30c90d3d2807", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt22-frontier", "68a45a8a622c1a6fbc2fa1b43acbdf37d0606e7f7171b6738a9d649d10ca3dd9",
+            "308d9e91135ebc94ac356f1bc55ea86ac32c0a7e5ac186e791ad4373cdf1b529", "9bfd8e740d724e55901b9ab225fe2292235b1968c3900233c6ee91d537150162",
+            "f246c03a4d7ca14f315d589a99b81868736c2d91290348abaea84002738808a7", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt23-frontier", "0dcb3d4f5edefed6fd7bea5fcc56bd96612bb149054d64c61617ab968ee406a0",
+            "2f29499acf042a24d28e4c5fee3a0a4325638167c7253a82ea4b28a85a0ba71f", "68a45a8a622c1a6fbc2fa1b43acbdf37d0606e7f7171b6738a9d649d10ca3dd9",
+            "308d9e91135ebc94ac356f1bc55ea86ac32c0a7e5ac186e791ad4373cdf1b529", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt24-frontier", "76bc4c8452ef3a739edd88684aae1a7f4b2bb449364923b2ae006232203ff04c",
+            "31ff247e8b267f359e810a081d6d1638ca9a1c525da4b569a88aee9a3982b27a", "0dcb3d4f5edefed6fd7bea5fcc56bd96612bb149054d64c61617ab968ee406a0",
+            "2f29499acf042a24d28e4c5fee3a0a4325638167c7253a82ea4b28a85a0ba71f", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt25-frontier", "4d345302adf25c3e00e655df615136972bfab21078e68f7fcd71b09e67f7e641",
+            "e5cb9290ea3de27532aedad395389ff1b68f9040961131a44938ff0e2ab15f00", "76bc4c8452ef3a739edd88684aae1a7f4b2bb449364923b2ae006232203ff04c",
+            "31ff247e8b267f359e810a081d6d1638ca9a1c525da4b569a88aee9a3982b27a", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt26-frontier", "ff85eb6c35edd57b928f010c306ba45646b442c03165ae28855393c77a332fe9",
+            "1d89c431f2a3e62dbf6c68bd05aa7b20a378ed531492289db20749875180da5c", "4d345302adf25c3e00e655df615136972bfab21078e68f7fcd71b09e67f7e641",
+            "e5cb9290ea3de27532aedad395389ff1b68f9040961131a44938ff0e2ab15f00", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt27-frontier", "2c99565855238b651c3164071065dca436803b024ab00dbb8cca0ee0a5c0fdcf",
+            "d370606d8607a637fca5f5f5871b8ebf30d02cc66264d38cfb3ed4712cac9975", "ff85eb6c35edd57b928f010c306ba45646b442c03165ae28855393c77a332fe9",
+            "1d89c431f2a3e62dbf6c68bd05aa7b20a378ed531492289db20749875180da5c", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt28-frontier", "a79a45a8e37279a770ee6a2cc01c9d14188532f92d1522738d5b7d406381b202",
+            "836a6abd5066b472961fe6e36bd3341607149b0086fff45104bf1341de334479", "2c99565855238b651c3164071065dca436803b024ab00dbb8cca0ee0a5c0fdcf",
+            "d370606d8607a637fca5f5f5871b8ebf30d02cc66264d38cfb3ed4712cac9975", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt29-frontier", "b93d13269766a2700abba69ac49eb96d06edff26e2d3a8078de86cf8755c1eb8",
+            "67a35beb04c132f9d2837015695790132afc0c9b21360f0d4aea55c48a9edbe1", "a79a45a8e37279a770ee6a2cc01c9d14188532f92d1522738d5b7d406381b202",
+            "836a6abd5066b472961fe6e36bd3341607149b0086fff45104bf1341de334479", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt30-frontier", "845351db6b8ddd6a7285efd0964192da005a37f878229c4be78a2cade5e3df61",
+            "533047e45b3a914b7bbfed8679aeb67db6554a646b18eee024da033859b1e538", "b93d13269766a2700abba69ac49eb96d06edff26e2d3a8078de86cf8755c1eb8",
+            "67a35beb04c132f9d2837015695790132afc0c9b21360f0d4aea55c48a9edbe1", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt31-frontier", "6c15a68f2c96dbe5fe2653da04af743fba28a8566da329b94744291fd43d0cca",
+            "f4f1139e7616f927d568320cf8ff3d5001a253751421d38977b1339214e7ae2e", "845351db6b8ddd6a7285efd0964192da005a37f878229c4be78a2cade5e3df61",
+            "533047e45b3a914b7bbfed8679aeb67db6554a646b18eee024da033859b1e538", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt32-frontier", "73b51204e0c33328e4a909b50a6d7edd774272bfc7311c13147d5c8d0e59060c",
+            "a2028e306406cad8e7b4e63bb3b51f1f2fe85fd45cfbe61f79ea4c1f20c0e370", "6c15a68f2c96dbe5fe2653da04af743fba28a8566da329b94744291fd43d0cca",
+            "f4f1139e7616f927d568320cf8ff3d5001a253751421d38977b1339214e7ae2e", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt33-frontier", "e82072a5c978673a4668baf23eb2202746c9db7cbbe1832df4fe2cd0c5011b27",
+            "9abe05efa12b0dbb78fd9608e3e0fe38cbb2de069c1fce67c63f28cef58bf1fb", "73b51204e0c33328e4a909b50a6d7edd774272bfc7311c13147d5c8d0e59060c",
+            "a2028e306406cad8e7b4e63bb3b51f1f2fe85fd45cfbe61f79ea4c1f20c0e370", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt34-frontier", "6b8b5a16ff188fbdbb688bad0cfc9a5fbe6a97f6252d7d68973cd7eaffa30f41",
+            "a5d3ad321982aa63c7f67fc0c8605d7389d1c5b7eecf2b5d1d96f6406e45f94f", "e82072a5c978673a4668baf23eb2202746c9db7cbbe1832df4fe2cd0c5011b27",
+            "9abe05efa12b0dbb78fd9608e3e0fe38cbb2de069c1fce67c63f28cef58bf1fb", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt35-frontier", "fc36f44ac9eb1f08918a43b707652e53c726b87c2f52867b9f9c953da8d40c1f",
+            "7d1a6b55339e6f8858f23747ec2b702292278731fcfba2ef25c6da9636521c41", "6b8b5a16ff188fbdbb688bad0cfc9a5fbe6a97f6252d7d68973cd7eaffa30f41",
+            "a5d3ad321982aa63c7f67fc0c8605d7389d1c5b7eecf2b5d1d96f6406e45f94f", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt36-frontier", "feb431148d9d49b022092d62c262a150546f0a01969ec547e3c18b54ef965483",
+            "fc380d84ae5d3926710a85dd602492f4fd6f80d9e48099e2d36e9fca4477e0b1", "fc36f44ac9eb1f08918a43b707652e53c726b87c2f52867b9f9c953da8d40c1f",
+            "7d1a6b55339e6f8858f23747ec2b702292278731fcfba2ef25c6da9636521c41", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt37-frontier", "51b974581c25e56aef1a76f39f4b18fe4c614f3e9659aad427df9313ed773564",
+            "6a9f8b312d9a1e32fe698440bfc2ec2bce4d69625ed46ea92866d81b2b69ec8c", "feb431148d9d49b022092d62c262a150546f0a01969ec547e3c18b54ef965483",
+            "fc380d84ae5d3926710a85dd602492f4fd6f80d9e48099e2d36e9fca4477e0b1", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt38-frontier", "6a5535c6291f1ddeba640f75f3d51ed3748ab0a2db5e17329627be763dcf33a7",
+            "1a497f8e7f3dfc94978870723e7275b37d841b728f9d9d32b3dd003cc573cdb0", "51b974581c25e56aef1a76f39f4b18fe4c614f3e9659aad427df9313ed773564",
+            "6a9f8b312d9a1e32fe698440bfc2ec2bce4d69625ed46ea92866d81b2b69ec8c", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt39-frontier", "85354506fad47fc1df2e23e23eb9f4d85fca2c990ce4114d54d89024d98c5188",
+            "bc4a4240012946f57e95f9f65808e6c146bd58f145b902d21ef0ba8b3035382a", "6a5535c6291f1ddeba640f75f3d51ed3748ab0a2db5e17329627be763dcf33a7",
+            "1a497f8e7f3dfc94978870723e7275b37d841b728f9d9d32b3dd003cc573cdb0", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt40-frontier", "6c4697511c102a6114909466947620703dfea5ed327307437cf5bf34bbb26c8e",
+            "4aae85727ad48144c76858c64decd0e5aec6f4d3913282e3f328ed3aa3410d3e", "85354506fad47fc1df2e23e23eb9f4d85fca2c990ce4114d54d89024d98c5188",
+            "bc4a4240012946f57e95f9f65808e6c146bd58f145b902d21ef0ba8b3035382a", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt41-frontier", "070854037cdb1dd306011761b640da0b8ff27b0832606a00dd4c38235540ee29",
+            "f44c03ee636ac5b37fe89daa20ec1685a3cae97e61307c5fa3657f15d16ff0b4", "6c4697511c102a6114909466947620703dfea5ed327307437cf5bf34bbb26c8e",
+            "4aae85727ad48144c76858c64decd0e5aec6f4d3913282e3f328ed3aa3410d3e", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt42-frontier", "474339fa4fd0ec90d41f1a0392ac142d5f745b1656080dc11a5ac90310300f56",
+            "01c8c862bb3ede812d5098f33ffacb36e88d21f30275a70fe5f0519412360921", "070854037cdb1dd306011761b640da0b8ff27b0832606a00dd4c38235540ee29",
+            "f44c03ee636ac5b37fe89daa20ec1685a3cae97e61307c5fa3657f15d16ff0b4", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt43-frontier", "ee273d77872ad2f55582b6a43abd6ddf74ffd5ba013867b04630dfdd321bee57",
+            "61b946efd1a5d450c3abdb2eb8291399c85fb567e0ae3d02851c384a126ec6c0", "474339fa4fd0ec90d41f1a0392ac142d5f745b1656080dc11a5ac90310300f56",
+            "01c8c862bb3ede812d5098f33ffacb36e88d21f30275a70fe5f0519412360921", [], "20261029");
+        CheckLevelFiveSeedCorridorAlt43Search(games[1]);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt44-frontier", "230e4333c1a0418b7dd294c6aad7a4297b0027e4ebf54ae4538924b40e7fedb8",
+            "5fc6eb53233f147903f9b032acac753224815ef64c1a4d21b8be9d215804e30d", "f015c65ed6d6c5ccdac435ea490daa4ce159ee451bc4fa739ba3f43f183672ba",
+            "2e3c6a86408413a3cd76eb1fc99535985a03654c499ba47cc9d18f6470faf27f", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt45-frontier", "4114f45c29c2dd1533dcb430e9d8e16a1aeba4832680337c57b4a92f3db0e9ec",
+            "ac88db536fda015d9fab72bc928978c3b7b01bff06134c3d526c1d3ac55fea58", "230e4333c1a0418b7dd294c6aad7a4297b0027e4ebf54ae4538924b40e7fedb8",
+            "5fc6eb53233f147903f9b032acac753224815ef64c1a4d21b8be9d215804e30d", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt46-frontier", "435a0ed1818a5f099fc2c0f236caeae21975c6017d51c1540315f1c87bf90da8",
+            "a42b81f2955eeb4dd5a743db02eeee9f15ea2323dec550bad34a6e916f2e7949", "4114f45c29c2dd1533dcb430e9d8e16a1aeba4832680337c57b4a92f3db0e9ec",
+            "ac88db536fda015d9fab72bc928978c3b7b01bff06134c3d526c1d3ac55fea58", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt47-frontier", "27b158b584370ca9059883e8299ad18087d932bc534adad4187ce59ebbc2eba3",
+            "e7dd59ff188f27a1c0f03caee238f2b5811c78ca7467435aa6bc43efe12104a6", "435a0ed1818a5f099fc2c0f236caeae21975c6017d51c1540315f1c87bf90da8",
+            "a42b81f2955eeb4dd5a743db02eeee9f15ea2323dec550bad34a6e916f2e7949", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt48-frontier", "fcc368a43016773c0145dd8bb9c28306ef9b2aadcea589900d6936dcb6986735",
+            "ed94ebccedf1ce4cd743fa5e84da3074b503a49ea88c087ed301d836a4a1efbe", "27b158b584370ca9059883e8299ad18087d932bc534adad4187ce59ebbc2eba3",
+            "e7dd59ff188f27a1c0f03caee238f2b5811c78ca7467435aa6bc43efe12104a6", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt49-frontier", "21c05aee7331964f1f116435dc237ea0b45fd05be026d6a15bfdaf3d03474db8",
+            "784d03a2f175accffa6fdd27037db5719d4cea6d437f35ac64579c0b937bd4f0", "fcc368a43016773c0145dd8bb9c28306ef9b2aadcea589900d6936dcb6986735",
+            "ed94ebccedf1ce4cd743fa5e84da3074b503a49ea88c087ed301d836a4a1efbe", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt50-frontier", "435440ca1e5089124459cb600440fc3a6718664739d07427f460ec8eb5711bdb",
+            "b69d8cafc9f19acb12f0b57f92ff9d11fa197af7c886300f9b14669d6b4a4315", "21c05aee7331964f1f116435dc237ea0b45fd05be026d6a15bfdaf3d03474db8",
+            "784d03a2f175accffa6fdd27037db5719d4cea6d437f35ac64579c0b937bd4f0", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt51-frontier", "160a0cce3e4b96c3521a45cf110a178deb7507948455c51866c95264d9bec378",
+            "03f5bb70217369563d28bbbcf0855b23842469ce5069127c93e278ea4243b68b", "435440ca1e5089124459cb600440fc3a6718664739d07427f460ec8eb5711bdb",
+            "b69d8cafc9f19acb12f0b57f92ff9d11fa197af7c886300f9b14669d6b4a4315", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt52-frontier", "7a1c007681d3834c44f9fd03623651fae368faf930edb04dca724d5da927d05f",
+            "6f4fe84dd052449a22e56c4dfd4cb5a5602662f58b28fce8dd7669caf6c02b8d", "160a0cce3e4b96c3521a45cf110a178deb7507948455c51866c95264d9bec378",
+            "03f5bb70217369563d28bbbcf0855b23842469ce5069127c93e278ea4243b68b", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt53-frontier", "addb8459fbc3650e582e01074e8524d93199aa34614c19dffc8106d97cb1b0d5",
+            "d1dd2037d663c1c1aa70adc4cedfe88524cc8f93b8047214f8a8f64eb5e38059", "7a1c007681d3834c44f9fd03623651fae368faf930edb04dca724d5da927d05f",
+            "6f4fe84dd052449a22e56c4dfd4cb5a5602662f58b28fce8dd7669caf6c02b8d", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt54-frontier", "1aba5f0c02cc246f4fcba6f4b451e1dc109eb631d8d4033471de74b8bc5b977d",
+            "84ec20107307337d028578b4cd3c272e6e4913ca800e08f778db5792f5a2900e", "addb8459fbc3650e582e01074e8524d93199aa34614c19dffc8106d97cb1b0d5",
+            "d1dd2037d663c1c1aa70adc4cedfe88524cc8f93b8047214f8a8f64eb5e38059", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt55-frontier", "2777cd798c9853ccbf5941122ddaccab79f5f1e03b009bb7be9e1135a10851b7",
+            "b77f2cbaf9de7c3b8e6dc6371c02f40889f8c081d5d19d220ed466ed5ef336dc", "1aba5f0c02cc246f4fcba6f4b451e1dc109eb631d8d4033471de74b8bc5b977d",
+            "84ec20107307337d028578b4cd3c272e6e4913ca800e08f778db5792f5a2900e", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt56-frontier", "a7e24c5c2466bfefbe6e1ae78b9c8cfc0bdaebbd0c63c1e6ee06b0f2258eb084",
+            "ef37903357f6c67911817b561d19919a6ae7361d33b87bf61999b9ef6699aa59", "2777cd798c9853ccbf5941122ddaccab79f5f1e03b009bb7be9e1135a10851b7",
+            "b77f2cbaf9de7c3b8e6dc6371c02f40889f8c081d5d19d220ed466ed5ef336dc", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt57-frontier", "cf917c4de4ba2f0be31419cfd93be7516b60360a53f386be959bd2e60c6e83a1",
+            "690935bd172705712b800f0dc1443a9370690795e4a1b5a3afd06226cf4942f4", "a7e24c5c2466bfefbe6e1ae78b9c8cfc0bdaebbd0c63c1e6ee06b0f2258eb084",
+            "ef37903357f6c67911817b561d19919a6ae7361d33b87bf61999b9ef6699aa59", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt58-frontier", "971a7fcb48fdc6a68018fd460837a6915f04f88facb8b82f68968e7c00484fab",
+            "44d98228f661ab77a5af421567422b6de97f437472372afc0a850e101a52dee4", "cf917c4de4ba2f0be31419cfd93be7516b60360a53f386be959bd2e60c6e83a1",
+            "690935bd172705712b800f0dc1443a9370690795e4a1b5a3afd06226cf4942f4", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt59-frontier", "5ea8615e86389f0d6a622cce405253ac1e6f697307ccb86e1c3ebf89decaabd5",
+            "798a122ca872fdcd434af62080a3bcc18af76dc30c4c15332be7c53efce339c2", "971a7fcb48fdc6a68018fd460837a6915f04f88facb8b82f68968e7c00484fab",
+            "44d98228f661ab77a5af421567422b6de97f437472372afc0a850e101a52dee4", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt60-frontier", "2b9fd28225d60a780880c59e4f64f131dc7909813929323063a891f7fc0e34ab",
+            "9d7b9f47eb5c95691578288cda96ee3365cadd3ca92718ce9272183d52ea373c", "5ea8615e86389f0d6a622cce405253ac1e6f697307ccb86e1c3ebf89decaabd5",
+            "798a122ca872fdcd434af62080a3bcc18af76dc30c4c15332be7c53efce339c2", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt61-frontier", "99ab83d22ea4efbc9943285b23aae78245396b6e4e3447ab5a3ff88ca46b259a",
+            "8ec1b143a86d2d9896b7ea6454a8ca6bdc966214d756567038fd0f801a440949", "2b9fd28225d60a780880c59e4f64f131dc7909813929323063a891f7fc0e34ab",
+            "9d7b9f47eb5c95691578288cda96ee3365cadd3ca92718ce9272183d52ea373c", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt62-frontier", "f71ccf66c0b40d9f5b3c1f651ce02871e96a69e76bd5ef7fc866d9b1fdb91294",
+            "b84a3677e9d456f40f3a24cdcb017ffbae85bc4ddfb12faaf3a008a611ac90b6", "99ab83d22ea4efbc9943285b23aae78245396b6e4e3447ab5a3ff88ca46b259a",
+            "8ec1b143a86d2d9896b7ea6454a8ca6bdc966214d756567038fd0f801a440949", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt63-frontier", "5ef1230c0d9976dba66fc939b0b578d941cc8ff6c8048f05144c30fe18867634",
+            "17122595881b7b2b3e75ecc119e6240366febfb3f2c66e4b121479b0f6e292f8", "f71ccf66c0b40d9f5b3c1f651ce02871e96a69e76bd5ef7fc866d9b1fdb91294",
+            "b84a3677e9d456f40f3a24cdcb017ffbae85bc4ddfb12faaf3a008a611ac90b6", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt64-frontier", "d7d6ac975095d241ffedd618255f382c21e68910c9851d9e7efcdea66d5ee94f",
+            "a984ae85cdb5755277e477555818bb0dd05167f978265c03f77e1b7534700778", "5ef1230c0d9976dba66fc939b0b578d941cc8ff6c8048f05144c30fe18867634",
+            "17122595881b7b2b3e75ecc119e6240366febfb3f2c66e4b121479b0f6e292f8", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt65-frontier", "a95156609bff1aa8cd3e6719730470cd42b9b8e9f0dc7a214b8876f9afb1e030",
+            "5df7c87b910c2357845070dc66fff761ee0b5f9c82f6cbc4ad57562e5fd9b213", "d7d6ac975095d241ffedd618255f382c21e68910c9851d9e7efcdea66d5ee94f",
+            "a984ae85cdb5755277e477555818bb0dd05167f978265c03f77e1b7534700778", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt66-frontier", "22f2398409b65e5ad47cbe4358560cf28c812fe904aa4e5a6ffc2115e0f3756c",
+            "7c19eab7f8c6e6cc775f9c02133b2a4a163ba8db105b23df0703975eec61b524", "a95156609bff1aa8cd3e6719730470cd42b9b8e9f0dc7a214b8876f9afb1e030",
+            "5df7c87b910c2357845070dc66fff761ee0b5f9c82f6cbc4ad57562e5fd9b213", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt67-frontier", "38b561c44816913d613badaaa66bd0f732a941f83f0c4d1c7f49c3983cf8b437",
+            "d7707883c9132add6ab768f5b1ca1c64c20c4d1c922d4357d5473a8dbefa9ab0", "22f2398409b65e5ad47cbe4358560cf28c812fe904aa4e5a6ffc2115e0f3756c",
+            "7c19eab7f8c6e6cc775f9c02133b2a4a163ba8db105b23df0703975eec61b524", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt68-frontier", "b4c4af637aa2d8a8d7a4949c83be52cf5c3b18a7c45e4825adc3e50f8fb85e18",
+            "f9e332dd29360eedce1e062bd293ec15eafcb398184bae77d38ee3e740d85f47", "a95156609bff1aa8cd3e6719730470cd42b9b8e9f0dc7a214b8876f9afb1e030",
+            "5df7c87b910c2357845070dc66fff761ee0b5f9c82f6cbc4ad57562e5fd9b213", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt69-frontier", "8ed933b5978e91c8dae3a95668265102155680d23707f835e34f150d8710b188",
+            "cc7f0e3faf1f4e639c5fe9a5fa1b4730f8555c85dbab42dfd8921900ca6b48a5", "b4c4af637aa2d8a8d7a4949c83be52cf5c3b18a7c45e4825adc3e50f8fb85e18",
+            "f9e332dd29360eedce1e062bd293ec15eafcb398184bae77d38ee3e740d85f47", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt70-frontier", "dce4909e4b479d92ae3839527ce219e6df21c6705a17530935b011f36916ad62",
+            "92fed27f9594e7481d858a4976d9589839bbdc72f14cc2f9a46d52c6a5e4dd5b", "8ed933b5978e91c8dae3a95668265102155680d23707f835e34f150d8710b188",
+            "cc7f0e3faf1f4e639c5fe9a5fa1b4730f8555c85dbab42dfd8921900ca6b48a5", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt71-frontier", "08963a0a31ce590b696850b41d99945265f77baa6326073568b4167bebde60db",
+            "316c18fe412b40f49176f08232a40fa807371c5edcdcef47bfb25cad16009de2", "dce4909e4b479d92ae3839527ce219e6df21c6705a17530935b011f36916ad62",
+            "92fed27f9594e7481d858a4976d9589839bbdc72f14cc2f9a46d52c6a5e4dd5b", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt72-frontier", "0440c26f2a49fb4e7232d4798b81d43078c086ae803222f061c81f5cbab161cf",
+            "91e20f88ae9c62803a6b3effc2ba879c66d2adbae26a02b35f8dae5119554a4c", "08963a0a31ce590b696850b41d99945265f77baa6326073568b4167bebde60db",
+            "316c18fe412b40f49176f08232a40fa807371c5edcdcef47bfb25cad16009de2", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt73-frontier", "7d550fba16d7d7384e4e4e8e737dfe0fb103bba4c775c299555bf9f57ba5f692",
+            "f40f6d50eead7581bed7af16a5354b05d8022252d576b49318cd38f19bc22c51", "d7d6ac975095d241ffedd618255f382c21e68910c9851d9e7efcdea66d5ee94f",
+            "a984ae85cdb5755277e477555818bb0dd05167f978265c03f77e1b7534700778", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt74-frontier", "23546479dad4a476b4d0a8d80eaaf446ce75481b584d9e928bd2f0a26161352a",
+            "d630fa9ebff7182df590ab0decbdf1d2eb387b722a283ef6b3528ee91638172a", "7d550fba16d7d7384e4e4e8e737dfe0fb103bba4c775c299555bf9f57ba5f692",
+            "f40f6d50eead7581bed7af16a5354b05d8022252d576b49318cd38f19bc22c51", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt75-frontier", "4d49c39fafe592b46bbb2a54b9091b6308a76485fb9c382c3ea81929e4985b9c",
+            "df5470ddaa844b2820a5545b09b23626e7af3bc438616b73593f16c343314b7e", "d7d6ac975095d241ffedd618255f382c21e68910c9851d9e7efcdea66d5ee94f",
+            "a984ae85cdb5755277e477555818bb0dd05167f978265c03f77e1b7534700778", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt76-frontier", "0e8ee574c1417dcb137a97f59dd58acfa76408cd5976f01284fc840876fb967c",
+            "447f9dd41817bfbd5dcd8a5319ed6385c80436264f8e8f023deb6a0d77f25dfe", "5ef1230c0d9976dba66fc939b0b578d941cc8ff6c8048f05144c30fe18867634",
+            "17122595881b7b2b3e75ecc119e6240366febfb3f2c66e4b121479b0f6e292f8", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt77-frontier", "07bb0017835746949142f9b92ff77fd56c2f3015cd2c52e652291b632e88b080",
+            "89d48d23f1596d44b7a2c3315a8c33119ab7112dda64f654817babfbcc672d3c", "0e8ee574c1417dcb137a97f59dd58acfa76408cd5976f01284fc840876fb967c",
+            "447f9dd41817bfbd5dcd8a5319ed6385c80436264f8e8f023deb6a0d77f25dfe", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt78-frontier", "93910159543e9a5fc45e1da2c809a25f0b72181f00a4ce3ec5cedc91a9a69831",
+            "ba7befc45ef98c61a59ce3c4628f050231dcd437b2fd96c2c17b716343397655", "07bb0017835746949142f9b92ff77fd56c2f3015cd2c52e652291b632e88b080",
+            "89d48d23f1596d44b7a2c3315a8c33119ab7112dda64f654817babfbcc672d3c", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt79-frontier", "4cf553c6e8e06259d109f14d4d7a04c0ff8615d56e4ef9bfe658032a4ead4f4f",
+            "d08a891a7f610b5c232f016b0fb68844b67845a2f50ebe7a532772f25acfe859", "93910159543e9a5fc45e1da2c809a25f0b72181f00a4ce3ec5cedc91a9a69831",
+            "ba7befc45ef98c61a59ce3c4628f050231dcd437b2fd96c2c17b716343397655", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt80-frontier", "e22bcc011a4c532d8a97a0468ef9073990a9563cbb445680d764a980ae15874e",
+            "230ef7a16ceb4323f3b0fc889a8a1c5555ca02faf8b9c0bc52cdc4250c4fb4c5", "4cf553c6e8e06259d109f14d4d7a04c0ff8615d56e4ef9bfe658032a4ead4f4f",
+            "d08a891a7f610b5c232f016b0fb68844b67845a2f50ebe7a532772f25acfe859", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt81-frontier", "f6234d62191e7f39975936d1da9960036fd0ec924bf293604d4ef02cb3ac6f01",
+            "b7eb4d6a7bd1d2b196d087e730fee5092ff6bc0868704043835472b80ada7266", "e22bcc011a4c532d8a97a0468ef9073990a9563cbb445680d764a980ae15874e",
+            "230ef7a16ceb4323f3b0fc889a8a1c5555ca02faf8b9c0bc52cdc4250c4fb4c5", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt82-frontier", "9de0b49554ab268500a5dacbe933d28327530e960761fb214ef8b00958b2ff7c",
+            "4546d25509f35a3af8edb19b199df2555ccc976a2de5a6be69ba78d9e5a17039", "f6234d62191e7f39975936d1da9960036fd0ec924bf293604d4ef02cb3ac6f01",
+            "b7eb4d6a7bd1d2b196d087e730fee5092ff6bc0868704043835472b80ada7266", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt83-frontier", "187355021707789295c7078482ab7832d4388c0fc524d77747e56a06c7e66993",
+            "004d6527179268f53b543a92b015c740748f1c880a5dea74f9568851e36e9f37", "9de0b49554ab268500a5dacbe933d28327530e960761fb214ef8b00958b2ff7c",
+            "4546d25509f35a3af8edb19b199df2555ccc976a2de5a6be69ba78d9e5a17039", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt84-frontier", "bc37cb7546522e816bf2214e45975705f6073dd0c6cfc3813387b696ffb085ca",
+            "7cac7f902aad14041364f661225bc935bccb30a18164936608e2117e6e25a7be", "187355021707789295c7078482ab7832d4388c0fc524d77747e56a06c7e66993",
+            "004d6527179268f53b543a92b015c740748f1c880a5dea74f9568851e36e9f37", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt85-frontier", "9701568e22d88b903f06bdebf629a25051089513ceb35f839f58829637813b9c",
+            "08f3b30f7711c32570220300da8781412361542eabe22fb20c5a51b1a6a5e2c1", "bc37cb7546522e816bf2214e45975705f6073dd0c6cfc3813387b696ffb085ca",
+            "7cac7f902aad14041364f661225bc935bccb30a18164936608e2117e6e25a7be", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt86-frontier", "f19293981e4c708046ad2378e449de8edb9311a8d0f231c95e62bec9594dda51",
+            "19092c919ee453f02b46db7b311d2681f8ecc4d298ba41f6932c1159e0b8000a", "9701568e22d88b903f06bdebf629a25051089513ceb35f839f58829637813b9c",
+            "08f3b30f7711c32570220300da8781412361542eabe22fb20c5a51b1a6a5e2c1", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt87-frontier", "2c092ae11035bb4c265e000b2af6f6cddbfc659f3c0f510c288d4b379be8d3ab",
+            "983c871b4ea61710248f54f988a22f518beb97af83c7671e2bc4e29786d2a9c1", "f19293981e4c708046ad2378e449de8edb9311a8d0f231c95e62bec9594dda51",
+            "19092c919ee453f02b46db7b311d2681f8ecc4d298ba41f6932c1159e0b8000a", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt88-frontier", "30c696ca8d00dae27c2febb5f3b9fdcb0b51fcb4db1fe6c038862bf2caf6a259",
+            "7fe60887769d92ddf9a8cf9b17c456d267a8849e77fe7c9eeb0aceeb0eb02643", "2c092ae11035bb4c265e000b2af6f6cddbfc659f3c0f510c288d4b379be8d3ab",
+            "983c871b4ea61710248f54f988a22f518beb97af83c7671e2bc4e29786d2a9c1", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt89-frontier", "1f8e79e18b8fff00d4bf318a6f0c55de2354d749d50ca3b851c650246dbc4549",
+            "e60ca8b3c31e4a2efe74a75c0b83aacc318862212d163e03dbcb68a67313d399", "30c696ca8d00dae27c2febb5f3b9fdcb0b51fcb4db1fe6c038862bf2caf6a259",
+            "7fe60887769d92ddf9a8cf9b17c456d267a8849e77fe7c9eeb0aceeb0eb02643", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt90-frontier", "4ac2bcacfe0f1e316296dfda7a956b5fed57a40f07dfed0717172cfc6b5fa0a0",
+            "2355f9693c84651d7c240f25ff0b97889945d2023982acf9d8f69ab94345852b", "1f8e79e18b8fff00d4bf318a6f0c55de2354d749d50ca3b851c650246dbc4549",
+            "e60ca8b3c31e4a2efe74a75c0b83aacc318862212d163e03dbcb68a67313d399", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt91-frontier", "6dfa903f6a72b20b49e2ce276a402a11aaefee55f5b25920e83c396952debf0b",
+            "f2e709e9113f3ec34c6b08bf6a9a27f311fc294a5be3b2a44ed73f956d56e796", "4ac2bcacfe0f1e316296dfda7a956b5fed57a40f07dfed0717172cfc6b5fa0a0",
+            "2355f9693c84651d7c240f25ff0b97889945d2023982acf9d8f69ab94345852b", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt92-frontier", "7a78e8a7d1f812cb298542bedf5366284ff07ebedefc19de81617f9e42383add",
+            "9d811e3e28b26ef29f2f5ce7bd73f8a32d7b4608bbb021a030eb8308b4752181", "6dfa903f6a72b20b49e2ce276a402a11aaefee55f5b25920e83c396952debf0b",
+            "f2e709e9113f3ec34c6b08bf6a9a27f311fc294a5be3b2a44ed73f956d56e796", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt93-frontier", "33485f98e0b3e40d3220c61cad2a2768d4515c1debeaae0c692829f873c9e548",
+            "30f1e0468d1ffe8c795770b85c61f94891cfb38b9eb07cbb9aae1f60e5405d22", "7a78e8a7d1f812cb298542bedf5366284ff07ebedefc19de81617f9e42383add",
+            "9d811e3e28b26ef29f2f5ce7bd73f8a32d7b4608bbb021a030eb8308b4752181", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt94-frontier", "180d44c2e362bd2bdd5cac88e475b4b1ce52cac721ace4a60ff3807af1617fc7",
+            "1f480bdf2df204d2e21d6dfedc072c4db9e7c1ce80852b89cde710b78b35aad0", "33485f98e0b3e40d3220c61cad2a2768d4515c1debeaae0c692829f873c9e548",
+            "30f1e0468d1ffe8c795770b85c61f94891cfb38b9eb07cbb9aae1f60e5405d22", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt95-frontier", "3e4cc9ed052390fc7452a77ee83bc04ed36a6794ea85de5d3b446ccadf39a063",
+            "903b53d1ad0c7d7c767b846cebac482cb8ed70ed7f922adc76903c5cc41697b9", "180d44c2e362bd2bdd5cac88e475b4b1ce52cac721ace4a60ff3807af1617fc7",
+            "1f480bdf2df204d2e21d6dfedc072c4db9e7c1ce80852b89cde710b78b35aad0", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt96-frontier", "f718ab8741a566db70ab875243bd7dc6321cead098bc4f7d20a412a28089484c",
+            "8ac5547fc6ee93ea9830b25fa53117f9036d4c4d63a6862a2171aa0106a10537", "3e4cc9ed052390fc7452a77ee83bc04ed36a6794ea85de5d3b446ccadf39a063",
+            "903b53d1ad0c7d7c767b846cebac482cb8ed70ed7f922adc76903c5cc41697b9", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-alt97-frontier", "918ab881241f8cae6f5697cfa58374ef6c3590e193c9d08642213552d3b3baaa",
+            "bb1ef099b600c0a4720c2be7b0c9aa87d601e0e24f352953f9c5fba3c2779349", "f718ab8741a566db70ab875243bd7dc6321cead098bc4f7d20a412a28089484c",
+            "8ac5547fc6ee93ea9830b25fa53117f9036d4c4d63a6862a2171aa0106a10537", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-south-frontier", "74414bf83dfcffd33d78aeb967a1e7d903be13bb7fb11d0545f94689600e17b7",
+            "85784318f33ce81684993e56507cc3f4351cbc31399ba886dc89bdab9c904021",
+            "3f9e2384d8effd3388525b4bb7a099237183daa1bd46e5ae4f6654bf99aa7b88",
+            "4645f8266d513a99c2c5e94c639f7e531833c6e7312df22423e01b9e051ba01f", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-south2-frontier", "afb658af011a69475a10b7564dbf786455549fe3633204ffcabdd15cfdfab89c",
+            "7d8d07ce44a87f99877ba7483115340ed59435860303e6cdaa4871754109d9e9",
+            "74414bf83dfcffd33d78aeb967a1e7d903be13bb7fb11d0545f94689600e17b7",
+            "85784318f33ce81684993e56507cc3f4351cbc31399ba886dc89bdab9c904021", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-southwest3-frontier", "b002bb8ea5d5f643e9b6414bd5728ce08984fd87b43367ee0bce2bf9eadac17c",
+            "5ce7ebaa4d411e4c4a87663c4b11e508ad8299d6060ecbe78f8d4e7c26d90e8b",
+            "afb658af011a69475a10b7564dbf786455549fe3633204ffcabdd15cfdfab89c",
+            "7d8d07ce44a87f99877ba7483115340ed59435860303e6cdaa4871754109d9e9", []);
+        CheckLevelFiveSeedFrontier(games[1], "search-corridor-southwest3-approach-frontier", "43e9e1c86f97b9bbe6a4672c3d5ba9661b29555749aaa556797346615358564b",
+            "e3225f5c8dc9e3252df8a400c9da01895e638f6af00403d6036ca76cde961bd0",
+            "b002bb8ea5d5f643e9b6414bd5728ce08984fd87b43367ee0bce2bf9eadac17c",
+            "5ce7ebaa4d411e4c4a87663c4b11e508ad8299d6060ecbe78f8d4e7c26d90e8b", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east4-frontier", "5e93fd0070fbd533debb591deec781efb7ec1f4afbda97cd4c00181ec7ad7450",
+            "d054d7365cf63626244fc43dce5ca83212527fecceed51a564c49b5e4b1b7673",
+            "9f983f38450f2e15fc6eeb84f2a19bebfcd8462d252819be1ebcc1389c989468",
+            "5e17aae6690ce442076860f27b07e8f5cff1fb0513597c4c1b1b93cda115aea9", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east5-frontier", "fadc6f9285abf533c2c7279538e7c52ade63b8f646a7063813d93396bd7a7fa3",
+            "c47af484146063231c6e479260f8600b1b26d7d032f8a1eb5c4446354aba7dcc",
+            "5e93fd0070fbd533debb591deec781efb7ec1f4afbda97cd4c00181ec7ad7450",
+            "d054d7365cf63626244fc43dce5ca83212527fecceed51a564c49b5e4b1b7673", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east6-frontier", "44abdb5c3c956ed6264a81e20f6350fdfafc9302f48ccbf23721ae545074db03",
+            "54663f7e21b968b9a6972cab5e43a0b300a6c1a0e9cc558f660450769be9493a",
+            "fadc6f9285abf533c2c7279538e7c52ade63b8f646a7063813d93396bd7a7fa3",
+            "c47af484146063231c6e479260f8600b1b26d7d032f8a1eb5c4446354aba7dcc", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east7-frontier", "d13aaa12936eac116033e074c83cfc494c67ac0d140731739a8be09fbc3af163",
+            "5bcd31abe6e4d49f481a061d41c69ae9dc0477c5f4d1464bc45dd467bb13c300",
+            "44abdb5c3c956ed6264a81e20f6350fdfafc9302f48ccbf23721ae545074db03",
+            "54663f7e21b968b9a6972cab5e43a0b300a6c1a0e9cc558f660450769be9493a", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east8-frontier", "95702b00e6b9ad89925daf2e5edbc835690f35b535c73ff786f0842fa21f0be8",
+            "2e70e21e1aaccd3b535624128aa80f6f8b23cc321990cc865ee54e0afbf28b49",
+            "d13aaa12936eac116033e074c83cfc494c67ac0d140731739a8be09fbc3af163",
+            "5bcd31abe6e4d49f481a061d41c69ae9dc0477c5f4d1464bc45dd467bb13c300", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east9-frontier", "ad1f6d618ac3d53881a729d43cc4b79baeeb0b6930b157afa80aecce5bb147fd",
+            "c4f8ab0b50839a49af762032f28a6f9a632e7c712383e205f71da4f62931940f",
+            "95702b00e6b9ad89925daf2e5edbc835690f35b535c73ff786f0842fa21f0be8",
+            "2e70e21e1aaccd3b535624128aa80f6f8b23cc321990cc865ee54e0afbf28b49", [], "20261029");
+        CheckLevelFiveSeedFrontier(games[1], "search-room-east10-frontier", "43ff39f4416a8694c9e79d6e462c699f6f30ff8d3ee150e97d33dd28f4472d46",
+            "7822eb6150838fee8c9ed6e1056673ea37c459b5781aae1d853cb8697bc52def",
+            "ad1f6d618ac3d53881a729d43cc4b79baeeb0b6930b157afa80aecce5bb147fd",
+            "c4f8ab0b50839a49af762032f28a6f9a632e7c712383e205f71da4f62931940f", [], "20261029");
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
             "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-movement-oracle.json.gz"));
         if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) != FixtureHash)
@@ -25,9 +522,16 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var oracle = JsonDocument.Parse(gzip);
         JsonElement root = oracle.RootElement;
+        string scenePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-scenes-oracle.json.gz"));
+        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(scenePath))) != GeneratedSceneFixtureHash)
+            throw new InvalidDataException("C2 generated-scene fixture bytes changed.");
+        using var sceneFile = File.OpenRead(scenePath);
+        using var sceneGzip = new GZipStream(sceneFile, CompressionMode.Decompress);
+        using var sceneOracle = JsonDocument.Parse(sceneGzip);
         if (games[1].Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash)
             throw new InvalidDataException("C2 generated-level movement fixture targets a different executable.");
-        if (root.GetProperty("resultSha256").GetString() != "2b9607782e9f2db0ca9e9208b97671bdf86192520cb42cecdbcef967e25fd139")
+        if (root.GetProperty("resultSha256").GetString() != "79d7a63e378cb2bd8e994f69ce65ed6d6866bd08dba78a8752faf87549a4d138")
             throw new InvalidDataException("C2 generated-level movement fixture result digest changed.");
         JsonElement handlerSlice = root.GetProperty("instructionSlices").GetProperty("commonCreatureHandler");
         byte[] handlerCode = games[1].Data(games[1].Segments[handlerSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -171,9 +675,11 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     throw new InvalidDataException($"C2 generated-level movement actor type {type} differs from the native route at step {index + 1}.");
             }
         }
-        void CompareMove(JsonElement trace, byte[] sourceData, Dictionary<ushort, byte[]> sourceRecords)
+        void CompareMove(JsonElement trace, byte[] sourceData, Dictionary<ushort, byte[]> sourceRecords,
+            bool compareGeneratedScene = false, bool? expectedMoved = null,
+            bool ignoreLocalAllocPointerTable = false, bool compareGameplayHash = false)
         {
-            byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+            byte[] nativeData = compareGameplayHash ? [] : Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
             Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("allocations"));
             byte[] data = sourceData.ToArray();
             Dictionary<ushort, byte[]> records = sourceRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
@@ -206,15 +712,44 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (hasDrawingCalls)
             {
                 JsonElement[] arguments = userCalls[0].GetProperty("arguments").EnumerateArray().ToArray();
-                if (arguments[4].GetUInt16() is < 0x8000 or >= 0xe000 || arguments[5].GetUInt16() != 0xd000)
+                if (arguments[4].GetUInt16() < 0x8000 || arguments[4].GetUInt16() > 0xfff8 ||
+                    arguments[5].GetUInt16() != 0xd000 ||
+                    trace.TryGetProperty("minimumStackPointer", out JsonElement minimumStackPointer) &&
+                    arguments[4].GetUInt16() < minimumStackPointer.GetInt32())
                     throw new InvalidDataException("C2 generated-level SetRect no longer targets the isolated native stack buffer.");
             }
             bool gameplayRecordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
                 session.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
                 (current.AsSpan().SequenceEqual(pair.Value) || hasDrawingCalls && IsViewBuffer(sourceData, pair.Key)));
-            if (trace.GetProperty("nativeReturn").GetInt32() != 1 || !result.Moved ||
-                !managedData.AsSpan(0, 0xD000).SequenceEqual(nativeData.AsSpan(0, 0xD000)) || !gameplayRecordsMatch)
-                throw new InvalidDataException($"C2 generated-level {ItemStore.Word(sourceData, 0x0096)} movement action {trace.GetProperty("action").GetUInt16()} differs from native gameplay state.");
+            bool moved = expectedMoved ?? true;
+            // ItemStore compares the new handles logically; only this captured native LocalAlloc pointer table lacks a C# byte mirror.
+            bool dataMatches = compareGameplayHash
+                ? Convert.ToHexStringLower(SHA256.HashData(managedData.AsSpan(0, 0x6000)
+                    .ToArray().Concat(managedData.AsSpan(0x7000, 0x6000).ToArray()).ToArray())) ==
+                  trace.GetProperty("gameplayDataSha256").GetString()
+                : ignoreLocalAllocPointerTable
+                ? managedData.AsSpan(0, 0x6000).SequenceEqual(nativeData.AsSpan(0, 0x6000)) &&
+                  managedData.AsSpan(0x7000, 0x6000).SequenceEqual(nativeData.AsSpan(0x7000, 0x6000))
+                : managedData.AsSpan(0, 0xD000).SequenceEqual(nativeData.AsSpan(0, 0xD000));
+            if (trace.GetProperty("nativeReturn").GetInt32() != (moved ? 1 : 0) || result.Moved != moved ||
+                !dataMatches || !gameplayRecordsMatch)
+            {
+                IEnumerable<int> comparedData = ignoreLocalAllocPointerTable
+                    ? Enumerable.Range(0, 0x6000).Concat(Enumerable.Range(0x7000, 0x6000))
+                    : Enumerable.Range(0, 0xD000);
+                int firstDataDifference = dataMatches ? -1 : compareGameplayHash ? -2 : comparedData
+                    .First(index => managedData[index] != nativeData[index]);
+                ushort[] recordDifferences = nativeRecords.Keys.Where(handle =>
+                    !session.World.Player.Items.TryGetValue(handle, out byte[]? current) ||
+                    !(current.AsSpan().SequenceEqual(nativeRecords[handle]) ||
+                      hasDrawingCalls && IsViewBuffer(sourceData, handle))).Take(8).ToArray();
+                throw new InvalidDataException($"C2 generated-level {ItemStore.Word(sourceData, 0x0096)} movement action {trace.GetProperty("action").GetUInt16()} differs from native gameplay state (expectedMoved={moved}, actualMoved={result.Moved}, nativeReturn={trace.GetProperty("nativeReturn").GetInt32()}, firstDataDifference={firstDataDifference:X4}:{(firstDataDifference < 0 ? "" : $"{managedData[firstDataDifference]:x2}!={nativeData[firstDataDifference]:x2}")}, managedRecords={session.World.Player.Items.Count}, nativeRecords={nativeRecords.Count}, differingHandles={string.Join(",", recordDifferences.Select(handle => $"{handle:x4}"))}).");
+            }
+            if (compareGeneratedScene)
+            {
+                JsonElement frame = FindGeneratedSceneFrame(sceneOracle.RootElement, session.World);
+                CompareGeneratedScene(session.Scene(), frame, session.World);
+            }
         }
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
         {
@@ -223,8 +758,932 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 !initialData.AsSpan(0x4fca, 4).SequenceEqual(nativeData.AsSpan(0x4fca, 4)) ||
                 ReadAllocations(trace.GetProperty("allocations")).Count != initialRecords.Count)
                 throw new InvalidDataException("C2 independent level-five movement trace has an unexpected clock, RNG or heap count.");
-            CompareMove(trace, initialData, initialRecords);
+            CompareMove(trace, initialData, initialRecords, compareGeneratedScene: true);
         }
+        string seededMovementPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-movement-20261028-oracle.json.gz"));
+        byte[] seededMovementBytes = File.ReadAllBytes(seededMovementPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(seededMovementBytes)) !=
+            "fbcfb3d54585c142a4ce9de5e18d07e24a6cae5fb8676b9d2fac2aa0279899b1")
+            throw new InvalidDataException("C2 independent level-five seed-movement fixture bytes changed.");
+        using (var seededMovementFile = new MemoryStream(seededMovementBytes))
+        using (var seededMovementGzip = new GZipStream(seededMovementFile, CompressionMode.Decompress))
+        using (var seededMovementOracle = JsonDocument.Parse(seededMovementGzip))
+        {
+            JsonElement seededFixture = seededMovementOracle.RootElement;
+            if (seededFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                seededFixture.GetProperty("builderFixtureSha256").GetString() !=
+                    "644506a68c4ccc43edd618f42be0ca60438ffba5a36088a23c799dfc6fcab779" ||
+                seededFixture.GetProperty("resultSha256").GetString() !=
+                    "897e488455e4835ed9477f2587ecf4332ff79606b3a8b134a40576ea8b303f34" ||
+                seededFixture.GetProperty("trace").GetProperty("resultSha256").GetString() !=
+                    "70396ce88b5a1523db40203c033197e6681435f20612624f03734d7500abe2dd" ||
+                seededFixture.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength() != 18 ||
+                seededFixture.GetProperty("trace").GetProperty("randomCalls").GetArrayLength() != 0)
+                throw new InvalidDataException("C2 independent level-five seed-movement fixture provenance changed.");
+            JsonElement seedSource = seededFixture.GetProperty("source");
+            byte[] seedData = Convert.FromHexString(seedSource.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> seedRecords = ReadAllocations(seedSource.GetProperty("allocations"));
+            CompareMove(seededFixture.GetProperty("trace"), seedData, seedRecords);
+            Console.WriteLine("PASS C2 independent level-five seed movement: action1 and all nine actor dispatches match native state and heap.");
+
+            string followupPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-followup-20261028-oracle.json.gz"));
+            byte[] followupBytes = File.ReadAllBytes(followupPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(followupBytes)) !=
+                "984338783a2d90e2d74e0c56dd9152dfe024f91537c26fb038d1f5cf4a7d2a6b")
+                throw new InvalidDataException("C2 independent level-five follow-up fixture bytes changed.");
+            using var followupStream = new MemoryStream(followupBytes);
+            using var followupGzip = new GZipStream(followupStream, CompressionMode.Decompress);
+            using var followupOracle = JsonDocument.Parse(followupGzip);
+            JsonElement followupFixture = followupOracle.RootElement;
+            if (followupFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                followupFixture.GetProperty("builderFixtureSha256").GetString() !=
+                    "644506a68c4ccc43edd618f42be0ca60438ffba5a36088a23c799dfc6fcab779" ||
+                followupFixture.GetProperty("firstMoveFixtureSha256").GetString() !=
+                    "fbcfb3d54585c142a4ce9de5e18d07e24a6cae5fb8676b9d2fac2aa0279899b1" ||
+                followupFixture.GetProperty("firstMoveResultSha256").GetString() !=
+                    seededFixture.GetProperty("trace").GetProperty("resultSha256").GetString() ||
+                followupFixture.GetProperty("branches").GetArrayLength() != 8)
+                throw new InvalidDataException("C2 independent level-five follow-up fixture provenance changed.");
+            JsonElement followupSource = followupFixture.GetProperty("source");
+            byte[] followupSourceData = Convert.FromHexString(followupSource.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> followupSourceRecords = ReadAllocations(followupSource.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> firstMoveRecords = ReadAllocations(
+                seededFixture.GetProperty("trace").GetProperty("allocations"));
+            if (!followupSourceData.AsSpan().SequenceEqual(Convert.FromHexString(
+                    seededFixture.GetProperty("trace").GetProperty("dataSegment").GetString()!)) ||
+                followupSourceRecords.Count != firstMoveRecords.Count || firstMoveRecords.Any(pair =>
+                    !followupSourceRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 independent level-five follow-up source differs from the first-move result.");
+            JsonElement[] followupBranches = followupFixture.GetProperty("branches").EnumerateArray().ToArray();
+            int movedFollowups = 0, actorCalls = 0, randomCalls = 0;
+            for (int index = 0; index < followupBranches.Length; index++)
+            {
+                JsonElement branch = followupBranches[index];
+                if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                    branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                    throw new InvalidDataException("C2 independent level-five follow-up action or native stack evidence changed.");
+                bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                if (moved) movedFollowups++;
+                actorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                randomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                CompareMove(branch, followupSourceData, followupSourceRecords, expectedMoved: moved,
+                    ignoreLocalAllocPointerTable: true);
+            }
+            if (movedFollowups != 5 || actorCalls != 90 || randomCalls != 5)
+                throw new InvalidDataException("C2 independent level-five follow-up actor or RNG coverage changed.");
+            Console.WriteLine("PASS C2 independent level-five seed follow-up: all eight native directions match; five moves dispatch nine actors, three wall stops leave state unchanged.");
+
+            JsonElement[] thirdFrontiers = followupFixture.GetProperty("thirdFrontiers").EnumerateArray().ToArray();
+            if (thirdFrontiers.Length != 5)
+                throw new InvalidDataException("C2 independent level-five third-action frontier count changed.");
+            int thirdMoved = 0, thirdActorCalls = 0, thirdRandomCalls = 0;
+            foreach (JsonElement frontier in thirdFrontiers)
+            {
+                ushort secondAction = frontier.GetProperty("secondAction").GetUInt16();
+                JsonElement parent = followupBranches.Single(branch => branch.GetProperty("action").GetUInt16() == secondAction);
+                if (parent.GetProperty("nativeReturn").GetInt32() != 1 ||
+                    !frontier.GetProperty("source").GetProperty("dataSegment").GetString()!.Equals(
+                        parent.GetProperty("dataSegment").GetString(), StringComparison.Ordinal))
+                    throw new InvalidDataException($"C2 independent level-five third frontier after action{secondAction} differs from its second-action result.");
+                byte[] frontierData = Convert.FromHexString(frontier.GetProperty("source").GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> frontierRecords = ReadAllocations(frontier.GetProperty("source").GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(parent.GetProperty("allocations"));
+                if (frontierRecords.Count != parentRecords.Count || parentRecords.Any(pair =>
+                        !frontierRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 independent level-five third-action heap after action{secondAction} differs from its second-action result.");
+                JsonElement[] thirdBranches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (thirdBranches.Length != 8)
+                    throw new InvalidDataException($"C2 independent level-five third frontier after action{secondAction} is incomplete.");
+                for (int index = 0; index < thirdBranches.Length; index++)
+                {
+                    JsonElement branch = thirdBranches[index];
+                    if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five third-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    if (moved) thirdMoved++;
+                    thirdActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    thirdRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, frontierData, frontierRecords, expectedMoved: moved,
+                        ignoreLocalAllocPointerTable: true);
+                }
+            }
+            if (thirdMoved != 34 || thirdActorCalls != 612 || thirdRandomCalls != 174)
+                throw new InvalidDataException("C2 independent level-five third-action actor or RNG coverage changed.");
+            Console.WriteLine("PASS C2 independent level-five seed third movement: all 40 native directions match across five successful second-action frontiers; 34 moves and six wall stops.");
+
+            JsonElement[] fourthFrontiers = followupFixture.GetProperty("fourthFrontiers").EnumerateArray().ToArray();
+            if (fourthFrontiers.Length != 34)
+                throw new InvalidDataException("C2 independent level-five fourth-action frontier count changed.");
+            int fourthOutcomes = 0, fourthMoved = 0, fourthActorCalls = 0, fourthRandomCalls = 0;
+            foreach (JsonElement frontier in fourthFrontiers)
+            {
+                ushort secondAction = frontier.GetProperty("secondAction").GetUInt16();
+                ushort thirdAction = frontier.GetProperty("thirdAction").GetUInt16();
+                JsonElement thirdParentFrontier = thirdFrontiers.Single(candidate =>
+                    candidate.GetProperty("secondAction").GetUInt16() == secondAction);
+                JsonElement thirdParent = thirdParentFrontier.GetProperty("branches").EnumerateArray().Single(branch =>
+                    branch.GetProperty("action").GetUInt16() == thirdAction);
+                JsonElement source = frontier.GetProperty("source");
+                if (thirdParent.GetProperty("nativeReturn").GetInt32() != 1 ||
+                    !source.GetProperty("dataSegment").GetString()!.Equals(
+                        thirdParent.GetProperty("dataSegment").GetString(), StringComparison.Ordinal))
+                    throw new InvalidDataException($"C2 independent level-five fourth frontier after {secondAction}/{thirdAction} differs from its third-action result.");
+                byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(thirdParent.GetProperty("allocations"));
+                if (sourceRecords.Count != parentRecords.Count || parentRecords.Any(pair =>
+                        !sourceRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 independent level-five fourth-action heap after {secondAction}/{thirdAction} differs from its third-action result.");
+                JsonElement[] fourthBranches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (fourthBranches.Length != 8)
+                    throw new InvalidDataException($"C2 independent level-five fourth frontier after {secondAction}/{thirdAction} is incomplete.");
+                for (int index = 0; index < fourthBranches.Length; index++)
+                {
+                    JsonElement branch = fourthBranches[index];
+                    if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five fourth-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    fourthOutcomes++;
+                    if (moved) fourthMoved++;
+                    fourthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    fourthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved,
+                        ignoreLocalAllocPointerTable: true);
+                }
+            }
+            if (fourthOutcomes != 272 || fourthMoved != 220 || fourthActorCalls != 3960 || fourthRandomCalls != 226)
+                throw new InvalidDataException("C2 independent level-five fourth-action actor or RNG coverage changed.");
+            Console.WriteLine("PASS C2 independent level-five seed fourth movement: all 272 native directions match across 34 successful third-action frontiers.");
+
+            JsonElement[] fifthDataRanges = followupFixture.GetProperty("fifthGameplayDataRanges").EnumerateArray().ToArray();
+            if (fifthDataRanges.Length != 2 || fifthDataRanges[0][0].GetInt32() != 0 ||
+                fifthDataRanges[0][1].GetInt32() != 0x6000 || fifthDataRanges[1][0].GetInt32() != 0x7000 ||
+                fifthDataRanges[1][1].GetInt32() != 0xD000)
+                throw new InvalidDataException("C2 independent level-five fifth-action data ranges changed.");
+            JsonElement[] fifthFrontiers = followupFixture.GetProperty("fifthFrontiers").EnumerateArray().ToArray();
+            if (fifthFrontiers.Length != 220)
+                throw new InvalidDataException("C2 independent level-five fifth-action frontier count changed.");
+            int fifthOutcomes = 0, fifthMoved = 0, fifthActorCalls = 0, fifthRandomCalls = 0;
+            foreach (JsonElement frontier in fifthFrontiers)
+            {
+                ushort secondAction = frontier.GetProperty("secondAction").GetUInt16();
+                ushort thirdAction = frontier.GetProperty("thirdAction").GetUInt16();
+                ushort fourthAction = frontier.GetProperty("fourthAction").GetUInt16();
+                JsonElement fourthFrontier = fourthFrontiers.Single(candidate =>
+                    candidate.GetProperty("secondAction").GetUInt16() == secondAction &&
+                    candidate.GetProperty("thirdAction").GetUInt16() == thirdAction);
+                JsonElement parent = fourthFrontier.GetProperty("branches").EnumerateArray().Single(branch =>
+                    branch.GetProperty("action").GetUInt16() == fourthAction);
+                byte[] sourceData = Convert.FromHexString(parent.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(parent.GetProperty("allocations"));
+                if (parent.GetProperty("nativeReturn").GetInt32() != 1 ||
+                    Convert.ToHexStringLower(SHA256.HashData(sourceData)) != frontier.GetProperty("sourceDataSha256").GetString())
+                    throw new InvalidDataException($"C2 independent level-five fifth frontier after {secondAction}/{thirdAction}/{fourthAction} differs from its fourth-action result.");
+                JsonElement[] fifthBranches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (fifthBranches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five fifth-action frontier is incomplete.");
+                for (int index = 0; index < fifthBranches.Length; index++)
+                {
+                    JsonElement branch = fifthBranches[index];
+                    if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five fifth-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    fifthOutcomes++;
+                    if (moved) fifthMoved++;
+                    fifthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    fifthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (fifthOutcomes != 1760 || fifthMoved != 1520 || fifthActorCalls != 27360 || fifthRandomCalls != 6047)
+                throw new InvalidDataException("C2 independent level-five fifth-action actor or RNG coverage changed.");
+            Console.WriteLine("PASS C2 independent level-five seed fifth movement: all 1,760 native directions match across 220 successful fourth-action frontiers.");
+
+            string sixthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-sixth-seventh-20261028-oracle.json.gz"));
+            byte[] sixthBytes = File.ReadAllBytes(sixthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(sixthBytes)) != "df7548688e47f410a7dabca4cb9deef2e115c01f1b87ff376f968ed09116c2ef")
+                throw new InvalidDataException("C2 independent level-five sixth-action fixture bytes changed.");
+            using var sixthStream = new MemoryStream(sixthBytes);
+            using var sixthGzip = new GZipStream(sixthStream, CompressionMode.Decompress);
+            using var sixthOracle = JsonDocument.Parse(sixthGzip);
+            JsonElement sixthFixture = sixthOracle.RootElement;
+            if (sixthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                sixthFixture.GetProperty("resultSha256").GetString() != "e8ddceadf1b51d537cf015b6f99ee91f514e29f25a9f545aa2985902c7e66bd6" ||
+                sixthFixture.GetProperty("builderFixtureSha256").GetString() != "644506a68c4ccc43edd618f42be0ca60438ffba5a36088a23c799dfc6fcab779" ||
+                sixthFixture.GetProperty("firstMoveFixtureSha256").GetString() != "fbcfb3d54585c142a4ce9de5e18d07e24a6cae5fb8676b9d2fac2aa0279899b1")
+                throw new InvalidDataException("C2 independent level-five sixth-action fixture provenance changed.");
+            byte[] sixthSourceData = seedData;
+            Dictionary<ushort, byte[]> sixthSourceRecords = seedRecords;
+            JsonElement[] prefix = sixthFixture.GetProperty("prefix").EnumerateArray().ToArray();
+            if (prefix.Length != 5) throw new InvalidDataException("C2 independent level-five sixth-action prefix is incomplete.");
+            foreach (JsonElement step in prefix)
+            {
+                if (step.GetProperty("action").GetUInt16() != 1 || step.GetProperty("nativeReturn").GetInt32() != 1)
+                    throw new InvalidDataException("C2 independent level-five sixth-action prefix changed.");
+                CompareMove(step, sixthSourceData, sixthSourceRecords, ignoreLocalAllocPointerTable: true);
+                sixthSourceData = Convert.FromHexString(step.GetProperty("dataSegment").GetString()!);
+                sixthSourceRecords = ReadAllocations(step.GetProperty("allocations"));
+            }
+            if (!sixthSourceData.AsSpan().SequenceEqual(Convert.FromHexString(
+                    sixthFixture.GetProperty("source").GetProperty("dataSegment").GetString()!)))
+                throw new InvalidDataException("C2 independent level-five sixth-action source differs from its five-action prefix.");
+            JsonElement[] sixthBranches = sixthFixture.GetProperty("branches").EnumerateArray().ToArray();
+            if (sixthBranches.Length != 8) throw new InvalidDataException("C2 independent level-five sixth-action frontier is incomplete.");
+            int sixthMoved = 0, sixthActorCalls = 0, sixthRandomCalls = 0;
+            for (int index = 0; index < sixthBranches.Length; index++)
+            {
+                JsonElement branch = sixthBranches[index];
+                if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                    branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                    throw new InvalidDataException("C2 independent level-five sixth-action direction or stack evidence changed.");
+                bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                if (moved) sixthMoved++;
+                sixthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                sixthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                CompareMove(branch, sixthSourceData, sixthSourceRecords, expectedMoved: moved,
+                    compareGameplayHash: true);
+            }
+            if (sixthMoved != 5 || sixthActorCalls != 90 || sixthRandomCalls != 15)
+                throw new InvalidDataException("C2 independent level-five sixth-action actor or RNG coverage changed.");
+            Console.WriteLine("PASS C2 independent level-five seed sixth movement: five-action north route and all eight next directions match native.");
+
+            JsonElement seventhSource = sixthFixture.GetProperty("seventhSource");
+            Dictionary<ushort, byte[]> seventhSourceRecords = ReadAllocations(seventhSource.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> sixthResultRecords = ReadAllocations(sixthBranches[0].GetProperty("allocations"));
+            if (!Convert.FromHexString(seventhSource.GetProperty("dataSegment").GetString()!).AsSpan()
+                    .SequenceEqual(Convert.FromHexString(sixthBranches[0].GetProperty("dataSegment").GetString()!)) ||
+                seventhSourceRecords.Count != sixthResultRecords.Count || seventhSourceRecords.Any(pair =>
+                    !sixthResultRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 independent level-five seventh-action source differs from sixth action1.");
+            JsonElement[] seventhBranches = sixthFixture.GetProperty("seventhBranches").EnumerateArray().ToArray();
+            if (seventhBranches.Length != 8) throw new InvalidDataException("C2 independent level-five seventh-action frontier is incomplete.");
+            int seventhMoved = 0, seventhActorCalls = 0, seventhRandomCalls = 0;
+            byte[] seventhSourceData = Convert.FromHexString(seventhSource.GetProperty("dataSegment").GetString()!);
+            for (int index = 0; index < seventhBranches.Length; index++)
+            {
+                JsonElement branch = seventhBranches[index];
+                if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                    branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                    throw new InvalidDataException("C2 independent level-five seventh-action direction or stack evidence changed.");
+                bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                if (moved) seventhMoved++;
+                seventhActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                seventhRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                CompareMove(branch, seventhSourceData, seventhSourceRecords, expectedMoved: moved,
+                    compareGameplayHash: true);
+            }
+            if (seventhMoved != 5 || seventhActorCalls != 90 || seventhRandomCalls != 25)
+                throw new InvalidDataException("C2 independent level-five seventh-action actor or RNG evidence changed.");
+            Console.WriteLine($"PASS C2 independent level-five seed seventh movement: all eight directions match native ({seventhMoved} moves, {seventhActorCalls} handler entries, {seventhRandomCalls} RNG calls).");
+
+            JsonElement eighthSource = sixthFixture.GetProperty("eighthSource");
+            Dictionary<ushort, byte[]> eighthSourceRecords = ReadAllocations(eighthSource.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> seventhResultRecords = ReadAllocations(seventhBranches[0].GetProperty("allocations"));
+            if (!Convert.FromHexString(eighthSource.GetProperty("dataSegment").GetString()!).AsSpan()
+                    .SequenceEqual(Convert.FromHexString(seventhBranches[0].GetProperty("dataSegment").GetString()!)) ||
+                eighthSourceRecords.Count != seventhResultRecords.Count || eighthSourceRecords.Any(pair =>
+                    !seventhResultRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 independent level-five eighth-action source differs from seventh action1.");
+            JsonElement[] eighthBranches = sixthFixture.GetProperty("eighthBranches").EnumerateArray().ToArray();
+            if (eighthBranches.Length != 8) throw new InvalidDataException("C2 independent level-five eighth-action frontier is incomplete.");
+            int eighthMoved = 0, eighthActorCalls = 0, eighthRandomCalls = 0;
+            byte[] eighthSourceData = Convert.FromHexString(eighthSource.GetProperty("dataSegment").GetString()!);
+            for (int index = 0; index < eighthBranches.Length; index++)
+            {
+                JsonElement branch = eighthBranches[index];
+                if (branch.GetProperty("action").GetUInt16() != index + 1 ||
+                    branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                    throw new InvalidDataException("C2 independent level-five eighth-action direction or stack evidence changed.");
+                bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                if (moved) eighthMoved++;
+                eighthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                eighthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                CompareMove(branch, eighthSourceData, eighthSourceRecords, expectedMoved: moved,
+                    compareGameplayHash: true);
+            }
+            if (eighthMoved != 5 || eighthActorCalls != 90 || eighthRandomCalls != 5)
+                throw new InvalidDataException("C2 independent level-five eighth-action actor or RNG evidence changed.");
+            Console.WriteLine($"PASS C2 independent level-five seed eighth movement: all eight directions match native ({eighthMoved} moves, {eighthActorCalls} handler entries, {eighthRandomCalls} RNG calls).");
+
+            string ninthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-ninth-20261028-oracle.json.gz"));
+            byte[] ninthBytes = File.ReadAllBytes(ninthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(ninthBytes)) !=
+                "7561c94d5329be63181a2fa6734a7e0304571e72ef6ab066419a0963cfcacd18")
+                throw new InvalidDataException("C2 independent level-five ninth-action fixture bytes changed.");
+            using var ninthStream = new MemoryStream(ninthBytes);
+            using var ninthGzip = new GZipStream(ninthStream, CompressionMode.Decompress);
+            using var ninthOracle = JsonDocument.Parse(ninthGzip);
+            JsonElement ninthFixture = ninthOracle.RootElement;
+            if (ninthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                ninthFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "df7548688e47f410a7dabca4cb9deef2e115c01f1b87ff376f968ed09116c2ef" ||
+                ninthFixture.GetProperty("parentResultSha256").GetString() !=
+                    "e8ddceadf1b51d537cf015b6f99ee91f514e29f25a9f545aa2985902c7e66bd6" ||
+                ninthFixture.GetProperty("resultSha256").GetString() !=
+                    "193dec6e084eb3fc079aa3092c897b1dbab957e1bf788eaa6e0a2270bd48f8a5")
+                throw new InvalidDataException("C2 independent level-five ninth-action fixture provenance changed.");
+            JsonElement ninthSource = ninthFixture.GetProperty("source");
+            JsonElement eighthParent = sixthFixture.GetProperty("eighthBranches")[0].GetProperty("state");
+            byte[] ninthSourceData = Convert.FromHexString(ninthSource.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> ninthSourceRecords = ReadAllocations(ninthSource.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> eighthParentRecords = ReadAllocations(eighthParent.GetProperty("allocations"));
+            if (!ninthSourceData.AsSpan().SequenceEqual(Convert.FromHexString(
+                    eighthParent.GetProperty("dataSegment").GetString()!)) ||
+                ninthSourceRecords.Count != eighthParentRecords.Count || ninthSourceRecords.Any(pair =>
+                    !eighthParentRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 independent level-five ninth-action source differs from eighth action1.");
+            JsonElement[] ninthBranches = ninthFixture.GetProperty("branches").EnumerateArray().ToArray();
+            if (ninthBranches.Length != 8)
+                throw new InvalidDataException("C2 independent level-five ninth-action frontier is incomplete.");
+            int ninthMoved = 0, ninthActorCalls = 0, ninthRandomCalls = 0;
+            foreach (JsonElement branch in ninthBranches)
+            {
+                if (branch.GetProperty("action").GetUInt16() is < 1 or > 8 ||
+                    branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                    throw new InvalidDataException("C2 independent level-five ninth-action direction or stack evidence changed.");
+                bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                if (moved) ninthMoved++;
+                ninthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                ninthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                CompareMove(branch, ninthSourceData, ninthSourceRecords, expectedMoved: moved,
+                    compareGameplayHash: true);
+            }
+            if (ninthMoved != 3 || ninthActorCalls != 54 || ninthRandomCalls != 18)
+                throw new InvalidDataException("C2 independent level-five ninth-action actor or RNG evidence changed.");
+            Console.WriteLine("PASS C2 independent level-five seed ninth movement: all eight directions match native (three moves, 54 handler entries, 18 RNG calls).");
+
+            string tenthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-tenth-20261028-oracle.json.gz"));
+            byte[] tenthBytes = File.ReadAllBytes(tenthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(tenthBytes)) !=
+                "7763e35fd00a75e95dcfd425aba8ff65093044515a47b8970b49c6763b321a16")
+                throw new InvalidDataException("C2 independent level-five tenth-action fixture bytes changed.");
+            using var tenthStream = new MemoryStream(tenthBytes);
+            using var tenthGzip = new GZipStream(tenthStream, CompressionMode.Decompress);
+            using var tenthOracle = JsonDocument.Parse(tenthGzip);
+            JsonElement tenthFixture = tenthOracle.RootElement;
+            if (tenthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                tenthFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "7561c94d5329be63181a2fa6734a7e0304571e72ef6ab066419a0963cfcacd18" ||
+                tenthFixture.GetProperty("parentResultSha256").GetString() !=
+                    "193dec6e084eb3fc079aa3092c897b1dbab957e1bf788eaa6e0a2270bd48f8a5" ||
+                tenthFixture.GetProperty("resultSha256").GetString() !=
+                    "b98fbbe0913d354c289a73d1895e13dad7b5e18764c19b27d45cc7494d3aca3a")
+                throw new InvalidDataException("C2 independent level-five tenth-action fixture provenance changed.");
+            JsonElement[] tenthFrontiers = tenthFixture.GetProperty("frontiers").EnumerateArray().ToArray();
+            JsonElement[] successfulNinthBranches = ninthBranches.Where(branch =>
+                branch.GetProperty("nativeReturn").GetInt32() == 1).ToArray();
+            if (tenthFrontiers.Length != successfulNinthBranches.Length)
+                throw new InvalidDataException("C2 independent level-five tenth-action frontier count changed.");
+            int tenthOutcomes = 0, tenthMoved = 0, tenthActorCalls = 0, tenthRandomCalls = 0;
+            for (int frontierIndex = 0; frontierIndex < tenthFrontiers.Length; frontierIndex++)
+            {
+                JsonElement frontier = tenthFrontiers[frontierIndex];
+                JsonElement parentBranch = successfulNinthBranches[frontierIndex];
+                if (frontier.GetProperty("parentAction").GetUInt16() != parentBranch.GetProperty("action").GetUInt16())
+                    throw new InvalidDataException("C2 independent level-five tenth-action frontier order changed.");
+                JsonElement source = frontier.GetProperty("source");
+                byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+                byte[] parentData = Convert.FromHexString(parentBranch.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(parentBranch.GetProperty("allocations"));
+                if (!sourceData.AsSpan().SequenceEqual(parentData) || sourceRecords.Count != parentRecords.Count ||
+                    sourceRecords.Any(pair => !parentRecords.TryGetValue(pair.Key, out byte[]? record) ||
+                        !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("C2 independent level-five tenth-action source differs from its ninth-action result.");
+                JsonElement[] branches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (branches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five tenth-action frontier is incomplete.");
+                for (int branchIndex = 0; branchIndex < branches.Length; branchIndex++)
+                {
+                    JsonElement branch = branches[branchIndex];
+                    if (branch.GetProperty("action").GetUInt16() != branchIndex + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five tenth-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    tenthOutcomes++;
+                    if (moved) tenthMoved++;
+                    tenthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    tenthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (tenthOutcomes != 24 || tenthMoved != 18 || tenthActorCalls != 324 || tenthRandomCalls != 18)
+                throw new InvalidDataException("C2 independent level-five tenth-action actor or RNG evidence changed.");
+            Console.WriteLine("PASS C2 independent level-five seed tenth movement: all 24 directions match across the three successful ninth-action frontiers.");
+
+            string eleventhPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-eleventh-20261028-oracle.json.gz"));
+            byte[] eleventhBytes = File.ReadAllBytes(eleventhPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(eleventhBytes)) !=
+                "2282ddbfa0ef39684697ce43806100b645f31b7d3d5f6126972598b1ea5472ad")
+                throw new InvalidDataException("C2 independent level-five eleventh-action fixture bytes changed.");
+            using var eleventhStream = new MemoryStream(eleventhBytes);
+            using var eleventhGzip = new GZipStream(eleventhStream, CompressionMode.Decompress);
+            using var eleventhOracle = JsonDocument.Parse(eleventhGzip);
+            JsonElement eleventhFixture = eleventhOracle.RootElement;
+            if (eleventhFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                eleventhFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "7763e35fd00a75e95dcfd425aba8ff65093044515a47b8970b49c6763b321a16" ||
+                eleventhFixture.GetProperty("parentResultSha256").GetString() !=
+                    "b98fbbe0913d354c289a73d1895e13dad7b5e18764c19b27d45cc7494d3aca3a" ||
+                eleventhFixture.GetProperty("resultSha256").GetString() !=
+                    "40603cbfda0686f5285c41979e3440dbad19036cbebe6cdf6fc7c51a413027c6")
+                throw new InvalidDataException("C2 independent level-five eleventh-action fixture provenance changed.");
+            var successfulTenthBranches = tenthFrontiers.SelectMany(frontier =>
+                frontier.GetProperty("branches").EnumerateArray()
+                    .Where(branch => branch.GetProperty("nativeReturn").GetInt32() == 1)
+                    .Select(branch => (ParentAction: frontier.GetProperty("parentAction").GetUInt16(), Branch: branch)))
+                .ToArray();
+            JsonElement[] eleventhFrontiers = eleventhFixture.GetProperty("frontiers").EnumerateArray().ToArray();
+            if (eleventhFrontiers.Length != successfulTenthBranches.Length)
+                throw new InvalidDataException("C2 independent level-five eleventh-action frontier count changed.");
+            int eleventhOutcomes = 0, eleventhMoved = 0, eleventhActorCalls = 0, eleventhRandomCalls = 0;
+            for (int frontierIndex = 0; frontierIndex < eleventhFrontiers.Length; frontierIndex++)
+            {
+                JsonElement frontier = eleventhFrontiers[frontierIndex];
+                var parent = successfulTenthBranches[frontierIndex];
+                if (frontier.GetProperty("parentAction").GetUInt16() != parent.ParentAction ||
+                    frontier.GetProperty("parentDirection").GetUInt16() != parent.Branch.GetProperty("action").GetUInt16())
+                    throw new InvalidDataException("C2 independent level-five eleventh-action frontier order changed.");
+                JsonElement source = frontier.GetProperty("source");
+                byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+                byte[] parentData = Convert.FromHexString(parent.Branch.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(parent.Branch.GetProperty("allocations"));
+                if (!sourceData.AsSpan().SequenceEqual(parentData) || sourceRecords.Count != parentRecords.Count ||
+                    sourceRecords.Any(pair => !parentRecords.TryGetValue(pair.Key, out byte[]? record) ||
+                        !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("C2 independent level-five eleventh-action source differs from its tenth-action result.");
+                JsonElement[] branches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (branches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five eleventh-action frontier is incomplete.");
+                for (int branchIndex = 0; branchIndex < branches.Length; branchIndex++)
+                {
+                    JsonElement branch = branches[branchIndex];
+                    if (branch.GetProperty("action").GetUInt16() != branchIndex + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five eleventh-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    eleventhOutcomes++;
+                    if (moved) eleventhMoved++;
+                    eleventhActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    eleventhRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (eleventhOutcomes != 144 || eleventhMoved != 105 || eleventhActorCalls != 1890 || eleventhRandomCalls != 525)
+                throw new InvalidDataException("C2 independent level-five eleventh-action actor or RNG evidence changed.");
+            Console.WriteLine("PASS C2 independent level-five seed eleventh movement: all 144 directions match across 18 successful tenth-action frontiers.");
+
+            string twelfthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-twelfth-20261028-oracle.json.gz"));
+            byte[] twelfthBytes = File.ReadAllBytes(twelfthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(twelfthBytes)) !=
+                "4a39053c652063a0387887df16fb2b600995b87d9c5d7deddb712ec4f384f9d6")
+                throw new InvalidDataException("C2 independent level-five twelfth-action fixture bytes changed.");
+            using var twelfthStream = new MemoryStream(twelfthBytes);
+            using var twelfthGzip = new GZipStream(twelfthStream, CompressionMode.Decompress);
+            using var twelfthOracle = JsonDocument.Parse(twelfthGzip);
+            JsonElement twelfthFixture = twelfthOracle.RootElement;
+            if (twelfthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                twelfthFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "2282ddbfa0ef39684697ce43806100b645f31b7d3d5f6126972598b1ea5472ad" ||
+                twelfthFixture.GetProperty("parentResultSha256").GetString() !=
+                    "40603cbfda0686f5285c41979e3440dbad19036cbebe6cdf6fc7c51a413027c6" ||
+                twelfthFixture.GetProperty("resultSha256").GetString() !=
+                    "41e5709668df16fece4743db5a810558fede112d768f574d441b6e92a4b20d62")
+                throw new InvalidDataException("C2 independent level-five twelfth-action fixture provenance changed.");
+            var successfulEleventhBranches = eleventhFrontiers.SelectMany(frontier =>
+                frontier.GetProperty("branches").EnumerateArray()
+                    .Where(branch => branch.GetProperty("nativeReturn").GetInt32() == 1)
+                    .Select(branch => (ParentAction: frontier.GetProperty("parentAction").GetUInt16(),
+                        ParentDirection: frontier.GetProperty("parentDirection").GetUInt16(), Branch: branch)))
+                .ToArray();
+            JsonElement[] twelfthFrontiers = twelfthFixture.GetProperty("frontiers").EnumerateArray().ToArray();
+            if (twelfthFrontiers.Length != successfulEleventhBranches.Length)
+                throw new InvalidDataException("C2 independent level-five twelfth-action frontier count changed.");
+            int twelfthOutcomes = 0, twelfthMoved = 0, twelfthActorCalls = 0, twelfthRandomCalls = 0;
+            for (int frontierIndex = 0; frontierIndex < twelfthFrontiers.Length; frontierIndex++)
+            {
+                JsonElement frontier = twelfthFrontiers[frontierIndex];
+                var parent = successfulEleventhBranches[frontierIndex];
+                if (frontier.GetProperty("parentAction").GetUInt16() != parent.ParentAction ||
+                    frontier.GetProperty("parentDirection").GetUInt16() != parent.ParentDirection ||
+                    frontier.GetProperty("parentContinuation").GetUInt16() != parent.Branch.GetProperty("action").GetUInt16())
+                    throw new InvalidDataException("C2 independent level-five twelfth-action frontier order changed.");
+                JsonElement source = frontier.GetProperty("source");
+                byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+                byte[] parentData = Convert.FromHexString(parent.Branch.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(parent.Branch.GetProperty("allocations"));
+                if (!sourceData.AsSpan().SequenceEqual(parentData) || sourceRecords.Count != parentRecords.Count ||
+                    sourceRecords.Any(pair => !parentRecords.TryGetValue(pair.Key, out byte[]? record) ||
+                        !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("C2 independent level-five twelfth-action source differs from its eleventh-action result.");
+                JsonElement[] branches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (branches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five twelfth-action frontier is incomplete.");
+                for (int branchIndex = 0; branchIndex < branches.Length; branchIndex++)
+                {
+                    JsonElement branch = branches[branchIndex];
+                    if (branch.GetProperty("action").GetUInt16() != branchIndex + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five twelfth-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    twelfthOutcomes++;
+                    if (moved) twelfthMoved++;
+                    twelfthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    twelfthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (twelfthOutcomes != 840 || twelfthMoved != 684 || twelfthActorCalls != 12312 || twelfthRandomCalls != 684)
+                throw new InvalidDataException("C2 independent level-five twelfth-action actor or RNG evidence changed.");
+            Console.WriteLine("PASS C2 independent level-five seed twelfth movement: all 840 directions match across 105 successful eleventh-action frontiers.");
+
+            string thirteenthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-thirteenth-20261028-oracle.json.gz"));
+            byte[] thirteenthBytes = File.ReadAllBytes(thirteenthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(thirteenthBytes)) != "1cd6061f466cf0dc94ad6fb14dd6c95012b05fd20148fc84fd63db498b5998fe")
+                throw new InvalidDataException("C2 independent level-five thirteenth-action fixture bytes changed.");
+            using var thirteenthStream = new MemoryStream(thirteenthBytes);
+            using var thirteenthGzip = new GZipStream(thirteenthStream, CompressionMode.Decompress);
+            using var thirteenthOracle = JsonDocument.Parse(thirteenthGzip);
+            JsonElement thirteenthFixture = thirteenthOracle.RootElement;
+            if (thirteenthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                thirteenthFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "4a39053c652063a0387887df16fb2b600995b87d9c5d7deddb712ec4f384f9d6" ||
+                thirteenthFixture.GetProperty("parentResultSha256").GetString() !=
+                    "41e5709668df16fece4743db5a810558fede112d768f574d441b6e92a4b20d62" ||
+                thirteenthFixture.GetProperty("resultSha256").GetString() != "99d7143d723c54c56bf53cacd10318f1f8a94a451c18cf9335626436e5769671")
+                throw new InvalidDataException("C2 independent level-five thirteenth-action fixture provenance changed.");
+            var successfulTwelfthBranches = twelfthFrontiers.SelectMany(frontier =>
+                frontier.GetProperty("branches").EnumerateArray()
+                    .Where(branch => branch.GetProperty("nativeReturn").GetInt32() == 1)
+                    .Select(branch => (ParentAction: frontier.GetProperty("parentAction").GetUInt16(),
+                        ParentDirection: frontier.GetProperty("parentDirection").GetUInt16(),
+                        Branch: branch)))
+                .ToArray();
+            JsonElement[] thirteenthFrontiers = thirteenthFixture.GetProperty("frontiers").EnumerateArray().ToArray();
+            if (thirteenthFrontiers.Length != successfulTwelfthBranches.Length)
+                throw new InvalidDataException("C2 independent level-five thirteenth-action frontier count changed.");
+            int thirteenthOutcomes = 0, thirteenthMoved = 0, thirteenthActorCalls = 0, thirteenthRandomCalls = 0;
+            for (int frontierIndex = 0; frontierIndex < thirteenthFrontiers.Length; frontierIndex++)
+            {
+                JsonElement frontier = thirteenthFrontiers[frontierIndex];
+                var parent = successfulTwelfthBranches[frontierIndex];
+                if (frontier.GetProperty("parentAction").GetUInt16() != parent.ParentAction ||
+                    frontier.GetProperty("parentDirection").GetUInt16() != parent.ParentDirection ||
+                    frontier.GetProperty("parentContinuation").GetUInt16() != parent.Branch.GetProperty("action").GetUInt16())
+                    throw new InvalidDataException("C2 independent level-five thirteenth-action frontier order changed.");
+                JsonElement source = frontier.GetProperty("source");
+                byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+                byte[] parentData = Convert.FromHexString(parent.Branch.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> parentRecords = ReadAllocations(parent.Branch.GetProperty("allocations"));
+                if (!sourceData.AsSpan().SequenceEqual(parentData) || sourceRecords.Count != parentRecords.Count ||
+                    sourceRecords.Any(pair => !parentRecords.TryGetValue(pair.Key, out byte[]? record) ||
+                        !record.AsSpan().SequenceEqual(pair.Value)) ||
+                    source.GetProperty("globalAllocations").GetRawText() != parent.Branch.GetProperty("globalAllocations").GetRawText() ||
+                    source.GetProperty("cursorPosition").GetRawText() != parent.Branch.GetProperty("cursorPosition").GetRawText() ||
+                    source.GetProperty("nextHandle").GetUInt32() != parent.Branch.GetProperty("nextHandle").GetUInt32() ||
+                    source.GetProperty("nextPointer").GetUInt32() != parent.Branch.GetProperty("nextPointer").GetUInt32() ||
+                    source.GetProperty("nextGlobalHandle").GetUInt32() != parent.Branch.GetProperty("nextGlobalHandle").GetUInt32() ||
+                    source.GetProperty("nextGlobalOffset").GetUInt32() != parent.Branch.GetProperty("nextGlobalOffset").GetUInt32() ||
+                    source.GetProperty("nextGlobalSegment").GetUInt32() != parent.Branch.GetProperty("nextGlobalSegment").GetUInt32())
+                    throw new InvalidDataException("C2 independent level-five thirteenth-action source differs from its twelfth-action result.");
+                JsonElement[] branches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (branches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five thirteenth-action frontier is incomplete.");
+                for (int branchIndex = 0; branchIndex < branches.Length; branchIndex++)
+                {
+                    JsonElement branch = branches[branchIndex];
+                    if (branch.GetProperty("action").GetUInt16() != branchIndex + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five thirteenth-action direction or stack evidence changed.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    thirteenthOutcomes++;
+                    if (moved) thirteenthMoved++;
+                    thirteenthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    thirteenthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (thirteenthOutcomes != 5472 || thirteenthMoved != 4550 ||
+                thirteenthActorCalls != 81900 || thirteenthRandomCalls != 18200)
+                throw new InvalidDataException("C2 independent level-five thirteenth-action actor or RNG evidence changed.");
+            Console.WriteLine($"PASS C2 independent level-five seed thirteenth movement: all {thirteenthOutcomes} directions match across {thirteenthFrontiers.Length} successful twelfth-action frontiers.");
+            string fourteenthPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+                "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-fourteenth-20261028-oracle.json.gz"));
+            byte[] fourteenthBytes = File.ReadAllBytes(fourteenthPath);
+            if (Convert.ToHexStringLower(SHA256.HashData(fourteenthBytes)) != "1c549f4705ac7f177aad73c10fa5ecfd87899db62aaef46f25afe5d89a0004cc")
+                throw new InvalidDataException("C2 independent level-five fourteenth-action fixture bytes changed.");
+            using var fourteenthStream = new MemoryStream(fourteenthBytes);
+            using var fourteenthGzip = new GZipStream(fourteenthStream, CompressionMode.Decompress);
+            using var fourteenthOracle = JsonDocument.Parse(fourteenthGzip);
+            JsonElement fourteenthFixture = fourteenthOracle.RootElement;
+            if (fourteenthFixture.GetProperty("sourceSha256").GetString() != SourceHash ||
+                fourteenthFixture.GetProperty("parentFixtureSha256").GetString() !=
+                    "1cd6061f466cf0dc94ad6fb14dd6c95012b05fd20148fc84fd63db498b5998fe" ||
+                fourteenthFixture.GetProperty("parentResultSha256").GetString() !=
+                    "99d7143d723c54c56bf53cacd10318f1f8a94a451c18cf9335626436e5769671" ||
+                fourteenthFixture.GetProperty("resultSha256").GetString() != "1604f2243e44869e79ee69071123e79cf5ee82aa01059c342e945b1140ba9f42")
+                throw new InvalidDataException("C2 independent level-five fourteenth-action fixture provenance changed.");
+            var successfulThirteenthBranches = thirteenthFrontiers.SelectMany(frontier =>
+                frontier.GetProperty("branches").EnumerateArray()
+                    .Where(branch => branch.GetProperty("nativeReturn").GetInt32() == 1)
+                    .Select(branch => (ParentAction: frontier.GetProperty("parentAction").GetUInt16(),
+                        ParentDirection: frontier.GetProperty("parentDirection").GetUInt16(),
+                        Branch: branch)))
+                .ToArray();
+            JsonElement[] fourteenthFrontiers = fourteenthFixture.GetProperty("frontiers").EnumerateArray().ToArray();
+            if (fourteenthFrontiers.Length != successfulThirteenthBranches.Length)
+                throw new InvalidDataException("C2 independent level-five fourteenth-action frontier count changed.");
+            int fourteenthOutcomes = 0, fourteenthMoved = 0, fourteenthActorCalls = 0, fourteenthRandomCalls = 0;
+            for (int frontierIndex = 0; frontierIndex < fourteenthFrontiers.Length; frontierIndex++)
+            {
+                JsonElement frontier = fourteenthFrontiers[frontierIndex];
+                var parent = successfulThirteenthBranches[frontierIndex];
+                if (frontier.GetProperty("parentAction").GetUInt16() != parent.ParentAction ||
+                    frontier.GetProperty("parentDirection").GetUInt16() != parent.ParentDirection ||
+                    frontier.GetProperty("parentContinuation").GetUInt16() != parent.Branch.GetProperty("action").GetUInt16())
+                    throw new InvalidDataException("C2 independent level-five fourteenth-action frontier order changed.");
+                byte[] sourceData = Convert.FromHexString(parent.Branch.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(parent.Branch.GetProperty("allocations"));
+                string sourceGlobalHash = GlobalAllocationHash(parent.Branch.GetProperty("globalAllocations"));
+                JsonElement[] branches = frontier.GetProperty("branches").EnumerateArray().ToArray();
+                if (branches.Length != 8)
+                    throw new InvalidDataException("C2 independent level-five fourteenth-action frontier is incomplete.");
+                for (int branchIndex = 0; branchIndex < branches.Length; branchIndex++)
+                {
+                    JsonElement branch = branches[branchIndex];
+                    if (branch.GetProperty("action").GetUInt16() != branchIndex + 1 ||
+                        branch.GetProperty("minimumStackPointer").GetInt32() < 0xce08)
+                        throw new InvalidDataException("C2 independent level-five fourteenth-action direction or stack evidence changed.");
+                    if (branch.GetProperty("globalAllocationsSha256").GetString() != sourceGlobalHash ||
+                        branch.GetProperty("cursorPosition").GetRawText() != parent.Branch.GetProperty("cursorPosition").GetRawText() ||
+                        branch.GetProperty("nextHandle").GetUInt32() != parent.Branch.GetProperty("nextHandle").GetUInt32() ||
+                        branch.GetProperty("nextPointer").GetUInt32() != parent.Branch.GetProperty("nextPointer").GetUInt32() ||
+                        branch.GetProperty("nextGlobalHandle").GetUInt32() != parent.Branch.GetProperty("nextGlobalHandle").GetUInt32() ||
+                        branch.GetProperty("nextGlobalOffset").GetUInt32() != parent.Branch.GetProperty("nextGlobalOffset").GetUInt32() ||
+                        branch.GetProperty("nextGlobalSegment").GetUInt32() != parent.Branch.GetProperty("nextGlobalSegment").GetUInt32())
+                        throw new InvalidDataException("C2 independent level-five fourteenth-action changed global or allocator state.");
+                    bool moved = branch.GetProperty("nativeReturn").GetInt32() == 1;
+                    fourteenthOutcomes++;
+                    if (moved) fourteenthMoved++;
+                    fourteenthActorCalls += branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength();
+                    fourteenthRandomCalls += branch.GetProperty("trace").GetProperty("randomCalls").GetArrayLength();
+                    CompareMove(branch, sourceData, sourceRecords, expectedMoved: moved, compareGameplayHash: true);
+                }
+            }
+            if (fourteenthOutcomes != 36400 || fourteenthMoved != 31340 ||
+                fourteenthActorCalls != 564120 || fourteenthRandomCalls != 31340)
+                throw new InvalidDataException("C2 independent level-five fourteenth-action actor or RNG evidence changed.");
+            Console.WriteLine($"PASS C2 independent level-five seed fourteenth movement: all {fourteenthOutcomes} directions match across {fourteenthFrontiers.Length} successful thirteenth-action frontiers.");
+        }
+        CheckLevelFiveSeedFrontier(games[1], "fifteenth", "aed28c0508ecc36b31d3227006359f4adc97d08c5f7f9981a76edcd9a8e456f7",
+            "6bd7e5d93560dc31a414627d2f401a5adacbd22282c9170ae9a6af38362a778e",
+            "1c549f4705ac7f177aad73c10fa5ecfd87899db62aaef46f25afe5d89a0004cc",
+            "1604f2243e44869e79ee69071123e79cf5ee82aa01059c342e945b1140ba9f42", [3, 3]);
+        CheckLevelFiveSeedFrontier(games[1], "sixteenth", "66a1911f3c1dd53a696578d31199b69b2cb9f6a849bf0425aac7610d03bf2fa4",
+            "e949969c049a40df73aa47b8762689674ad652c38b8c9d80df68e1cdb13d04da",
+            "aed28c0508ecc36b31d3227006359f4adc97d08c5f7f9981a76edcd9a8e456f7",
+            "6bd7e5d93560dc31a414627d2f401a5adacbd22282c9170ae9a6af38362a778e", [3, 3, 3]);
+        CheckLevelFiveSeedFrontier(games[1], "seventeenth", "ce77dcc587fcf0e1cbf05dcf71132af6029d7f5dab1019f8e01f864e9f073bee",
+            "eb94446f0bf2189e022254035c092e3233e0fb408ec406a6c6977f0006b7c851",
+            "66a1911f3c1dd53a696578d31199b69b2cb9f6a849bf0425aac7610d03bf2fa4",
+            "e949969c049a40df73aa47b8762689674ad652c38b8c9d80df68e1cdb13d04da", [3, 3, 3, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "eighteenth", "a5ac05061656c58f19d0b660c74930efaad64aea39bbf5af68581837f40d209c",
+            "4a7f94ff3d228bb55660297107ef3b2001a3d1e09c4af4ad69f55fa906ef8b19",
+            "ce77dcc587fcf0e1cbf05dcf71132af6029d7f5dab1019f8e01f864e9f073bee",
+            "eb94446f0bf2189e022254035c092e3233e0fb408ec406a6c6977f0006b7c851", [3, 3, 3, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "nineteenth", "6516d5fae94fb8698ec31b497b4b765bde2eba30cf83dfb1075b379cbd07072e",
+            "82507df2e0a4af9612f458b6433fa0d2b7850650673dd1364584ed168eaaa985",
+            "a5ac05061656c58f19d0b660c74930efaad64aea39bbf5af68581837f40d209c",
+            "4a7f94ff3d228bb55660297107ef3b2001a3d1e09c4af4ad69f55fa906ef8b19", [3, 3, 3, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentieth", "64062a5f0b443f9ff6b7e7a8c0d43e3e7d48e270ea6b3caae8ae3adbb14aeab0",
+            "92f3abc4cc6b3d30e0cd63b6f7a2c09f0d58d193def0f3fd16c761a752f040c1",
+            "6516d5fae94fb8698ec31b497b4b765bde2eba30cf83dfb1075b379cbd07072e",
+            "82507df2e0a4af9612f458b6433fa0d2b7850650673dd1364584ed168eaaa985", [3, 3, 3, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyfirst", "1fbd5dcd0d563f821f6a990012936b75ac15e3fcc595fa32de5e10881f0e6aff",
+            "361463b83ebce31ed702c16cf059ca427ef764e6a59831006579a155bfed80e3",
+            "64062a5f0b443f9ff6b7e7a8c0d43e3e7d48e270ea6b3caae8ae3adbb14aeab0",
+            "92f3abc4cc6b3d30e0cd63b6f7a2c09f0d58d193def0f3fd16c761a752f040c1", [3, 3, 3, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentysecond", "7478718e07b3c6acf518afe0532a37bb58895c76a763be967278ca8f3e90430e",
+            "7c0cc86d6ded811b02fea2b577b9590dd9811cda141da416941bd9d6387a5ef1",
+            "1fbd5dcd0d563f821f6a990012936b75ac15e3fcc595fa32de5e10881f0e6aff",
+            "361463b83ebce31ed702c16cf059ca427ef764e6a59831006579a155bfed80e3", [3, 3, 3, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "twentythird", "6ab39234fcb1993e3a3df07d689bc8b824e8a9b092056336e95a7d12bf6c0f8a",
+            "a6479994f6dc0f281ae7bb81665f0f18e7d71f085cdff03cd9c8a42b11db6f47",
+            "7478718e07b3c6acf518afe0532a37bb58895c76a763be967278ca8f3e90430e",
+            "7c0cc86d6ded811b02fea2b577b9590dd9811cda141da416941bd9d6387a5ef1", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyfourth", "fc314251e25f0d43e9d0bb3529dabfcc3bf48c036c2e817bb48526e68825235d",
+            "6998ba60e3bb97d6558252838c3c1a0df66ccf302fe24a0792f42e763edcbacc",
+            "6ab39234fcb1993e3a3df07d689bc8b824e8a9b092056336e95a7d12bf6c0f8a",
+            "a6479994f6dc0f281ae7bb81665f0f18e7d71f085cdff03cd9c8a42b11db6f47", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyfifth", "1dc0541273f69226ce7bf02773dc2b57d0c0fe00b701b362147f005637eeb3ac",
+            "aeec7c3ffdaa37e7a9a78d1a85b984dd6b61077d1c2aa14fffefa044e3903415",
+            "fc314251e25f0d43e9d0bb3529dabfcc3bf48c036c2e817bb48526e68825235d",
+            "6998ba60e3bb97d6558252838c3c1a0df66ccf302fe24a0792f42e763edcbacc", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentysixth", "8a45d6c5b89102ecbd1755ef8adf1d8d1543f22462b741f1a8d4c0b1a276107f",
+            "48483d57a07599a4efdfa488b6ae9bd54069bfd962ed3bf2e43d48488482048c",
+            "1dc0541273f69226ce7bf02773dc2b57d0c0fe00b701b362147f005637eeb3ac",
+            "aeec7c3ffdaa37e7a9a78d1a85b984dd6b61077d1c2aa14fffefa044e3903415", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyseventh", "07bb848089a3a5af599548683416d4eee25a868ddcbcf20fcda4e6e2a29c8d1f",
+            "6ad74adfd93c1d052244b9e88a2d5d24449df1cf05354d51e60a8201fdbbe520",
+            "8a45d6c5b89102ecbd1755ef8adf1d8d1543f22462b741f1a8d4c0b1a276107f",
+            "48483d57a07599a4efdfa488b6ae9bd54069bfd962ed3bf2e43d48488482048c", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyeighth", "a8c8cff6ab84264b22f5b2ddef3734e62f095911ab7038dd5b8a5b32cfd901e9",
+            "1c7aefbc281979d1f88f0c973dc6f3c43325f3438f434f094ce6f0d3fad15f72",
+            "07bb848089a3a5af599548683416d4eee25a868ddcbcf20fcda4e6e2a29c8d1f",
+            "6ad74adfd93c1d052244b9e88a2d5d24449df1cf05354d51e60a8201fdbbe520", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "twentyninth", "1b9f9e1fbf344c6a85717d4aaced1baee04f611d6913d9f62d0a54a33585242f",
+            "8194d3517a31b22cd5072ed3a8a64f6a1ba7080a6628e31ff1cf62109b9f3942",
+            "a8c8cff6ab84264b22f5b2ddef3734e62f095911ab7038dd5b8a5b32cfd901e9",
+            "1c7aefbc281979d1f88f0c973dc6f3c43325f3438f434f094ce6f0d3fad15f72", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtieth", "a4692d91ca4183d571cbcbf5610f2613ffa7d7a30ee206f952b9081678f1d4d3",
+            "f3cdd53ed19a4947974fe296be96b15ef33a21b48e8279b7fcf81daff83c751c",
+            "1b9f9e1fbf344c6a85717d4aaced1baee04f611d6913d9f62d0a54a33585242f",
+            "8194d3517a31b22cd5072ed3a8a64f6a1ba7080a6628e31ff1cf62109b9f3942", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyfirst", "fcf444faa25e4909caf39ca44d84a30e61a905a2355728097301ffe69e8dffe2",
+            "d185a21a792bad5e692104ad54773bfab263797361ba1de130be04a4964dadf2",
+            "a4692d91ca4183d571cbcbf5610f2613ffa7d7a30ee206f952b9081678f1d4d3",
+            "f3cdd53ed19a4947974fe296be96b15ef33a21b48e8279b7fcf81daff83c751c", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtysecond", "0352b50f38bb7553eb034af6b6e042722ccf89e03f1358b5cf14486c0bab2b07",
+            "0a75eabe829ad823d9eeb306b6ffba0b131e7f89746efc530316afeb67d1dba9",
+            "fcf444faa25e4909caf39ca44d84a30e61a905a2355728097301ffe69e8dffe2",
+            "d185a21a792bad5e692104ad54773bfab263797361ba1de130be04a4964dadf2", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtythird", "6182c49badf5e5a19519d393a4c0ac26352537b024d73b69c41fc8a5607c2d4c",
+            "794133261fe3a61c900e7956b2252bdaaba55fe10b7d6294b5940b09099307df",
+            "0352b50f38bb7553eb034af6b6e042722ccf89e03f1358b5cf14486c0bab2b07",
+            "0a75eabe829ad823d9eeb306b6ffba0b131e7f89746efc530316afeb67d1dba9", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyfourth", "46fcc2e8013a1b421bc2ccb5cc7155c465f45bc6c5dc504e433b78abf7742811",
+            "98fca4d9da07c02afcfab62f6e8faf68a1f43039b1daa75ed6526ad3cf0eb8fe",
+            "6182c49badf5e5a19519d393a4c0ac26352537b024d73b69c41fc8a5607c2d4c",
+            "794133261fe3a61c900e7956b2252bdaaba55fe10b7d6294b5940b09099307df", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyfifth", "ff0dd809d21ebff98eb37ba58f4bccff90883c6d79f3b4b1f95decd58a9ff645",
+            "ca5ab722731da28654ae3619faac838caa68fefef4b389aea65e0b6519bdd3ff",
+            "46fcc2e8013a1b421bc2ccb5cc7155c465f45bc6c5dc504e433b78abf7742811",
+            "98fca4d9da07c02afcfab62f6e8faf68a1f43039b1daa75ed6526ad3cf0eb8fe", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtysixth", "ce9ab41312693c7b158d0a2dbddb4ba779444f87b62f836ae2667a3568b25f36",
+            "4c3c93fc3ee60d817e7a373e5a807f33fbc5990e25172486eb2b29f3375e84a1",
+            "ff0dd809d21ebff98eb37ba58f4bccff90883c6d79f3b4b1f95decd58a9ff645",
+            "ca5ab722731da28654ae3619faac838caa68fefef4b389aea65e0b6519bdd3ff", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyseventh", "f3bddccb3fc109c69ccbbfb3c838f13cefa994d80d947eff81fe63ecbe59b843",
+            "293d303c316288eea7d2a1d41ab9a87618a1807a2d9b3f610551bf7d9d1b04a0",
+            "ce9ab41312693c7b158d0a2dbddb4ba779444f87b62f836ae2667a3568b25f36",
+            "4c3c93fc3ee60d817e7a373e5a807f33fbc5990e25172486eb2b29f3375e84a1", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyeighth", "ca3fdeb09575a7eef084a3a4c16dc6600381b6372eed295e98561e645801e05e",
+            "1f67f8515f5d291d9b5c0b06b4bb5e7ee243db2dfd76a633853c0a2118628a2a",
+            "f3bddccb3fc109c69ccbbfb3c838f13cefa994d80d947eff81fe63ecbe59b843",
+            "293d303c316288eea7d2a1d41ab9a87618a1807a2d9b3f610551bf7d9d1b04a0", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "thirtyninth", "6101e1773437936d1aac04a8d7313787064588f9931430d866ee190af91d629d",
+            "7385bd821187dc2c63e03e7a4ccbeb3da66a50612d82442ddf7a102086b1edf0",
+            "ca3fdeb09575a7eef084a3a4c16dc6600381b6372eed295e98561e645801e05e",
+            "1f67f8515f5d291d9b5c0b06b4bb5e7ee243db2dfd76a633853c0a2118628a2a", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortieth", "4ae3eec6813e76178f67d1d3ee47387a8a22267665b43df8927c6ed6e5a77533",
+            "494b935551cc8eed655fb0117d4c10306aed1003a80e3b9994995349cfa7ea18",
+            "6101e1773437936d1aac04a8d7313787064588f9931430d866ee190af91d629d",
+            "7385bd821187dc2c63e03e7a4ccbeb3da66a50612d82442ddf7a102086b1edf0", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyfirst", "ec23bcda46c8ddbaa8bf4f67aa2add02b00c4e1ca75286b6e7196e4b8a2fb3ae",
+            "e594fc91fc02389f6c2870cfc4d759fcbed014192eaa90c0dfc7054c070511d8",
+            "4ae3eec6813e76178f67d1d3ee47387a8a22267665b43df8927c6ed6e5a77533",
+            "494b935551cc8eed655fb0117d4c10306aed1003a80e3b9994995349cfa7ea18", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortysecond", "c5ea8e36faefe8df220e600f4a73a6a1277a8fc7a0a099037478e2f68d4bf686",
+            "a4778832adb79cbd6319d1b557dfcba5ff5bf1cfead7bc97ed75978e7abd6ec0",
+            "ec23bcda46c8ddbaa8bf4f67aa2add02b00c4e1ca75286b6e7196e4b8a2fb3ae",
+            "e594fc91fc02389f6c2870cfc4d759fcbed014192eaa90c0dfc7054c070511d8", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fortythird", "b4ae2c42d1e56f71410a96be48eed752ddabef181c9f3bdc005dc755c3acdb69",
+            "186ba60cba4a583a253c6c3ce5f225d35c91342eeb4f3e207f7991431eaa3a8f",
+            "c5ea8e36faefe8df220e600f4a73a6a1277a8fc7a0a099037478e2f68d4bf686",
+            "a4778832adb79cbd6319d1b557dfcba5ff5bf1cfead7bc97ed75978e7abd6ec0", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyfourth", "163529687579bb7d180803654d1e9c37d666f3124e03588423dffdd196b4e867",
+            "61a28d67bc1a089d8d9cfb2f702041f5dd22e977dbe24d675d568453267965bd",
+            "b4ae2c42d1e56f71410a96be48eed752ddabef181c9f3bdc005dc755c3acdb69",
+            "186ba60cba4a583a253c6c3ce5f225d35c91342eeb4f3e207f7991431eaa3a8f", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyfifth", "5068fe4395c39d6efb54a73f1ce709240965dca2b5e582ee4919f9b7a7bc8fa3",
+            "74a00bdf4b6de38bef1ec5eedaf69b5e931a82bf04a581b673b598736df2c971",
+            "163529687579bb7d180803654d1e9c37d666f3124e03588423dffdd196b4e867",
+            "61a28d67bc1a089d8d9cfb2f702041f5dd22e977dbe24d675d568453267965bd", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortysixth", "b3b126157cd9f75dc5b81e15cc601fac49d19fc8c76e444b138c6616a9c86c20",
+            "fce696f47f49f734316287f61a224ad0b981ffc346f8fc3bd9b4355cfcc691fa",
+            "5068fe4395c39d6efb54a73f1ce709240965dca2b5e582ee4919f9b7a7bc8fa3",
+            "74a00bdf4b6de38bef1ec5eedaf69b5e931a82bf04a581b673b598736df2c971", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyseventh", "22fd848ae444658cd8e972ef05d1e72d7b3b2a592e48cc3cfd0fc35c2a5eb93d",
+            "6bf3c33bb3ba4c2d3e0b7251417b36e7999ee28fbec8678cbcb5816a37e2a8a6",
+            "b3b126157cd9f75dc5b81e15cc601fac49d19fc8c76e444b138c6616a9c86c20",
+            "fce696f47f49f734316287f61a224ad0b981ffc346f8fc3bd9b4355cfcc691fa", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyeighth", "88066121e2fb20dcc7b6b4698ea16a17e4d0b6217bf679df0b548510a9229585",
+            "fe3fb3ccbd05e7937800ed1dc43454d98859f83f8e9c7e578433c31964091879",
+            "22fd848ae444658cd8e972ef05d1e72d7b3b2a592e48cc3cfd0fc35c2a5eb93d",
+            "6bf3c33bb3ba4c2d3e0b7251417b36e7999ee28fbec8678cbcb5816a37e2a8a6", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fortyninth", "7e651e0a9b9064effbd1b8e57a967273c26eec250343093a7d08aa8660b11b2c",
+            "94ab7b0981d4ab9e80676744efc42b352bc861108ccbc10872ccfeb03f1c7ecf",
+            "88066121e2fb20dcc7b6b4698ea16a17e4d0b6217bf679df0b548510a9229585",
+            "fe3fb3ccbd05e7937800ed1dc43454d98859f83f8e9c7e578433c31964091879", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftieth", "af15427fc6b81b1ba717a459e5bc264e103b00a8086a4cf7e7e6bf804707f71c",
+            "3bba252337706de90cb288b6de19039537c1ac4923f25cf0b2ef178f4beb6b2f",
+            "7e651e0a9b9064effbd1b8e57a967273c26eec250343093a7d08aa8660b11b2c",
+            "94ab7b0981d4ab9e80676744efc42b352bc861108ccbc10872ccfeb03f1c7ecf", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyfirst", "172537f46d3eb109ea3e2818a96418067367546a7f5ae729be0e00b279cd222a",
+            "31fbb47271ebcca88f7d329150dccda6cab4819a2184387d0f4103fb664f4106",
+            "af15427fc6b81b1ba717a459e5bc264e103b00a8086a4cf7e7e6bf804707f71c",
+            "3bba252337706de90cb288b6de19039537c1ac4923f25cf0b2ef178f4beb6b2f", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftysecond", "ddf474678007938faf07c47a5d2b6edb20f21ec1c7f55d30c13fd3300d9258a0",
+            "85dcbc0e6050892d283c5a2f0cd490271b1bb16248a8e8f399911732a322749e",
+            "172537f46d3eb109ea3e2818a96418067367546a7f5ae729be0e00b279cd222a",
+            "31fbb47271ebcca88f7d329150dccda6cab4819a2184387d0f4103fb664f4106", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftythird", "1a0a0419b9f1420059e60394b20861a8e46a960c1d9d041d0c50710acc8d2de1",
+            "7b7c91b4954f13b4537396ba833e5412a75027066f348ff99d6ee6caeb5b091d",
+            "ddf474678007938faf07c47a5d2b6edb20f21ec1c7f55d30c13fd3300d9258a0",
+            "85dcbc0e6050892d283c5a2f0cd490271b1bb16248a8e8f399911732a322749e", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyfourth", "8545b05ade9373b0a0888caeed721a13fdba40b5c9c0391af444a4520524e728",
+            "bdbdd4374635532ea80146dd37890927085049c86c33cffd9e087b9d1622d6cb",
+            "1a0a0419b9f1420059e60394b20861a8e46a960c1d9d041d0c50710acc8d2de1",
+            "7b7c91b4954f13b4537396ba833e5412a75027066f348ff99d6ee6caeb5b091d", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyfifth", "874d6a67592f8d037e31656413987e792502b47d3e68028e82f03b7c689fa3f9",
+            "4098ed2e17810793e2b524a23126b66c08b4194b6674d454afcf6d1f40767f19",
+            "8545b05ade9373b0a0888caeed721a13fdba40b5c9c0391af444a4520524e728",
+            "bdbdd4374635532ea80146dd37890927085049c86c33cffd9e087b9d1622d6cb", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftysixth", "48e73eea83e6a3e4fd376f48a728a2a1f029f665087e667f779bf1181c4f6935",
+            "5320a86b96d55379a398350085af3242d614f063c30be8f23a1afa8e83d2d76a",
+            "874d6a67592f8d037e31656413987e792502b47d3e68028e82f03b7c689fa3f9",
+            "4098ed2e17810793e2b524a23126b66c08b4194b6674d454afcf6d1f40767f19", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyseventh", "ad75b0092915fc46364fd588f7c5c86f50c90fe9ca93b7ad7f4a707939947ae5",
+            "16601d4f693ec3f7229158e82a2837c6c4bae29e1dbaaf0877b7bfb7d3a070bc",
+            "48e73eea83e6a3e4fd376f48a728a2a1f029f665087e667f779bf1181c4f6935",
+            "5320a86b96d55379a398350085af3242d614f063c30be8f23a1afa8e83d2d76a",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyeighth", "b65f1c97b4bdae3e30e14c06b88993707488d92031e4e36406503d7d482f2ad5",
+            "5f67bb3ab9ef741f11f6ca2ff53687f4e776b992bf052fb5aebd9915dc3b518d",
+            "ad75b0092915fc46364fd588f7c5c86f50c90fe9ca93b7ad7f4a707939947ae5",
+            "16601d4f693ec3f7229158e82a2837c6c4bae29e1dbaaf0877b7bfb7d3a070bc",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "fiftyninth", "4091446c1784cd36358f36be0f0776944917345f185cb5b475babda908cd263b",
+            "79e186e0160f0158224fe62b9ae8282edd05eb15b91fa1fb940ed9e20ee2d41e",
+            "b65f1c97b4bdae3e30e14c06b88993707488d92031e4e36406503d7d482f2ad5",
+            "5f67bb3ab9ef741f11f6ca2ff53687f4e776b992bf052fb5aebd9915dc3b518d",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtieth", "ff379f6b01fb344245c1289e47cba0b36254219e920295e78e6bb5d2f49b9d94",
+            "3363962fc7f2d0bfa04ffdd84c1fff24c33f914dce3e0042ab1519008bf0f147",
+            "4091446c1784cd36358f36be0f0776944917345f185cb5b475babda908cd263b",
+            "79e186e0160f0158224fe62b9ae8282edd05eb15b91fa1fb940ed9e20ee2d41e",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyfirst", "97b07f0415ec5f0fba6d136d9fc42c4734c7a331192fd16e6d666a2dfd4d1253",
+            "52c43499108841760e87d0049545a72d9717cbcc281182f9958181e0b2ce7c48",
+            "ff379f6b01fb344245c1289e47cba0b36254219e920295e78e6bb5d2f49b9d94",
+            "3363962fc7f2d0bfa04ffdd84c1fff24c33f914dce3e0042ab1519008bf0f147",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtysecond", "b5d42a1d0055ed8e497a225a2f6c8a76edd622c71318e0d220a8c1f6faad59bc",
+            "bb95616c8367e2f91953363fed8f7e4a83ac8c3ca1a733e819e07c39284fa721",
+            "97b07f0415ec5f0fba6d136d9fc42c4734c7a331192fd16e6d666a2dfd4d1253",
+            "52c43499108841760e87d0049545a72d9717cbcc281182f9958181e0b2ce7c48",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtythird", "4626fd7a3496be2e98d641515357f85a6dcb91b68a0eee589432bf5679aa9945",
+            "b5559a72ee7fa24688b56578113bdf5fd3e68a912f43628e984d7c74be188d17",
+            "b5d42a1d0055ed8e497a225a2f6c8a76edd622c71318e0d220a8c1f6faad59bc",
+            "bb95616c8367e2f91953363fed8f7e4a83ac8c3ca1a733e819e07c39284fa721",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyfourth", "7e2edc5d9edc3cc5ae5b10b748e12c1c74e94dd14bf4d59b7b7fe2191957131b",
+            "43a9b7563a02a6a47107eb49d531c5806c981b711c7b465b4d48bcce80df8986",
+            "4626fd7a3496be2e98d641515357f85a6dcb91b68a0eee589432bf5679aa9945",
+            "b5559a72ee7fa24688b56578113bdf5fd3e68a912f43628e984d7c74be188d17",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyfifth", "8f602e3ad2af8d5e0b3239d76308d75d93d1bbeac45efebc0b35a5bf0769596c",
+            "aa36eaf4acc658076c29a845323fb01301e554c2cd68a9d6d62fd6fa033207bc",
+            "7e2edc5d9edc3cc5ae5b10b748e12c1c74e94dd14bf4d59b7b7fe2191957131b",
+            "43a9b7563a02a6a47107eb49d531c5806c981b711c7b465b4d48bcce80df8986",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtysixth", "bbb12ded2558be4419bfacc8e275df5fdf53ec07058d1bb375bc4e9ff270be97",
+            "d4e8a737b0da1fa1919b3725495c3c5a1abadd53cfb954cfb2efc2535e958a31",
+            "8f602e3ad2af8d5e0b3239d76308d75d93d1bbeac45efebc0b35a5bf0769596c",
+            "aa36eaf4acc658076c29a845323fb01301e554c2cd68a9d6d62fd6fa033207bc",
+            [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyseventh", "ebda46c94b258fec98e2b94489c736c71932f9c988e06e171eb27d3e2c49739a",
+            "5478414638434483d4eb96d8abd53261d5513e3361b7afb66248fcf3fc5fa1b3",
+            "bbb12ded2558be4419bfacc8e275df5fdf53ec07058d1bb375bc4e9ff270be97",
+            "d4e8a737b0da1fa1919b3725495c3c5a1abadd53cfb954cfb2efc2535e958a31", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyeighth", "8ec579d080ec9dbb8fa5829257d36e97d978ff8dd42efc81246bee16cce9370c",
+            "7f4fbfe357fcee1fc3bea159ed458d8ba103b2ac4a347c13ce78caf4a1d8e248",
+            "ebda46c94b258fec98e2b94489c736c71932f9c988e06e171eb27d3e2c49739a",
+            "5478414638434483d4eb96d8abd53261d5513e3361b7afb66248fcf3fc5fa1b3", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7, 3]);
+        CheckLevelFiveSeedFrontier(games[1], "sixtyninth", "01bbfc9d6eb636a629a2420de5c85a155ab72864946bf8794e5c6b1b2261212a",
+            "7633623a66ca1ffed75d8ce10db965a44323b4d3c5636fa8b79e2f3c273869ae",
+            "8ec579d080ec9dbb8fa5829257d36e97d978ff8dd42efc81246bee16cce9370c",
+            "7f4fbfe357fcee1fc3bea159ed458d8ba103b2ac4a347c13ce78caf4a1d8e248", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7, 3, 3]);
+        CheckLevelFiveSeedFrontier(games[1], "seventieth", "1f54956434c46ab07add35d9de16d6f82d92fc8f2e04a8d2ab242efea9fa6a57",
+            "9dcd15f47e2b230f1c13d7f7cb37a5371be16720e38b76cd4bb6ee704879cb97",
+            "01bbfc9d6eb636a629a2420de5c85a155ab72864946bf8794e5c6b1b2261212a",
+            "7633623a66ca1ffed75d8ce10db965a44323b4d3c5636fa8b79e2f3c273869ae", [3, 3, 3, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 1, 7, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7, 3, 3, 4]);
+
         var routePlayer = new RecoveredEpisodeTwoNewPlayer(initialData.ToArray(), ItemStore.Word(initialData, 0x4ef0),
             initialRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
         var routeObjects = new Dictionary<byte, byte[]>();
@@ -281,6 +1740,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     $"{routeSession.World.Player.Items[handle][recordOffset]:x2}/{nativeRecords[handle][recordOffset]:x2}";
                 throw new InvalidDataException($"C2 level-five sequential route step {index + 1} differs from native: data offset {dataDifference} values {dataValue}, heap handle {recordDifference?.ToString("x4") ?? "none"} offset {recordOffset} values {recordValue}.");
             }
+            CompareGeneratedScene(routeSession.Scene(), FindGeneratedSceneFrame(sceneOracle.RootElement, routeSession.World), routeSession.World);
         }
         JsonElement additionalStates = root.GetProperty("additionalLevelStates");
         JsonElement[] additionalTraces = root.GetProperty("additionalLevelTraces").EnumerateArray().ToArray();
@@ -325,8 +1785,50 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     BinaryPrimitives.ReadUInt32LittleEndian(nativeSpecies97.AsSpan(14)) != ItemStore.Word(nativeData, 0x3D0A))
                     throw new InvalidDataException("C2 species97 wake RNG result, active flag or no-due clock differs from native.");
             }
-            CompareMove(trace, sourceData, records);
+            CompareMove(trace, sourceData, records, compareGeneratedScene: true);
         }
+        string floorObjectPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-object-movement-oracle.json.gz");
+        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath))) !=
+            "d885aecec86ce4ab6044e2198c537dfaa69dc3e0d73b8a32f165c36e07f8af0e")
+            throw new InvalidDataException("C2 floor-object movement fixture bytes changed.");
+        using var floorObjectFile = File.OpenRead(floorObjectPath);
+        using var floorObjectGzip = new GZipStream(floorObjectFile, CompressionMode.Decompress);
+        using JsonDocument floorObjectDocument = JsonDocument.Parse(floorObjectGzip);
+        JsonElement floorObjectRoot = floorObjectDocument.RootElement;
+        if (floorObjectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
+            floorObjectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+            floorObjectRoot.GetProperty("resultSha256").GetString() != "1cb270e91f93d697366f8fd1753515037facae1479d739a166a591f0ae39dccd")
+            throw new InvalidDataException("C2 floor-object movement fixture lineage changed.");
+        JsonElement floorMovementSlice = floorObjectRoot.GetProperty("instructionSlice");
+        byte[] floorMovementCode = games[1].Data(games[1].Segments[floorMovementSlice.GetProperty("segmentIndex").GetInt32()]);
+        if (Convert.ToHexStringLower(SHA256.HashData(floorMovementCode.AsSpan(
+                floorMovementSlice.GetProperty("offset").GetInt32(), floorMovementSlice.GetProperty("length").GetInt32()))) !=
+            floorMovementSlice.GetProperty("sha256").GetString())
+            throw new InvalidDataException("C2 floor movement original instruction slice changed.");
+        JsonElement floorObjectTrace = floorObjectRoot.GetProperty("trace");
+        byte[] floorObjectSource = Convert.FromHexString(floorObjectTrace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> floorObjectRecords = ReadAllocations(floorObjectTrace.GetProperty("sourceAllocations"));
+        byte floorObjectIndex = floorObjectTrace.GetProperty("objectIndex").GetByte();
+        int floorTargetX = floorObjectTrace.GetProperty("destination")[0].GetInt32();
+        int floorTargetY = floorObjectTrace.GetProperty("destination")[1].GetInt32();
+        int floorTargetCell = 0x0cf2 + (floorTargetY * 64 + floorTargetX) * 3;
+        ushort floorObjectHandle = ItemStore.Word(floorObjectSource, 0x4a66 + floorObjectIndex * 2);
+        byte[] floorObjectRecord = floorObjectRecords[floorObjectHandle];
+        if (ItemStore.Word(floorObjectSource, 0x0096) != 3 || floorObjectTrace.GetProperty("action").GetUInt16() != 3 ||
+            floorObjectTrace.GetProperty("nativeReturn").GetInt32() != 1 || floorObjectSource[0x4e23] != 29 ||
+            floorObjectSource[0x4e22] != 32 || floorTargetX != 30 || floorTargetY != 32 ||
+            floorObjectSource[floorTargetCell] != 1 || floorObjectSource[floorTargetCell + 1] != 2 ||
+            floorObjectSource[floorTargetCell + 2] != floorObjectIndex || ItemStore.Word(floorObjectRecord, 0) != 0 ||
+            ItemStore.Word(floorObjectRecord, 2) == 0 || !floorObjectRecords.ContainsKey(ItemStore.Word(floorObjectRecord, 2)) ||
+            floorObjectTrace.GetProperty("randomCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("C2 floor-object movement trace has an invalid source object or native path.");
+        byte[] floorObjectAfter = Convert.FromHexString(floorObjectTrace.GetProperty("dataSegment").GetString()!);
+        if (floorObjectAfter[0x4e23] != floorTargetX || floorObjectAfter[0x4e22] != floorTargetY ||
+            floorObjectAfter[floorTargetCell + 2] != floorObjectIndex ||
+            !floorObjectTrace.GetProperty("handlerCalls").EnumerateArray().Any(call =>
+                call.GetProperty("species").GetByte() == 115 && call.GetProperty("handler").GetString() == "default"))
+            throw new InvalidDataException("C2 native movement did not preserve the occupied floor object while entering its tile.");
+        CompareMove(floorObjectTrace, floorObjectSource, floorObjectRecords);
         JsonElement stairTrace = root.GetProperty("stairApproachTrace");
         byte[] stairSourceData = Convert.FromHexString(stairTrace.GetProperty("sourceDataSegment").GetString()!);
         Dictionary<ushort, byte[]> stairSourceRecords = ReadAllocations(stairTrace.GetProperty("sourceAllocations"));
@@ -358,7 +1860,8 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             (short)ItemStore.Word(levelFourData, 0x0388), (short)ItemStore.Word(levelFourData, 0x038a),
             new(levelFourData[0x4e23], levelFourData[0x4e22]), levelFourObjects, levelFourHandles);
         var levelFourSession = new EpisodeTwoStartSession(games[1], levelFourWorld,
-            importedPartOne: false, showPartOneStory: false);
+            importedPartOne: false, showPartOneStory: false, movementAllowed: true,
+            generatedFloorNextHandle: levelFourState.GetProperty("nextHandle").GetUInt16());
         JsonElement[] levelFourSequence = root.GetProperty("levelFourSequence").EnumerateArray().ToArray();
         if (levelFourSequence.Length != 8)
             throw new InvalidDataException("C2 generated-level fixture lacks the eight-step level-four actor route.");
@@ -401,6 +1904,8 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 generated level-four sequence action {step.GetProperty("action").GetUInt16()} differs from native (move={moved.Moved}/{nativeMoved}, data=0x{dataDifference:X4} {dataValues}, record={(recordDifference.HasValue ? $"0x{recordDifference.Value:X4} {recordValues}" : "none")}).");
             }
             previousLevelFourX = nativeData[0x4e23]; previousLevelFourY = nativeData[0x4e22];
+            if (step.GetProperty("nextHandle").GetUInt16() != levelFourSession.GeneratedFloorNextHandle)
+                throw new InvalidDataException($"C2 level-four sequence action {step.GetProperty("action").GetUInt16()} next handle differs: {levelFourSession.GeneratedFloorNextHandle:x4}/{step.GetProperty("nextHandle").GetUInt16():x4}.");
         }
         JsonElement attackTrace = levelFourSequence[7];
         bool nativeSpecies97Attack = attackTrace.GetProperty("branchCalls").EnumerateArray().Any(call =>
@@ -453,6 +1958,47 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 !(current.AsSpan().SequenceEqual(pair.Value) || hasNativeDrawingState && IsViewBuffer(levelFourData, pair.Key))).Key;
             throw new InvalidDataException($"C2 Manticore attack heap record 0x{mismatch:X4} differs from native.");
         }
+        if (attackTrace.GetProperty("nextHandle").GetUInt16() != levelFourSession.GeneratedFloorNextHandle)
+            throw new InvalidDataException($"C2 level-four Manticore attack next handle differs: {levelFourSession.GeneratedFloorNextHandle:x4}/{attackTrace.GetProperty("nextHandle").GetUInt16():x4}.");
+        JsonElement[] stairRoute = root.GetProperty("levelFourStairRoute").EnumerateArray().ToArray();
+        if (stairRoute.Length != 12 || Convert.FromHexString(stairRoute[^1].GetProperty("dataSegment").GetString()!)[0x4FCE] != 4)
+            throw new InvalidDataException("C2 level-four stair route no longer captures the native Dust Elemental death boundary.");
+        foreach (JsonElement step in stairRoute)
+        {
+            EpisodeTwoMoveResult result;
+            try { result = levelFourSession.Move(step.GetProperty("action").GetUInt16()); }
+            catch (NotSupportedException exception)
+            {
+                throw new InvalidDataException($"C2 level-four stair approach action {step.GetProperty("action").GetUInt16()} reached an unrecovered actor or movement path.", exception);
+            }
+            byte[] nativeData = Convert.FromHexString(step.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(step.GetProperty("allocations"));
+            bool recordsMatch = levelFourSession.World.Player.Items.Count == nativeRecords.Count &&
+                nativeRecords.All(pair => levelFourSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
+                    (current.AsSpan().SequenceEqual(pair.Value) || IsViewBuffer(levelFourData, pair.Key)));
+            string message = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(value => value is not null));
+            if (!levelFourSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(nativeData.AsSpan(0, 0x6000)) || !recordsMatch ||
+                result.Message != (message.Length == 0 ? null : message))
+            {
+                int dataDifference = FirstDifference(levelFourSession.World.Player.Data, nativeData, 0x6000);
+                ushort? heapDifference = nativeRecords.Keys.FirstOrDefault(handle =>
+                    !levelFourSession.World.Player.Items.TryGetValue(handle, out byte[]? current) ||
+                    !current.AsSpan().SequenceEqual(nativeRecords[handle]));
+                string dataValues = dataDifference < 0 ? "match" :
+                    $"0x{levelFourSession.World.Player.Data[dataDifference]:X2}/0x{nativeData[dataDifference]:X2}";
+                string heapValues = heapDifference is not { } handle || !levelFourSession.World.Player.Items.TryGetValue(handle, out byte[]? currentHeap)
+                    ? "unavailable"
+                    : $"offset 0x{FirstDifference(currentHeap, nativeRecords[handle], Math.Min(currentHeap.Length, nativeRecords[handle].Length)):X}, values " +
+                        $"0x{currentHeap[FirstDifference(currentHeap, nativeRecords[handle], Math.Min(currentHeap.Length, nativeRecords[handle].Length))]:X2}/" +
+                        $"0x{nativeRecords[handle][FirstDifference(currentHeap, nativeRecords[handle], Math.Min(currentHeap.Length, nativeRecords[handle].Length))]:X2}; " +
+                        $"{Convert.ToHexStringLower(currentHeap.AsSpan(0, Math.Min(16, currentHeap.Length)))}/" +
+                        Convert.ToHexStringLower(nativeRecords[handle].AsSpan(0, Math.Min(16, nativeRecords[handle].Length)));
+                throw new InvalidDataException($"C2 level-four stair approach action {step.GetProperty("action").GetUInt16()} differs: data {dataDifference:X4} {dataValues}, heap {heapDifference?.ToString("x4") ?? "none"} {heapValues}, nextHandle {levelFourSession.GeneratedFloorNextHandle?.ToString("x4") ?? "none"}/{step.GetProperty("nextHandle").GetUInt16():x4}, message '{result.Message}'/'{message}'.");
+            }
+        }
+        if (levelFourSession.World.Player.Data[0x4FCE] != 4)
+            throw new InvalidDataException("C2 native level-four route did not stop at its captured lethal Dust Elemental turn.");
         (uint Seed, short Resistance, short InputHealth, ushort? Damage, short Health, byte Phase, string? DeathReason, string Message)[] attackCases =
         [
             (0x7d00da22, 0, 10, null, 10, 1, null, "The Manticore missed you!"),
@@ -537,22 +2083,6 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         catch (NotSupportedException) { }
         if (!guardedData.AsSpan().SequenceEqual(guardedBefore))
             throw new InvalidDataException("C2 generated-floor event refusal mutated the source world.");
-        byte[] searchData = initialData.ToArray();
-        Dictionary<ushort, byte[]> searchRecords = initialRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        var searchWorld = new RecoveredEpisodeTwoStartWorld(
-            new RecoveredEpisodeTwoNewPlayer(searchData, ItemStore.Word(searchData, 0x4ef0), searchRecords),
-            (short)ItemStore.Word(searchData, 0x0388), (short)ItemStore.Word(searchData, 0x038a),
-            new(searchData[0x4e23], searchData[0x4e22]), new Dictionary<byte, byte[]>(), new Dictionary<byte, ushort>());
-        var searchSession = new EpisodeTwoStartSession(games[1], searchWorld, importedPartOne: false, showPartOneStory: false);
-        byte[] searchBefore = searchData.ToArray();
-        Dictionary<ushort, byte[]> searchRecordsBefore = searchRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        string? searchRefusal = null;
-        try { searchSession.Move(42); }
-        catch (NotSupportedException error) { searchRefusal = error.Message; }
-        if (searchRefusal != "C2 generated-floor Search requires the unrecovered 600-tick scheduler path." ||
-            !searchData.AsSpan().SequenceEqual(searchBefore) || searchRecords.Any(pair =>
-                !pair.Value.AsSpan().SequenceEqual(searchRecordsBefore[pair.Key])))
-            throw new InvalidDataException("C2 generated-floor Search did not refuse before mutating the source world.");
         byte[] stairData = initialData.ToArray();
         int downStair = 0x3da2 + 5 * 36 + 2 * 4;
         stairData[0x4e22] = stairData[downStair]; stairData[0x4e23] = stairData[downStair + 1];
@@ -566,14 +2096,806 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         try
         {
             stairSession.Move(10);
-            throw new InvalidDataException("C2 generated stair transition to level six bypassed the recovered level cap.");
+            throw new InvalidDataException("C2 uncaptured level-five state entered the level-six stair path.");
         }
-        catch (NotSupportedException exception) when (exception.Message.Contains("outside three through five", StringComparison.Ordinal)) { }
+        catch (NotSupportedException exception) when (exception.Message ==
+            "C2 level-six stair entry is recovered only for the captured level-five source state and complete map-object table.") { }
         if (!stairData.AsSpan().SequenceEqual(stairBefore))
             throw new InvalidDataException("C2 generated stair refusal mutated the source world.");
         if (!root.GetProperty("limitations").EnumerateArray().Any(item => item.GetString()!.Contains("do not establish other seeds", StringComparison.Ordinal)))
             throw new InvalidDataException("C2 generated-level movement fixture no longer states its captured scope.");
-        Console.WriteLine("PASS C2 generated-level movement: captured level-five route, full eight-step level-four route, seeded species97 attacks, trap outcomes, and linked-content actor relocation.");
+        VerifySpeciesOneDefaultTurn(games[1]);
+        VerifySpecies96Turns(games[1]);
+        CheckCapturedLevelNineFirstMovement(games[1]);
+        CheckCapturedLevelNineFollowupMovement(games[1]);
+        CheckCapturedLevelTenStep(games[1]);
+        Console.WriteLine("PASS C2 generated-level movement: native level-three movement onto an ordinary floor-item object preserves its inventory and heap; 22 scene states across levels3–5, captured level-five route, full level-four route, seeded attacks, traps, actor relocation and movement; level-ten actions one through four match native.");
+    }
+
+    static void MatchViewportScroll(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-viewport-scroll-oracle.json.gz"));
+        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) != ViewportFixtureHash)
+            throw new InvalidDataException("C2 generated viewport scroll fixture bytes changed.");
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        if (image.Sha256 != root.GetProperty("sourceSha256").GetString() || root.GetProperty("cases").GetArrayLength() != 12)
+            throw new InvalidDataException("C2 generated viewport scroll fixture identity or case count changed.");
+        JsonElement slice = root.GetProperty("instructionSlice");
+        byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+        int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+        if (Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) != slice.GetProperty("sha256").GetString())
+            throw new InvalidDataException("C2 native viewport helper instruction slice changed.");
+
+        int[] words = [0x3D92, 0x4CEE, 0x4EE4, 0x3D06];
+        foreach (JsonElement trace in root.GetProperty("cases").EnumerateArray())
+        {
+            byte[] input = Convert.FromHexString(trace.GetProperty("inputData").GetString()!);
+            byte[] expected = Convert.FromHexString(trace.GetProperty("outputData").GetString()!);
+            byte[] actual = input.ToArray();
+            byte[] position = trace.GetProperty("position").EnumerateArray().Select(value => value.GetByte()).ToArray();
+            actual[0x4E24] = input[0x4E22]; actual[0x4E25] = input[0x4E23];
+            actual[0x4E23] = position[0]; actual[0x4E22] = position[1];
+            EpisodeTwoPhaseDoorRules.UpdateViewport(actual, position[0], position[1], 64, 64);
+            if (!words.All(address => actual.AsSpan(address, 2).SequenceEqual(expected.AsSpan(address, 2))) ||
+                !actual.AsSpan(0x4E22, 4).SequenceEqual(expected.AsSpan(0x4E22, 4)))
+                throw new InvalidDataException($"C2 native generated viewport update differs for {trace.GetProperty("name").GetString()}.");
+        }
+        Console.WriteLine("PASS C2 generated viewport movement: native 1028:0464 scroll bounds and position match all12 edge/clamp cases.");
+    }
+
+    static void CheckCapturedLevelTenStep(NeImage image)
+    {
+        string fixturePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-ten-movement-oracle.json.gz"));
+        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(fixturePath))) !=
+            "4fdf49f21d46f549ab6e2cf1604e3e9ba684b0d7a3cf5c2998fb64faad65eab6")
+            throw new InvalidDataException("C2 level-ten movement fixture bytes changed.");
+        using var file = File.OpenRead(fixturePath);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        string transitionPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz"));
+        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(transitionPath))) !=
+            "4d8240ffd6720fbd5ffae3566fafb314b420c6eb014b9b7bd0011c0ac930c87c" ||
+            image.Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            root.GetProperty("levelTenConstructorResultSha256").GetString() != "539c591110e4b08d92243eec9924c9b42ffdcef152ca3284cfc5ede4a6b390fa" ||
+            root.GetProperty("resultSha256").GetString() != "19fb7e3751bac414ffdd909d2331db37b52a3d9dfb36aacb21f94ff775add684" ||
+            root.GetProperty("secondResultSha256").GetString() != "edc24d02025de2e45b7b62cf583e96a6eb7d4b2cb68875f5caa01f81560843cb" ||
+            root.GetProperty("thirdResultSha256").GetString() != "eac33c28c69778aa4ae1dd068198ad5e1db052709637c44fa76b08a27d48f621" ||
+            root.GetProperty("fourthResultSha256").GetString() != "0f5990900a2a9017932fc9a66d09679d2379961ee8eb3fb11fdaefe748e156f5" ||
+            root.GetProperty("traces").GetArrayLength() != 8 ||
+            !root.GetProperty("traces").EnumerateArray().Select(trace => trace.GetProperty("action").GetUInt16())
+                .SequenceEqual(Enumerable.Range(1, 8).Select(action => (ushort)action)))
+            throw new InvalidDataException("C2 level-ten movement fixture source or native action differs.");
+
+        byte[] sourceData = Convert.FromHexString(root.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(root.GetProperty("sourceAllocations"));
+        EpisodeTwoStartSession CreateSession()
+        {
+            byte[] data = sourceData.ToArray();
+            Dictionary<ushort, byte[]> records = sourceRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var objects = new Dictionary<byte, byte[]>();
+            var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                objects.Add((byte)index, records[handle]);
+                handles.Add((byte)index, handle);
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+                (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+                new(data[0x4e23], data[0x4e22]), objects, handles);
+            return new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, capturedLevelTenFloor: true,
+                generatedFloorNextHandle: root.GetProperty("sourceNextHandle").GetUInt16());
+        }
+
+        var changedSession = CreateSession();
+        ItemStore.Put(changedSession.World.Player.Data, 0x38a, 63);
+        byte[] changedData = changedSession.World.Player.Data.ToArray();
+        string? changedStateRefusal = null;
+        try { changedSession.Move(1); }
+        catch (NotSupportedException error) { changedStateRefusal = error.Message; }
+        if (changedStateRefusal != "C2 generated-floor movement is recovered only for 48, 56 and 64 tile levels." ||
+            !changedSession.World.Player.Data.AsSpan().SequenceEqual(changedData))
+            throw new InvalidDataException("C2 malformed level-ten dimensions did not refuse unchanged.");
+
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            var session = CreateSession();
+            ushort action = trace.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult managed = session.Move(action);
+            byte[] nativeData = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("resultAllocations"));
+            string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            int difference = FirstDifference(session.World.Player.Data, nativeData, 0xD000);
+            bool recordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            bool nativeMoved = trace.GetProperty("nativeReturn").GetInt32() != 0;
+            if (managed.Moved != nativeMoved || (managed.Message ?? "") != nativeMessage || difference >= 0 || !recordsMatch)
+                throw new InvalidDataException($"C2 captured level-ten action {action} differs from native: moved={managed.Moved}/{nativeMoved}, message='{managed.Message}'/'{nativeMessage}', data difference=0x{difference:X4}, records match={recordsMatch}.");
+
+        }
+        JsonElement[] secondTraces = root.GetProperty("secondTraces").EnumerateArray().ToArray();
+        if (secondTraces.Length != 64 || !secondTraces.Select(trace =>
+                (trace.GetProperty("firstAction").GetUInt16(), trace.GetProperty("action").GetUInt16()))
+            .SequenceEqual(Enumerable.Range(1, 8).SelectMany(first => Enumerable.Range(1, 8)
+                .Select(action => ((ushort)first, (ushort)action)))))
+            throw new InvalidDataException("C2 level-ten movement fixture does not cover all second directions.");
+        foreach (JsonElement trace in secondTraces)
+        {
+            ushort firstAction = trace.GetProperty("firstAction").GetUInt16();
+            var session = CreateSession();
+            _ = session.Move(firstAction);
+            byte[] source = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+            if (!session.World.Player.Data.AsSpan(0, 0xD000).SequenceEqual(source.AsSpan(0, 0xD000)))
+                throw new InvalidDataException($"C2 level-ten second-move source {firstAction}/{trace.GetProperty("action").GetUInt16()} differs from the native first result.");
+            Dictionary<ushort, byte[]> sourceHeap = ReadAllocations(trace.GetProperty("sourceAllocations"));
+            if (session.World.Player.Items.Count != sourceHeap.Count || sourceHeap.Any(pair =>
+                    !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 level-ten second-move source heap differs from its native first result.");
+            EpisodeTwoMoveResult managed = session.Move(trace.GetProperty("action").GetUInt16());
+            byte[] expected = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedHeap = ReadAllocations(trace.GetProperty("resultAllocations"));
+            string expectedMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            int difference = FirstDifference(session.World.Player.Data, expected, 0xD000);
+            bool recordsMatch = session.World.Player.Items.Count == expectedHeap.Count && expectedHeap.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            if (managed.Moved != (trace.GetProperty("nativeReturn").GetInt32() != 0) ||
+                (managed.Message ?? "") != expectedMessage || difference >= 0 || !recordsMatch ||
+                session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16())
+                throw new InvalidDataException($"C2 captured level-ten action {firstAction}/{trace.GetProperty("action").GetUInt16()} differs from native: moved={managed.Moved}/{trace.GetProperty("nativeReturn").GetInt32()}, message='{managed.Message}'/'{expectedMessage}', data=0x{difference:X4}, heap={recordsMatch}, next={session.GeneratedFloorNextHandle}/{trace.GetProperty("nextHandle").GetUInt16()}.");
+        }
+        JsonElement[] thirdTraces = root.GetProperty("thirdTraces").EnumerateArray().ToArray();
+        if (thirdTraces.Length != 512 || !thirdTraces.Select(trace =>
+                (trace.GetProperty("firstAction").GetUInt16(), trace.GetProperty("secondAction").GetUInt16(),
+                    trace.GetProperty("action").GetUInt16()))
+            .SequenceEqual(Enumerable.Range(1, 8).SelectMany(first => Enumerable.Range(1, 8)
+                .SelectMany(second => Enumerable.Range(1, 8).Select(action =>
+                    ((ushort)first, (ushort)second, (ushort)action))))))
+            throw new InvalidDataException("C2 level-ten movement fixture does not cover all third directions.");
+        int matchedThirdActions = 0, refusedThirdActions = 0;
+        foreach (JsonElement trace in thirdTraces)
+        {
+            ushort firstAction = trace.GetProperty("firstAction").GetUInt16();
+            ushort secondAction = trace.GetProperty("secondAction").GetUInt16();
+            ushort thirdAction = trace.GetProperty("action").GetUInt16();
+            var session = CreateSession();
+            _ = session.Move(firstAction);
+            _ = session.Move(secondAction);
+            byte[] before = session.World.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> beforeHeap = session.World.Player.Items
+                .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            EpisodeTwoMoveResult managed;
+            try { managed = session.Move(thirdAction); }
+            catch (NotSupportedException error)
+            {
+                if (string.IsNullOrWhiteSpace(error.Message) || !session.World.Player.Data.AsSpan().SequenceEqual(before) ||
+                    beforeHeap.Count != session.World.Player.Items.Count || beforeHeap.Any(pair =>
+                        !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 refused level-ten third action {firstAction}/{secondAction}/{thirdAction} with an empty reason or after mutation.", error);
+                refusedThirdActions++;
+                continue;
+            }
+            byte[] expected = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedHeap = ReadAllocations(trace.GetProperty("resultAllocations"));
+            string expectedMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            int difference = FirstDifference(session.World.Player.Data, expected, 0xD000);
+            bool recordsMatch = session.World.Player.Items.Count == expectedHeap.Count && expectedHeap.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            if (managed.Moved != (trace.GetProperty("nativeReturn").GetInt32() != 0) ||
+                (managed.Message ?? "") != expectedMessage || difference >= 0 || !recordsMatch ||
+                session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16())
+                throw new InvalidDataException($"C2 captured level-ten action {firstAction}/{secondAction}/{thirdAction} differs from native: moved={managed.Moved}, data=0x{difference:X4}, heap={recordsMatch}.");
+            if (firstAction == 3 && secondAction == 3 && thirdAction == 3)
+            {
+                JsonElement fourth = root.GetProperty("fourthCase");
+                EpisodeTwoMoveResult fourthMove = session.Move(fourth.GetProperty("action").GetUInt16());
+                byte[] fourthExpected = Convert.FromHexString(fourth.GetProperty("resultDataSegment").GetString()!);
+                Dictionary<ushort, byte[]> fourthHeap = ReadAllocations(fourth.GetProperty("resultAllocations"));
+                string fourthMessage = string.Join("\n", fourth.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()).Where(message => message is not null));
+                int fourthDifference = FirstDifference(session.World.Player.Data, fourthExpected, 0xD000);
+                bool fourthRecordsMatch = session.World.Player.Items.Count == fourthHeap.Count && fourthHeap.All(pair =>
+                    session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+                if (fourthMove.Moved != (fourth.GetProperty("nativeReturn").GetInt32() != 0) ||
+                    (fourthMove.Message ?? "") != fourthMessage || fourthDifference >= 0 || !fourthRecordsMatch ||
+                    session.GeneratedFloorNextHandle != fourth.GetProperty("nextHandle").GetUInt16())
+                    throw new InvalidDataException($"C2 level-ten fourth action after 3/3/3 differs from native: data=0x{fourthDifference:X4}, heap={fourthRecordsMatch}.");
+            }
+            matchedThirdActions++;
+        }
+        if (matchedThirdActions + refusedThirdActions != thirdTraces.Length)
+            throw new InvalidDataException("C2 level-ten third-action fixture outcomes were not all replayed or refused.");
+        Console.WriteLine($"PASS C2 level-ten movement tree: {matchedThirdActions} native third actions matched; {refusedThirdActions} explicitly refused unchanged; the 3/3/3/3 continuation also matches.");
+    }
+
+    static void CheckCapturedLevelNineFirstMovement(NeImage image)
+    {
+        string fixturePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-nine-first-movement-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(fixturePath);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) !=
+            "e145828f973a0681acc9afe3e8f29924cc366e8ad00266b8102387af1676f3ed")
+            throw new InvalidDataException("C2 level-nine first-movement fixture bytes changed.");
+        using var file = File.OpenRead(fixturePath);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        string parentPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz"));
+        if (image.Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(parentPath))) !=
+            root.GetProperty("parentFixtureSha256").GetString() || root.GetProperty("traces").GetArrayLength() != 8 ||
+            !root.GetProperty("traces").EnumerateArray().Select(trace => trace.GetProperty("action").GetUInt16())
+                .SequenceEqual(Enumerable.Range(1, 8).Select(action => (ushort)action)))
+            throw new InvalidDataException("C2 level-nine first-movement fixture identity or coverage changed.");
+
+        byte[] sourceData = Convert.FromHexString(root.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(root.GetProperty("sourceAllocations"));
+        Dictionary<ushort, byte[]> sourceCaches = root.GetProperty("sourceGlobalAllocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        EpisodeTwoStartSession CreateSession()
+        {
+            byte[] data = sourceData.ToArray();
+            Dictionary<ushort, byte[]> records = sourceRecords.ToDictionary(pair => pair.Key,
+                pair => pair.Value.ToArray());
+            var objects = new Dictionary<byte, byte[]>();
+            var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                objects.Add((byte)index, records[handle]);
+                handles.Add((byte)index, handle);
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+                (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+                new(data[0x4e23], data[0x4e22]), objects, handles, sourceCaches);
+            return new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, capturedLevelNineFloor: true,
+                generatedFloorNextHandle: root.GetProperty("sourceNextHandle").GetUInt16());
+        }
+
+        var changedSession = CreateSession();
+        ItemStore.Put(changedSession.World.Player.Data, 0x4e02,
+            (ushort)(ItemStore.Word(changedSession.World.Player.Data, 0x4e02) ^ 1));
+        byte[] changedData = changedSession.World.Player.Data.ToArray();
+        try
+        {
+            _ = changedSession.Move(3);
+            throw new InvalidDataException("C2 altered level-nine entry unexpectedly passed its movement evidence gate.");
+        }
+        catch (NotSupportedException exception) when (exception.Message ==
+            "C2 level-nine movement is recovered only from the captured descent state.")
+        {
+            if (!changedSession.World.Player.Data.AsSpan().SequenceEqual(changedData))
+                throw new InvalidDataException("C2 altered level-nine movement refusal mutated the source state.");
+        }
+
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            EpisodeTwoStartSession session = CreateSession();
+            ushort action = trace.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult result = session.Move(action);
+            byte[] expectedData = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(trace.GetProperty("resultAllocations"));
+            Dictionary<ushort, byte[]> actualRecords = session.World.Player.Items
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles)
+                actualRecords[pair.Value] = session.World.MapObjects[pair.Key];
+            Dictionary<ushort, byte[]> expectedCaches = trace.GetProperty("resultGlobalAllocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            string expectedMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            bool dataMatches = session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000));
+            bool recordsMatch = actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            bool cachesMatch = session.GeneratedFloorCaches.Count == expectedCaches.Count && expectedCaches.All(pair =>
+                session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            byte[] actualData = session.World.Player.Data;
+            if (actualData[0x4e23] != expectedData[0x4e23] || actualData[0x4e22] != expectedData[0x4e22] ||
+                !dataMatches || !recordsMatch || !cachesMatch ||
+                session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16() ||
+                result.Message != (expectedMessage.Length == 0 ? null : expectedMessage))
+                throw new InvalidDataException($"C2 level-nine first action {action} differs from native gameplay data, heap, cache, allocator or message.");
+        }
+        Console.WriteLine("PASS C2 level-nine first movement: all eight first-action branches match native, including the hidden speed glyph and its due species-23 turn.");
+    }
+
+    static void CheckCapturedLevelNineFollowupMovement(NeImage image)
+    {
+        string fixturePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-nine-followup-movement-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(fixturePath);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) !=
+            "9909d26a4816c2170745c5bfc3033024e35cc92b3063b0b406ec01bc82b7c2f3")
+            throw new InvalidDataException("C2 level-nine follow-up fixture bytes changed.");
+        using var file = File.OpenRead(fixturePath);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (image.Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            root.GetProperty("parentFixtureSha256").GetString() !=
+                Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.GetFullPath(Path.Combine(
+                    AppContext.BaseDirectory, "../../../..",
+                    "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz"))))) ||
+            root.GetProperty("secondAction4Traces").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 level-nine follow-up fixture identity or coverage changed.");
+
+        byte[] sourceData = Convert.FromHexString(root.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(root.GetProperty("sourceAllocations"));
+        Dictionary<ushort, byte[]> sourceCaches = root.GetProperty("sourceGlobalAllocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        int matchedBranches = 0, refusedBranches = 0;
+        foreach (JsonElement trace in root.GetProperty("secondAction4Traces").EnumerateArray())
+        {
+            byte[] data = sourceData.ToArray();
+            Dictionary<ushort, byte[]> records = sourceRecords.ToDictionary(pair => pair.Key,
+                pair => pair.Value.ToArray());
+            var objects = new Dictionary<byte, byte[]>();
+            var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                objects.Add((byte)index, records[handle]);
+                handles.Add((byte)index, handle);
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+                (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+                new(data[0x4e23], data[0x4e22]), objects, handles, sourceCaches);
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, capturedLevelNineFloor: true,
+                generatedFloorNextHandle: root.GetProperty("sourceNextHandle").GetUInt16());
+            EpisodeTwoMoveResult first = session.Move(4);
+            ushort secondAction = trace.GetProperty("action").GetUInt16();
+            if (secondAction == 2)
+            {
+                byte[] nativeTrapdoorData = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+                if (ItemStore.Word(nativeTrapdoorData, 0x0096) != 10 ||
+                    trace.GetProperty("resultAllocations").GetArrayLength() != 107 || nativeTrapdoorData[0x0e12] != 1)
+                    throw new InvalidDataException("C2 captured level-nine trapdoor fixture no longer records its native level-ten population and map state.");
+                byte[] beforeData = session.World.Player.Data.ToArray();
+                Dictionary<ushort, byte[]> beforeRecords = session.World.Player.Items.ToDictionary(pair => pair.Key,
+                    pair => pair.Value.ToArray());
+                Dictionary<ushort, byte[]> beforeCaches = session.GeneratedFloorCaches.ToDictionary(pair => pair.Key,
+                    pair => pair.Value.ToArray());
+                ushort? beforeNextHandle = session.GeneratedFloorNextHandle;
+                try
+                {
+                    _ = session.Move(secondAction);
+                    throw new InvalidDataException("C2 level-nine trapdoor branch unexpectedly entered an unrecovered trapdoor-specific level-ten population path.");
+                }
+                catch (NotSupportedException exception) when (exception.Message ==
+                    "C2 level-nine action 4/action 2 reaches an unrecovered trapdoor-specific level-ten population path.")
+                {
+                    if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeData) ||
+                        session.World.Player.Items.Count != beforeRecords.Count || beforeRecords.Any(pair =>
+                            !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+                        session.GeneratedFloorCaches.Count != beforeCaches.Count || beforeCaches.Any(pair =>
+                            !session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+                        session.GeneratedFloorNextHandle != beforeNextHandle)
+                        throw new InvalidDataException("C2 level-nine trapdoor refusal mutated the captured action-four state.");
+                }
+                continue;
+            }
+            byte[] beforeFollowupData = session.World.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> beforeFollowupRecords = session.World.Player.Items.ToDictionary(pair => pair.Key,
+                pair => pair.Value.ToArray());
+            Dictionary<ushort, byte[]> beforeFollowupCaches = session.GeneratedFloorCaches.ToDictionary(pair => pair.Key,
+                pair => pair.Value.ToArray());
+            EpisodeTwoMoveResult result;
+            try { result = session.Move(secondAction); }
+            catch (NotSupportedException exception) when (exception.Message ==
+                "C2 generated-floor movement through objects, events or traps is not recovered.")
+            {
+                if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeFollowupData) ||
+                    session.World.Player.Items.Count != beforeFollowupRecords.Count || beforeFollowupRecords.Any(pair =>
+                        !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+                    session.GeneratedFloorCaches.Count != beforeFollowupCaches.Count || beforeFollowupCaches.Any(pair =>
+                        !session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 level-nine action 4/{secondAction} refusal mutated the captured action-four state.", exception);
+                refusedBranches++;
+                continue;
+            }
+            byte[] expectedData = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(trace.GetProperty("resultAllocations"));
+            Dictionary<ushort, byte[]> actualRecords = session.World.Player.Items
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles)
+                actualRecords[pair.Value] = session.World.MapObjects[pair.Key];
+            Dictionary<ushort, byte[]> expectedCaches = trace.GetProperty("resultGlobalAllocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            string expectedMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            int difference = FirstDifference(session.World.Player.Data, expectedData, 0x6000);
+            bool recordsMatch = actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            bool cachesMatch = session.GeneratedFloorCaches.Count == expectedCaches.Count && expectedCaches.All(pair =>
+                session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            if (!first.Moved || difference >= 0 || !recordsMatch || !cachesMatch ||
+                session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16() ||
+                result.Message != (expectedMessage.Length == 0 ? null : expectedMessage))
+                throw new InvalidDataException($"C2 level-nine action 4/{secondAction} differs from native: firstMoved={first.Moved}, data=0x{difference:X4}, heap={recordsMatch}, caches={cachesMatch}, message='{result.Message}'/'{expectedMessage}'.");
+            matchedBranches++;
+        }
+        if (matchedBranches + refusedBranches != 7 || refusedBranches != 0)
+            throw new InvalidDataException("C2 level-nine follow-up movement did not replay or refuse all seven non-trapdoor branches.");
+        Console.WriteLine($"PASS C2 level-nine follow-up movement: {matchedBranches} second actions after action four match native; the level-ten trapdoor refuses unchanged because its actor population is unrecovered.");
+    }
+
+    static void VerifySpeciesOneDefaultTurn(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-species-one-default-turn-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) !=
+            "f82ac28d6f9771dfe6ff31f1cf22ae1d1cff1a7b63c1fbe003a224ec8971e179")
+            throw new InvalidDataException("C2 species-one default-turn fixture bytes changed.");
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (image.Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            root.GetProperty("sourceFixtureSha256").GetString() !=
+            "88da85f16713de64264430f43b3eb32ef168a776479fd64fd7bfbd5fa79aba25")
+            throw new InvalidDataException("C2 species-one default-turn fixture targets changed native input.");
+        foreach (JsonProperty slice in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement value = slice.Value;
+            byte[] code = image.Data(image.Segments[value.GetProperty("segmentIndex").GetInt32()]);
+            int offset = value.GetProperty("offset").GetInt32(), length = value.GetProperty("length").GetInt32();
+            if (!code.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(value.GetProperty("bytes").GetString()!)) ||
+                Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) != value.GetProperty("sha256").GetString())
+                throw new InvalidDataException($"C2 species-one native {slice.Name} instruction slice changed.");
+        }
+
+        JsonElement input = root.GetProperty("input"), native = root.GetProperty("result");
+        byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("allocations"));
+        ushort actorHandle = input.GetProperty("actorHandle").GetUInt16();
+        if (ItemStore.Word(data, 0x0096) != 3 || ItemStore.Read32(data, 0x3d0a) != 0x65a ||
+            actorHandle != 0x6102 || records[actorHandle][1] != 1 || ItemStore.Word(records[actorHandle], 10) != 0x0f ||
+            ItemStore.Read32(records[actorHandle], 14) != 0x659 ||
+            !root.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1142, 0x3612 }) ||
+            !root.GetProperty("randomBounds").EnumerateArray().Select(item => item.GetInt32()).SequenceEqual(new[] { 8 }))
+            throw new InvalidDataException("C2 species-one native default-turn input or branch trace changed.");
+
+        var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records);
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            {
+                objectHandles.Add((byte)index, handle);
+                mapObjects.Add((byte)index, record);
+            }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(player, (short)ItemStore.Word(data, 0x0388),
+            (short)ItemStore.Word(data, 0x038a), new(data[0x4e23], data[0x4e22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        var items = new ItemStore(world, image);
+        var messages = new List<string>();
+        if (!session.RunGeneratedDefaultActor(data, world, items, records[actorHandle],
+                new(data[0x4e23], data[0x4e22]), ItemStore.Read32(data, 0x3d0a), messages))
+            throw new InvalidDataException("C2 species-one native default turn was refused by the recovered handler.");
+        byte[] nativeData = Convert.FromHexString(native.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(native.GetProperty("allocations"));
+        if (!data.AsSpan(0, 0xB000).SequenceEqual(nativeData.AsSpan(0, 0xB000)) || messages.Count != 0 ||
+            items.Records.Count != nativeRecords.Count || nativeRecords.Any(pair =>
+                !items.Records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            items.NextHandle != native.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException("C2 species-one native default wandering differs in gameplay data, heap or allocator state.");
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(data.AsSpan(0, 0xB000));
+        Span<byte> header = stackalloc byte[4];
+        foreach (var pair in items.Records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            digest.AppendData(header);
+            digest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(digest.GetHashAndReset()) != root.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species-one native default-turn replay digest changed.");
+    }
+
+    static void VerifySpecies96Turns(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-species-96-dormant-turn-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) !=
+            "5fa3592fb1ffcffb9f4764d2e92611c2260a6f5312ca445ba520b4b5761d15b9")
+            throw new InvalidDataException("C2 species96 dormant-turn fixture bytes changed.");
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (image.Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            root.GetProperty("sourceFixtureSha256").GetString() !=
+            "8cba5a158bc200f2922ad8cce2f6d8c9d9933de91d8760f78c80675a1c4ec0d4")
+            throw new InvalidDataException("C2 species96 dormant-turn fixture targets changed native input.");
+        foreach (JsonProperty slice in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement value = slice.Value;
+            byte[] code = image.Data(image.Segments[value.GetProperty("segmentIndex").GetInt32()]);
+            int offset = value.GetProperty("offset").GetInt32(), length = value.GetProperty("length").GetInt32();
+            if (!code.AsSpan(offset, length).SequenceEqual(Convert.FromHexString(value.GetProperty("bytes").GetString()!)) ||
+                Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) != value.GetProperty("sha256").GetString())
+                throw new InvalidDataException($"C2 species96 native {slice.Name} instruction slice changed.");
+        }
+
+        JsonElement input = root.GetProperty("input"), native = root.GetProperty("result");
+        byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("allocations"));
+        ushort actorHandle = input.GetProperty("actorHandle").GetUInt16();
+        uint clock = ItemStore.Read32(data, 0x3d0a);
+        if (ItemStore.Word(data, 0x0096) != 3 || clock != 0x65a || actorHandle != 0x60f2 ||
+            records.Count != 143 || records[actorHandle][1] != 96 || ItemStore.Word(records[actorHandle], 10) != 0x0e ||
+            ItemStore.Read32(records[actorHandle], 14) != 0x67b ||
+            !root.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1964, 0x1142, 0x1364, 0x1371 }) ||
+            root.GetProperty("randomBounds").GetArrayLength() != 0 || native.GetProperty("statusCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("C2 species96 native dormant-turn input or branch trace changed.");
+
+        var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records);
+        var world = new RecoveredEpisodeTwoStartWorld(player, (short)ItemStore.Word(data, 0x0388),
+            (short)ItemStore.Word(data, 0x038a), new(data[0x4e23], data[0x4e22]),
+            new Dictionary<byte, byte[]>(), new Dictionary<byte, ushort>());
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        if (!session.TryWakeGeneratedDefaultActor(data, records[actorHandle], clock))
+            throw new InvalidDataException("C2 species96 native dormant default turn was not handled.");
+        byte[] nativeData = Convert.FromHexString(native.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(native.GetProperty("allocations"));
+        if (!data.AsSpan(0, 0xB000).SequenceEqual(nativeData.AsSpan(0, 0xB000)) ||
+            records.Count != nativeRecords.Count || nativeRecords.Any(pair =>
+                !records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            input.GetProperty("nextHandle").GetUInt16() != native.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException("C2 species96 native dormant clock sync differs in gameplay data or heap state.");
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(data.AsSpan(0, 0xB000));
+        Span<byte> header = stackalloc byte[4];
+        foreach (var pair in records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            digest.AppendData(header);
+            digest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(digest.GetHashAndReset()) != root.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species96 native dormant-turn replay digest changed.");
+
+        JsonElement active = root.GetProperty("activeTurn"), activeInput = active.GetProperty("input"),
+            activeNative = active.GetProperty("result");
+        byte[] activeData = Convert.FromHexString(activeInput.GetProperty("dataSegment").GetString()!);
+        byte[] activeActor = Convert.FromHexString(activeInput.GetProperty("actor").GetString()!);
+        Dictionary<ushort, byte[]> activeRecords = ReadAllocations(input.GetProperty("allocations"));
+        activeRecords[actorHandle] = activeActor;
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort objectHandle = ItemStore.Word(activeData, 0x4a66 + index * 2);
+            if (objectHandle != 0 && activeRecords.TryGetValue(objectHandle, out byte[]? record))
+            {
+                mapObjects.Add((byte)index, record);
+                objectHandles.Add((byte)index, objectHandle);
+            }
+        }
+        var activePlayer = new RecoveredEpisodeTwoNewPlayer(activeData, ItemStore.Word(activeData, 0x4ef0), activeRecords);
+        var activeWorld = new RecoveredEpisodeTwoStartWorld(activePlayer,
+            (short)ItemStore.Word(activeData, 0x0388), (short)ItemStore.Word(activeData, 0x038a),
+            new(activeData[0x4e23], activeData[0x4e22]), mapObjects, objectHandles);
+        var activeSession = new EpisodeTwoStartSession(image, activeWorld, importedPartOne: false, showPartOneStory: false);
+        var activeItems = new ItemStore(activeWorld, image);
+        var activeMessages = new List<string>();
+        if (!activeSession.RunGeneratedFloorActors(activeData, activeWorld, activeItems, [activeActor],
+                new(activeData[0x4e23], activeData[0x4e22]), activeMessages, out _) || activeMessages.Count != 0)
+            throw new InvalidDataException("C2 species96 active/due default turn was not handled without presentation.");
+        byte[] activeNativeData = Convert.FromHexString(activeNative.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> activeNativeRecords = ReadAllocations(activeNative.GetProperty("allocations"));
+        if (!activeData.AsSpan(0, 0xb000).SequenceEqual(activeNativeData.AsSpan(0, 0xb000)) ||
+            activeItems.Records.Count != activeNativeRecords.Count || activeNativeRecords.Any(pair =>
+                !activeItems.Records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            activeItems.NextHandle != activeNative.GetProperty("nextHandle").GetUInt16() ||
+            !active.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1964, 0x1142, 0x1371 }) ||
+            !active.GetProperty("randomBounds").EnumerateArray().Select(item => item.GetInt32()).SequenceEqual([8]))
+            throw new InvalidDataException("C2 species96 active default wandering differs in data, heap, RNG or native dispatch trace.");
+        using var activeDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        activeDigest.AppendData(activeData.AsSpan(0, 0xb000));
+        foreach (var pair in activeItems.Records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            activeDigest.AppendData(header);
+            activeDigest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(activeDigest.GetHashAndReset()) != active.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species96 active-turn replay digest changed.");
+
+        JsonElement attack = root.GetProperty("adjacentAttack"), attackInput = attack.GetProperty("input"),
+            attackNative = attack.GetProperty("result");
+        byte[] attackData = Convert.FromHexString(attackInput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> attackRecords = ReadAllocations(input.GetProperty("allocations"));
+        ushort attackHandle = attackInput.GetProperty("actorHandle").GetUInt16();
+        attackRecords[attackHandle] = Convert.FromHexString(attackInput.GetProperty("actor").GetString()!);
+        var attackObjects = new Dictionary<byte, byte[]>();
+        var attackObjectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort objectHandle = ItemStore.Word(attackData, 0x4a66 + index * 2);
+            if (objectHandle != 0 && attackRecords.TryGetValue(objectHandle, out byte[]? record))
+            {
+                attackObjects.Add((byte)index, record);
+                attackObjectHandles.Add((byte)index, objectHandle);
+            }
+        }
+        var attackPlayer = new RecoveredEpisodeTwoNewPlayer(attackData, ItemStore.Word(attackData, 0x4ef0), attackRecords);
+        var attackWorld = new RecoveredEpisodeTwoStartWorld(attackPlayer,
+            (short)ItemStore.Word(attackData, 0x0388), (short)ItemStore.Word(attackData, 0x038a),
+            new(attackData[0x4e23], attackData[0x4e22]), attackObjects, attackObjectHandles);
+        var attackSession = new EpisodeTwoStartSession(image, attackWorld, importedPartOne: false, showPartOneStory: false);
+        var attackItems = new ItemStore(attackWorld, image);
+        var attackMessages = new List<string>();
+        byte[] attackNativeData = Convert.FromHexString(attackNative.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> attackNativeRecords = ReadAllocations(attackNative.GetProperty("allocations"));
+        if (!attackSession.RunGeneratedFloorActors(attackData, attackWorld, attackItems, [attackRecords[attackHandle]],
+                new(attackData[0x4e23], attackData[0x4e22]), attackMessages, out _) ||
+            !attackMessages.SequenceEqual(["The Giant Bat bites you!"]) ||
+            !attackData.AsSpan(0, 0xb000).SequenceEqual(attackNativeData.AsSpan(0, 0xb000)) ||
+            attackItems.Records.Count != attackNativeRecords.Count || attackNativeRecords.Any(pair =>
+                !attackItems.Records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            attackItems.NextHandle != attackNative.GetProperty("nextHandle").GetUInt16() ||
+            !attack.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1964, 0x1142, 0x1371 }) ||
+            !attack.GetProperty("randomBounds").EnumerateArray().Select(item => item.GetInt32()).SequenceEqual([2, 100, 2]) ||
+            attackNative.GetProperty("statusCalls").GetArrayLength() != 1 ||
+            attackNative.GetProperty("statusCalls")[0][0].GetInt32() != 1 ||
+            attackNative.GetProperty("statusCalls")[0][1].GetString() != "The Giant Bat bites you!")
+            throw new InvalidDataException("C2 species96 adjacent attack differs in data, heap, RNG, message or native dispatch trace.");
+        using var attackDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        attackDigest.AppendData(attackData.AsSpan(0, 0xb000));
+        foreach (var pair in attackItems.Records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            attackDigest.AppendData(header);
+            attackDigest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(attackDigest.GetHashAndReset()) != attack.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species96 adjacent-attack replay digest changed.");
+
+        JsonElement special = root.GetProperty("adjacentSpecial"), specialInput = special.GetProperty("input"),
+            specialNative = special.GetProperty("result");
+        byte[] specialData = Convert.FromHexString(specialInput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> specialRecords = ReadAllocations(input.GetProperty("allocations"));
+        ushort specialHandle = specialInput.GetProperty("actorHandle").GetUInt16();
+        specialRecords[specialHandle] = Convert.FromHexString(specialInput.GetProperty("actor").GetString()!);
+        var specialObjects = new Dictionary<byte, byte[]>();
+        var specialObjectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort objectHandle = ItemStore.Word(specialData, 0x4a66 + index * 2);
+            if (objectHandle != 0 && specialRecords.TryGetValue(objectHandle, out byte[]? record))
+            {
+                specialObjects.Add((byte)index, record);
+                specialObjectHandles.Add((byte)index, objectHandle);
+            }
+        }
+        var specialPlayer = new RecoveredEpisodeTwoNewPlayer(specialData, ItemStore.Word(specialData, 0x4ef0), specialRecords);
+        var specialWorld = new RecoveredEpisodeTwoStartWorld(specialPlayer,
+            (short)ItemStore.Word(specialData, 0x0388), (short)ItemStore.Word(specialData, 0x038a),
+            new(specialData[0x4e23], specialData[0x4e22]), specialObjects, specialObjectHandles);
+        var specialSession = new EpisodeTwoStartSession(image, specialWorld, importedPartOne: false, showPartOneStory: false);
+        var specialItems = new ItemStore(specialWorld, image);
+        var specialMessages = new List<string>();
+        if (!specialSession.RunGeneratedFloorActors(specialData, specialWorld, specialItems, [specialRecords[specialHandle]],
+                new(specialData[0x4e23], specialData[0x4e22]), specialMessages, out _) || specialMessages.Count != 0)
+            throw new InvalidDataException("C2 species96 blocked flee attempt did not complete without presentation.");
+        byte[] specialNativeData = Convert.FromHexString(specialNative.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> specialNativeRecords = ReadAllocations(specialNative.GetProperty("allocations"));
+        if (!specialData.AsSpan(0, 0xb000).SequenceEqual(specialNativeData.AsSpan(0, 0xb000)) ||
+            specialItems.Records.Count != specialNativeRecords.Count || specialNativeRecords.Any(pair =>
+                !specialItems.Records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            specialItems.NextHandle != specialNative.GetProperty("nextHandle").GetUInt16() ||
+            !special.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1964 }) ||
+            !special.GetProperty("randomBounds").EnumerateArray().Select(item => item.GetInt32()).SequenceEqual([2, 8, 8, 8]) ||
+            !special.GetProperty("helperCalls").EnumerateArray().Select(item =>
+                (item[0].GetInt32(), item[1].GetInt32())).SequenceEqual(new[]
+                {
+                    (15, 0x3672), (8, 0x11ac), (15, 0x3cda), (8, 0x11ac),
+                    (15, 0x3cda), (8, 0x11ac), (15, 0x3cda)
+                }) ||
+            specialNative.GetProperty("statusCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("C2 species96 blocked flee attempt differs in data, heap, RNG or native dispatch trace.");
+        using var specialDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        specialDigest.AppendData(specialData.AsSpan(0, 0xb000));
+        foreach (var pair in specialItems.Records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            specialDigest.AppendData(header);
+            specialDigest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(specialDigest.GetHashAndReset()) != special.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species96 blocked-flee replay digest changed.");
+
+        JsonElement flee = root.GetProperty("adjacentFlee"), fleeInput = flee.GetProperty("input"),
+            fleeNative = flee.GetProperty("result");
+        byte[] fleeData = Convert.FromHexString(fleeInput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> fleeRecords = ReadAllocations(input.GetProperty("allocations"));
+        ushort fleeHandle = fleeInput.GetProperty("actorHandle").GetUInt16();
+        fleeRecords[fleeHandle] = Convert.FromHexString(fleeInput.GetProperty("actor").GetString()!);
+        var fleeObjects = new Dictionary<byte, byte[]>();
+        var fleeObjectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort objectHandle = ItemStore.Word(fleeData, 0x4a66 + index * 2);
+            if (objectHandle != 0 && fleeRecords.TryGetValue(objectHandle, out byte[]? record))
+            {
+                fleeObjects.Add((byte)index, record);
+                fleeObjectHandles.Add((byte)index, objectHandle);
+            }
+        }
+        var fleePlayer = new RecoveredEpisodeTwoNewPlayer(fleeData, ItemStore.Word(fleeData, 0x4ef0), fleeRecords);
+        var fleeWorld = new RecoveredEpisodeTwoStartWorld(fleePlayer,
+            (short)ItemStore.Word(fleeData, 0x0388), (short)ItemStore.Word(fleeData, 0x038a),
+            new(fleeData[0x4e23], fleeData[0x4e22]), fleeObjects, fleeObjectHandles);
+        var fleeSession = new EpisodeTwoStartSession(image, fleeWorld, importedPartOne: false, showPartOneStory: false);
+        var fleeItems = new ItemStore(fleeWorld, image);
+        var fleeMessages = new List<string>();
+        if (!fleeSession.RunGeneratedFloorActors(fleeData, fleeWorld, fleeItems, [fleeRecords[fleeHandle]],
+                new(fleeData[0x4e23], fleeData[0x4e22]), fleeMessages, out _) || fleeMessages.Count != 0)
+            throw new InvalidDataException("C2 species96 adjacent flee relocation did not complete without presentation.");
+        byte[] fleeNativeData = Convert.FromHexString(fleeNative.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> fleeNativeRecords = ReadAllocations(fleeNative.GetProperty("allocations"));
+        if (!fleeData.AsSpan(0, 0xb000).SequenceEqual(fleeNativeData.AsSpan(0, 0xb000)) ||
+            fleeItems.Records.Count != fleeNativeRecords.Count || fleeNativeRecords.Any(pair =>
+                !fleeItems.Records.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            fleeItems.NextHandle != fleeNative.GetProperty("nextHandle").GetUInt16() ||
+            !flee.GetProperty("handlerOffsets").EnumerateArray().Select(item => item.GetInt32())
+                .SequenceEqual(new[] { 0x0ed4, 0x1964 }) ||
+            !flee.GetProperty("randomBounds").EnumerateArray().Select(item => item.GetInt32()).SequenceEqual([2, 8]) ||
+            !flee.GetProperty("helperCalls").EnumerateArray().Select(item =>
+                (item[0].GetInt32(), item[1].GetInt32())).SequenceEqual(new[]
+                {
+                    (15, 0x3672), (8, 0x11ac), (15, 0x3cda), (15, 0x3abe)
+                }) || fleeNative.GetProperty("statusCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("C2 species96 adjacent flee differs in data, heap, RNG or native helper trace.");
+        using var fleeDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        fleeDigest.AppendData(fleeData.AsSpan(0, 0xb000));
+        foreach (var pair in fleeItems.Records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, pair.Key);
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], (ushort)pair.Value.Length);
+            fleeDigest.AppendData(header);
+            fleeDigest.AppendData(pair.Value);
+        }
+        if (Convert.ToHexStringLower(fleeDigest.GetHashAndReset()) != flee.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 species96 adjacent-flee replay digest changed.");
     }
 
     static void CompareGeneratedTeleportTrap(NeImage image, JsonElement trace)
@@ -675,7 +2997,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             ushort handle = ItemStore.Word(guardedData, 0x4a66 + index * 2);
             if (handle != 0) guardedObjects.Add((byte)index, guardedRecords[handle]);
         }
-        guardedRecords[trap[3]][4] = 12;
+        guardedRecords[trap[3]][4] = 13;
         var guardedWorld = new RecoveredEpisodeTwoStartWorld(
             new RecoveredEpisodeTwoNewPlayer(guardedData, ItemStore.Word(guardedData, 0x4ef0), guardedRecords),
             (short)ItemStore.Word(guardedData, 0x0388), (short)ItemStore.Word(guardedData, 0x038a),
@@ -687,7 +3009,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         catch (NotSupportedException error) { refusal = error.Message; }
         if (refusal != "This C2 generated-floor event or trap type is not recovered." ||
             !guardedData.AsSpan().SequenceEqual(guardedBefore) ||
-            guardedRecords[trap[3]][4] != 12)
+            guardedRecords[trap[3]][4] != 13)
             throw new InvalidDataException("Unsupported C2 generated-floor trap did not refuse before mutation.");
     }
 
@@ -752,10 +3074,11 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             handles.ToDictionary(pair => pair.Key, pair => pair.Value));
         byte[] terrain = image.Data(image.Segments[17]);
         byte[] appearances = Enumerable.Range(0, 256).Select(tile => terrain[0xf6 + tile * 4]).ToArray();
+        byte[] revealMarkers = Enumerable.Range(0, 256).Select(tile => terrain[0xf5 + tile * 4]).ToArray();
         byte[] categories = Enumerable.Range(0, 256).Select(tile => terrain[0xf7 + tile * 4]).ToArray();
         var cacheItems = new ItemStore(cacheWorld, image);
         var trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetInt16()).ToArray();
-        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(cacheData, appearances,
+        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(cacheData, appearances, revealMarkers,
                 trace.GetProperty("action").GetUInt16(), allowSpikeTrap: true, advanceCalendar: false))
             throw new InvalidDataException("C2 kind-eleven trapdoor cache replay did not enter the trap tile.");
         _ = EpisodeTwoDungeonTrapActions.TriggerRandomTrapdoor(image, cacheData, cacheObjects, handles,
@@ -837,8 +3160,9 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             new(data[0x4e23], data[0x4e22]), objects, handles);
         byte[] terrain = image.Data(image.Segments[17]);
         byte[] appearances = Enumerable.Range(0, 256).Select(tile => terrain[0xf6 + tile * 4]).ToArray();
+        byte[] revealMarkers = Enumerable.Range(0, 256).Select(tile => terrain[0xf5 + tile * 4]).ToArray();
         int[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetInt32()).ToArray();
-        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, appearances,
+        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, appearances, revealMarkers,
                 trace.GetProperty("action").GetUInt16(), allowSpikeTrap: true, advanceCalendar: false))
             throw new InvalidDataException("C2 level-five boundary replay did not enter the native trap cell.");
         var items = new ItemStore(world, image);
@@ -871,6 +3195,394 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
         if (outputDifference >= 0 || !outputRecordsMatch || items.NextHandle != nativeOutput.GetProperty("nextHandle").GetUInt16())
             throw new InvalidDataException($"C2 level-five generated level differs from native output: data=0x{outputDifference:X4}, rng={ItemStore.Read32(data, 0x4fca):X8}/{ItemStore.Read32(expectedData, 0x4fca):X8}, records={actualRecords.Count}/{expectedRecords.Count} match={outputRecordsMatch}, next={items.NextHandle:X4}/{nativeOutput.GetProperty("nextHandle").GetUInt16():X4}.");
+    }
+
+    static void CheckLevelFiveSeedSearch(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-20261028-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != "4567d550651ff9b1edfe46e04d4d25ec3186f3928b01453761a630c89f591cfb")
+            throw new InvalidDataException("C2 level-five seed Search fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        if (root.GetProperty("resultSha256").GetString() != "b56c91739785326537e63aa5971e4ef7f0ef59b38a6c9e91d61c3a3f5760a994" ||
+            root.GetProperty("parentFixtureSha256").GetString() != "1f54956434c46ab07add35d9de16d6f82d92fc8f2e04a8d2ab242efea9fa6a57")
+            throw new InvalidDataException("C2 level-five seed Search fixture lineage changed.");
+        JsonElement source = root.GetProperty("input"); byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(source.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4A66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038A),
+            new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult actual = session.Move(42); JsonElement expected = root.GetProperty("result");
+        byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(expected.GetProperty("allocations"));
+        bool recordsMatch = expectedRecords.Count == session.World.Player.Items.Count && expectedRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+        string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+        byte[] actualData = session.World.Player.Data;
+        int dataDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(i => actualData[i] != expectedData[i], -1);
+        bool globalDataMatches = actualData.AsSpan(0x7000, 0x3E8C).SequenceEqual(expectedData.AsSpan(0x7000, 0x3E8C)) &&
+            actualData.AsSpan(0xB000, 0x2000).SequenceEqual(expectedData.AsSpan(0xB000, 0x2000));
+        ushort expectedNext = expected.GetProperty("nextHandle").GetUInt16();
+        if (!actual.Moved || (actual.Message ?? "") != expectedMessage ||
+            !actualData.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+            !globalDataMatches ||
+            !recordsMatch || session.GeneratedFloorNextHandle != expectedNext)
+            throw new InvalidDataException($"C2 level-five seed Search differs from native: moved={actual.Moved}, message='{actual.Message}', expected='{expectedMessage}', data@{dataDifference:x4}, globalMatch={globalDataMatches}, records={session.World.Player.Items.Count}/{expectedRecords.Count} match={recordsMatch}, next={session.GeneratedFloorNextHandle:x4}/{expectedNext:x4}.");
+        Console.WriteLine("PASS C2 level-five seed Search: native secret-door reveal, gameplay data, non-stack globals and every logical allocation match.");
+
+        string entryPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-entry-20261028-oracle.json.gz"));
+        byte[] entryBytes = File.ReadAllBytes(entryPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(entryBytes)) != "a99cdc0ce75006bf7b7a60d43dc85055758e142c13b7baae5a1da2b0c13920e6")
+            throw new InvalidDataException("C2 level-five seed secret-door entry fixture bytes changed.");
+        using var entryFile = new MemoryStream(entryBytes); using var entryGzip = new GZipStream(entryFile, CompressionMode.Decompress);
+        using JsonDocument entryFixture = JsonDocument.Parse(entryGzip); JsonElement entryRoot = entryFixture.RootElement;
+        if (entryRoot.GetProperty("resultSha256").GetString() != "fd61fbf5414aa372f74c1cca3266e4463e758c47ebebf214b12d1716e277dc1a" ||
+            entryRoot.GetProperty("parentFixtureSha256").GetString() != "4567d550651ff9b1edfe46e04d4d25ec3186f3928b01453761a630c89f591cfb")
+            throw new InvalidDataException("C2 level-five seed secret-door entry lineage changed.");
+        EpisodeTwoMoveResult entry = session.Move(3); JsonElement expectedEntry = entryRoot.GetProperty("result");
+        byte[] expectedEntryData = Convert.FromHexString(expectedEntry.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedEntryRecords = ReadAllocations(expectedEntry.GetProperty("allocations"));
+        bool entryRecordsMatch = expectedEntryRecords.Count == session.World.Player.Items.Count && expectedEntryRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+        byte[] entryData = session.World.Player.Data;
+        bool entryGlobalMatches = entryData.AsSpan(0x7000, 0x3E8C).SequenceEqual(expectedEntryData.AsSpan(0x7000, 0x3E8C)) &&
+            entryData.AsSpan(0xB000, 0x2000).SequenceEqual(expectedEntryData.AsSpan(0xB000, 0x2000));
+        if (!entry.Moved || (entry.Message ?? "") != "" || entryData[0x4E23] != 20 || entryData[0x4E22] != 18 ||
+            !entryData.AsSpan(0, 0x6000).SequenceEqual(expectedEntryData.AsSpan(0, 0x6000)) || !entryGlobalMatches ||
+            !entryRecordsMatch || session.GeneratedFloorNextHandle != expectedEntry.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException($"C2 level-five seed secret-door entry differs from native: moved={entry.Moved}, message='{entry.Message}', position=({entryData[0x4E23]},{entryData[0x4E22]}), globalMatch={entryGlobalMatches}, records={session.World.Player.Items.Count}/{expectedEntryRecords.Count} match={entryRecordsMatch}.");
+        Console.WriteLine("PASS C2 level-five seed secret-door entry: native door opening, player position, clock/RNG and every logical allocation match.");
+    }
+
+    static void CheckLevelFiveAlternateSeedStairRoute(NeImage image)
+    {
+        string rootPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        byte[] parentBytes = File.ReadAllBytes(Path.Combine(rootPath, "episode-2-generated-level-generator-level5-alt-seed-20261107.json.gz"));
+        byte[] routeBytes = File.ReadAllBytes(Path.Combine(rootPath, "episode-2-generated-level5-20261107-stair-route-oracle.json.gz"));
+        string parentFixtureHash = Convert.ToHexStringLower(SHA256.HashData(parentBytes));
+        string routeFixtureHash = Convert.ToHexStringLower(SHA256.HashData(routeBytes));
+        if (parentFixtureHash != "8b2fcbb4861b2949d8c62fcb6f7a204e87f6495d74b7ac9b954d323598397528" ||
+            routeFixtureHash != "b6ac737fddcf1fa46ec55b50e472823f97c5fda68df54eacf84cd5662c340303")
+            throw new InvalidDataException($"C2 alternate-seed stair-route fixture bytes changed: {rootPath}, parent {parentFixtureHash}, route {routeFixtureHash}.");
+        using var parentStream = new MemoryStream(parentBytes); using var parentGzip = new GZipStream(parentStream, CompressionMode.Decompress);
+        using JsonDocument parentDocument = JsonDocument.Parse(parentGzip);
+        using var routeStream = new MemoryStream(routeBytes); using var routeGzip = new GZipStream(routeStream, CompressionMode.Decompress);
+        using JsonDocument routeDocument = JsonDocument.Parse(routeGzip);
+        JsonElement parent = parentDocument.RootElement, route = routeDocument.RootElement;
+        if (image.Sha256 != SourceHash || parent.GetProperty("resultSha256").GetString() != "709bca620761225d2e4e8a61ce7ea01193a960bd2623090f13ede103ad2e4050" ||
+            route.GetProperty("parentFixtureSha256").GetString() != "8b2fcbb4861b2949d8c62fcb6f7a204e87f6495d74b7ac9b954d323598397528" ||
+            route.GetProperty("parentResultSha256").GetString() != "709bca620761225d2e4e8a61ce7ea01193a960bd2623090f13ede103ad2e4050" ||
+            route.GetProperty("resultSha256").GetString() != "e93320b499717d8906321ad6b8e5b8478fa28d1f19cfd484892f1fefcfe7d61a")
+            throw new InvalidDataException("C2 alternate-seed stair-route fixture lineage changed.");
+
+        byte[] data = Convert.FromHexString(parent.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(parent.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4A66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038A),
+            new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorNextHandle: parent.GetProperty("allocator").GetProperty("nextHandle").GetUInt16());
+
+        bool[] nativeStackWrites = new bool[0xD000];
+        foreach (JsonElement step in route.GetProperty("steps").EnumerateArray())
+        {
+            EpisodeTwoMoveResult actual = session.Move(step.GetProperty("action").GetUInt16());
+            byte[] actualData = session.World.Player.Data;
+            byte[] expectedData = Convert.FromHexString(step.GetProperty("dataSegment").GetString()!);
+            int minimumStackPointer = step.GetProperty("minimumStackPointer").GetInt32();
+            bool nativeSearchStack = step.GetProperty("kind").GetString() == "search";
+            if (nativeSearchStack ? minimumStackPointer is < 0x7000 or > 0xAFFF : minimumStackPointer is < 0xD000 or > 0xFFFF)
+                throw new InvalidDataException("C2 alternate-seed stair route has an invalid native stack boundary.");
+            foreach (JsonElement range in step.GetProperty("stackWrites").EnumerateArray())
+            {
+                int start = range[0].GetInt32(), length = range[1].GetInt32();
+                if (start < 0xA000 || start + length > 0xB000)
+                    throw new InvalidDataException("C2 alternate-seed Search fixture contains an out-of-stack write range.");
+                Array.Fill(nativeStackWrites, true, start, length);
+            }
+            int dataDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(offset => actualData[offset] != expectedData[offset], -1);
+            if (dataDifference < 0)
+                dataDifference = Enumerable.Range(0x7000, 0x6000).FirstOrDefault(offset =>
+                    !nativeStackWrites[offset] && actualData[offset] != expectedData[offset], -1);
+            bool gameplayMatches = dataDifference < 0;
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(step.GetProperty("allocations"));
+            bool recordsMatch = expectedRecords.Count == session.World.Player.Items.Count && expectedRecords.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            string expectedMessage = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+            JsonElement expectedPlayer = step.GetProperty("player");
+            if (!actual.Moved || (actual.Message ?? "") != expectedMessage || !gameplayMatches ||
+                !recordsMatch || session.GeneratedFloorNextHandle != step.GetProperty("nextHandle").GetUInt16() ||
+                actualData[0x4E23] != expectedPlayer.GetProperty("x").GetByte() ||
+                actualData[0x4E22] != expectedPlayer.GetProperty("y").GetByte() ||
+                ItemStore.Word(actualData, 0x4E02) != unchecked((ushort)expectedPlayer.GetProperty("health").GetInt32()))
+            {
+                throw new InvalidDataException($"C2 alternate-seed stair route action{step.GetProperty("action").GetUInt16()} differs from native: kind={step.GetProperty("kind").GetString()}, position=({actualData[0x4E23]},{actualData[0x4E22]})/({expectedPlayer.GetProperty("x").GetByte()},{expectedPlayer.GetProperty("y").GetByte()}), firstDifference={(dataDifference < 0 ? "none" : $"{dataDifference:x4}:{actualData[dataDifference]:x2}!={expectedData[dataDifference]:x2}")}, records={session.World.Player.Items.Count}/{expectedRecords.Count} match={recordsMatch}, message='{actual.Message}'/'{expectedMessage}'.");
+            }
+        }
+        byte[] finalData = session.World.Player.Data;
+        if (finalData[0x4E23] != 29 || finalData[0x4E22] != 12 || finalData[0x0CF2 + (12 * 64 + 29) * 3] != 0x13)
+            throw new InvalidDataException("C2 alternate-seed native route did not end on the level-five down stair.");
+        JsonElement descent = route.GetProperty("descent");
+        if (!descent.GetProperty("dispatcherReturned").GetBoolean() ||
+            descent.GetProperty("dispatcherStop").ValueKind != JsonValueKind.Null ||
+            descent.GetProperty("stages").EnumerateObject().Select(stage => stage.Name).SequenceEqual(
+                new[] { "beforeContainers", "floorItems", "beforeTraps", "afterTraps" }) is false ||
+            descent.GetProperty("minimumStackPointer").GetUInt16() != 0xbdee ||
+            descent.GetProperty("localLockCounts").EnumerateObject().Any() ||
+            descent.GetProperty("allocations").GetArrayLength() != 189 ||
+            descent.GetProperty("nextHandle").GetUInt16() != 0x618e)
+            throw new InvalidDataException("C2 alternate level-five action10 fixture lacks a complete lock-safe native level-six transition.");
+        foreach (JsonProperty stage in descent.GetProperty("stages").EnumerateObject())
+        {
+            byte[] stageData = Convert.FromHexString(stage.Value.GetProperty("data").GetString()!);
+            if (ItemStore.Word(stageData, 0x0096) != 6 || ItemStore.Word(stageData, 0x0388) != 64 ||
+                stage.Value.GetProperty("allocations").GetArrayLength() != stage.Name switch
+                {
+                    "beforeContainers" => 129,
+                    "floorItems" => 173,
+                    "beforeTraps" => 185,
+                    "afterTraps" => 189,
+                    _ => -1
+                })
+                throw new InvalidDataException($"C2 alternate level-five descent has an invalid native level-six {stage.Name} population stage.");
+        }
+        EpisodeTwoMoveResult descentResult = session.Move(descent.GetProperty("action").GetUInt16());
+        byte[] managedLevelSix = session.World.Player.Data;
+        byte[] nativeLevelSix = Convert.FromHexString(descent.GetProperty("dataSegment").GetString()!);
+        int levelSixDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(offset =>
+            managedLevelSix[offset] != nativeLevelSix[offset], -1);
+        Dictionary<ushort, byte[]> nativeLevelSixRecords = ReadAllocations(descent.GetProperty("allocations"));
+        bool levelSixRecordsMatch = nativeLevelSixRecords.Count == session.World.Player.Items.Count &&
+            nativeLevelSixRecords.All(pair => session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) &&
+                record.AsSpan().SequenceEqual(pair.Value));
+        if (!descentResult.Moved || (descentResult.Message ?? "") != "" || levelSixDifference >= 0 ||
+            !levelSixRecordsMatch || session.GeneratedFloorNextHandle != descent.GetProperty("nextHandle").GetUInt16() ||
+            managedLevelSix[0x4e23] != nativeLevelSix[0x4e23] || managedLevelSix[0x4e22] != nativeLevelSix[0x4e22])
+            throw new InvalidDataException("C2 alternate level-five action10 differs from the complete native level-six transition.");
+        Console.WriteLine("PASS C2 alternate level-five seed route: all 36 actions match; managed action10 builds level6 with matching gameplay data, player landing, 189 logical records and allocator handle.");
+    }
+
+    static void CheckLevelFiveSeedCorridorAlt43Search(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-corridor-alt43-search-20261029-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(bytes)) != "f015c65ed6d6c5ccdac435ea490daa4ce159ee451bc4fa739ba3f43f183672ba")
+            throw new InvalidDataException("C2 level-five alt43 Search fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        if (root.GetProperty("resultSha256").GetString() != "2e3c6a86408413a3cd76eb1fc99535985a03654c499ba47cc9d18f6470faf27f" ||
+            root.GetProperty("parentFixtureSha256").GetString() != "ee273d77872ad2f55582b6a43abd6ddf74ffd5ba013867b04630dfdd321bee57" ||
+            root.GetProperty("parentResultSha256").GetString() != "61b946efd1a5d450c3abdb2eb8291399c85fb567e0ae3d02851c384a126ec6c0")
+            throw new InvalidDataException("C2 level-five alt43 Search fixture lineage changed.");
+        JsonElement source = root.GetProperty("input"); byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(source.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4A66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038A),
+            new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult actual = session.Move(42); JsonElement expected = root.GetProperty("result");
+        byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(expected.GetProperty("allocations"));
+        bool recordsMatch = expectedRecords.Count == session.World.Player.Items.Count && expectedRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+        byte[] actualData = session.World.Player.Data;
+        bool globalDataMatches = actualData.AsSpan(0x7000, 0x3E8C).SequenceEqual(expectedData.AsSpan(0x7000, 0x3E8C)) &&
+            actualData.AsSpan(0xB000, 0x2000).SequenceEqual(expectedData.AsSpan(0xB000, 0x2000));
+        string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+        if (!actual.Moved || (actual.Message ?? "") != expectedMessage ||
+            !actualData.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) || !globalDataMatches ||
+            !recordsMatch || session.GeneratedFloorNextHandle != expected.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException($"C2 level-five alt43 Search differs from native: moved={actual.Moved}, message='{actual.Message}', expected='{expectedMessage}', global={globalDataMatches}, records={session.World.Player.Items.Count}/{expectedRecords.Count} match={recordsMatch}.");
+        Console.WriteLine("PASS C2 level-five alt43 Search: native Search, scheduler, map/RNG and complete heap match.");
+    }
+
+    static void CheckLevelFiveSeedCorridorSearch(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-corridor5-20261029-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(bytes)) != "06f630040523d02fc73ab467ce59ca53c1c109f3039a9cddafd311027b6172f1")
+            throw new InvalidDataException("C2 level-five corridor Search fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        if (root.GetProperty("resultSha256").GetString() != "f25863d2ba74771765165473b76c4461fed7d5ae9f0fd89ab98aed13c110a17d" ||
+            root.GetProperty("parentFixtureSha256").GetString() != "3f9e2384d8effd3388525b4bb7a099237183daa1bd46e5ae4f6654bf99aa7b88" ||
+            root.GetProperty("parentResultSha256").GetString() != "4645f8266d513a99c2c5e94c639f7e531833c6e7312df22423e01b9e051ba01f")
+            throw new InvalidDataException("C2 level-five corridor Search fixture lineage changed.");
+        JsonElement source = root.GetProperty("input"); byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(source.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4A66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038A),
+            new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult actual = session.Move(42); JsonElement expected = root.GetProperty("result");
+        byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(expected.GetProperty("allocations"));
+        bool recordsMatch = expectedRecords.Count == session.World.Player.Items.Count && expectedRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+        byte[] actualData = session.World.Player.Data;
+        bool globalDataMatches = actualData.AsSpan(0x7000, 0x3E8C).SequenceEqual(expectedData.AsSpan(0x7000, 0x3E8C)) &&
+            actualData.AsSpan(0xB000, 0x2000).SequenceEqual(expectedData.AsSpan(0xB000, 0x2000));
+        string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+        if (!actual.Moved || (actual.Message ?? "") != expectedMessage ||
+            !actualData.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) || !globalDataMatches ||
+            !recordsMatch || session.GeneratedFloorNextHandle != expected.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException($"C2 level-five corridor Search differs from native: moved={actual.Moved}, message='{actual.Message}', expected='{expectedMessage}', global={globalDataMatches}, records={session.World.Player.Items.Count}/{expectedRecords.Count} match={recordsMatch}.");
+        Console.WriteLine("PASS C2 level-five corridor Search: native dead-end scan, scheduler, map/RNG and complete heap match.");
+
+        string repeatsPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-corridor5-repeats-20261029-oracle.json.gz"));
+        byte[] repeatsBytes = File.ReadAllBytes(repeatsPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(repeatsBytes)) != "733bcb112e53699e1e94817d8fb66247eb177fb6c8fa958418d1c4b3ff4663be")
+            throw new InvalidDataException("C2 level-five repeated corridor Search fixture bytes changed.");
+        using var repeatsFile = new MemoryStream(repeatsBytes); using var repeatsGzip = new GZipStream(repeatsFile, CompressionMode.Decompress);
+        using JsonDocument repeatsFixture = JsonDocument.Parse(repeatsGzip); JsonElement repeatsRoot = repeatsFixture.RootElement;
+        if (repeatsRoot.GetProperty("resultSha256").GetString() != "0d5f1af9e719dd3451801a7e1313cb8d49c71a56f35a4a90987a83ad61d19fa6" ||
+            repeatsRoot.GetProperty("parentFixtureSha256").GetString() != "06f630040523d02fc73ab467ce59ca53c1c109f3039a9cddafd311027b6172f1" ||
+            repeatsRoot.GetProperty("parentResultSha256").GetString() != "f25863d2ba74771765165473b76c4461fed7d5ae9f0fd89ab98aed13c110a17d")
+            throw new InvalidDataException("C2 level-five repeated corridor Search fixture lineage changed.");
+        foreach (JsonElement search in repeatsRoot.GetProperty("searches").EnumerateArray())
+        {
+            EpisodeTwoMoveResult repeated = session.Move(42); JsonElement expectedSearch = search.GetProperty("state");
+            byte[] searchData = Convert.FromHexString(expectedSearch.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> searchRecords = ReadAllocations(expectedSearch.GetProperty("allocations"));
+            bool searchRecordsMatch = searchRecords.Count == session.World.Player.Items.Count && searchRecords.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            byte[] actualSearchData = session.World.Player.Data;
+            bool searchGlobalsMatch = actualSearchData.AsSpan(0x7000, 0x3E8C).SequenceEqual(searchData.AsSpan(0x7000, 0x3E8C)) &&
+                actualSearchData.AsSpan(0xB000, 0x2000).SequenceEqual(searchData.AsSpan(0xB000, 0x2000));
+            string searchMessage = string.Join("\n", search.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+            if (!repeated.Moved || (repeated.Message ?? "") != searchMessage ||
+                !actualSearchData.AsSpan(0, 0x6000).SequenceEqual(searchData.AsSpan(0, 0x6000)) || !searchGlobalsMatch ||
+                !searchRecordsMatch || session.GeneratedFloorNextHandle != expectedSearch.GetProperty("nextHandle").GetUInt16())
+                throw new InvalidDataException($"C2 level-five repeated corridor Search {search.GetProperty("repeat").GetInt32()} differs from native: message='{repeated.Message}', expected='{searchMessage}', globals={searchGlobalsMatch}, records={session.World.Player.Items.Count}/{searchRecords.Count} match={searchRecordsMatch}.");
+        }
+        Console.WriteLine("PASS C2 level-five corridor Search continuation: five native repeats match the full gameplay and heap state.");
+    }
+
+    static void CheckLevelFiveSeedFrontier(NeImage image, string ordinal, string fixtureHash, string fixtureResultHash,
+        string parentFixtureHash, string parentResultHash, int[] routeActions, string captureDate = "20261028")
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            $"CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-{ordinal}-{captureDate}-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != fixtureHash)
+            throw new InvalidDataException($"C2 independent level-five {ordinal}-action fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument oracle = JsonDocument.Parse(gzip); JsonElement root = oracle.RootElement;
+        if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
+            root.GetProperty("resultSha256").GetString() != fixtureResultHash ||
+            root.GetProperty("parentFixtureSha256").GetString() != parentFixtureHash ||
+            root.GetProperty("parentResultSha256").GetString() != parentResultHash)
+            throw new InvalidDataException($"C2 independent level-five {ordinal}-action fixture lineage changed.");
+        JsonElement route = root.GetProperty("route");
+        if (!routeActions.Select((action, index) => route.GetProperty($"action{index + 13}").GetInt32() == action).All(match => match))
+            throw new InvalidDataException($"C2 independent level-five {ordinal}-action route changed.");
+        JsonElement source = route.GetProperty("source"); byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        var sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+        foreach (JsonElement trace in root.GetProperty("branches").EnumerateArray())
+        {
+            byte[] data = sourceData.ToArray(); var records = sourceRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+                {
+                    mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle);
+                }
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+                (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+                new(data[0x4e23], data[0x4e22]), mapObjects, objectHandles);
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+            EpisodeTwoMoveResult result = session.Move(trace.GetProperty("action").GetUInt16());
+            byte[] actualData = session.World.Player.Data;
+            bool usesNativeStackScratch = ordinal is "search-entry-frontier" or "search-east-frontier" or "search-southeast-frontier" or "search-southeast2-frontier" or "search-southeast3-frontier" or "search-southeast4-frontier" or "search-southeast5-frontier" or "search-north-frontier" or "search-north2-frontier" or "search-north3-frontier" or "search-north4-frontier" or "search-north5-frontier" or "search-north6-frontier" or "search-north7-frontier" or "search-north8-frontier" or "search-room-frontier" or "search-room-east-frontier" or "search-room-south-frontier" or "search-room-east2-frontier" or "search-room-east3-frontier" or "search-room-east4-frontier" or "search-room-east5-frontier" or "search-room-east6-frontier" or "search-room-east7-frontier" or "search-room-east8-frontier" or "search-room-east9-frontier" or "search-room-east10-frontier" or "search-room-northeast-frontier" or "search-room-east11-frontier" or "search-corridor1-frontier" or "search-corridor2-frontier" or "search-corridor3-frontier" or "search-corridor4-frontier" or "search-corridor5-frontier" or "search-corridor-south-frontier" or "search-corridor-south2-frontier" or "search-corridor-southwest3-frontier" or "search-corridor-southwest3-approach-frontier" or "search-corridor-alt-frontier" or "search-corridor-alt2-frontier" or "search-corridor-alt3-frontier" or "search-corridor-alt4-frontier" or "search-corridor-alt5-frontier" or "search-corridor-alt6-frontier" or "search-corridor-alt7-frontier" or "search-corridor-alt8-frontier" or "search-corridor-alt9-frontier" or "search-corridor-alt10-frontier" or "search-corridor-alt11-frontier" or "search-corridor-alt12-frontier" or "search-corridor-alt13-frontier" or "search-corridor-alt14-frontier" or "search-corridor-alt15-frontier" or "search-corridor-alt16-frontier" or "search-corridor-alt17-frontier" or "search-corridor-alt18-frontier" or "search-corridor-alt19-frontier" or "search-corridor-alt20-frontier" or "search-corridor-alt21-frontier" or "search-corridor-alt22-frontier" or "search-corridor-alt23-frontier" or "search-corridor-alt24-frontier" or "search-corridor-alt25-frontier" or "search-corridor-alt26-frontier" or "search-corridor-alt27-frontier" or "search-corridor-alt28-frontier" or "search-corridor-alt29-frontier" or "search-corridor-alt30-frontier" or "search-corridor-alt31-frontier" or "search-corridor-alt32-frontier" or "search-corridor-alt33-frontier" or "search-corridor-alt34-frontier" or "search-corridor-alt35-frontier" or "search-corridor-alt36-frontier" or "search-corridor-alt37-frontier" or "search-corridor-alt38-frontier" or "search-corridor-alt39-frontier" or "search-corridor-alt40-frontier" or "search-corridor-alt41-frontier" or "search-corridor-alt42-frontier" or "search-corridor-alt43-frontier" or "search-corridor-alt44-frontier" or "search-corridor-alt45-frontier" or "search-corridor-alt46-frontier" or "search-corridor-alt47-frontier" or "search-corridor-alt48-frontier" or "search-corridor-alt49-frontier" or "search-corridor-alt50-frontier" or "search-corridor-alt51-frontier" or "search-corridor-alt52-frontier" or "search-corridor-alt53-frontier" or "search-corridor-alt54-frontier" or "search-corridor-alt55-frontier" or "search-corridor-alt56-frontier" or "search-corridor-alt57-frontier" or "search-corridor-alt58-frontier" or "search-corridor-alt59-frontier" or "search-corridor-alt60-frontier" or "search-corridor-alt61-frontier" or "search-corridor-alt62-frontier" or "search-corridor-alt63-frontier" or "search-corridor-alt64-frontier" or "search-corridor-alt65-frontier" or "search-corridor-alt66-frontier" or "search-corridor-alt67-frontier" or "search-corridor-alt68-frontier" or "search-corridor-alt69-frontier" or "search-corridor-alt70-frontier" or "search-corridor-alt71-frontier" or "search-corridor-alt72-frontier" or "search-corridor-alt73-frontier" or "search-corridor-alt74-frontier" or "search-corridor-alt75-frontier" or "search-corridor-alt76-frontier" or "search-corridor-alt77-frontier" or "search-corridor-alt78-frontier" or "search-corridor-alt79-frontier" or "search-corridor-alt80-frontier" or "search-corridor-alt81-frontier" or "search-corridor-alt82-frontier" or "search-corridor-alt83-frontier" or "search-corridor-alt84-frontier" or "search-corridor-alt85-frontier" or "search-corridor-alt86-frontier" or "search-corridor-alt87-frontier" or "search-corridor-alt88-frontier" or "search-corridor-alt89-frontier" or "search-corridor-alt90-frontier" or "search-corridor-alt91-frontier" or "search-corridor-alt92-frontier" or "search-corridor-alt93-frontier" or "search-corridor-alt94-frontier" or "search-corridor-alt95-frontier" or "search-corridor-alt96-frontier" or "search-corridor-alt97-frontier";
+            int minimumStackPointer = ordinal is "search-corridor-south2-frontier" or "search-corridor-southwest3-frontier" or "search-corridor-southwest3-approach-frontier" or "search-corridor-alt-frontier" or "search-corridor-alt2-frontier" or "search-corridor-alt3-frontier" or "search-corridor-alt4-frontier" or "search-corridor-alt5-frontier" or "search-corridor-alt6-frontier" or "search-corridor-alt7-frontier" or "search-corridor-alt8-frontier" or "search-corridor-alt9-frontier" or "search-corridor-alt10-frontier" or "search-corridor-alt11-frontier" or "search-corridor-alt12-frontier" or "search-corridor-alt13-frontier" or "search-corridor-alt14-frontier" or "search-corridor-alt15-frontier" or "search-corridor-alt16-frontier" or "search-corridor-alt17-frontier" or "search-corridor-alt18-frontier" or "search-corridor-alt19-frontier" or "search-corridor-alt20-frontier" or "search-corridor-alt21-frontier" or "search-corridor-alt22-frontier" or "search-corridor-alt23-frontier" or "search-corridor-alt24-frontier" or "search-corridor-alt25-frontier" or "search-corridor-alt26-frontier" or "search-corridor-alt27-frontier" or "search-corridor-alt28-frontier" or "search-corridor-alt29-frontier" or "search-corridor-alt30-frontier" or "search-corridor-alt31-frontier" or "search-corridor-alt32-frontier" or "search-corridor-alt33-frontier" or "search-corridor-alt34-frontier" or "search-corridor-alt35-frontier" or "search-corridor-alt36-frontier" or "search-corridor-alt37-frontier" or "search-corridor-alt38-frontier" or "search-corridor-alt39-frontier" or "search-corridor-alt40-frontier" or "search-corridor-alt41-frontier" or "search-corridor-alt42-frontier" or "search-corridor-alt43-frontier" or "search-corridor-alt44-frontier" or "search-corridor-alt45-frontier" or "search-corridor-alt46-frontier" or "search-corridor-alt47-frontier" or "search-corridor-alt48-frontier" or "search-corridor-alt49-frontier" or "search-corridor-alt50-frontier" or "search-corridor-alt51-frontier" or "search-corridor-alt52-frontier" or "search-corridor-alt53-frontier" or "search-corridor-alt54-frontier" or "search-corridor-alt55-frontier" or "search-corridor-alt56-frontier" or "search-corridor-alt57-frontier" or "search-corridor-alt58-frontier" or "search-corridor-alt59-frontier" or "search-corridor-alt60-frontier" or "search-corridor-alt61-frontier" or "search-corridor-alt62-frontier" or "search-corridor-alt63-frontier" or "search-corridor-alt64-frontier" or "search-corridor-alt65-frontier" or "search-corridor-alt66-frontier" or "search-corridor-alt67-frontier" or "search-corridor-alt68-frontier" or "search-corridor-alt69-frontier" or "search-corridor-alt70-frontier" or "search-corridor-alt71-frontier" or "search-corridor-alt72-frontier" or "search-corridor-alt73-frontier" or "search-corridor-alt74-frontier" or "search-corridor-alt75-frontier" or "search-corridor-alt76-frontier" or "search-corridor-alt77-frontier" or "search-corridor-alt78-frontier" or "search-corridor-alt79-frontier" or "search-corridor-alt80-frontier" or "search-corridor-alt81-frontier" or "search-corridor-alt82-frontier" or "search-corridor-alt83-frontier" or "search-corridor-alt84-frontier" or "search-corridor-alt85-frontier" or "search-corridor-alt86-frontier" or "search-corridor-alt87-frontier" or "search-corridor-alt88-frontier" or "search-corridor-alt89-frontier" or "search-corridor-alt90-frontier" or "search-corridor-alt91-frontier" or "search-corridor-alt92-frontier" or "search-corridor-alt93-frontier" or "search-corridor-alt94-frontier" or "search-corridor-alt95-frontier" or "search-corridor-alt96-frontier" or "search-corridor-alt97-frontier"
+                ? trace.GetProperty("minimumStackPointer").GetInt32()
+                : 0xae8c;
+            if (usesNativeStackScratch && (minimumStackPointer is < 0x7000 or > 0xafff))
+                throw new InvalidDataException($"C2 independent level-five {ordinal} has an invalid native stack boundary.");
+            byte[] actualGameplay = usesNativeStackScratch
+                ? actualData.AsSpan(0, 0x6000).ToArray().Concat(actualData.AsSpan(0x7000, minimumStackPointer - 0x7000).ToArray())
+                    .Concat(actualData.AsSpan(0xb000, 0x2000).ToArray()).ToArray()
+                : actualData.AsSpan(0, 0x6000).ToArray().Concat(actualData.AsSpan(0x7000, 0x6000).ToArray()).ToArray();
+            byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(trace.GetProperty("allocations"));
+            HashSet<ushort> stackScratchRecords = expectedRecords.Where(pair =>
+            {
+                int pointer = ItemStore.Word(nativeData, pair.Key);
+                return usesNativeStackScratch && pointer < 0xb000 && pointer + pair.Value.Length > minimumStackPointer;
+            }).Select(pair => pair.Key).ToHashSet();
+            bool sameRecordHandles = expectedRecords.Keys.ToHashSet().SetEquals(session.World.Player.Items.Keys);
+            bool recordsMatch = sameRecordHandles && expectedRecords.Where(pair => !stackScratchRecords.Contains(pair.Key)).All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            KeyValuePair<ushort, byte[]> differingRecord = expectedRecords.FirstOrDefault(pair =>
+                !stackScratchRecords.Contains(pair.Key) &&
+                (!session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)));
+            string recordDifference = differingRecord.Value is null ? "none" : $"{differingRecord.Key:x4}:{Convert.ToHexString(differingRecord.Value)}!{(session.World.Player.Items.TryGetValue(differingRecord.Key, out byte[]? actual) ? Convert.ToHexString(actual) : "missing")}";
+            bool moved = nativeData[0x4e23] != sourceData[0x4e23] || nativeData[0x4e22] != sourceData[0x4e22];
+            string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()));
+            string actualGameplayHash = Convert.ToHexStringLower(SHA256.HashData(actualGameplay));
+            string expectedGameplayHash = trace.GetProperty("gameplayDataSha256").GetString()!;
+            if (result.Moved != moved || actualGameplayHash != expectedGameplayHash ||
+                !recordsMatch || (result.Message ?? "") != nativeMessage ||
+                session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16())
+            {
+                int difference = Enumerable.Range(0, 0x6000).FirstOrDefault(i => actualData[i] != nativeData[i], -1);
+                if (difference < 0) difference = Enumerable.Range(0x7000, minimumStackPointer - 0x7000).FirstOrDefault(i => actualData[i] != nativeData[i], -1);
+                if (difference < 0) difference = Enumerable.Range(0xb000, 0x2000).FirstOrDefault(i => actualData[i] != nativeData[i], -1);
+                throw new InvalidDataException($"C2 independent level-five seed {ordinal} action{trace.GetProperty("action").GetUInt16()} differs from native: moved={result.Moved}/{moved}, position=({actualData[0x4e23]},{actualData[0x4e22]})/({nativeData[0x4e23]},{nativeData[0x4e22]}), data={actualGameplayHash}/{expectedGameplayHash}, firstDifference={(difference < 0 ? "none" : $"{difference:x4}:{actualData[difference]:x2}!={nativeData[difference]:x2}")}, records={session.World.Player.Items.Count}/{expectedRecords.Count} handles={sameRecordHandles} match={recordsMatch}, stackScratchRecords={string.Join(',', stackScratchRecords.Select(handle => handle.ToString("x4")))}, firstRecordDifference={recordDifference}, message='{result.Message}'/'{nativeMessage}', next={session.GeneratedFloorNextHandle:x4}/{trace.GetProperty("nextHandle").GetUInt16():x4}.");
+            }
+        }
+        Console.WriteLine($"PASS C2 independent level-five seed {ordinal} movement: {root.GetProperty("branches").GetArrayLength()} captured native branch(es) match gameplay data and every logical record.");
     }
 
     static void CompareManticoreAttackVariant(NeImage image, JsonElement source, JsonElement trace,
@@ -950,9 +3662,63 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         return -1;
     }
 
+    static string GlobalAllocationHash(JsonElement allocations)
+    {
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> header = stackalloc byte[8];
+        foreach (JsonElement allocation in allocations.EnumerateArray())
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(header, allocation.GetProperty("handle").GetUInt16());
+            BinaryPrimitives.WriteUInt16LittleEndian(header[2..], allocation.GetProperty("offset").GetUInt16());
+            BinaryPrimitives.WriteUInt16LittleEndian(header[4..], allocation.GetProperty("length").GetUInt16());
+            BinaryPrimitives.WriteUInt16LittleEndian(header[6..], allocation.GetProperty("segment").GetUInt16());
+            digest.AppendData(header);
+            digest.AppendData(Convert.FromHexString(allocation.GetProperty("hex").GetString()!));
+        }
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    }
+
     static Dictionary<ushort, byte[]> ReadAllocations(JsonElement allocations) => allocations.EnumerateArray()
         .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
             item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+
+    static JsonElement FindGeneratedSceneFrame(JsonElement fixture, RecoveredEpisodeTwoStartWorld world)
+    {
+        byte[] data = world.Player.Data;
+        string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
+        return fixture.GetProperty("frames").EnumerateArray().Single(frame =>
+            frame.GetProperty("level").GetInt32() == ItemStore.Word(data, 0x0096) &&
+            frame.GetProperty("mapSha256").GetString() == mapHash &&
+            frame.GetProperty("creatureRecordsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world) &&
+            frame.GetProperty("sourceObjectsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedMapObjectsHash(world) &&
+            frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
+            frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
+            frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
+    }
+
+    static void CompareGeneratedScene(RecoveredSceneGraphics actual, JsonElement frame,
+        RecoveredEpisodeTwoStartWorld world)
+    {
+        byte[] data = world.Player.Data;
+        int width = frame.GetProperty("dimensions")[0].GetInt32();
+        int height = frame.GetProperty("dimensions")[1].GetInt32();
+        if (actual.Scene.Width != width || actual.Scene.Height != height ||
+                actual.Scene.Start.X != data[0x4E23] || actual.Scene.Start.Y != data[0x4E22] ||
+                actual.Scene.Cells.Count != width * height)
+            throw new InvalidDataException("C2 generated-floor scene dimensions or position differ from native.");
+        List<SceneDraw> expected = [];
+        foreach (JsonElement entry in frame.GetProperty("operations").EnumerateArray())
+        {
+            SceneDraw draw = EpisodeTwoSceneGraphicsRecovery.ReadOperation(entry);
+            if (draw.Kind == 2 && draw.ResourceId is 0x143 or 0x144) continue;
+            expected.Add(draw);
+        }
+        if ((data[0x4E20] & 1) == 0)
+            expected.Add(new(2, checked((ushort)(0x144 - (data[0x4E28] == 0 ? 1 : 0))),
+                checked((short)(data[0x4E23] * 32)), checked((short)(data[0x4E22] * 32)), 32, 32));
+        if (!actual.Operations.SequenceEqual(expected))
+            throw new InvalidDataException("C2 generated-floor native paint operations changed.");
+    }
 
     static bool IsViewBuffer(byte[] data, ushort handle)
     {

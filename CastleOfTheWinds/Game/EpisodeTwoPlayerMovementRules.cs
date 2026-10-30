@@ -4,40 +4,61 @@ namespace CastleOfTheWinds.Game;
 
 public static class EpisodeTwoPlayerMovementRules
 {
-    internal static bool MoveGeneratedDungeonFloorStep(Span<byte> data, ReadOnlySpan<byte> tileDefinitions, ushort action,
-        bool allowSpikeTrap = false, bool advanceCalendar = true)
+    internal static bool MoveGeneratedDungeonFloorStep(Span<byte> data, ReadOnlySpan<byte> tileDefinitions,
+        ReadOnlySpan<byte> tileRevealMarkers, ushort action,
+        bool allowSpikeTrap = false, bool allowFloorObject = false, bool allowCapturedRouteDoor = false,
+        bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
+        bool allowCapturedLevelTwentyMove = false,
+        bool advanceCalendar = true,
+        Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256 || action is < 1 or > 8)
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
         ushort level = Word(data, 0x0096);
-        int size = level switch { 3 => 48, 4 => 56, 5 => 64, _ => 0 };
+        int size = level switch { 3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
+            13 when allowCapturedLevelThirteenMove => 64, 19 when allowCapturedLevelNineteenMove => 64,
+            20 when allowCapturedLevelTwentyMove => 64, _ => 0 };
         if (size == 0 || Word(data, 0x0388) != size || Word(data, 0x038A) != size)
             throw new NotSupportedException("C2 generated-floor movement is recovered only for 48, 56 and 64 tile levels.");
-        if (data[0x4FCE] > 1 || data[0x023E] != 0 ||
-            Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 || Word(data, 0x4EE4) != 0 || Word(data, 0x3D06) != 0)
-            throw new NotSupportedException("C2 generated-floor movement with imported mode, pending state or a shifted viewport is not recovered.");
+        if (data[0x4FCE] > 1 || data[0x023E] != 0)
+            throw new NotSupportedException("C2 generated-floor movement with imported mode or pending state is not recovered.");
+        int viewX = Word(data, 0x3D92), viewY = Word(data, 0x4CEE);
+        int viewWidth = Word(data, 0x4A64), viewHeight = Word(data, 0x4E6E);
+        bool viewportUninitialized = viewWidth == 0 && viewHeight == 0 && viewX == 0 && viewY == 0 &&
+            Word(data, 0x4EE4) == 0 && Word(data, 0x3D06) == 0;
+        if (!viewportUninitialized && (viewWidth == 0 || viewHeight == 0 || viewWidth > size || viewHeight > size ||
+                 viewX + viewWidth > size || viewY + viewHeight > size ||
+                 Word(data, 0x4EE4) != viewX + viewWidth || Word(data, 0x3D06) != viewY + viewHeight))
+            throw new NotSupportedException("C2 generated-floor viewport bounds are inconsistent with the map.");
 
         int x = data[0x4E23], y = data[0x4E22];
         MapPosition? destination = MovementRules.GetBoundedDestination(action, new((short)x, (short)y), (short)size, (short)size, 0)?.Position;
         if (destination is null) throw new NotSupportedException("C2 generated-floor movement at a map boundary is not recovered.");
         int cell = 0x0CF2 + (destination.Value.Y * 64 + destination.Value.X) * 3;
         byte tile = data[cell], flags = data[cell + 1];
-        if ((!allowSpikeTrap && (data[cell + 2] != 0 || (flags & 0x09) != 0)) ||
+        bool capturedRouteDoor = (level is >= 3 and <= 5 || allowCapturedRouteDoor && level == 12 || allowCapturedLevelNineteenMove && level == 19) &&
+            (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
+            flags == 0x2e && data[cell + 2] == 0;
+        if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
             (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) || tile == 0x0D)
             throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
-        if (!TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], 0)) return false;
-
+        if (tile != 0x10 && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], 0)) return false;
         ushort actionTime = tile == 0x10 ? (ushort)100 : (ushort)50;
         ushort elapsed = ActionCostRules.ScaleRatio(
             ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
         if (advanceCalendar)
         {
-            AdvanceCalendar(data, elapsed);
+            AdvanceCalendar(data, elapsed, dayEffectExpired: dayEffectExpired,
+                advanceTimedEffects: advanceTimedEffects);
             if (elapsed != 0) data[0x4E2E] = 0;
         }
         data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
         data[0x4E22] = checked((byte)destination.Value.Y); data[0x4E23] = checked((byte)destination.Value.X);
+        EpisodeTwoPhaseDoorRules.UpdateViewport(data, destination.Value.X, destination.Value.Y, size, size);
         if (tile == 0x10) data[cell] = 0x11;
+        if ((flags & 8) != 0 || capturedRouteDoor)
+            RoomRevealRules.Reveal(data.Slice(0x0CF2, size * 64 * 3), size, size, destination.Value,
+                tileRevealMarkers, tileDefinitions);
         VisibilityRules.MarkNearby(data.Slice(0x0CF2, size * 64 * 3), size, size, destination.Value, Word(data, 0x4E26));
         return true;
     }
@@ -49,7 +70,8 @@ public static class EpisodeTwoPlayerMovementRules
         bool allowLevelTwoReturn = false, bool allowLevelTwoReturnExitStep = false,
         bool allowReturnedLevelTwoReentry = false, bool allowReturnedLevelTwoArchwayEntry = false,
         bool allowKnownDayEffectTick = false, Action<string>? dayEffectExpired = null,
-        bool runeBlockedByHelm = false)
+        bool runeBlockedByHelm = false, bool allowLevelTwoShadeStory = false,
+        Action<ushort>? advancePlayerExpiry = null, Action? beforePlayerPositionUpdate = null)
     {
         if (data.Length < 0x5000 || tileDefinitions.Length < 256) throw new ArgumentException("Expected a C2 level-zero world and all tile definitions.");
         if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
@@ -172,14 +194,31 @@ public static class EpisodeTwoPlayerMovementRules
             (origin.X == 16 ? originTile == 0x0a && data[originCell + 1] == 0x22 && data[originCell + 2] == 0 :
                 origin.X == 15 ? originTile == 0x11 && data[originCell + 1] == 6 && data[originCell + 2] == 0 :
                     originTile == 0x08 && data[originCell + 1] == 6 && data[originCell + 2] == 0);
+        int levelTwoLinkCell = 0x0cf2 + (14 * 64 + 9) * 3;
+        bool levelTwoLinkBlockedApproach = levelTwo && action == 1 && origin.X == 9 && origin.Y == 15 &&
+            originTile == 1 && data[originCell + 1] == 0 && data[originCell + 2] == 0 &&
+            data[levelTwoLinkCell] == 0x14 && data[levelTwoLinkCell + 1] == 0 && data[levelTwoLinkCell + 2] == 0;
+        bool levelTwoShadeStoryMove = allowLevelTwoShadeStory && levelTwo && action == 7 && origin.X == 4 && origin.Y == 5 &&
+            originTile == 0x0b && data[originCell + 1] == 0x26 && data[originCell + 2] == 0 && data[0x4e37] == 0;
+        bool levelTwoShadeStoryReturnMove = allowLevelTwoShadeStory && levelTwo && action == 3 && origin.Y == 5 &&
+            origin.X is >= 3 and <= 11 && data[0x4e37] == 1 &&
+            (origin.X == 3 ? originTile == 0x0b && data[originCell + 1] == 0x27 && data[originCell + 2] != 0 :
+             origin.X == 11 ? originTile == 1 && data[originCell + 1] == 2 && data[originCell + 2] == 0 :
+                originTile == 0x0b && data[originCell + 1] == 0x26 && data[originCell + 2] == 0);
+        bool levelTwoShadeStoryStairMove = allowLevelTwoShadeStory && levelTwo && action == 1 && origin.X == 9 && origin.Y == 15 &&
+            originTile == 1 && data[originCell + 1] == 2 && data[originCell + 2] == 0 && data[0x4e37] == 1;
+        bool levelTwoShadeApproach = levelTwo && action == 7 && origin.Y == 5 && origin.X is >= 5 and <= 12 &&
+            (origin.X >= 11 ? originTile == 1 && data[originCell + 1] is 0 or 2 && data[originCell + 2] == 0 :
+                originTile == 0x0b && data[originCell + 1] is 0x26 or 0x2c or 0x2d &&
+                data[originCell + 2] == 0);
         if (!levelOneStart && !returnedDescentStart && !repeatedReturnApproach && !coldConnectorStep && !repeatedDescentEntry && !levelTwoStart && !levelTwoArchway && !levelTwoReturnEntry && !levelTwoReturnExitStep && !levelTwoCorridor && !levelTwoImportedSouth && !levelTwoImportedOgreRoomEntry && !levelTwoImportedOgreRoomSouth &&
             !levelTwoHallway && !levelTwoEastRoom && !levelTwoEastRoomWestStart && !levelTwoEastRoomWestDue &&
             !levelTwoEastRoomWestWait && !levelTwoEastRoomWestPursuit && !levelTwoEastRoomSouth && !levelTwoEastRoomEast &&
             !levelTwoEastRoomNorthStart && !levelTwoEastRoomNorthWait && !levelTwoEastRoomNorthDue && !levelTwoEastRoomNorthWallStop &&
             !levelTwoEastRoomEastEdge && !levelTwoEastRoomEastWallStop && !levelTwoEastRoomSouthExit && !levelTwoEastRoomSouthWallStop &&
             !levelTwoWakeHallway && !levelTwoOgreApproach && !levelTwoWestRoomSouthEast && !levelTwoOgreRetreat && !levelTwoImportedNorthWallStop && !levelTwoWandApproach && !levelTwoWandPursuitContinuation &&
-            (data[originCell + 1] != 6 || data[originCell + 2] != 0 || originTile is 13 or 16 ||
-            !TerrainRules.CanEnter(2, originTile, tileDefinitions[originTile], data[0x411F + originTile], 0)))
+            (!levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach && (data[originCell + 1] != 6 || data[originCell + 2] != 0 || originTile is 13 or 16 ||
+            !TerrainRules.CanEnter(2, originTile, tileDefinitions[originTile], data[0x411F + originTile], 0))))
             throw new NotSupportedException("C2 movement from blocked or special terrain, or an object event, is not recovered.");
 
         bool levelTwoNorthMove = levelTwo && action == 1 && origin.X == 12 && origin.Y is >= 5 and <= 24;
@@ -208,15 +247,29 @@ public static class EpisodeTwoPlayerMovementRules
             !levelTwoHallwayMove && !levelTwoEastRoomMove && !levelTwoEastRoomWestMove && !levelTwoEastRoomWestDueMove &&
             !levelTwoEastRoomWestWaitMove && !levelTwoEastRoomWestPursuitMove && !levelTwoEastRoomSouthMove && !levelTwoEastRoomEastMove &&
             !levelTwoEastRoomNorthMove && !levelTwoEastRoomEastEdgeMove && !levelTwoEastRoomSouthExitMove &&
-            !levelTwoWakeWestMove && !levelTwoOgreMissEastMove && !levelTwoWestRoomEastMove && !levelTwoWestRoomSouthEastMove && !levelTwoImportedNorthWallMove && !levelTwoWandApproach && !levelTwoWandPursuitContinuation)
+            !levelTwoWakeWestMove && !levelTwoOgreMissEastMove && !levelTwoWestRoomEastMove && !levelTwoWestRoomSouthEastMove && !levelTwoImportedNorthWallMove && !levelTwoWandApproach && !levelTwoWandPursuitContinuation && !levelTwoLinkBlockedApproach && !levelTwoShadeStoryMove && !levelTwoShadeStoryReturnMove && !levelTwoShadeStoryStairMove && !levelTwoShadeApproach)
             throw new NotSupportedException("C2 level-two movement is recovered only on the captured corridor, hallway, east-room, Huge Ogre and Carrion Creeper routes.");
 
-        MapPosition? destination = MovementRules.GetBoundedDestination(action, origin, (short)width, (short)height, 0)?.Position;
+        MapPosition? destination = levelTwoShadeApproach
+            ? new MapPosition((short)(origin.X - 1), origin.Y)
+            : MovementRules.GetBoundedDestination(action, origin, (short)width, (short)height, 0)?.Position;
         if (destination is null && repeatedLevelOneReturn) destination = origin;
         if (destination is null || destination.Value == origin && !repeatedLevelOneReturn && !repeatedDescentEntry)
             throw new NotSupportedException("C2 movement at a map boundary is not recovered.");
         int targetCell = Cell(destination.Value);
         byte tile = data[targetCell], flags = data[targetCell + 1], objectIndex = data[targetCell + 2];
+        bool levelTwoShadeStoryTile = levelTwoShadeStoryMove && destination.Value.X == 3 && destination.Value.Y == 5 &&
+            tile == 0x0b && flags == 0x27 && objectIndex != 0;
+        bool levelTwoShadeStoryReturnTile = levelTwoShadeStoryReturnMove && destination.Value.X == origin.X + 1 && destination.Value.Y == 5 &&
+            (destination.Value.X is 11 or 12 ? tile == 1 && flags == 2 && objectIndex == 0 :
+                tile == 0x0b && flags == 0x26 && objectIndex == 0);
+        bool levelTwoShadeStoryStairTile = levelTwoShadeStoryStairMove && destination.Value.X == 9 && destination.Value.Y == 14 &&
+            tile == 0x13 && flags == 2 && objectIndex == 0;
+        bool levelTwoShadeApproachTile = levelTwoShadeApproach && destination.Value.Y == 5 && destination.Value.X == origin.X - 1 &&
+            (destination.Value.X == 11 ? tile == 1 && flags is 0 or 2 && objectIndex == 0 :
+             destination.Value.X == 10 ? tile == 0x0b && flags == 0x2f && objectIndex != 0 :
+                tile == 0x0b && flags == 0x26 && objectIndex == 0);
+        if (levelTwoLinkBlockedApproach && tile == 0x14 && flags == 0 && objectIndex == 0) return false;
         bool keepStory = allowKeepStory && action == 8 && origin.X == 28 && origin.Y == 23 &&
             destination.Value.X == 27 && destination.Value.Y == 22 && tile == 0x6c && flags == 7 && objectIndex == 31;
         bool connector = allowConnector && destination.Value.X == 20 && destination.Value.Y == 0 && tile == 0x8c && flags == 7 &&
@@ -322,23 +375,25 @@ public static class EpisodeTwoPlayerMovementRules
             destination.Value.X == 12 && destination.Value.Y == 4 && tile == 0 && flags == 2 && objectIndex == 0;
         bool levelTwoHallwayWallStop = levelTwo && action == 3 && origin.X == 23 && origin.Y == 15 &&
             destination.Value.X == 24 && destination.Value.Y == 15 && tile == 0 && flags == 2 && objectIndex == 0;
-        if (objectIndex != 0 && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile)
+        if (objectIndex != 0 && !coldStartFloorObjectStep && !keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoShadeStoryTile && !levelTwoShadeApproachTile)
             throw new NotSupportedException("C2 tile-object interactions are not recovered.");
         // Other object events, type16 mutation, and type13 pages are not recovered.
-        if (!keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
+        if (!keepStory && !levelTwoShadeStoryTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !levelTwoShadeApproachTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
             !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
             !levelTwoOgreWallStop && !levelTwoWallStop && !levelTwoHallwayWallStop && !levelTwoImportedNorthWallTile &&
             (tile is 13 or 16 || flags != 6))
             throw new NotSupportedException($"C2 movement to tile 0x{tile:x2} with flags 0x{flags:x2} at ({destination.Value.X},{destination.Value.Y}) is not recovered.");
         if (levelTwoOgreWallStop || levelTwoHallwayWallStop || levelTwoEastRoomNorthWallTile || levelTwoEastRoomEastWallTile || levelTwoEastRoomSouthWallTile || levelTwoImportedNorthWallTile) return false;
-        if (!keepStory && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
+        if (!keepStory && !levelTwoShadeStoryTile && !connector && !returnedConnector && !levelTwoConnector && !levelTwoArchwayEntry && !levelTwoReturnEntry && !levelTwoSouthCorridorTile && !levelOneReturnEntry && !levelTwoCorridorTile && !levelTwoImportedSouthTile && !levelTwoImportedOgreRoomEntryTile && !levelTwoImportedOgreRoomSouthTile && !levelTwoHallwayTile && !levelTwoEastRoomTile && !levelTwoEastRoomWestTile && !levelTwoEastRoomWestPursuitTile && !levelTwoEastRoomWestWaitTile && !levelTwoEastRoomWestPursuitNextTile && !levelTwoEastRoomSouthTile && !levelTwoEastRoomEastTile && !levelTwoEastRoomNorthStartTile && !levelTwoEastRoomNorthWaitTile && !levelTwoEastRoomNorthDueTile && !levelTwoEastRoomNorthWallTile && !levelTwoEastRoomEastEdgeTile && !levelTwoEastRoomEastWallTile && !levelTwoEastRoomSouthExitTile && !levelTwoEastRoomSouthWallTile && !levelTwoHallwayReturnTile && !levelTwoHallwayRepeatSlowTile && !levelTwoImportedWestSlowTile &&
             !levelTwoWakeWestTile && !levelTwoOgreMissEastTile && !levelTwoOgreApproachTile && !levelTwoWandApproachTile && !levelTwoWandPursuitContinuationTile && !levelTwoWestRoomEastTile && !levelTwoWestRoomSouthEastTile && !levelTwoOgreSideTile &&
-            !coldStartFloorObjectStep && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
+            !coldStartFloorObjectStep && !levelTwoShadeApproachTile && !levelTwoShadeStoryReturnTile && !levelTwoShadeStoryStairTile && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], objectIndex)) return false;
 
         ushort actionTime = levelTwo && (action != 5 || importedModeOne) && (destination.Value.Y == 18 || tile == 0x10) ? (ushort)100 : (ushort)50;
         ushort elapsed = ActionCostRules.ScaleRatio(
             ActionCostRules.ScalePercent(actionTime, Word(data, 0x4E1E)), Word(data, 0x4E1C), Word(data, 0x4E1A));
-        AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired, runeBlockedByHelm);
+        AdvanceCalendar(data, elapsed, allowKnownDayEffectTick, dayEffectExpired, runeBlockedByHelm,
+            advancePlayerExpiry: advancePlayerExpiry);
+        beforePlayerPositionUpdate?.Invoke();
 
         if (elapsed != 0) data[0x4E2E] = 0;
         data[0x4E24] = data[0x4E22]; data[0x4E25] = data[0x4E23];
@@ -355,7 +410,8 @@ public static class EpisodeTwoPlayerMovementRules
     }
 
     internal static void AdvanceCalendar(Span<byte> data, ushort elapsed, bool allowKnownDayEffectTick = false,
-        Action<string>? dayEffectExpired = null, bool runeBlockedByHelm = false)
+        Action<string>? dayEffectExpired = null, bool runeBlockedByHelm = false, Action<ushort>? advancePlayerExpiry = null,
+        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, Action<ushort>? advanceTimedEffects = null)
     {
         uint clock = BinaryPrimitives.ReadUInt32LittleEndian(data[0x3D0A..]);
         if (uint.MaxValue - clock < elapsed) throw new NotSupportedException("C2 movement clock rollover is not recovered.");
@@ -366,8 +422,11 @@ public static class EpisodeTwoPlayerMovementRules
         int hours = data[0x4D5C] + tens / 5;
         int days = hours / 12;
         int day = data[0x4D5B] + days;
+        int monthCarry = day / 10;
+        int month = data[0x4D5A] + monthCarry;
+        int years = month / 6;
         if (data[0x4D5E] > 9 || data[0x4D5D] > 4 || data[0x4D5C] > 11 || data[0x4D58] != 0 ||
-            data[0x4D59] != 0 || data[0x4D5A] != 0 || data[0x4D5B] > 9 || day > 9)
+            data[0x4D5B] > 9 || years != 0 || monthCarry != 0 && advanceMonth is null)
             throw new NotSupportedException("C2 movement into a later calendar month is not recovered.");
         ushort remainingEffect = Word(data, 0x4F1E);
         ushort effectType = Word(data, 0x4F20);
@@ -375,20 +434,27 @@ public static class EpisodeTwoPlayerMovementRules
             effectType is >= 35 and <= 39 ? 0x4A1E + (effectType - 35) * 2 : -1;
         bool shieldCallback = effectType == 3 && Word(data, 0x4F22) == 0xFFFA &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, 0x4E14) == 6;
+        bool fastnessCallback = effectType == 64 && Word(data, 0x4F22) == 0xFFCE &&
+            Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
+        bool capturedLevelSevenBaseRoomEffect = level == 7 && days == 1 &&
+            data.Slice(0x4EE6, 10).SequenceEqual(new byte[] { 1, 0, 0x90, 0, 0, 0, 0, 0, 0, 0 });
         bool runeCallback = effectType == 127 && Word(data, 0x4F22) == 0 &&
             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0;
         if (runeCallback && remainingEffect != 0 && level > 2 && !runeBlockedByHelm)
             throw new NotSupportedException("C2 Rune of Return expiry is recovered only on levels zero through two.");
-        bool singleKnownDayEffect = allowKnownDayEffectTick && remainingEffect != 0 &&
-            (shieldCallback || runeCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
-             Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, counterOffset) == 1) &&
-            Word(data, 0x4DEC) == 0;
+        bool singleKnownDayEffect = advancePlayerExpiry is null && remainingEffect != 0 && Word(data, 0x4DEC) == 0 &&
+            (fastnessCallback || allowKnownDayEffectTick &&
+             (shieldCallback || runeCallback || counterOffset >= 0 && Word(data, 0x4F22) == 0xFFFF &&
+              Word(data, 0x4F24) == 0 && Word(data, 0x4F26) == 0 && Word(data, counterOffset) == 1));
         if (days != 0 && runeCallback && remainingEffect != 0 && dayEffectExpired is null)
             throw new NotSupportedException("C2 Rune of Return expiry requires its level-transition handler.");
+        if (days >= remainingEffect && fastnessCallback && remainingEffect != 0 && dayEffectExpired is null)
+            throw new NotSupportedException("C2 Slow expiry requires the player-effect message continuation.");
         if (days != 0 &&
-            (Word(data, 0x040C) != 0 || Word(data, 0x040E) != 0 || Word(data, 0x4DEC) != 0 ||
-             remainingEffect != 0 && !singleKnownDayEffect || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
-             Word(data, 0x3D98 + level * 0x24) != 0))
+            (Word(data, 0x040C) != 0 && advanceTimedEffects is null || Word(data, 0x040E) != 0 ||
+             advancePlayerExpiry is null && (Word(data, 0x4DEC) != 0 || remainingEffect != 0 && !singleKnownDayEffect) || Word(data, 0x425A) != 0 ||
+             Word(data, 0x4EE6) != 0 && !capturedLevelSevenBaseRoomEffect && advanceDayList is null ||
+             years != 0 && Word(data, 0x3D98 + level * 0x24) != 0))
             throw new NotSupportedException("C2 movement day rollover with active time effects or level spawning is not recovered.");
 
         bool expiredDayEffect = days >= remainingEffect && singleKnownDayEffect;
@@ -397,6 +463,10 @@ public static class EpisodeTwoPlayerMovementRules
         BinaryPrimitives.WriteUInt32LittleEndian(data[0x3D0A..], clock + elapsed);
         if (days != 0)
         {
+            advancePlayerExpiry?.Invoke(checked((ushort)days));
+            advanceTimedEffects?.Invoke(checked((ushort)days));
+            if (capturedLevelSevenBaseRoomEffect) BinaryPrimitives.WriteUInt16LittleEndian(data[0x4EE6..], 0);
+            else advanceDayList?.Invoke(checked((ushort)days));
             if (singleKnownDayEffect)
             {
                 if (expiredDayEffect)
@@ -404,6 +474,11 @@ public static class EpisodeTwoPlayerMovementRules
                     BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], 0);
                     if (counterOffset >= 0) BinaryPrimitives.WriteUInt16LittleEndian(data[counterOffset..], 0);
                     if (shieldCallback) BinaryPrimitives.WriteUInt16LittleEndian(data[0x4E14..], 0);
+                    if (fastnessCallback)
+                    {
+                        short delta = BinaryPrimitives.ReadInt16LittleEndian(data[0x4F22..]);
+                        BinaryPrimitives.WriteUInt16LittleEndian(data[0x4E1C..], unchecked((ushort)(Word(data, 0x4E1C) + delta)));
+                    }
                     if (runeCallback)
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(data[0x0410..], 0);
@@ -412,13 +487,14 @@ public static class EpisodeTwoPlayerMovementRules
                 }
                 else BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], (ushort)(remainingEffect - days));
             }
-            data[0x4D5B] = checked((byte)day);
+            data[0x4D5B] = checked((byte)(day % 10));
             int health = SignedWord(data, 0x4E02), maxHealth = SignedWord(data, 0x4E04);
             if (health < maxHealth)
                 BinaryPrimitives.WriteInt16LittleEndian(data[0x4E02..], checked((short)Math.Min(health + days, maxHealth)));
             if (expiredDayEffect) dayEffectExpired?.Invoke(effectType switch
             {
                 3 => EpisodeTwoItemUseRules.ShieldExpiredMessage,
+                64 => EpisodeTwoItemUseRules.SlowExpiredMessage,
                 62 => EpisodeTwoItemUseRules.LevitationExpiredMessage,
                 35 => EpisodeTwoItemUseRules.FireResistanceExpiredMessage,
                 36 => EpisodeTwoItemUseRules.ColdResistanceExpiredMessage,
@@ -428,6 +504,11 @@ public static class EpisodeTwoPlayerMovementRules
                 127 => runeBlockedByHelm ? EpisodeTwoItemUseRules.RuneOfReturnHelmMessage : EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
                 _ => EpisodeTwoItemUseRules.DetectMonstersExpiredMessage
             });
+        }
+        if (monthCarry != 0)
+        {
+            advanceMonth!();
+            data[0x4D5A] = checked((byte)month);
         }
         data[0x4D5E] = (byte)(units % 10);
         data[0x4D5D] = (byte)(tens % 5);

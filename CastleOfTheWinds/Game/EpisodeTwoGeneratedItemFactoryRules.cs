@@ -9,7 +9,9 @@ public static class EpisodeTwoGeneratedItemFactoryRules
         ref uint random, Func<byte[], ushort> allocate, Func<ushort> createContainer,
         Func<ushort, ushort, bool> append, Action<ushort> free,
         Func<uint, (ushort Handle, uint Random)>? createRandomItem = null,
-        Func<byte, ushort, uint, uint>? initializeModeZero = null)
+        Func<byte, ushort, uint, uint>? initializeModeZero = null,
+        Func<ushort, ushort, ushort, ushort, uint, (ushort Handle, uint Random)>? createRandomItemWithParameters = null,
+        Func<ushort, ushort, ushort, bool>? appendWithMode = null)
     {
         ArgumentNullException.ThrowIfNull(allocate);
         ArgumentNullException.ThrowIfNull(createContainer);
@@ -24,7 +26,7 @@ public static class EpisodeTwoGeneratedItemFactoryRules
         if (source + length > itemSegment.Length || length < 0x1E)
             throw new InvalidDataException("C2 generated-item template length is invalid.");
         ushort contents = Word(itemSegment, source + 8);
-        if (contents > 10)
+        if (contents > 11)
             throw new NotSupportedException($"C2 generated-item template {template} has unrecovered nested loot code {contents}.");
         if (contents is >= 1 and <= 5 && createRandomItem is null)
             throw new NotSupportedException("C2 generated-item nested random loot requires the native item factory.");
@@ -67,6 +69,64 @@ public static class EpisodeTwoGeneratedItemFactoryRules
                 }
             }
             return Finish(handle, itemSegment[source + 1], template, ref random, initializeModeZero);
+        }
+        if (contents == 11)
+        {
+            if (createRandomItemWithParameters is null || appendWithMode is null)
+                throw new NotSupportedException("C2 generated-item loot code 11 requires the native parameterized item factory and mode-aware append.");
+            int nestedLevelOffset = 0x3d98 + Word(data, 0x0096) * 0x24;
+            if (nestedLevelOffset + 2 > data.Length)
+                throw new ArgumentException("C2 level record is truncated.", nameof(data));
+            ushort depth = Word(data, nestedLevelOffset);
+            RandomStep firstChance = EpisodeTwoRandomRules.Next(random, 2);
+            random = firstChance.State;
+            bool fallback = firstChance.Value == 0;
+            if (!fallback)
+            {
+                (ushort child, uint childRandom) = createRandomItemWithParameters(0, 0, 8,
+                    depth, random);
+                random = childRandom;
+                if (child == 0) fallback = true;
+                else
+                {
+                    fallback = Append(container, child, 0);
+                    if (!fallback) free(child);
+                }
+            }
+            ushort special = 0;
+            if (fallback)
+            {
+                RandomStep secondChance = EpisodeTwoRandomRules.Next(random, 2);
+                random = secondChance.State;
+                if (secondChance.Value != 0)
+                {
+                    (special, random) = createRandomItemWithParameters(0x20, 7, 16,
+                        depth, random);
+                    if (special != 0 && !Append(container, special, 0))
+                    {
+                        free(special);
+                        return Finish(handle, itemSegment[source + 1], template, ref random, initializeModeZero);
+                    }
+                }
+
+                for (int i = 0; i < 2; i++)
+                {
+                    (ushort child, uint childRandom) = createRandomItemWithParameters(0, 0, 0,
+                        depth, random);
+                    random = childRandom;
+                    if (child == 0) continue;
+                    ushort target = special == 0 ? container : special;
+                    if (Append(target, child, 0)) continue;
+                    if (special == 0) continue;
+                    if (Append(container, child, 1)) continue;
+                    free(child);
+                    break;
+                }
+            }
+            return Finish(handle, itemSegment[source + 1], template, ref random, initializeModeZero);
+
+            bool Append(ushort parent, ushort child, ushort mode)
+                => appendWithMode(parent, child, mode);
         }
         var emptyCurrency = new byte[22];
         emptyCurrency[10] = 0x10;

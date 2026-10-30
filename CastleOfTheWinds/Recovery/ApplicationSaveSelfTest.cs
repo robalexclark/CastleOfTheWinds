@@ -50,6 +50,19 @@ public static class ApplicationSaveSelfTest
         foreach (int level in Enumerable.Range(12, 9))
             VerifyGeneratedActiveCache(Path.Combine(root, "dungeon-constructor-episode-1.json.gz"), Path.Combine(root, $"application-save-generated-level{level}-episode-1.bin"), level, level <= 13 ? 0xee803e6f : 0x12345678);
         VerifyEpisodeTwoSaveRefusal(games[0], games[1], root);
+        VerifyEpisodeTwoActiveFloorSave(games[1], root);
+        VerifyEpisodeTwoActiveFloorLoad(games[1], root);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 6);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 7);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 8);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 9);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 10);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 11);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 12);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 13);
+        VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, 14);
+        foreach (int level in Enumerable.Range(15, 6))
+            VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, level);
         VerifyLiveSession(games[0]);
         VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
         VerifyManagedLoad(games[0], root);
@@ -118,6 +131,22 @@ public static class ApplicationSaveSelfTest
         byte[] nativeOpening = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-stream-episode-1.bin"));
         var nativeRestored = OpeningGameSession.RestoreApplicationSave(image, nativeOpening, 0x12345678);
         _ = nativeRestored.Snapshot();
+
+        byte[] nativeUiSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "..", "runtime", "wine-11", "episode-1-ui-save-codexprobe.cwg"));
+        if (!LevelStorage.HasValidNativePadding(new byte[4], 0) ||
+            LevelStorage.HasValidNativePadding(new byte[5], 0) ||
+            LevelStorage.HasValidNativePadding([0, 1], 0))
+            throw new InvalidDataException("Native level-cache padding acceptance exceeded the observed four zero bytes.");
+        var uiRestored = OpeningGameSession.RestoreApplicationSave(image, nativeUiSave, 0x12345678);
+        OpeningSnapshot uiState = uiRestored.Snapshot();
+        var uiScene = uiRestored.Scene().Scene;
+        var uiRoundTrip = OpeningGameSession.RestoreApplicationSave(image, uiRestored.EncodeApplicationSave(), 0x12345678);
+        OpeningSnapshot uiRoundTripState = uiRoundTrip.Snapshot();
+        int uiMapDifference = uiRestored.Data.Slice(0xce2, 0x3000).IndexOfAnyExcept(uiRoundTrip.Data.Slice(0xce2, 0x3000));
+        if (uiState.Area != 0 || uiScene.Width != 27 || uiScene.Height != 28 ||
+            uiRoundTripState.Area != uiState.Area || uiRoundTripState.Clock != uiState.Clock || uiMapDifference >= 0)
+            throw new InvalidDataException($"Managed application-save load/round trip changed the original UI save: area {uiState.Area}/{uiRoundTripState.Area}, clock {uiState.Clock}/{uiRoundTripState.Clock}, scene {uiScene.Width}x{uiScene.Height}, map difference {uiMapDifference}.");
+
         byte[] nativeDungeon = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level-episode-1.bin"));
         var dungeonRestored = OpeningGameSession.RestoreApplicationSave(image, nativeDungeon, 0x12345678);
         OpeningSnapshot dungeonState = dungeonRestored.Snapshot();
@@ -212,17 +241,567 @@ public static class ApplicationSaveSelfTest
         var fresh = new EpisodeTwoStartSession(episodeTwo, new byte[] { 40, 40, 40, 40 });
         byte[] freshData = fresh.World.Player.Data.ToArray();
         try { _ = fresh.EncodeApplicationSave(); throw new InvalidDataException("An unrecovered fresh Episode Two save was emitted."); }
-        catch (NotSupportedException ex) when (ex.Message == "Episode Two save writing is recovered only for an imported level-zero character.") { }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two save writing is recovered only for an imported character.") { }
         if (!freshData.AsSpan().SequenceEqual(fresh.World.Player.Data))
             throw new InvalidDataException("Refusing an unrecovered fresh Episode Two save changed player data.");
         VerifyEpisodeTwoNativeReloadFixture(episodeOne, episodeTwo, evidenceRoot);
+        VerifyEpisodeTwoMultiCacheSave(episodeOne, episodeTwo, evidenceRoot);
         try
         {
             OpeningGameSession.RestoreApplicationSave(episodeOne, nativeSave);
             throw new InvalidDataException("A native Episode Two save was treated as an Episode One application save.");
         }
         catch (NotSupportedException ex) when (ex.Message == "Episode Two application-save restoration is not connected.") { }
-        Console.WriteLine("PASS Episode I load refuses Episode Two saves; C2 zero-window save header and moved-character cold reload match native state, with only process-local and WNDPROC-unused stack bytes normalized.");
+        Console.WriteLine("PASS Episode I load refuses Episode Two saves; C2 zero-window and four-cache saves round-trip against native state, with only process-local and WNDPROC-unused stack bytes normalized.");
+    }
+
+    static void VerifyEpisodeTwoActiveFloorSave(NeImage image, string evidenceRoot)
+    {
+        string oraclePath = Path.Combine(evidenceRoot, "episode-2-application-save-active-floor-oracle.json");
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-active-floor.bin"));
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(oraclePath));
+        JsonElement oracle = document.RootElement;
+        if (image.Sha256 != oracle.GetProperty("episodeTwoExecutableSha256").GetString() ||
+            oracle.GetProperty("activeLevel").GetInt32() != 5 || nativeSave.Length != 15704 ||
+            Convert.ToHexStringLower(SHA256.HashData(nativeSave)) != "faa0ec86e9903209682aeef6e0480bf235ee0eb3c5745753aa543b6f4aa064cd")
+            throw new InvalidDataException($"Native C2 active level-five save fixture changed (image={image.Sha256}, fixture={oracle.GetProperty("episodeTwoExecutableSha256").GetString()}, level={oracle.GetProperty("activeLevel").GetInt32()}, bytes={nativeSave.Length}, sha={Convert.ToHexStringLower(SHA256.HashData(nativeSave))}).");
+
+        string movementPath = Path.Combine(evidenceRoot, "episode-2-generated-level-movement-oracle.json.gz");
+        using var movementFile = File.OpenRead(movementPath);
+        using var movementGzip = new GZipStream(movementFile, CompressionMode.Decompress);
+        using JsonDocument movementDocument = JsonDocument.Parse(movementGzip);
+        JsonElement movement = movementDocument.RootElement;
+        if (movement.GetProperty("resultSha256").GetString() != oracle.GetProperty("movementOracleResultSha256").GetString())
+            throw new InvalidDataException("C2 active-floor save source movement fixture changed.");
+        byte[] data = Convert.FromHexString(movement.GetProperty("initial").GetProperty("dataSegment").GetString()!);
+        if (data.Length != 0x10000 || Convert.ToHexStringLower(SHA256.HashData(data)) != oracle.GetProperty("sourceDataSha256").GetString() ||
+            Word(data, 0x0096) != 5)
+            throw new InvalidDataException("Native C2 active level-five source segment changed.");
+        var records = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement allocation in oracle.GetProperty("sourceHeap").EnumerateArray())
+        {
+            ushort handle = allocation.GetProperty("handle").GetUInt16();
+            byte[] record = Convert.FromHexString(allocation.GetProperty("record").GetString()!);
+            if (record.Length != allocation.GetProperty("length").GetInt32() || !records.TryAdd(handle, record))
+                throw new InvalidDataException($"Native C2 active-floor heap record {handle:x4} is invalid or repeated.");
+        }
+        var caches = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement block in oracle.GetProperty("sourceGlobalBlocks").EnumerateArray())
+            if (!caches.TryAdd(block.GetProperty("handle").GetUInt16(), Convert.FromHexString(block.GetProperty("bytes").GetString()!)))
+                throw new InvalidDataException("Native C2 active-floor cache handle is repeated.");
+        var objects = new Dictionary<byte, byte[]>();
+        var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index < 256; index++)
+        {
+            ushort handle = Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            if (!records.TryGetValue(handle, out byte[]? record) || record.Length != 8)
+                throw new InvalidDataException($"Native C2 active-floor object {index} has no eight-byte record.");
+            objects.Add((byte)index, record);
+            objectHandles.Add((byte)index, handle);
+        }
+        var descriptorCaches = new Dictionary<ushort, byte[]>();
+        for (int level = 0; level < 28; level++)
+        {
+            if (level == 5) continue;
+            ushort handle = Word(data, 0x3d96 + level * 36 + 6);
+            if (handle == 0) continue;
+            if (!caches.TryGetValue(handle, out byte[]? cache))
+                throw new InvalidDataException($"Native C2 level{level} cache {handle:x4} is absent from the source global blocks.");
+            descriptorCaches.Add(handle, cache);
+        }
+        ushort playerHandle = Word(data, 0x4ef0);
+        if (descriptorCaches.Count != caches.Count || !records.ContainsKey(playerHandle))
+            throw new InvalidDataException("Native C2 active-floor cache or player inventory roots changed.");
+
+        var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
+        var world = new RecoveredEpisodeTwoStartWorld(player, (short)Word(data, 0x038a), (short)Word(data, 0x0388),
+            new MapPosition(data[0x4e23], data[0x4e22]), objects, objectHandles, descriptorCaches);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: true, showPartOneStory: false);
+        byte[] beforeData = data.ToArray();
+        var beforeRecords = records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        byte[] managedSave = session.EncodeApplicationSave();
+        if (!beforeData.AsSpan().SequenceEqual(data) || beforeRecords.Any(pair =>
+                !records.TryGetValue(pair.Key, out byte[]? actual) || !pair.Value.AsSpan().SequenceEqual(actual)))
+            throw new InvalidDataException("C2 active-floor save encoding mutated the live source state.");
+
+        int table = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(28)));
+        int descriptorOffset = table + 29 * 4;
+        if (BinaryPrimitives.ReadUInt16LittleEndian(managedSave.AsSpan(descriptorOffset + 5 * 36 + 6)) != 0xa006)
+            throw new InvalidDataException("C2 active-floor save did not assign the next captured cache handle to level five.");
+        byte[] comparableNativeSave = nativeSave.ToArray();
+        comparableNativeSave.AsSpan(188, 2).Clear();
+        comparableNativeSave.AsSpan(1431, 256).Clear();
+        comparableNativeSave.AsSpan(1861, 192).Clear();
+        if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
+        {
+            int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
+                .FirstOrDefault(index => managedSave[index] != comparableNativeSave[index], -1);
+            int nativeTableOffset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(28)));
+            int managedTableOffset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(managedSave.AsSpan(28)));
+            string managedCacheHandles = string.Join(",", Enumerable.Range(0, 6).Select(level =>
+                $"{level}:{Word(managedSave, managedTableOffset + 29 * 4 + level * 36 + 6):x4}"));
+            throw new InvalidDataException(difference < 0
+                ? $"Managed C2 active-floor save length differs from native ({managedSave.Length} vs {comparableNativeSave.Length})."
+                : $"Managed C2 active-floor save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); table offsets native/managed={nativeTableOffset}/{managedTableOffset}, handles={managedCacheHandles}, table={Convert.ToHexStringLower(managedSave.AsSpan(managedTableOffset, 16))}, bytes={nativeSave.Length}/{managedSave.Length}.");
+        }
+        byte[] unsupportedData = data.ToArray();
+            BinaryPrimitives.WriteUInt16LittleEndian(unsupportedData.AsSpan(0x0096), 21);
+        byte[] unsupportedBefore = unsupportedData.ToArray();
+        var unsupportedPlayer = player with { Data = unsupportedData };
+        var unsupportedWorld = world with { Player = unsupportedPlayer };
+        var unsupportedSession = new EpisodeTwoStartSession(image, unsupportedWorld, importedPartOne: true, showPartOneStory: false);
+        try
+        {
+            _ = unsupportedSession.EncodeApplicationSave();
+            throw new InvalidDataException("An unverified active Episode Two floor save was emitted.");
+        }
+        catch (NotSupportedException ex) when (ex.Message == "Episode Two active-floor save writing is recovered only for the captured level-five through level-twenty states.") { }
+        if (!unsupportedBefore.AsSpan().SequenceEqual(unsupportedSession.World.Player.Data))
+            throw new InvalidDataException("Refusing an unverified active-floor save mutated the C2 source state.");
+        Console.WriteLine("PASS C2 active level-five application save: current occupied cache, side caches, descriptors and native file stream match; encoding leaves the live world unchanged.");
+    }
+
+    static void VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(NeImage image, string evidenceRoot, int floorLevel)
+    {
+        string saveName = $"episode-2-application-save-active-level-{(floorLevel == 6 ? "six" : floorLevel)}";
+        using JsonDocument oracleDocument = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, saveName + "-oracle.json")));
+        JsonElement oracle = oracleDocument.RootElement;
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, saveName + ".bin"));
+        if (image.Sha256 != oracle.GetProperty("episodeTwoExecutableSha256").GetString() ||
+            oracle.GetProperty("activeLevel").GetInt32() != floorLevel ||
+            nativeSave.Length != (floorLevel == 6 ? 19882 : floorLevel == 8 ? 27204 : floorLevel == 9 ? 31230 : floorLevel == 10 ? 34849 : floorLevel == 11 ? 39293 : floorLevel == 12 ? 44376 : floorLevel == 13 ? 48867 : floorLevel == 14 ? 54610 : floorLevel == 15 ? 59754 : floorLevel == 16 ? 64097 : floorLevel == 17 ? 69018 : floorLevel == 18 ? 74618 : floorLevel == 19 ? 79840 : floorLevel == 20 ? 86391 : 23135) ||
+            Convert.ToHexStringLower(SHA256.HashData(nativeSave)) != (floorLevel == 6
+                ? "2ee9c4a308d86a8d65b0e245bd14fc57502e48798ce7df6e33d4d7fb76187282"
+                : floorLevel == 8 ? "91472377af86d9208d640930ec85dc0f3aa9cf58e2d2e7666f125195e27249e1"
+                : floorLevel == 9 ? "eee73701acb288fb6d7ab713f51d511cfdd26c2d30d8d549a9ed5e7d2eab3499"
+                : floorLevel == 10 ? "4476767e7b01b1a6905f6fb54ef4d04741c415708a121a54f13c3ba0b5a4cb73"
+                : floorLevel == 11 ? "72bb5e95a9b054d118d330e6657e9468f4a63c17cdde666c0f637f221f8228c6"
+                : floorLevel == 12 ? "9c86530d7c07884f0f90bd7a73a5e72330a6195667884688b4bb484043a11c60"
+                : floorLevel == 13 ? "0ebfa046fac114b9afdd02cd6715c8bf9d0019de6abcf2acda054adf2b91d5f9"
+                : floorLevel == 14 ? "42f94355604dfa6d6fbdc6299ef28b6d6a76351943dfe3dbb883596148a44dbd"
+                : floorLevel == 15 ? "115bd83ab3129c69f77b14ac4b530071cc744a0717809595a81e598f20e7ccb8"
+                : floorLevel == 16 ? "3bb633c377922d46f45baddb3cf2e5d43f63e18850dcc5ed71b09741f1a876b6"
+                : floorLevel == 17 ? "cb4a04be07a548b578065cba0a3cbed832b5b2b7c156bbb6569a657e07162d97"
+                : floorLevel == 18 ? "5b718859d26c86837b6601b8f008df003a12ac88b47fddbdb291ad1e72247c46"
+                : floorLevel == 19 ? "56d893c23776b35fcb8d21509bca7ab239953232a697f5420900c3dd7dba02fe"
+                : floorLevel == 20 ? "bc7374248147dcad7abb387b8e52f7a517c36be9dc0a9a656dab3e99bf1b3d45"
+                : "a72b241d12c978ea80add03db065cf8712fc5f11b26028a82891c583a668183b"))
+            throw new InvalidDataException($"Native C2 active level-{floorLevel} save fixture changed.");
+
+        string transitionPath = Path.Combine(evidenceRoot, floorLevel switch
+        {
+            6 => "episode-2-level-six-transition-episode-2.json.gz",
+            11 => "episode-2-level-eleven-transition-oracle.json.gz",
+            12 => "episode-2-level-twelve-transition-oracle.json.gz",
+            13 => "episode-2-level-twelve-to-thirteen-oracle.json.gz",
+            14 => "episode-2-level-thirteen-to-fourteen-oracle.json.gz",
+            15 => "episode-2-level-fourteen-to-fifteen-oracle.json.gz",
+            16 => "episode-2-level-fifteen-to-sixteen-oracle.json.gz",
+            17 => "episode-2-level-sixteen-to-seventeen-oracle.json.gz",
+            18 => "episode-2-level-seventeen-to-eighteen-oracle.json.gz",
+            19 => "episode-2-level-eighteen-to-nineteen-oracle.json.gz",
+            20 => "episode-2-level-nineteen-to-twenty-oracle.json.gz",
+            _ => "episode-2-level-seven-transition-episode-2.json.gz",
+        });
+        using var transitionFile = File.OpenRead(transitionPath);
+        using var transitionGzip = new GZipStream(transitionFile, CompressionMode.Decompress);
+        using JsonDocument transitionDocument = JsonDocument.Parse(transitionGzip);
+        JsonElement transition = transitionDocument.RootElement;
+        JsonElement source = floorLevel switch
+        {
+            6 => transition.GetProperty("level6"),
+            7 => transition.GetProperty("level7").GetProperty("state"),
+            8 => transition.GetProperty("level8Descent").GetProperty("state"),
+            9 => transition.GetProperty("level9Descent").GetProperty("state"),
+            10 => transition.GetProperty("level10Descent").GetProperty("state"),
+            11 => transition.GetProperty("state"),
+            12 => transition.GetProperty("state"),
+            13 => transition.GetProperty("stair").GetProperty("state"),
+            14 => transition.GetProperty("state"),
+            15 => transition.GetProperty("state"),
+            16 => transition.GetProperty("state"),
+            17 => transition.GetProperty("state"),
+            18 => transition.GetProperty("state"),
+            19 => transition.GetProperty("state"),
+            20 => transition.GetProperty("result"),
+            _ => throw new ArgumentOutOfRangeException(nameof(floorLevel)),
+        };
+        byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        if (data.Length != 0x10000 || Convert.ToHexStringLower(SHA256.HashData(data)) != oracle.GetProperty("sourceDataSha256").GetString() ||
+            Word(data, 0x0096) != floorLevel)
+            throw new InvalidDataException($"Native C2 active level-{floorLevel} source segment changed.");
+
+        var records = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement allocation in oracle.GetProperty("sourceHeap").EnumerateArray())
+        {
+            ushort handle = allocation.GetProperty("handle").GetUInt16();
+            byte[] record = Convert.FromHexString(allocation.GetProperty("record").GetString()!);
+            if (record.Length != allocation.GetProperty("length").GetInt32() || !records.TryAdd(handle, record))
+                throw new InvalidDataException($"Native C2 level-{floorLevel} heap record {handle:x4} is invalid or repeated.");
+        }
+        var caches = new Dictionary<ushort, byte[]>();
+        foreach (JsonElement block in oracle.GetProperty("sourceGlobalBlocks").EnumerateArray())
+            if (!caches.TryAdd(block.GetProperty("handle").GetUInt16(), Convert.FromHexString(block.GetProperty("bytes").GetString()!)))
+                throw new InvalidDataException($"Native C2 level-{floorLevel} cache handle is repeated.");
+        var objects = new Dictionary<byte, byte[]>();
+        var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index < 256; index++)
+        {
+            ushort handle = Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            if (!records.TryGetValue(handle, out byte[]? record) || record.Length != 8)
+                throw new InvalidDataException($"Native C2 level-{floorLevel} object {index} has no eight-byte record.");
+            objects.Add((byte)index, record);
+            objectHandles.Add((byte)index, handle);
+        }
+        var descriptorCaches = new Dictionary<ushort, byte[]>();
+        for (int level = 0; level < 28; level++)
+        {
+            if (level == floorLevel) continue;
+            ushort handle = Word(data, 0x3d96 + level * 36 + 6);
+            if (handle == 0) continue;
+            if (!caches.TryGetValue(handle, out byte[]? cache))
+                throw new InvalidDataException($"Native C2 level{level} cache {handle:x4} is absent from the level-{floorLevel} source blocks.");
+            descriptorCaches.Add(handle, cache);
+        }
+        ushort playerHandle = Word(data, 0x4ef0);
+        if (descriptorCaches.Count != caches.Count || !records.ContainsKey(playerHandle))
+            throw new InvalidDataException($"Native C2 level-{floorLevel} cache or player inventory roots changed.");
+        var player = new RecoveredEpisodeTwoNewPlayer(data, playerHandle, records);
+        var world = new RecoveredEpisodeTwoStartWorld(player, (short)Word(data, 0x038a), (short)Word(data, 0x0388),
+            new MapPosition(data[0x4e23], data[0x4e22]), objects, objectHandles, descriptorCaches);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: true, showPartOneStory: false);
+        byte[] beforeData = data.ToArray();
+        var beforeRecords = records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        byte[] managedSave = session.EncodeApplicationSave();
+        if (!beforeData.AsSpan().SequenceEqual(data) || beforeRecords.Any(pair =>
+                !records.TryGetValue(pair.Key, out byte[]? actual) || !pair.Value.AsSpan().SequenceEqual(actual)))
+            throw new InvalidDataException($"C2 level-{floorLevel} save encoding mutated the native source state.");
+        byte[] comparableNativeSave = nativeSave.ToArray();
+        comparableNativeSave.AsSpan(188, 2).Clear();
+        comparableNativeSave.AsSpan(1431, 256).Clear();
+        comparableNativeSave.AsSpan(1861, 192).Clear();
+        if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
+        {
+            int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
+                .FirstOrDefault(index => managedSave[index] != comparableNativeSave[index], -1);
+            throw new InvalidDataException(difference < 0
+                ? $"Managed C2 level-{floorLevel} save length differs from native ({managedSave.Length} vs {comparableNativeSave.Length})."
+                : $"Managed C2 level-{floorLevel} save differs from native at {difference} ({managedSave[difference]:x2} vs {comparableNativeSave[difference]:x2}); bytes={nativeSave.Length}/{managedSave.Length}.");
+        }
+
+        JsonElement loader = oracle.GetProperty("loader");
+        var loaderRoutes = new List<(JsonElement State, string Route)> { (loader, "preloaded") };
+        if (oracle.TryGetProperty("coldLoader", out JsonElement coldLoader)) loaderRoutes.Add((coldLoader, "cold"));
+        foreach ((JsonElement state, string route) in loaderRoutes)
+        {
+            byte[] loadedData = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+            if (state.GetProperty("level").GetInt32() != floorLevel ||
+                state.GetProperty("readCalls").GetInt32() != (floorLevel == 6 ? 101 : floorLevel == 8 ? route == "cold" ? 130 : 131 : floorLevel == 9 ? route == "cold" ? 146 : 147 : floorLevel == 10 ? route == "cold" ? 161 : 162 : floorLevel == 11 ? route == "cold" ? 179 : 180 : floorLevel == 12 ? route == "cold" ? 199 : 200 : floorLevel == 13 ? route == "cold" ? 218 : 219 : floorLevel == 14 ? route == "cold" ? 241 : 242 : floorLevel == 15 ? route == "cold" ? 262 : 263 : floorLevel == 16 ? route == "cold" ? 279 : 280 : floorLevel == 17 ? route == "cold" ? 299 : 300 : floorLevel == 18 ? route == "cold" ? 321 : 322 : floorLevel == 19 ? route == "cold" ? 342 : 343 : floorLevel == 20 ? route == "cold" ? 368 : 369 : route == "cold" ? 114 : 115) ||
+                state.GetProperty("statusCalls").GetArrayLength() != 0 || loadedData.Length != 0x10000 ||
+                (route == "cold" && (!state.GetProperty("completed").GetBoolean() || state.GetProperty("returnHookCalls").GetInt32() != 1)))
+                throw new InvalidDataException($"Native C2 active level-{floorLevel} {route} load fixture changed.");
+            int expectedObjects = Enumerable.Range(1, 255).Count(index => Word(loadedData, 0x4a66 + index * 2) != 0);
+            int expectedCaches = Enumerable.Range(0, 28).Count(level => Word(loadedData, 0x3d96 + level * 36 + 6) != 0);
+            var managed = route == "cold" ? EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave) :
+                EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
+            CompareActiveFloorLoad(managed, state, route, floorLevel, expectedObjects, expectedCaches);
+        }
+        if (floorLevel == 8)
+        {
+            JsonElement[] relocations = loader.GetProperty("loaderHeapRelocations").EnumerateArray().ToArray();
+            var targetRanges = new List<(int Start, int End)>();
+            foreach (JsonElement relocation in relocations)
+            {
+                int sourcePointer = relocation.GetProperty("from").GetInt32();
+                int targetPointer = relocation.GetProperty("to").GetInt32();
+                int length = relocation.GetProperty("length").GetInt32();
+                byte[] record = Convert.FromHexString(relocation.GetProperty("record").GetString()!);
+                if (sourcePointer >= 0x10000 || sourcePointer + length <= 0xf000 ||
+                    targetPointer < 0x8000 || targetPointer + length > 0xe400 || record.Length != length ||
+                    targetRanges.Any(range => targetPointer < range.End && range.Start < targetPointer + length))
+                    throw new InvalidDataException("Native C2 level-eight movable-heap relocation fixture changed or overlaps.");
+                targetRanges.Add((targetPointer, targetPointer + length));
+            }
+            if (relocations.Length != 17)
+                throw new InvalidDataException("Native C2 level-eight loader did not relocate the 17 stack-overlapping movable blocks.");
+        }
+        Console.WriteLine(floorLevel == 9 && !oracle.TryGetProperty("coldLoader", out _)
+            ? "PASS C2 active level-9 application save: native stream and preloaded loader match; managed cold decode preserves captured state, inventory and caches."
+            : $"PASS C2 active level-{floorLevel} application save: native stream and preloaded/cold loader states match the managed path.");
+    }
+
+    static void VerifyEpisodeTwoActiveFloorLoad(NeImage image, string evidenceRoot)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot,
+            "episode-2-application-save-active-floor-oracle.json")));
+        JsonElement loader = document.RootElement.GetProperty("loader");
+        byte[] nativeData = Convert.FromHexString(loader.GetProperty("dataSegment").GetString()!);
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-active-floor.bin"));
+        if (loader.GetProperty("level").GetInt32() != 5 || loader.GetProperty("readCalls").GetInt32() != 84 ||
+            loader.GetProperty("statusCalls").GetArrayLength() != 0 || nativeData.Length != 0x10000)
+            throw new InvalidDataException("Native C2 active level-five load fixture changed.");
+
+        RecoveredEpisodeTwoStartWorld managed = EpisodeTwoApplicationSaveRecovery.Create(image, nativeSave);
+        CompareActiveFloorLoad(managed, loader, "preloaded");
+        JsonElement coldLoader = document.RootElement.GetProperty("coldLoader");
+        byte[] coldData = Convert.FromHexString(coldLoader.GetProperty("dataSegment").GetString()!);
+        if (coldLoader.GetProperty("level").GetInt32() != 5 || coldLoader.GetProperty("readCalls").GetInt32() != 84 ||
+            coldLoader.GetProperty("statusCalls").GetArrayLength() != 0 || coldData.Length != 0x10000 ||
+            !coldLoader.GetProperty("completed").GetBoolean() || coldLoader.GetProperty("returnHookCalls").GetInt32() != 1)
+            throw new InvalidDataException("Native C2 cold active level-five load fixture changed.");
+        var coldAllocations = coldLoader.GetProperty("allocations").EnumerateArray().ToDictionary(
+            allocation => allocation.GetProperty("handle").GetUInt16(),
+            allocation => Convert.FromHexString(allocation.GetProperty("record").GetString()!));
+        var coldPointers = coldLoader.GetProperty("allocations").EnumerateArray().ToDictionary(
+            allocation => allocation.GetProperty("handle").GetUInt16(),
+            allocation => allocation.GetProperty("pointer").GetUInt16());
+        if (coldAllocations.Count != 80 || Word(coldData, 0x4a66 + 23 * 2) != 0x609c ||
+            Word(coldData, 0x4a66 + 24 * 2) != 0x609e || !coldAllocations.ContainsKey(0x609c) || !coldAllocations.ContainsKey(0x609e) ||
+            !coldAllocations[0x609c].AsSpan().SequenceEqual(Convert.FromHexString("000000000b000000")) ||
+            !coldAllocations[0x609e].AsSpan().SequenceEqual(Convert.FromHexString("000000000f000000")) ||
+            Word(coldData, 0x609c) != coldPointers[0x609c] || Word(coldData, 0x609e) != coldPointers[0x609e] ||
+            !coldData.AsSpan(coldPointers[0x609c], 8).SequenceEqual(coldAllocations[0x609c]) ||
+            !coldData.AsSpan(coldPointers[0x609e], 8).SequenceEqual(coldAllocations[0x609e]))
+            throw new InvalidDataException("Native C2 cold level-five loader did not restore and remap the two map-object records.");
+        RecoveredEpisodeTwoStartWorld coldManaged = EpisodeTwoApplicationSaveRecovery.CreateCold(image, nativeSave);
+        CompareActiveFloorLoad(coldManaged, coldLoader, "cold", expectedCacheCount: 3);
+        Console.WriteLine("PASS C2 active level-five application load: preloaded and cold routes match native actor, inventory, map and cache graphs.");
+    }
+
+    static void CompareActiveFloorLoad(RecoveredEpisodeTwoStartWorld managed, JsonElement loader, string route,
+        int level = 5, int expectedObjectCount = 24, int expectedCacheCount = 4)
+    {
+        byte[] managedData = managed.Player.Data;
+        byte[] nativeData = Convert.FromHexString(loader.GetProperty("dataSegment").GetString()!);
+        if (Word(managedData, 0x0096) != level || managed.Width != 64 || managed.Height != 64 ||
+            managedData[0x4e23] != nativeData[0x4e23] || managedData[0x4e22] != nativeData[0x4e22] ||
+            !managedData.AsSpan(0x0cf2, 0x3000).SequenceEqual(nativeData.AsSpan(0x0cf2, 0x3000)) ||
+            !managedData.AsSpan(0x4ee6, 10).SequenceEqual(nativeData.AsSpan(0x4ee6, 10)) ||
+            !managedData.AsSpan(0x3d0a, 4).SequenceEqual(nativeData.AsSpan(0x3d0a, 4)) ||
+            managed.MapObjects.Count != expectedObjectCount || managed.ObjectHandles.Count != expectedObjectCount ||
+            managed.SavedLevelCaches?.Count != expectedCacheCount)
+            throw new InvalidDataException($"Managed C2 {route} active level{level} load differs: level={Word(managedData, 0x0096)}, position={managedData[0x4e23]},{managedData[0x4e22]} vs {nativeData[0x4e23]},{nativeData[0x4e22]}, map={managedData.AsSpan(0x0cf2, 0x3000).SequenceEqual(nativeData.AsSpan(0x0cf2, 0x3000))}, local={managedData.AsSpan(0x4ee6, 10).SequenceEqual(nativeData.AsSpan(0x4ee6, 10))}, clock={managedData.AsSpan(0x3d0a, 4).SequenceEqual(nativeData.AsSpan(0x3d0a, 4))}, objects={managed.MapObjects.Count}/{expectedObjectCount}, caches={managed.SavedLevelCaches?.Count}/{expectedCacheCount}.");
+
+        var nativeRecords = loader.GetProperty("allocations").EnumerateArray().ToDictionary(
+            allocation => allocation.GetProperty("handle").GetUInt16(),
+            allocation => Convert.FromHexString(allocation.GetProperty("record").GetString()!));
+        string? inventoryDifference = InventoryGraphDifference(Word(managedData, 0x4ef0), Word(nativeData, 0x4ef0),
+            handle => managed.Player.Items.TryGetValue(handle, out byte[]? record) ? record : null,
+            handle => nativeRecords.TryGetValue(handle, out byte[]? record) ? record : null);
+        if (inventoryDifference is not null)
+            throw new InvalidDataException($"Managed C2 {route} active level{level} player inventory graph differs: {inventoryDifference}.");
+        foreach (var pair in managed.MapObjects)
+        {
+            if (!managed.ObjectHandles.TryGetValue(pair.Key, out ushort handle) ||
+                !managed.Player.Items.TryGetValue(handle, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value))
+                throw new InvalidDataException($"Managed C2 {route} active level{level} object {pair.Key} has an invalid handle link.");
+            ushort nativeHandle = Word(nativeData, 0x4a66 + pair.Key * 2);
+            nativeRecords.TryGetValue(nativeHandle, out byte[]? nativeRecord);
+            if (nativeHandle == 0 || nativeRecord is null || nativeRecord.Length != 8 ||
+                !nativeRecord.AsSpan(4, 4).SequenceEqual(pair.Value.AsSpan(4, 4)))
+                throw new InvalidDataException($"Managed C2 {route} active level{level} object {pair.Key} differs from its native-restored payload.");
+            ushort actor = (ushort)(Word(pair.Value, 0) & 0xfffe), contents = Word(pair.Value, 2);
+            if ((actor != 0 && !managed.Player.Items.ContainsKey(actor)) ||
+                (contents != 0 && !managed.Player.Items.ContainsKey(contents)))
+                throw new InvalidDataException($"Managed C2 {route} active level{level} object {pair.Key} has an unresolved actor or contents handle.");
+            ushort nativeActor = (ushort)(Word(nativeRecord, 0) & 0xfffe), nativeContents = Word(nativeRecord, 2);
+            if ((nativeActor != 0 && !nativeRecords.TryGetValue(nativeActor, out _)) ||
+                (nativeContents != 0 && !nativeRecords.TryGetValue(nativeContents, out _)))
+                throw new InvalidDataException($"Native C2 {route} active level{level} object {pair.Key} has an unresolved actor or contents handle.");
+            if ((actor == 0) != (nativeActor == 0) || (contents == 0) != (nativeContents == 0))
+                throw new InvalidDataException($"Managed C2 {route} active level{level} object {pair.Key} has different actor or contents occupancy.");
+            if (contents != 0)
+            {
+                string? contentsDifference = InventoryGraphDifference(contents, nativeContents,
+                    handle => managed.Player.Items.TryGetValue(handle, out byte[]? record) ? record : null,
+                    handle => nativeRecords.TryGetValue(handle, out byte[]? record) ? record : null);
+                if (contentsDifference is not null)
+                    throw new InvalidDataException($"Managed C2 {route} active level{level} object {pair.Key} contents graph differs: {contentsDifference}.");
+            }
+            if (actor != 0)
+            {
+                byte[] managedActor = managed.Player.Items[actor], originalActor = nativeRecords[nativeActor];
+                if (managedActor.Length != originalActor.Length || managedActor.Length < 30)
+                    throw new InvalidDataException($"Managed C2 {route} active level{level} actor at object {pair.Key} has a different record length.");
+                byte[] normalizedManagedActor = managedActor.ToArray(), normalizedNativeActor = originalActor.ToArray();
+                ushort managedLoot = Word(managedActor, 8), nativeLoot = Word(originalActor, 8);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedManagedActor.AsSpan(8), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedNativeActor.AsSpan(8), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedManagedActor.AsSpan(28), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedNativeActor.AsSpan(28), 0);
+                if (!normalizedManagedActor.AsSpan().SequenceEqual(normalizedNativeActor))
+                {
+                    int mismatch = Enumerable.Range(0, normalizedManagedActor.Length)
+                        .FirstOrDefault(index => normalizedManagedActor[index] != normalizedNativeActor[index], -1);
+                    throw new InvalidDataException($"Managed C2 {route} active level{level} actor at object {pair.Key} differs at " +
+                        $"+{mismatch:x} after inventory and self handles are normalized.");
+                }
+                if ((managedLoot == 0) != (nativeLoot == 0))
+                    throw new InvalidDataException($"Managed C2 {route} active level{level} actor at object {pair.Key} has different carried-inventory occupancy.");
+                if (managedLoot != 0)
+                {
+                    string? lootDifference = InventoryGraphDifference(managedLoot, nativeLoot,
+                        handle => managed.Player.Items.TryGetValue(handle, out byte[]? record) ? record : null,
+                        handle => nativeRecords.TryGetValue(handle, out byte[]? record) ? record : null);
+                    if (lootDifference is not null)
+                        throw new InvalidDataException($"Managed C2 {route} active level{level} actor at object {pair.Key} carried inventory differs: {lootDifference}.");
+                }
+            }
+        }
+    }
+
+    static string? InventoryGraphDifference(ushort managedRoot, ushort nativeRoot,
+        Func<ushort, byte[]?> managedRecord, Func<ushort, byte[]?> nativeRecord)
+    {
+        var managedSeen = new HashSet<ushort>();
+        var nativeSeen = new HashSet<ushort>();
+        return Compare(managedRoot, nativeRoot, "root");
+
+        string? Compare(ushort managedHandle, ushort nativeHandle, string path)
+        {
+            if (managedHandle == 0 || nativeHandle == 0)
+                return managedHandle == nativeHandle ? null : $"{path} null-handle mismatch.";
+            if (!managedSeen.Add(managedHandle) || !nativeSeen.Add(nativeHandle))
+                return $"{path} repeats an owned inventory handle.";
+            byte[]? left = managedRecord(managedHandle), right = nativeRecord(nativeHandle);
+            if (left is null || right is null) return $"{path} has an unresolved handle.";
+            if (left.Length < 22 || right.Length < 22) return $"{path} record is truncated.";
+            bool leftContainer = (left[9] & 0x80) != 0, rightContainer = (right[9] & 0x80) != 0;
+            if (leftContainer != rightContainer) return $"{path} container kind differs.";
+            int leftCount = leftContainer ? Word(left, 36) : left[10] & 15;
+            int rightCount = rightContainer ? Word(right, 36) : right[10] & 15;
+            if (leftCount != rightCount) return $"{path} item count differs.";
+            int leftSize = leftContainer ? leftCount > 1 ? (leftCount + 8) * 5 : 45 : leftCount > 1 ? leftCount * 10 + 12 : 22;
+            int rightSize = rightContainer ? rightCount > 1 ? (rightCount + 8) * 5 : 45 : rightCount > 1 ? rightCount * 10 + 12 : 22;
+            if (leftSize != rightSize || left.Length < Math.Min(leftSize, 40) || right.Length < Math.Min(rightSize, 40))
+                return $"{path} logical record size differs or is truncated.";
+            byte[] normalizedLeft = new byte[leftSize], normalizedRight = new byte[rightSize];
+            left.AsSpan(0, Math.Min(left.Length, leftSize)).CopyTo(normalizedLeft);
+            right.AsSpan(0, Math.Min(right.Length, rightSize)).CopyTo(normalizedRight);
+            ushort leftName = Word(left, 6), rightName = Word(right, 6);
+            BinaryPrimitives.WriteUInt16LittleEndian(normalizedLeft.AsSpan(6), 0);
+            BinaryPrimitives.WriteUInt16LittleEndian(normalizedRight.AsSpan(6), 0);
+            if (leftContainer)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedLeft.AsSpan(10), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedRight.AsSpan(10), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedLeft.AsSpan(38), 0);
+                BinaryPrimitives.WriteUInt16LittleEndian(normalizedRight.AsSpan(38), 0);
+                for (int slot = 0; slot < leftCount; slot++)
+                {
+                    int offset = 43 + slot * 5;
+                    if (offset + 2 > left.Length || offset + 2 > right.Length)
+                        return $"{path} child slot {slot} is truncated.";
+                    BinaryPrimitives.WriteUInt16LittleEndian(normalizedLeft.AsSpan(offset), 0);
+                    BinaryPrimitives.WriteUInt16LittleEndian(normalizedRight.AsSpan(offset), 0);
+                }
+            }
+            else
+            {
+                normalizedLeft[10] &= 0x0f;
+                normalizedRight[10] &= 0x0f;
+            }
+            if (!normalizedLeft.AsSpan().SequenceEqual(normalizedRight))
+            {
+                int offset = Enumerable.Range(0, normalizedLeft.Length)
+                    .FirstOrDefault(index => normalizedLeft[index] != normalizedRight[index], -1);
+                return $"{path} payload differs at +{offset:x} after handle fields are normalized " +
+                    $"({normalizedLeft[offset]:x2}/{normalizedRight[offset]:x2}).";
+            }
+            if ((leftName == 0) != (rightName == 0)) return $"{path} custom-name presence differs.";
+            if (leftName != 0)
+            {
+                byte[]? leftText = managedRecord(leftName), rightText = nativeRecord(rightName);
+                if (leftText is null || rightText is null) return $"{path} custom name is unresolved.";
+                int leftEnd = leftText.AsSpan().IndexOf((byte)0), rightEnd = rightText.AsSpan().IndexOf((byte)0);
+                if (leftEnd < 0 || rightEnd < 0 || !leftText.AsSpan(0, leftEnd + 1).SequenceEqual(rightText.AsSpan(0, rightEnd + 1)))
+                    return $"{path} custom-name bytes differ.";
+            }
+            if (leftContainer)
+            {
+                for (int slot = 0; slot < leftCount; slot++)
+                {
+                    int offset = 43 + slot * 5;
+                    string? difference = Compare(Word(left, offset), Word(right, offset), $"{path}/slot{slot}");
+                    if (difference is not null) return difference;
+                }
+            }
+            return null;
+        }
+    }
+
+    static void VerifyEpisodeTwoMultiCacheSave(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
+    {
+        byte[] nativeSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "episode-2-application-save-multicache.bin"));
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidenceRoot, "episode-2-application-save-multicache-oracle.json")));
+        JsonElement trace = document.RootElement;
+        if (nativeSave.Length != 15704 || Convert.ToHexStringLower(SHA256.HashData(nativeSave)) != "a55647e1ce44ff475abb247ac41039105123c7bdcb85375855404ca6bd45461d" ||
+            trace.GetProperty("nativeSave").GetProperty("bytes").GetInt32() != nativeSave.Length ||
+            trace.GetProperty("nativeSave").GetProperty("sha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(nativeSave)) ||
+            trace.GetProperty("loader").GetProperty("readCalls").GetInt32() != 84 ||
+            trace.GetProperty("coldLoad").GetProperty("readCalls").GetInt32() != 84)
+            throw new InvalidDataException("Native C2 four-cache save fixture changed.");
+
+        int table = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(28)));
+        var offsets = Enumerable.Range(0, 29)
+            .Select(level => BinaryPrimitives.ReadUInt32LittleEndian(nativeSave.AsSpan(table + level * 4))).ToArray();
+        foreach (JsonElement item in trace.GetProperty("multiCacheInput").EnumerateArray())
+        {
+            int level = item.GetProperty("level").GetInt32();
+            int next = Array.FindIndex(offsets, level + 1, value => value != 0);
+            ushort handle = item.GetProperty("handle").GetUInt16();
+            if (next < 0 || BinaryPrimitives.ReadUInt16LittleEndian(nativeSave.AsSpan(table + 29 * 4 + level * 36 + 6)) != handle ||
+                Convert.ToHexStringLower(SHA256.HashData(nativeSave.AsSpan(checked((int)offsets[level]), checked((int)(offsets[next] - offsets[level]))))) != item.GetProperty("sha256").GetString())
+                throw new InvalidDataException($"Native C2 saved cache for level{level} differs from its original payload.");
+        }
+
+        RecoveredEpisodeTwoStartWorld loadedWorld = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, nativeSave);
+        if (loadedWorld.SavedLevelCaches is null || loadedWorld.SavedLevelCaches.Count != 3)
+            throw new InvalidDataException("C2 load did not preserve its three inactive floor caches.");
+        foreach (JsonElement item in trace.GetProperty("multiCacheInput").EnumerateArray())
+        {
+            int level = item.GetProperty("level").GetInt32(); ushort handle = item.GetProperty("handle").GetUInt16();
+            int next = Array.FindIndex(offsets, level + 1, value => value != 0);
+            byte[] expected = nativeSave.AsSpan(checked((int)offsets[level]), checked((int)(offsets[next] - offsets[level]))).ToArray();
+            if (!loadedWorld.SavedLevelCaches.TryGetValue(handle, out byte[]? actual) || !actual.AsSpan().SequenceEqual(expected))
+                throw new InvalidDataException($"C2 load did not retain the native level{level} cache bytes.");
+        }
+
+        byte[] partOneSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-page15-winner-episode-1.bin"));
+        RecoveredEpisodeTwoStartWorld importedWorld = EpisodeTwoPartOneImportRecovery.Create(episodeOne, episodeTwo, partOneSave);
+        byte[] sourceData = importedWorld.Player.Data.ToArray();
+        int descriptorOffset = table + 29 * 4;
+        nativeSave.AsSpan(descriptorOffset, 28 * 36).CopyTo(sourceData.AsSpan(0x3d96));
+        nativeSave.AsSpan(descriptorOffset + 28 * 36, 28 * 4).CopyTo(sourceData.AsSpan(0x4f48));
+        RecoveredEpisodeTwoStartWorld sourceWorld = importedWorld with
+        {
+            Player = importedWorld.Player with { Data = sourceData },
+            SavedLevelCaches = loadedWorld.SavedLevelCaches
+        };
+        var session = new EpisodeTwoStartSession(episodeTwo, sourceWorld, showPartOneStory: true);
+        _ = session.AdvanceStory();
+        byte[] sourceBeforeSave = sourceData.ToArray();
+        byte[] managedSave = session.EncodeApplicationSave();
+        if (!sourceData.AsSpan().SequenceEqual(sourceBeforeSave))
+            throw new InvalidDataException("C2 multi-cache save mutated the imported player data.");
+        byte[] comparableNativeSave = nativeSave.ToArray();
+        comparableNativeSave.AsSpan(188, 2).Clear();
+        comparableNativeSave.AsSpan(1431, 256).Clear();
+        comparableNativeSave.AsSpan(1861, 192).Clear();
+        if (!managedSave.AsSpan().SequenceEqual(comparableNativeSave))
+        {
+            int difference = Enumerable.Range(0, Math.Min(managedSave.Length, comparableNativeSave.Length))
+                .FirstOrDefault(index => managedSave[index] != comparableNativeSave[index], -1);
+            throw new InvalidDataException($"Managed C2 four-cache save differs from native after normalization: lengths {managedSave.Length}/{comparableNativeSave.Length}, first byte {difference} ({(difference < 0 ? "none" : $"{managedSave[difference]:x2}/{comparableNativeSave[difference]:x2}")}).");
+        }
+
+        RecoveredEpisodeTwoStartWorld roundTrip = EpisodeTwoApplicationSaveRecovery.CreateCold(episodeTwo, managedSave);
+        if (roundTrip.SavedLevelCaches is null || roundTrip.SavedLevelCaches.Count != loadedWorld.SavedLevelCaches.Count ||
+            loadedWorld.SavedLevelCaches.Any(pair => !roundTrip.SavedLevelCaches.TryGetValue(pair.Key, out byte[]? bytes) || !pair.Value.AsSpan().SequenceEqual(bytes)))
+            throw new InvalidDataException("Managed C2 four-cache save/load did not preserve all inactive floor caches.");
+        Console.WriteLine("PASS Episode Two native four-cache save/load: original imported state matches writer bytes; levels3,4,5 side caches survive cold load and managed re-save.");
     }
 
     static void VerifyEpisodeTwoNativeReloadFixture(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)

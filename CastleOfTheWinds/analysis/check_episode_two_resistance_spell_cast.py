@@ -104,10 +104,111 @@ for index, name in names.items():
     trace["resultSha256"] = hashlib.sha256(json.dumps(trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     traces.append(trace)
 
+# The native handler allows a second cast of the same learned resistance spell.
+index = 18
+cpu.mem_write(base, n["level_two_data"])
+heap.clear(); heap.update(n["level_two_heap"])
+for allocation in n["level_two_allocations"]:
+    pointer, length = heap[allocation["handle"]]
+    raw = bytes.fromhex(allocation["hex"])
+    assert len(raw) == length
+    cpu.mem_write(base + pointer, raw)
+allocator["next_handle"], allocator["next_pointer"] = n["level_two_next_handle"], n["level_two_next_pointer"]
+cpu.mem_write(base + 0x4E06, struct.pack("<h", 20))
+n["status_calls"].clear()
+assert call(0, [index]) == 0
+n["status_calls"].clear()
+before = snapshot()
+assert call(0x00E4, [index]) == 1
+first_after = snapshot()
+assert n["status_calls"] == [[0, "You feel more resistant to Fire!"]]
+n["status_calls"].clear()
+assert call(0x00E4, [index]) == 1
+stacked_after = snapshot()
+assert n["status_calls"] == [[0, "You feel more resistant to Fire!"]]
+stacking = dict(name="resist-fire-recast-level-two", setup=dict(
+    spellIndex=index, manaCost=4, castingTime=50,
+    castSlice=traces[0]["setup"]["castSlice"],
+    effectDispatcherSlice=traces[0]["setup"]["effectDispatcherSlice"],
+    resistanceEffectSlice=traces[0]["setup"]["resistanceEffectSlice"],
+    timedEffectSlice=traces[0]["setup"]["timedEffectSlice"]),
+    before=before, firstAfter=first_after, after=stacked_after,
+    nativeReturn=1, statusCalls=n["status_calls"].copy())
+expiry_data = bytearray.fromhex(stacked_after["dataSegment"])
+expiry_data[0x4D5C:0x4D5F] = bytes((11, 4, 9))
+struct.pack_into("<H", expiry_data, 0x4FD2, 0)
+struct.pack_into("<H", expiry_data, 0x4F1E, 1)
+cpu.mem_write(base, bytes(expiry_data))
+n["status_calls"].clear(); n["user_calls"].clear()
+expiry_return = call_segment(8, 0x0BB6, [0, 1])
+stacking["expiry"] = dict(before=dict(dataSegment=bytes(expiry_data).hex(), allocations=stacked_after["allocations"]),
+    after=snapshot(), nativeReturn=expiry_return, statusCalls=n["status_calls"].copy(),
+    setup=dict(calendarSlice=traces[0]["expiry"]["setup"]["calendarSlice"],
+        timerSlice=traces[0]["expiry"]["setup"]["timerSlice"],
+        dispatcherSlice=traces[0]["expiry"]["setup"]["dispatcherSlice"],
+        effectSlice=traces[0]["expiry"]["setup"]["effectSlice"],
+        resistanceCounterSlice=traces[0]["expiry"]["setup"]["resistanceCounterSlice"]))
+stacking["resultSha256"] = hashlib.sha256(json.dumps(stacking, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+# A different elemental resistance queues behind an active Fire timer.
+cpu.mem_write(base, n["level_two_data"])
+heap.clear(); heap.update(n["level_two_heap"])
+for allocation in n["level_two_allocations"]:
+    pointer, length = heap[allocation["handle"]]
+    raw = bytes.fromhex(allocation["hex"])
+    assert len(raw) == length
+    cpu.mem_write(base + pointer, raw)
+allocator["next_handle"], allocator["next_pointer"] = n["level_two_next_handle"], n["level_two_next_pointer"]
+cpu.mem_write(base + 0x4E06, struct.pack("<h", 20))
+n["status_calls"].clear()
+assert call(0, [18]) == 0
+fire_learning = n["status_calls"].copy()
+assert fire_learning == [[1, "You learn the spell of Resist Fire"]]
+n["status_calls"].clear()
+assert call(0, [19]) == 0
+cold_learning = n["status_calls"].copy()
+assert cold_learning == [[1, "You learn the spell of Resist Cold"]]
+n["status_calls"].clear()
+assert call(0x00E4, [18]) == 1
+mixed_before = snapshot()
+n["status_calls"].clear()
+assert call(0x00E4, [19]) == 1
+mixed_after = snapshot()
+assert n["status_calls"] == [[0, "You feel more resistant to Cold!"]]
+mixed_expiry_data = bytearray.fromhex(mixed_after["dataSegment"])
+mixed_expiry_data[0x4D5C:0x4D5F] = bytes((11, 4, 9))
+struct.pack_into("<H", mixed_expiry_data, 0x4FD2, 0)
+struct.pack_into("<H", mixed_expiry_data, 0x4F1E, 1)
+cpu.mem_write(base, bytes(mixed_expiry_data))
+n["status_calls"].clear(); n["user_calls"].clear()
+mixed_expiry_return = call_segment(8, 0x0BB6, [0, 1])
+mixed = dict(name="resist-cold-behind-fire-level-two", setup=dict(spellIndex=19, currentEffectType=35,
+    targetEffectType=36, learnedByNativeRoutine=True,
+    learningSlice=traces[1]["setup"]["learningSlice"],
+    castSlice=traces[1]["setup"]["castSlice"],
+    effectDispatcherSlice=traces[1]["setup"]["effectDispatcherSlice"],
+    resistanceEffectSlice=traces[1]["setup"]["resistanceEffectSlice"],
+    timedEffectSlice=traces[1]["setup"]["timedEffectSlice"],
+    calendarSlice=traces[1]["expiry"]["setup"]["calendarSlice"],
+    timerSlice=traces[1]["expiry"]["setup"]["timerSlice"],
+    dispatcherSlice=traces[1]["expiry"]["setup"]["dispatcherSlice"],
+    effectSlice=traces[1]["expiry"]["setup"]["effectSlice"],
+    resistanceCounterSlice=traces[1]["expiry"]["setup"]["resistanceCounterSlice"]),
+    learningCalls=[fire_learning, cold_learning],
+    before=mixed_before, after=mixed_after, nativeReturn=1,
+    statusCalls=[[0, "You feel more resistant to Cold!"]],
+    expiry=dict(before=dict(dataSegment=bytes(mixed_expiry_data).hex(), allocations=mixed_after["allocations"]),
+        after=snapshot(), nativeReturn=mixed_expiry_return, statusCalls=n["status_calls"].copy(),
+        setup={key: traces[1]["expiry"]["setup"][key] for key in
+            ("calendarSlice", "timerSlice", "dispatcherSlice", "effectSlice", "resistanceCounterSlice")}))
+mixed["resultSha256"] = hashlib.sha256(json.dumps(mixed, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
 result_hash = hashlib.sha256("".join(trace["resultSha256"] for trace in traces).encode()).hexdigest()
-result = dict(sourceSha256=SOURCE_HASH, resultSha256=result_hash, traces=traces, limits=[
+result = dict(sourceSha256=SOURCE_HASH, resultSha256=result_hash, traces=traces, stacking=stacking, mixed=mixed, limits=[
     "Only the first level-two cast for each resistance spell is captured.",
-    "Existing current or pending effects and other resistance states remain separate recovery work."])
-with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
-    json.dump(result, output, separators=(",", ":"))
+    "The mixed-element trace calls the native learning routine for Resist Fire and Resist Cold, then casts both from the same captured level-two state. It does not exercise the natural level-up offer and selection path."])
+with OUTPUT.open("wb") as raw:
+    with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+        with io.TextIOWrapper(compressed, encoding="utf-8") as output:
+            json.dump(result, output, separators=(",", ":"))
 print(json.dumps(dict(sourceSha256=SOURCE_HASH, resultSha256=result_hash, traces=len(traces), output=str(OUTPUT)), indent=2))

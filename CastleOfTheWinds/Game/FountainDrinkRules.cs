@@ -8,7 +8,10 @@ public static class FountainDrinkRules
 {
     static ReadOnlySpan<byte> HealingEffect => [0x69, 0, 0, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> MediumHealingEffect => [0x69, 0, 0x0e, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> RuneOfReturnEffect => [0x69, 0, 0x1a, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> SpeedEffect => [0x3c, 0, 0x32, 0, 0, 0, 0, 0, 1];
     static ReadOnlySpan<byte> PoisonCureEffect => [0x69, 0, 0x0c, 0, 0, 0, 0, 0, 0];
+    static ReadOnlySpan<byte> ClairvoyanceEffect => [0x69, 0, 0x06, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ThiefSummonEffect => [0x7c, 0, 0, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> Type32DamageEffect => [0x20, 0, 5, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ObjectRevealEffect => [0x69, 0, 1, 0, 0, 0, 0, 0, 0];
@@ -16,9 +19,15 @@ public static class FountainDrinkRules
     static ReadOnlySpan<byte> MonsterDetectionEffect => [0x69, 0, 8, 0, 0, 0, 0, 0, 0];
     internal static bool IsPoisonCure(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 5 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(PoisonCureEffect);
+    internal static bool IsClairvoyance(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 4) or (9, 5)) && effect.SequenceEqual(ClairvoyanceEffect);
     internal static bool IsMediumHealing(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 8) or (9, 9)) &&
         effect.SequenceEqual(MediumHealingEffect);
+    internal static bool IsRuneOfReturn(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 4 && effect.SequenceEqual(RuneOfReturnEffect);
+    internal static bool IsSpeedIncrease(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category == 5 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 9 && effect.SequenceEqual(SpeedEffect);
     internal static bool IsThiefSummon(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(ThiefSummonEffect);
     internal static bool IsType32Damage(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
@@ -48,13 +57,16 @@ public static class FountainDrinkRules
         byte subtype = (byte)(mapObject[4] & 0x7f);
         bool minorHealing = subtype == 1 && effect.SequenceEqual(HealingEffect);
         bool mediumHealing = IsMediumHealing(terrainCategory, mapObject, effect);
+        bool runeOfReturn = IsRuneOfReturn(terrainCategory, mapObject, effect);
+        bool speedIncrease = IsSpeedIncrease(terrainCategory, mapObject, effect);
         bool curePoison = IsPoisonCure(terrainCategory, mapObject, effect);
+        bool clairvoyance = IsClairvoyance(terrainCategory, mapObject, effect);
         bool summonThief = IsThiefSummon(terrainCategory, mapObject, effect);
         bool type32Damage = IsType32Damage(terrainCategory, mapObject, effect);
         bool revealObjects = IsObjectReveal(terrainCategory, mapObject, effect);
         bool revealTraps = IsTrapReveal(terrainCategory, mapObject, effect);
         bool detectMonsters = IsMonsterDetection(terrainCategory, mapObject, effect);
-        if (!minorHealing && !mediumHealing && !curePoison && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
+        if (!minorHealing && !mediumHealing && !runeOfReturn && !speedIncrease && !curePoison && !clairvoyance && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
             throw new NotSupportedException("This fountain effect is still being reconstructed.");
 
         if (minorHealing || mediumHealing)
@@ -66,7 +78,7 @@ public static class FountainDrinkRules
         }
         var roll = OriginalRandomRules.Next(randomState, 100);
         randomState = roll.State;
-        ushort message = curePoison ? (ushort)900 : revealObjects ? (ushort)0x379 : revealTraps ? (ushort)0x37a : (ushort)0;
+        ushort message = curePoison ? (ushort)900 : clairvoyance ? (ushort)0x206 : revealObjects ? (ushort)0x379 : revealTraps ? (ushort)0x37a : (ushort)0;
         if (roll.Value > 33) return new(true, false, message, curePoison);
         mapObject[4] &= 0x80;
         return new(true, true, message, curePoison);

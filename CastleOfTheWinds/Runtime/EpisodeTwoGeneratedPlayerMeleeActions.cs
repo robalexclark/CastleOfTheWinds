@@ -1,0 +1,179 @@
+using System.Buffers.Binary;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
+
+namespace CastleOfTheWinds.Runtime;
+
+internal readonly record struct EpisodeTwoGeneratedMeleeResult(
+    string AttackMessage, string? DeathMessage, bool Killed, ushort ExperienceAward, bool LevelUpPending);
+
+internal static class EpisodeTwoGeneratedPlayerMeleeActions
+{
+    internal const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
+    static readonly byte[] LevelElevenBullMan = Convert.FromHexString(
+        "0110390039003232ea650e0000007a090000020001ff2530ffff0000e865000000000400005204000081");
+
+    internal static bool SupportsLevelEightCreature(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 8 && actor.Length == 42 &&
+        (actor[1] == 97 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
+            actor[37] == 0x32 && actor[38] == 2 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x81 ||
+         actor[1] == 100 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
+            actor[37] == 0x62 && actor[38] == 4 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x61);
+
+    internal static bool SupportsLevelNineCreature(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 9 && actor.Length == 38 && actor[18] == 1 &&
+        (actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
+         actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081")));
+
+    internal static bool SupportsLevelSixTroll(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 6 && EpisodeTwoCreatureAttackActions.SupportsLevelSixTroll(actor);
+
+    internal static bool SupportsLevelSixPlayerMelee(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 6 && actor.Length is 38 or 42 or 50 && actor[1] is 19 or 31 or 35 or 47 or 83 or 97 or 106 &&
+        actor[18] is > 0 and <= 4 && actor.Length >= 34 + actor[18] * 4;
+
+    internal static bool SupportsLevelElevenBullMan(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 11 && actor.SequenceEqual(LevelElevenBullMan);
+
+    internal static bool SupportsLevelTwentyHornedDevil(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && actor.Length == 46 && actor[1] == 119 && actor[18] == 3;
+
+    internal static bool SupportsLevelTwentyStoneGiant(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 20 && actor.Length == 46 && actor[1] == 79 && actor[18] == 3 &&
+        actor.Slice(34, 12).SequenceEqual(Convert.FromHexString("091204310912040109120421"));
+
+    internal static bool SupportsLevelFiveYoungAdultGreenDragon(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 5 && actor.Length == 50 && actor[1] == 54 && actor[18] == 4 &&
+        actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228004202380081022c00a1082a0041"));
+
+
+
+    internal static EpisodeTwoGeneratedMeleeResult Run(NeImage image, byte[] data, byte[] actor, ItemStore items)
+    {
+        ushort level = Word(data, 0x0096);
+        bool newPlayerLevelThreeDragon = level == 3 && actor.Length == 50 && actor[1] == 36 &&
+            Word(actor, 10) == 0x0f && data[0x4fce] == 0 && Word(data, 0x0092) == 1 &&
+            Word(data, 0x0090) == 2 && Word(data, 0x0094) == 0;
+        bool levelTwentyHornedDevil = SupportsLevelTwentyHornedDevil(level, actor);
+        bool levelTwentyStoneGiant = SupportsLevelTwentyStoneGiant(level, actor);
+        bool levelFiveYoungAdultGreenDragon = SupportsLevelFiveYoungAdultGreenDragon(level, actor);
+        bool levelNineCreature = SupportsLevelNineCreature(level, actor);
+        bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
+        bool supportedSpecies = actor.Length is 38 or 50 &&
+            (level is 3 or 5 && actor[1] is 3 or 12 or 19 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
+             level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 || level == 4 && actor[1] == 115 ||
+             level == 3 && actor[1] == 73 ||
+             level == 3 && actor[1] == 104 ||
+             level == 4 && actor[1] == 8 || level == 4 && actor.Length == 38 && actor[1] is 29 or 83) ||
+            actor.Length == 42 && (level == 3 && actor[1] is 2 or 20 || level == 4 && actor[1] is 30 or 97) ||
+            SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon;
+        ushort flags = Word(actor, 10), health = Word(actor, 2), maximumHealth = Word(actor, 4);
+        bool killed = false;
+        bool levelUpPending = false;
+        ushort experienceAward = 0;
+        bool levelEightCreature = SupportsLevelEightCreature(level, actor);
+        bool levelSixTroll = SupportsLevelSixTroll(level, actor);
+        bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
+        if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon ||
+            !supportedSpecies && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
+            flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
+                !(level == 3 && actor[1] == 36 && flags == 0x87) &&
+                !(levelElevenBullMan && flags == 0x0e) &&
+                !(levelTwentyHornedDevil && flags is 0x040f or 0x0487) ||
+            actor[21] is > 7 and not 0xff || health == 0 || health > maximumHealth ||
+            (Word(data, 0x0092) != 0 && Word(data, 0x0090) == 0))
+            throw new NotSupportedException($"C2 generated-floor player melee is not recovered for level{level} species{actor[1]} record{actor.Length} flags0x{flags:X4} state0x{data[0x4fce]:X2} damage{Word(data, 0x0092)}d{Word(data, 0x0090)}+{Word(data, 0x0094)}.");
+
+        byte[] code = image.Data(image.Segments[15]);
+        int species = actor[1];
+        int speciesOffset = species * 0x12;
+        short defense = unchecked((short)Word(code, 0x00BF + speciesOffset));
+        int conditionalHitBonus = 0, conditionalDamageBonus = 0;
+        if (Word(data, 0x4E2C) != 0)
+        {
+            ushort targetTraits = Word(code, 0x00CB + speciesOffset);
+            for (int row = 0x4E76; row < 0x4E8E; row += 6)
+                if ((Word(data, row) & targetTraits) != 0)
+                {
+                    conditionalHitBonus += data[row + 2];
+                    conditionalDamageBonus += data[row + 3];
+                }
+        }
+        short threshold = unchecked((short)((Word(data, 0x4E0A) - defense + 9) * 5 - unchecked((sbyte)actor[0x1A]) +
+            Word(data, 0x4E16) + conditionalHitBonus + (1 - Word(data, 0x4D66)) * Word(data, 0x00A6)));
+        if (threshold < 1) threshold = 1;
+        uint random = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA));
+        RandomStep hit = EpisodeTwoRandomRules.Next(random, 100);
+        random = hit.State;
+        ushort traits = Word(code, 0x00CD + speciesOffset);
+        short damage = 0;
+        string message;
+        string? deathMessage = null;
+        if (hit.Value >= threshold)
+        {
+            var narrative = PlayerAttackNarrativeRules.Choose(false, false, 0, 2, traits,
+                code.AsSpan(0x5766, 35 * 5), random, EpisodeTwoRandomRules.Next);
+            message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
+            random = narrative.RandomState;
+        }
+        else
+        {
+            int amount = unchecked((short)(Word(data, 0x0092) + Word(data, 0x0094) + conditionalDamageBonus));
+            for (int die = 0; die < Word(data, 0x0092); die++)
+            {
+                RandomStep roll = EpisodeTwoRandomRules.Next(random, Word(data, 0x0090));
+                random = roll.State;
+                amount = unchecked((short)(amount + roll.Value));
+            }
+            amount = unchecked((short)(amount + unchecked((short)Word(data, 0x4E18))));
+            if (amount < 1) amount = 1;
+            ushort speciesFlags = Word(code, 0x00C7 + speciesOffset);
+            ushort vulnerability = Word(code, 0x00CB + speciesOffset);
+            bool immune = CreatureDamageRules.IsImmune(0, speciesFlags, Word(code, 0x00C9 + speciesOffset));
+            CreatureDamage modified = CreatureDamageRules.Modify(0, unchecked((ushort)amount), speciesFlags, vulnerability);
+            if (!immune && (modified.Amount != amount || modified.Halved))
+                throw new NotSupportedException("C2 generated-floor player melee resistance is not recovered.");
+            damage = immune ? (short)0 : unchecked((short)modified.Amount);
+            killed = !immune && health <= damage;
+            if (killed)
+            {
+                if (Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 && Word(data, 0x4EEA) == Word(actor, 28))
+                    throw new NotSupportedException("C2 generated-floor lethal melee with native temporary actor-list state is not recovered.");
+                uint basis = BinaryPrimitives.ReadUInt32LittleEndian(code.AsSpan(0x00C3 + speciesOffset));
+                ushort multiplier = unchecked((ushort)(100 - Word(data, 0x4D66) * Word(data, 0x00AC)));
+                experienceAward = unchecked((ushort)(unchecked((ushort)(basis * multiplier)) / 100));
+                uint total = unchecked(ItemStore.Read32(data, 0x4E0C) + experienceAward);
+                ushort characterLevel = Word(data, 0x4E0A);
+                levelUpPending = characterLevel < 29 && (int)total >= (int)ExperienceRules.Threshold(
+                    characterLevel, Word(data, 0x4D66), Word(data, 0x00AE));
+                if (!levelUpPending)
+                {
+                    ItemStore.Put32(data, 0x4E0C, total);
+                    if ((int)total > (int)ItemStore.Read32(data, 0x4E10)) ItemStore.Put32(data, 0x4E10, total);
+                }
+            }
+            var narrative = PlayerAttackNarrativeRules.Choose(true, killed, damage, 2, traits,
+                code.AsSpan(0x5815, 40 * 5), random, EpisodeTwoRandomRules.Next);
+            message = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, narrative.Message);
+            if (killed)
+            {
+                deathMessage = EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, 0x1D);
+                message += "\n" + deathMessage;
+            }
+            random = narrative.RandomState;
+            if (immune) message += "\n" + EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee(image, (byte)species, actor, 0x47);
+        }
+
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
+        actor[10] = (byte)((actor[10] & 0xF7) | 0x85);
+        actor[26] = unchecked((byte)(actor[26] - 10));
+        actor[24] = data[0x4E22];
+        actor[25] = data[0x4E23];
+        if (damage != 0) ItemStore.Put(actor, 2, killed ? (ushort)0 : unchecked((ushort)(Word(actor, 2) - damage)));
+        string attackMessage = deathMessage is null ? message : message[..^(deathMessage.Length + 1)];
+        return new(attackMessage, deathMessage, killed, experienceAward, levelUpPending);
+    }
+
+    static ushort Word(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes[offset..]);
+}

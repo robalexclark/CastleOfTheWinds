@@ -74,7 +74,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
         ("dayListC", 0x425A, 2), ("dayListD", 0x4EE6, 2), ("levelOneSpawnLimit", 0x3DBC, 2),
     ];
 
-    public static void Run(NeImage[] games)
+    public static (EpisodeTwoStartSession Session, Action<DateTime> SetClock) Run(NeImage[] games)
     {
         NeImage image = games[1];
         Require(image.Sha256 == SourceHash, "Episode Two movement fixture belongs to a different executable.");
@@ -248,9 +248,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         }
         string actualDigest = Convert.ToHexStringLower(digest.GetHashAndReset());
         Require(actualDigest == ResultHash, $"Episode Two movement digest {actualDigest} differs from native state and call traces.");
-        RunLevelTransitionFixture(image);
+        var freshLevelTwo = RunLevelTransitionFixture(image);
         RunLevelTwoEntryFixture(image);
         RunLevelTwoEncounterFixture(image);
+        RunLevelTwoQueuedExpiryMovementFixture(image, freshLevelTwo.Session);
 
         var laterCalendar = new EpisodeTwoStartSession(image, [45, 45, 45, 45]);
         laterCalendar.World.Player.Data[0x4D5B] = 9;
@@ -267,9 +268,10 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(laterCalendar.World.Player.Data.AsSpan().SequenceEqual(beforeLaterCalendar),
             "C2 movement into a later calendar month changed state before refusal.");
         Console.WriteLine("PASS Episode Two movement and connector route: fresh mode0 enters native level1, traverses the captured north corridor and blocks at its native wall; mode1 cache transition and other object events refuse.");
+        return freshLevelTwo;
     }
 
-    static void RunLevelTransitionFixture(NeImage image)
+    static (EpisodeTwoStartSession Session, Action<DateTime> SetClock) RunLevelTransitionFixture(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level-transition-oracle.json.gz"));
         using var file = File.OpenRead(path);
@@ -452,11 +454,12 @@ public static class EpisodeTwoPlayerMovementSelfTest
         Require(Convert.ToHexStringLower(digest.GetHashAndReset()) == TransitionResultHash,
             "Episode Two native transition digest differs from the captured route, map, calls and heap records.");
         RunLevelOneReturnFixture(image, session);
-        RunLevelOneStairRouteFixture(image, session);
+        var freshLevelTwo = RunLevelOneStairRouteFixture(image, session);
         RunLevelOneMovementFixture(image, session);
+        return freshLevelTwo;
     }
 
-    static void RunLevelOneStairRouteFixture(NeImage image, EpisodeTwoStartSession levelOne)
+    static (EpisodeTwoStartSession Session, Action<DateTime> SetClock) RunLevelOneStairRouteFixture(NeImage image, EpisodeTwoStartSession levelOne)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-level1-stair-route-oracle.json.gz"));
         using var file = File.OpenRead(path);
@@ -480,7 +483,9 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 $"Episode Two level1 stair instruction slice {slice.Name} changed.");
         }
 
-        var branch = new EpisodeTwoStartSession(image, CopyWorld(levelOne.World));
+        DateTime routeClock = new(2026, 10, 23, 10, 20, 30, 400);
+        var branch = new EpisodeTwoStartSession(image, CopyWorld(levelOne.World), importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, readLocalClock: () => routeClock);
         using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         digest.AppendData(Convert.FromHexString(TransitionResultHash));
         Span<byte> header = stackalloc byte[3];
@@ -573,6 +578,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 entry.GetProperty("resultSha256").GetString() == LevelOneStairEntryResultHash,
             "C2 continuous level-one stair route and descent digest differs from native.");
         Console.WriteLine("PASS Episode Two level-one to level-two route: 77 native floor moves and the stair descent match the level-two map and all64 heap records.");
+        return (branch, value => routeClock = value);
     }
 
     static void RunLevelOneMovementFixture(NeImage image, EpisodeTwoStartSession session)
@@ -1303,14 +1309,13 @@ public static class EpisodeTwoPlayerMovementSelfTest
                 entry.State.X == 12 && entry.State.Y == 24,
             "C2 managed object34 transition did not enter level2 at the native arrival position.");
         byte[] beforeUnsupportedStairs = managed.World.Player.Data.ToArray();
-        foreach (ushort action in new ushort[] { 9, 10 })
+        foreach ((ushort action, string message) in new (ushort, string)[]
+                 { (9, "No stairs up here"), (10, "No stairs down here") })
         {
-            NotSupportedException? refusal = null;
-            try { _ = managed.Move(action); }
-            catch (NotSupportedException exception) { refusal = exception; }
-            Require(refusal?.Message == "C2 level-two stair transitions into generated floors are not yet recovered." &&
+            EpisodeTwoMoveResult result = managed.Move(action);
+            Require(!result.Moved && result.Message == message &&
                     managed.World.Player.Data.AsSpan().SequenceEqual(beforeUnsupportedStairs),
-                $"C2 level-two climb action {action} did not refuse explicitly without changing the world.");
+                $"C2 level-two action {action} did not match the native non-stair response without changing the world.");
         }
         byte[] managedData = managed.World.Player.Data;
         foreach ((string name, int offset, int length) in Ranges.Concat(CalendarEffectRanges))
@@ -1339,6 +1344,83 @@ public static class EpisodeTwoPlayerMovementSelfTest
 
         RunWandApproachFixture(image);
         RunLevelTwoMovementFixture(image, managed);
+    }
+
+    static void RunLevelTwoQueuedExpiryMovementFixture(NeImage image, EpisodeTwoStartSession source)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-two-queued-expiry-movement-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) ==
+                "e228c50979f319e731ec58e233bbb1f1d5d559e51751bb35c2cbef48b14fba9f",
+            "C2 level-two queued-expiry movement fixture bytes changed.");
+        using var stream = new MemoryStream(fixtureBytes);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement, trace = root.GetProperty("case");
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("callbackFixtureSha256").GetString() ==
+                    "e1782116d1dde7b66f50af9ad7416d208c2c71e7197f40f4d97fcf8aa62bb89f" &&
+                trace.GetProperty("resultSha256").GetString() ==
+                    "a7e30591e1ae2604af4af13946d126c8ef5753b603da81f92a3af7af88191eca" &&
+                trace.GetProperty("order").EnumerateArray().Select(value => value.GetString())
+                    .SequenceEqual(new[] { "actor", "actor", "actor", "expiry" }) &&
+                trace.GetProperty("actorPositions").EnumerateArray().All(position =>
+                    position[0].GetByte() == 12 && position[1].GetByte() == 24),
+            "C2 level-two queued-expiry native ordering or actor position changed.");
+        foreach (JsonProperty slice in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement info = slice.Value;
+            byte[] code = image.Data(image.Segments[info.GetProperty("segmentIndex").GetInt32()]);
+            int offset = info.GetProperty("offset").GetInt32(), length = info.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == info.GetProperty("sha256").GetString(),
+                $"C2 queued-expiry movement instruction slice {slice.Name} changed.");
+        }
+
+        JsonElement before = trace.GetProperty("before");
+        var nativeRecords = before.GetProperty("allocations").EnumerateArray().ToDictionary(
+            record => record.GetProperty("handle").GetUInt16(),
+            record => Convert.FromHexString(record.GetProperty("hex").GetString()!));
+        RecoveredEpisodeTwoStartWorld queued = CopyWorld(source.World);
+        HashSet<ushort> objectHandles = queued.ObjectHandles.Values.ToHashSet();
+        queued = queued with
+        {
+            Player = queued.Player with
+            {
+                Data = Convert.FromHexString(before.GetProperty("dataSegment").GetString()!),
+                Items = nativeRecords.Where(pair => !objectHandles.Contains(pair.Key))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+            },
+            MapObjects = queued.ObjectHandles.ToDictionary(pair => pair.Key,
+                pair => nativeRecords[pair.Value].ToArray())
+        };
+        CompareQueuedExpiryMovementData(queued.Player.Data, trace.GetProperty("before"), "movement input");
+        using (IncrementalHash setupDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(queued, image, trace.GetProperty("before").GetProperty("allocations"), setupDigest);
+
+        var session = new EpisodeTwoStartSession(image, queued);
+        EpisodeTwoMoveResult result = session.Move(1);
+        CompareQueuedExpiryMovementData(session.World.Player.Data, trace.GetProperty("after"), "movement result");
+        Require(result.Moved &&
+                result.State.X == 12 && result.State.Y == 23 &&
+                result.Message == "You feel a chill run down your spine as you pass under the archway!\n" +
+                    EpisodeTwoItemUseRules.RuneOfReturnExpiredMessage,
+            "Managed C2 archway movement, actor-before-expiry state or message order differs from native.");
+        using (IncrementalHash finalDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            CompareLevelTwoAllocations(session.World, image, trace.GetProperty("after").GetProperty("allocations"), finalDigest);
+        Console.WriteLine("PASS Episode Two level-two archway: pre-move actor/expiry order, gameplay data and all retained records match native.");
+    }
+
+    static void CompareQueuedExpiryMovementData(ReadOnlySpan<byte> actual, JsonElement expected, string stage)
+    {
+        byte[] native = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+        Require(native.Length == 0x10000, $"Native C2 queued-expiry {stage} data segment is truncated.");
+        foreach ((string name, int offset, int length) in Ranges.Concat(CalendarEffectRanges)
+                     .Append(("map", 0x0CF2, 0x3000)).Append(("currentEffect", 0x4F1E, 10))
+                     .Append(("pendingEffects", 0x4DEC, 2)).Append(("runeFlags", 0x0410, 2))
+                     .Append(("runeTransition", 0x023E, 2)))
+            Require(actual.Slice(offset, length).SequenceEqual(native.AsSpan(offset, length)),
+                $"C2 queued-expiry {stage} changed native {name}.");
     }
 
     static void RunWandApproachFixture(NeImage image)
@@ -2667,7 +2749,7 @@ public static class EpisodeTwoPlayerMovementSelfTest
             Require(record.Key == native.GetProperty("handle").GetUInt16() &&
                     record.Value.Length == native.GetProperty("length").GetInt32() &&
                     record.Value.AsSpan().SequenceEqual(Convert.FromHexString(native.GetProperty("hex").GetString()!)),
-                $"C2 level-two movement allocation {record.Key:x4} differs from native.");
+                $"C2 level-two movement allocation {record.Key:x4} differs from native: managed={Convert.ToHexStringLower(record.Value)}, native={native.GetProperty("hex").GetString()}.");
             BinaryPrimitives.WriteUInt16LittleEndian(header, record.Key);
             BinaryPrimitives.WriteUInt16LittleEndian(header[2..], checked((ushort)record.Value.Length));
             digest.AppendData(header); digest.AppendData(record.Value);

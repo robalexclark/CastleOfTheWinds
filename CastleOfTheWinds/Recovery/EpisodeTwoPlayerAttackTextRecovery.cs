@@ -113,4 +113,22 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
             _ => throw new NotSupportedException($"C2 Huge Ogre miss narrative {message} has no recovered wording."),
         };
     }
+
+    public static string ReadGeneratedMelee(NeImage image, byte species, ReadOnlySpan<byte> actor, ushort message)
+    {
+        bool levelFiveYoungAdultGreenDragon = species == 54 && actor.Length == 50 && actor[1] == 54 && actor[18] == 4 &&
+            actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228004202380081022c00a1082a0041"));
+        if (image.Sha256 != SourceHash || species is not (2 or 3 or 8 or 12 or 16 or 19 or 20 or 29 or 30 or 31 or 35 or 36 or 47 or 53 or 65 or 66 or 73 or 79 or 83 or 93 or 97 or 100 or 104 or 106 or 115 or 119) && !levelFiveYoungAdultGreenDragon)
+            throw new NotSupportedException("C2 generated-floor player attack text is not recovered for this creature.");
+        byte[] code = image.Data(image.Segments[15]);
+        ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
+        string template = OriginalTextRecovery.Read(image, message), name = OriginalTextRecovery.Read(image, nameId);
+        if (species == 16 && name != "Bull-Man")
+            throw new NotSupportedException("C2 Bull-Man player attack text has an unrecovered name argument.");
+        string determiner = nameId is 0x367 or 0x368 ? ""
+            : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
+        string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
+        if (text.Contains('%')) throw new NotSupportedException("C2 generated-floor player attack text has an unrecovered format token.");
+        return text;
+    }
 }

@@ -2407,6 +2407,11 @@ internal static class EpisodeTwoLevelTwoRecovery
                 if (!EpisodeTwoCreatureMovementRules.TryRunCommonClockOnlyTurn(data, actor, creatureCode, tileData, ref random))
                     throw new InvalidDataException("C2 common actor left the verified no-wake clock-sync branch.");
             }
+            else if (actor[1] is 1 or 66)
+            {
+                if (!EpisodeTwoCreatureMovementRules.TryRunCustomClockOnlyTurn(data, actor, creatureCode, tileData, ref random))
+                    throw new InvalidDataException($"C2 species{actor[1]} actor left the verified no-due clock-sync branch.");
+            }
             else if ((actor[10] & 1) == 0) Put32(actor, 14, clock);
             if (data[0x4FCE] == 4) break;
         }
@@ -2667,8 +2672,8 @@ internal static class EpisodeTwoLevelTwoRecovery
         uint random = Read32(data, 0x4FCA);
         foreach (byte[] actor in actors)
         {
-            if (actor.Length < 38 || actor[1] is 0 or 1 or 5 or 21 or 22 or 23 or 24 or
-                66 or 96 or >= 118 and <= 121 or 131 or >= 132 and <= 136) return false;
+            if (actor.Length < 38 || actor[1] is 0 or 5 or 22 or 23 or 24 or
+                96 or >= 118 and <= 121 or 131 or 132 or 134 or 135 or 136 || (actor[1] == 21 && !allowActiveDefault)) return false;
 
             if (actor[1] is >= 35 and <= 58)
             {
@@ -2676,8 +2681,16 @@ internal static class EpisodeTwoLevelTwoRecovery
                 if (!EpisodeTwoCreatureMovementRules.TryRunCommonClockOnlyTurn(data, copy, creatureCode, tileData, ref random)) return false;
                 continue;
             }
+            if (actor[1] is 1 or 66)
+            {
+                byte[] copy = actor.ToArray();
+                if (!EpisodeTwoCreatureMovementRules.TryRunCustomClockOnlyTurn(data, copy, creatureCode, tileData, ref random)) return false;
+                continue;
+            }
             ushort flags = Word(actor, 10);
             bool active = (flags & 1) != 0;
+            if (actor[1] == 133 && (actor.Length != 42 || flags != 0x0e || actor[18] != 2 ||
+                !actor.AsSpan(34, 8).SequenceEqual(new byte[] { 0x0a, 0, 0, 0x61, 0x06, 0x3b, 0, 0xc1 }))) return false;
             if (actor[1] == 97)
             {
                 if (!allowActiveDefault || active && Read32(actor, 14) < Read32(data, 0x3D0A)) return false;

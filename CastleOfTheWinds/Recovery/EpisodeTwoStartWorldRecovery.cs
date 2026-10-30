@@ -5,7 +5,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public sealed record RecoveredEpisodeTwoStartWorld(RecoveredEpisodeTwoNewPlayer Player,
     short Width, short Height, MapPosition Start, IReadOnlyDictionary<byte, byte[]> MapObjects,
-    IReadOnlyDictionary<byte, ushort> ObjectHandles);
+    IReadOnlyDictionary<byte, ushort> ObjectHandles,
+    IReadOnlyDictionary<ushort, byte[]>? SavedLevelCaches = null);
 
 public static class EpisodeTwoStartWorldRecovery
 {

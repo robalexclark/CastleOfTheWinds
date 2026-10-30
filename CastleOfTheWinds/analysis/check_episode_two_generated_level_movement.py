@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 TRANSITION = EVIDENCE / "episode-2-generated-level-transition-oracle.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
+FLOOR_OUTPUT = EVIDENCE / "episode-2-floor-object-movement-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 
 original_transition = TRANSITION.read_bytes()
@@ -225,7 +226,8 @@ try:
         state = harness[f"level{level}"]
         level_data = bytes.fromhex(state["dataSegment"])
         level_records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
-        additional_level_states[str(level)] = dict(dataSegment=state["dataSegment"], allocations=state["allocations"])
+        additional_level_states[str(level)] = dict(dataSegment=state["dataSegment"], allocations=state["allocations"],
+            nextHandle=state["nextHandle"], nextPointer=state["nextPointer"])
         level_heap = {handle: (struct.unpack_from("<H", level_data, handle)[0], len(raw))
                       for handle, raw in level_records.items()}
         for action in actions:
@@ -234,6 +236,7 @@ try:
             heap.update(level_heap)
             for handle, raw in level_records.items():
                 cpu.mem_write(base + heap[handle][0], raw)
+            runtime["next_handle"], runtime["next_pointer"] = state["nextHandle"], state["nextPointer"]
             native["user_calls"].clear()
             native["status_calls"].clear()
             calls, branches_seen, random_seen = invoke_with_handler_trace(action)
@@ -281,12 +284,57 @@ try:
         randomCalls=random_seen))
     assert all(trace["nativeReturn"] == 1 for trace in additional_level_traces)
 
+    floor_state = harness["level3"]
+    floor_source = bytearray.fromhex(floor_state["dataSegment"])
+    floor_records = {item["handle"]: bytes.fromhex(item["hex"]) for item in floor_state["allocations"]}
+    floor_object_index = next(index for index in range(1, 256)
+        if struct.unpack_from("<H", floor_source, 0x4A66 + index * 2)[0] in floor_records and
+        struct.unpack_from("<H", floor_records[struct.unpack_from("<H", floor_source, 0x4A66 + index * 2)[0]], 0)[0] == 0 and
+        struct.unpack_from("<H", floor_records[struct.unpack_from("<H", floor_source, 0x4A66 + index * 2)[0]], 2)[0] != 0)
+    floor_cells = [offset for offset in range(0x0CF2, 0x0CF2 + 64 * 64 * 3, 3)
+                   if floor_source[offset + 2] == floor_object_index]
+    assert len(floor_cells) == 1
+    floor_source[floor_cells[0] + 2] = 0
+    floor_target = (30, 32)
+    floor_cell = 0x0CF2 + (floor_target[1] * 64 + floor_target[0]) * 3
+    assert floor_source[0x4E23] == 29 and floor_source[0x4E22] == 32 and floor_source[floor_cell:floor_cell + 3] == bytes((1, 2, 0))
+    floor_source[floor_cell + 2] = floor_object_index
+    floor_heap = {handle: (struct.unpack_from("<H", floor_source, handle)[0], len(raw))
+                  for handle, raw in floor_records.items()}
+    cpu.mem_write(base, bytes(floor_source))
+    heap.clear()
+    heap.update(floor_heap)
+    for handle, raw in floor_records.items():
+        cpu.mem_write(base + heap[handle][0], raw)
+    runtime["next_handle"], runtime["next_pointer"] = floor_state["nextHandle"], floor_state["nextPointer"]
+    native["user_calls"].clear()
+    native["status_calls"].clear()
+    floor_calls, floor_branches, floor_random = invoke_with_handler_trace(3)
+    for call in native["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    floor_after = bytes(cpu.mem_read(base, 0x10000))
+    floor_after_records = [dict(handle=handle, length=length,
+        hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+        for handle, (pointer, length) in sorted(heap.items())]
+    floor_object_trace = dict(level=3, action=3, objectIndex=floor_object_index,
+        sourcePosition=[29, 32], destination=floor_target, sourceDataSegment=bytes(floor_source).hex(),
+        sourceAllocations=[dict(handle=handle, length=len(raw), hex=raw.hex())
+            for handle, raw in sorted(floor_records.items())],
+        nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]), dataSegment=floor_after.hex(),
+        allocations=floor_after_records, userCalls=native["user_calls"].copy(),
+        statusCalls=native["status_calls"].copy(), handlerCalls=floor_calls,
+        branchCalls=floor_branches, randomCalls=floor_random)
+    assert floor_object_trace["nativeReturn"] == 1 and floor_after[0x4E23] == 30 and floor_after[0x4E22] == 32
+    assert floor_after[floor_cell + 2] == floor_object_index
+
     cpu.mem_write(base, data)
     heap.clear()
     heap.update(saved_heap)
     for handle, raw in saved_records.items():
         cpu.mem_write(base + heap[handle][0], raw)
-    native["next_handle"], native["next_pointer"] = initial["nextHandle"], initial["nextPointer"]
+    runtime["next_handle"], runtime["next_pointer"] = initial["nextHandle"], initial["nextPointer"]
 
     traces = []
     for action in range(1, 9):
@@ -296,8 +344,8 @@ try:
         for handle, raw in saved_records.items():
             pointer, _ = heap[handle]
             cpu.mem_write(base + pointer, raw)
-        native["next_handle"] = initial["nextHandle"]
-        native["next_pointer"] = initial["nextPointer"]
+        runtime["next_handle"] = initial["nextHandle"]
+        runtime["next_pointer"] = initial["nextPointer"]
         native["user_calls"].clear()
         native["status_calls"].clear()
         calls, branches_seen, random_seen = invoke_with_handler_trace(action)
@@ -315,8 +363,8 @@ try:
     for handle, raw in saved_records.items():
         pointer, _ = heap[handle]
         cpu.mem_write(base + pointer, raw)
-    native["next_handle"] = initial["nextHandle"]
-    native["next_pointer"] = initial["nextPointer"]
+    runtime["next_handle"] = initial["nextHandle"]
+    runtime["next_pointer"] = initial["nextPointer"]
     due_sequence = []
     for action in (1, 1, 3, 3, 5, 5, 7, 7):
         native["user_calls"].clear()
@@ -338,7 +386,7 @@ try:
                  for handle, raw in level_four_records.items()})
     cpu.mem_write(base, level_four_data)
     for handle, raw in level_four_records.items(): cpu.mem_write(base + heap[handle][0], raw)
-    native["next_handle"], native["next_pointer"] = level_four["nextHandle"], level_four["nextPointer"]
+    runtime["next_handle"], runtime["next_pointer"] = level_four["nextHandle"], level_four["nextPointer"]
     level_four_sequence = []
     level_four_attack_source = None
     for sequence_index, action in enumerate((1, 1, 3, 3, 5, 5, 7, 7)):
@@ -346,7 +394,8 @@ try:
             level_four_attack_source = dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
                 allocations=[dict(handle=handle, length=length,
                     hex=bytes(cpu.mem_read(base + pointer, length)).hex())
-                    for handle, (pointer, length) in sorted(heap.items())])
+                    for handle, (pointer, length) in sorted(heap.items())],
+                nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
         native["user_calls"].clear()
         native["status_calls"].clear()
         calls, branches_seen, random_seen = invoke_with_handler_trace(action, 0xB000)
@@ -361,7 +410,80 @@ try:
         level_four_sequence.append(dict(action=action, nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]),
             dataSegment=after.hex(), allocations=after_allocations, userCalls=native["user_calls"].copy(),
             statusCalls=native["status_calls"].copy(), handlerCalls=calls, branchCalls=branches_seen,
+            nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"],
             randomCalls=random_seen, attackCalls=attack_calls.copy()))
+
+    level_four_stair_route = []
+    tile_segment = segments[17]["original"]
+    tile_definitions = bytes(tile_segment[0xF6 + tile * 4] for tile in range(256))
+    directions = ((-1, -1, 8), (0, -1, 1), (1, -1, 2), (1, 0, 3),
+                  (1, 1, 4), (0, 1, 5), (-1, 1, 6), (-1, 0, 7))
+    def enterable(cell):
+        tile, flags, object_index = cell
+        if tile == 0x0D or (flags & 9) != 0 and flags != 0x2C:
+            return False
+        appearance = tile_definitions[tile] & 0x3F
+        if appearance == 0x30:
+            appearance = cpu.mem_read(base + 0x411F + tile, 1)[0]
+        if appearance != 0 and 103 <= tile <= 128 and object_index != 0:
+            return True
+        return (tile_definitions[tile] & 0x80) != 0 or tile == 0x10
+
+    stair_table = 0x3DA2 + 4 * 36
+    down_stairs = [(cpu.mem_read(base + stair_table + index * 4 + 1, 1)[0],
+                    cpu.mem_read(base + stair_table + index * 4, 1)[0])
+                   for index in range(7)
+                   if cpu.mem_read(base + stair_table + index * 4 + 2, 1)[0] == 5]
+    def shortest_path(target):
+        source = (cpu.mem_read(base + 0x4E23, 1)[0], cpu.mem_read(base + 0x4E22, 1)[0])
+        queue, previous = [source], {source: None}
+        for position in queue:
+            if position == target:
+                break
+            for dx, dy, action in directions:
+                next_position = (position[0] + dx, position[1] + dy)
+                if next_position in previous or not all(0 <= value < 64 for value in next_position):
+                    continue
+                offset = 0x0CF2 + (next_position[1] * 64 + next_position[0]) * 3
+                cell = bytes(cpu.mem_read(base + offset, 3))
+                if enterable(cell):
+                    previous[next_position] = (position, action)
+                    queue.append(next_position)
+        if target not in previous:
+            return None
+        route, position = [], target
+        while previous[position] is not None:
+            position, action = previous[position]
+            route.append(action)
+        return list(reversed(route))
+
+    stair_target = min(down_stairs, key=lambda target: len(shortest_path(target) or [999]))
+    for _ in range(100):
+        position = (cpu.mem_read(base + 0x4E23, 1)[0], cpu.mem_read(base + 0x4E22, 1)[0])
+        if position == stair_target:
+            break
+        route = shortest_path(stair_target)
+        if not route:
+            break
+        action = route[0]
+        native["user_calls"].clear()
+        native["status_calls"].clear()
+        calls, branches_seen, random_seen = invoke_with_handler_trace(action, 0xB000)
+        for call in native["user_calls"]:
+            if call["name"] == "SETRECT":
+                bottom, right, top, left, offset, segment = call["arguments"]
+                cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+        after = bytes(cpu.mem_read(base, 0x10000))
+        after_allocations = [dict(handle=handle, length=length,
+            hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+            for handle, (pointer, length) in sorted(heap.items())]
+        level_four_stair_route.append(dict(action=action, nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]),
+            dataSegment=after.hex(), allocations=after_allocations, userCalls=native["user_calls"].copy(),
+            statusCalls=native["status_calls"].copy(), handlerCalls=calls, branchCalls=branches_seen,
+            randomCalls=random_seen, attackCalls=attack_calls.copy(),
+            nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"]))
+        if after[0x4FCE] == 4:
+            break
 
     attack_variants = []
     for seed, resistance, health in ((0x7D00DA22, 0, 10), (0x34C9B542, 0, 10),
@@ -378,7 +500,7 @@ try:
                      for handle, raw in source_records.items()})
         cpu.mem_write(base, bytes(source_data))
         for handle, raw in source_records.items(): cpu.mem_write(base + heap[handle][0], bytes(raw))
-        native["next_handle"], native["next_pointer"] = level_four["nextHandle"], level_four["nextPointer"]
+        runtime["next_handle"], runtime["next_pointer"] = level_four_attack_source["nextHandle"], level_four_attack_source["nextPointer"]
         native["user_calls"].clear()
         native["status_calls"].clear()
         calls, branches_seen, random_seen = invoke_with_handler_trace(7, 0xB000)
@@ -405,7 +527,7 @@ try:
                  for handle, raw in stair_records.items()})
     cpu.mem_write(base, bytes(stair_data))
     for handle, raw in stair_records.items(): cpu.mem_write(base + heap[handle][0], raw)
-    native["next_handle"], native["next_pointer"] = stair_state["nextHandle"], stair_state["nextPointer"]
+    runtime["next_handle"], runtime["next_pointer"] = stair_state["nextHandle"], stair_state["nextPointer"]
     native["user_calls"].clear()
     native["status_calls"].clear()
     stair_handlers, stair_branches, stair_random = invoke_with_handler_trace(3)
@@ -655,6 +777,7 @@ result = dict(sourceSha256=SOURCE_HASH, transitionResultSha256=transition["resul
               initial=initial, traces=traces, additionalLevelTraces=additional_level_traces,
               additionalLevelStates=additional_level_states,
               dueSequence=due_sequence, levelFourSequence=level_four_sequence,
+              levelFourStairRoute=level_four_stair_route,
               levelFourAttackSource=level_four_attack_source, levelFourAttackVariants=attack_variants,
               stairApproachTrace=stair_approach_trace, trapTraces=trap_traces,
               instructionSlices={
@@ -669,5 +792,13 @@ result = dict(sourceSha256=SOURCE_HASH, transitionResultSha256=transition["resul
 result["resultSha256"] = hashlib.sha256(
     json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
+floor_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
+        sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()), trace=floor_object_trace)
+floor_result["resultSha256"] = hashlib.sha256(
+    json.dumps(floor_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+FLOOR_OUTPUT.write_bytes(gzip.compress(json.dumps(floor_result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(traces), additionalLevelActions=len(additional_level_traces), initialRecords=len(allocations),
-                      resultSha256=result["resultSha256"], output=str(OUTPUT)), indent=2))
+                      resultSha256=result["resultSha256"], output=str(OUTPUT),
+                      floorObjectFixtureSha256=hashlib.sha256(FLOOR_OUTPUT.read_bytes()).hexdigest(),
+                      floorObjectOutput=str(FLOOR_OUTPUT)), indent=2))

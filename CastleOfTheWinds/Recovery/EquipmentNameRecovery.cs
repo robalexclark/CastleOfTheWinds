@@ -5,13 +5,24 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EquipmentNameRecovery
 {
+    public static bool IsSupported(NeImage image, ReadOnlySpan<byte> item) =>
+        (image.Sha256 is "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0" or
+            "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e") &&
+        item.Length >= 10 && (item[9] & 128) == 0 && (item[0] switch
+        {
+            6 => item[1] < 18,
+            7 => item[1] < 11,
+            8 => item[1] < 14,
+            9 => item[1] < 9,
+            10 => item[1] < 3,
+            11 => item[1] < 7,
+            _ => false
+        });
+
     // Episode I 1078:0808, ordinary equipment with base-name mode 1 (custom names are bypassed).
     public static string ReadBaseName(NeImage image, ReadOnlySpan<byte> item)
     {
-        if (image.Sha256 is not ("e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0" or
-                "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"))
-            throw new InvalidDataException("Equipment names are recovered only for the supplied Castle of the Winds executables.");
-        if (item.Length < 10 || item[0] is < 6 or > 11 || (item[9] & 128) != 0) throw new ArgumentException("Expected ordinary equipment.", nameof(item));
+        if (!IsSupported(image, item)) throw new ArgumentException("Expected ordinary equipment.", nameof(item));
         var (table, stride, count) = item[0] switch
         {
             6 => (0x454, 13, 18), 7 => (0x6f6, 12, 11), 8 => (0x5e8, 14, 14),

@@ -36,7 +36,7 @@ internal static class EpisodeTwoManticoreAttacks
                 if (!hit)
                 {
                     int basis = unchecked((short)Word(code, 0xbd + actor[1] * 18)) * 10 -
-                        unchecked((short)Word(data, 0x4e2e)) - unchecked((short)Word(data, 0x4e14)) + 0x109;
+                        unchecked((sbyte)data[0x4e2e]) - unchecked((short)Word(data, 0x4e14)) + 0x109;
                     long threshold = (long)basis * basis / 1000 +
                         (long)(Word(data, 0x4d66) - 1) * Word(data, 0x00a4);
                     if (threshold < 0) threshold = 1;

@@ -11,14 +11,16 @@ public sealed record SpellView(int Index, string Name, int ManaCost, bool CanCas
 public sealed record SpellPixelView(short X, short Y, string Color);
 public sealed record SpellArcView(short X, short Y, int Radius);
 public sealed record ProjectileView(int ResourceIndex, short X, short Y);
-public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null);
-public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false, bool CanUse = false);
+public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null, ushort? ItemHandle = null);
+public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false,
+    bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0);
 public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
+public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null);
 
 public sealed class OpeningGameSession
 {
@@ -38,6 +40,7 @@ public sealed class OpeningGameSession
     readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
     CastingView? casting;
+    (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
     Action? finishCast;
     ProjectileAnimation? projectile;
@@ -58,6 +61,7 @@ public sealed class OpeningGameSession
         if (world.Player.Data[0x4eb6] == 4) throw new NotSupportedException("This character has died.");
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
+        if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -81,11 +85,12 @@ public sealed class OpeningGameSession
             throw new InvalidDataException("Opening session requires its recovered empty entity/effect state.");
     }
 
-    OpeningGameSession(NeImage image, RecoveredOpeningGame initial, bool female, TimeProvider? timeProvider, StartupTimeZone? startupTimeZone)
+    internal OpeningGameSession(NeImage image, RecoveredOpeningGame initial, bool female, TimeProvider? timeProvider, StartupTimeZone? startupTimeZone,
+        IReadOnlyDictionary<byte, ushort>? objectHandles = null)
     {
         this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System; this.female = female;
         items = new(initial, image);
-        levels = new(initial, items, image, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
+        levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox);
         liveGraphics = new(image);
@@ -145,7 +150,7 @@ public sealed class OpeningGameSession
     }
     public bool Supports(ushort action)
     {
-        if (partOneEndingPhase is not null || casting is not null || story is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
+        if (partOneEndingPhase is not null || casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -173,7 +178,7 @@ public sealed class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 3 or 4 or 8 or 13 or 14 or 15);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
     }
 
     internal OpeningSnapshot MovePlayerInput(ushort action)
@@ -181,6 +186,24 @@ public sealed class OpeningGameSession
         lock (gate)
         {
             RequireInput();
+            if (action == 59)
+            {
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before resting.");
+                levels.ClearMessages(); levels.RestUntilHealed();
+                return SnapshotCore("");
+            }
+            if (action == 80)
+            {
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before resting.");
+                levels.ClearMessages(); Data[0x4eb7] |= 0x40;
+                try
+                {
+                    while (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02)) && levels.AdvanceTurns(600, true).NativeResult) { }
+                    if (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02))) levels.AppendMessage(0x27f);
+                }
+                finally { Data[0x4eb7] &= 0xbf; }
+                return SnapshotCore("");
+            }
             if (action == 42)
             {
                 if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before searching.");
@@ -275,8 +298,8 @@ public sealed class OpeningGameSession
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
                         int eventType = obj![5] >> 2;
-                        if (eventType is 3 or 4 or 15)
-                            EnterMerchant(obj, eventType switch { 3 => (ushort)0, 4 => (ushort)1, _ => (ushort)4 });
+                        if (eventType is 1 or 3 or 4 or 15)
+                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, _ => (ushort)4 });
                         else if (obj[5] >> 2 == 7)
                         {
                             if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
@@ -419,10 +442,76 @@ public sealed class OpeningGameSession
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
         // Native1070:2a9c quotes unknown kinds through its table/fallback arm; identification is not a sale precondition.
-        return shop <= 7 && item[0] is >= 1 and <= 20 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
+        return shop <= 7 && shop != 2 && item[0] is >= 1 and <= 20 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
             (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
     }
     uint SellPrice(ushort handle) => MerchantPricingRules.Sell(items.Record(handle), itemDefinitions, Data, Word(0x5ae), Word(0x4c60), Word(0xb0));
+    bool CanIdentify(ushort handle)
+    {
+        byte[] item = items.Record(handle);
+        return Word(0x5ae) == 2 && item[0] is >= 1 and <= 18 && !MerchantIdentificationRules.IsKnown(item, Data);
+    }
+    ItemView[] IdentifySpellTargets()
+    {
+        if (world.Player.Data[0x63e + 10 * 12] >= 0xfe) return [];
+        var targets = new List<ItemView>();
+        for (int slot = 0; slot < 15; slot++)
+        {
+            ushort handle = items.PlayerSlot(slot);
+            if (handle == 0) continue;
+            byte[] item = items.Record(handle);
+            if (item.Length < 10) throw new InvalidDataException("Truncated carried item record.");
+            if (item[0] == 6 && !MerchantIdentificationRules.IsKnown(item, Data))
+                targets.Add(new(handle, ItemName(handle), 0));
+        }
+        return targets.ToArray();
+    }
+    ItemView[] RemoveCurseSpellTargets()
+    {
+        if (world.Player.Data[0x63e + 17 * 12] >= 0xfe) return [];
+        var targets = new List<ItemView>();
+        for (int slot = 0; slot < 15; slot++)
+        {
+            ushort handle = items.PlayerSlot(slot);
+            if (handle == 0) continue;
+            byte[] item = items.Record(handle);
+            if (item.Length < 10) throw new InvalidDataException("Truncated carried item record.");
+            if ((item[9] & 6) == 4) targets.Add(new(handle, ItemName(handle), 0));
+        }
+        return targets.ToArray();
+    }
+    public OpeningSnapshot Identify(ushort handle)
+    {
+        lock (gate)
+        {
+            RequireInput();
+            if (Word(0x5ae) != 2 || !items.Contents(items.PlayerSlot(13)).Contains(handle))
+                throw new ArgumentException("Select an item in your bag at the identification service.", nameof(handle));
+            if (!CanIdentify(handle)) throw new NotSupportedException("This item is already known or has no recovered identification fee.");
+            byte[] item = items.Record(handle);
+            merchantIdentification = (handle, MerchantPricingRules.IdentificationFee(item[0]));
+            uint fee = merchantIdentification.Value.Fee;
+            string prompt = string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", fee, " ", OriginalTextRecovery.Read(image, 0x250));
+            return SnapshotCore("");
+        }
+    }
+    public OpeningSnapshot ResolveIdentification(bool proceed)
+    {
+        lock (gate)
+        {
+            var pending = merchantIdentification ?? throw new ArgumentException("No merchant identification prompt is open.");
+            merchantIdentification = null;
+            if (!proceed) return SnapshotCore("");
+            var wallet = items.Wallet();
+            if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < pending.Fee)
+                return SnapshotCore(OriginalTextRecovery.Read(image, 599));
+            if (!items.Pay(pending.Fee)) throw new InvalidDataException("Admitted identification payment lost its funds.");
+            byte[] item = items.Record(pending.Handle);
+            if (MerchantIdentificationRules.Apply(item, Data) != (item[0] <= 4 ? 1 : 0))
+                throw new InvalidDataException("Native identification return differs from the recovered item kind.");
+            return SnapshotCore("");
+        }
+    }
     public OpeningSnapshot Sell(ushort handle)
     {
         lock (gate)
@@ -555,7 +644,7 @@ public sealed class OpeningGameSession
                     throw new NotSupportedException("This charged-item effect is still being reconstructed.");
                 WorldScheduler.RequireSupported(levels, items);
                 int knowledgeOffset = chargedUse.KnowledgeOffset;
-                void FinishChargedItem()
+                void FinishChargedItem(bool deferForTarget = false)
                 {
                     world.Player.Data[knowledgeOffset] |= chargedUse.KnowledgeBit;
                     if (!chargedUse.Empty)
@@ -570,12 +659,24 @@ public sealed class OpeningGameSession
                             ItemStore.Put(item, 14, (ushort)((chargedUse.Charges - 1) << 2));
                         }
                     }
-                    Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                    ushort elapsed = ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14));
+                    if (deferForTarget) ItemStore.Put(world.Player.Data, 0x32e, elapsed);
+                    else Advance(elapsed);
                 }
                 if (!chargedUse.HasCharges)
                 {
                     FinishChargedItem();
                     return SnapshotCore(chargedUse.Empty ? OriginalTextRecovery.Read(image, 0x13c) : OriginalTextRecovery.Read(image, 0x291));
+                }
+                if (chargedUse.LightTarget || chargedUse.MagicArrowTarget || chargedUse.ColdBoltTarget || chargedUse.FireBoltTarget || chargedUse.LightningBoltTarget)
+                {
+                    int spellIndex = chargedUse.LightTarget ? 2 : chargedUse.MagicArrowTarget ? 3 : chargedUse.ColdBoltTarget ? 7 : chargedUse.FireBoltTarget ? 15 : 16;
+                    levels.BeginChargedTarget((ushort)spellIndex);
+                    Guid castId = Guid.NewGuid();
+                    string pending = OriginalTextRecovery.Read(image, 0x206);
+                    FinishChargedItem(deferForTarget: true);
+                    casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: spellIndex);
+                    return SnapshotCore(pending);
                 }
                 if (chargedUse.Detection)
                 {
@@ -955,7 +1056,10 @@ public sealed class OpeningGameSession
         {
             RequireInput();
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before drinking from a fountain.");
-            levels.ClearMessages(); return SnapshotCore(string.Join("\r\n", levels.DrinkFromFountain()));
+            levels.ClearMessages(); var messages = levels.DrinkFromFountain();
+            if (levels.HasClairvoyanceTarget)
+                casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: 6);
+            return SnapshotCore(string.Join("\r\n", messages));
         }
     }
     public OpeningSnapshot CloseMerchant()
@@ -1058,22 +1162,25 @@ public sealed class OpeningGameSession
             return SnapshotCore("");
         }
     }
-    public OpeningSnapshot CastSpell(int index)
+    public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)
     {
         lock (gate)
         {
             RequireInput();
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 8 or 9 or 11 or 12 or 14 or 18 or 19 or 20 or 30)) throw new NotSupportedException("This spell needs additional casting integration.");
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 30)) throw new NotSupportedException("This spell needs additional casting integration.");
+            if (index == 10 ? itemHandle is not ushort identifyTarget || !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
+                index == 17 ? itemHandle is not ushort curseTarget || !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
+                throw new ArgumentException(index == 10 ? "Choose an unidentified kind-6 carried item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Leave the merchant before casting.");
             Guid castId = Guid.NewGuid();
             if (unchecked((short)Word(0x4d00)) < unchecked((sbyte)world.Player.Data[0x63e + index * 12]))
             {
                 casting = new(castId, "confirmation", 0, Position.X, Position.Y, [],
-                    OriginalTextRecovery.Read(image, 0x3f4), OriginalTextRecovery.Read(image, 0x3f5), index);
+                    OriginalTextRecovery.Read(image, 0x3f4), OriginalTextRecovery.Read(image, 0x3f5), index, ItemHandle: itemHandle);
             }
-            else BeginCasting(castId, index, false);
+            else return SnapshotCore(BeginCasting(castId, index, false, itemHandle) ?? "");
             return SnapshotCore("");
         }
     }
@@ -1084,12 +1191,13 @@ public sealed class OpeningGameSession
             if (casting is not { Phase: "confirmation" } pending || pending.Id != castId)
                 throw new ArgumentException("No matching casting confirmation is pending.");
             casting = null;
-            try { BeginCasting(castId, pending.SpellIndex, proceed); }
+            string? message;
+            try { message = BeginCasting(castId, pending.SpellIndex, proceed, pending.ItemHandle); }
             catch { casting = pending; throw; }
-            return SnapshotCore("");
+            return SnapshotCore(message ?? "");
         }
     }
-    void BeginCasting(Guid castId, int index, bool proceed)
+    string? BeginCasting(Guid castId, int index, bool proceed, ushort? itemHandle = null)
     {
         void Animate(Action finish)
         {
@@ -1097,9 +1205,21 @@ public sealed class OpeningGameSession
             casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: index);
             NextCastingFrame();
         }
-        if (index is 2 or 3)
+        if (index == 10)
         {
-            if (index == 2 ? levels.BeginLightSpell(proceed) : levels.BeginMagicArrowSpell(proceed))
+            ushort handle = itemHandle ?? throw new ArgumentException("Choose a carried item for Identify.", nameof(itemHandle));
+            bool known = MerchantIdentificationRules.IsKnown(items.Record(handle), Data);
+            levels.BeginIdentifySpell(handle, proceed);
+            return !known && MerchantIdentificationRules.IsKnown(items.Record(handle), Data) ? ItemName(handle) : null;
+        }
+        if (index == 17)
+        {
+            levels.BeginRemoveCurseSpell(itemHandle!.Value, proceed);
+            return null;
+        }
+        if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16)
+        {
+            if (index == 2 ? levels.BeginLightSpell(proceed) : index == 3 ? levels.BeginMagicArrowSpell(proceed) : index == 6 ? levels.BeginClairvoyanceSpell(proceed) : index == 7 ? levels.BeginColdBoltSpell(proceed) : index == 13 ? levels.BeginColdBallSpell(proceed) : index == 15 ? levels.BeginFireBoltSpell(proceed) : levels.BeginLightningBoltSpell(proceed))
                 casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
         }
         else if (index is 0 or 14 or 30) levels.BeginHealingSpell(index, proceed, Animate);
@@ -1111,6 +1231,7 @@ public sealed class OpeningGameSession
         else if (index == 4) levels.BeginPhaseDoorSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
         else if (index == 8) levels.BeginDetectMonstersSpell(proceed);
         else levels.BeginShieldSpell(proceed, Animate);
+        return null;
         void Phase(bool appearing, Action finish)
         {
             finishCast = finish; animationStart = AnimationClock();
@@ -1120,7 +1241,7 @@ public sealed class OpeningGameSession
     }
     void NextCastingFrame()
     {
-        if (casting!.SpellIndex == 3)
+        if (casting!.SpellIndex is 3 or 7 or 13 or 15 or 16)
         {
             var pixel = projectile!.Pixels[casting.Sequence];
             casting = casting with { Projectile = new(Images.GroupIconIndex(image, projectile.Icon), pixel.X, pixel.Y) }; return;
@@ -1154,20 +1275,26 @@ public sealed class OpeningGameSession
         {
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x), "Choose a tile inside the map.");
             var target = new MapPosition((short)x, (short)y);
-            if ((casting is null || casting is { Phase: "animation", SpellIndex: 3 } active && active.Id == castId) && completedTargetCast == castId && completedTargetPosition == target) return SnapshotCore("");
-            if (casting is not { Phase: "target", SpellIndex: 2 or 3 } pending || pending.Id != castId)
+            if ((casting is null || casting is { Phase: "animation", SpellIndex: 3 or 7 or 13 or 15 or 16 } active && active.Id == castId) && completedTargetCast == castId && completedTargetPosition == target) return SnapshotCore("");
+            if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
             if (pending.SpellIndex == 2) { levels.CompleteLightTarget(target); casting = null; }
+            else if (pending.SpellIndex == 6) { levels.CompleteClairvoyanceTarget(target); casting = null; }
             else
             {
                 casting = null;
                 try
                 {
-                    levels.CompleteMagicArrowTarget(target, (animation, finish) =>
+                    Action<ProjectileAnimation, Action> animate = (animation, finish) =>
                     {
                         projectile = animation; finishCast = finish;
-                        casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: 3); NextCastingFrame();
-                    });
+                        casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: pending.SpellIndex); NextCastingFrame();
+                    };
+                    if (pending.SpellIndex == 3) levels.CompleteMagicArrowTarget(target, animate);
+                    else if (pending.SpellIndex == 7) levels.CompleteColdBoltTarget(target, animate);
+                    else if (pending.SpellIndex == 13) levels.CompleteColdBallTarget(target, animate);
+                    else if (pending.SpellIndex == 15) levels.CompleteFireBoltTarget(target, animate);
+                    else levels.CompleteLightningBoltTarget(target, animate);
                 }
                 catch { casting = pending; throw; }
             }
@@ -1180,9 +1307,9 @@ public sealed class OpeningGameSession
         lock (gate)
         {
             if (casting is null && completedTargetCast == castId && completedTargetPosition is null) return SnapshotCore("");
-            if (casting is not { Phase: "target", SpellIndex: 2 or 3 } pending || pending.Id != castId)
+            if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
-            if (pending.SpellIndex == 2) levels.CancelLightTarget(); else levels.CancelMagicArrowTarget(); casting = null; completedTargetCast = castId; completedTargetPosition = null;
+            if (pending.SpellIndex == 2) levels.CancelLightTarget(); else if (pending.SpellIndex == 6) levels.CancelClairvoyanceTarget(); else if (pending.SpellIndex == 7) levels.CancelColdBoltTarget(); else if (pending.SpellIndex == 13) levels.CancelColdBallTarget(); else if (pending.SpellIndex == 15) levels.CancelFireBoltTarget(); else if (pending.SpellIndex == 16) levels.CancelLightningBoltTarget(); else levels.CancelMagicArrowTarget(); casting = null; completedTargetCast = castId; completedTargetPosition = null;
             return SnapshotCore("");
         }
     }
@@ -1191,9 +1318,9 @@ public sealed class OpeningGameSession
         ushort delay; int waitingFrom = 0;
         lock (gate)
         {
-            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 or 9 } pending || pending.Id != castId || pending.Sequence != sequence)
+            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 or 7 or 9 or 15 or 16 } pending || pending.Id != castId || pending.Sequence != sequence)
                 return AdvanceCast(castId, sequence);
-            delay = pending.SpellIndex == 3 ? (ushort)10 : pending.SpellIndex == 4 ? (ushort)1 : ObjectDetectionRules.AnimationWait(animationStart, AnimationClock(), sequence);
+            delay = pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? (ushort)10 : pending.SpellIndex == 4 ? (ushort)1 : ObjectDetectionRules.AnimationWait(animationStart, AnimationClock(), sequence);
             if (delay != 0) waitingFrom = AnimationClock();
         }
         while (delay != 0)
@@ -1212,7 +1339,7 @@ public sealed class OpeningGameSession
                 throw new ArgumentException("No matching spell animation is pending.");
             if (pending.Sequence > 0 && sequence == pending.Sequence - 1) return SnapshotCore("");
             if (sequence != pending.Sequence) throw new ArgumentException("This animation frame is out of order.");
-            if (pending.SpellIndex == 3 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex == 4 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
+            if (pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex == 4 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
             {
                 casting = pending with { Sequence = pending.Sequence + 1 }; NextCastingFrame();
             }
@@ -1261,13 +1388,24 @@ public sealed class OpeningGameSession
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
         var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray();
         ushort merchantType = Word(0x5ae);
+        ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;
         MerchantView? merchant = merchantType <= 7 ? new(merchantType, OriginalTextRecovery.Read(image, titleIds[merchantType]),
-            items.Contents(Word(0x52e + merchantType * 14)).Select(handle => new ItemView(handle, ItemName(handle), BuyPrice(handle))).ToArray()) : null;
+            stockHandle == 0 ? [] : items.Contents(stockHandle).Select(handle => new ItemView(handle, ItemName(handle), BuyPrice(handle))).ToArray()) : null;
+        MerchantIdentificationView? identification = merchantIdentification is { } pending
+            ? new(pending.Handle, OriginalTextRecovery.Read(image, 0x24f), string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pending.Fee, " ", OriginalTextRecovery.Read(image, 0x250)), pending.Fee)
+            : null;
+        ItemView[] identifyTargets = IdentifySpellTargets();
+        ItemView[] removeCurseTargets = RemoveCurseSpellTargets();
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
-            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle => new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), CanUseItem(items.Record(handle)))).ToArray(),
+            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle =>
+            {
+                byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
+                return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), CanUseItem(item), null,
+                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0);
+            }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 5 or 8 or 9 or 11 or 12 or 14 or >= 18 and <= 20 or 30) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 9 or 11 or 12 or 13 or 14 or 15 or 16 or >= 18 and <= 20 or 30 || index == 10 && identifyTargets.Length != 0 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
@@ -1275,6 +1413,6 @@ public sealed class OpeningGameSession
                     handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
-            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)));
+            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets);
     }
 }

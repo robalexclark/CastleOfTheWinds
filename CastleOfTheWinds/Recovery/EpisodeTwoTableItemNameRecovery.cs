@@ -58,6 +58,9 @@ internal static class EpisodeTwoTableItemNameRecovery
         "Teleport Away", "Fire Bolt", "Clone Monster", "Cold Ball", "Transmogrify Monster", "Ball Lightning", "Fireball"];
     static readonly string[] StaffNames = ["", "Heal Medium Wounds", "Identify", "Summon Undead", "Rune of Return",
         "Heal Major Wounds", "Healing"];
+    static readonly string[] QuantityStaffNames = [
+        "583 g.p. worth of %s", "574 pieces of %s", "575 pieces of %s", "576 pieces of %s", "577 pieces of %s",
+        "578 pieces of %s", "579 g.p. worth of %s", "1311300 g.p. worth of %s", "581 g.p. worth of %s", "582 g.p. worth of %s"];
 
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsSupported(item, ReadOnlySpan<byte>.Empty);
 
@@ -65,23 +68,36 @@ internal static class EpisodeTwoTableItemNameRecovery
         item.Length >= 12 && ItemStore.Word(item, 6) == 0 && (item[0] switch
         {
             1 => item.Length >= 22 && item[1] < PotionNames.Length,
-            2 => item.Length >= 22 && (item[1] == 1
-                ? ItemStore.Read32(item, 16) < (uint)SpellNames.Length &&
-                  ((item[9] & 1) != 0 || data.Length > 0x55C + (int)ItemStore.Read32(item, 16) * 12 && data[0x55C + (int)ItemStore.Read32(item, 16) * 12] != 0xFF)
-                : item[1] < 39),
+            2 => item.Length >= 22 && (item[1] == 1 ? IsSupportedSpellbook(item, data) : item[1] < 39),
             3 => item.Length >= 16 && item[1] < WandNames.Length,
-            4 => item.Length >= 16 && item[1] < StaffNames.Length,
+            4 => item.Length >= 16 && item[1] < 17,
             5 => item.Length >= 22 && item[1] < AmuletNames.Length,
+            6 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 18,
+            7 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 11,
+            8 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 14,
+            9 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 9,
+            10 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 3,
+            11 => item.Length >= 10 && (item[9] & 0x80) == 0 && item[1] < 7,
             12 => item.Length >= 22 && item[1] < CloakNames.Length,
             13 => item[1] < RingNames.Length,
             14 => item[1] < BootNames.Length,
             15 => item[1] < BeltNames.Length,
             16 => item.Length >= 22 && item[1] < ContainerNames.Length,
+            17 => item.Length >= 22 && item[1] == 0,
+            19 => item.Length >= 22 && item[1] <= 1,
             _ => false
         });
 
     public static bool IsCapturedAmulet(ReadOnlySpan<byte> item) =>
         item.Length >= 22 && item[0] == 5 && item[1] == 10 && ItemStore.Word(item, 6) == 0 && item[9] == 0x03;
+
+    static bool IsSupportedSpellbook(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data)
+    {
+        uint spell = ItemStore.Read32(item, 16);
+        if (spell >= SpellNames.Length) return false;
+        int offset = 0x55C + (int)spell * 12;
+        return (item[9] & 1) != 0 || data.Length > offset;
+    }
 
     public static string ReadName(NeImage image, ReadOnlySpan<byte> item)
         => ReadName(image, item, ReadOnlySpan<byte>.Empty);
@@ -89,6 +105,26 @@ internal static class EpisodeTwoTableItemNameRecovery
     public static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data)
     {
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 item names require the supplied Episode Two executable.");
+        if (item.Length >= 10 && item[0] is 17 or 19 or 20)
+        {
+            string fixedName = item[0] switch
+            {
+                17 => "Food",
+                19 => (item[9] & 1) != 0 ? "An elemental portal" : "A magical device",
+                20 => "A scrap of parchment",
+                _ => throw new ArgumentException("Expected a C2 fixed-name item.", nameof(item))
+            };
+            string qualityPrefix = (item[9] & 1) == 0 ? "" : (item[9] & 6) switch
+            {
+                0 => "",
+                2 => "Enchanted ",
+                4 => "Cursed ",
+                6 => "Uncursed ",
+                _ => throw new InvalidDataException("C2 fixed-item name flag mask is invalid.")
+            };
+            return qualityPrefix + fixedName;
+        }
+        if (EquipmentNameRecovery.IsSupported(image, item)) return EquipmentNameRecovery.ReadBaseName(image, item);
         if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind3, 4, 5, 12, 13, 14, 15 or 16 item with a captured subtype.", nameof(item));
         if (item[0] == 1)
         {
@@ -98,7 +134,14 @@ internal static class EpisodeTwoTableItemNameRecovery
         }
         if (item[0] == 2)
         {
-            if (item[1] == 1) return "Spell Book: " + SpellNames[checked((int)ItemStore.Read32(item, 16))];
+            if (item[1] == 1)
+            {
+                uint spell = ItemStore.Read32(item, 16);
+                int knowledgeOffset = 0x55C + checked((int)spell * 12);
+                if ((item[9] & 1) == 0 && data.Length > knowledgeOffset && data[knowledgeOffset] == 0xFF)
+                    return "A Book of Spells";
+                return "Spell Book: " + SpellNames[checked((int)spell)];
+            }
             if ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 2, item[1])) return "A Scroll";
             return ScrollNames[item[1] == 0 ? 0 : item[1] - 1];
         }
@@ -113,6 +156,8 @@ internal static class EpisodeTwoTableItemNameRecovery
                 _ => throw new InvalidDataException("C2 charged-item flag mask is invalid.")
             };
             if (item[1] == 0) return chargedPrefix + (item[0] == 3 ? "Dead Wand" : "A Dead Staff");
+            if (item[0] == 4 && item[1] >= StaffNames.Length)
+                return chargedPrefix + QuantityStaffNames[item[1] - StaffNames.Length];
             string effectName = (item[0] == 3 ? WandNames : StaffNames)[item[1]];
             int charges = ItemStore.Word(item, 14) >> 2;
             return chargedPrefix + (item[0] == 3 ? "Wand" : "Staff") + " of " + effectName + " " + charges +

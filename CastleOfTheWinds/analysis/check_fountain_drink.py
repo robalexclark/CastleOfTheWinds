@@ -70,12 +70,18 @@ summon_no_safe_seed, summon_no_safe_roll = find_seed_for([height, width, 100], F
 trap_remains_seed, trap_remains_values = find_trap_seed(False)
 trap_removed_seed, trap_removed_values = find_trap_seed(True)
 cases = [
+    dict(name='category5-clairvoyance-target-remains', category=5, object=True, subtype=4, seed=0x12345678, health=50, maximum=100, flags5=0, target=(10, 10)),
+    dict(name='category5-clairvoyance-target-removed', category=5, object=True, subtype=4, seed=1, health=50, maximum=100, flags5=0, target=(10, 10)),
+    dict(name='category5-clairvoyance-cancel', category=5, object=True, subtype=4, seed=0x12345678, health=50, maximum=100, flags5=0, cancelTarget=True),
     dict(name='ordinary-terrain', category=0, object=False, subtype=0, seed=0x12345678, health=1, maximum=100, flags5=0),
     dict(name='empty-ground-fountain', category=5, object=False, subtype=0, seed=0x12345678, health=1, maximum=100, flags5=0),
     dict(name='empty-water-fountain-object', category=9, object=True, subtype=0, seed=0x12345678, health=1, maximum=100, flags5=0),
     dict(name='category5-type32-damage-remains', category=5, object=True, subtype=3, seed=seed_high, health=50, maximum=100, flags5=0),
     dict(name='category9-type32-damage-resistant-removed', category=9, object=True, subtype=3, seed=seed_low, health=50, maximum=100, flags5=0, resistance8=1),
+    dict(name='category9-rune-of-return-remains', category=9, object=True, subtype=4, seed=0x6a09e667, health=50, maximum=100, flags5=0),
+    dict(name='category9-clairvoyance-target-remains', category=9, object=True, subtype=5, seed=0x12345678, health=50, maximum=100, flags5=0, target=(10, 10)),
     dict(name='category5-type32-damage-lethal', category=5, object=True, subtype=3, seed=seed_high, health=5, maximum=100, flags5=0),
+    dict(name='category5-speed-increase-remains', category=5, object=True, subtype=9, seed=seed_high, health=50, maximum=100, flags5=0),
     dict(name='healing-fountain-remains', category=5, object=True, subtype=1, seed=seed_high, health=1, maximum=100, flags5=0),
     dict(name='healing-fountain-removed', category=5, object=True, subtype=1, seed=seed_low, health=98, maximum=100, flags5=0),
     dict(name='water-healing-fountain-removed', category=9, object=True, subtype=1, seed=seed_low, health=1, maximum=20, flags5=0),
@@ -119,7 +125,10 @@ cases = [
 
 active_random_bounds = []
 active_searches = []
+cursor_pos = (0, 0)
 def fountain_hook(cpu, address, size, user):
+    global cursor_pos
+    sp = cpu.reg_read(UC_X86_REG_SP)
     if address == segments[11]['address'] + 0x314:
         sp = cpu.reg_read(UC_X86_REG_SP)
         active_random_bounds.append(struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0])
@@ -127,8 +136,18 @@ def fountain_hook(cpu, address, size, user):
         active_searches.append('adjacent')
     if address == segments[11]['address'] + 0x724:
         active_searches.append('fallback')
+    if address in stubs:
+        module, ordinal = stubs[address]
+        if module == 3:
+            if ordinal == 17:
+                pointer, segment = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
+                cpu.mem_write((segment << 4) + pointer, struct.pack('<2h', *cursor_pos)); ret(4, 1); return
+            if ordinal in (18, 19, 104, 22, 28, 29, 69, 70, 158):
+                purge = {18: 2, 19: 0, 104: 2, 22: 2, 28: 6, 29: 6, 69: 2, 70: 0, 158: 4}[ordinal]
+                ret(purge, 0 if ordinal == 22 else 1); return
+        if module == 2 and ordinal == 54:
+            ret(8, 0); return
     if address in stubs and stubs[address] == (3, 1):
-        sp = cpu.reg_read(UC_X86_REG_SP)
         words = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
         text_pointer = (words[2] << 4) + words[3]
         text = bytes(cpu.mem_read(text_pointer, 256)).split(b'\0')[0].decode('latin1')
@@ -160,6 +179,8 @@ for case in cases:
     x, y = 15, 15
     cell = 0xce2 + (y * 64 + x) * 3
     data[0x4d1c:0x4d1e] = bytes((y, x))
+    if case.get('target') or case.get('cancelTarget'):
+        struct.pack_into('<H', data, 0x5ae, 0xffff)
     if case.get('mapScenario') in ('no-safe', 'closed-door-no-safe'):
         for map_y in range(height):
             for map_x in range(width): data[0xce2 + (map_y * 64 + map_x) * 3] = blocked_terrain
@@ -225,8 +246,18 @@ for case in cases:
             heap_writes.append((pointer, bytes(raw)))
     cpu.mem_write(0xd0000, bytes(data))
     for pointer, raw in heap_writes: cpu.mem_write(0xd0000 + pointer, raw)
+    if case.get('target') or case.get('cancelTarget'):
+        cpu.mem_write(0xd412c, struct.pack('<2H', 48 * 32, 40 * 32))
     before = snapshot(); messages = []; active_random_bounds = []; active_searches = []
     call(18, 0x2134, [])
+    start_messages = messages.copy()
+    pending = snapshot() if case.get('target') or case.get('cancelTarget') else None
+    if case.get('target'):
+        cursor_pos = (case['target'][0] * 32 + 16, case['target'][1] * 32 + 16)
+        call(22, 0x332, [])
+    elif case.get('cancelTarget'):
+        call(8, 0x4a4, [21])
+    target_messages = messages[len(start_messages):]
     after = snapshot()
     final_state = struct.unpack_from('<I', bytes.fromhex(after['data']), 0x4eb2)[0]
     state = case['seed']; random_values = []
@@ -254,11 +285,14 @@ for case in cases:
         assert active_random_bounds == [100, 100, 100], (case['name'], active_random_bounds)
         assert random_values[0] > 2 and random_values[1] <= 4, (case['name'], random_values)
         assert (random_values[-1] <= 33) == case['name'].endswith('removed'), (case['name'], random_values)
-    traces.append(dict(**case, x=x, y=y, terrain=terrain_for[case['category']], objectIndex=object_index,
+    trace = dict(**case, x=x, y=y, terrain=terrain_for[case['category']], objectIndex=object_index,
                        revealedObjectIndex=revealed_index, revealedCell=revealed_cell,
                        roll=random_values[-1] if random_values and active_random_bounds[-1] == 100 else None,
                        randomBounds=active_random_bounds, randomValues=random_values, searches=active_searches,
-                       before=before, after=after, messages=messages))
+                       before=before, after=after, messages=messages)
+    if pending is not None:
+        trace.update(pending=pending, startMessages=start_messages, targetMessages=target_messages)
+    traces.append(trace)
 
 result = dict(sourceSha256=hashlib.sha256(source_bytes).hexdigest(),
               commandSha256=hashlib.sha256(segments[17]['original'][0x2134:0x2334]).hexdigest(),
@@ -267,8 +301,11 @@ result = dict(sourceSha256=hashlib.sha256(source_bytes).hexdigest(),
               category9SummonEntry=segments[17]['original'][0x2335 + 18:0x2335 + 27].hex(),
               category5HealingEntry=segments[17]['original'][0x2428 + 9:0x2428 + 18].hex(),
               category5MediumHealingEntry=segments[17]['original'][0x2428 + 8 * 9:0x2428 + 9 * 9].hex(),
+              category5SpeedEntry=segments[17]['original'][0x2428 + 9 * 9:0x2428 + 10 * 9].hex(),
               category5PoisonCureEntry=segments[17]['original'][0x2428 + 18:0x2428 + 27].hex(),
               category9Type32Entry=segments[17]['original'][0x2335 + 27:0x2335 + 36].hex(),
+              category9RuneOfReturnEntry=segments[17]['original'][0x2335 + 36:0x2335 + 45].hex(),
+              category9ClairvoyanceEntry=segments[17]['original'][0x2335 + 45:0x2335 + 54].hex(),
               category5Type32Entry=segments[17]['original'][0x2428 + 27:0x2428 + 36].hex(),
               category5ObjectRevealEntry=segments[17]['original'][0x2428 + 54:0x2428 + 63].hex(),
               category9ObjectRevealEntry=segments[17]['original'][0x2335 + 63:0x2335 + 72].hex(),
@@ -276,8 +313,8 @@ result = dict(sourceSha256=hashlib.sha256(source_bytes).hexdigest(),
               category5MonsterDetectionEntry=segments[17]['original'][0x2428 + 45:0x2428 + 54].hex(),
               category9MonsterDetectionEntry=segments[17]['original'][0x2335 + 54:0x2335 + 63].hex(),
               traces=traces,
-                      limits=['Actual1088:2134 and1080:070a execute; type100 minor/medium healing, type32 damage, type120 poison cure, category9/subtype2 Thief summoning, type105/parameter1 object reveal, type105/parameter8 monster detection and type105/parameter9 trap detection use original instruction paths. Game messages and the no-safe-place modal text are captured; 10a8:2096 presentation, health animation, sound and Windows drawing are shims.',
-                      'Synthetic bounded maps exercise terrain categories5/9, fountain subtypes0/1/2/3/5/6/7/8/9, ordinary/resisted/lethal type32 damage, both depletion outcomes, type32 queue cleanup, adjacent and fallback Thief placement, a closed-door-only failed search, object reveal, trap reveal from category5/subtype7 and category9/subtype8 including far-trap RNG, initial and already-active monster detection, and the no-safe-cell modal. Other fountain effects, system-menu dispatch and Windows rendering are not claimed.'])
+                      limits=['Actual1088:2134,1080:070a,10a8:07b4 and1090:0332/Escape targeting execute; type100 healing, type32 damage, type120 poison cure, type60 timed speed, type127 Rune of Return, category9/subtype2 Thief summoning, type105/parameter1 object reveal, parameter6 Clairvoyance, parameter8 monster detection and parameter9 trap detection use original instructions. Messages and no-safe-place modal are captured; USER cursor/window calls, animation, sound and Windows drawing are shims.',
+                      'Synthetic bounded maps exercise all active subtype1..9 rows on terrain categories5/9, Clairvoyance target and Escape, fountain depletion before target input, type32 damage/cleanup, Rune/speed insertion, Thief adjacent/fallback/no-safe searches, object/trap reveal and far-trap RNG, monster detection and no-safe-cell modal. System-menu dispatch and Windows rendering are not claimed.'])
 with gzip.open(root / 'CastleOfTheWinds/evidence/ghidra/fountain-drink-episode-1.json.gz', 'wt') as output:
     json.dump(result, output, separators=(',', ':'))
 print(json.dumps(dict(cases=len(traces), rolls=[(trace['name'], trace['roll']) for trace in traces],

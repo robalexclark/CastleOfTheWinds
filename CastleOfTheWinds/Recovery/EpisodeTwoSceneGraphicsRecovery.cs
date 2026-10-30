@@ -11,6 +11,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     const string FixtureName = "CastleOfTheWinds.EpisodeTwoSceneOracle.gz";
     const string LevelOneFixtureName = "CastleOfTheWinds.EpisodeTwoLevelOneSceneOracle.gz";
     const string LevelTwoFixtureName = "CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz";
+    const string GeneratedFixtureName = "CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz";
     const string PostApplicationSaveMapHash = "ddd60b9804138761e60c667b0e987019c848915a3f6319c51a91f653db936bf9";
     const string PostApplicationSaveOperationsHash = "3299477f8e643ac36d7788b768ac8e8e91a194b2e6e4a458ff695dbcfdfdb025";
     const string ColdApplicationSaveMapHash = "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d";
@@ -41,16 +42,36 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
-        if (level is not (0 or 1 or 2))
-            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one and captured level-two states.");
-        using JsonDocument fixture = ReadFixture(image, level);
+        if (level > 5)
+            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 22 captured generated-floor states.");
+        bool generated = level is >= 3 and <= 5;
+        using JsonDocument fixture = generated ? ReadGeneratedFixture(image) : ReadFixture(image, level);
         JsonElement root = fixture.RootElement;
-        int width = level == 0 ? 48 : level == 1 ? 64 : 25;
-        int height = level == 0 ? 48 : level == 1 ? 40 : 25;
+        int width = level == 0 ? 48 : level == 1 ? 64 : level == 2 ? 25 : 0;
+        int height = level == 0 ? 48 : level == 1 ? 40 : level == 2 ? 25 : 0;
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         JsonElement paint = root;
-        JsonElement expectedObjects = root.GetProperty("objects");
-        if (level == 2)
+        JsonElement expectedObjects = generated ? default : root.GetProperty("objects");
+        if (generated)
+        {
+            string creatureHash = GeneratedCreatureRecordsHash(world);
+            paint = root.GetProperty("frames").EnumerateArray().FirstOrDefault(frame =>
+                frame.GetProperty("level").GetInt32() == level &&
+                frame.GetProperty("mapSha256").GetString() == mapHash &&
+                frame.GetProperty("creatureRecordsSha256").GetString() == creatureHash &&
+                frame.GetProperty("sourceObjectsSha256").GetString() == GeneratedMapObjectsHash(world) &&
+                frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
+                frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
+                frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
+            if (paint.ValueKind == JsonValueKind.Undefined)
+                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 22 captured level-three, level-four, and level-five states.");
+            ValidateGeneratedOperations(paint);
+            JsonElement dimensions = paint.GetProperty("dimensions");
+            width = dimensions[0].GetInt32();
+            height = dimensions[1].GetInt32();
+            expectedObjects = paint.GetProperty("objects");
+        }
+        else if (level == 2)
         {
             string creatureHash = CreatureRecordsHash(world, data);
             paint = root.GetProperty("frames").EnumerateArray()
@@ -149,10 +170,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
         }
         if (world.Width != width || world.Height != height)
             throw new NotSupportedException($"Episode Two level{level} scene dimensions differ from the captured native map.");
-        RequireObjects(world, expectedObjects);
-
         SceneCell[] cells = new SceneCell[world.Width * world.Height];
         List<SceneObject> objects = [];
+        Dictionary<byte, byte[]> generatedObjects = generated
+            ? expectedObjects.EnumerateArray().ToDictionary(item => item.GetProperty("index").GetByte(),
+                item => Convert.FromHexString(item.GetProperty("recordHex").GetString()!))
+            : [];
+        if (!generated) RequireObjects(world, expectedObjects);
         for (int y = 0; y < world.Height; y++)
             for (int x = 0; x < world.Width; x++)
             {
@@ -160,9 +184,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 var cell = cells[y * world.Width + x] = new(data[offset], data[offset + 1], data[offset + 2]);
                 if (cell.ObjectIndex != 0)
                 {
-                    if (!world.MapObjects.TryGetValue(cell.ObjectIndex, out byte[]? state))
+                    byte[]? state = generatedObjects.GetValueOrDefault(cell.ObjectIndex);
+                    if (state is null && !world.MapObjects.TryGetValue(cell.ObjectIndex, out state))
                         throw new InvalidDataException($"Episode Two map object {cell.ObjectIndex} is missing.");
-                    objects.Add(new(cell.ObjectIndex, new((short)x, (short)y), state.ToArray()));
+                    objects.Add(new(cell.ObjectIndex, new((short)x, (short)y), state!.ToArray()));
                 }
             }
 
@@ -209,9 +234,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
                   "The 48 by 48 full-map viewport is synthetic. Original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
             1 => ["Native C2 level-one paint operations at zero scroll and normal color; player position is updated from native session state.",
                   "The 64 by 40 full-map viewport is synthetic. Original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
-            _ => ["Native C2 level-two paint operations cover captured corridor, hallway, Huge Ogre routes and the seeded east-room route through Carrion Creeper's wake, first due attack, cooldown, six due pursuit moves, captured west/south/east continuation, three northward steps, north-wall stop, east-room return, south exit, 20 westward moves, species19's wake, and three north/east west-room steps at zero scroll and normal color; the player icon uses live session position.",
+            2 => ["Native C2 level-two paint operations cover captured corridor, hallway, Huge Ogre routes and the seeded east-room route through Carrion Creeper's wake, first due attack, cooldown, six due pursuit moves, captured west/south/east continuation, three northward steps, north-wall stop, east-room return, south exit, 20 westward moves, species19's wake, and three north/east west-room steps at zero scroll and normal color; the player icon uses live session position.",
                   "The west-facing Carrion Creeper's compatible-bitmap sequences are normalized from the captured 1088:08fa SRCCOPY parameters as horizontal reflections, preserving whether terrain icon33 is drawn; original Windows bitmap pixels remain unverified.",
-                  "The 25 by 25 full-map viewport is synthetic. Other level-two maps, original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."]
+                  "The 25 by 25 full-map viewport is synthetic. Other level-two maps, original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
+            _ => ["Native C2 1088:03e0 paint operations cover only exact captured generated-floor states for this level. Other seeds, maps, actor states and positions remain explicitly unsupported.",
+                  "The full-map viewport is synthetic; original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."]
         };
         var scene = new RecoveredOpeningScene(world.Width, world.Height, new(data[0x4E23], data[0x4E22]), cells, objects, limitations);
         return new(scene, operations, assets, brushes.Values.OrderBy(brush => brush.Id).ToArray(), limitations);
@@ -314,6 +341,49 @@ public static class EpisodeTwoSceneGraphicsRecovery
         return fixture;
     }
 
+    static JsonDocument ReadGeneratedFixture(NeImage image)
+    {
+        using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedFixtureName)
+            ?? throw new InvalidDataException("The recovered Episode Two generated-scene fixture is missing.");
+        using GZipStream gzip = new(resource, CompressionMode.Decompress);
+        JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("frames").GetArrayLength() != 22 ||
+            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 22 ||
+            !root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("level").GetInt32())
+                .All(level => level is 3 or 4 or 5))
+        {
+            fixture.Dispose();
+            throw new InvalidDataException("Episode Two generated-scene fixture identity or level set changed.");
+        }
+        foreach (JsonElement frame in root.GetProperty("frames").EnumerateArray())
+            ValidateGeneratedOperations(frame);
+        foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = property.Value;
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            if (offset < 0 || length < 0 || offset + length > code.Length ||
+                Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) != slice.GetProperty("sha256").GetString())
+            {
+                fixture.Dispose();
+                throw new InvalidDataException($"Episode Two generated-scene native source slice {property.Name} changed.");
+            }
+        }
+        return fixture;
+    }
+
+    static void ValidateGeneratedOperations(JsonElement record)
+    {
+        int[][] encoded = record.GetProperty("operations").EnumerateArray()
+            .Select(operation => operation.EnumerateArray().Select(value => value.GetInt32()).ToArray()).ToArray();
+        string hash = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(encoded)));
+        if (encoded.Length != record.GetProperty("operationCount").GetInt32() ||
+            hash != record.GetProperty("operationsSha256").GetString())
+            throw new InvalidDataException("Episode Two generated-scene operation fixture failed its digest.");
+    }
+
     static void ValidateOperations(JsonElement record)
     {
         var encoded = record.GetProperty("operations").EnumerateArray()
@@ -374,17 +444,53 @@ public static class EpisodeTwoSceneGraphicsRecovery
         return Convert.ToHexStringLower(digest.GetHashAndReset());
     }
 
+    internal static string GeneratedCreatureRecordsHash(RecoveredEpisodeTwoStartWorld world)
+    {
+        using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> handleBytes = stackalloc byte[2];
+        ushort listHandle = Word(world.Player.Data, 0x4FD2);
+        if (listHandle == 0) return Convert.ToHexStringLower(digest.GetHashAndReset());
+        if (!world.Player.Items.TryGetValue(listHandle, out byte[]? list) || list.Length < 4)
+            throw new NotSupportedException("Episode Two generated scene creature list is outside the captured states.");
+        int count = Word(list, 0);
+        if (list.Length < 4 + count * 2)
+            throw new InvalidDataException("Episode Two generated scene creature list is truncated.");
+        for (int index = 0; index < count; index++)
+        {
+            ushort handle = Word(list, 4 + index * 2);
+            if (!world.Player.Items.TryGetValue(handle, out byte[]? actor))
+                throw new NotSupportedException("Episode Two generated scene actor is outside the captured states.");
+            BinaryPrimitives.WriteUInt16LittleEndian(handleBytes, handle);
+            digest.AppendData(handleBytes);
+            digest.AppendData(actor);
+        }
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    }
+
+    internal static string GeneratedMapObjectsHash(RecoveredEpisodeTwoStartWorld world)
+    {
+        using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Span<byte> index = stackalloc byte[1];
+        foreach (var pair in world.MapObjects.OrderBy(pair => pair.Key))
+        {
+            index[0] = pair.Key;
+            digest.AppendData(index);
+            digest.AppendData(pair.Value);
+        }
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    }
+
     static void RequireObjects(RecoveredEpisodeTwoStartWorld world, JsonElement expected)
     {
         if (world.MapObjects.Count != expected.GetArrayLength())
-            throw new NotSupportedException("Episode Two scene object state is outside the recovered map fixture.");
+            throw new NotSupportedException($"Episode Two scene object count {world.MapObjects.Count} is outside the recovered map fixture ({expected.GetArrayLength()}).");
         foreach (JsonElement item in expected.EnumerateArray())
         {
             byte index = item.GetProperty("index").GetByte();
             // Native LocalAlloc handles are process-local; painting resolves map object indices to record bytes.
-            if (!world.MapObjects.TryGetValue(index, out byte[]? state) ||
-                !state.AsSpan().SequenceEqual(Convert.FromHexString(item.GetProperty("recordHex").GetString()!)))
-                throw new NotSupportedException("Episode Two scene object state is outside the recovered map fixture.");
+            byte[] expectedState = Convert.FromHexString(item.GetProperty("recordHex").GetString()!);
+            if (!world.MapObjects.TryGetValue(index, out byte[]? state) || !state!.AsSpan().SequenceEqual(expectedState))
+                throw new NotSupportedException($"Episode Two scene object {index} state is outside the recovered map fixture.");
         }
     }
 

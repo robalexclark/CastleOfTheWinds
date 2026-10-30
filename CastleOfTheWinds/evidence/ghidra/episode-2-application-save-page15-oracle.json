@@ -1,7 +1,7 @@
 {
   "episodeOneExecutableSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
   "episodeTwoExecutableSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
-  "partOneImportHarnessSha256": "5af43d2d8600d897e57ba362525bb5e25c0f3e300b1234366451dd225a3a7458",
+  "partOneImportHarnessSha256": "f550757ee8ffed601b4b78a1c681150fdc076a014688670928d4300f571f73b1",
   "partOneSaveSha256": "26a9230a3f53f958091ed996afb4b30ba7a438f1e8a366a553febbb1a1e72953",
   "writerInstructionSha256": "d68e2821c3cb1a4b9fecc3ebdf1f777f33385b008e2f6386b73414a27631c020",
   "loaderInstructionSha256": "437df8d9c96b05b5138bdb259b98b0988be1a4d608742cdf994aad1970abf059",

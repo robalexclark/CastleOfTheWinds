@@ -34,6 +34,18 @@ public static class EpisodeTwoItemUseRules
         "0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000");
     static readonly byte[] LevitationScroll = Convert.FromHexString(
         "020b90010000000054021100691000000b0000000000");
+    static readonly byte[] Type102Potion = Convert.FromHexString(
+        "01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000");
+    static readonly byte[] TrueSightPotion = Convert.FromHexString(
+        "0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000");
+    static readonly byte[][] ResistancePotions =
+    [
+        Convert.FromHexString("0112dc05000000005402320023907800ffff000000002310000001000000000000000000000000000000"),
+        Convert.FromHexString("0113dc05000000005402320024907800ffff000000002410000001000000000000000000000000000000"),
+        Convert.FromHexString("0114dc05000000005402320025907800ffff000000002510000001000000000000000000000000000000"),
+        Convert.FromHexString("0115dc05000000005402320026907800ffff000000002610000001000000000000000000000000000000"),
+        Convert.FromHexString("0116dc05000000005402320027907800ffff000000002710000001000000000000000000000000000000")
+    ];
     static readonly byte[] HealMinorWoundsPotion = Convert.FromHexString(
         "01029001000000005402110064100000140008000000");
     static readonly byte[] HealMediumWoundsPotion = Convert.FromHexString(
@@ -62,6 +74,7 @@ public static class EpisodeTwoItemUseRules
     public const string NoEffectMessage = "Nothing happens...";
     internal const string NeutralizePoisonMessage = "Your body feels purged of toxins";
     internal const string LevitationExpiredMessage = "You float gently to the ground";
+    internal const string SlowExpiredMessage = "You feel faster";
     internal const string DetectMonstersExpiredMessage = "You can no longer sense monsters";
     internal const string ShieldExpiredMessage = "You feel less protected!";
     internal const string FireResistanceExpiredMessage = "You feel less resistant to Fire!";
@@ -89,6 +102,16 @@ public static class EpisodeTwoItemUseRules
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) < 32;
     public static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
+    public static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Type102Potion);
+    public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(TrueSightPotion);
+    public static bool TryReadResistancePotion(ReadOnlySpan<byte> item, out int resistance)
+    {
+        for (resistance = 0; resistance < ResistancePotions.Length; resistance++)
+            if (item.SequenceEqual(ResistancePotions[resistance])) return true;
+        resistance = -1;
+        return false;
+    }
+    public static bool IsInvisibilityPotion(ReadOnlySpan<byte> item) => InvisibilityPotionRules.Matches(item);
     public static bool IsHealMinorWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMinorWoundsPotion);
     public static bool IsHealMediumWoundsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(HealMediumWoundsPotion);
     public static bool TryReadRestoreAttributePotion(ReadOnlySpan<byte> item, out int attribute)
@@ -117,6 +140,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsHealingScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && HealingItemRules.TryRead(item, out _, out _);
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsDetectMonstersPotion(item) || IsDetectMonstersScroll(item) ||
         IsDistillationOfWater(item) || IsDetectObjectsPotion(item) || IsDetectObjectsScroll(item) || IsDetectTrapsScroll(item) || IsDetectTrapsPotion(item) || IsMapQuadrantScroll(item) || IsMapLevelScroll(item) || IsSpellLearningBook(item) || IsLevitationPotion(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsHealMinorWoundsPotion(item) || IsHealMediumWoundsPotion(item) ||
+        IsType102Potion(item) || IsTrueSightPotion(item) || IsInvisibilityPotion(item) || TryReadResistancePotion(item, out _) ||
         IsTeleportScroll(item) || IsHealingPotion(item) || IsHealingScroll(item) || ManaRestorationItemRules.TryRead(item, out _, out _) ||
         IsNeutralizePoisonPotion(item) || IsNeutralizePoisonScroll(item) || TryReadRestoreAttributePotion(item, out _) ||
         TryReadAttributeChangePotion(item, out _, out _) || item.SequenceEqual(NoEffectHealMinorPotion);
@@ -137,11 +161,18 @@ public static class EpisodeTwoItemUseRules
         var derived = ReadDerivedAttributes(data);
         short delta = increase ? (short)4 : (short)-4;
         var changed = AttributeEffectRules.Change(attribute, components, derived, increase ? (ushort)1 : (ushort)4, delta);
-        if (changed.DeathRequests != 0)
-            throw new NotSupportedException("C2 stat-change potion death handling is not recovered.");
+        bool fatalConstitution = changed.DeathRequests != 0 && attribute == 2 && changed.Derived.Health <= 0;
+        if (changed.DeathRequests != 0 && !fatalConstitution)
+            throw new NotSupportedException("C2 stat-change potion death handling is not recovered for this attribute state.");
         WriteAttributeState(data, attribute, changed.Components, changed.Derived, items);
         var messages = new List<string>(2) { AttributeChangeMessage(attribute, increase) };
         if (changed.Components.Effective < 20) messages.Add(CriticalAttributeMessage(attribute));
+        if (fatalConstitution)
+        {
+            data[0x4FCE] = 4;
+            data.Slice(0x4E94, 80).Clear();
+            "Killed by a fatally low Constitution\0"u8.CopyTo(data[0x4E94..]);
+        }
         return messages.ToArray();
     }
 
@@ -215,6 +246,28 @@ public static class EpisodeTwoItemUseRules
         return messages.ToArray();
     }
 
+    internal static string[] ApplyCreatureAttributeEffect(Span<byte> data, int attribute, short delta,
+        ushort flags, ItemStore items)
+    {
+        if ((uint)attribute >= 4 || data.Length != 65536 || flags is not (1 or 2 or 4 or 8))
+            throw new NotSupportedException("C2 creature attribute effects require a recovered attribute and modifier flag.");
+        sbyte baseValue = unchecked((sbyte)data[0x4DEE + attribute]);
+        sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
+        sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
+        sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
+        int effective = baseValue + modifier4 + modifier2 + modifier8;
+        if (data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
+            throw new NotSupportedException("C2 creature attribute effect requires a consistent native attribute record.");
+        var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + attribute]);
+        var changed = AttributeEffectRules.Change(attribute, components, ReadDerivedAttributes(data), flags, delta);
+        if (changed.DeathRequests != 0)
+            throw new NotSupportedException("C2 creature attribute-effect death handling is not recovered.");
+        WriteAttributeState(data, attribute, changed.Components, changed.Derived, items);
+        return changed.Components.Effective < 20
+            ? [AttributeChangeMessage(attribute, delta > 0), CriticalAttributeMessage(attribute)]
+            : [AttributeChangeMessage(attribute, delta > 0)];
+    }
+
     static void WriteAttributeState(Span<byte> data, int attribute, AttributeComponents components,
         DerivedAttributeState derived, ItemStore items)
     {
@@ -255,7 +308,7 @@ public static class EpisodeTwoItemUseRules
         _ => throw new ArgumentOutOfRangeException(nameof(attribute))
     };
 
-    static string AttributeChangeMessage(int attribute, bool increase) => (attribute, increase) switch
+    internal static string AttributeChangeMessage(int attribute, bool increase) => (attribute, increase) switch
     {
         (0, true) => "You feel stronger!", (1, true) => "You feel smarter!",
         (2, true) => "You feel hardier!", (3, true) => "You feel nimbler!",
@@ -266,7 +319,7 @@ public static class EpisodeTwoItemUseRules
 
     static short SignedWord(ReadOnlySpan<byte> data, int offset) => unchecked((short)ItemStore.Word(data, offset));
 
-    static string CriticalAttributeMessage(int attribute) => $"Your {attribute switch
+    internal static string CriticalAttributeMessage(int attribute) => $"Your {attribute switch
     {
         0 => "Strength",
         1 => "Intelligence",
@@ -281,6 +334,50 @@ public static class EpisodeTwoItemUseRules
         data[scroll ? 0x3D8D : 0x3D7C] |= scroll ? (byte)0x08 : (byte)0x02;
         return announce;
     }
+
+    internal static void ApplyType102Potion(byte[] data, ItemStore items)
+    {
+        if (BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) != 0 ||
+            data.AsSpan(0x4F20, 8).IndexOfAnyExcept((byte)0) >= 0 ||
+            ItemStore.Word(data, 0x4DEC) != 0)
+            throw new NotSupportedException("C2 Potion of Blindness with an existing timed effect is not recovered.");
+        PlayerExpiryQueue.InsertEpisodeTwoType102(data, items, 30);
+    }
+
+    internal static void ApplyType102PotionStack(byte[] data, ItemStore items) =>
+        PlayerExpiryQueue.InsertEpisodeTwoType102(data, items, 30);
+
+    internal static void ApplyTrueSightPotion(byte[] data, ItemStore items)
+    {
+        PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 73, 0xffff, 0, 0));
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4A46),
+            unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A46)) + 1)));
+    }
+
+    internal static void ApplyInvisibilityPotion(byte[] data, ItemStore items)
+    {
+        PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 71, 0xffff, 0, 0));
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4A42),
+            unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A42)) + 1)));
+    }
+
+    internal static void ApplyResistancePotion(byte[] data, ItemStore items, int resistance)
+    {
+        if ((uint)resistance >= 5) throw new ArgumentOutOfRangeException(nameof(resistance));
+        PlayerExpiryQueue.InsertEpisodeTwoResistance(data, items, 30, checked((ushort)(35 + resistance)));
+        int counterOffset = 0x4A1E + resistance * 2;
+        ItemStore.Put(data, counterOffset, checked((ushort)(ItemStore.Word(data, counterOffset) + 1)));
+    }
+
+    internal static string ResistancePotionMessage(int resistance) => resistance switch
+    {
+        0 => "You feel more resistant to Fire!",
+        1 => "You feel more resistant to Cold!",
+        2 => "You feel more resistant to Lightning!",
+        3 => "You feel more resistant to Acid!",
+        4 => "You feel more resistant to Fear!",
+        _ => throw new ArgumentOutOfRangeException(nameof(resistance))
+    };
 
     internal static void ApplyLevitationSpell(byte[] data, ushort playerLevel)
     {
@@ -352,14 +449,31 @@ public static class EpisodeTwoItemUseRules
         return true;
     }
 
-    internal static void ApplyDetectMonstersPotion(Span<byte> data) => ApplyDetectMonsters(data, 30, 0x3D7C, 0x10);
+    internal static bool ApplyDetectMonstersPotion(Span<byte> data) => ApplyDetectMonsters(data, 30, 0x3D7C, 0x10);
 
-    internal static void ApplyDetectMonstersScroll(Span<byte> data) => ApplyDetectMonsters(data, 15, 0x3D8D, 0x01);
+    internal static void ApplyDetectMonstersScroll(Span<byte> data) { _ = ApplyDetectMonsters(data, 15, 0x3D8D, 0x01); }
 
-    static void ApplyDetectMonsters(Span<byte> data, ushort duration, int discoveryOffset, byte discoveryMask)
+    static bool ApplyDetectMonsters(Span<byte> data, ushort duration, int discoveryOffset, byte discoveryMask)
     {
-        if (data.Length != 65536 || (data[discoveryOffset] & discoveryMask) != 0 ||
-            BinaryPrimitives.ReadUInt16LittleEndian(data[0x4A48..]) != 0 ||
+        if (data.Length != 65536)
+            throw new NotSupportedException("C2 Detect Monsters use requires a complete data segment.");
+
+        ushort counter = BinaryPrimitives.ReadUInt16LittleEndian(data[0x4A48..]);
+        // 1050:1538 forwards the captured active potion through 1068:070a to 1068:0000.
+        // Admit only its observed one-count, 30-unit current-effect state with an empty pending queue.
+        bool activePotion = duration == 30 && discoveryOffset == 0x3D7C && discoveryMask == 0x10 &&
+            (data[discoveryOffset] & discoveryMask) != 0 && counter == 1 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data[0x4F1E..]) == 30 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data[0x4F20..]) == 93 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data[0x4F22..]) == 0xFFFF &&
+            BinaryPrimitives.ReadUInt32LittleEndian(data[0x4F24..]) == 0;
+        if (activePotion)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4A48..], 2);
+            return false;
+        }
+
+        if ((data[discoveryOffset] & discoveryMask) != 0 || counter != 0 ||
             data[0x4F1E..0x4F28].IndexOfAnyExcept((byte)0) >= 0)
             throw new NotSupportedException("C2 Detect Monsters use with an existing detection effect is not recovered.");
 
@@ -368,5 +482,6 @@ public static class EpisodeTwoItemUseRules
         BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F1E..], duration);
         BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F20..], 93);
         BinaryPrimitives.WriteUInt16LittleEndian(data[0x4F22..], 0xFFFF);
+        return true;
     }
 }

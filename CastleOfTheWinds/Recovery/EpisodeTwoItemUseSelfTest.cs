@@ -12,7 +12,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string ResultHash = "a8c142b1334a114c5ead9476dfede776ae9379e43483e2b644bd05e50613ee7e";
     const string RestoreAttributeResultHash = "faec307b9bb8b9b973e90633c0b84857fff992cba9992f6258191552708b21a7";
-    const string StatChangePotionResultHash = "a3387e247e93c22fc143273ebbb41657afd904d0ac92a87814dfa74a21f523bf";
+    const string StatChangePotionResultHash = "82cc5ed7468479f6d50db1dc94fb07df8e87645951c431205934710860df6c59";
     const string SpellCastResultHash = "79ac58f23bd0a735423592b265e82ea06eead3ab645477a1f93d0bbff86810be";
     const string LevitationSpellCastResultHash = "49055c5790e22672c41f3c546a1d46c917b43076fbd446082166eaf48a632224";
     const string HealMediumSpellCastResultHash = "7beac74c4ef5715976ae1929e419555aae6648ffc766e75635fd672d62844aef";
@@ -29,6 +29,8 @@ public static class EpisodeTwoItemUseSelfTest
     const string DetectMonstersSpellCastResultHash = "458158035913a97bb36ea6bde92816ff86c8d4d68cf6a40c748b9548c973f271";
     const string ShieldSpellCastResultHash = "80dd6b5c3a71986c3ba7bd7f38752d3c0b681ea21af432b4cd4c7f2e75db8a65";
     const string ResistanceSpellCastResultHash = "24180393535752f5dd2eb9b48da0c200e7bac884b095f9697854a0539180666e";
+    const string ResistanceSpellStackingHash = "df5ca3659230619ec94c97cf47d718f48204e144a3d52426170b4a533023b06b";
+    const string ResistanceSpellMixedHash = "8a827040a31d27c11af84ca118dfdb5df786c488f78a6283f2b4db9143c8a52e";
     const string RuneOfReturnSpellCastResultHash = "a3192e079b66690db5d828ac70a8806c452bc8890cf1248fc03f81b894ed24fa";
     const string SpellOverdrawResultHash = "ac50d1ee855b4b56aad0df2a591c48462875da7dc2f284fa0a3bc41c15291553";
     const string LightSpellResultHash = "fea1e229894da903b9b1a861d07f1bfcbd0ca89a35781155ac240a664f5f80ff";
@@ -45,9 +47,183 @@ public static class EpisodeTwoItemUseSelfTest
     const string HasteMonsterSpellResultHash = "934f59d7aec8379fda87ef59f19bd0a4ce299b5fc7dfa5f37fc3e163f9d7b0ea";
     const string TeleportAwaySpellResultHash = "2e84cb2daf2d2f506c212f91cce69a24e7d9f9409ced3ec55ee47d5c3a617cc7";
     const string CloneMonsterSpellResultHash = "f2ccd7c02f43f32438faecdea9e21a699bfedd1e2ac8a631f7e3b44d6b56b186";
-    const string CreateTrapsSpellResultHash = "a802355740a8e472cf9a4a84ccfdf111fb3ee3546f51c39543919ab6e6b0b890";
+    const string CreateTrapsSpellResultHash = "ce8e39bee21abc3504fdf54dfad57a26e17a2608a39af081f11e897b8e5aaf00";
     const string TransmogrifyMonsterSpellResultHash = "a47fa8d5b07a7d4be6399cfc51c1b009d3836d3b85d9537853e46807049b071c";
-
+    const string GeneratedTeleportScrollUseResultHash = "d5a6b594d75a8a82d8814b736d42e6228aa9de05a17977d5923cb63b4c020b98";
+    const string GeneratedTeleportScrollTargetResultHash = "369cef853f5a9dd196908d75e338d002d476c7dfed1a708168c1d6375e573e97";
+    const string GeneratedLevelFourTeleportUseHash = "5a02e4bc4479aa4ea2dc59561bd5caf0508a7ddfd67dbc642195220071a8ff1d";
+    const string GeneratedLevelFourTeleportTargetHash = "1c40afa8e293581d42d972437ae32aaf40e6464489b4e82887656ba4c12eb329";
+    const string GeneratedLevelFiveTeleportUseHash = "1e9245428fc9fbad9f09d37b38aef814dd5d7ead33aea0c676fedb3ea05d3ae6";
+    const string GeneratedLevelFiveTeleportTargetHash = "d4e368522367752edcea08fcee19de6d602858964d7e44b468c0b0ba0d1af705";
+    const string GeneratedFloorItemUseLevelThreeFixtureHash = "1b4223915bb474a7361cdcf4f6d6ae71f5fd7234fcc9326f576df135c53a5c68";
+    const string GeneratedFloorItemUseLevelThreeResultHash = "9a83d5050110b17ad13fc9efef0832f9f2fd5c04f320977898feadd186262825";
+    const string GeneratedFloorItemUseLevelFourFixtureHash = "f625f2ede1b7881e33156b862115362860ef9c58270ff037092be8619c0d196c";
+    const string GeneratedFloorItemUseLevelFourResultHash = "a233cd3b6a195e4d1fd4597c7833efb3a130910c6485f0264e78650b0a64a672";
+    const string GeneratedFloorItemUseLevelFiveFixtureHash = "aaf1aa32d8ab0c1e634e412c497518e47011a071020e1cc55127cecad61cfed2";
+    const string GeneratedFloorItemUseLevelFiveResultHash = "2761fda96f6fdb617e6e9e2e7d6194f51272590bd43cd965509af2c6feba9192";
+    const string GeneratedFloorHealingLevelThreeFixtureHash = "601dc9bc973f27a72113362c2d5ee59471dd78ec4971ac8920d57e0aca978336";
+    const string GeneratedFloorHealingLevelThreeResultHash = "46e46ebe52a76fbedfd53ab42a18662cc8c3f57993603778efc66525c1fef9d1";
+    const string GeneratedFloorHealingLevelFourFixtureHash = "c0183bf6e5145383675c223021febae45d5773d9444282a13515fcc9a2f71082";
+    const string GeneratedFloorHealingLevelFourResultHash = "33c18564348d88e8ca5010da0b5878c82bdcac3cc6be3888aefdd1b406efd454";
+    const string GeneratedFloorHealingLevelFiveFixtureHash = "c68bb22c122071051a6ed1b95dbecaf5ac5a7c8fa9afb56221bf1a068d49f44f";
+    const string GeneratedFloorHealingLevelFiveResultHash = "0bc853e6d1315b63c30a4fd0c79af3e4270a01ebbeb003a92c316fe63d07ab12";
+    static readonly string[] GeneratedFloorHealingFixtureHashes =
+    [
+        "7dac7ddb667fd8ea9c1c9ef537b1b0f4d40037641bdad4955b71c8ecd8660fbd", "cfc2b11c5384ad27fbf5bce9196bbc2e8625600ac6650a32a622bbc1700145b4",
+        "c08f16c2603729a62be90ef930a81986edae85e3c5fc8bcd2359c8668f523737", "3cd0f7a750c08be11893328a7c1977b8fb4ad3ee715ffcdd6db39ca41b0fdf13",
+        "edc9c4441b5b5ae97e192cf78eaeab9a341fc2d2d22444d5bd1a429e85f47e06", "65839fa075fe023c31cb7fcdffdbede50303d8a061944751181dd32b78a6e753",
+        "7316b370465b0a998e07d5e200e2316acbc17ec4839b676e5f1ee7c7dbb4d0a3", "413d9c63d878b654e29383bc7b07c9acdfd129d67ed345f8bb31cbfcc190c81c",
+        "c70eb5b86cf6ed25f2ec5644442f9817240dd095e07bc101841f15e1aa8baabd", "949745193797dbb1c35d0d2b68b612b99d07ed46aaf24af34e9dd349e12048ed",
+        "b69e76eb51c13e71b194eba3a5f58e6e5778f0ff0090d1980a3031bd1df53c69", "1ed59af9b6071463cda505ed54d17a156118b04bdfaf701d6164e9cf5c5dad7f",
+        "9e90bf076cf27b259368a18bdd999fbbebedbe7b087b96ec30ff6fa23884e58f", "a2ed3034a69f26721a4e30c8940effe4f1583b2924c6fbd2cea368718efa6028",
+        "923974a493f184582c624f687de12b8171075b3b1247bd3dfbd4aa8b16804513", "e322193e83a0f5cb826b1dc6f8a7cbd34738a656942e160663ea62ddfc265e4a",
+        "9b69946247d391298cf2bd23b986b7dabbebb349d3464348eb68f03de453ae6e", "5d08561e43d0bfe9554e845ddc7e2289ed469e1b385d78742a1afb8d9e3476a9",
+        "768ad1fb17c717ff8e4c59478a43c1f537427073cfd5a5020ba7d4560a16a145", "c6ac8d85c3af81e21b85945c46b45864192d328feeffd9e3fe4fb2dd8b4830ee",
+        "00907c66b47d9532507c1f2d668a6cad21929b76a7e7e1912bda55284aec53ee", "4034086ad023ad055c61653bb28b4a6092267d9e10dcf6f712cc7193b30b9806",
+        "07c424d6c74e7db9daae862212cf02a010ce60038f272517145504b7bf3aad09", "d9a3f555307ddf0d41d7458640d5a8ff5e17ca9bd9788ed3b85cfe828233feda",
+        "a985448de3e0e8787f04e0e2e543c6234806cf50afdd4eb9d8e7f42826f95955", "9776216b264f76f787a7fd207a531631097815c2842cc5c588f9967b3748e6ef",
+        "2d1b0b7c311bfeac44e34c4ca28743910bdda96e25e19ad5d5272b6edae4dcf0", "b258c621f70910c7babfc2be6c679661759cf306176484896bf4c12a606216ed",
+        "ca9d274dffbcf0c626fc90b7311b751402b5a302564bdf8a758fecd05fa28430", "e3b9a5b969a2b17beaf52a029fd70a9036854d21599d24c07e579126d52d49f6"
+    ];
+    static readonly string[] GeneratedFloorHealingOneHealthFixtureHashes =
+    [
+        "68a96317b805ec9dba7ad184ad8ec74fe6c23b6c5aff4a8683c79b5742fda233", "563f0ca18f9c8b59df7d1b1e52fc0e24d08c5c9c3cbc7bde9e8004b4ef4a092d",
+        "9a381af887504fe018aeba523b7279a0aff165fbe32218407a8f1ce1ee313315", "1f1f6bf8b5b27b9c08d0e6b15616bdfb367db7355ac7d5f2f807dbe6e2a69596",
+        "414e8d2a996bb47e6155db4dbb26f4844e8a8e9902def75c6767b23734fb577e", "532828d6f262028e6510d65bdfc7e142235415f9e63f7823e8d2a2c7f33bb811",
+        "74d32eb1386dbacde3354132bc015c0c45d1b31ca847addbd729f8b957ad2489", "c20aafa1275a7a56399afff52c9514f93b7d14cf992b510e3083df03724d34e7",
+        "01d9335d8e826d9710797e6eaa19e826d50506e05c47202f7cec066e460af251", "9647eb6df6d1f5c33c2d9f7836fea99b58af2f64e16ebaed8137b8077bc08a24",
+        "67d9f3d471e950089d8419bcf5b60d38faab75e986e8881e8225b4cf8b6d8884", "6b88ae49ccd18c4d9040790510c1de7a58f0a99692d9c4a6e3a6fb6bd4ab3394"
+    ];
+    static readonly string[] GeneratedFloorHealingZeroHealthFixtureHashes =
+    [
+        "eb0f7b706bf78334cc0c6d62a2b6802d4f54d6f75e63d4ba300c9080422917d2", "678daf408fb3ce4a31aed0a3df382c196e641e98c241e9fc5a4cee5c7da00879",
+        "3b9faabc927ffef868b520581e1a3cf664af622bce9497db8e03546fa96faa89", "bd737da6c93c2fce10297feeafebb54bcd818baa7ae734a4a299146df2476e3c",
+        "9f0d1af7f97081218b483b3eba14b9618b0b3e04c88c2f2c3621d93d0418982e", "e8b50758f45924ab1dba1978ad33d8712bad4656824f4500d49ec7150ed8bfb8",
+        "cb8736bb51181d0e3215d4bdac7343311f7303abef48facb9e2d68bdb5e9f731", "e9e4489492fb46139deb74d2b58439ec3875df49f0548d5704d8324c28754fa4",
+        "b07d2e56050ac29a57adb215f703bcb0a781af25ab61695a7b8e4d9f97bf0322", "f7d10d44526d531a4807ad5f8b05819d181ea8dbf623cf1341e4432ca5f1df12",
+        "e116447478ecc0cf7c3f6b2cadc110e50b15ad5939f177366b5821f7a2f8b23e", "b66cda94c9f89104b4d1d7e7c0023638d42ffed29f8ec2e6e35310f29aef2079"
+    ];
+    static readonly string[] GeneratedFloorManaFixtureHashes =
+    [
+        "84a0384dfaa2713c51e26400075fc706cccbf00ba4af678f66e300501efb1b51", "401b20339e9a1f7e9deb7cea20b892b18bbb7f521db5b9a1e4e63ececbfcb8fa",
+        "63e809369b5b5c51046d1c73a00f6efbc1b88f17d4253ac36d543cea46306f6a", "94847131089fd1b44211d50a041fe00429d91f96234fa3ed87aae0cb76b52727",
+        "5f31e1513ec39061bd817b3da979000e9eb7efdc37aa439560ff2e038803c1d7", "ae3cc334eb64c2b4266b0e060330286616d8c12b325367d31e48fa2303e38d06",
+        "86ffe5082652f883d504637ebcb743d0e08458264cac14c6c2f7cf58af60a9d9", "ede1fb8f41a2ee0198b9753dfd35cf2a1f19e8bb6fae445b53eed14446e030a6",
+        "ed2657122aedf78a5d733332331f79d9363564faad831435fa1f0a7ab72db086", "ff6cdbe8bb67b09a223f6d65d6e32fc1e5d00c5db5e745676d33bcb15a7cad36",
+        "17e02a64cb54aaa762a1c73ca3d2c407f7212a42755fa096be51ab111406bd85", "6c2d29db3771d9fadb751a5f97ff1cfca687ea54f753bb9ea852f677958e735e",
+        "75579701b018d18322b4d351e833aaa666010730c87c44293892bbdc260a78b9", "41616bd28afaf7b83eb8dedd9514ab5977fd41a77591237f215bf45c428a531a"
+    ];
+    static readonly string[] GeneratedFloorPoisonCureFixtureHashes =
+    [
+        "3cbf10602a2cc67d24fc8bd71a9bb17918da294bf61eb142e4239a6535dd1ab3", "c57e74c70fb487200026a75cea57252e0a01b488fee7b614102b0dc5d8556a97",
+        "1e1b660013e2433286f8f7ef82500afc34fd540cdbf13df56b848aff993b5dee", "89ba8cb3087b13b7f58af1f6bc96ca96df93725a0f20fcafe8130206afce84c6"
+    ];
+    static readonly string[] GeneratedFloorAttributeChangeFixtureHashes =
+    [
+        "fd92e1ae89185e0e30a4683c59ce06b5c7bca68f48d27ac721252f61fc68c1bd", "15a9cf610e232cf108c4cfc15e4e4379c637595e305e9ed8552833480c980100",
+        "42efa7f2cd51a21ce6ae426da1d4ce604b314117b89f78e04603f5ac33e00e49", "7a5882d4ba226bca4b21c9662b4a68dfd0df0a93786b7bf52f4d48220e3f5493",
+        "4051b752b4b0e37a2bf1c310adc3e4b07a81aaedefe876eeb96c8d244ef1dd0a", "1b1125af335d6ebf58c81f4d627e915878056fc1cd910af908876f31584b2190",
+        "3a04137da0f82e02b32eabbc663227fbff2845f3d03e5cd0cd093a037725e9b3", "bcc049096647ea6edf8c5ac1df82f1caf566068d000c478708f15735b0863244",
+        "f7c7da74d9c536df38022d8f8bb7672563fbdd0e4076429d7ce50ee237673819", "67a1fdb08af5dea9cc477fb882df6b66920c57fa75f75240336775271971f94c",
+        "27f6e6a7b246949cdd4ee4035ec61e1a15b7d0c602c3591801e43e1bb8ca2888", "cc80157fbc503cae698aa38cb678b91a6e8b2c58b21534b9baca293e9f7de184",
+        "46fe32dabb22fea4ae79c53658d5acfa2f80d95090d3ad3b7c452eee6742263a", "1427b2f5289565a45840ca8ca148376964ace26e995bdc83b14aacd45bba669d",
+        "98361c4d935d007a8b1b754054b840b4a7cd0d8f114a8f31f899dbe971fe4cff", "57ac784e943d3bf5f3d5bcb55e735d164c46701ced5e1cee15614253ea8c853d"
+    ];
+    static readonly string[] GeneratedFloorRestoreAttributeFixtureHashes =
+    [
+        "a110ad174db64c5cdb37df6f1f8fa43dabd9033efe5aebe086cc8f7d14048ec4", "05aee8e0cf4d596634f0e2acbd2f3d524477f928103801acb8980556923de604",
+        "94c7bd17de555b3104d2e7da818f5ebb22eb407d600d4a4e6b2b1d24484777d0", "095f635d9a654d1df3e807170862b43e25dabf651babcae40aecfb5cd790ce79",
+        "456c888390b15ff23f4d367dccc5384b5d6a822189b90b438a8743260272a036", "2a18f855d75a0e9ee1810881d3454f7bf79d1a95f3856a7ed6646f526691d4c1",
+        "0a003b221188e08bca645dd88f25de0f1faba0c89aee007538afe9826361f8ca", "8ea07ddc30e64af2bbe2b352861f4be84b6f761a1c7bb55aa46486f1eb76c6e2"
+    ];
+    static readonly string[] GeneratedFloorMapScrollFixtureHashes =
+    [
+        "77009b94afd1348a4a9fbea0e87e7d49e96415f80436ca6b71639f1b0fcf2019", "6efb3ec27e33ae77d96689f57de8c1541071e3d500332553cf640b98c6612b56",
+        "a4e9697e112da4ec18d643d714cd8beb8a728b888358568fdbbd6ea6dc7a62a9", "32318250a0ff57efefb4a799cfc3fe9148a81be76a05e0714082117946d1a310",
+        "7672c6fc83bdee20162b503e58ee73b76c9663e1876c3edcbd873af6c47f813e", "bfc9dedd1ae606daefeb9dda02cdb058fa1c9b0a9e0f9012be8a95474b6c554d",
+        "685df35fde52168172345e059f487837e90bf00836a22d254264f44681a0aa26", "f1981738994e105863661c165c8ace6e743f4373f72ba528064b1a88d95b86e2",
+        "c8e8d68d6a18c4728bfe9e172fa299c6f12636e2cf4334b2094ff585f3887951", "f62feb41020ed52bd8a7bb4970cd97d7625b10c6798b13e34f34fe07e38ffe79",
+        "9ec4732ff29749ae80dc3e4655d8760ecca2206d3e838e08cac2fd3da04cf030", "3a60a9d713bde561319da49088f1c34c3c43fc02a5373250756fdfa5158d9098"
+    ];
+    static readonly string[] GeneratedFloorObjectDetectionFixtureHashes =
+    [
+        "686e402a8d5a748902265d3478272b35b60d28950bde5ecdc075a1cce2da5c8e", "34c0d65316feb4990c79cdcdec353d4dc1de77df7cf9f9248574fd79938a1818",
+        "ecd21f40c13d41a9a3df6f47eb2949a4cca7ccf332b9497bf44a5bddc4d9e658", "c857d08fe0402144640c5d8896b96d3c78629abe9df6765d1ced904f6d492075",
+        "9eb92b2556bf194ef3c4a93c63507b42d1389f59f795556b1c7a82e4a9a9a12f", "aaff95daeda90fc5032016bcae911f9afcc4ae7761294b6af32d0d888e33881d",
+        "c81d29c50b4949bd8548d31797dac2404cf610800fa07be4d191b86bc5d8a4e1", "40ff930f35887fca4f2e23bd2c7b53b4e9ab88159857c8f58afd39b9c8d72a72",
+        "e59eb8a15fb74c0563a442c7acf366f341d536dfd28c0339466332bc3fccae4d", "14a1a5a54381d856925da8afb4334669b4eae3d19bad89252abc2bf390392b51",
+        "f081ef4ea2477e0794204ce803f8511deba7de39d0d6d9389aa2ec0e2a5cd3b5", "f5e22e1e75e2882e912ac450548bb1333f487fd1b3145c909ed766bd671be3c6"
+    ];
+    static readonly string[] GeneratedFloorTrapDetectionFixtureHashes =
+    [
+        "23f3f8e4c8088f5d6da26147745e47254b3d7e5c4cbbbcc7c2838ebae50778e3", "abb43090da7eafb94cb4b98b9f2b3523f840c702958585aa3d3cc8d9d2184e46",
+        "5b4c222e7b495e7479f64be642b38d739706f8bbca2261ada2f0a5aa099994d5", "aaf8526f543db717e0b31935f333de14d1ecd7c224fd2af71e187a84b6c119df",
+        "a293c1c66bf9f8a2b6e322781f730b5ef35edf7358bc87a4d31936ebf19e905b", "78ba21a4543462b08241bf5e70eafc754e27685de4cc7d739be263cc7305d2a3",
+        "0b92c45ba8663ef0f673fdc9787c3abb1aab09b842cd201ad97d187f686ec368", "1498700ca6ee694c03216db076e45c67c246e0654f7a5baec42a7b2674368b09",
+        "31447cf45c7b49671e4a17fc056d296ff2f7f0768544dc5dca54dc9f71311363", "8ce2fe3e6a5cb0405ee2bc5ff4ca700c52bcc7d3b46d117a50b5b7325637912a",
+        "baf5d24df23ea17459fe64334acfbe5e60fb7392259701c8d0729113b8cd6ae3", "409183c306bcdc485bd09bf70b35e5b0112feec8518fca483e50f1764db91d05"
+    ];
+    static readonly string[] GeneratedFloorMonsterDetectionFixtureHashes =
+    [
+        "ee572eb13734763cb51d38d1c84817f524c4a705b4b0985ab36b1babcc175818", "fda32439d3985ab605e4b31bfebb8768c0c8878f7d6cc662438520d2390c8b3c",
+        "9cbb26e1f7db3019fe6a7a816bead797c090d561aa8b292d472be57353e609da", "c96fc4c018d706f73fb3a8d7e6fa0138da620035f49aee0c4e0c5153870fa11d",
+        "29fa908751dc97329e24b3c6427fd47c2d86028787045bd19ecb746ce2a1e341", "cfc836007e61b9554914eb2a97f8c703192a06cc1e92a42202e63d41ecce7078",
+        "efbd3ad8cd0a7f3fef469e68e53d7ddf51df85c7167d8e1083b3900b38ba8d2b", "4c6e0e7422d52884d9af2868848497dfd19bf973ecd2722a77da9be3f5e974f0",
+        "be68657842c5894e47961c79f4e1f60d99ec4f6899ac9b3bc8bd9e80b7f5f475", "dd15db2293c3e88cfe8a9864976c068fe6361f4d9e3f25391d2318f66208cc3a",
+        "e24601bcf3cb474d7a500b36ab307de363cec5004ed80c433d0f3af8ad74c7de", "8fb48f55f7d89dec385b7ce90d372e3580ecc6643260b8d9a9c67caf904e5c1d"
+    ];
+    static readonly string[] GeneratedFloorLevitationFixtureHashes =
+    [
+        "83e661c3df8e49df4e971228a933b6cfc0c7a4f430bdd72e48cd0cfcfdf02cb4", "1ba02b0e34ee00ee71d18a7c2d2dd0c1027beab6a8d2e9a0a03bc098af203568",
+        "1e6bedd5822f96a1b568c755ba9f115386e56ac93aeb7d3ce8fcf9629ba625ce", "205bbb8516922f24c868966bf215303363cf59a0422866b58df7645e23b5876a",
+        "05143915703ff4969ba7bba4d9bc4d2f9c7051edfb580d78e91211f43a94dd73", "e225fbe40c513ef9472613c14d2047f048da5a92e252fe8164f6ebdda7f48912",
+        "235d0aac9839e901e4fcf89083eec817fdf47ea567517efc473bdc813cc37c30", "804827fedf007b7d1385a550c2d7b88455a310107f677f5c50021c45d0b306e3",
+        "d5108b13d73d06a6dcb2ac0fe22de2cb44a035b64fd94237381249905a50403d", "ecd90edbea6bbec82ee2abedf4ee520c632e2d76946266ac2578b5a3afd79c7d",
+        "c8499c58c0bf9fc2d71ef74590ede1099168a7fb28722b70ade59a2ac7c6e0f8", "30afcf19efbb59383d7c8a6969c54c82a08f06ba2d48a573c5eee773280e8ece",
+    ];
+    static readonly string[] GeneratedFloorBlindnessFixtureHashes =
+    [
+        "03193ee8ccd220f3a72d712299cc4c061434ae229160b8029a463fe6c10ab235", "b53fadd2368d75b05df9836fe04913ffc4ce63971393d38506e1676d721e8555",
+        "ed7719d4937b4cda0b35565a07baf29ca249dac5a021118a1ad2c787f11a48aa", "b5f751cb92d4fb65341315f93fb3e6e3dbb4a1b2714092243abe80d5e081a9e4",
+        "a4dc8a9fc84eca6cdf892425293bb224f953fbe70579ba34e105914c5944b114", "0e7df5d1484d92b53150a3d7524d60a6e1fc54fbe5aa8a6d5049f5692c1ad2c7",
+    ];
+    static readonly string[] GeneratedFloorTrueSightFixtureHashes =
+    [
+        "b2c2eab1174ead38603c9ee5eb22d910be446d3a2ecc836619fc4b1debc1078f", "7ed9a6361e1c2194f7889a7cf27b7222e6631fd5bb33a702517243c977843d7d",
+        "8ad40be0ea5899376d178d3c2d5d611bc553a102823d3ff0c9bed33fc9b67990", "4b3732969b4ceae1c74888371e12d6cd73f6d7c57284bac0112334e48208932e",
+        "2db884f94009adb699f6bed171204279d7ae06c73cda69a9b8a5d3a154148731", "1f0633cb047270c46105dc856542f0c8c31b40f9951109b07794e7aee7dce137",
+    ];
+    static readonly string[] GeneratedFloorInvisibilityFixtureHashes =
+    [
+        "deaefeb196c0616b2ec74a3bb7b1c28568b639fe8818e3b3c837128693071647", "b4f0fd543af07fd12444f6711cb2be30d4a2c6aabc3c63103c5d1585572f598b",
+        "bc121a0368d92213a85de6dccff7b3abf52f1bcd046f1a7a55d211267bf27782", "a83b2d0245d0752764b7287aa0bc68afa0074361f72ce3da5d2f6798f9d2fcb4",
+        "ab9dcf8659da4e704dea09d282148e2abf10affbd7082189c3ddf28d5362830b", "fe26184100ba529837090221b1e9f6ae9e5d2eaa27a4ec648e91cc3ccb16b422",
+    ];
+    const string GeneratedFloorResistFireFixtureHash = "101dde3692f408e12a5a5bdf92b484498d996c74c66d2c30f5a8325c9513768a";
+    const string GeneratedFloorResistFireResultHash = "c89b1ec8a6a395a7872cafa3fa79e04985321bb9c5d594939f13fc7e8e9c8eef";
+    static readonly string[] GeneratedFloorResistanceFixtureHashes =
+    [
+        "78744bb4b6838dfc3558a298242d18a03b8636888888aac9444250292f9509eb", "8787ee86ae4bcfe6c776f97ce4a3132da15179780c8be44b86a0cf5794685976",
+        "c37ac12166867505dca9e39ce7aaea21bddc4a0b749cfb4f488d87a7db45d117", "677ca6530c1fed0220d2a0b1b141eedb0dfd79876aa453f59df26b358b0d20eb",
+        "9dcc1461e51d2b919b4e7fe54cfce6cf999f84ebdaae096d68943f902f8dd80f", "79e0000748200c4f390de337995b76238fedfe7e35c215af0570538b21b5fe43",
+        "b1d2bcad8b737befe95de324f955f230b9a221cd0288d2e309d82c846e76e9c4", "0778106e020ef2fd5fe38191708d431daf3601b194288f3d92a8cdc1cbbf978c"
+    ];
+    static readonly string[] GeneratedFloorResistanceStackFixtureHashes =
+    [
+        "ee478ef14d78f0654e6e7be3e0fa71f60fbdba4135edda80aa895112f208ee3a", "e6a3680438433a6567d1e6e24086ff57ec10c06ef0b4942e0c966e71849f56f0",
+        "a5c36861f5ee1ad59766d23c68d518389700ffbe57078b838cc2fadec146bd74", "15caa1ff232aa97c13193ad8a17e9a3f74d643745e7e34d98876476adcfbc1a4",
+        "8c13e3f02d91a27e3056a65506766ae6a8c1ea47122bc37cda5faa9222a364f5", "0b0db6255750479fcd1e40f5fd0c47b7b6771c4eb3d2f60e54c1789fe716ecad",
+        "4942148377231c2ef871403a7f0bf4d93454f0218ea912520b81eaf8adec7f3c", "d19413bee35ac35629f67b25fad85df21b1bd7e9bfa0a04c2db7daa3a2024209",
+        "f437f0066efc2fa46b9e4f47e6c156709bb85e260ba931a754290b641efe7036", "81eb4c37e0de29c3ef98d6e8e2a72b6026317e370067c361306b19be189cc258"
+    ];
+    static readonly string[] GeneratedFloorResistanceThirdUseFixtureHashes =
+    [
+        "aebf6bed1159fae1467d432684423d8a278fd7b44613813a747459bb764f28dd", "c3d69090395126b96f5776e9e9215eada0ad840bc54072aef405f57a478ee86c",
+        "50093e05875738202f545de6ca957be5654014ede26498e6bb6b8cd10f037930", "19526dd5f1e1c4af6b47efa52f9a2e06f647e99876ee8f1b7c4bda11feaafe36",
+        "5c23e766cf233c26893feadf290d29994e2e7b20d9b6245a357189c708b96fe8", "2b853bcc47f8cb8f8075fa8e4269bd150420f9cf3cfe17f1fc4df351b4c62fb0",
+        "d3ea5d240aa63e717a3754ad5995d437fe0abeaea953853477d84a9faed53ff5", "75accf4629967d330429da142b4ab5f57798f9d0c68a178d3ef116114953f0b4",
+        "955b9f697ee34fe2773b4652ddabca3d1e798513890f29dcb824ddc7019cb706", "449159a72851b070cef928b1db11c3ddcf414f8bcfd40badf4859a95e72b2118"
+    ];
     public static void Run(NeImage[] games)
     {
         NeImage image = games[1]; Require(image.Sha256 == SourceHash, "C2 item-use fixture belongs to a different executable.");
@@ -58,6 +234,7 @@ public static class EpisodeTwoItemUseSelfTest
                 root.GetProperty("traces").GetArrayLength() == 52,
             "C2 item-use fixture identity changed.");
         CheckClairvoyanceTargetFixture(image, root);
+        CheckGeneratedTeleportScrollUseFixture(image);
         CheckRestoreAttributeFixture(image);
         CheckStatChangePotionFixture(image);
         CheckSpellCastFixture(image);
@@ -536,6 +713,204 @@ public static class EpisodeTwoItemUseSelfTest
                 activeLevitationWorld.Player.Data.AsSpan(0x4FCA, 4).SequenceEqual(expectedData.AsSpan(0x4FCA, 4)),
             "C2 active Levitation potion stack, message, time, RNG or consumption differs from native.");
         CompareRecords(new ItemStore(activeLevitationWorld, image).Records, activeLevitation.GetProperty("after").GetProperty("allocations"));
+        CheckDetectMonstersStackFixture(image);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-item-use-oracle.json.gz",
+            GeneratedFloorItemUseLevelThreeFixtureHash, GeneratedFloorItemUseLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-item-use-level4-oracle.json.gz",
+            GeneratedFloorItemUseLevelFourFixtureHash, GeneratedFloorItemUseLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-item-use-level5-oracle.json.gz",
+            GeneratedFloorItemUseLevelFiveFixtureHash, GeneratedFloorItemUseLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level3-oracle.json.gz",
+            GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
+            GeneratedFloorHealingLevelFourFixtureHash, GeneratedFloorHealingLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level5-oracle.json.gz",
+            GeneratedFloorHealingLevelFiveFixtureHash, GeneratedFloorHealingLevelFiveResultHash, 5);
+        (int Kind, int Subtype)[] healingVariants = [(1, 10), (1, 16), (1, 27), (2, 5), (2, 31)];
+        for (int floor = 3; floor <= 5; floor++)
+            for (int variant = 0; variant < healingVariants.Length; variant++)
+            {
+                (int kind, int subtype) = healingVariants[variant];
+                int fixtureIndex = (floor - 3) * healingVariants.Length + variant;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-healing-level{floor}-kind{kind}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorHealingFixtureHashes[fixtureIndex * 2], GeneratedFloorHealingFixtureHashes[fixtureIndex * 2 + 1], checked((ushort)floor));
+            }
+
+        (int Kind, int Subtype)[] healingAtOneHealth = [(1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31)];
+        for (int variant = 0; variant < healingAtOneHealth.Length; variant++)
+        {
+            (int kind, int subtype) = healingAtOneHealth[variant];
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-healing-level5-kind{kind}-subtype{subtype}-health1-max10-oracle.json.gz",
+                GeneratedFloorHealingOneHealthFixtureHashes[variant * 2],
+                GeneratedFloorHealingOneHealthFixtureHashes[variant * 2 + 1], 5);
+        }
+
+        for (int variant = 0; variant < healingAtOneHealth.Length; variant++)
+        {
+            (int kind, int subtype) = healingAtOneHealth[variant];
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-healing-level5-kind{kind}-subtype{subtype}-health0-max10-oracle.json.gz",
+                GeneratedFloorHealingZeroHealthFixtureHashes[variant * 2],
+                GeneratedFloorHealingZeroHealthFixtureHashes[variant * 2 + 1], 5);
+        }
+
+        int[] generatedFloorManaSubtypes = [12, 17, 28];
+        for (int variant = 0; variant < generatedFloorManaSubtypes.Length; variant++)
+        {
+            int subtype = generatedFloorManaSubtypes[variant];
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-mana-level5-subtype{subtype}-mana0-max5-oracle.json.gz",
+                GeneratedFloorManaFixtureHashes[variant * 2], GeneratedFloorManaFixtureHashes[variant * 2 + 1], 5);
+        }
+        (int Subtype, int Mana)[] recoveredManaCases = [(12, 15), (17, 30), (28, 15), (12, 45)];
+        for (int variant = 0; variant < recoveredManaCases.Length; variant++)
+        {
+            (int subtype, int mana) = recoveredManaCases[variant];
+            int fixtureIndex = (generatedFloorManaSubtypes.Length + variant) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-mana-level5-subtype{subtype}-mana{mana}-max50-oracle.json.gz",
+                GeneratedFloorManaFixtureHashes[fixtureIndex], GeneratedFloorManaFixtureHashes[fixtureIndex + 1], 5);
+        }
+
+        (int Kind, int Subtype)[] generatedFloorPoisonCures = [(1, 11), (2, 15)];
+        for (int variant = 0; variant < generatedFloorPoisonCures.Length; variant++)
+        {
+            (int kind, int subtype) = generatedFloorPoisonCures[variant];
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-neutralize-poison-level5-kind{kind}-subtype{subtype}-oracle.json.gz",
+                GeneratedFloorPoisonCureFixtureHashes[variant * 2],
+                GeneratedFloorPoisonCureFixtureHashes[variant * 2 + 1], 5);
+        }
+
+        for (int subtype = 34; subtype <= 41; subtype++)
+        {
+            int variant = subtype - 34;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-attribute-change-level5-subtype{subtype}-oracle.json.gz",
+                GeneratedFloorAttributeChangeFixtureHashes[variant * 2],
+                GeneratedFloorAttributeChangeFixtureHashes[variant * 2 + 1], 5);
+        }
+
+        for (int subtype = 23; subtype <= 26; subtype++)
+        {
+            int variant = subtype - 23;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-restore-attribute-level5-subtype{subtype}-oracle.json.gz",
+                GeneratedFloorRestoreAttributeFixtureHashes[variant * 2],
+                GeneratedFloorRestoreAttributeFixtureHashes[variant * 2 + 1], 5);
+        }
+
+        for (int floor = 3; floor <= 5; floor++)
+            for (int kindIndex = 0; kindIndex < 2; kindIndex++)
+            {
+                string itemKind = kindIndex == 0 ? "map-quadrant" : "map-level";
+                int fixtureIndex = (floor - 3) * 4 + kindIndex * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-{itemKind}-level{floor}-oracle.json.gz",
+                    GeneratedFloorMapScrollFixtureHashes[fixtureIndex],
+                    GeneratedFloorMapScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            }
+
+        for (int floor = 3; floor <= 5; floor++)
+            for (int kindIndex = 0; kindIndex < 2; kindIndex++)
+            {
+                string itemKind = kindIndex == 0 ? "object-potion" : "object-scroll";
+                int fixtureIndex = (floor - 3) * 4 + kindIndex * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-{itemKind}-level{floor}-oracle.json.gz",
+                    GeneratedFloorObjectDetectionFixtureHashes[fixtureIndex],
+                    GeneratedFloorObjectDetectionFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            }
+
+        for (int floor = 3; floor <= 5; floor++)
+            for (int kindIndex = 0; kindIndex < 2; kindIndex++)
+            {
+                string itemKind = kindIndex == 0 ? "trap-potion" : "trap-scroll";
+                int fixtureIndex = (floor - 3) * 4 + kindIndex * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-{itemKind}-level{floor}-oracle.json.gz",
+                    GeneratedFloorTrapDetectionFixtureHashes[fixtureIndex],
+                    GeneratedFloorTrapDetectionFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            }
+
+        for (int floor = 3; floor <= 5; floor++)
+            for (int kindIndex = 0; kindIndex < 2; kindIndex++)
+            {
+                string itemKind = kindIndex == 0 ? "monsters-potion" : "monsters-scroll";
+                int fixtureIndex = (floor - 3) * 4 + kindIndex * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-{itemKind}-level{floor}-oracle.json.gz",
+                    GeneratedFloorMonsterDetectionFixtureHashes[fixtureIndex],
+                    GeneratedFloorMonsterDetectionFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            }
+
+        for (int floor = 3; floor <= 5; floor++)
+            for (int kindIndex = 0; kindIndex < 2; kindIndex++)
+            {
+                string itemKind = kindIndex == 0 ? "levitation-potion" : "levitation-scroll";
+                int fixtureIndex = (floor - 3) * 4 + kindIndex * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-{itemKind}-level{floor}-oracle.json.gz",
+                    GeneratedFloorLevitationFixtureHashes[fixtureIndex],
+                    GeneratedFloorLevitationFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            }
+
+        for (int floor = 3; floor <= 5; floor++)
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-blindness-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorBlindnessFixtureHashes[(floor - 3) * 2],
+                GeneratedFloorBlindnessFixtureHashes[(floor - 3) * 2 + 1], checked((ushort)floor));
+
+        for (int floor = 3; floor <= 5; floor++)
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-true-sight-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorTrueSightFixtureHashes[(floor - 3) * 2],
+                GeneratedFloorTrueSightFixtureHashes[(floor - 3) * 2 + 1], checked((ushort)floor));
+
+        for (int floor = 3; floor <= 5; floor++)
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-invisibility-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorInvisibilityFixtureHashes[(floor - 3) * 2],
+                GeneratedFloorInvisibilityFixtureHashes[(floor - 3) * 2 + 1], checked((ushort)floor));
+
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-invisibility-potion-level5-repeat-active-oracle.json.gz",
+            "34b0c04a15e619d5bee888bce29247f4d99f92973126621577dcdda9f714ce9c",
+            "098c006bf2a07f5951e38c7cadde14bddcbe41e45b95d2987fcc42bc3d9ab09c", 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-blindness-potion-level5-repeat-active-oracle.json.gz",
+            "0fbee54a44512e0f4a6e4e211febaf03a1434d7fec0ac978d9d5167cb70ee80d",
+            "da4ce85a3a1cf5e61cf7463861c3dfe5344626eb857ea28c82ccea4ac678cb76", 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-true-sight-potion-level5-repeat-active-oracle.json.gz",
+            "6d2bdda2dc025cea902e5f544961fd84ed3f1450785482e7a575124e09afcdde",
+            "ab85e6e85c77bfde7d5b76445a7bddd1f30fd5ed3d38e398ad384e4fa0721981", 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-resist-fire-potion-level3-oracle.json.gz",
+            GeneratedFloorResistFireFixtureHash, GeneratedFloorResistFireResultHash, 3);
+        for (int subtype = 19; subtype <= 22; subtype++)
+        {
+            int fixtureIndex = (subtype - 19) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-resistance-potion-level3-subtype{subtype}-oracle.json.gz",
+                GeneratedFloorResistanceFixtureHashes[fixtureIndex], GeneratedFloorResistanceFixtureHashes[fixtureIndex + 1], 3);
+        }
+        for (int subtype = 18; subtype <= 22; subtype++)
+        {
+            int fixtureIndex = (subtype - 18) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-resistance-potion-level3-subtype{subtype}-repeat-active-oracle.json.gz",
+                GeneratedFloorResistanceStackFixtureHashes[fixtureIndex], GeneratedFloorResistanceStackFixtureHashes[fixtureIndex + 1], 3);
+        }
+        for (int subtype = 18; subtype <= 22; subtype++)
+        {
+            int fixtureIndex = (subtype - 18) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-resistance-potion-level3-subtype{subtype}-repeat-active-twice-oracle.json.gz",
+                GeneratedFloorResistanceThirdUseFixtureHashes[fixtureIndex], GeneratedFloorResistanceThirdUseFixtureHashes[fixtureIndex + 1], 3);
+        }
 
         JsonElement detectScroll = root.GetProperty("traces")[23], detectScrollSetup = detectScroll.GetProperty("setup");
         Require(detectScroll.GetProperty("name").GetString() == "generated-detect-monsters-scroll" &&
@@ -785,7 +1160,7 @@ public static class EpisodeTwoItemUseSelfTest
         Require(refused && refusedBag != 0 && refusedWorld.Player.Data.AsSpan().SequenceEqual(refusedData) &&
                 unchanged.Count == refusedRecords.Count && refusedRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Unsupported C2 item use did not refuse without changing the world.");
-        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two level-descriptor casts over the level-two map and guards type-three/no-floor paths; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states are also covered; other unrecovered states refuse without mutation.");
+        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two casts and two native level-two type-three no-trap casts; other descriptors and synthetic no-floor paths remain guarded; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states plus the fatal Constitution case are also covered; other unrecovered states refuse without mutation.");
     }
 
     static void CheckClairvoyanceTargetFixture(NeImage image, JsonElement root)
@@ -851,6 +1226,167 @@ public static class EpisodeTwoItemUseSelfTest
                 cancelSession.World.Player.Data.AsSpan(0, 0x5000).SequenceEqual(cancelExpected.AsSpan(0, 0x5000)),
             "C2 managed Scroll of Teleport cancellation differs from native state or time.");
         CompareRecords(new ItemStore(cancelSession.World, image).Records, cancel.GetProperty("after").GetProperty("allocations"));
+    }
+
+    static void CheckGeneratedTeleportScrollUseFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-teleport-scroll-oracle.json.gz"));
+        using var file = File.OpenRead(path);
+        using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement trace = fixture.RootElement;
+        JsonElement setup = trace.GetProperty("setup");
+        Require(trace.GetProperty("resultSha256").GetString() == GeneratedTeleportScrollUseResultHash &&
+                setup.GetProperty("sourceSha256").GetString() == "315a7cae74caa6a5999eb53d521397f5a588aebe5ad5556857dcc0f1e6cd3181" &&
+                setup.GetProperty("level").GetInt32() == 3 && trace.GetProperty("nativeReturn").GetInt32() == 100 &&
+                trace.GetProperty("statusCalls")[0][1].GetString() == "Command Pending: Magic Spell...",
+            "C2 generated-floor Scroll of Teleport fixture identity changed.");
+        foreach (string key in new[] { "factorySlice", "useSlice" })
+        {
+            JsonElement slice = setup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 generated-floor Scroll of Teleport {key} instruction slice changed.");
+        }
+
+        RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("before"));
+        Require(ItemStore.Word(world.Player.Data, 0x0096) == 3 && world.Width == 48 && world.Height == 48 &&
+                world.Player.Data[0x4FCE] == 0,
+            "C2 generated-floor Scroll of Teleport source is not the captured level-three active session.");
+        ushort handle = setup.GetProperty("itemHandle").GetUInt16();
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoItemUseResult pending = session.Use(handle);
+        world = session.World;
+        byte[] expected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        int difference = world.Player.Data.AsSpan(0, 0x5000).IndexOfAnyExcept(expected.AsSpan(0, 0x5000));
+        bool stateMatches = pending.Message == "Command Pending: Magic Spell..." && pending.State.Targeting == "clairvoyance" &&
+                pending.State.Bag.All(item => item.Handle != handle) &&
+                world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expected.AsSpan(0, 0x5000)) &&
+                ItemStore.Word(expected, 0x0098) == 6 && ItemStore.Word(expected, 0x0238) == 0x29 &&
+                ItemStore.Word(expected, 0x074E) == 6 &&
+                ItemStore.Read32(world.Player.Data, 0x3D0A) == ItemStore.Read32(Convert.FromHexString(
+                    trace.GetProperty("before").GetProperty("dataSegment").GetString()!), 0x3D0A);
+        Require(stateMatches, $"C2 generated-floor Scroll of Teleport pending target differs from native item use: message={pending.Message}, targeting={pending.State.Targeting}, itemRetained={pending.State.Bag.Any(item => item.Handle == handle)}, dataOffset=0x{difference:x}, pending={ItemStore.Word(world.Player.Data, 0x0098):x4}/{ItemStore.Word(world.Player.Data, 0x0238):x4}/{ItemStore.Word(world.Player.Data, 0x074E):x4}.");
+        CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+
+        JsonElement target = trace.GetProperty("target");
+        JsonElement targetSetup = target.GetProperty("setup");
+        Require(target.GetProperty("resultSha256").GetString() == GeneratedTeleportScrollTargetResultHash &&
+                target.GetProperty("nativeReturn").GetInt32() == 1 &&
+                target.GetProperty("statusCalls")[0][1].GetString() == "You feel clairvoyant!",
+            "C2 generated-floor Scroll of Teleport target fixture identity changed.");
+        foreach (string key in new[] { "targetSlice", "cursorConversionSlice", "clairvoyanceSlice", "targetEffectSlice" })
+        {
+            JsonElement slice = targetSetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 generated-floor Scroll of Teleport {key} instruction slice changed.");
+        }
+        EpisodeTwoItemUseResult completed = session.CompleteClairvoyanceTarget(0, 0);
+        world = session.World;
+        byte[] targetExpected = Convert.FromHexString(target.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(completed.Messages.SequenceEqual(target.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!)) && completed.State.Targeting is null &&
+                world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(targetExpected.AsSpan(0, 0x5000)),
+            "C2 generated-floor Scroll of Teleport target completion differs from native viewport, scheduler or reveal state.");
+        CompareRecords(new ItemStore(world, image).Records, target.GetProperty("after").GetProperty("allocations"));
+
+        foreach (JsonElement additional in trace.GetProperty("additionalLevels").EnumerateArray())
+        {
+            ushort level = additional.GetProperty("setup").GetProperty("level").GetUInt16();
+            CheckGeneratedTeleportScrollAdditionalTrace(image, additional, level switch
+            {
+                4 => "f66c7064fc89f2e3c17dfe2435cc9db184d1cfc16be5488aec6882d2c9dd9afe",
+                5 => "ff90c10ecf623431be85d93b1b2264c44e01e9b98a3b5c1a2afcd59cc07000de",
+                _ => throw new InvalidDataException($"Unexpected additional teleport fixture level {level}.")
+            }, level switch
+            {
+                4 => GeneratedLevelFourTeleportUseHash,
+                5 => GeneratedLevelFiveTeleportUseHash,
+                _ => throw new InvalidDataException($"Unexpected additional teleport fixture level {level}.")
+            }, level switch
+            {
+                4 => GeneratedLevelFourTeleportTargetHash,
+                5 => GeneratedLevelFiveTeleportTargetHash,
+                _ => throw new InvalidDataException($"Unexpected additional teleport fixture level {level}.")
+            });
+        }
+    }
+
+    static void CheckGeneratedTeleportScrollAdditionalTrace(NeImage image, JsonElement trace,
+        string sourceHash, string useHash, string targetHash)
+    {
+        JsonElement setup = trace.GetProperty("setup"), target = trace.GetProperty("target");
+        int level = setup.GetProperty("level").GetInt32();
+        string[] targetMessages = level == 4
+            ? ["You feel clairvoyant!", "The Manticore attacks you 6 times and tailspikes hit you 4 times!"]
+            : ["You feel clairvoyant!"];
+        Require(trace.GetProperty("resultSha256").GetString() == useHash &&
+                setup.GetProperty("sourceSha256").GetString() == sourceHash &&
+                trace.GetProperty("nativeReturn").GetInt32() == 100 &&
+                trace.GetProperty("statusCalls")[0][1].GetString() == "Command Pending: Magic Spell..." &&
+                target.GetProperty("resultSha256").GetString() == targetHash &&
+                target.GetProperty("nativeReturn").GetInt32() == (level == 4 ? 0 : 1) &&
+                target.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString())
+                    .SequenceEqual(targetMessages) &&
+                target.GetProperty("setup").GetProperty("viewport")[2].GetInt32() == 24 + 8 * level,
+            $"C2 generated level {level} Scroll of Teleport fixture identity changed.");
+        foreach (JsonElement slice in new[] { setup.GetProperty("factorySlice"), setup.GetProperty("useSlice"),
+                     target.GetProperty("setup").GetProperty("targetSlice"),
+                     target.GetProperty("setup").GetProperty("cursorConversionSlice"),
+                     target.GetProperty("setup").GetProperty("clairvoyanceSlice"),
+                     target.GetProperty("setup").GetProperty("targetEffectSlice") })
+        {
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 generated level {level} Scroll of Teleport native instruction slice changed.");
+        }
+        if (level == 4)
+        {
+            JsonElement actorTrace = target.GetProperty("actorTrace");
+            JsonElement[] handlers = actorTrace.GetProperty("handlerCalls").EnumerateArray().ToArray();
+            Require(handlers[^1].GetProperty("handler").GetString() == "dispatch" &&
+                    handlers[^1].GetProperty("species").GetInt32() == 97 &&
+                    actorTrace.GetProperty("branchCalls").EnumerateArray()
+                        .Any(call => call.GetProperty("routine").GetString() == "4204" &&
+                                     call.GetProperty("species").GetInt32() == 97) &&
+                    actorTrace.GetProperty("randomCalls").EnumerateArray()
+                        .Where(call => call.GetProperty("species").GetInt32() == 97)
+                        .Select(call => call.GetProperty("bound").GetInt32())
+                        .SequenceEqual(new[] { 2, 3, 100, 6, 100, 6, 100, 6, 100, 100, 6 }),
+                "C2 level-four native scheduler no longer reaches the captured species97 dispatcher and attack draws.");
+        }
+        if (level is 4 or 5)
+        {
+            RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("before"));
+            int dimension = 24 + 8 * level;
+            Require(ItemStore.Word(world.Player.Data, 0x0096) == level && world.Width == dimension && world.Height == dimension &&
+                    world.Player.Data[0x4FCE] == 0,
+                $"C2 generated-floor level-{level} Scroll of Teleport source is not the captured active dungeon state.");
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+            EpisodeTwoItemUseResult used = session.Use(setup.GetProperty("itemHandle").GetUInt16());
+            world = session.World;
+            byte[] useExpected = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            Require(used.Message == "Command Pending: Magic Spell..." && used.State.Targeting == "clairvoyance" &&
+                    world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(useExpected.AsSpan(0, 0x5000)),
+                $"C2 generated-floor level-{level} Scroll of Teleport item use differs from native.");
+            CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+            EpisodeTwoItemUseResult completed = session.CompleteClairvoyanceTarget(0, 0);
+            world = session.World;
+            byte[] targetExpected = Convert.FromHexString(target.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            bool messagesMatch = completed.Messages.SequenceEqual(targetMessages);
+            int targetOffset = world.Player.Data.AsSpan(0, 0x5000).IndexOfAnyExcept(targetExpected.AsSpan(0, 0x5000));
+            string manticore = string.Join(",", new ItemStore(world, image).Records.Values
+                .Where(record => record.Length >= 32 && record[1] == 97)
+                .Select(record => Convert.ToHexString(record)));
+            Require(messagesMatch && completed.State.Targeting is null && targetOffset < 0,
+                $"C2 generated-floor level-{level} Scroll of Teleport target differs from native: messages={string.Join("|", completed.Messages)}, targetOffset=0x{targetOffset:x}, rng={ItemStore.Read32(world.Player.Data, 0x4fca):x8}/{ItemStore.Read32(targetExpected, 0x4fca):x8}, manticore={manticore}.");
+            CompareRecords(new ItemStore(world, image).Records, target.GetProperty("after").GetProperty("allocations"));
+        }
     }
 
     static void CheckDetectObjectsSpellCastFixture(NeImage image)
@@ -1194,6 +1730,8 @@ public static class EpisodeTwoItemUseSelfTest
     static void CheckResistanceSpellCastFixture(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-resistance-spell-cast-oracle.json.gz"));
+        Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) == "f05f6574584aedeaf3c40450e2a3f64fbfc90dff297040d28e344f42306887a2",
+            "C2 resistance spell-cast compressed fixture changed.");
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         JsonElement traces = root.GetProperty("traces");
@@ -1246,20 +1784,116 @@ public static class EpisodeTwoItemUseSelfTest
                 $"C2 {spell.Name} expiry counter, timer or calendar differs from native.");
         }
 
-        JsonElement first = traces[0]; RecoveredEpisodeTwoStartWorld altered = RestoreWorld(first.GetProperty("before"));
-        ushort spellIndexToOverlap = first.GetProperty("setup").GetProperty("spellIndex").GetUInt16();
-        ItemStore.Put(altered.Player.Data, 0x4A1E, 1);
-        byte[] unchangedData = altered.Player.Data.ToArray();
-        var originalRecords = new ItemStore(altered, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        var guarded = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false);
-        bool refused = false;
-        try { _ = guarded.CastSpell(spellIndexToOverlap); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("stacking and overlapping timers", StringComparison.Ordinal)) { refused = true; }
-        var unchangedRecords = new ItemStore(guarded.World, image).Records;
-        Require(refused && guarded.World.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
-                unchangedRecords.Count == originalRecords.Count && originalRecords.All(pair =>
-                    unchangedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
-            "C2 elemental resistance spell overlap did not refuse before mutation.");
+        JsonElement stacking = root.GetProperty("stacking"), stackingSetup = stacking.GetProperty("setup");
+        Require(stacking.GetProperty("resultSha256").GetString() == ResistanceSpellStackingHash &&
+                stackingSetup.GetProperty("spellIndex").GetInt32() == 18,
+            "C2 native resistance recast fixture identity changed.");
+        foreach (string key in new[] { "castSlice", "effectDispatcherSlice", "resistanceEffectSlice", "timedEffectSlice" })
+        {
+            JsonElement slice = stackingSetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native resistance recast {key} instruction slice changed.");
+        }
+        RecoveredEpisodeTwoStartWorld stackingWorld = RestoreWorld(stacking.GetProperty("before"));
+        var stackingSession = new EpisodeTwoStartSession(image, stackingWorld, importedPartOne: false, showPartOneStory: false);
+        int stackingSpell = stackingSetup.GetProperty("spellIndex").GetInt32();
+        _ = stackingSession.CastSpell(stackingSpell);
+        Require(stackingSession.Snapshot().Spells.Single(item => item.Index == stackingSpell).CanCast,
+            "C2 same-element resistance recast is not exposed as castable.");
+        EpisodeTwoSpellCastResult recast = stackingSession.CastSpell(stackingSpell);
+        byte[] expectedStack = Convert.FromHexString(stacking.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        RecoveredEpisodeTwoStartWorld stackedWorld = stackingSession.World;
+        Require(recast.Messages.SequenceEqual(stacking.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!)) &&
+                stackedWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedStack.AsSpan(0, 0x5000)),
+            "C2 same-element resistance recast counter, timer, mana, clock or message differs from native.");
+        CompareRecords(new ItemStore(stackedWorld, image).Records, stacking.GetProperty("after").GetProperty("allocations"));
+
+        JsonElement stackedExpiry = stacking.GetProperty("expiry"), stackedExpirySetup = stackedExpiry.GetProperty("setup");
+        foreach (string key in new[] { "calendarSlice", "timerSlice", "dispatcherSlice", "effectSlice", "resistanceCounterSlice" })
+        {
+            JsonElement slice = stackedExpirySetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native stacked resistance expiry {key} instruction slice changed.");
+        }
+        RecoveredEpisodeTwoStartWorld expiryWorld = RestoreWorld(stackedExpiry.GetProperty("before"));
+        var expiryItems = new ItemStore(expiryWorld, image);
+        List<string> expiryMessageList = [];
+        EpisodeTwoPlayerMovementRules.AdvanceCalendar(expiryWorld.Player.Data, 1, allowKnownDayEffectTick: true,
+            advancePlayerExpiry: days => expiryMessageList.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(
+                expiryWorld.Player.Data, expiryItems, days)));
+        string[] expiryMessages = expiryMessageList.ToArray();
+        byte[] expectedStackExpiry = Convert.FromHexString(stackedExpiry.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        string[] expectedExpiryMessages = stackedExpiry.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        bool expiryDataMatches = expiryWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedStackExpiry.AsSpan(0, 0x5000));
+        string expiryDifferences = string.Join(",", Enumerable.Range(0, 0x5000)
+            .Where(offset => expiryWorld.Player.Data[offset] != expectedStackExpiry[offset]).Take(16)
+            .Select(offset => $"{offset:x4}:{expiryWorld.Player.Data[offset]:x2}/{expectedStackExpiry[offset]:x2}"));
+        Require(stackedExpiry.GetProperty("nativeReturn").GetInt32() == 1 &&
+                expiryMessages.SequenceEqual(expectedExpiryMessages) && expiryDataMatches,
+            $"C2 stacked resistance expiry differs: messages {string.Join("|", expiryMessages)}, data={expiryDataMatches}, " +
+            $"counter {ItemStore.Word(expiryWorld.Player.Data, 0x4A1E)}/{ItemStore.Word(expectedStackExpiry, 0x4A1E)}, " +
+            $"timer {ItemStore.Word(expiryWorld.Player.Data, 0x4F1E)}/{ItemStore.Word(expectedStackExpiry, 0x4F1E)}, " +
+            $"queue {ItemStore.Word(expiryWorld.Player.Data, 0x4DEC):x4}/{ItemStore.Word(expectedStackExpiry, 0x4DEC):x4}; bytes {expiryDifferences}.");
+        CompareRecords(expiryItems.Records, stackedExpiry.GetProperty("after").GetProperty("allocations"));
+
+        byte[] queuedData = stackedWorld.Player.Data.ToArray();
+        var queuedRecords = new ItemStore(stackedWorld, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        bool queuedRefused = false;
+        try { _ = stackingSession.CastSpell(stackingSpell); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("stacking and overlapping timers", StringComparison.Ordinal)) { queuedRefused = true; }
+        var unchangedQueuedRecords = new ItemStore(stackingSession.World, image).Records;
+        Require(queuedRefused && stackingSession.World.Player.Data.AsSpan().SequenceEqual(queuedData) &&
+                unchangedQueuedRecords.Count == queuedRecords.Count && queuedRecords.All(pair =>
+                    unchangedQueuedRecords.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+            "C2 resistance recast with a pending timed-effect queue did not refuse atomically.");
+
+        JsonElement mixed = root.GetProperty("mixed"), mixedSetup = mixed.GetProperty("setup");
+        Require(mixed.GetProperty("resultSha256").GetString() == ResistanceSpellMixedHash &&
+                mixedSetup.GetProperty("spellIndex").GetInt32() == 19 && mixedSetup.GetProperty("learnedByNativeRoutine").GetBoolean() &&
+                mixed.GetProperty("learningCalls")[0][0][1].GetString() == "You learn the spell of Resist Fire" &&
+                mixed.GetProperty("learningCalls")[1][0][1].GetString() == "You learn the spell of Resist Cold",
+            "C2 native mixed resistance fixture identity changed.");
+        foreach (string key in new[] { "learningSlice", "castSlice", "effectDispatcherSlice", "resistanceEffectSlice", "timedEffectSlice", "calendarSlice", "timerSlice", "dispatcherSlice", "effectSlice", "resistanceCounterSlice" })
+        {
+            JsonElement slice = mixedSetup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 native mixed resistance {key} instruction slice changed.");
+        }
+        RecoveredEpisodeTwoStartWorld mixedWorld = RestoreWorld(mixed.GetProperty("before"));
+        var mixedSession = new EpisodeTwoStartSession(image, mixedWorld, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoSpellView coldSpell = mixedSession.Snapshot().Spells.Single(item => item.Index == 19);
+        Require(coldSpell.CanCast && coldSpell.ManaCost == 4, "C2 synthetic learned Resist Cold route is unavailable.");
+        EpisodeTwoSpellCastResult coldResult = mixedSession.CastSpell(19);
+        RecoveredEpisodeTwoStartWorld coldWorld = mixedSession.World;
+        byte[] expectedMixed = Convert.FromHexString(mixed.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(coldResult.Messages.SequenceEqual(mixed.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!)) &&
+                coldWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedMixed.AsSpan(0, 0x5000)),
+            "C2 Resist Cold queued behind active Fire counter, timer, mana, clock or message differs from native.");
+        CompareRecords(new ItemStore(coldWorld, image).Records, mixed.GetProperty("after").GetProperty("allocations"));
+
+        JsonElement mixedExpiry = mixed.GetProperty("expiry");
+        RecoveredEpisodeTwoStartWorld mixedExpiryWorld = RestoreWorld(mixedExpiry.GetProperty("before"));
+        var mixedExpiryItems = new ItemStore(mixedExpiryWorld, image);
+        List<string> mixedExpiryMessageList = [];
+        EpisodeTwoPlayerMovementRules.AdvanceCalendar(mixedExpiryWorld.Player.Data, 1, allowKnownDayEffectTick: true,
+            advancePlayerExpiry: days => mixedExpiryMessageList.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(
+                mixedExpiryWorld.Player.Data, mixedExpiryItems, days)));
+        byte[] expectedMixedExpiry = Convert.FromHexString(mixedExpiry.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        Require(mixedExpiry.GetProperty("nativeReturn").GetInt32() == 1 &&
+                mixedExpiryMessageList.SequenceEqual(mixedExpiry.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!)) &&
+                mixedExpiryWorld.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedMixedExpiry.AsSpan(0, 0x5000)),
+            "C2 mixed Fire/Cold expiry order, counters, calendar or messages differ from native.");
+        CompareRecords(mixedExpiryItems.Records, mixedExpiry.GetProperty("after").GetProperty("allocations"));
     }
 
     static void CheckDetectMonstersSpellCastFixture(NeImage image)
@@ -1508,7 +2142,7 @@ public static class EpisodeTwoItemUseSelfTest
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
-                root.GetProperty("resultSha256").GetString() == StatChangePotionResultHash && root.GetProperty("traces").GetArrayLength() == 88,
+                root.GetProperty("resultSha256").GetString() == StatChangePotionResultHash && root.GetProperty("traces").GetArrayLength() == 89,
             "C2 stat-change potion native fixture identity changed.");
         string[] positive = ["You feel stronger!", "You feel smarter!", "You feel hardier!", "You feel nimbler!"];
         string[] negative = ["You feel weaker!", "You feel stupider!", "You feel frailer!", "You feel clumsier!"];
@@ -1520,11 +2154,13 @@ public static class EpisodeTwoItemUseSelfTest
             int subtype = setup.GetProperty("factorySubtype").GetInt32();
             int attribute = setup.GetProperty("attribute").GetInt32();
             bool increase = subtype >= 38;
+            bool deathCase = setup.GetProperty("deathCase").GetBoolean();
             JsonElement statusCalls = trace.GetProperty("statusCalls");
             string[] expectedMessages = statusCalls.EnumerateArray().Select(call => call[1].GetString()!).ToArray();
             Require(subtype is >= 34 and <= 41 && attribute == (subtype - 34) % 4 &&
                     expectedMessages[0] == (increase ? positive[attribute] : negative[attribute]) &&
                     expectedMessages.Skip(1).All(message => message == critical[attribute]) && expectedMessages.Length <= 2 &&
+                    (!deathCase || (subtype == 36 && setup.GetProperty("currentHealth").GetInt32() == 1 && trace.GetProperty("nativeReturn").GetInt32() == 0)) &&
                     EpisodeTwoItemUseRules.TryReadAttributeChangePotion(
                         Convert.FromHexString(trace.GetProperty("before").GetProperty("allocations").EnumerateArray()
                             .Single(item => item.GetProperty("handle").GetUInt16() == setup.GetProperty("itemHandle").GetUInt16())
@@ -2087,7 +2723,7 @@ public static class EpisodeTwoItemUseSelfTest
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
                 root.GetProperty("resultSha256").GetString() == CreateTrapsSpellResultHash &&
-                root.GetProperty("traces").GetArrayLength() == 5,
+                root.GetProperty("traces").GetArrayLength() == 6,
             "C2 Create Traps spell-cast fixture identity changed.");
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
         {
@@ -2111,6 +2747,19 @@ public static class EpisodeTwoItemUseSelfTest
             RecoveredEpisodeTwoStartWorld world = RestoreWorld(trace.GetProperty("initial"));
             var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
             EpisodeTwoSpellView spell = session.Snapshot().Spells.Single(item => item.Index == 32);
+            if (level == 2)
+            {
+                Require(spell.Name == "Create Traps" && spell.ManaCost == 9 && spell.CanCast,
+                    "C2 level-two Create Traps is not exposed as castable.");
+                EpisodeTwoSpellCastResult lucky = session.CastSpell(32);
+                world = session.World;
+                byte[] luckyExpectedData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+                Require(lucky.Messages.SequenceEqual(new[] { "You feel lucky for some reason!" }) &&
+                        world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(luckyExpectedData.AsSpan(0, 0x5000)),
+                    "C2 managed level-two Create Traps cast differs from native.");
+                CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+                continue;
+            }
             if (level != 3)
             {
                 Require(!spell.CanCast, "C2 Create Traps remained castable on the captured type-three level.");
@@ -2722,8 +3371,11 @@ public static class EpisodeTwoItemUseSelfTest
                 world.Player.Data.AsSpan(0x4E14, 2).SequenceEqual(expected.AsSpan(0x4E14, 2)) &&
                 world.Player.Data.AsSpan(0x4E16, 2).SequenceEqual(expected.AsSpan(0x4E16, 2)) &&
                 world.Player.Data.AsSpan(0x4E18, 2).SequenceEqual(expected.AsSpan(0x4E18, 2)) &&
+                world.Player.Data[0x4FCE] == expected[0x4FCE] &&
+                world.Player.Data.AsSpan(0x4E94, 80).SequenceEqual(expected.AsSpan(0x4E94, 80)) &&
+                result.State.DeathReason == (expected[0x4FCE] == 4 ? "Killed by a fatally low Constitution" : null) &&
                 (attribute != 0 || world.Player.Data.AsSpan(0x4E1E, 2).SequenceEqual(expected.AsSpan(0x4E1E, 2))),
-            $"C2 stat-change potion subtype {setup.GetProperty("factorySubtype")} differs from native.");
+            $"C2 stat-change potion {trace.GetProperty("name").GetString()} differs from native.");
         CompareRecords(new ItemStore(world, image).Records, trace.GetProperty("after").GetProperty("allocations"));
 
         if (setup.GetProperty("base").GetInt32() == 45)
@@ -2790,6 +3442,383 @@ public static class EpisodeTwoItemUseSelfTest
             Require(actual.TryGetValue(handle, out byte[]? raw) && raw.AsSpan().SequenceEqual(wanted),
                 $"C2 item-use record {handle:x4} differs from native.");
         }
+    }
+
+    static void CheckGeneratedFloorItemUseFixture(NeImage image, string fixtureName, string fixtureHash,
+        string resultHash, ushort level)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixtureName));
+        byte[] bytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(bytes)) == fixtureHash,
+            "C2 generated-floor item-use fixture bytes changed.");
+        using var stream = new MemoryStream(bytes); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == resultHash,
+            "C2 generated-floor item-use fixture identity changed.");
+        JsonElement trace = root.GetProperty("trace"), setup = trace.GetProperty("setup");
+        int dimension = 24 + level * 8;
+        string itemKind = setup.GetProperty("item").GetString()!;
+        int itemKindId = setup.GetProperty("factoryKind").GetInt32();
+        int subtype = setup.GetProperty("factorySubtype").GetInt32();
+        string expectedMessage = itemKind switch
+        {
+            "water" => EpisodeTwoItemUseRules.NoEffectMessage,
+            "mana" => "You feel full of mystic power!",
+            "neutralize-poison" => EpisodeTwoItemUseRules.NeutralizePoisonMessage,
+            "restore-attribute" => "",
+            "map-quadrant" or "map-level" => "You feel knowledgable!",
+            "object-potion" or "object-scroll" => "You sense objects",
+            "trap-potion" or "trap-scroll" => "You sense traps",
+            "monsters-potion" or "monsters-scroll" => "You sense monsters",
+            "levitation-potion" or "levitation-scroll" => "You float into the air!",
+            "blindness-potion" => "",
+            "true-sight-potion" => "",
+            "invisibility-potion" => "",
+            "resist-fire-potion" or "resistance-potion" => EpisodeTwoItemUseRules.ResistancePotionMessage(subtype - 18),
+            "attribute-change" => subtype switch
+            {
+                34 => "You feel weaker!", 35 => "You feel stupider!", 36 => "You feel frailer!", 37 => "You feel clumsier!",
+                38 => "You feel stronger!", 39 => "You feel smarter!", 40 => "You feel hardier!", 41 => "You feel nimbler!",
+                _ => throw new InvalidDataException("Unknown generated-floor attribute-change potion.")
+            },
+            _ => "You feel healthier!"
+        };
+        bool healingRecord = (itemKindId, subtype) is (1, 2) or (1, 10) or (1, 16) or (1, 27) or (2, 5) or (2, 31);
+        bool manaRecord = itemKindId == 1 && subtype is 12 or 17 or 28;
+        bool neutralizePoisonRecord = (itemKindId, subtype) is (1, 11) or (2, 15);
+        bool attributeChangeRecord = itemKindId == 1 && subtype is >= 34 and <= 41;
+        bool restoreAttributeRecord = itemKindId == 1 && subtype is >= 23 and <= 26;
+        bool mapScrollRecord = itemKindId == 2 && (itemKind == "map-quadrant" && subtype == 18 || itemKind == "map-level" && subtype == 38);
+        bool objectDetectionRecord = itemKind == "object-potion" && (itemKindId, subtype) == (1, 5) ||
+            itemKind == "object-scroll" && (itemKindId, subtype) == (2, 7);
+        bool trapDetectionRecord = itemKind == "trap-potion" && (itemKindId, subtype) == (1, 8) ||
+            itemKind == "trap-scroll" && (itemKindId, subtype) == (2, 9);
+        bool monsterDetectionRecord = itemKind == "monsters-potion" && (itemKindId, subtype) == (1, 4) ||
+            itemKind == "monsters-scroll" && (itemKindId, subtype) == (2, 8);
+        bool levitationRecord = itemKind == "levitation-potion" && (itemKindId, subtype) == (1, 1) ||
+            itemKind == "levitation-scroll" && (itemKindId, subtype) == (2, 11);
+        bool blindnessRecord = itemKind == "blindness-potion" && (itemKindId, subtype) == (1, 3);
+        bool trueSightRecord = itemKind == "true-sight-potion" && (itemKindId, subtype) == (1, 9);
+        bool invisibilityRecord = itemKind == "invisibility-potion" && (itemKindId, subtype) == (1, 13);
+        bool resistanceRecord = (itemKind is "resist-fire-potion" or "resistance-potion") && itemKindId == 1 && subtype is >= 18 and <= 22;
+        bool repeatedActive = setup.TryGetProperty("repeatActive", out JsonElement repeatActiveValue) &&
+            repeatActiveValue.GetBoolean();
+        int repeatCount = setup.TryGetProperty("repeatCount", out JsonElement repeatCountValue)
+            ? repeatCountValue.GetInt32() : repeatedActive ? 1 : 0;
+        if (resistanceRecord && repeatedActive)
+        {
+            byte[] beforeData = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
+            byte[] afterData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            int effectType = 35 + subtype - 18, counterOffset = 0x4A1E + (subtype - 18) * 2;
+            ushort queueHandle = ItemStore.Word(afterData, 0x4DEC);
+            byte[] queueRecord = trace.GetProperty("after").GetProperty("allocations").EnumerateArray()
+                .Single(row => row.GetProperty("handle").GetUInt16() == queueHandle)
+                .GetProperty("hex").GetString() is string queueHex ? Convert.FromHexString(queueHex) : [];
+            bool firstRepeatState = repeatCount == 1 && ItemStore.Word(beforeData, 0x4F1E) == 30 &&
+                ItemStore.Word(beforeData, 0x4F20) == effectType && ItemStore.Word(beforeData, 0x4F22) == 0xFFFF &&
+                ItemStore.Word(beforeData, 0x4F24) == 0 && ItemStore.Word(beforeData, 0x4F26) == 0 &&
+                ItemStore.Word(beforeData, 0x4DEC) == 0 && ItemStore.Word(beforeData, counterOffset) == 1 &&
+                ItemStore.Word(afterData, 0x4F1E) == 29 && ItemStore.Word(afterData, counterOffset) == 2 &&
+                queueHandle != 0 && queueRecord.Length == 14 && ItemStore.Word(queueRecord, 0) == 1 &&
+                ItemStore.Word(queueRecord, 2) == 1 && ItemStore.Word(queueRecord, 4) == 0 &&
+                ItemStore.Word(queueRecord, 6) == effectType && ItemStore.Word(queueRecord, 8) == 0xFFFF;
+            bool secondRepeatState = repeatCount == 2 && ItemStore.Word(beforeData, 0x4F1E) == 29 &&
+                ItemStore.Word(beforeData, 0x4F20) == effectType && ItemStore.Word(beforeData, 0x4F22) == 0xFFFF &&
+                ItemStore.Word(beforeData, 0x4F24) == 0 && ItemStore.Word(beforeData, 0x4F26) == 0 &&
+                ItemStore.Word(beforeData, counterOffset) == 2 && ItemStore.Word(afterData, 0x4F1E) == 29 &&
+                ItemStore.Word(afterData, 0x4F20) == effectType && ItemStore.Word(afterData, counterOffset) == 3 &&
+                queueHandle != 0 && queueRecord.Length == 54 && ItemStore.Word(queueRecord, 0) == 2 &&
+                ItemStore.Word(queueRecord, 2) == 5 && ItemStore.Word(queueRecord, 4) == 0 &&
+                ItemStore.Word(queueRecord, 6) == effectType && ItemStore.Word(queueRecord, 8) == 0xFFFF &&
+                ItemStore.Word(queueRecord, 14) == 1 && ItemStore.Word(queueRecord, 16) == effectType &&
+                ItemStore.Word(queueRecord, 18) == 0xFFFF;
+            Require(setup.GetProperty("factorySubtype").GetInt32() == subtype &&
+                    ItemStore.Word(beforeData, 0x4F20) == effectType && ItemStore.Word(afterData, 0x4F20) == effectType &&
+                    (firstRepeatState || secondRepeatState),
+                $"C2 stacked resistance subtype{subtype} native queue or counter result changed.");
+        }
+        JsonElement statusCalls = trace.GetProperty("statusCalls");
+        bool expectedStatus = expectedMessage.Length == 0
+            ? statusCalls.GetArrayLength() == 0
+            : statusCalls.GetArrayLength() == 1 &&
+              statusCalls[0][0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" ? 0 : 1) &&
+              statusCalls[0][1].GetString() == expectedMessage;
+        Require(setup.GetProperty("level").GetInt32() == level &&
+                setup.GetProperty("dimensions")[0].GetInt32() == dimension && setup.GetProperty("dimensions")[1].GetInt32() == dimension &&
+                trace.GetProperty("nativeReturn").GetInt32() == 1 && expectedStatus &&
+                (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
+                    setup.GetProperty("initialMana").GetInt32() < setup.GetProperty("expectedMana").GetInt32() &&
+                    setup.GetProperty("expectedMana").GetInt32() <= setup.GetProperty("maximumMana").GetInt32() : healingRecord &&
+                    setup.GetProperty("initialHealth").GetInt32() < setup.GetProperty("expectedHealth").GetInt32() &&
+                    setup.GetProperty("expectedHealth").GetInt32() <= 10),
+            "C2 native generated-floor consumable result changed.");
+        foreach (string key in new[] { "factorySlice", "useSlice", "knowledgeSlice", "calendarSlice" })
+        {
+            JsonElement slice = setup.GetProperty(key);
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 generated-floor item-use {key} instruction bytes changed.");
+        }
+        if (mapScrollRecord)
+        {
+            JsonElement slice = setup.GetProperty("mapRevealSlice");
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                "C2 generated-floor map reveal instruction bytes changed.");
+        }
+        if (objectDetectionRecord)
+        {
+            JsonElement slice = setup.GetProperty("objectScanSlice");
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                "C2 generated-floor object scan instruction bytes changed.");
+        }
+        if (trapDetectionRecord)
+        {
+            string[] keys = itemKind == "trap-scroll"
+                ? ["effectSlice", "dispatchSlice", "trapScanSlice", "distanceSlice", "categorySlice", "knowledgeSlice", "calendarSlice"]
+                : ["effectSlice", "trapScanSlice", "distanceSlice", "categorySlice", "knowledgeSlice", "calendarSlice"];
+            foreach (string key in keys)
+            {
+                JsonElement slice = setup.GetProperty(key);
+                byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+                int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+                Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                    $"C2 generated-floor trap detection {key} instruction bytes changed.");
+            }
+        }
+        if (monsterDetectionRecord)
+        {
+            JsonElement slice = setup.GetProperty("effectSlice");
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                "C2 generated-floor Detect Monsters effect instruction bytes changed.");
+        }
+        if (levitationRecord || blindnessRecord || trueSightRecord || invisibilityRecord || resistanceRecord)
+        {
+            JsonElement slice = setup.GetProperty("effectSlice");
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
+                $"C2 generated-floor {itemKind} effect instruction bytes changed.");
+        }
+
+        RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        ushort handle = setup.GetProperty("itemHandle").GetUInt16();
+        var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
+        Require(session.Snapshot().Bag.Any(item => item.Handle == handle && item.CanUse),
+            "C2 generated-floor consumable is not exposed as usable.");
+        EpisodeTwoItemUseResult result = session.Use(handle);
+        RecoveredEpisodeTwoStartWorld after = session.World;
+        byte[] expectedData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        int firstDataDifference = -1;
+        for (int index = 0; index < 0x6000; index++)
+            if (after.Player.Data[index] != expectedData[index]) { firstDataDifference = index; break; }
+        Require(result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage]) &&
+                result.State.Bag.All(item => item.Handle != handle) &&
+                firstDataDifference < 0,
+            $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +
+            (firstDataDifference < 0 ? "." : $" managed=0x{after.Player.Data[firstDataDifference]:x2} native=0x{expectedData[firstDataDifference]:x2}."));
+        CompareRecords(new ItemStore(after, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+        if (itemKind == "mana")
+        {
+            RecoveredEpisodeTwoStartWorld unsupportedMana = RestoreWorld(trace.GetProperty("before"));
+            unsupportedMana.Player.Data[0x4E06]++;
+            byte[] unchangedManaData = unsupportedMana.Player.Data.ToArray();
+            var unsupportedManaItems = new ItemStore(unsupportedMana, image);
+            Dictionary<ushort, byte[]> unchangedManaRecords = unsupportedManaItems.Records.ToDictionary(
+                pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try
+            {
+                _ = new EpisodeTwoStartSession(image, unsupportedMana, importedPartOne: false, showPartOneStory: false).Use(handle);
+            }
+            catch (NotSupportedException) { refused = true; }
+            var remainingManaRecords = new ItemStore(unsupportedMana, image).Records;
+            Require(refused && unsupportedMana.Player.Data.AsSpan().SequenceEqual(unchangedManaData) &&
+                    remainingManaRecords.Count == unchangedManaRecords.Count && unchangedManaRecords.All(pair =>
+                        remainingManaRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
+                "C2 generated-floor mana potion accepted an uncaptured mana state or changed state before refusing.");
+        }
+        if (resistanceRecord)
+        {
+            RecoveredEpisodeTwoStartWorld activeResistance = RestoreWorld(trace.GetProperty("before"));
+            ItemStore activeResistanceItems = new(activeResistance, image);
+            ItemStore.Put(activeResistance.Player.Data, 0x4A1E + (subtype - 18) * 2,
+                repeatedActive ? repeatCount == 1 ? (ushort)2 : (ushort)3 : (ushort)1);
+            byte[] unchangedData = activeResistance.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> unchangedRecords = activeResistanceItems.Records.ToDictionary(
+                pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try
+            {
+                _ = new EpisodeTwoStartSession(image, activeResistance, importedPartOne: false, showPartOneStory: false).Use(handle);
+            }
+            catch (NotSupportedException) { refused = true; }
+            ItemStore recordsAfterRefusal = new(activeResistance, image);
+            Require(refused && activeResistance.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                    unchangedRecords.Count == recordsAfterRefusal.Records.Count &&
+                    unchangedRecords.All(pair => recordsAfterRefusal.Records.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+                "C2 Resist Fire potion with an existing resistance counter did not refuse atomically.");
+        }
+        if (repeatedActive && itemKind == "blindness-potion")
+        {
+            JsonElement expiry = trace.GetProperty("blindnessExpiry");
+            Require(expiry.GetProperty("nativeReturn").GetInt32() == 0xFEC0 &&
+                    expiry.GetProperty("duration").GetUInt16() == 29 &&
+                    expiry.GetProperty("currentBefore").GetString() == "1d006600ffff00000000" &&
+                    expiry.GetProperty("currentAfter").GetString() == "00006600ffff00000000" &&
+                    expiry.GetProperty("queueHandleBefore").GetUInt16() != 0 &&
+                    expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("statusCalls").GetArrayLength() == 0,
+                "C2 native type-102 stacked expiry trace changed.");
+            byte[] expiryData = Convert.FromHexString(expiry.GetProperty("dataSegment").GetString()!);
+            ItemStore expiryItems = new(after, image);
+            string[] messages = PlayerExpiryQueue.AdvanceEpisodeTwo(after.Player.Data, expiryItems, 29);
+            int expiryDifference = -1;
+            for (int index = 0; index < 0x6000; index++)
+                if (after.Player.Data[index] != expiryData[index]) { expiryDifference = index; break; }
+            Require(messages.Length == 0 && expiryDifference < 0 && ItemStore.Word(after.Player.Data, 0x4DEC) == 0 &&
+                    Convert.ToHexStringLower(after.Player.Data.AsSpan(0x4F1E, 10)) == expiry.GetProperty("currentAfter").GetString(),
+                $"C2 type-102 stacked expiry differs from native at 0x{expiryDifference:x4}.");
+            CompareRecords(expiryItems.Records, expiry.GetProperty("allocations"));
+        }
+        if (repeatedActive)
+        {
+            RecoveredEpisodeTwoStartWorld unsupported = RestoreWorld(trace.GetProperty("before"));
+            ItemStore unsupportedItems = new(unsupported, image);
+            if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
+            else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
+            else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
+            byte[] unchangedData = unsupported.Player.Data.ToArray();
+            var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try { _ = new EpisodeTwoStartSession(image, unsupported, importedPartOne: false, showPartOneStory: false).Use(handle); }
+            catch (NotSupportedException) { refused = true; }
+            var recordsAfterRefusal = new ItemStore(unsupported, image).Records;
+            Require(refused && unsupported.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                    unchangedRecords.Count == recordsAfterRefusal.Count &&
+                    unchangedRecords.All(pair => recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+                $"C2 repeated {itemKind} outside the captured counter state did not refuse without mutation.");
+        }
+        if (trueSightRecord && !repeatedActive)
+        {
+            JsonElement expiry = trace.GetProperty("trueSightExpiry");
+            Require(expiry.GetProperty("nativeReturn").GetInt32() == 1 &&
+                    expiry.GetProperty("duration").GetUInt16() == 30 &&
+                    expiry.GetProperty("currentBefore").GetString() == "1e004900ffff00000000" &&
+                    expiry.GetProperty("currentAfter").GetString() == "00004900ffff00000000" &&
+                    expiry.GetProperty("queueHandleBefore").GetUInt16() == 0 &&
+                    expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("counterBefore").GetUInt16() == 1 &&
+                    expiry.GetProperty("counterAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("resistanceWordBefore").GetUInt16() == expiry.GetProperty("resistanceWordAfter").GetUInt16() &&
+                    expiry.GetProperty("statusCalls").GetArrayLength() == 0,
+                "C2 native True Sight expiry trace changed.");
+            byte[] expiryData = Convert.FromHexString(expiry.GetProperty("dataSegment").GetString()!);
+            string[] messages = PlayerExpiryQueue.AdvanceEpisodeTwo(after.Player.Data, new ItemStore(after, image),
+                expiry.GetProperty("duration").GetUInt16());
+            int expiryDifference = -1;
+            for (int index = 0; index < 0x6000; index++)
+                if (after.Player.Data[index] != expiryData[index]) { expiryDifference = index; break; }
+            Require(messages.Length == 0 && expiryDifference < 0 &&
+                    Convert.ToHexStringLower(after.Player.Data.AsSpan(0x4F1E, 10)) == expiry.GetProperty("currentAfter").GetString() &&
+                    ItemStore.Word(after.Player.Data, 0x4A46) == expiry.GetProperty("counterAfter").GetUInt16() &&
+                    ItemStore.Word(after.Player.Data, 0x4940) == expiry.GetProperty("resistanceWordAfter").GetUInt16(),
+                $"C2 True Sight expiry differs from native: messages={messages.Length}, first data difference=0x{expiryDifference:x4}.");
+            CompareRecords(new ItemStore(after, image).Records, expiry.GetProperty("allocations"));
+        }
+        if (invisibilityRecord && !repeatedActive)
+        {
+            JsonElement expiry = trace.GetProperty("invisibilityExpiry");
+            Require(expiry.GetProperty("nativeReturn").GetInt32() == 0xFFFF && expiry.GetProperty("duration").GetUInt16() == 30 &&
+                    expiry.GetProperty("currentBefore").GetString() == "1e004700ffff00000000" &&
+                    expiry.GetProperty("currentAfter").GetString() == "00004700ffff00000000" &&
+                    expiry.GetProperty("queueHandleBefore").GetUInt16() == 0 && expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("counterBefore").GetUInt16() == 1 && expiry.GetProperty("counterAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("statusWordBefore").GetUInt16() == expiry.GetProperty("statusWordAfter").GetUInt16() &&
+                    expiry.GetProperty("statusCalls").GetArrayLength() == 0,
+                "C2 native Invisibility expiry trace changed.");
+            byte[] expiryData = Convert.FromHexString(expiry.GetProperty("dataSegment").GetString()!);
+            string[] messages = PlayerExpiryQueue.AdvanceEpisodeTwo(after.Player.Data, new ItemStore(after, image),
+                expiry.GetProperty("duration").GetUInt16());
+            int expiryDifference = -1;
+            for (int index = 0; index < 0x6000; index++)
+                if (after.Player.Data[index] != expiryData[index]) { expiryDifference = index; break; }
+            Require(messages.Length == 0 && expiryDifference < 0 &&
+                    Convert.ToHexStringLower(after.Player.Data.AsSpan(0x4F1E, 10)) == expiry.GetProperty("currentAfter").GetString() &&
+                    ItemStore.Word(after.Player.Data, 0x4A42) == expiry.GetProperty("counterAfter").GetUInt16() &&
+                    ItemStore.Word(after.Player.Data, 0x493C) == expiry.GetProperty("statusWordAfter").GetUInt16(),
+                $"C2 Invisibility expiry differs from native: messages={messages.Length}, first data difference=0x{expiryDifference:x4}.");
+            CompareRecords(new ItemStore(after, image).Records, expiry.GetProperty("allocations"));
+        }
+    }
+
+    static void CheckDetectMonstersStackFixture(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/episode-2-detect-monsters-stack-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(bytes)) == "966b71e116b27d4c0de5e7c03552e179bc690d91b4a20f28c3c512e18b986aba",
+            "C2 Detect Monsters stack fixture bytes changed.");
+        using var stream = new MemoryStream(bytes); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("parentFixtureSha256").GetString() == "5fdc7a9113477205abe50c1f89c9f469568f5a6aa03cd48c2b297fc281c94fbc" &&
+                root.GetProperty("parentResultSha256").GetString() == ResultHash &&
+                root.GetProperty("resultSha256").GetString() == "790b7769c95958ced2bfeb6094df7bbbffcdde6ef308889a8fcac126239fa95f",
+            "C2 Detect Monsters stack fixture lineage changed.");
+        JsonElement trace = root.GetProperty("trace"), setup = trace.GetProperty("setup");
+        Require(setup.GetProperty("firstUseWasNative").GetBoolean() && setup.GetProperty("secondHandleAllocatedByNativeFactory").GetBoolean() &&
+                setup.GetProperty("secondRecordCopiedFromFirstFactoryOutput").GetBoolean() && setup.GetProperty("activeBagSlotArrangedBetweenUses").GetBoolean(),
+            "C2 Detect Monsters stack fixture setup changed.");
+        foreach (string key in new[] { "useSlice", "factorySlice" })
+        {
+            JsonElement slice = setup.GetProperty(key);
+            byte[] nativeCode = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            Require(Convert.ToHexStringLower(SHA256.HashData(nativeCode.AsSpan(slice.GetProperty("offset").GetInt32(), slice.GetProperty("length").GetInt32()))) ==
+                    slice.GetProperty("sha256").GetString(), $"C2 Detect Monsters stack {key} instruction bytes changed.");
+        }
+        Require(trace.GetProperty("nativeReturn").GetInt32() == 1 &&
+                trace.GetProperty("statusCalls").GetArrayLength() == 0,
+            "C2 native Detect Monsters stack result changed.");
+        JsonElement before = trace.GetProperty("before"), after = trace.GetProperty("after");
+        byte[] beforeData = Convert.FromHexString(before.GetProperty("dataSegment").GetString()!);
+        byte[] expectedData = Convert.FromHexString(after.GetProperty("dataSegment").GetString()!);
+        ushort handle = setup.GetProperty("itemHandle").GetUInt16();
+        Require(ItemStore.Word(beforeData, 0x4A48) == 1 && (beforeData[0x3D7C] & 0x10) != 0 &&
+                ItemStore.Word(beforeData, 0x4F1E) == 30 && ItemStore.Word(beforeData, 0x4F20) == 93 &&
+                ItemStore.Word(beforeData, 0x4DEC) == 0 && ItemStore.Word(expectedData, 0x4A48) == 2 &&
+                ItemStore.Word(expectedData, 0x4F1E) == 29 && ItemStore.Word(expectedData, 0x4DEC) != 0 &&
+                ItemStore.Word(expectedData, 0x4DEC) != handle,
+            "C2 native Detect Monsters stack state changed.");
+        RecoveredEpisodeTwoStartWorld world = RestoreWorld(before);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoItemUseResult result = session.Use(handle);
+        world = session.World;
+        Require(result.Messages.Length == 0 && result.State.Bag.All(item => item.Handle != handle) &&
+                world.Player.Data.AsSpan(0, 0x5000).SequenceEqual(expectedData.AsSpan(0, 0x5000)) &&
+                world.Player.Data.AsSpan(0x4D5C, 5).SequenceEqual(expectedData.AsSpan(0x4D5C, 5)) &&
+                world.Player.Data.AsSpan(0x4FCA, 4).SequenceEqual(expectedData.AsSpan(0x4FCA, 4)),
+            "C2 Detect Monsters potion stacking differs from native counter, timer, queue, clock, messages or data.");
+        CompareRecords(new ItemStore(world, image).Records, after.GetProperty("allocations"));
+
+        RecoveredEpisodeTwoStartWorld unsupported = RestoreWorld(before);
+        unsupported.Player.Data[0x4F1E] = 29;
+        byte[] unchangedData = unsupported.Player.Data.ToArray();
+        var unchangedRecords = new ItemStore(unsupported, image).Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        bool refused = false;
+        try { _ = new EpisodeTwoStartSession(image, unsupported, importedPartOne: false, showPartOneStory: false).Use(handle); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("existing detection effect is not recovered", StringComparison.Ordinal)) { refused = true; }
+        var recordsAfterRefusal = new ItemStore(unsupported, image).Records;
+        Require(refused && unsupported.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                unchangedRecords.Count == recordsAfterRefusal.Count &&
+                unchangedRecords.All(pair => recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+            "C2 Detect Monsters stacking outside the captured timer state did not refuse without mutation.");
     }
 
     static void Require(bool condition, string message)

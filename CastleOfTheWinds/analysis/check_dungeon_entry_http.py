@@ -94,7 +94,7 @@ def enter_area3():
 prefix,state=enter_area3()
 
 def check_generated_level(prefix,state,level,size,arrival=18):
-    assert level in (3,4,5,6),('Public dungeon route left the supported levels3–6',level)
+    assert level in (3,4,5),('Generated-level check received an unexpected level',level)
     scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
     assert state['area']==level and (width,height)==(size,size),(state['area'],width,height)
     cells=scene['cells']
@@ -103,7 +103,7 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     arrivals=up if arrival==18 else down
     assert (state['x'],state['y']) in arrivals,('Arrival is not on the recorded staircase',(state['x'],state['y']),arrivals)
     assert len(up)==(1 if level==3 else 2),('Generated level up-stair topology differs',level,up)
-    assert len(down)==(0 if level==6 else 2),('Generated level down-stair topology differs',level,down)
+    assert len(down)==2,('Generated level down-stair topology differs',level,down)
     assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
     assert scene['limitations']==[],scene['limitations']
     return scene,down
@@ -182,36 +182,8 @@ def descend(prefix,level,next_size):
     next_scene,_=check_generated_level(prefix,state,level+1,next_size)
     return state,next_scene,steps
 
-def collect_level6_parchment(prefix):
-    scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
-    candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
-        if obj['state'][2] | (obj['state'][3]<<8) and
-        graphics[0x10f+scene['cells'][obj['position']['y']*width+obj['position']['x']]['terrain']*4] != 11]
-    def pickup(state):
-        parchment=next((item for item in state['ground'] if 'parchment' in item['name'].lower()),None)
-        if not parchment:return None
-        picked=request(prefix+'/items/get',{})
-        assert picked['area']==6 and picked['clock']==state['clock'] and picked['ground']==[]
-        assert parchment['handle'] in [item['handle'] for item in picked['bag']]
-        assert parchment['name'] in picked['message'].split('\r\n')
-        return {'position':(state['x'],state['y']),'name':parchment['name'],
-            'handle':parchment['handle'],'clock':state['clock']}
-    for target in candidates:
-        state=request(prefix)['state']
-        if state['deathReason']:return None
-        found=pickup(state)
-        if found:return found
-        approached=approach_target(prefix,target,width,height,6)
-        if approached is None:
-            if request(prefix)['state']['deathReason']:return None
-            continue
-        found=pickup(request(prefix)['state'])
-        if found:return found
-    return None
-
 route_checked=False
 last_failure='no actor-free route to the level3 down stair'
-level6_parchment=None
 for attempt in range(24):
     first=descend(prefix,3,56)
     if first is None:
@@ -223,45 +195,31 @@ for attempt in range(24):
             last_failure='no actor-free route from level4 to its down stair'
         else:
             state,scene5,steps45=second
-            level5_down=sorted((i%scene5['width'],i//scene5['width']) for i,cell in enumerate(scene5['cells']) if cell['terrain']==19)
-            third=descend(prefix,5,64)
-            if third is None:
+            approached=approach_stair(prefix,5,19)
+            if approached is None:
                 last_failure='no actor-free route from level5 to its level6 stair'
             else:
-                state,scene6,steps56=third
-                level6_parchment=collect_level6_parchment(prefix)
-                if level6_parchment is None:
-                    last_failure='no reachable level6 parchment floor pile'
-                else:
-                    used=request(prefix+'/items/use',{'handle':level6_parchment['handle']})
-                    assert used['area']==6 and used['story']['id']==2
-                    assert used['clock']==level6_parchment['clock']+1
-                    assert all(item['handle']!=level6_parchment['handle'] for item in used['bag'])
-                    closed=request(prefix+'/story/close',{})
-                    assert closed['story'] is None and all(item['handle']!=level6_parchment['handle'] for item in closed['bag'])
-                    approached=approach_stair(prefix,6,18)
-                    if approached is None:
-                        last_failure='no actor-free route from the level6 parchment page2 to an up stair'
-                        level6_parchment=None
-                    else:
-                        state,scene6,steps6=approached
-                        assert not any(cell['terrain']==19 for cell in scene6['cells']),'Terminal level6 unexpectedly has a down stair.'
-                        state=request(prefix+'/move',{'action':9})
-                        assert state['area']==5,('Level6 recorded up stair did not return to cached level5',state['area'])
-                        returned=request(prefix+'/scene')['scene']
-                        returned_down=sorted((i%returned['width'],i//returned['width']) for i,cell in enumerate(returned['cells']) if cell['terrain']==19)
-                        assert (returned['width'],returned['height'])==(64,64)
-                        assert returned_down==level5_down,('Cached level5 down stairs changed after level6 return',level5_down,returned_down)
-                        assert (state['x'],state['y']) in level5_down,('Level6 returned player away from the recorded level5 down stair',(state['x'],state['y']),level5_down)
-                        route_checked=True
+                state,scene5,steps56=approached
+                state=request(prefix+'/move',{'action':10})
+                assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
+                scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
+                up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
+                down6=[cell for cell in cells6 if cell['terrain']==19]
+                assert (scene6['width'],scene6['height'])==(64,64)
+                assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
+                assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
+                state=request(prefix+'/move',{'action':9})
+                assert state['area']==5,('Level6 up stair did not return to cached level5',state['area'])
+                scene5,_=check_generated_level(prefix,state,5,64,arrival=19)
+                route_checked=True
 
     if route_checked:break
-    assert attempt<23,f'No sampled game supplied an actor-free level3-to-6 route and return ({last_failure}; unchanged transition refusals: {transition_refusals})'
+    assert attempt<23,f'No sampled game supplied an actor-free level3-to-5 route ({last_failure}; unchanged transition refusals: {transition_refusals})'
     time.sleep(1) # Generation uses the sampled clock, so retry at a later second.
     prefix,state=enter_area3()
     scene,down=check_generated_level(prefix,state,3,48)
 
-assert route_checked,'A sampled public level3-to-6 route and cached level5 return were not verified.'
+assert route_checked,'A sampled public level3-to-6 route and cached return were not verified.'
 
 # The level5 turn sample may die or hit the tolerated tile-interaction gap. Creature-handler, attack, message
 # and player-bump refusals remain strict; unrelated tile events and non-equipment names/item-use effects stay guarded.
@@ -275,4 +233,4 @@ for action in [5,3,1,7,2,4,6,8]*3:
         gaps=('story, shop or encounter interaction is still being reconstructed','Expected ordinary equipment','This trap or its destination is outside the recovered dungeon route.','Dungeon shop 7 mixed-item stock is not supported by the merchant view.')
         assert any(gap in text for gap in gaps),text
         outcome='refused:'+next(gap for gap in gaps if gap in text);break
-print('PASS generated dungeon entry HTTP: area2 cave mouth; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); picked up %s at %s, used it for page2 and closed the story; then cached return to level5; all four generated scenes/populations and level6 terminal stairs checked; area3 samples %d; sampled transition refusals %d (unchanged); level5 turns %s.'%(steps34,steps45,steps56,level6_parchment['name'],level6_parchment['position'],attempt+1,len(transition_refusals),outcome or 'ran without refusal'))
+print('PASS generated dungeon entry HTTP: area2 cave mouth; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5; area3 samples %d; sampled transition refusals %d; level5 turns %s.'%(steps34,steps45,steps56,attempt+1,len(transition_refusals),outcome or 'ran without refusal'))

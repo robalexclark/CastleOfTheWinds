@@ -12,11 +12,11 @@ public static class EntityCreationRules
         uint clock, ReadOnlySpan<byte> itemDefinitions, ref uint random, Func<byte[], ushort> allocate,
         Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free, CreateGeneratedItem? createGeneratedItem = null,
         CreateThiefContents? createThiefContents = null, RandomStepProvider? randomStep = null,
-        CreateEntityCurrencyItem? createCurrencyItem = null)
+        CreateEntityCurrencyItem? createCurrencyItem = null, bool genericSpeciesZeroLoot = false)
     {
         if (template.Length < 34 || template.Length != 34 + template[18] * 4)
             throw new NotSupportedException("This entity's complete creation/initializer path is still being recovered.");
-        if (template[1] == 0 && createThiefContents is null) throw new NotSupportedException("Species0's purse initializer is not connected.");
+        if (template[1] == 0 && createThiefContents is null && !genericSpeciesZeroLoot) throw new NotSupportedException("Species0's purse initializer is not connected.");
         if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
         ushort loot = Word(template, 8);
         if (loot is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11)) throw new NotSupportedException("This creature's additional loot factory is still being recovered.");
@@ -29,7 +29,7 @@ public static class EntityCreationRules
         ushort health = Word(entity, 2), rolls = Word(entity, 4);
         for (int i = 0; i < rolls; i++) health = unchecked((ushort)(health + Next(ref random, 6, randomStep)));
         Put(entity, 2, health); Put(entity, 4, health);
-        if (entity[1] == 0) { Put(entity, 8, createThiefContents!(ref random)); return handle; }
+        if (entity[1] == 0 && !genericSpeciesZeroLoot) { Put(entity, 8, createThiefContents!(ref random)); return handle; }
         if (loot == 0) { Put(entity, 8, 0); return handle; }
         if (Next(ref random, 4, randomStep) == 0 && group != 16) { Put(entity, 8, 0); return handle; }
         ushort container = createContainer(); Put(entity, 8, container);

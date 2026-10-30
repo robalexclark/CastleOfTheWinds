@@ -22,9 +22,12 @@ public static class EpisodeTwoCreateTrapsRules
         int level = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x0096));
         if (level >= 28) throw new NotSupportedException("C2 Create Traps level index is outside the recovered level table.");
         int descriptor = 0x3D96 + level * 0x24;
-        if (BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(descriptor)) != 2)
-            throw new NotSupportedException("C2 Create Traps is recovered only for a native type-two level descriptor.");
+        int descriptorType = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(descriptor));
         int trapLevel = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(descriptor + 2));
+        if (level == 2 && descriptorType == 3 && trapLevel == 0)
+            return new([], random);
+        if (descriptorType != 2)
+            throw new NotSupportedException("C2 Create Traps is recovered only for a native type-two level descriptor.");
         if (trapLevel < 7)
             throw new NotSupportedException("C2 Create Traps trap-level distribution is outside the recovered dungeon descriptors.");
 

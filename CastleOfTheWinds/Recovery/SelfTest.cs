@@ -97,15 +97,30 @@ public static class SelfTest
         EpisodeTwoFloorPickupSelfTest.Run(games);
         EpisodeTwoDormantActorSelfTest.Run(games);
         EpisodeTwoItemUseSelfTest.Run(games);
-        EpisodeTwoPlayerMovementSelfTest.Run(games);
+        var freshLevelTwo = EpisodeTwoPlayerMovementSelfTest.Run(games);
+        EpisodeTwoFreshStoryRouteSelfTest.Run(games, freshLevelTwo.Session, freshLevelTwo.SetClock);
         MapObjectReclaimSelfTest.Run(games);
         EpisodeTwoGeneratedLevelMovementSelfTest.Run(games);
+        EpisodeTwoGeneratedExpiryMovementSelfTest.Run(games[1]);
+        EpisodeTwoGeneratedLevelClockSelfTest.Run(games);
+        EpisodeTwoGeneratedPlayerMeleeSelfTest.Run(games);
+        EpisodeTwoEquipmentEffectSelfTest.Run(games);
+        EpisodeTwoEquipmentTransferSelfTest.Run(games);
+        EpisodeTwoGeneratedSearchSelfTest.Run(games);
+        EpisodeTwoCustomCreatureClockSelfTest.Run(games);
+        EpisodeTwoLevelTwoSearchSelfTest.Run(games);
+        EpisodeTwoLevelTwoStairsSelfTest.Run(games);
+        EpisodeTwoImportedLevelTwoDescentSelfTest.Run(games);
+        EpisodeTwoGeneratedCreatureMeleeSelfTest.Run(games);
+        EpisodeTwoGlobParalysisSelfTest.Run(games);
         EpisodeTwoCreatureMovementSelfTest.Run(games);
         EpisodeTwoCreaturePassabilitySelfTest.Run(games);
         EpisodeTwoCreatureRelocationSelfTest.Run(games);
         EpisodeTwoImportCoreBlocksSelfTest.Run(games);
         EpisodeTwoStartAreaSelfTest.Run(games);
         OpeningSessionSelfTest.Run(games);
+        OpeningManaRestSelfTest.Run(games);
+        OpeningHealthRestSelfTest.Run(games);
         BurnedTownEntryStorySelfTest.Run(games);
         MapMessageSelfTest.Run(games);
         StoryTextSelfTest.Run(games);
@@ -166,6 +181,7 @@ public static class SelfTest
         OpeningShieldSelfTest.Run(games);
         OpeningDetectSelfTest.Run(games);
         OpeningLightSelfTest.Run(games);
+        OpeningClairvoyanceSelfTest.Run(games);
         LevelTransitionSelfTest.Run(games);
         DungeonTransitionSelfTest.Run(games);
         CompanionTransitionSelfTest.Run(games);
@@ -225,7 +241,11 @@ public static class SelfTest
         ItemPopulationRulesSelfTest.Run(games);
         MagicArrowEffectSelfTest.Run(games);
         MagicArrowCastSelfTest.Run(games);
+        ColdBoltCastSelfTest.Run(games);
         OpeningMagicArrowSelfTest.Run(games);
+        OpeningColdBoltSelfTest.Run(games);
+        OpeningFireBoltSelfTest.Run(games);
+        OpeningIdentifySelfTest.Run(games);
         ProjectileAnimationSelfTest.Run(games);
         PhaseDoorCastSelfTest.Run(games);
         PhaseDoorAnimationSelfTest.Run();
@@ -235,6 +255,14 @@ public static class SelfTest
         SceneSelfTest.Run(games);
         Reject(() => _ = Images.Bitmap(new byte[40]));
         Reject(() => _ = Images.Icon(new byte[40]));
+        EpisodeTwoLevelFourteenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelFifteenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelSixteenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelSeventeenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelEighteenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelNineteenConstructorSelfTest.Run(games);
+        EpisodeTwoLevelNineteenFirstMovementSelfTest.Run(games);
+        EpisodeTwoLevelTwentyPopulationSelfTest.Run(games);
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
     static void Reject(Action action)
