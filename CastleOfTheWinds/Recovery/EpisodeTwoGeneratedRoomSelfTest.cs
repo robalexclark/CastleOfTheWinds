@@ -7448,7 +7448,62 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 }
             }
         }
-        Console.WriteLine("PASS C2 level-thirteen alternate Search route: both initial frontiers, 40 second-frontier, 272 third-frontier and 1536 fourth-frontier branches match native; later movement remains guarded.");
+        string stairwardPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-stairward-frontier-oracle.json.gz"));
+        byte[] stairwardCompressed = File.ReadAllBytes(stairwardPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(stairwardCompressed)) !=
+            "f451df026a8be038aa521a7d3b5b1049fd02f6aaf78a6d5fde01a887000fdcaa")
+            throw new InvalidDataException("C2 alternate level-thirteen stairward-frontier fixture bytes changed.");
+        using var stairwardStream = new MemoryStream(stairwardCompressed);
+        using var stairwardGzip = new GZipStream(stairwardStream, CompressionMode.Decompress);
+        using var stairwardOracle = JsonDocument.Parse(stairwardGzip);
+        JsonElement stairwardRoot = stairwardOracle.RootElement;
+        JsonElement stairwardFrontiers = stairwardRoot.GetProperty("frontiers");
+        if (stairwardRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            stairwardRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "3f80d71c049cee2985cb938e83487e4c5fde4bd21138f8b7a67b69004ab1becf" ||
+            stairwardFrontiers.GetArrayLength() != 31 || stairwardRoot.GetProperty("stairResult").ValueKind != JsonValueKind.Null)
+            throw new InvalidDataException("C2 alternate level-thirteen stairward fixture targets another executable, source, or route extent.");
+        foreach (JsonElement frontier in stairwardFrontiers.EnumerateArray())
+        {
+            if (frontier.GetProperty("branches").GetArrayLength() != 8)
+                throw new InvalidDataException("C2 alternate level-thirteen stairward frontier is incomplete.");
+            foreach (JsonElement branch in frontier.GetProperty("branches").EnumerateArray())
+            {
+                var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+                foreach (JsonElement pathAction in frontier.GetProperty("pathActions").EnumerateArray())
+                    _ = branchSession.Move(pathAction.GetUInt16());
+                CompareCapturedLevelTwelveState(branchSession, frontier.GetProperty("source"),
+                    "alternate level-thirteen stairward frontier source");
+                EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                byte[] nativeSourceData = Convert.FromHexString(frontier.GetProperty("source").GetProperty("dataSegment").GetString()!);
+                byte[] nativeResultData = Convert.FromHexString(branch.GetProperty("state").GetProperty("dataSegment").GetString()!);
+                bool nativeMoved = nativeSourceData[0x4e23] != nativeResultData[0x4e23] ||
+                    nativeSourceData[0x4e22] != nativeResultData[0x4e22];
+                string nativeMessage = string.Join("\n", branch.GetProperty("messages").EnumerateArray()
+                    .Select(message => message[1].GetString() ?? throw new InvalidDataException(
+                        "C2 alternate level-thirteen stairward fixture has a null native status message.")));
+                if (movement.Moved != nativeMoved || movement.Message != (nativeMessage.Length == 0 ? null : nativeMessage))
+                    throw new InvalidDataException($"C2 alternate level-thirteen stairward route {string.Join('/', frontier.GetProperty("pathActions").EnumerateArray().Select(item => item.GetUInt16()))}, action {branch.GetProperty("action").GetUInt16()} returned moved={movement.Moved}, native={nativeMoved}, message={movement.Message ?? "<none>"}, nativeMessage={nativeMessage}.");
+                CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                    $"alternate level-thirteen stairward action {branch.GetProperty("action").GetUInt16()}");
+                if (!nativeMoved)
+                {
+                    try
+                    {
+                        _ = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                        throw new InvalidDataException("C2 alternate level-thirteen blocked stairward action repeated from a spent fingerprint.");
+                    }
+                    catch (NotSupportedException exception) when (exception.Message.Contains(
+                               "C2 level-thirteen movement is recovered only", StringComparison.Ordinal))
+                    {
+                        CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                            "unchanged refused repeated blocked stairward action");
+                    }
+                }
+            }
+        }
+        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and 248 stairward branches match native; selected route reaches (56,36), later timed-effect rollover remains guarded, no stair reached.");
     }
 
     static void ReplayLevelThirteenSearchMoves(NeImage image)

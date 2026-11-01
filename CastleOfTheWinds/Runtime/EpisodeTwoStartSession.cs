@@ -410,6 +410,40 @@ public sealed class EpisodeTwoStartSession
         "5c431564ac39178277d42d68932a1e9cff64adf5b268ee77e74d99ade2482034:31946d725b8ed4f796a278bed83b25d0847d6a0eb0e4823d7c2aa9155fd23099",
         "4474842cd1b4f8790a7ad2f016e97f3baaf775c7ca9df7aab366d4244e276bf6:31946d725b8ed4f796a278bed83b25d0847d6a0eb0e4823d7c2aa9155fd23099"
     ];
+    static readonly string[] CapturedLevelThirteenStairwardFrontierInputs =
+    [
+        "59a03643dd8b8bf63376c10e628179f4927fe6e7b809133046ab811ec68a1ad6:e17ebbe9ad9807ae1bcd3e2df63e5529fe722ac9b2d091faaf0608318c1a7bf2",
+        "ecc0e14316b9d8ae6c053f8fbf9bd15a645b47453c4368f2728fe052e5f1820c:bbce4d6e210f2823254e3117358d3548afca9f124a5182b4139d96b840d19e0e",
+        "040a0ce189d740b4162dae50711795cc2d89cabb58054c2484b054b850ad374f:61ae2bfea17fce7e97b7d00398fa7facc719b8145d62c8eebae005265de65477",
+        "4437a77039761242143ac8102a73a48b3228b74cc8f1689e481b449dbd798ed0:445cb3cbcd0fa9a322a943b404c6572aee9575fc15eb986302a3c0b371d43957",
+        "1074bdc261c84f99aa8816826938690f73cd82cb889d5b387dd98140bc87ee7e:8e9c98f19e53e224f4b1e6877e4416c87c6df1c5152b6419bb1e9e9d90d1a96d",
+        "02e3143f012c007106a8842135d08a1731c08a4c6a361fb1797e6a01ef168412:5c937b1d420ad0082915e85b3cb23afb6dfa903d2d072c77b9a691b9bb679d8a",
+        "828e79bdba4021155669556f32453eb2b7a2008a17f4c79e27272c5fc6b8b35a:6db0b85b2ff1e4ff67a0c8884d22275c7a4d8009c4b6cd14896480d79a9e7ed2",
+        "4a1059257ac1ac84a237275d88cdcb10b062c666aa266796187d95a65c96cfb7:dc5d6ab0a2fc13e3b3f0066dc550709817871d1aa1ab6d74c9d1788c60ae047f",
+        "f07eb693e8b60b8081d821199e23e947d769cfe6297c0021649e320e1cbda07e:17c073b0be1e1722c2a5f984dc43c9d435333bbed2d40429323e2a27fffa38ac",
+        "194c3676802e30cf441bdcced2b868586c3fa295f463eebbcfb97874f9a811ef:7767fc9643133568efa76a903d18ac8bd52c8f4da2712cd711a64483eaea0ad7",
+        "b077674afae7d9420e061722da92ffb376e854cc949dd9ad9cac774d2eb686bf:07a1b846aefd636248c41478421a6a3baedab7a8a9fa1c5936f9e6ead436530c",
+        "8f232301bb333bf7fec74d87d33e14ba17f99ef44e80c7bd1327aa0feec320a9:f181e062260d32a64f144486d080ca947d0ef5b7310465c78c1825e6f866f681",
+        "e67c5a9c942d5b179ab1881353e6da8149971f7c6109d58e9611604ecbb1623b:f2142a56efa7cfbdc1ae1340a2b70b840d8bad0747b41829afccf39e681b9cdf",
+        "06456cc66135db95ce3b70a8aece87e26d8dc5213cb858ee7eb41c08adb6627b:c924eee6f96d3bb518b60f33e011cbe6a30aeaa26f22ec7d69ec77157ba58de8",
+        "653bffd77992042631be85b57697e5383ebabf45f3df52a1fd25fb3e17cbc1e2:8de29c5436457b7c3d79c0cc76270b8784165468630f00a894937df4717f3ec2",
+        "444638581b08fec5a7237a9ec03fae992ab949d0abf569a29b96867c7a39fe2a:72742e8d377a560faa2d9303761ca915fd5e2769e3e096138e60395a8a5e697e",
+        "8b23e2786310e68af56c1bc1e4b4a8b3adf5e1bf8a47edf5d896ba9f73faa331:8a8b82e533f280ebca6bca160ed6abf1e826a56ce0157c43dfec8dff9ebfe20b",
+        "33d8840f33f1ee5a6ea0d5bff60a4525dcbbd138143867c93897e1f0bf906025:284d924f426313ce561a7a76b8b5daf405db0bfa5a39cf63d8795774536ac3bf",
+        "ded135c29d773f9edf97dd24bc47f73a304bdae8813291fc80aa82c3db4889af:6057b81f5fb456ad215c975b2f879a924eb45639f614075173e839cfcbcbf4a8",
+        "827511ccd74a0f0908dd9fa54f9f50ae4d6098491742395fe1011315a74839a8:8f65ed4f69f65ff1012d5aa7dd78e6172c431ef9e44e330cf6139cf71eeb2974",
+        "51fb3dec775496f0ee0c4fae6f9e1b566f40e70ffe7ad4891a002f981e9bc91b:3b21d413e04923c40512d1ac1fda3b63392106324b415b5882d2c60921877fb9",
+        "d36d2cad697e173cef1db3e147c81f8b376b005309b3b391f49cafc65571ccf8:9d75a785a9ba4c0159365bb83be7f0840d96139a1a7f5c3cda02f08ec2afc49a",
+        "9cd1b22c2fc371f60c405c14e98a582b5d8859cc947a21cdc5eb0dc2d85e3fd8:72143a18e87419b0b7a5a5022598649f41d14e92552005d305feeee45695b89d",
+        "ea0d11dd5a02b09c1673b1301340899b37a275e3337f864bcc39244a35178ff7:6370c7627d231f3b126b34fb29761e1b8c23439bed6d3ff0d4e09ec150eb4055",
+        "27c601ec7629a7517392ce8dd3ca024bff43899acc58b6b678e3656856c4c4a6:c3d80ddfb3958b8b02c18ae79e7385d3b038ba78cddf4a717b95be920675bf7e",
+        "0037500af27c4d682241a9ad65a9586b49b3f33cc91fe18dc1bddca492207fd9:2ba81b46e886532f5d0acc4e9c626c334e4503246a244bf37dd4b6a7710f618b",
+        "cf325adcdfe393c674e46653919617ef6c30cf9f56730051975ede694aadcbf7:7152f0f991c1ddc12d537864a6e349c449a94155754f06553ff3e7b01d8b8bd7",
+        "ac1eac0a19e49a8ebc19434f08c61eab0644e82772350984901be754c4efe238:dd289a590f376693a3e95234ff69b61915417a471152406b12011eed48f6a9d1",
+        "74020f84ad40b91a4641ecdbcefd4f3251be841aad08dc6055395dfc360b0266:81ebaf9951693d846a6752214aba0cbcd93b2e40faf10a9a4a969df4875d6c8c",
+        "0b6395820f52f0450fb0265879a9be517df7737de81b9530d78e968ceea6e3c1:900ce85ccb9ced679d23d96d231de4301da0eec08a3a238c84d32392814dc1bd",
+        "7259ca678978dc2f8ff88bd2a6fc05bedc13f013c018cca71054c73e51808167:a7d47c58222141f37f43f5b588d6e095991fe14335496f9625d28527607fce55"
+    ];
     const string CapturedLevelThirteenSlowTrapInput =
         "dd9c27866443d7c05eac4545d57e7b2461c95b4a3eba4b99125d800b393c8cc7:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenSlowTrapFollowupInput =
@@ -590,6 +624,7 @@ public sealed class EpisodeTwoStartSession
     readonly HashSet<string> capturedLevelThirteenSearchSecondFrontierConsumed = new(StringComparer.Ordinal);
     readonly HashSet<string> capturedLevelThirteenSearchThirdFrontierConsumed = new(StringComparer.Ordinal);
     readonly HashSet<string> capturedLevelThirteenSearchFourthFrontierConsumed = new(StringComparer.Ordinal);
+    readonly HashSet<string> capturedLevelThirteenStairwardFrontierConsumed = new(StringComparer.Ordinal);
     bool capturedLevelElevenFifthMove;
     string? capturedLevelElevenFifthDataSha256;
     string? capturedLevelElevenFifthHeapSha256;
@@ -763,6 +798,10 @@ public sealed class EpisodeTwoStartSession
             if (currentLevel == 13 && action is >= 1 and <= 8 &&
                 CapturedLevelThirteenSearchFourthFrontierInputs.Contains(stateInput, StringComparer.Ordinal) &&
                 capturedLevelThirteenSearchFourthFrontierConsumed.Add(stateInput))
+                return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 13 && action is >= 1 and <= 8 &&
+                CapturedLevelThirteenStairwardFrontierInputs.Contains(stateInput, StringComparer.Ordinal) &&
+                capturedLevelThirteenStairwardFrontierConsumed.Add(stateInput))
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 6 && action == 42)
             {
