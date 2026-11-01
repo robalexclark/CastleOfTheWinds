@@ -19,31 +19,32 @@ native = harness["native"]
 g, cpu, base = native["globals_"], native["cpu"], native["base"]
 data = bytes.fromhex(source["dataSegment"])
 
-def restore_source():
-    cpu.mem_write(base, data)
+def restore(state):
+    state_data = bytes.fromhex(state["dataSegment"])
+    cpu.mem_write(base, state_data)
     g["heap"].clear()
     g["global_blocks"].clear()
-    for allocation in source["allocations"]:
+    for allocation in state["allocations"]:
         handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
-        pointer = struct.unpack_from("<H", data, handle)[0]
+        pointer = struct.unpack_from("<H", state_data, handle)[0]
         g["heap"][handle] = (pointer, len(record))
         cpu.mem_write(base + pointer, record)
-    for allocation in source.get("globalAllocations", []):
+    for allocation in state.get("globalAllocations", []):
         block = {key: allocation[key] for key in ("offset", "length", "segment")}
         g["global_blocks"][allocation["handle"]] = block
         cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(allocation["hex"]))
-    g["next_handle"], g["next_pointer"] = source["nextHandle"], source["nextPointer"]
+    g["next_handle"], g["next_pointer"] = state["nextHandle"], state["nextPointer"]
     for name, key in (("next_global_handle", "nextGlobalHandle"), ("next_global_offset", "nextGlobalOffset"),
                       ("next_global_segment", "nextGlobalSegment")):
-        if key in source:
-            g[name][0] = source[key]
+        if key in state:
+            g[name][0] = state[key]
     harness["reusable_local_blocks"].clear()
-    if native["capture"]()["sha256"] != source["sha256"]:
-        raise RuntimeError("Restored native southwest sixth-action source differs")
+    if native["capture"]()["sha256"] != state["sha256"]:
+        raise RuntimeError("Restored native southwest frontier source differs")
 
 cases = []
 for action in range(1, 9):
-    restore_source()
+    restore(source)
     g["status_calls"].clear()
     g["user_calls"].clear()
     native["start_transition_trace"]()
@@ -53,12 +54,27 @@ for action in range(1, 9):
         trace = native["stop_transition_trace"]()
     cases.append(dict(action=action, trace=trace, state=native["capture"]()))
 
+eighth_source = next(case["state"] for case in cases if case["action"] == 7)
+eighth_cases = []
+for action in range(1, 9):
+    restore(eighth_source)
+    g["status_calls"].clear()
+    g["user_calls"].clear()
+    native["start_transition_trace"]()
+    try:
+        native["invoke_player_action"](action)
+    finally:
+        trace = native["stop_transition_trace"]()
+    eighth_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
+
 result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               parentFixtureSha256=hashlib.sha256(parent_bytes).hexdigest(),
               parentResultSha256=parent["resultSha256"],
               sourcePrefix=[6, 6, 6, 7, 7, 7], sourceStateSha256=source["sha256"],
               sourcePosition=[data[0x4e23], data[0x4e22]], cases=cases,
-              limitation="All eight seventh-action directions from one exact sixth-action southwest frontier branch.")
+              eighthSourcePrefix=[6, 6, 6, 7, 7, 7, 7], eighthSourceStateSha256=eighth_source["sha256"],
+              eighthCases=eighth_cases,
+              limitation="All seventh directions and the eighth directions from the westward branch of one exact southwest frontier chain.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 compressed = gzip.compress(json.dumps(result, separators=(",", ":")).encode(), compresslevel=9, mtime=0)
 OUTPUT.write_bytes(compressed)
@@ -66,4 +82,6 @@ print(json.dumps(dict(output=str(OUTPUT), resultSha256=result["resultSha256"],
                       compressedSha256=hashlib.sha256(compressed).hexdigest(),
                       actions=[case["action"] for case in cases],
                       positions=[[bytes.fromhex(case["state"]["dataSegment"])[0x4e23],
-                                  bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in cases]), indent=2))
+                                  bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in cases],
+                      eighthPositions=[[bytes.fromhex(case["state"]["dataSegment"])[0x4e23],
+                                        bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in eighth_cases]), indent=2))
