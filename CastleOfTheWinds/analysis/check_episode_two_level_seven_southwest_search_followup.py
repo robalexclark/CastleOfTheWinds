@@ -115,6 +115,23 @@ for action in range(1, 9):
         trace = native["stop_transition_trace"]()
     third_movement_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
 
+south_state3 = third_movement_cases[4]["state"]
+restore(south_state3)
+south_data = bytes.fromhex(south_state3["dataSegment"])
+if (south_data[0x4e23], south_data[0x4e22]) != (48, 46):
+    raise RuntimeError("Third captured south exit no longer reaches (48,46).")
+fourth_movement_cases = []
+for action in range(1, 9):
+    restore(south_state3)
+    g["status_calls"].clear()
+    g["user_calls"].clear()
+    native["start_transition_trace"]()
+    try:
+        native["invoke_player_action"](action)
+    finally:
+        trace = native["stop_transition_trace"]()
+    fourth_movement_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
+
 result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               parentFixtureSha256=hashlib.sha256(parent_bytes).hexdigest(),
               parentResultSha256=parent["resultSha256"], searches=searches,
@@ -122,7 +139,8 @@ result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               movementCases=movement_cases,
               nextFrontier=dict(action=5, source=south_state1, cases=next_movement_cases),
               nextFrontier2=dict(action=5, source=south_state2, cases=third_movement_cases),
-              limitation="Three repeated native Search actions reveal one door, followed by the captured south entry and three eight-direction movement frontiers.")
+              nextFrontier3=dict(action=5, source=south_state3, cases=fourth_movement_cases),
+              limitation="Three repeated native Search actions reveal one door, followed by the captured south entry and four eight-direction movement frontiers.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 compressed = gzip.compress(json.dumps(result, separators=(",", ":")).encode(), compresslevel=9, mtime=0)
 OUTPUT.write_bytes(compressed)
@@ -131,4 +149,5 @@ print(json.dumps(dict(output=str(OUTPUT), resultSha256=result["resultSha256"],
                       searchCount=len(searches), handlerCalls=[len(item["trace"]["handlerCalls"]) for item in searches],
                       randomCalls=[len(item["trace"]["randomCalls"]) for item in searches],
                       movementCount=len(movement_cases), nextMovementCount=len(next_movement_cases),
-                      thirdMovementCount=len(third_movement_cases)), indent=2))
+                      thirdMovementCount=len(third_movement_cases),
+                      fourthMovementCount=len(fourth_movement_cases)), indent=2))
