@@ -1556,8 +1556,12 @@ public sealed class EpisodeTwoStartSession
             {
                 string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
                 if (input is not ("4fc88755990fdbb0ec5524ebc212d8cf5195607b9cfd9129f774a2be025a5a2b:6af57ad116a3d56cb0c2c401f3cabd0a1d7b5e85d02c9809e4fd532350ab805e" or
-                    "4e71af62a67427a745d799b77f0b49d090c7430bd155a8c17d2db8d9a3e4c0cd:bb7016cf810f705f0545e07a4439d6045be3c9aaaef3037c3968962a50bae01e"))
-                    throw new NotSupportedException("C2 level-seven Search is recovered only from the two captured secret-wall approach states.");
+                    "4e71af62a67427a745d799b77f0b49d090c7430bd155a8c17d2db8d9a3e4c0cd:bb7016cf810f705f0545e07a4439d6045be3c9aaaef3037c3968962a50bae01e" or
+                    "ad1db749d661f9520166a95257592b870cc18386207c0d260c955bd8263038f3:5c0a67faf68b2cf2107187a8ed47d67cc5a658b3c25130c166566b987baafe33" or
+                    "5ce7aa44dbf7b98ca9a9b2346e76fb4ff98669af6e5ee0e647197c4d90c14bac:7f74b7148108721981d4a6d23fe81eeed1f6395fd2181eb6496097b1bf43292e" or
+                    "72f536ae9d21aab6240e95a432f4f044bb2cccabec8034958ead583f51cba350:8f0ee62b5538b266396a80a41d2a0bce9218dcb185b763c3a6bcd375c65bc7a8" or
+                    "85c2676c1da5ea12e9f391daeef689beaa92305cb89b9ba6a3139813c3866920:aeda3593470286fdbe6c161aa1a28e08519d4ff7b3b1faa7a8e0c53db1641601"))
+                    throw new NotSupportedException("C2 level-seven Search is recovered only from six captured native source states.");
                 return SearchGeneratedDungeonFloor();
             }
             if (Word(data, 0x0096) == 2 && action == 42) return SearchGeneratedDungeonFloor();

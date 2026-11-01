@@ -4255,7 +4255,28 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayCases(root.GetProperty("sixteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5], "sixteenth");
         ReplayCases(root.GetProperty("seventeenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5], "seventeenth");
         ReplayCases(root.GetProperty("eighteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5, 5], "eighteenth");
-        var refusalWorld = sourceWorld with
+        string searchPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-search-oracle.json.gz"));
+        byte[] searchCompressed = File.ReadAllBytes(searchPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(searchCompressed)) != "8c752ac074a792e851ce5de057feefa27dd0dd01e09c36ec182d17eead304eab")
+            throw new InvalidDataException("C2 level-seven southwest Search fixture bytes changed.");
+        using var searchStream = new MemoryStream(searchCompressed);
+        using var searchGzip = new GZipStream(searchStream, CompressionMode.Decompress);
+        using var searchDocument = JsonDocument.Parse(searchGzip);
+        JsonElement searchRoot = searchDocument.RootElement;
+        if (searchRoot.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            searchRoot.GetProperty("parentFixtureSha256").GetString() != "ca7971a56ee618eb20c96dcbf5f3182b64c5ae8359e662584fa20d8dc5099450" ||
+            searchRoot.GetProperty("parentResultSha256").GetString() != "f29886f71c375d5c2b6c45cebed894978796f05c762a1376068e09ddfa30d087" ||
+            searchRoot.GetProperty("resultSha256").GetString() != "6a1e4e380d616b41b0b69661e604cf7dfce43bf537cf884cd9ca1b983529aec0" ||
+            searchRoot.GetProperty("searchEntries").GetArrayLength() != 1 ||
+            searchRoot.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength() != 72 ||
+            searchRoot.GetProperty("trace").GetProperty("randomCalls").GetArrayLength() != 13)
+            throw new InvalidDataException("C2 level-seven southwest Search fixture lineage or native trace changed.");
+        byte[] expectedSearchSource = Convert.FromHexString(searchRoot.GetProperty("source").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedSearchSourceRecords = searchRoot.GetProperty("source").GetProperty("allocations")
+            .EnumerateArray().ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        var searchWorld = sourceWorld with
         {
             Player = sourceWorld.Player with
             {
@@ -4265,37 +4286,140 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             MapObjects = sourceWorld.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
             ObjectHandles = sourceWorld.ObjectHandles.ToDictionary()
         };
-        var refusalSession = new EpisodeTwoStartSession(image, refusalWorld, importedPartOne: false,
+        var searchSession = new EpisodeTwoStartSession(image, searchWorld, importedPartOne: false,
             showPartOneStory: false, movementAllowed: true, readLocalClock: () => clock,
             startupTimeZone: StartupClockRules.CompiledDefault,
             generatedFloorCaches: caches.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
-        foreach (ushort action in new ushort[] { 10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5, 5 })
-            refusalSession.Move(action);
-        byte[] refusedData = refusalSession.World.Player.Data.ToArray();
-        Dictionary<ushort, byte[]> refusedRecords = refusalSession.World.Player.Items
-            .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        foreach (var pair in refusalSession.World.ObjectHandles)
-            refusedRecords[pair.Value] = refusalSession.World.MapObjects[pair.Key].ToArray();
-        ushort? refusedNextHandle = refusalSession.GeneratedFloorNextHandle;
-        try
+        searchSession.Move(10);
+        foreach (JsonElement action in searchRoot.GetProperty("sourcePrefix").EnumerateArray())
+            searchSession.Move(action.GetUInt16());
+        Dictionary<ushort, byte[]> actualSearchSourceRecords = searchSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in searchSession.World.ObjectHandles)
+            actualSearchSourceRecords[pair.Value] = searchSession.World.MapObjects[pair.Key];
+        if (!searchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedSearchSource.AsSpan(0, 0x6000)) ||
+            searchSession.GeneratedFloorNextHandle != searchRoot.GetProperty("source").GetProperty("nextHandle").GetUInt16() ||
+            actualSearchSourceRecords.Count != expectedSearchSourceRecords.Count || expectedSearchSourceRecords.Any(pair =>
+                !actualSearchSourceRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Managed southwest route does not reach the captured native Search source.");
+        EpisodeTwoMoveResult searchResult = searchSession.Move(42);
+        JsonElement expectedSearchState = searchRoot.GetProperty("state");
+        byte[] expectedSearchData = Convert.FromHexString(expectedSearchState.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedSearchRecords = expectedSearchState.GetProperty("allocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        Dictionary<ushort, byte[]> actualSearchRecords = searchSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in searchSession.World.ObjectHandles)
+            actualSearchRecords[pair.Value] = searchSession.World.MapObjects[pair.Key];
+        string[] expectedSearchMessages = expectedSearchState.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+        if (!searchResult.Moved || searchResult.Message !=
+                (expectedSearchMessages.Length == 0 ? null : string.Join("\n", expectedSearchMessages)) ||
+            !searchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedSearchData.AsSpan(0, 0x6000)) ||
+            actualSearchRecords.Count != expectedSearchRecords.Count || expectedSearchRecords.Any(pair =>
+                !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)) ||
+            searchSession.GeneratedFloorNextHandle != expectedSearchState.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException("C2 southwest Search differs from native gameplay data, messages, allocator or complete heap.");
+
+        string followupPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-search-followup-oracle.json.gz"));
+        byte[] followupCompressed = File.ReadAllBytes(followupPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(followupCompressed)) != "1db0b812d2f97d17440262804f39d17061dbef4251d493498a19dd137601a8e4")
+            throw new InvalidDataException("C2 level-seven southwest Search follow-up fixture bytes changed.");
+        using var followupStream = new MemoryStream(followupCompressed);
+        using var followupGzip = new GZipStream(followupStream, CompressionMode.Decompress);
+        using var followupDocument = JsonDocument.Parse(followupGzip);
+        JsonElement followupRoot = followupDocument.RootElement;
+        if (followupRoot.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            followupRoot.GetProperty("parentFixtureSha256").GetString() != "8c752ac074a792e851ce5de057feefa27dd0dd01e09c36ec182d17eead304eab" ||
+            followupRoot.GetProperty("parentResultSha256").GetString() != "6a1e4e380d616b41b0b69661e604cf7dfce43bf537cf884cd9ca1b983529aec0" ||
+            followupRoot.GetProperty("resultSha256").GetString() != "59cf525333e15e51bb6563d4b395c48355b3f4c20aff631422a9e564226e5951" ||
+            followupRoot.GetProperty("searches").GetArrayLength() != 3 ||
+            followupRoot.GetProperty("doorEntry").GetProperty("action").GetUInt16() != 5 ||
+            followupRoot.GetProperty("movementCases").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 southwest Search follow-up fixture lineage or native trace changed.");
+
+        byte[] expectedData;
+        Dictionary<ushort, byte[]> expectedRecords;
+        foreach (JsonElement followup in followupRoot.GetProperty("searches").EnumerateArray())
         {
-            refusalSession.Move(42);
-            throw new InvalidDataException("C2 unrecovered Search at the level-seven southwest frontier was admitted.");
+            EpisodeTwoMoveResult actual = searchSession.Move(42);
+            JsonElement expectedState = followup.GetProperty("state");
+            expectedData = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            expectedRecords = expectedState.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            actualSearchRecords = searchSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in searchSession.World.ObjectHandles)
+                actualSearchRecords[pair.Value] = searchSession.World.MapObjects[pair.Key];
+            expectedSearchMessages = expectedState.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+            if (!actual.Moved || actual.Message != (expectedSearchMessages.Length == 0 ? null : string.Join("\n", expectedSearchMessages)) ||
+                !searchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                searchSession.GeneratedFloorNextHandle != expectedState.GetProperty("nextHandle").GetUInt16() ||
+                actualSearchRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 repeated southwest Search differs from native gameplay data, message, allocator or complete heap.");
         }
-        catch (NotSupportedException exception) when (exception.Message.Contains(
-                   "C2 level-seven Search is recovered only", StringComparison.Ordinal))
+
+        EpisodeTwoMoveResult doorResult = searchSession.Move(5);
+        JsonElement expectedDoor = followupRoot.GetProperty("doorEntry").GetProperty("state");
+        expectedData = Convert.FromHexString(expectedDoor.GetProperty("dataSegment").GetString()!);
+        expectedRecords = expectedDoor.GetProperty("allocations").EnumerateArray().ToDictionary(
+            item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        actualSearchRecords = searchSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in searchSession.World.ObjectHandles)
+            actualSearchRecords[pair.Value] = searchSession.World.MapObjects[pair.Key];
+        if (!doorResult.Moved || doorResult.Message is not null ||
+            !searchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+            searchSession.GeneratedFloorNextHandle != expectedDoor.GetProperty("nextHandle").GetUInt16() ||
+            actualSearchRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("C2 southwest movement through the Search-revealed door differs from native data, allocator or complete heap.");
+
+        foreach (JsonElement movement in followupRoot.GetProperty("movementCases").EnumerateArray())
         {
-            Dictionary<ushort, byte[]> afterRefusal = refusalSession.World.Player.Items
-                .ToDictionary(pair => pair.Key, pair => pair.Value);
-            foreach (var pair in refusalSession.World.ObjectHandles)
-                afterRefusal[pair.Value] = refusalSession.World.MapObjects[pair.Key];
-            if (!refusalSession.World.Player.Data.AsSpan().SequenceEqual(refusedData) ||
-                refusalSession.GeneratedFloorNextHandle != refusedNextHandle ||
-                afterRefusal.Count != refusedRecords.Count || refusedRecords.Any(pair =>
-                    !afterRefusal.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Refused C2 southwest Search changed gameplay data, allocator or complete heap.");
+            RecoveredEpisodeTwoStartWorld movementWorld = searchWorld with
+            {
+                Player = searchWorld.Player with
+                {
+                    Data = searchWorld.Player.Data.ToArray(),
+                    Items = searchWorld.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+                },
+                MapObjects = searchWorld.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+                ObjectHandles = searchWorld.ObjectHandles.ToDictionary()
+            };
+            var movementSession = new EpisodeTwoStartSession(image, movementWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true, readLocalClock: () => clock,
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorCaches: caches.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
+            movementSession.Move(10);
+            foreach (JsonElement prefixAction in searchRoot.GetProperty("sourcePrefix").EnumerateArray())
+                movementSession.Move(prefixAction.GetUInt16());
+            movementSession.Move(42);
+            foreach (JsonElement _ in followupRoot.GetProperty("searches").EnumerateArray()) movementSession.Move(42);
+            movementSession.Move(5);
+            byte sourceX = movementSession.World.Player.Data[0x4e23], sourceY = movementSession.World.Player.Data[0x4e22];
+            ushort action = movement.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult actual = movementSession.Move(action);
+            JsonElement expectedState = movement.GetProperty("state");
+            expectedData = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            expectedRecords = expectedState.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            actualSearchRecords = movementSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in movementSession.World.ObjectHandles)
+                actualSearchRecords[pair.Value] = movementSession.World.MapObjects[pair.Key];
+            expectedSearchMessages = expectedState.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+            bool expectedMoved = expectedData[0x4e23] != sourceX || expectedData[0x4e22] != sourceY;
+            if (actual.Moved != expectedMoved || actual.Message !=
+                    (expectedSearchMessages.Length == 0 ? null : string.Join("\n", expectedSearchMessages)) ||
+                !movementSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                movementSession.GeneratedFloorNextHandle != expectedState.GetProperty("nextHandle").GetUInt16() ||
+                actualSearchRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 southwest post-door movement action {action} differs from native data, message, allocator or complete heap.");
         }
-        Console.WriteLine("PASS C2 level-seven southwest seventh through eighteenth movement: all eight native directions from exact route prefixes match; unrecovered Search refuses unchanged.");
+
+        Console.WriteLine("PASS C2 level-seven southwest movement and Search: native route, four dispatcher Search calls, revealed-door entry and follow-up movement frontier are covered.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
