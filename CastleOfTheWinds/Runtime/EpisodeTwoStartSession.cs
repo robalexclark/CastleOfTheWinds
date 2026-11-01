@@ -442,7 +442,8 @@ public sealed class EpisodeTwoStartSession
         "ac1eac0a19e49a8ebc19434f08c61eab0644e82772350984901be754c4efe238:dd289a590f376693a3e95234ff69b61915417a471152406b12011eed48f6a9d1",
         "74020f84ad40b91a4641ecdbcefd4f3251be841aad08dc6055395dfc360b0266:81ebaf9951693d846a6752214aba0cbcd93b2e40faf10a9a4a969df4875d6c8c",
         "0b6395820f52f0450fb0265879a9be517df7737de81b9530d78e968ceea6e3c1:900ce85ccb9ced679d23d96d231de4301da0eec08a3a238c84d32392814dc1bd",
-        "7259ca678978dc2f8ff88bd2a6fc05bedc13f013c018cca71054c73e51808167:a7d47c58222141f37f43f5b588d6e095991fe14335496f9625d28527607fce55"
+        "7259ca678978dc2f8ff88bd2a6fc05bedc13f013c018cca71054c73e51808167:a7d47c58222141f37f43f5b588d6e095991fe14335496f9625d28527607fce55",
+        "09c8398b8a865f32d350944a00e68b91f784e2a9d301351204894fb759a38006:a6450c67419ff31520b3a54aa7e79a151e9add2a662c86e6cec4d986c7e0d941"
     ];
     const string CapturedLevelThirteenSlowTrapInput =
         "dd9c27866443d7c05eac4545d57e7b2461c95b4a3eba4b99125d800b393c8cc7:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
@@ -2484,7 +2485,8 @@ public sealed class EpisodeTwoStartSession
             });
         else if (supportedSpikeTrap)
             AdvanceCalendar(data, movementElapsed, expiryMessages.Add,
-                allowQueuedSleepAction: Word(data, 0x023a) == 0x39);
+                allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
+                advanceTimedEffects: advanceTimedEffects);
         if (!actorsAdvanced) AdvanceActors();
         bool queuedTimeDispatched = !deadFromTrap && DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
         if (!deadFromTrap) AdvanceGeneratedCreatureEffects(data, items, effectTicks);

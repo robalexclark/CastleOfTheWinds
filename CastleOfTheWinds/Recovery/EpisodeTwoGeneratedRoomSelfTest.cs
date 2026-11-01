@@ -7471,7 +7471,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             foreach (JsonElement branch in frontier.GetProperty("branches").EnumerateArray())
             {
                 JsonElement pathActions = frontier.GetProperty("pathActions");
-                if (pathActions.GetArrayLength() >= 37) continue;
+                if (pathActions.GetArrayLength() >= 39) continue;
                 var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
                 for (int pathIndex = 0; pathIndex < pathActions.GetArrayLength(); pathIndex++)
                 {
@@ -7519,7 +7519,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (BinaryPrimitives.ReadUInt32LittleEndian(boundaryData.AsSpan(0x3d0a)) != 4201 ||
             boundaryData[0x4d5f] != 0 || BinaryPrimitives.ReadUInt16LittleEndian(boundaryData.AsSpan(0x040c)) != 0x67b8)
             throw new InvalidDataException("C2 level-thirteen stairward fixture lost the native day-rollover clock, expired timer, or active type32 queue.");
-        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and 264 stairward branches match native; selected route reaches (57,36), active timed-effect rollover at clock 4200 remains guarded, no stair reached.");
+        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and 256 stairward branches match native through the type32 poison day rollover at clock 4200; selected route reaches (57,36), later turns remain guarded, no stair reached.");
     }
 
     static void ReplayLevelThirteenSearchMoves(NeImage image)
