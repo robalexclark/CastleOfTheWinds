@@ -132,6 +132,19 @@ for action in range(1, 9):
         trace = native["stop_transition_trace"]()
     thirteenth_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
 
+fourteenth_source = next(case["state"] for case in thirteenth_cases if case["action"] == 5)
+fourteenth_cases = []
+for action in range(1, 9):
+    restore(fourteenth_source)
+    g["status_calls"].clear()
+    g["user_calls"].clear()
+    native["start_transition_trace"]()
+    try:
+        native["invoke_player_action"](action)
+    finally:
+        trace = native["stop_transition_trace"]()
+    fourteenth_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
+
 result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               parentFixtureSha256=hashlib.sha256(parent_bytes).hexdigest(),
               parentResultSha256=parent["resultSha256"],
@@ -149,7 +162,9 @@ result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               twelfthSourceStateSha256=twelfth_source["sha256"], twelfthCases=twelfth_cases,
               thirteenthSourcePrefix=[6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5],
               thirteenthSourceStateSha256=thirteenth_source["sha256"], thirteenthCases=thirteenth_cases,
-              limitation="All seventh through thirteenth directions from one exact southwest frontier chain.")
+              fourteenthSourcePrefix=[6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5],
+              fourteenthSourceStateSha256=fourteenth_source["sha256"], fourteenthCases=fourteenth_cases,
+              limitation="All seventh through fourteenth directions from one exact southwest frontier chain.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 compressed = gzip.compress(json.dumps(result, separators=(",", ":")).encode(), compresslevel=9, mtime=0)
 OUTPUT.write_bytes(compressed)
@@ -169,4 +184,6 @@ print(json.dumps(dict(output=str(OUTPUT), resultSha256=result["resultSha256"],
                       twelfthPositions=[[bytes.fromhex(case["state"]["dataSegment"])[0x4e23],
                                          bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in twelfth_cases],
                       thirteenthPositions=[[bytes.fromhex(case["state"]["dataSegment"])[0x4e23],
-                                            bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in thirteenth_cases]), indent=2))
+                                            bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in thirteenth_cases],
+                      fourteenthPositions=[[bytes.fromhex(case["state"]["dataSegment"])[0x4e23],
+                                            bytes.fromhex(case["state"]["dataSegment"])[0x4e22]] for case in fourteenth_cases]), indent=2))
