@@ -43,7 +43,9 @@ internal static class EpisodeTwoDungeonItemPopulationBuilder
                 items.LogicalStateSha256() == "3e3687cac85ddb7322626b4a23c78642974b83cfe237819ec8f3cdaa8834b209")) ||
             level == 7 && !(depth == 10 && ItemStore.Read32(data, 0x4f64) == 0xee80d900 &&
                 random == 0x05da5229 && items.NextHandle == 0x632a && items.Records.Count == 59 &&
-                items.LogicalStateSha256() == "4c278e6626ac6de7c6929415a8b836fbeddc51a6088a273a2384a2981e5c5895") ||
+                items.LogicalStateSha256() == "4c278e6626ac6de7c6929415a8b836fbeddc51a6088a273a2384a2981e5c5895" ||
+                ItemStore.Read32(data, 0x4f64) == 0xee87675e && random == 0xcd8a6ed8 && items.NextHandle == 0x6324 &&
+                items.Records.Count == 56 && items.LogicalStateSha256() == "cb057e95e5c07a96b5882fc7f07ad6aef6124464c161eab299b8e710254ecd78") ||
             level == 8 && !(depth == 10 && ItemStore.Read32(data, 0x4f68) == 0xee80d900 &&
                 random == 0x261c0377 && items.NextHandle == 0x63be && items.Records.Count == 65 &&
                 items.LogicalStateSha256() == "e23dadf64cbd7c0a093eb4c205ed09f9ecad92f3c1a88a30804cfe68c6af8dab") ||

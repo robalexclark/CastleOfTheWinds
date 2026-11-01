@@ -287,6 +287,8 @@ public sealed class EpisodeTwoStartSession
     string? capturedLevelSixFreshSixteenthHeapSha256;
     string? capturedLevelSixFreshSeventeenthDataSha256;
     string? capturedLevelSixFreshSeventeenthHeapSha256;
+    string? capturedLevelSixFreshEighteenthDataSha256;
+    string? capturedLevelSixFreshEighteenthHeapSha256;
     string? capturedLevelSixFreshBumpDataSha256;
     string? capturedLevelSixFreshBumpHeapSha256;
     int capturedLevelSixSearchFollowupsRemaining;
@@ -1922,6 +1924,9 @@ public sealed class EpisodeTwoStartSession
         bool freshLevelSixSeventeenth = capturedLevelSixFreshEntry && IsCapturedLevelSixSeventeenthFrontier(levelSixDataHash, levelSixHeapHash) &&
             capturedLevelSixFreshSeventeenthDataSha256 == levelSixDataHash &&
             capturedLevelSixFreshSeventeenthHeapSha256 == levelSixHeapHash;
+        bool freshLevelSixEighteenth = capturedLevelSixFreshEntry && IsCapturedLevelSixEighteenthFrontier(levelSixDataHash, levelSixHeapHash) &&
+            capturedLevelSixFreshEighteenthDataSha256 == levelSixDataHash &&
+            capturedLevelSixFreshEighteenthHeapSha256 == levelSixHeapHash;
         bool freshLevelSixBump = capturedLevelSixFreshEntry && action == 5 &&
             capturedLevelSixFreshBumpDataSha256 == levelSixDataHash &&
             capturedLevelSixFreshBumpHeapSha256 == levelSixHeapHash;
@@ -1929,7 +1934,7 @@ public sealed class EpisodeTwoStartSession
             (freshLevelSixInitial || freshLevelSixFollowup || freshLevelSixThird ||
              freshLevelSixFourth || freshLevelSixFifth || freshLevelSixSixth || freshLevelSixSeventh ||
              freshLevelSixEighth || freshLevelSixNinth || freshLevelSixTenth || freshLevelSixEleventh ||
-             freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixBump);
+             freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth || freshLevelSixBump);
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
             throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
         if (Word(data, 0x0096) == 7 && !capturedLevelSevenFloor)
@@ -2056,7 +2061,7 @@ public sealed class EpisodeTwoStartSession
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors,
                     new(data[0x4e23], data[0x4e22]), actorMessages, out _,
                     allowCapturedRandomMoves: Word(data, 0x0096) == 5 || freshLevelSixNinth || freshLevelSixTenth ||
-                        freshLevelSixEleventh || freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth,
+                        freshLevelSixEleventh || freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth,
                     allowCapturedLevelNineteenDownStairRoute: capturedLevelNineteenDownStairRoute,
                     allowCapturedLevelTwentyFirstMove: capturedLevelTwentyFirstMove,
                     allowCapturedLevelTwentySecondFrontier: capturedLevelTwentySecondFrontier,
@@ -2081,7 +2086,7 @@ public sealed class EpisodeTwoStartSession
             if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
                 freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
                 freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
-                freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, freshLevelSixFifteenth, freshLevelSixSixteenth, stagedWorld);
+                freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, freshLevelSixFifteenth, freshLevelSixSixteenth, freshLevelSixSeventeenth, stagedWorld);
             return new(false, ReadState());
         }
         if (deferCalendarForPoisonActors)
@@ -2166,7 +2171,7 @@ public sealed class EpisodeTwoStartSession
         if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
             freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
             freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
-            freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, freshLevelSixFifteenth, freshLevelSixSixteenth, stagedWorld);
+            freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, freshLevelSixFifteenth, freshLevelSixSixteenth, freshLevelSixSeventeenth, stagedWorld);
         IEnumerable<string> orderedMessages = supportedSpikeTrap
             ? trapMessages.Concat(actorMessages).Concat(expiryMessages)
             : actorsAdvanced ? actorMessages.Concat(expiryMessages) : expiryMessages.Concat(actorMessages);
@@ -2175,7 +2180,7 @@ public sealed class EpisodeTwoStartSession
     }
 
     void AdvanceFreshLevelSixMovement(bool initial, bool followup, bool third, bool fourth, bool fifth, bool sixth,
-        bool seventh, bool eighth, bool ninth, bool tenth, bool eleventh, bool twelfth, bool thirteenth, bool fourteenth, bool fifteenth, bool sixteenth,
+        bool seventh, bool eighth, bool ninth, bool tenth, bool eleventh, bool twelfth, bool thirteenth, bool fourteenth, bool fifteenth, bool sixteenth, bool seventeenth,
         RecoveredEpisodeTwoStartWorld state)
     {
         string dataHash = Convert.ToHexStringLower(SHA256.HashData(state.Player.Data.AsSpan(0, 0x6000)));
@@ -2263,6 +2268,11 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshSeventeenthDataSha256 = dataHash;
             capturedLevelSixFreshSeventeenthHeapSha256 = heapHash;
         }
+        else if (seventeenth && IsCapturedLevelSixEighteenthFrontier(dataHash, heapHash))
+        {
+            capturedLevelSixFreshEighteenthDataSha256 = dataHash;
+            capturedLevelSixFreshEighteenthHeapSha256 = heapHash;
+        }
         else if (third && $"{dataHash}:{heapHash}" == CapturedLevelSixTrollBumpInput)
         {
             capturedLevelSixFreshFollowupDataSha256 = null;
@@ -2312,6 +2322,8 @@ public sealed class EpisodeTwoStartSession
         capturedLevelSixFreshSixteenthHeapSha256 = null;
         capturedLevelSixFreshSeventeenthDataSha256 = null;
         capturedLevelSixFreshSeventeenthHeapSha256 = null;
+        capturedLevelSixFreshEighteenthDataSha256 = null;
+        capturedLevelSixFreshEighteenthHeapSha256 = null;
         capturedLevelSixFreshBumpDataSha256 = null;
         capturedLevelSixFreshBumpHeapSha256 = null;
     }
@@ -2732,6 +2744,10 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "8cbdd772bd7ead6d60c250bd7f508f271fdb105f3d650c427b535ea87f6007a1" &&
             HashWorldHeap(world) == "3378a39d3dc838c60d5dc89007f8bee434f1cb6b3659d132d3247480965409e6" &&
             completeObjectTable && capturedLevelSevenCaches;
+        bool capturedLevelSevenSouthwestEntry = connection.DestinationLevel == 7 && Word(data, 0x0096) == 6 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "97bd2cc153a5c626b809ed37fc04b45e560ee810a6ad7efef20f2540ae40705a" &&
+            HashWorldHeap(world) == "781f454b1867d1441de509427de993e0d500259f9d37c2a6d02a2c73407ffbec" &&
+            completeObjectTable && capturedLevelSevenCaches;
         bool capturedLevelSevenReentry = connection.DestinationLevel == 7 && Word(data, 0x0096) == 6 &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "82c2a26f8a219145e0e4ce9409e7b5cd25badb001b29d419b3ad1fac47f93a74" &&
             HashWorldHeap(world) == "20ed1dbd434d8de0e21a7b5e030513528eb377fc94e42269b91351e9fa0330a6" &&
@@ -2802,7 +2818,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenReentry &&
+        if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelNineteenToTwenty)
@@ -2820,7 +2836,7 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationEntry, capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
             capturedLevelElevenToTwelve || capturedLevelTwelveToThirteen ? 0xee87675e : null,
             [], actionAlreadyAdvanced: false, stairTransition: true);
-        if (capturedLevelSevenEntry || capturedLevelSevenReentry)
+        if (capturedLevelSevenEntry || capturedLevelSevenSouthwestEntry || capturedLevelSevenReentry)
         {
             capturedLevelSevenFloor = true;
             capturedLevelSixFloor = false;
@@ -2868,6 +2884,8 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshSixteenthHeapSha256 = null;
             capturedLevelSixFreshSeventeenthDataSha256 = null;
             capturedLevelSixFreshSeventeenthHeapSha256 = null;
+            capturedLevelSixFreshEighteenthDataSha256 = null;
+            capturedLevelSixFreshEighteenthHeapSha256 = null;
             capturedLevelSixFreshBumpDataSha256 = null;
             capturedLevelSixFreshBumpHeapSha256 = null;
         }
@@ -4425,6 +4443,10 @@ public sealed class EpisodeTwoStartSession
     static bool IsCapturedLevelSixSeventeenthFrontier(string dataHash, string heapHash) =>
         dataHash == "c077395859534d647a3735e38603e873fab9a070abcb6e5dbfde15640b7dde31" &&
         heapHash == "2734975e806a175275d8376d3e13dcbc19fa5179269bf4f1491fa4b54e9584c8";
+
+    static bool IsCapturedLevelSixEighteenthFrontier(string dataHash, string heapHash) =>
+        dataHash == "bcd7fbb2fecf74df598b98d31079dc34efafab0ce6895019c8267e1c0b398640" &&
+        heapHash == "e08860aff272cde06ac8460b519a573d2de0a95ffd5a76f2b49f6da789184b61";
 
     static bool IsCapturedLevelTenSpecies77(byte[] data, byte[] actor) => actor[1] == 77 &&
         Word(actor, 10) == 0x000f && Word(actor, 30) == 0 && actor[26] == 0 &&

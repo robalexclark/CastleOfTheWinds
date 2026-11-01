@@ -22,9 +22,10 @@ internal static class EpisodeTwoGeneratedLevelBuilder
              seed == 0xee87675e && items.NextHandle == 0x6106 && items.Records.Count == 129 &&
                 Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                     "d076eae2887518dccb89905da865da5d1fcbec7d3a4b06f8224a0c032fc2faf3");
-        bool capturedLevelSeven = level == 7 && seed == 0xee80d900 &&
-            ItemStore.Word(data, 0x3d98 + level * 36) == 10 && items.NextHandle == 0x62bc &&
-            logicalHash == "cd1bcf330bbb7678db54cecf8957e30aa04b57f864bc41287c7174c07abacb45";
+        bool capturedLevelSeven = level == 7 && ItemStore.Word(data, 0x3d98 + level * 36) == 10 &&
+            items.NextHandle == 0x62bc &&
+            (seed == 0xee80d900 && logicalHash == "cd1bcf330bbb7678db54cecf8957e30aa04b57f864bc41287c7174c07abacb45" ||
+             seed == 0xee87675e && logicalHash == "989913263c7d795c140b5cb19d3bca8dd4aeec37ce9eb48b18be0d506c897b11");
         bool capturedLevelEight = level == 8 && seed == 0xee80d900 &&
             ItemStore.Word(data, 0x3d98 + level * 36) == 10 && items.NextHandle == 0x6344 &&
             logicalHash == "f6a9d0357ac71b6951ba46e3927e786e1827f30225b47ef0c3ffb424bc71cb4f";
