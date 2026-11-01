@@ -66,7 +66,7 @@ def fingerprint(state):
 frontiers, stair_result = [], None
 visited_positions = {tuple([bytes.fromhex(source["dataSegment"])[0x4E23],
                             bytes.fromhex(source["dataSegment"])[0x4E22]])}
-while len(frontiers) < 35:
+while len(frontiers) < 37:
     data = bytes.fromhex(source["dataSegment"])
     position = [data[0x4E23], data[0x4E22]]
     branches = []
