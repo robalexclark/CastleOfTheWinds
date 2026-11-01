@@ -1553,7 +1553,13 @@ public sealed class EpisodeTwoStartSession
                 currentLevel == 7 && capturedLevelSevenFloor && action is >= 1 and <= 8)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 7 && capturedLevelSevenFloor && action == 42)
+            {
+                string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
+                if (input is not ("4fc88755990fdbb0ec5524ebc212d8cf5195607b9cfd9129f774a2be025a5a2b:6af57ad116a3d56cb0c2c401f3cabd0a1d7b5e85d02c9809e4fd532350ab805e" or
+                    "4e71af62a67427a745d799b77f0b49d090c7430bd155a8c17d2db8d9a3e4c0cd:bb7016cf810f705f0545e07a4439d6045be3c9aaaef3037c3968962a50bae01e"))
+                    throw new NotSupportedException("C2 level-seven Search is recovered only from the two captured secret-wall approach states.");
                 return SearchGeneratedDungeonFloor();
+            }
             if (Word(data, 0x0096) == 2 && action == 42) return SearchGeneratedDungeonFloor();
             if (Word(data, 0x0096) == 2 && action is 9 or 10)
             {

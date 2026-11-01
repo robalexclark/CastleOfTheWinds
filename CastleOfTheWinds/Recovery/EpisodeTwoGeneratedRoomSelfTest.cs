@@ -4104,7 +4104,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-seventh-movement-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
-        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "6716d91e269b018e9e5a03287c311ac1f15b227d2f905c5980fc883eff74453f")
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "ca7971a56ee618eb20c96dcbf5f3182b64c5ae8359e662584fa20d8dc5099450")
             throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture bytes changed.");
         using var stream = new MemoryStream(compressed);
         using var gzip = new GZipStream(stream, CompressionMode.Decompress);
@@ -4113,13 +4113,13 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
             root.GetProperty("parentFixtureSha256").GetString() != "c5b578e8d34c7d22a3a5c97eabc64120aed08cab1d3cac15604e691096226d92" ||
             root.GetProperty("parentResultSha256").GetString() != "deff514351b2a1e6b7132350269b2745699a483a130cee88d0e7b46b86533c0c" ||
-            root.GetProperty("resultSha256").GetString() != "a982481e90928d0a8970885b42f6412c47dfb2aca393c3b437c33d28d911e870" ||
+            root.GetProperty("resultSha256").GetString() != "f29886f71c375d5c2b6c45cebed894978796f05c762a1376068e09ddfa30d087" ||
             !root.GetProperty("sourcePrefix").EnumerateArray().Select(item => item.GetUInt16())
                 .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7 }) ||
             root.GetProperty("sourceStateSha256").GetString() != sixthSourceStateSha256 ||
             root.GetProperty("cases").GetArrayLength() != 8 || root.GetProperty("eighthCases").GetArrayLength() != 8 ||
             root.GetProperty("ninthCases").GetArrayLength() != 8 || root.GetProperty("tenthCases").GetArrayLength() != 8 ||
-            root.GetProperty("eleventhCases").GetArrayLength() != 8 || root.GetProperty("twelfthCases").GetArrayLength() != 8 || root.GetProperty("thirteenthCases").GetArrayLength() != 8 || root.GetProperty("fourteenthCases").GetArrayLength() != 8 || root.GetProperty("fifteenthCases").GetArrayLength() != 8 || root.GetProperty("sixteenthCases").GetArrayLength() != 8 || root.GetProperty("seventeenthCases").GetArrayLength() != 8)
+            root.GetProperty("eleventhCases").GetArrayLength() != 8 || root.GetProperty("twelfthCases").GetArrayLength() != 8 || root.GetProperty("thirteenthCases").GetArrayLength() != 8 || root.GetProperty("fourteenthCases").GetArrayLength() != 8 || root.GetProperty("fifteenthCases").GetArrayLength() != 8 || root.GetProperty("sixteenthCases").GetArrayLength() != 8 || root.GetProperty("seventeenthCases").GetArrayLength() != 8 || root.GetProperty("eighteenthCases").GetArrayLength() != 8)
             throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture lineage or dimensions changed.");
 
         JsonElement[] seventhCases = root.GetProperty("cases").EnumerateArray().ToArray();
@@ -4192,6 +4192,13 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5 }) ||
             root.GetProperty("seventeenthSourceStateSha256").GetString() != seventeenthSourceStateSha256)
             throw new InvalidDataException("C2 level-seven southwest seventeenth-action source lineage changed.");
+        string? eighteenthSourceStateSha256 = root.GetProperty("seventeenthCases").EnumerateArray()
+            .Single(branch => branch.GetProperty("action").GetUInt16() == 5)
+            .GetProperty("state").GetProperty("sha256").GetString();
+        if (!root.GetProperty("eighteenthSourcePrefix").EnumerateArray().Select(item => item.GetUInt16())
+                .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5, 5 }) ||
+            root.GetProperty("eighteenthSourceStateSha256").GetString() != eighteenthSourceStateSha256)
+            throw new InvalidDataException("C2 level-seven southwest eighteenth-action source lineage changed.");
 
         void ReplayCases(JsonElement[] branches, ushort[] prefix, string frontierName)
         {
@@ -4247,7 +4254,48 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayCases(root.GetProperty("fifteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5], "fifteenth");
         ReplayCases(root.GetProperty("sixteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5], "sixteenth");
         ReplayCases(root.GetProperty("seventeenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5], "seventeenth");
-        Console.WriteLine("PASS C2 level-seven southwest seventh through seventeenth movement: all eight native directions from the exact route prefixes match gameplay data, RNG, messages, allocator and complete heap.");
+        ReplayCases(root.GetProperty("eighteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5, 5], "eighteenth");
+        var refusalWorld = sourceWorld with
+        {
+            Player = sourceWorld.Player with
+            {
+                Data = sourceWorld.Player.Data.ToArray(),
+                Items = sourceWorld.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+            },
+            MapObjects = sourceWorld.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+            ObjectHandles = sourceWorld.ObjectHandles.ToDictionary()
+        };
+        var refusalSession = new EpisodeTwoStartSession(image, refusalWorld, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true, readLocalClock: () => clock,
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorCaches: caches.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
+        foreach (ushort action in new ushort[] { 10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5, 5 })
+            refusalSession.Move(action);
+        byte[] refusedData = refusalSession.World.Player.Data.ToArray();
+        Dictionary<ushort, byte[]> refusedRecords = refusalSession.World.Player.Items
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        foreach (var pair in refusalSession.World.ObjectHandles)
+            refusedRecords[pair.Value] = refusalSession.World.MapObjects[pair.Key].ToArray();
+        ushort? refusedNextHandle = refusalSession.GeneratedFloorNextHandle;
+        try
+        {
+            refusalSession.Move(42);
+            throw new InvalidDataException("C2 unrecovered Search at the level-seven southwest frontier was admitted.");
+        }
+        catch (NotSupportedException exception) when (exception.Message.Contains(
+                   "C2 level-seven Search is recovered only", StringComparison.Ordinal))
+        {
+            Dictionary<ushort, byte[]> afterRefusal = refusalSession.World.Player.Items
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in refusalSession.World.ObjectHandles)
+                afterRefusal[pair.Value] = refusalSession.World.MapObjects[pair.Key];
+            if (!refusalSession.World.Player.Data.AsSpan().SequenceEqual(refusedData) ||
+                refusalSession.GeneratedFloorNextHandle != refusedNextHandle ||
+                afterRefusal.Count != refusedRecords.Count || refusedRecords.Any(pair =>
+                    !afterRefusal.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("Refused C2 southwest Search changed gameplay data, allocator or complete heap.");
+        }
+        Console.WriteLine("PASS C2 level-seven southwest seventh through eighteenth movement: all eight native directions from exact route prefixes match; unrecovered Search refuses unchanged.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
