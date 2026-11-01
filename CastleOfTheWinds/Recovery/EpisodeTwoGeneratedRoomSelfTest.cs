@@ -68,6 +68,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelThirteenThirdMoves(games[1]);
         ReplayLevelThirteenFourthMoves(games[1]);
         ReplayLevelThirteenSearch(games[1]);
+        ReplayLevelThirteenSearchAfterFirstMove(games[1]);
         ReplayLevelThirteenSearchMoves(games[1]);
         ReplayLevelThirteenSlowTrap(games[1]);
         ReplayLevelEightBaseRoom(games[1]);
@@ -7205,6 +7206,249 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         _ = session.Move(42);
         CompareCapturedLevelTwelveState(session, root.GetProperty("state"), "level-thirteen Search from 7/8/8");
         Console.WriteLine("PASS C2 level-thirteen Search matches native.");
+    }
+
+    static void ReplayLevelThirteenSearchAfterFirstMove(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+            "7aec529e53627db09929b066e99355984d35eb3d63a35ddd194d6070ad464da0")
+            throw new InvalidDataException("C2 level-thirteen first-move Search fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (root.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("action").GetUInt16() != 42 || root.GetProperty("nativeReturn").GetInt32() != 1 ||
+            root.GetProperty("sourceFixtureSha256").GetString() !=
+                "aab9c340010fb1bd511c789da6f8bca1f9e4ca70ccef1227e43932c292160ae9")
+            throw new InvalidDataException("C2 level-thirteen first-move Search fixture targets another executable or source.");
+        var session = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+        EpisodeTwoMoveResult first = session.Move(1);
+        if (!first.Moved || first.Message is not null)
+            throw new InvalidDataException("C2 level-thirteen northward first movement changed its native result.");
+        CompareCapturedLevelTwelveState(session, root.GetProperty("source"), "level-thirteen first-move Search source");
+        _ = session.Move(42);
+        CompareCapturedLevelTwelveState(session, root.GetProperty("state"), "level-thirteen Search after first movement");
+        string movesPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-moves-oracle.json.gz"));
+        byte[] movesCompressed = File.ReadAllBytes(movesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(movesCompressed)) !=
+            "565949cc45cccfdc646f2f7b0e8b41719dbb7eaca2b1b0da19b537223919688e")
+            throw new InvalidDataException("C2 alternate level-thirteen Search movement fixture bytes changed.");
+        using var movesStream = new MemoryStream(movesCompressed);
+        using var movesGzip = new GZipStream(movesStream, CompressionMode.Decompress);
+        using var movesOracle = JsonDocument.Parse(movesGzip);
+        JsonElement movesRoot = movesOracle.RootElement;
+        if (movesRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            movesRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "7aec529e53627db09929b066e99355984d35eb3d63a35ddd194d6070ad464da0" ||
+            movesRoot.GetProperty("branches").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 alternate level-thirteen Search movement fixture targets another executable or source.");
+        foreach (JsonElement branch in movesRoot.GetProperty("branches").EnumerateArray())
+        {
+            if (branch.GetProperty("nativeReturn").GetInt32() != 1 ||
+                branch.GetProperty("trace").GetProperty("handlerCalls").GetArrayLength() != 22)
+                throw new InvalidDataException("C2 alternate level-thirteen Search movement native branch changed.");
+            var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(42);
+            CompareCapturedLevelTwelveState(branchSession, root.GetProperty("state"),
+                "alternate level-thirteen Search movement source");
+            EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+            if (!movement.Moved || movement.Message is not null)
+                throw new InvalidDataException($"C2 alternate level-thirteen Search action {branch.GetProperty("action").GetUInt16()} changed its native result.");
+            CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                $"alternate level-thirteen Search action {branch.GetProperty("action").GetUInt16()}");
+        }
+        string northPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-north-oracle.json.gz"));
+        byte[] northCompressed = File.ReadAllBytes(northPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(northCompressed)) !=
+            "532ad62d9b6c11051de67b45e84dcfc0a714cdeeff3e4a1602dedc91312881d7")
+            throw new InvalidDataException("C2 alternate level-thirteen north-frontier fixture bytes changed.");
+        using var northStream = new MemoryStream(northCompressed);
+        using var northGzip = new GZipStream(northStream, CompressionMode.Decompress);
+        using var northOracle = JsonDocument.Parse(northGzip);
+        JsonElement northRoot = northOracle.RootElement;
+        if (northRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            northRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "565949cc45cccfdc646f2f7b0e8b41719dbb7eaca2b1b0da19b537223919688e" ||
+            northRoot.GetProperty("branches").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 alternate level-thirteen north-frontier fixture targets another executable or source.");
+        foreach (JsonElement branch in northRoot.GetProperty("branches").EnumerateArray())
+        {
+            var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(42);
+            _ = branchSession.Move(1);
+            CompareCapturedLevelTwelveState(branchSession, northRoot.GetProperty("source"),
+                "alternate level-thirteen Search north-frontier source");
+            EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+            bool nativeMoved = branch.GetProperty("nativeReturn").GetInt32() != 0;
+            if (movement.Moved != nativeMoved || movement.Message is not null)
+                throw new InvalidDataException($"C2 alternate level-thirteen north-frontier action {branch.GetProperty("action").GetUInt16()} changed its native result.");
+            CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                $"alternate level-thirteen Search north-frontier action {branch.GetProperty("action").GetUInt16()}");
+            if (!nativeMoved)
+            {
+                try
+                {
+                    _ = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                    throw new InvalidDataException("C2 alternate level-thirteen blocked action repeated from a spent fingerprint.");
+                }
+                catch (NotSupportedException exception) when (exception.Message.Contains(
+                           "C2 level-thirteen movement is recovered only", StringComparison.Ordinal))
+                {
+                    CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                        "unchanged refused repeated blocked action after alternate level-thirteen north frontier");
+                }
+            }
+        }
+        string secondMovesPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-second-moves-oracle.json.gz"));
+        byte[] secondMovesCompressed = File.ReadAllBytes(secondMovesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(secondMovesCompressed)) !=
+            "813a1496cc4b1b5ccc713a86c34271f46ab788508c2f5f403eb3aacd4bda0364")
+            throw new InvalidDataException("C2 alternate level-thirteen second-frontier fixture bytes changed.");
+        using var secondMovesStream = new MemoryStream(secondMovesCompressed);
+        using var secondMovesGzip = new GZipStream(secondMovesStream, CompressionMode.Decompress);
+        using var secondMovesOracle = JsonDocument.Parse(secondMovesGzip);
+        JsonElement secondMovesRoot = secondMovesOracle.RootElement;
+        if (secondMovesRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            secondMovesRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "532ad62d9b6c11051de67b45e84dcfc0a714cdeeff3e4a1602dedc91312881d7" ||
+            secondMovesRoot.GetProperty("parents").GetArrayLength() != 5)
+            throw new InvalidDataException("C2 alternate level-thirteen second-frontier fixture targets another executable or source.");
+        foreach (JsonElement parent in secondMovesRoot.GetProperty("parents").EnumerateArray())
+        foreach (JsonElement branch in parent.GetProperty("branches").EnumerateArray())
+        {
+            var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(42);
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(parent.GetProperty("parentAction").GetUInt16());
+            CompareCapturedLevelTwelveState(branchSession, parent.GetProperty("source"),
+                $"alternate level-thirteen second-frontier source after {parent.GetProperty("parentAction").GetUInt16()}");
+            EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+            bool nativeMoved = branch.GetProperty("nativeReturn").GetInt32() != 0;
+            if (movement.Moved != nativeMoved || movement.Message is not null)
+                throw new InvalidDataException($"C2 alternate level-thirteen second-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{branch.GetProperty("action").GetUInt16()} changed its native result.");
+            CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                $"alternate level-thirteen second-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{branch.GetProperty("action").GetUInt16()}");
+            if (!nativeMoved)
+            {
+                try
+                {
+                    _ = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                    throw new InvalidDataException("C2 alternate level-thirteen blocked action repeated from a spent second-frontier fingerprint.");
+                }
+                catch (NotSupportedException exception) when (exception.Message.Contains(
+                           "C2 level-thirteen movement is recovered only", StringComparison.Ordinal))
+                {
+                    CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                        "unchanged refused repeated blocked action after alternate level-thirteen second frontier");
+                }
+            }
+        }
+        string thirdMovesPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-third-moves-oracle.json.gz"));
+        byte[] thirdMovesCompressed = File.ReadAllBytes(thirdMovesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(thirdMovesCompressed)) !=
+            "8ba5ee041f5307f4ff01f5907a6690ae7d2c5cc312c37180e176d1fb104e2ec5")
+            throw new InvalidDataException("C2 alternate level-thirteen third-frontier fixture bytes changed.");
+        using var thirdMovesStream = new MemoryStream(thirdMovesCompressed);
+        using var thirdMovesGzip = new GZipStream(thirdMovesStream, CompressionMode.Decompress);
+        using var thirdMovesOracle = JsonDocument.Parse(thirdMovesGzip);
+        JsonElement thirdMovesRoot = thirdMovesOracle.RootElement;
+        if (thirdMovesRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            thirdMovesRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "813a1496cc4b1b5ccc713a86c34271f46ab788508c2f5f403eb3aacd4bda0364" ||
+            thirdMovesRoot.GetProperty("parents").GetArrayLength() != 34)
+            throw new InvalidDataException("C2 alternate level-thirteen third-frontier fixture targets another executable or source.");
+        foreach (JsonElement parent in thirdMovesRoot.GetProperty("parents").EnumerateArray())
+        foreach (JsonElement branch in parent.GetProperty("branches").EnumerateArray())
+        {
+            var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(42);
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(parent.GetProperty("parentAction").GetUInt16());
+            _ = branchSession.Move(parent.GetProperty("action").GetUInt16());
+            CompareCapturedLevelTwelveState(branchSession, parent.GetProperty("source"),
+                $"alternate level-thirteen third-frontier source {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}");
+            EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+            bool nativeMoved = branch.GetProperty("nativeReturn").GetInt32() != 0;
+            if (movement.Moved != nativeMoved || movement.Message is not null)
+                throw new InvalidDataException($"C2 alternate level-thirteen third-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}/{branch.GetProperty("action").GetUInt16()} changed its native result.");
+            CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                $"alternate level-thirteen third-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}/{branch.GetProperty("action").GetUInt16()}");
+            if (!nativeMoved)
+            {
+                try
+                {
+                    _ = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                    throw new InvalidDataException("C2 alternate level-thirteen blocked action repeated from a spent third-frontier fingerprint.");
+                }
+                catch (NotSupportedException exception) when (exception.Message.Contains(
+                           "C2 level-thirteen movement is recovered only", StringComparison.Ordinal))
+                {
+                    CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                        "unchanged refused repeated blocked action after alternate level-thirteen third frontier");
+                }
+            }
+        }
+        string fourthMovesPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-fourth-moves-oracle.json.gz"));
+        byte[] fourthMovesCompressed = File.ReadAllBytes(fourthMovesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(fourthMovesCompressed)) !=
+            "3f80d71c049cee2985cb938e83487e4c5fde4bd21138f8b7a67b69004ab1becf")
+            throw new InvalidDataException("C2 alternate level-thirteen fourth-frontier fixture bytes changed.");
+        using var fourthMovesStream = new MemoryStream(fourthMovesCompressed);
+        using var fourthMovesGzip = new GZipStream(fourthMovesStream, CompressionMode.Decompress);
+        using var fourthMovesOracle = JsonDocument.Parse(fourthMovesGzip);
+        JsonElement fourthMovesRoot = fourthMovesOracle.RootElement;
+        if (fourthMovesRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            fourthMovesRoot.GetProperty("sourceFixtureSha256").GetString() !=
+                "8ba5ee041f5307f4ff01f5907a6690ae7d2c5cc312c37180e176d1fb104e2ec5" ||
+            fourthMovesRoot.GetProperty("parents").GetArrayLength() != 192)
+            throw new InvalidDataException("C2 alternate level-thirteen fourth-frontier fixture targets another executable or source.");
+        foreach (JsonElement parent in fourthMovesRoot.GetProperty("parents").EnumerateArray())
+        foreach (JsonElement branch in parent.GetProperty("branches").EnumerateArray())
+        {
+            var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(42);
+            _ = branchSession.Move(1);
+            _ = branchSession.Move(parent.GetProperty("parentAction").GetUInt16());
+            _ = branchSession.Move(parent.GetProperty("action").GetUInt16());
+            _ = branchSession.Move(parent.GetProperty("sourceAction").GetUInt16());
+            CompareCapturedLevelTwelveState(branchSession, parent.GetProperty("source"),
+                $"alternate level-thirteen fourth-frontier source {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}/{parent.GetProperty("sourceAction").GetUInt16()}");
+            EpisodeTwoMoveResult movement = branchSession.Move(branch.GetProperty("action").GetUInt16());
+            bool nativeMoved = branch.GetProperty("nativeReturn").GetInt32() != 0;
+            if (movement.Moved != nativeMoved || movement.Message is not null)
+                throw new InvalidDataException($"C2 alternate level-thirteen fourth-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}/{parent.GetProperty("sourceAction").GetUInt16()}/{branch.GetProperty("action").GetUInt16()} changed its native result.");
+            CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                $"alternate level-thirteen fourth-frontier action {parent.GetProperty("parentAction").GetUInt16()}/{parent.GetProperty("action").GetUInt16()}/{parent.GetProperty("sourceAction").GetUInt16()}/{branch.GetProperty("action").GetUInt16()}");
+            if (!nativeMoved)
+            {
+                try
+                {
+                    _ = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                    throw new InvalidDataException("C2 alternate level-thirteen blocked action repeated from a spent fourth-frontier fingerprint.");
+                }
+                catch (NotSupportedException exception) when (exception.Message.Contains(
+                           "C2 level-thirteen movement is recovered only", StringComparison.Ordinal))
+                {
+                    CompareCapturedLevelTwelveState(branchSession, branch.GetProperty("state"),
+                        "unchanged refused repeated blocked action after alternate level-thirteen fourth frontier");
+                }
+            }
+        }
+        Console.WriteLine("PASS C2 level-thirteen alternate Search route: both initial frontiers, 40 second-frontier, 272 third-frontier and 1536 fourth-frontier branches match native; later movement remains guarded.");
     }
 
     static void ReplayLevelThirteenSearchMoves(NeImage image)
