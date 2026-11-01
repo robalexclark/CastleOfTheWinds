@@ -4104,7 +4104,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-seventh-movement-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
-        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "9176a7d436370d7d721d7a131351b09999bcf2f1ed0f4c7ee573e161f818c7c2")
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "6716d91e269b018e9e5a03287c311ac1f15b227d2f905c5980fc883eff74453f")
             throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture bytes changed.");
         using var stream = new MemoryStream(compressed);
         using var gzip = new GZipStream(stream, CompressionMode.Decompress);
@@ -4113,13 +4113,13 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
             root.GetProperty("parentFixtureSha256").GetString() != "c5b578e8d34c7d22a3a5c97eabc64120aed08cab1d3cac15604e691096226d92" ||
             root.GetProperty("parentResultSha256").GetString() != "deff514351b2a1e6b7132350269b2745699a483a130cee88d0e7b46b86533c0c" ||
-            root.GetProperty("resultSha256").GetString() != "bcf275f109346efbb026330e1e1eb7294c1843ec9214fbe7325578f9d4049762" ||
+            root.GetProperty("resultSha256").GetString() != "a982481e90928d0a8970885b42f6412c47dfb2aca393c3b437c33d28d911e870" ||
             !root.GetProperty("sourcePrefix").EnumerateArray().Select(item => item.GetUInt16())
                 .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7 }) ||
             root.GetProperty("sourceStateSha256").GetString() != sixthSourceStateSha256 ||
             root.GetProperty("cases").GetArrayLength() != 8 || root.GetProperty("eighthCases").GetArrayLength() != 8 ||
             root.GetProperty("ninthCases").GetArrayLength() != 8 || root.GetProperty("tenthCases").GetArrayLength() != 8 ||
-            root.GetProperty("eleventhCases").GetArrayLength() != 8 || root.GetProperty("twelfthCases").GetArrayLength() != 8 || root.GetProperty("thirteenthCases").GetArrayLength() != 8 || root.GetProperty("fourteenthCases").GetArrayLength() != 8 || root.GetProperty("fifteenthCases").GetArrayLength() != 8 || root.GetProperty("sixteenthCases").GetArrayLength() != 8)
+            root.GetProperty("eleventhCases").GetArrayLength() != 8 || root.GetProperty("twelfthCases").GetArrayLength() != 8 || root.GetProperty("thirteenthCases").GetArrayLength() != 8 || root.GetProperty("fourteenthCases").GetArrayLength() != 8 || root.GetProperty("fifteenthCases").GetArrayLength() != 8 || root.GetProperty("sixteenthCases").GetArrayLength() != 8 || root.GetProperty("seventeenthCases").GetArrayLength() != 8)
             throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture lineage or dimensions changed.");
 
         JsonElement[] seventhCases = root.GetProperty("cases").EnumerateArray().ToArray();
@@ -4185,6 +4185,13 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5 }) ||
             root.GetProperty("sixteenthSourceStateSha256").GetString() != sixteenthSourceStateSha256)
             throw new InvalidDataException("C2 level-seven southwest sixteenth-action source lineage changed.");
+        string? seventeenthSourceStateSha256 = root.GetProperty("sixteenthCases").EnumerateArray()
+            .Single(branch => branch.GetProperty("action").GetUInt16() == 5)
+            .GetProperty("state").GetProperty("sha256").GetString();
+        if (!root.GetProperty("seventeenthSourcePrefix").EnumerateArray().Select(item => item.GetUInt16())
+                .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5 }) ||
+            root.GetProperty("seventeenthSourceStateSha256").GetString() != seventeenthSourceStateSha256)
+            throw new InvalidDataException("C2 level-seven southwest seventeenth-action source lineage changed.");
 
         void ReplayCases(JsonElement[] branches, ushort[] prefix, string frontierName)
         {
@@ -4239,7 +4246,8 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayCases(root.GetProperty("fourteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5], "fourteenth");
         ReplayCases(root.GetProperty("fifteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5], "fifteenth");
         ReplayCases(root.GetProperty("sixteenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5], "sixteenth");
-        Console.WriteLine("PASS C2 level-seven southwest seventh through sixteenth movement: all eight native directions from the exact route prefixes match gameplay data, RNG, messages, allocator and complete heap.");
+        ReplayCases(root.GetProperty("seventeenthCases").EnumerateArray().ToArray(), [10, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 5, 5, 5, 5], "seventeenth");
+        Console.WriteLine("PASS C2 level-seven southwest seventh through seventeenth movement: all eight native directions from the exact route prefixes match gameplay data, RNG, messages, allocator and complete heap.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
