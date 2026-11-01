@@ -33,6 +33,32 @@ public sealed record EpisodeTwoLevelUpResult(EpisodeTwoSessionSnapshot State, st
 
 public sealed class EpisodeTwoStartSession
 {
+    static readonly string[] CapturedLevelFourteenMovementInputs =
+    [
+        "6ef5f9f54dafb71f5720803bcfa11bc105c45f37cd970625837a8a04478b5e6d:cd3c4fd55922fd01490e46787adf4f6ce1992721f8021bc914ac02bf4892f7d8",
+        "1538ac84e27b4dc06ce4ed923830997a4306bb26119ba203571c8213baa8df3c:6c911dcaba37a18fb4080901cacd1dff2fd198e282b1c6ec0efa52e7a938a36c",
+        "bb6269db969b94bc92d66293b501b495fe91ed71485936c1ea79e6297038d659:6c911dcaba37a18fb4080901cacd1dff2fd198e282b1c6ec0efa52e7a938a36c",
+        "e7679337c32e1a8b8c6cbccb15c53accb04e823d57271685801b17199d19b2dd:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
+        "2935854beb6c586d515a29c15a8002ea8f2c1444db449dc70c2cacc25b2e9250:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
+        "40fd95a76f2800a38b403b4e3de2b269774cdf482fd94c44adc5295d97798adb:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
+        "ff9f0ba6596eddda83dc5b75536b3c9405b64b110a68e0a38b1ba199654ebf69:83421edf027a19cc66e03e9653ae91ae6fc983cf2048f0ecfe8d1a39587e3ced",
+        "b40f2b27aca9378b71d1aa407464ef8cb11853190f689bd578e82965a7ca687f:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
+        "3cc95cbf1eaa8982ffbac7977e693c35849696e75e882d4c4a65063b38d89d17:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
+        "fc78e51b7127f4583ade9edbba3a11f6290a7d6707dda782036ab66cb232ddbb:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
+        "9d324f106dab13905526203cd79eb3f218b8dde67ed4ba8a85efe2ce9a7b2914:36b425ebddf710332bed955a02c763e1e19b9aade29e1b5533cff7f87ea8490d",
+        "c628aae9b3065ac463c5167ab705e8681a5cc85fd9a29c777b865689d1d5f583:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
+        "ffc6d73a44dc2ec27e1259c7b52201d2a9fafcb15a4490c0b000bbf5b8ac3a5b:36b425ebddf710332bed955a02c763e1e19b9aade29e1b5533cff7f87ea8490d",
+        "264fef963c1716b3001ecf60549575ff4f0a568f18d7ad75dfe8d6e0228d5e37:36b425ebddf710332bed955a02c763e1e19b9aade29e1b5533cff7f87ea8490d",
+        "4ea414adad7adca151f4b41cbf6623cec1ac506bcb0443bef5789b5878d16700:1cee77764cfd2f980c6e66a5d4aad97ede5c0b40bf4253e60147cced2b6e8f4a",
+        "b679ccdfcb419b259df97c8bce066ecd6076347200b00f7be65c8633436d9710:1cee77764cfd2f980c6e66a5d4aad97ede5c0b40bf4253e60147cced2b6e8f4a",
+        "9a7ac1d60b2f294ca850c05973f454f24b7fa3d8834e006ca97200e53c075a07:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
+        "a685cd2bdcab3d992227f01b192b4259ef21f7a00863891f294718e69b2d0f5d:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
+        "768091d83868da2377f98d0b77e82ac40b69fd08b077ff0dda40e51dd3c14b5a:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
+        "d5c1b98403af291ac6d477534c293d32a8e7b017e571ac19ddbba5ee7dfc4a40:1cee77764cfd2f980c6e66a5d4aad97ede5c0b40bf4253e60147cced2b6e8f4a",
+        "07d757fcd0de807864bc8fb812583f663255cbf12749880367ab1d57a7c3ef23:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
+        "83af09344fc64e4ccd3f6144d622a1669a327addd69df7ee169c8bab5154248e:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
+        "b26e3babca6313ab36e18a19c041516a1d71a8d6e0cee86a9080c9626b8e31af:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00"
+    ];
     static readonly string[] CapturedLevelElevenSecretRouteInputs =
     [
         "0ca199d860753016d4e434853783099c2911fb4d1a5a76b15f4dcca1a99d6711:d47dcf1d4708db9a63a34178b3b1afd5a906c5349998fd670e4ececa9e9e4e57",
@@ -803,6 +829,12 @@ public sealed class EpisodeTwoStartSession
             if (pendingClairvoyanceTarget || pendingLightTarget || pendingMagicArrowTarget) throw new NotSupportedException("Choose a map tile for the pending target first.");
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
+            if (currentLevel == 14 && action is >= 1 and <= 8 &&
+                (generatedFloorNextHandle is 0x68c6 or 0x68ca) &&
+                CapturedLevelFourteenMovementInputs.Contains(
+                    Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world),
+                    StringComparer.Ordinal))
+                return MoveGeneratedDungeonFloor(action, capturedLevelFourteenFrontier: true);
             if (currentLevel == 13 && action == 42)
             {
                 string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
@@ -2238,7 +2270,7 @@ public sealed class EpisodeTwoStartSession
         bool capturedLevelTwentyFourthFrontier = false, bool capturedLevelTwentyFifthFrontier = false,
         bool capturedLevelTwentySixthFrontier = false, bool capturedLevelTwentySeventhFrontier = false,
         bool capturedLevelTwentyTenthFrontier = false, bool capturedLevelTwentyEleventhFrontier = false,
-        bool capturedLevelThirteenFrontier = false)
+        bool capturedLevelThirteenFrontier = false, bool capturedLevelFourteenFrontier = false)
     {
         if (action is 9 or 10)
         {
@@ -2452,13 +2484,15 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentySeventhFrontier: capturedLevelTwentySeventhFrontier,
                     allowCapturedLevelTwentyTenthFrontier: capturedLevelTwentyTenthFrontier,
                     allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier,
-                    allowCapturedLevelThirteenMixedTargetSentinel: capturedLevelThirteenFrontier))
+                    allowCapturedLevelThirteenMixedTargetSentinel: capturedLevelThirteenFrontier,
+                    allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier))
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
                 supportedSpikeTrap || randomTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
                 allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
+                allowCapturedLevelFourteenMove: capturedLevelFourteenFrontier,
                 allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
                 advanceCalendar: !randomTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
@@ -3665,7 +3699,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentySixthFrontier = false, bool allowCapturedLevelTwentySeventhFrontier = false,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
-        bool allowCapturedLevelThirteenMixedTargetSentinel = false)
+        bool allowCapturedLevelThirteenMixedTargetSentinel = false,
+        bool allowCapturedLevelFourteenFrontier = false)
     {
         actorActive = false;
         for (int actorIndex = 0; actorIndex < actors.Length; actorIndex++)
@@ -3691,6 +3726,8 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species97 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= manticoreActive;
             }
+            else if (allowCapturedLevelFourteenFrontier && IsCapturedLevelFourteenInactiveActor(data, actor, due, now))
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             else if (allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 && due >= now)
                 continue;
             else if (actor[1] == 119 && !allowCapturedLevelNineteenDownStairRoute)
@@ -3857,6 +3894,11 @@ public sealed class EpisodeTwoStartSession
         }
         return true;
     }
+
+    static bool IsCapturedLevelFourteenInactiveActor(byte[] data, byte[] actor, uint due, uint now) =>
+        Word(data, 0x0096) == 14 && due < now && actor.Length == 38 &&
+        actor.AsSpan(0, 14).SequenceEqual(Convert.FromHexString("0000200020004b32c8670e000000")) &&
+        actor.AsSpan(18).SequenceEqual(Convert.FromHexString("010001ff3712ffff0003c667fd070a0002000061"));
 
     internal bool RunGeneratedGlobParalysis(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
         byte[] actor, List<string> messages)
@@ -4075,7 +4117,7 @@ public sealed class EpisodeTwoStartSession
     {
         if ((!UsesRecoveredGeneratedActorHandler(actor) && actor[1] != 21 &&
              !(allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)) ||
-            actor[1] == 97 || actor[1] is >= 35 and <= 58) return false;
+            actor[1] is 1 or 97 || actor[1] is >= 35 and <= 58) return false;
         int x = actor[23], y = actor[22], playerX = data[0x4e23], playerY = data[0x4e22];
         var origin = new MapPosition((short)x, (short)y);
         var player = new MapPosition((short)playerX, (short)playerY);

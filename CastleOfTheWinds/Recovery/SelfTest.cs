@@ -38,6 +38,7 @@ public static class SelfTest
             Reject(() => _ = new NeImage(corrupt, "corrupt.exe"));
             Console.WriteLine($"PASS episode {i + 1}: hashes, exports, menus, all image payloads, truncated and corrupt input.");
         }
+        EpisodeTwoLevelFourteenFirstMovementSelfTest.Run(games);
         FixedCampaignDungeonSelfTest.Run(games);
         SecretDoorSearchSelfTest.Run(games);
         CharacterCreationSelfTest.Run(games);

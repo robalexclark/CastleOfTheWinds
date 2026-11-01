@@ -8,7 +8,7 @@ public static class EpisodeTwoPlayerMovementRules
         ReadOnlySpan<byte> tileRevealMarkers, ushort action,
         bool allowSpikeTrap = false, bool allowFloorObject = false, bool allowCapturedRouteDoor = false,
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
-        bool allowCapturedLevelTwentyMove = false,
+        bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
         bool advanceCalendar = true,
         Action<string>? dayEffectExpired = null, Action<ushort>? advanceTimedEffects = null)
     {
@@ -16,7 +16,8 @@ public static class EpisodeTwoPlayerMovementRules
             throw new ArgumentException("Expected a C2 world, tile definitions and a direction action.");
         ushort level = Word(data, 0x0096);
         int size = level switch { 3 => 48, 4 => 56, 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 => 64,
-            13 when allowCapturedLevelThirteenMove => 64, 19 when allowCapturedLevelNineteenMove => 64,
+            13 when allowCapturedLevelThirteenMove => 64, 14 when allowCapturedLevelFourteenMove => 64,
+            19 when allowCapturedLevelNineteenMove => 64,
             20 when allowCapturedLevelTwentyMove => 64, _ => 0 };
         if (size == 0 || Word(data, 0x0388) != size || Word(data, 0x038A) != size)
             throw new NotSupportedException("C2 generated-floor movement is recovered only for 48, 56 and 64 tile levels.");
