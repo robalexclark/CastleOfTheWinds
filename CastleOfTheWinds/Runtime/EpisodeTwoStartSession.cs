@@ -487,7 +487,10 @@ public sealed class EpisodeTwoStartSession
         "e79bbcb296636e322d0826d881e3751600f4446cbd932114512272ded769f10f:2f607c908e67ac52848ae75cba721531897aa12d4f6f3800ec6c64c761a2cbe1",
         "48ace1b6f7491eb96e558b8bc8ab935a37366682feb6a792bfe7f4e9b25b5981:93269ba4b027233bc7ba8764c86c087d761ab8b9c62b775ef7f75b4f92ada9aa",
         "e9b337e2907e3252f8a9de8410008b9b10ef60e7f9bb782e81233d16e576f27a:e040aabf638823c26a88cfe4d29ec4e270c240a7fb9e4cd2da3fb60c87099ecb",
-        "d3ac2595662946d1d14f82f7ed61f6fc0122ee735d64c2f255e53cff5ab90858:e040aabf638823c26a88cfe4d29ec4e270c240a7fb9e4cd2da3fb60c87099ecb"
+        "d3ac2595662946d1d14f82f7ed61f6fc0122ee735d64c2f255e53cff5ab90858:e040aabf638823c26a88cfe4d29ec4e270c240a7fb9e4cd2da3fb60c87099ecb",
+        "5b543722be9026fd7a4a19cc010048d9abe8a17eb15e9ee1dac4353b3cf02278:bbce4d6e210f2823254e3117358d3548afca9f124a5182b4139d96b840d19e0e",
+        "962a3f8baf18450c1c42bc9e3f5694714d4bd1eb93e73dfba44dfacb8052a8ae:61ae2bfea17fce7e97b7d00398fa7facc719b8145d62c8eebae005265de65477",
+        "e5d6ddb93894b58e0f75e291664905ebea3b98c3118ee784b1ada11c77b7d968:445cb3cbcd0fa9a322a943b404c6572aee9575fc15eb986302a3c0b371d43957"
     ];
     const string CapturedLevelThirteenSlowTrapInput =
         "dd9c27866443d7c05eac4545d57e7b2461c95b4a3eba4b99125d800b393c8cc7:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
@@ -848,6 +851,9 @@ public sealed class EpisodeTwoStartSession
                 CapturedLevelThirteenStairwardFrontierInputs.Contains(stateInput, StringComparer.Ordinal) &&
                 capturedLevelThirteenStairwardFrontierConsumed.Add(stateInput))
                 return MoveGeneratedDungeonFloor(action, capturedLevelThirteenFrontier: true);
+            if (currentLevel == 13 && action == 9 && stateInput ==
+                "e5d6ddb93894b58e0f75e291664905ebea3b98c3118ee784b1ada11c77b7d968:445cb3cbcd0fa9a322a943b404c6572aee9575fc15eb986302a3c0b371d43957")
+                return MoveGeneratedDungeonStair(action);
             if (currentLevel == 6 && action == 42)
             {
                 string dataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
@@ -3198,6 +3204,12 @@ public sealed class EpisodeTwoStartSession
             Word(data, 0x0096) == 12 && Array.IndexOf(CapturedLevelTwelveRouteStates,
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world)) == 39 &&
             completeObjectTable;
+        bool capturedLevelThirteenToTwelve = connection.DestinationLevel == 12 && action == 9 &&
+            Word(data, 0x0096) == 13 && generatedFloorNextHandle == 0x67b8 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                "e5d6ddb93894b58e0f75e291664905ebea3b98c3118ee784b1ada11c77b7d968" &&
+            HashWorldHeap(world) == "445cb3cbcd0fa9a322a943b404c6572aee9575fc15eb986302a3c0b371d43957" &&
+            completeObjectTable;
         bool capturedLevelElevenToTen = connection.DestinationLevel == 10 && Word(data, 0x0096) == 11 &&
             capturedLevelElevenFirstMove &&
             capturedLevelElevenDataSha256 == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
@@ -3209,7 +3221,7 @@ public sealed class EpisodeTwoStartSession
         if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
-            !capturedLevelTwelveToThirteen && !capturedLevelNineteenToTwenty)
+            !capturedLevelTwelveToThirteen && !capturedLevelThirteenToTwelve && !capturedLevelNineteenToTwenty)
             throw new NotSupportedException($"C2 generated-level stair transition {Word(data, 0x0096)} to {connection.DestinationLevel} is not recovered; data {Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}, heap {HashWorldHeap(world)}, complete map objects {completeObjectTable}.");
         if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 5 &&
             !capturedLevelSixAlternateSeedEntry &&

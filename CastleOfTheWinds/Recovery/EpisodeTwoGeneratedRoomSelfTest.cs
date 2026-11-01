@@ -69,6 +69,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelThirteenFourthMoves(games[1]);
         ReplayLevelThirteenSearch(games[1]);
         ReplayLevelThirteenSearchAfterFirstMove(games[1]);
+        ReplayLevelThirteenUpStair(games[1]);
         ReplayLevelThirteenSearchMoves(games[1]);
         ReplayLevelThirteenSlowTrap(games[1]);
         ReplayLevelEightBaseRoom(games[1]);
@@ -7519,7 +7520,78 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (BinaryPrimitives.ReadUInt32LittleEndian(boundaryData.AsSpan(0x3d0a)) != 4201 ||
             boundaryData[0x4d5f] != 0 || BinaryPrimitives.ReadUInt16LittleEndian(boundaryData.AsSpan(0x040c)) != 0x67b8)
             throw new InvalidDataException("C2 level-thirteen stairward fixture lost the native day-rollover clock, expired timer, or active type32 queue.");
-        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and all 608 stairward branches match native through clock 4601; later turns remain guarded, no stair reached.");
+        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and all 608 stairward branches match native through clock 4601; that bounded search does not reach the stair.");
+    }
+
+    static void ReplayLevelThirteenUpStair(NeImage image)
+    {
+        string basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-oracle.json.gz"));
+        byte[] baseBytes = File.ReadAllBytes(basePath);
+        if (Convert.ToHexStringLower(SHA256.HashData(baseBytes)) !=
+            "7aec529e53627db09929b066e99355984d35eb3d63a35ddd194d6070ad464da0")
+            throw new InvalidDataException("C2 level-thirteen up-stair entry fixture bytes changed.");
+        using var baseStream = new MemoryStream(baseBytes);
+        using var baseGzip = new GZipStream(baseStream, CompressionMode.Decompress);
+        using var baseOracle = JsonDocument.Parse(baseGzip);
+        JsonElement entry = baseOracle.RootElement.GetProperty("entry");
+
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-up-stair-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+            "d0af5e1db2987261bfdb6f8d6b1a609e12716c1893fe7548c08ce0a0ce68d735")
+            throw new InvalidDataException("C2 level-thirteen up-stair fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        JsonElement frontiers = root.GetProperty("frontiers");
+        JsonElement stair = root.GetProperty("stairResult");
+        if (root.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("sourceFixtureSha256").GetString() !=
+                "3f80d71c049cee2985cb938e83487e4c5fde4bd21138f8b7a67b69004ab1becf" ||
+            frontiers.GetArrayLength() != 4 || stair.GetProperty("action").GetInt32() != 9 ||
+            stair.GetProperty("nativeReturn").GetInt32() != 1)
+            throw new InvalidDataException("C2 level-thirteen up-stair fixture targets another executable, source, or transition.");
+
+        foreach (JsonElement frontier in frontiers.EnumerateArray())
+        {
+            JsonElement pathActions = frontier.GetProperty("pathActions");
+            foreach (JsonElement branch in frontier.GetProperty("branches").EnumerateArray())
+            {
+                var session = CreateCapturedLevelThirteenSession(image, entry);
+                foreach (JsonElement action in pathActions.EnumerateArray()) _ = session.Move(action.GetUInt16());
+                CompareCapturedLevelTwelveState(session, frontier.GetProperty("source"),
+                    "level-thirteen up-stair frontier source");
+                byte[] sourceData = Convert.FromHexString(frontier.GetProperty("source").GetProperty("dataSegment").GetString()!);
+                byte[] resultData = Convert.FromHexString(branch.GetProperty("state").GetProperty("dataSegment").GetString()!);
+                bool nativeMoved = sourceData[0x4e23] != resultData[0x4e23] || sourceData[0x4e22] != resultData[0x4e22];
+                string nativeMessage = string.Join("\n", branch.GetProperty("messages").EnumerateArray()
+                    .Select(message => message[1].GetString() ?? throw new InvalidDataException(
+                        "C2 level-thirteen up-stair fixture has a null native status message.")));
+                EpisodeTwoMoveResult movement = session.Move(branch.GetProperty("action").GetUInt16());
+                if (movement.Moved != nativeMoved || movement.Message != (nativeMessage.Length == 0 ? null : nativeMessage))
+                    throw new InvalidDataException("C2 level-thirteen up-stair approach movement differs from native.");
+                CompareCapturedLevelTwelveState(session, branch.GetProperty("state"),
+                    $"level-thirteen up-stair approach action {branch.GetProperty("action").GetUInt16()}");
+            }
+        }
+
+        var stairSession = CreateCapturedLevelThirteenSession(image, entry);
+        foreach (JsonElement action in stair.GetProperty("pathActions").EnumerateArray())
+            _ = stairSession.Move(action.GetUInt16());
+        CompareCapturedLevelTwelveState(stairSession, stair.GetProperty("source"),
+            "level-thirteen up-stair source");
+        EpisodeTwoMoveResult descent = stairSession.Move(9);
+        string stairMessage = string.Join("\n", stair.GetProperty("messages").EnumerateArray()
+            .Select(message => message[1].GetString() ?? throw new InvalidDataException(
+                "C2 level-thirteen up-stair fixture has a null native transition message.")));
+        if (!descent.Moved || descent.Message != (stairMessage.Length == 0 ? null : stairMessage))
+            throw new InvalidDataException("C2 level-thirteen action9 did not match the native up-stair return.");
+        CompareCapturedLevelTwelveState(stairSession, stair.GetProperty("state"),
+            "level-thirteen up-stair cached level-twelve return");
+        Console.WriteLine("PASS C2 level-thirteen up stair: all four exact approach frontiers and native action9 cached return to level12 match gameplay data, messages, caches and complete heap.");
     }
 
     static void ReplayLevelThirteenSearchMoves(NeImage image)

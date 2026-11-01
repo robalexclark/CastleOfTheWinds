@@ -13,6 +13,7 @@ public static class EpisodeTwoGeneratedStairRules
         ushort level = BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]);
         int x = data[0x4e23], y = data[0x4e22];
         if ((level is < 2 or > 11) && !(level == 12 && action == 10 && x == 16 && y == 45) &&
+            !(level == 13 && action == 9 && x == 59 && y == 32) &&
             !(level == 19 && action == 10 && x == 42 && y == 43))
             throw new NotSupportedException("Generated stair lookup is recovered only on C2 levels two through ten, captured level-eleven stairs, the recorded level-twelve down stair, and the captured level-nineteen down stair.");
         if (x >= 64 || y >= 64) return null;
