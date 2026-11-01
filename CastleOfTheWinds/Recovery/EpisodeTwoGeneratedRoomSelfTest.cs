@@ -7588,6 +7588,9 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             root.GetProperty("sourceStateSha256").GetString() != source.GetProperty("sha256").GetString() ||
             root.GetProperty("entry").GetProperty("sourceSha256").GetString() != source.GetProperty("sha256").GetString())
             throw new InvalidDataException("C2 level-eight hidden-glyph fixture lineage or source state changed.");
+        if (Convert.ToHexStringLower(SHA256.HashData(image.Data(image.Segments[15]).AsSpan(0x1d60, 680))) !=
+            "d8b162fb95ef2c792c6c6c0427f19a07d5f9a3f82d2303e4a579681bf7414d62")
+            throw new InvalidDataException("C2 level-eight Wizard handler instructions changed.");
 
         RecoveredEpisodeTwoStartWorld BuildWorld(JsonElement state)
         {
@@ -7690,7 +7693,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             topNorthContinuation[0].GetProperty("state").GetProperty("statusCalls")[1][1].GetString() != "The Wizard hits you!" ||
             topNorthContinuation[0].GetProperty("state").GetProperty("statusCalls")[2][1].GetString() != "The Wizard hits you!")
             throw new InvalidDataException("C2 level-eight sixth frontier no longer records the native Wizard collision.");
-        ReplaySelectedFrontier(topNorthSource, topNorthContinuation.Skip(1), "top-north continuation");
+        ReplaySelectedFrontier(topNorthSource, topNorthContinuation, "top-north continuation");
 
         void ReplaySelectedFrontier(JsonElement frontierSource, IEnumerable<JsonElement> branchesToReplay, string label)
         {
@@ -7708,21 +7711,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                     throw new InvalidDataException($"C2 level-eight {label} message differs from native.");
             }
         }
-        var guarded = new EpisodeTwoStartSession(image, BuildWorld(topNorthSource), false, false, true,
-            readLocalClock: () => nativeClock, startupTimeZone: StartupClockRules.CompiledDefault,
-            capturedLevelEightFloor: true, generatedFloorNextHandle: topNorthSource.GetProperty("nextHandle").GetUInt16());
-        byte[] guardedData = guarded.World.Player.Data.ToArray();
-        Dictionary<ushort, byte[]> guardedRecords = guarded.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        try
-        {
-            guarded.Move(1);
-            throw new InvalidDataException("C2 level-eight unrecovered Wizard collision did not refuse.");
-        }
-        catch (NotSupportedException) { }
-        if (!guarded.World.Player.Data.AsSpan().SequenceEqual(guardedData) || guarded.World.Player.Items.Count != guardedRecords.Count ||
-            guardedRecords.Any(pair => !guarded.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
-            throw new InvalidDataException("C2 level-eight unrecovered Wizard collision mutated its source state.");
-        Console.WriteLine("PASS C2 level-eight hidden glyph: native trap crossing and five all-direction frontiers match gameplay data, RNG, messages, allocator and complete heap; the sixth frontier is captured natively but remains guarded at its Wizard collision.");
+        Console.WriteLine("PASS C2 level-eight hidden glyph: native trap crossing and six all-direction frontiers match gameplay data, RNG, messages, allocator and complete heap, including the Wizard collision and due actor turns.");
     }
 
     static void ReplayLevelEightBaseRoom(NeImage image)

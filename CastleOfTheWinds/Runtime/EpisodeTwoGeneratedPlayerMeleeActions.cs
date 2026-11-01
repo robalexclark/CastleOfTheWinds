@@ -14,10 +14,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         "0110390039003232ea650e0000007a090000020001ff2530ffff0000e865000000000400005204000081");
 
     internal static bool SupportsLevelEightCreature(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 8 && actor.Length == 42 &&
-        (actor[1] == 97 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
+        level == 8 &&
+        (actor.Length == 38 && actor[1] == 0 && actor[18] == 1 &&
+            actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000061")) ||
+         actor.Length == 42 && actor[1] == 97 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
             actor[37] == 0x32 && actor[38] == 2 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x81 ||
-         actor[1] == 100 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
+         actor.Length == 42 && actor[1] == 100 && actor[18] == 2 && actor[34] == 2 && actor[35] == 0x28 && actor[36] == 0 &&
             actor[37] == 0x62 && actor[38] == 4 && actor[39] == 0x2a && actor[40] == 0 && actor[41] == 0x61);
 
     internal static bool SupportsLevelNineCreature(ushort level, ReadOnlySpan<byte> actor) =>

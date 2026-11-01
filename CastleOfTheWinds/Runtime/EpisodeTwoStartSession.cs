@@ -3352,9 +3352,15 @@ public sealed class EpisodeTwoStartSession
                         actorIndex = -1;
                     }
                 }
-                if (!thiefAction &&
-                    !((thiefDefaultFallback || IsRecoveredC2ThiefCommonTurn(actor)) &&
-                      RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages)))
+                bool commonThiefTurn = IsRecoveredC2ThiefCommonTurn(actor);
+                if (!thiefAction && (thiefDefaultFallback || commonThiefTurn))
+                {
+                    if (commonThiefTurn && ItemStore.Word(actor, 32) >= 10 && IsC2ThiefCounterAction(data, actor))
+                        ItemStore.Put(actor, 32, unchecked((ushort)(ItemStore.Word(actor, 32) - 1)));
+                    if (!RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages))
+                        throw new NotSupportedException($"C2 generated-floor species-0 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, state 0x{ItemStore.Word(actor, 30):x4}, action counter 0x{ItemStore.Word(actor, 32):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
+                }
+                else if (!thiefAction)
                     throw new NotSupportedException($"C2 generated-floor species-0 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, state 0x{ItemStore.Word(actor, 30):x4}, action counter 0x{ItemStore.Word(actor, 32):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
             }
             else if (actor[1] == 66)
@@ -3769,6 +3775,21 @@ public sealed class EpisodeTwoStartSession
     static bool IsRecoveredC2ThiefCommonTurn(byte[] actor) =>
         actor[1] == 0 && (ItemStore.Word(actor, 10) & 0x201) == 1 &&
         ItemStore.Word(actor, 32) is 0 or >= 10;
+
+    bool IsC2ThiefCounterAction(byte[] data, byte[] actor)
+    {
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        byte range = image.Data(image.Segments[15])[0x00bd + 4];
+        if (MovementRules.GetDistance(origin, player) >= range || !VisibilityRules.HasLineOfSight(origin, player, point =>
+                (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0))
+            return false;
+        bool inViewport = origin.X >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3d92)) &&
+            origin.X <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4ee4)) &&
+            origin.Y >= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4cee)) &&
+            origin.Y <= BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x3d06));
+        return inViewport || (actor[10] & 0x80) != 0;
+    }
 
     static bool IsRecoveredC2ThiefSummonClockOnlyTurn(byte[] actor) =>
         actor[1] == 0 && (ItemStore.Word(actor, 10) & 0x201) == 1 &&
@@ -4723,6 +4744,7 @@ public sealed class EpisodeTwoStartSession
                     actor[25] = data[0x4e23];
                     EpisodeTwoCreatureAttackActions.Run(data, actor, image, messages, items);
                     due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
+                    if (actor[1] == 0 && due <= now) continue;
                     return due > now;
                 }
             }
