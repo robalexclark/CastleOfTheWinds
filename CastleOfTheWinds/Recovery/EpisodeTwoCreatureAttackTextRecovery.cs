@@ -46,10 +46,23 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         }
         if (type == 0)
         {
-            string attackText = FormatActorText(image, species, 0x1a);
-            int verbIndex = attackText.IndexOf("%i", StringComparison.Ordinal);
-            if (verbIndex < 0) throw new InvalidDataException("C2 ordinary attack text template lost its verb token.");
-            return attackText[..verbIndex] + OriginalTextRecovery.Read(image, 0x216) + attackText[(verbIndex + 2)..];
+            if (repeats == 1)
+            {
+                string attackText = FormatActorText(image, species, 0x1a);
+                int verbIndex = attackText.IndexOf("%i", StringComparison.Ordinal);
+                if (verbIndex < 0) throw new InvalidDataException("C2 ordinary attack text template lost its verb token.");
+                return attackText[..verbIndex] + OriginalTextRecovery.Read(image, 0x216) + attackText[(verbIndex + 2)..];
+            }
+            string repeated = FormatActorText(image, species, (ushort)(hits == 0 ? 0xd5 : 0xd3))
+                .Replace("%i", OriginalTextRecovery.Read(image, 0x216), StringComparison.Ordinal);
+            int repeatedCountPosition = repeated.IndexOf("%d", StringComparison.Ordinal);
+            if (repeatedCountPosition >= 0)
+                repeated = repeated[..repeatedCountPosition] + repeats.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                    repeated[(repeatedCountPosition + 2)..];
+            repeated = repeated.Replace("%d", hits.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("%z", hits == 1 ? "" : "s", StringComparison.Ordinal);
+            if (repeated.Contains('%')) throw new NotSupportedException("C2 repeated ordinary-attack text has an unrecovered format token.");
+            return repeated;
         }
         if (type == 28)
         {
@@ -120,7 +133,8 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         string determiner = nameId is 0x367 or 0x368 ? ""
             : OriginalTextRecovery.Read(image, template.StartsWith("%t", StringComparison.Ordinal) ? (ushort)0x376 : (ushort)0x377);
         string text = template.Replace("%t%i", determiner + name, StringComparison.Ordinal);
-        if (templateId != 0x1a && text.Contains('%')) throw new NotSupportedException("C2 creature attack text has an unrecovered format token.");
+        if (templateId is not (0x1a or 0xd3 or 0xd5) && text.Contains('%'))
+            throw new NotSupportedException("C2 creature attack text has an unrecovered format token.");
         return text;
     }
 }

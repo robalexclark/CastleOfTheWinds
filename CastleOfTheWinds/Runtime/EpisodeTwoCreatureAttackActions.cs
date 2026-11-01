@@ -200,11 +200,6 @@ internal static class EpisodeTwoCreatureAttackActions
 
         if (!perRound && hits != 0)
         {
-            if (gruesomeTrollDoubleAttack && hits == 2)
-            {
-                messages.Add("The Gruesome Troll attacks you 2 times and hits you 2 times!");
-                return;
-            }
             messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, hits, repeats));
             if (globParalysis) messages.Add("You can't move!");
         }
