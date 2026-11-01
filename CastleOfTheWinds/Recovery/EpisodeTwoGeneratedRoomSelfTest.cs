@@ -2870,6 +2870,82 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                     !actualHeap.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
                 throw new InvalidDataException($"C2 level-six eleventh action {branch.GetProperty("action").GetUInt16()} differs from native movement, gameplay data, RNG, messages or complete heap.");
 
+        }
+        Console.WriteLine("PASS C2 fresh level-six eleventh movement: eight native branches from one exact tenth-action result match gameplay data, RNG, messages and complete heap.");
+    }
+
+    static void ReplayLevelSixTwelfthMovement(NeImage image, RecoveredEpisodeTwoStartWorld sourceWorld,
+        Dictionary<ushort, byte[]> caches, DateTime clock)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-twelfth-movement-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "e2c00ae835d562e5c00f8d88ce7c9197e03081a5ff781ebcd125a3c5a6af2cae")
+            throw new InvalidDataException("C2 level-six twelfth-movement fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        JsonElement[] frontiers = root.GetProperty("frontiers").EnumerateArray().ToArray();
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("parentFixtureSha256").GetString() != "e80807b597944221eb5c6463c0af2da891105862d5d173f9e69bc2df1f274cfb" ||
+            root.GetProperty("parentResultSha256").GetString() != "3a4e06f98bdb0487be29459fc33360c00aeff5ed9ad9585edf306e81edd45ff1" ||
+            root.GetProperty("resultSha256").GetString() != "bcfe57bda16223dec6016f0996d3fc3ca5e5c7d18a078631e5b92fffc9f1d1dc" ||
+            frontiers.Length != 5 || frontiers.Any(item => item.GetProperty("cases").GetArrayLength() != 8))
+            throw new InvalidDataException("C2 level-six twelfth-movement fixture lineage or branch count changed.");
+
+        foreach (JsonElement frontier in frontiers)
+        foreach (JsonElement branch in frontier.GetProperty("cases").EnumerateArray())
+        {
+            RecoveredEpisodeTwoStartWorld branchWorld = sourceWorld with
+            {
+                Player = sourceWorld.Player with
+                {
+                    Data = sourceWorld.Player.Data.ToArray(),
+                    Items = sourceWorld.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+                },
+                MapObjects = sourceWorld.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+                ObjectHandles = sourceWorld.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value)
+            };
+            var session = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true, readLocalClock: () => clock,
+                startupTimeZone: StartupClockRules.CompiledDefault, generatedFloorCaches: caches);
+            session.Move(10);
+            foreach (ushort action in new ushort[] { 3, 3, 3, 3, 3, 5, 1, 5, 1, 5,
+                         frontier.GetProperty("eleventhAction").GetUInt16() }) session.Move(action);
+            byte[] sourceData = session.World.Player.Data;
+            JsonElement source = frontier.GetProperty("source");
+            byte[] expectedSource = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedSourceHeap = source.GetProperty("allocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            if (!sourceData.AsSpan(0, 0x6000).SequenceEqual(expectedSource.AsSpan(0, 0x6000)) ||
+                session.World.Player.Items.Count != expectedSourceHeap.Count || expectedSourceHeap.Any(pair =>
+                    !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 level-six twelfth-movement prefix does not reach its native source.");
+
+            JsonElement state = branch.GetProperty("state");
+            byte[] expected = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedHeap = state.GetProperty("allocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            EpisodeTwoMoveResult actual = session.Move(branch.GetProperty("action").GetUInt16());
+            Dictionary<ushort, byte[]> actualHeap = session.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles)
+                if (!actualHeap.ContainsKey(pair.Value)) actualHeap.Add(pair.Value, session.World.MapObjects[pair.Key]);
+                else if (!actualHeap[pair.Value].AsSpan().SequenceEqual(session.World.MapObjects[pair.Key]))
+                    throw new InvalidDataException("C2 level-six twelfth-movement map-object heap copy differs.");
+            string message = string.Join("\n", branch.GetProperty("statusDelta").EnumerateArray()
+                .Select(call => call[1].GetString()));
+            bool moved = expected[0x4e23] != sourceData[0x4e23] || expected[0x4e22] != sourceData[0x4e22];
+            if (actual.Moved != moved || actual.Message != (message.Length == 0 ? null : message) ||
+                !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000)) ||
+                ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(expected, 0x4fca) ||
+                session.GeneratedFloorNextHandle != state.GetProperty("nextHandle").GetUInt16() ||
+                actualHeap.Count != expectedHeap.Count || expectedHeap.Any(pair =>
+                    !actualHeap.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 level-six twelfth action {frontier.GetProperty("eleventhAction").GetUInt16()}/{branch.GetProperty("action").GetUInt16()} differs from native gameplay state.");
+
             byte[] beforeRefusal = session.World.Player.Data.ToArray();
             Dictionary<ushort, byte[]> heapBeforeRefusal = session.World.Player.Items
                 .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
@@ -2877,16 +2953,16 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             try
             {
                 session.Move(1);
-                throw new InvalidDataException("C2 level-six twelfth action was admitted beyond its captured frontier.");
+                throw new InvalidDataException("C2 level-six thirteenth action was admitted beyond its captured frontier.");
             }
             catch (NotSupportedException exception) when (exception.Message.Contains(
                        "C2 level-six movement requires", StringComparison.Ordinal)) { }
             if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeRefusal) ||
                 session.GeneratedFloorNextHandle != nextHandleBeforeRefusal || heapBeforeRefusal.Any(pair =>
                     !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
-                throw new InvalidDataException("C2 level-six twelfth-action refusal changed gameplay data, allocator or heap.");
+                throw new InvalidDataException("C2 level-six thirteenth-action refusal changed gameplay data, allocator or heap.");
         }
-        Console.WriteLine("PASS C2 fresh level-six eleventh movement: eight native branches from one exact tenth-action result match gameplay data, RNG, messages and complete heap.");
+        Console.WriteLine("PASS C2 fresh level-six twelfth movement: 40 native branches from five exact eleventh-action frontiers match gameplay data, RNG, messages and complete heap.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
@@ -5792,6 +5868,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelSixNinthMovement(image, freshWorld, freshCaches, freshClock);
         ReplayLevelSixTenthMovement(image, freshWorld, freshCaches, freshClock);
         ReplayLevelSixEleventhMovement(image, freshWorld, freshCaches, freshClock);
+        ReplayLevelSixTwelfthMovement(image, freshWorld, freshCaches, freshClock);
         ReplayLevelSixFreshSearch(image, root, freshWorld, freshCaches, freshClock);
         JsonElement[] nativeMovementCases = root.GetProperty("level7Movement").EnumerateArray().ToArray();
         if (!nativeMovementCases.Select(item => item.GetProperty("action").GetUInt16())
