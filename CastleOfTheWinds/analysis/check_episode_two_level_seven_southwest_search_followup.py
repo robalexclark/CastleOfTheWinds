@@ -81,12 +81,48 @@ for action in range(1, 9):
         trace = native["stop_transition_trace"]()
     movement_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
 
+south_state1 = movement_cases[4]["state"]
+restore(south_state1)
+south_data = bytes.fromhex(south_state1["dataSegment"])
+if (south_data[0x4e23], south_data[0x4e22]) != (48, 44):
+    raise RuntimeError("Captured south exit from the secret door no longer reaches (48,44).")
+next_movement_cases = []
+for action in range(1, 9):
+    restore(south_state1)
+    g["status_calls"].clear()
+    g["user_calls"].clear()
+    native["start_transition_trace"]()
+    try:
+        native["invoke_player_action"](action)
+    finally:
+        trace = native["stop_transition_trace"]()
+    next_movement_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
+
+south_state2 = next_movement_cases[4]["state"]
+restore(south_state2)
+south_data = bytes.fromhex(south_state2["dataSegment"])
+if (south_data[0x4e23], south_data[0x4e22]) != (48, 45):
+    raise RuntimeError("Second captured south exit no longer reaches (48,45).")
+third_movement_cases = []
+for action in range(1, 9):
+    restore(south_state2)
+    g["status_calls"].clear()
+    g["user_calls"].clear()
+    native["start_transition_trace"]()
+    try:
+        native["invoke_player_action"](action)
+    finally:
+        trace = native["stop_transition_trace"]()
+    third_movement_cases.append(dict(action=action, trace=trace, state=native["capture"]()))
+
 result = dict(sourceSha256=native["native"]["SOURCE_HASH"],
               parentFixtureSha256=hashlib.sha256(parent_bytes).hexdigest(),
               parentResultSha256=parent["resultSha256"], searches=searches,
               doorEntry=dict(action=5, source=door_source, trace=door_trace, state=door_state),
               movementCases=movement_cases,
-              limitation="Three repeated native Search actions reveal one door, followed by the captured south entry and eight next movement outcomes.")
+              nextFrontier=dict(action=5, source=south_state1, cases=next_movement_cases),
+              nextFrontier2=dict(action=5, source=south_state2, cases=third_movement_cases),
+              limitation="Three repeated native Search actions reveal one door, followed by the captured south entry and three eight-direction movement frontiers.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 compressed = gzip.compress(json.dumps(result, separators=(",", ":")).encode(), compresslevel=9, mtime=0)
 OUTPUT.write_bytes(compressed)
@@ -94,4 +130,5 @@ print(json.dumps(dict(output=str(OUTPUT), resultSha256=result["resultSha256"],
                       compressedSha256=hashlib.sha256(compressed).hexdigest(),
                       searchCount=len(searches), handlerCalls=[len(item["trace"]["handlerCalls"]) for item in searches],
                       randomCalls=[len(item["trace"]["randomCalls"]) for item in searches],
-                      movementCount=len(movement_cases)), indent=2))
+                      movementCount=len(movement_cases), nextMovementCount=len(next_movement_cases),
+                      thirdMovementCount=len(third_movement_cases)), indent=2))

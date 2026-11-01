@@ -4323,7 +4323,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         string followupPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-search-followup-oracle.json.gz"));
         byte[] followupCompressed = File.ReadAllBytes(followupPath);
-        if (Convert.ToHexStringLower(SHA256.HashData(followupCompressed)) != "1db0b812d2f97d17440262804f39d17061dbef4251d493498a19dd137601a8e4")
+        if (Convert.ToHexStringLower(SHA256.HashData(followupCompressed)) != "1760b85dcc02b92801a6fd7d747f06650a0e5794623e4bbe78e00d0767ede546")
             throw new InvalidDataException("C2 level-seven southwest Search follow-up fixture bytes changed.");
         using var followupStream = new MemoryStream(followupCompressed);
         using var followupGzip = new GZipStream(followupStream, CompressionMode.Decompress);
@@ -4332,10 +4332,14 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (followupRoot.GetProperty("sourceSha256").GetString() != image.Sha256 ||
             followupRoot.GetProperty("parentFixtureSha256").GetString() != "8c752ac074a792e851ce5de057feefa27dd0dd01e09c36ec182d17eead304eab" ||
             followupRoot.GetProperty("parentResultSha256").GetString() != "6a1e4e380d616b41b0b69661e604cf7dfce43bf537cf884cd9ca1b983529aec0" ||
-            followupRoot.GetProperty("resultSha256").GetString() != "59cf525333e15e51bb6563d4b395c48355b3f4c20aff631422a9e564226e5951" ||
+            followupRoot.GetProperty("resultSha256").GetString() != "4e9bba7176a33511e941abbd231cdc61ce1aac5ea7fdced19037f51343b5cda0" ||
             followupRoot.GetProperty("searches").GetArrayLength() != 3 ||
             followupRoot.GetProperty("doorEntry").GetProperty("action").GetUInt16() != 5 ||
-            followupRoot.GetProperty("movementCases").GetArrayLength() != 8)
+            followupRoot.GetProperty("movementCases").GetArrayLength() != 8 ||
+            followupRoot.GetProperty("nextFrontier").GetProperty("action").GetUInt16() != 5 ||
+            followupRoot.GetProperty("nextFrontier").GetProperty("cases").GetArrayLength() != 8 ||
+            followupRoot.GetProperty("nextFrontier2").GetProperty("action").GetUInt16() != 5 ||
+            followupRoot.GetProperty("nextFrontier2").GetProperty("cases").GetArrayLength() != 8)
             throw new InvalidDataException("C2 southwest Search follow-up fixture lineage or native trace changed.");
 
         byte[] expectedData;
@@ -4375,7 +4379,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
             throw new InvalidDataException("C2 southwest movement through the Search-revealed door differs from native data, allocator or complete heap.");
 
-        foreach (JsonElement movement in followupRoot.GetProperty("movementCases").EnumerateArray())
+        EpisodeTwoStartSession CreateDoorSession()
         {
             RecoveredEpisodeTwoStartWorld movementWorld = searchWorld with
             {
@@ -4397,6 +4401,12 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             movementSession.Move(42);
             foreach (JsonElement _ in followupRoot.GetProperty("searches").EnumerateArray()) movementSession.Move(42);
             movementSession.Move(5);
+            return movementSession;
+        }
+
+        foreach (JsonElement movement in followupRoot.GetProperty("movementCases").EnumerateArray())
+        {
+            var movementSession = CreateDoorSession();
             byte sourceX = movementSession.World.Player.Data[0x4e23], sourceY = movementSession.World.Player.Data[0x4e22];
             ushort action = movement.GetProperty("action").GetUInt16();
             EpisodeTwoMoveResult actual = movementSession.Move(action);
@@ -4419,7 +4429,86 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 throw new InvalidDataException($"C2 southwest post-door movement action {action} differs from native data, message, allocator or complete heap.");
         }
 
-        Console.WriteLine("PASS C2 level-seven southwest movement and Search: native route, four dispatcher Search calls, revealed-door entry and follow-up movement frontier are covered.");
+        JsonElement nextFrontier = followupRoot.GetProperty("nextFrontier");
+        byte[] expectedFrontierData = Convert.FromHexString(nextFrontier.GetProperty("source").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedFrontierRecords = nextFrontier.GetProperty("source").GetProperty("allocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        foreach (JsonElement movement in nextFrontier.GetProperty("cases").EnumerateArray())
+        {
+            var movementSession = CreateDoorSession();
+            movementSession.Move(nextFrontier.GetProperty("action").GetUInt16());
+            Dictionary<ushort, byte[]> actualFrontierRecords = movementSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in movementSession.World.ObjectHandles)
+                actualFrontierRecords[pair.Value] = movementSession.World.MapObjects[pair.Key];
+            if (!movementSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedFrontierData.AsSpan(0, 0x6000)) ||
+                movementSession.GeneratedFloorNextHandle != nextFrontier.GetProperty("source").GetProperty("nextHandle").GetUInt16() ||
+                actualFrontierRecords.Count != expectedFrontierRecords.Count || expectedFrontierRecords.Any(pair =>
+                    !actualFrontierRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("Managed southwest route does not reach the captured post-door movement frontier.");
+
+            byte sourceX = movementSession.World.Player.Data[0x4e23], sourceY = movementSession.World.Player.Data[0x4e22];
+            ushort action = movement.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult actual = movementSession.Move(action);
+            JsonElement expectedState = movement.GetProperty("state");
+            expectedData = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            expectedRecords = expectedState.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            actualSearchRecords = movementSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in movementSession.World.ObjectHandles)
+                actualSearchRecords[pair.Value] = movementSession.World.MapObjects[pair.Key];
+            expectedSearchMessages = expectedState.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+            bool expectedMoved = expectedData[0x4e23] != sourceX || expectedData[0x4e22] != sourceY;
+            if (actual.Moved != expectedMoved || actual.Message !=
+                    (expectedSearchMessages.Length == 0 ? null : string.Join("\n", expectedSearchMessages)) ||
+                !movementSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                movementSession.GeneratedFloorNextHandle != expectedState.GetProperty("nextHandle").GetUInt16() ||
+                actualSearchRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 southwest continuation movement action {action} differs from native data, message, allocator or complete heap.");
+        }
+
+        JsonElement nextFrontier2 = followupRoot.GetProperty("nextFrontier2");
+        byte[] expectedFrontier2Data = Convert.FromHexString(nextFrontier2.GetProperty("source").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedFrontier2Records = nextFrontier2.GetProperty("source").GetProperty("allocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        foreach (JsonElement movement in nextFrontier2.GetProperty("cases").EnumerateArray())
+        {
+            var movementSession = CreateDoorSession();
+            movementSession.Move(nextFrontier.GetProperty("action").GetUInt16());
+            movementSession.Move(nextFrontier2.GetProperty("action").GetUInt16());
+            Dictionary<ushort, byte[]> actualFrontierRecords = movementSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in movementSession.World.ObjectHandles)
+                actualFrontierRecords[pair.Value] = movementSession.World.MapObjects[pair.Key];
+            if (!movementSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedFrontier2Data.AsSpan(0, 0x6000)) ||
+                movementSession.GeneratedFloorNextHandle != nextFrontier2.GetProperty("source").GetProperty("nextHandle").GetUInt16() ||
+                actualFrontierRecords.Count != expectedFrontier2Records.Count || expectedFrontier2Records.Any(pair =>
+                    !actualFrontierRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("Managed southwest route does not reach the captured second post-door movement frontier.");
+
+            byte sourceX = movementSession.World.Player.Data[0x4e23], sourceY = movementSession.World.Player.Data[0x4e22];
+            ushort action = movement.GetProperty("action").GetUInt16();
+            EpisodeTwoMoveResult actual = movementSession.Move(action);
+            JsonElement expectedState = movement.GetProperty("state");
+            expectedData = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            expectedRecords = expectedState.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(), item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            actualSearchRecords = movementSession.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in movementSession.World.ObjectHandles)
+                actualSearchRecords[pair.Value] = movementSession.World.MapObjects[pair.Key];
+            expectedSearchMessages = expectedState.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+            bool expectedMoved = expectedData[0x4e23] != sourceX || expectedData[0x4e22] != sourceY;
+            if (actual.Moved != expectedMoved || actual.Message !=
+                    (expectedSearchMessages.Length == 0 ? null : string.Join("\n", expectedSearchMessages)) ||
+                !movementSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                movementSession.GeneratedFloorNextHandle != expectedState.GetProperty("nextHandle").GetUInt16() ||
+                actualSearchRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualSearchRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 southwest second continuation action {action} differs from native data, message, allocator or complete heap.");
+        }
+
+        Console.WriteLine("PASS C2 level-seven southwest movement and Search: native route, four dispatcher Search calls, revealed-door entry and three continuation movement frontiers are covered.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
