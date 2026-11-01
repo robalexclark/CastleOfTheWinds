@@ -2763,11 +2763,23 @@ public sealed class EpisodeTwoStartSession
             HashWorldHeap(world) == "20ed1dbd434d8de0e21a7b5e030513528eb377fc94e42269b91351e9fa0330a6" &&
             completeObjectTable && capturedLevelSevenCaches && generatedFloorCaches.TryGetValue(0xa00a, out byte[]? levelSevenCache) &&
             Convert.ToHexStringLower(SHA256.HashData(levelSevenCache)) == "a56cb46b94eaa286d0100afd3f69652ef42abb8043cba3ee192650304de227d0";
+        bool capturedSouthwestStairReentry = connection.DestinationLevel == 7 && Word(data, 0x0096) == 6 && action == 10 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "03455714c80ccc9be4a431d7484e0d993135f8554615c006ede400bffca72ef1" &&
+            HashWorldHeap(world) == "f8f0efb5aedbef7239941e5d40aedc4d728a2dfc258d7be36ad659a4a799a245" &&
+            generatedFloorNextHandle == 0x63e6 && completeObjectTable && capturedLevelSevenCaches &&
+            generatedFloorCaches.TryGetValue(0xa00a, out byte[]? southwestLevelSevenCache) &&
+            Convert.ToHexStringLower(SHA256.HashData(southwestLevelSevenCache)) == "451e96a7b7e389b9b464985932235bce8d3d457e9358482a05c7992898124808";
         bool capturedLevelSevenReturn = connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "ca6c1e7acfd32f2b375945753787f85c476015e4fd949ff675cf783767e3caa0" &&
             HashWorldHeap(world) == "82b3b00a0bc1e4c09aa357bd5cf28d57f6b39e44477423e03195d972821d2942" &&
             completeObjectTable && capturedLevelSevenCaches && generatedFloorCaches.TryGetValue(0xa008, out byte[]? levelSixCache) &&
             Convert.ToHexStringLower(SHA256.HashData(levelSixCache)) == "a0edc41f0e42e49c037154acd530a5da523bba2cbea5cc8a7f281c5f53bd8dd2";
+        bool capturedLevelSevenSouthwestReturn = connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "60014b695767bef0f7490ff6fe31c723db65856f609ecc48f137ee1e41898d3f" &&
+            HashWorldHeap(world) == "e62698f40781c4e4233eb3d7a79ebdeb724413cbe0c2acd74ff88a659d2a5483" &&
+            generatedFloorNextHandle == 0x6338 && completeObjectTable && capturedLevelSevenCaches &&
+            generatedFloorCaches.TryGetValue(0xa008, out byte[]? southwestLevelSixCache) &&
+            Convert.ToHexStringLower(SHA256.HashData(southwestLevelSixCache)) == "b73e4d906bc44468b379c3ee15b91786c3c1264a42d961abae1ce1f38d338e00";
         bool capturedLevelEightEntry = connection.DestinationLevel == 8 && Word(data, 0x0096) == 7 &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "40b154e473219269e0ab5eb81314c20b7283a8d114319f8f24dfb1e9d8a019df" &&
             HashWorldHeap(world) == "b7e07231e90b1504a9f5b162eb10bd9e86e412885c22e118d7e0e377c6bce96f" &&
@@ -2828,7 +2840,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelTenReturnDown && capturedLevelTenReturnDataSha256 ==
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
             capturedLevelTenReturnHeapSha256 == HashWorldHeap(world);
-        if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry &&
+        if (connection.DestinationLevel is < 3 or > 6 && !capturedLevelSevenEntry && !capturedLevelSevenSouthwestEntry && !capturedLevelSevenReentry && !capturedSouthwestStairReentry &&
             !capturedLevelEightEntry && !capturedLevelNineDescent && !capturedLevelNineToTen && !capturedLevelTenToEleven &&
             !capturedLevelElevenToTen && !capturedLevelTenReturnToEleven && !capturedLevelElevenToTwelve &&
             !capturedLevelTwelveToThirteen && !capturedLevelNineteenToTwenty)
@@ -2840,18 +2852,19 @@ public sealed class EpisodeTwoStartSession
              HashWorldHeap(world) != "c288bbbef2705adc14b69a4d41b7d01cec050a17a57fa129e89b0985114e286d" ||
              !completeObjectTable))
             throw new NotSupportedException("C2 level-six stair entry is recovered only for the captured level-five source state and complete map-object table.");
-        if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 && !capturedLevelSevenReturn)
+        if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 && !capturedLevelSevenReturn && !capturedLevelSevenSouthwestReturn)
             throw new NotSupportedException("C2 level-seven up-stair return is recovered only for its captured floor and matching level-six cache.");
         EpisodeTwoMoveResult result = MoveGeneratedDungeonFloorToLevel(CloneWorld(world), connection.DestinationLevel,
             connection.DestinationEntry, capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
             capturedLevelElevenToTwelve || capturedLevelTwelveToThirteen ? 0xee87675e : null,
-            [], actionAlreadyAdvanced: false, stairTransition: true);
-        if (capturedLevelSevenEntry || capturedLevelSevenSouthwestEntry || capturedLevelSevenReentry)
+            [], actionAlreadyAdvanced: false, stairTransition: true,
+            capturedSouthwestReturn: capturedLevelSevenSouthwestReturn);
+        if (capturedLevelSevenEntry || capturedLevelSevenSouthwestEntry || capturedLevelSevenReentry || capturedSouthwestStairReentry)
         {
             capturedLevelSevenFloor = true;
             capturedLevelSixFloor = false;
         }
-        else if (capturedLevelSevenReturn)
+        else if (capturedLevelSevenReturn || capturedLevelSevenSouthwestReturn)
         {
             capturedLevelSevenFloor = false;
             capturedLevelSixFloor = true;
@@ -3093,7 +3106,7 @@ public sealed class EpisodeTwoStartSession
 
     EpisodeTwoMoveResult MoveGeneratedDungeonFloorToLevel(RecoveredEpisodeTwoStartWorld stagedWorld,
         ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
-        bool actionAlreadyAdvanced, bool stairTransition = false)
+        bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false)
     {
         byte[] data = stagedWorld.Player.Data;
         bool capturedAlternateSeedStairEntry = stairTransition && Word(data, 0x0096) == 5 &&
@@ -3170,9 +3183,12 @@ public sealed class EpisodeTwoStartSession
             if (!stagedCaches.Remove(destinationCacheHandle, out byte[]? cache))
                 throw new NotSupportedException("C2 generated-level cache handle has no session-owned floor payload.");
             uint worldClock = ItemStore.Read32(data, 0x3d0a);
+            uint savedClock = BinaryPrimitives.ReadUInt32LittleEndian(cache);
             stagedWorld = EpisodeTwoLevelCacheRecovery.Decode(cache, stagedWorld, items, out int consumed);
             if (consumed != cache.Length) throw new InvalidDataException("C2 generated-level cache restore left unread bytes.");
             ItemStore.Put32(data, 0x3d0a, worldClock);
+            if (capturedSouthwestReturn)
+                AdvanceSouthwestCachedDayEvent(data, items, savedClock, worldClock);
             ItemStore.Put(data, destinationDescriptor, (ushort)0);
         }
         else
@@ -3245,6 +3261,21 @@ public sealed class EpisodeTwoStartSession
         nextGeneratedCacheHandle = checked((ushort)(sourceCacheHandle + 2));
         messages = [.. messages, .. expiryMessages, .. actorMessages];
         return new(true, ReadState(), messages.Length == 0 ? null : string.Join("\n", messages));
+    }
+
+    static void AdvanceSouthwestCachedDayEvent(byte[] data, ItemStore items, uint savedClock, uint worldClock)
+    {
+        uint elapsed = unchecked(worldClock - savedClock) / 600;
+        byte[][] actors = ReadScheduledActors(data, items);
+        if (elapsed != 5 || Word(data, 0x425a) != 0 || Word(data, 0x4ee6) != 1 ||
+            Word(data, 0x4ee8) != 0x90 || Word(data, 0x4eea) != 0 || Word(data, 0x4eec) != 0 ||
+            Word(data, 0x4eee) != 0 || !actors.Any(actor => actor[1] == 0x13) ||
+            !actors.Any(actor => actor[1] == 0x88))
+            throw new NotSupportedException("C2 southwest cached return reached an unrecovered native day-list state.");
+
+        // Native 1068:0332 advances the stage-zero 0x90 callback and leaves six days on stage one.
+        ItemStore.Put(data, 0x4ee6, 6);
+        ItemStore.Put(data, 0x4eea, 1);
     }
 
     internal bool RunGeneratedFloorActors(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
