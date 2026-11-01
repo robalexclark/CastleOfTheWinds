@@ -452,7 +452,42 @@ public sealed class EpisodeTwoStartSession
         "7a2c2f495a3b9061a1a4b573f2360b089e437455c0eb6b5096ee3c5ac155dcdd:ed97a13b192fb284ca6bffa4fad98f62141661e367dd3123a38c45e735f681bc",
         "0abb11ef1727d43a34075b3b3cb19f3e3301fdd5f1443fa2acd149fbc1aaad3b:21fdb524e929cb8acc690c2503685c4cb798a55e611b9f64fecb8c48cc20ad25",
         "24df1090e9e49d8d96db63aa568310457982a689f605d49c684dc9b98c62bf92:4f861fb7c043dc3b0d0a873386f2828adb395698987b4b9e5a01ea2a7a022623",
-        "7e4f0b079a8e8e37d15007747a80c5d874824ac396da96a60dfb1a13fbd78732:562beff5fad353cb7cfda2a2b672071cc95468386295addc53aba90a745aa180"
+        "7e4f0b079a8e8e37d15007747a80c5d874824ac396da96a60dfb1a13fbd78732:562beff5fad353cb7cfda2a2b672071cc95468386295addc53aba90a745aa180",
+        "8d5a5e3562994e489430f92dd2dd47f7a94937ef3c89f1df8a7f5db655aea3a2:91209ab22d074cadedf2140b07ac1f2ce484101eb442474b59a128a81c1c4cbf",
+        "472da16a3e7dd998bb4a30db438cab49c921406658b82a365ab96193f988d653:1ab3651120a5dfb8cb6938322c6939dde096bd10e883e22779d1cc8a0abd7c7d",
+        "4a9a9a25b19c13ed56966148c4a8ccf2681c00a79a048035530d5a311dad25ce:e766ba34de64c7838987ac560461418d6571c723efb14bfc0d8e257681644e62",
+        "a22ee2fb27235c04fdbd87860db1c1f0d37b58b1834c929ee27dbc0ed4a31010:1ab3651120a5dfb8cb6938322c6939dde096bd10e883e22779d1cc8a0abd7c7d",
+        "2c93c93cb3d5f4f86f30c9aa615b6ddd149a956615dc568244df68f595785d1a:1ab3651120a5dfb8cb6938322c6939dde096bd10e883e22779d1cc8a0abd7c7d",
+        "d778dd6dc086b2e79e6f91b56ecaeab76fabb3e8f6d03125c548d79022c1c085:50e4fa48b7e83a9f157292a8c5c9944357b9a47116ca8c8f68f0aeb2b7037fd3",
+        "ac5d1ef3c335b78269496b2ffe184914cb4d019078bdcb3cc6d275c2ebfd97e9:c4c0e008c4c0149e0e654a8228d199ddfc7ca65929ffb717ccc5845ec1864089",
+        "3a04d28afca4ae47f6e845910bf2f48c3a3019245e6e748829d2bb9adf67e35c:732ae410074c20ca7753c7843b4b0ccab517e571528196cacb4f757dc03d0ca7",
+        "6a266afad2eac3df8a6c8c38d9c381a8fe71007e4cf5c2a02128fe588edcc590:3658feff4f976628b598a654b048e80ebd6945b1785479ef18b5719f368dbbc9",
+        "35c214b2cdf5c63987b134e93cd07b22961ddbea5b58993dc9ab6fa91e112fef:c56446f6f1fcf44d1cb2d597f07fce70ddb0ac2cc387e073c311ddfd5e74cd25",
+        "6e3c7d50fbccad35fdfdcec9db5a5e6754d4627495f954388b68b6df05b7dfc2:3658feff4f976628b598a654b048e80ebd6945b1785479ef18b5719f368dbbc9",
+        "cedf9d9106bbd017219e21344f111c31642956343135d242b2020d69430cb260:c56446f6f1fcf44d1cb2d597f07fce70ddb0ac2cc387e073c311ddfd5e74cd25",
+        "25640be6425ac8aec73412307e8c7944e5bab72d796d8cf0ccb00e6849b68562:3658feff4f976628b598a654b048e80ebd6945b1785479ef18b5719f368dbbc9",
+        "d246be170e173073e09024ef97c70d661dbe76ab8f51a51fa9f54a50f072cc40:f7ced63932e65ae8dc4f06deaa5ab650ab9e35e3fac136ba7d4a5abc18e8624a",
+        "9a188fcf7fffe2b36749601eae57ed87d70c234914c4a26c46c5900e9632c173:6679f79895411decc43a048ffc351a3794442399406d0a72782dd1e932fb6b2e",
+        "8430743464c8c4b47bf3c80041a9bbc3e8788d743ca176fff54aabdebb81d972:fc97cdae6ae0ef0cb6abd98e0ebeb14b365a54f4738f13d04399735ba63b75a7",
+        "595e3c041c038b0c77a58ff30f86dc952c6be5bc514fac7c81da65177acae374:8fc36d95470618bc0f5f2063d9ebae4e5d3f4f2a2ca299e565db1288011093c2",
+        "9effdcf5d040c7173d2587255a2d406dbdd23494ab9f0239694e62b3e8215918:02f5cb847987867b9efe2ed7e8cfbd5767448d8f74e25d8969173c106551aa8e",
+        "b885feec0686742d7df42c459c9eda3bbc9e6f2b94c7f278de5c9eebfa21a000:8fc36d95470618bc0f5f2063d9ebae4e5d3f4f2a2ca299e565db1288011093c2",
+        "27d4262cf29ea37b5ab0754780471f9c1efae32c7cc9a6b2e518dc6c31fb058a:846d773fe1140e29055795aef415ebe6326591dcd540cec9aafd920dba7fc7cb",
+        "11823e0b84b26a140da828950d9fc48c3b5d186c0874a595ccab427919b5cf1c:7d440eca9db5925ed07389965b282c88ca01b2ca78a4a1491f2cb964f1f36c2d",
+        "adf1f8f942194e040ed4e9a597177347b78ce0a03faee1b110688de820359bcd:c4c0e008c4c0149e0e654a8228d199ddfc7ca65929ffb717ccc5845ec1864089",
+        "f837dc40824ae59cd66eda373039b902493f292a8a85bd2523d7b151ce5476ac:02f5cb847987867b9efe2ed7e8cfbd5767448d8f74e25d8969173c106551aa8e",
+        "4987a995ff59c2d9dbb3d0b335dd346c0422d5b8a8aa9beead80f9703ead8394:5b7610481664a35fee7a18804f7a2e81b88b325b574461017b8f91058b37c3ee",
+        "e917a13343b5b80540fece547146e911fdf13347f42c3df26924c884e18a0176:846d773fe1140e29055795aef415ebe6326591dcd540cec9aafd920dba7fc7cb",
+        "a2facefc4342e39629345e6c48e7796c12e8a12924ccc919f90e41954e30f2de:c4c0e008c4c0149e0e654a8228d199ddfc7ca65929ffb717ccc5845ec1864089",
+        "2b3b0ee3da69785f7be30216d7ecfb262ea94d03f6731c71624755909393705e:02f5cb847987867b9efe2ed7e8cfbd5767448d8f74e25d8969173c106551aa8e",
+        "d4bf0f3bbe8d1bda1c7b742c6fb6e4366ffa6fde66ed6dbcf70193f2493bbd42:93269ba4b027233bc7ba8764c86c087d761ab8b9c62b775ef7f75b4f92ada9aa",
+        "7c908400e766ab845ecf05bf9de98160726604ad41c43ff7e43c4bd4cf2efa24:846d773fe1140e29055795aef415ebe6326591dcd540cec9aafd920dba7fc7cb",
+        "bcb66e93b531afa2f14215633dcd3fa9fbfd37c93fbeba907b8ac0db159da63d:02f5cb847987867b9efe2ed7e8cfbd5767448d8f74e25d8969173c106551aa8e",
+        "8aad7d6376792d95d7f6ae8045f287f7fb87fb869d5655afc9c243b4ff947acf:93269ba4b027233bc7ba8764c86c087d761ab8b9c62b775ef7f75b4f92ada9aa",
+        "e79bbcb296636e322d0826d881e3751600f4446cbd932114512272ded769f10f:2f607c908e67ac52848ae75cba721531897aa12d4f6f3800ec6c64c761a2cbe1",
+        "48ace1b6f7491eb96e558b8bc8ab935a37366682feb6a792bfe7f4e9b25b5981:93269ba4b027233bc7ba8764c86c087d761ab8b9c62b775ef7f75b4f92ada9aa",
+        "e9b337e2907e3252f8a9de8410008b9b10ef60e7f9bb782e81233d16e576f27a:e040aabf638823c26a88cfe4d29ec4e270c240a7fb9e4cd2da3fb60c87099ecb",
+        "d3ac2595662946d1d14f82f7ed61f6fc0122ee735d64c2f255e53cff5ab90858:e040aabf638823c26a88cfe4d29ec4e270c240a7fb9e4cd2da3fb60c87099ecb"
     ];
     const string CapturedLevelThirteenSlowTrapInput =
         "dd9c27866443d7c05eac4545d57e7b2461c95b4a3eba4b99125d800b393c8cc7:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
@@ -812,7 +847,7 @@ public sealed class EpisodeTwoStartSession
             if (currentLevel == 13 && action is >= 1 and <= 8 &&
                 CapturedLevelThirteenStairwardFrontierInputs.Contains(stateInput, StringComparer.Ordinal) &&
                 capturedLevelThirteenStairwardFrontierConsumed.Add(stateInput))
-                return MoveGeneratedDungeonFloor(action);
+                return MoveGeneratedDungeonFloor(action, capturedLevelThirteenFrontier: true);
             if (currentLevel == 6 && action == 42)
             {
                 string dataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
@@ -2196,7 +2231,8 @@ public sealed class EpisodeTwoStartSession
         bool capturedLevelTwentySecondFrontier = false, bool capturedLevelTwentyThirdFrontier = false,
         bool capturedLevelTwentyFourthFrontier = false, bool capturedLevelTwentyFifthFrontier = false,
         bool capturedLevelTwentySixthFrontier = false, bool capturedLevelTwentySeventhFrontier = false,
-        bool capturedLevelTwentyTenthFrontier = false, bool capturedLevelTwentyEleventhFrontier = false)
+        bool capturedLevelTwentyTenthFrontier = false, bool capturedLevelTwentyEleventhFrontier = false,
+        bool capturedLevelThirteenFrontier = false)
     {
         if (action is 9 or 10)
         {
@@ -2409,7 +2445,8 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentySixthFrontier: capturedLevelTwentySixthFrontier,
                     allowCapturedLevelTwentySeventhFrontier: capturedLevelTwentySeventhFrontier,
                     allowCapturedLevelTwentyTenthFrontier: capturedLevelTwentyTenthFrontier,
-                    allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier))
+                    allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier,
+                    allowCapturedLevelThirteenMixedTargetSentinel: capturedLevelThirteenFrontier))
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
@@ -3615,7 +3652,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyFourthFrontier = false, bool allowCapturedLevelTwentyFifthFrontier = false,
         bool allowCapturedLevelTwentySixthFrontier = false, bool allowCapturedLevelTwentySeventhFrontier = false,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
-        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false)
+        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
+        bool allowCapturedLevelThirteenMixedTargetSentinel = false)
     {
         actorActive = false;
         for (int actorIndex = 0; actorIndex < actors.Length; actorIndex++)
@@ -3764,7 +3802,8 @@ public sealed class EpisodeTwoStartSession
                         capturedLevelTwelveThirdMoveTurn ||
                         capturedLevelTwelveFourthMoveTurn ||
                         allowCapturedLevelNineteenDownStairRoute && actor[1] == 119 ||
-                        allowCapturedSpecies77 && IsCapturedLevelTenSpecies77(data, actor));
+                        allowCapturedSpecies77 && IsCapturedLevelTenSpecies77(data, actor),
+                    allowCapturedMixedTargetSentinel: allowCapturedLevelThirteenMixedTargetSentinel && actor[1] == 83);
                 if (handled && allowCapturedLevelNineteenDownStairRoute && actor[1] == 119)
                 {
                     RandomStep step = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), 100);
@@ -4952,14 +4991,15 @@ public sealed class EpisodeTwoStartSession
     internal bool RunGeneratedDefaultActor(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld, ItemStore items,
         byte[] actor, MapPosition actorTarget, uint now, List<string> messages,
         bool allowCapturedSpecialDescriptor = false, bool allowCapturedSpecies79MixedSentinel = false,
-        bool preserveTargetOnNoStep = false)
+        bool preserveTargetOnNoStep = false, bool allowCapturedMixedTargetSentinel = false)
     {
+        // The exact level-thirteen frontier fixture records species83 with only the remembered-player Y byte at 0xff.
         // The alt119 level-five scorpion keeps its native mixed target sentinel (y=0xff, x=19) until its next
         // captured actor turn; admit only that exact species/level shape.
         bool levelFiveGiantScorpionMixedSentinel = Word(data, 0x0096) == 5 && actor[1] == 106 &&
             Word(actor, 10) == 0x87 && actor[24] == 0xff && actor[25] < 64;
         if ((ItemStore.Word(actor, 10) & 0x202) != 2 || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
-            actor[24] == 0xff != (actor[25] == 0xff) && actor[1] is not (24 or 97) &&
+            actor[24] == 0xff != (actor[25] == 0xff) && actor[1] is not (24 or 97) && !allowCapturedMixedTargetSentinel &&
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
               allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
               levelFiveGiantScorpionMixedSentinel)) return false;

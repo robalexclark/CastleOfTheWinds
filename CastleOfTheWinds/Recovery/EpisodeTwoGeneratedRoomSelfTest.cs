@@ -7452,7 +7452,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-thirteen-search-after-first-stairward-frontier-oracle.json.gz"));
         byte[] stairwardCompressed = File.ReadAllBytes(stairwardPath);
         if (Convert.ToHexStringLower(SHA256.HashData(stairwardCompressed)) !=
-            "7d82de34d1e495fa7e6ddc6b5c0f1e80b02b93a54e941b1b19023f4ed747bcf4")
+            "abce7fb56633d8c0fa76046a029d4e01f14d3a39211da6c1ffcfc16f352b9679")
             throw new InvalidDataException("C2 alternate level-thirteen stairward-frontier fixture bytes changed.");
         using var stairwardStream = new MemoryStream(stairwardCompressed);
         using var stairwardGzip = new GZipStream(stairwardStream, CompressionMode.Decompress);
@@ -7462,7 +7462,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (stairwardRoot.GetProperty("nativeSourceSha256").GetString() != image.Sha256 ||
             stairwardRoot.GetProperty("sourceFixtureSha256").GetString() !=
                 "3f80d71c049cee2985cb938e83487e4c5fde4bd21138f8b7a67b69004ab1becf" ||
-            stairwardFrontiers.GetArrayLength() != 41 || stairwardRoot.GetProperty("stairResult").ValueKind != JsonValueKind.Null)
+            stairwardFrontiers.GetArrayLength() != 76 || stairwardRoot.GetProperty("stairResult").ValueKind != JsonValueKind.Null)
             throw new InvalidDataException("C2 alternate level-thirteen stairward fixture targets another executable, source, or route extent.");
         foreach (JsonElement frontier in stairwardFrontiers.EnumerateArray())
         {
@@ -7471,7 +7471,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             foreach (JsonElement branch in frontier.GetProperty("branches").EnumerateArray())
             {
                 JsonElement pathActions = frontier.GetProperty("pathActions");
-                if (pathActions.GetArrayLength() >= 48) continue;
+                if (pathActions.GetArrayLength() >= 55) continue;
                 var branchSession = CreateCapturedLevelThirteenSession(image, root.GetProperty("entry"));
                 for (int pathIndex = 0; pathIndex < pathActions.GetArrayLength(); pathIndex++)
                 {
@@ -7519,7 +7519,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         if (BinaryPrimitives.ReadUInt32LittleEndian(boundaryData.AsSpan(0x3d0a)) != 4201 ||
             boundaryData[0x4d5f] != 0 || BinaryPrimitives.ReadUInt16LittleEndian(boundaryData.AsSpan(0x040c)) != 0x67b8)
             throw new InvalidDataException("C2 level-thirteen stairward fixture lost the native day-rollover clock, expired timer, or active type32 queue.");
-        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and all 328 stairward branches match native through clock 4401; later turns remain guarded, no stair reached.");
+        Console.WriteLine("PASS C2 level-thirteen alternate Search route: 40 second-frontier, 272 third-frontier, 1536 fourth-frontier and all 608 stairward branches match native through clock 4601; later turns remain guarded, no stair reached.");
     }
 
     static void ReplayLevelThirteenSearchMoves(NeImage image)

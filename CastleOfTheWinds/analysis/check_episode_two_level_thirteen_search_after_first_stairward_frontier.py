@@ -1,5 +1,5 @@
-"""Capture the next native frontier from a moved result closer to the level-thirteen up stair."""
-import contextlib, gzip, hashlib, io, json, runpy, struct
+"""Capture bounded native movement frontiers on level thirteen."""
+import contextlib, gzip, hashlib, heapq, io, json, runpy, struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,11 +106,68 @@ while len(frontiers) < 41:
     source, path_actions = chosen["state"], path_actions + [chosen["action"]]
     visited_positions.add(tuple(chosen["position"]))
 
+alternate_parent = frontiers[37]
+alternate_branch = next(item for item in alternate_parent["branches"]
+                        if item["action"] == 1 and item["nativeReturn"])
+source = alternate_branch["state"]
+path_actions = alternate_parent["pathActions"] + [alternate_branch["action"]]
+
+def player_position(state):
+    data = bytes.fromhex(state["dataSegment"])
+    return data[0x4E23], data[0x4E22]
+
+visited_positions = {player_position(item["source"]) for item in frontiers[:38]}
+visited_positions.add(player_position(source))
+queue, sequence = [], 0
+heapq.heappush(queue, (0, sequence, source, path_actions))
+alternate_count = 0
+while queue and alternate_count < 96:
+    source, path_actions = heapq.heappop(queue)[2:]
+    y, x = player_position(source)
+    branches = []
+    for action in range(1, 9):
+        restore(source)
+        globals_["status_calls"].clear()
+        native["start_transition_trace"]()
+        try:
+            native["invoke_player_action"](action)
+        finally:
+            trace = native["stop_transition_trace"]()
+        state = native["capture"]()
+        branches.append({"action": action, "nativeReturn": cpu.reg_read(native["UC_X86_REG_AX"]),
+                         "trace": trace, "messages": globals_["status_calls"].copy(), "state": state,
+                         "position": list(player_position(state))})
+    frontiers.append({"sourceInput": fingerprint(source), "pathActions": path_actions,
+                      "source": source, "branches": branches})
+    alternate_count += 1
+    for item in branches:
+        point = tuple(item["position"])
+        if item["nativeReturn"] and point == (32, 59):
+            restore(item["state"])
+            globals_["status_calls"].clear()
+            native["start_transition_trace"]()
+            try:
+                native["invoke_player_action"](10)
+            finally:
+                trace = native["stop_transition_trace"]()
+            stair_result = {"action": 10, "nativeReturn": cpu.reg_read(native["UC_X86_REG_AX"]),
+                            "trace": trace, "messages": globals_["status_calls"].copy(),
+                            "state": native["capture"]()}
+            break
+        if item["nativeReturn"] and point not in visited_positions:
+            visited_positions.add(point)
+            sequence += 1
+            distance = abs(point[0] - 32) + abs(point[1] - 59)
+            heapq.heappush(queue, (distance + len(path_actions) * 0.01, sequence,
+                                   item["state"], path_actions + [item["action"]]))
+    if stair_result is not None:
+        break
+
 result = {"sourceFixtureSha256": hashlib.sha256(source_bytes).hexdigest(),
           "nativeSourceSha256": native["native"]["SOURCE_HASH"],
           "frontiers": frontiers, "stairResult": stair_result,
-          "limits": ["One exact stairward path, its eight-direction frontiers, and the stair action if reached.",
-                     "Other fifth-action sources and alternate routes remain uncaptured."]}
+          "limits": ["A selected stairward path and at most 96 additional unique coordinates from one alternate branch.",
+                     "Uncaptured level-thirteen states and alternate seeds remain unrecovered."]}
 compressed = gzip.compress(json.dumps(result, separators=(",", ":")).encode(), compresslevel=9, mtime=0)
 OUTPUT.write_bytes(compressed)
 print(json.dumps({"output": str(OUTPUT), "compressedSha256": hashlib.sha256(compressed).hexdigest(),
