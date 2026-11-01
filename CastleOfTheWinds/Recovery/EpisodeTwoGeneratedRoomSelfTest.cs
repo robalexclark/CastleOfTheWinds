@@ -72,6 +72,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelThirteenSlowTrap(games[1]);
         ReplayLevelEightBaseRoom(games[1]);
         ReplayLevelEightRandomRoom(games[1]);
+        ReplayLevelEightHiddenGlyphFrontier(games[1]);
         ReplayLevelSevenStairEntry(games[1]);
         ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-episode-2.json.gz",
             "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071",
@@ -7562,6 +7563,166 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 throw new InvalidDataException($"C2 captured level-six action{movement.GetProperty("action").GetUInt16()} differs from native gameplay data, RNG, message or complete heap.");
             }
         }
+    }
+
+    static void ReplayLevelEightHiddenGlyphFrontier(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-eight-hidden-glyph-frontier-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+            "6692cbc684aa05a0fde12c97d63b2da3a8e175aeacee82ec228697f65ef8c020")
+            throw new InvalidDataException("C2 level-eight hidden-glyph fixture bytes changed.");
+        using var stream = new MemoryStream(compressed); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        string parentPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-transition-episode-2.json.gz"));
+        byte[] parentBytes = File.ReadAllBytes(parentPath);
+        using var parentStream = new MemoryStream(parentBytes); using var parentGzip = new GZipStream(parentStream, CompressionMode.Decompress);
+        using var parent = JsonDocument.Parse(parentGzip);
+        JsonElement source = parent.RootElement.GetProperty("level8Descent").GetProperty("hiddenDoorAttempt").GetProperty("state");
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("parentFixtureSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(parentBytes)) ||
+            root.GetProperty("resultSha256").GetString() != "403990fd85038f6c820791c79a6b9139340bac0fef1ad8433b9b72659a7452e2" ||
+            root.GetProperty("sourceStateSha256").GetString() != source.GetProperty("sha256").GetString() ||
+            root.GetProperty("entry").GetProperty("sourceSha256").GetString() != source.GetProperty("sha256").GetString())
+            throw new InvalidDataException("C2 level-eight hidden-glyph fixture lineage or source state changed.");
+
+        RecoveredEpisodeTwoStartWorld BuildWorld(JsonElement state)
+        {
+            byte[] data = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+            var records = state.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                if (!records.TryGetValue(handle, out byte[]? record) || record.Length != 8)
+                    throw new InvalidDataException($"C2 level-eight glyph state has unresolved map object {index}.");
+                objects.Add((byte)index, record); handles.Add((byte)index, handle); records.Remove(handle);
+            }
+            return new(new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records), 64, 64,
+                new(data[0x4e23], data[0x4e22]), objects, handles);
+        }
+
+        void Compare(EpisodeTwoStartSession session, JsonElement expectedState, string label)
+        {
+            byte[] expectedData = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            var expectedRecords = expectedState.GetProperty("allocations").EnumerateArray().ToDictionary(
+                item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            var actualRecords = session.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles)
+                if (!actualRecords.TryGetValue(pair.Value, out byte[]? record)) actualRecords.Add(pair.Value, session.World.MapObjects[pair.Key]);
+                else if (!record.AsSpan().SequenceEqual(session.World.MapObjects[pair.Key]))
+                    throw new InvalidDataException($"C2 {label} map-object heap copy differs.");
+            ushort nextHandle = expectedState.GetProperty("nextHandle").GetUInt16();
+            if (!session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(expectedData, 0x4fca) ||
+                session.GeneratedFloorNextHandle != nextHandle || actualRecords.Count != expectedRecords.Count ||
+                expectedRecords.Any(pair => !actualRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 {label} differs from native data, RNG, allocator or complete heap.");
+        }
+
+        DateTime nativeClock = DateTime.ParseExact("2026-10-18 10:59:28", "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        JsonElement entry = root.GetProperty("entry");
+        JsonElement entryState = entry.GetProperty("state");
+        var session = new EpisodeTwoStartSession(image, BuildWorld(source), false, false, true,
+            readLocalClock: () => nativeClock, startupTimeZone: StartupClockRules.CompiledDefault,
+            capturedLevelEightFloor: true, generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult entryResult = session.Move(entry.GetProperty("action").GetUInt16());
+        byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        byte[] entryData = Convert.FromHexString(entryState.GetProperty("dataSegment").GetString()!);
+        bool entryMoved = sourceData[0x4e23] != entryData[0x4e23] || sourceData[0x4e22] != entryData[0x4e22];
+        Compare(session, entryState, "level-eight hidden glyph");
+        string[] entryMessages = entryState.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+        if (entryResult.Moved != entryMoved || !entryMessages.SequenceEqual((entryResult.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)))
+            throw new InvalidDataException("C2 level-eight hidden-glyph movement result or message differs from native.");
+
+        void ReplayFrontier(JsonElement frontierSource, JsonElement[] frontier, string sourceHash, string label)
+        {
+            if (sourceHash != frontierSource.GetProperty("sha256").GetString() || frontier.Length != 8 ||
+                !frontier.Select(item => item.GetProperty("action").GetUInt16())
+                    .SequenceEqual(Enumerable.Range(1, 8).Select(action => (ushort)action)))
+                throw new InvalidDataException($"C2 level-eight {label} lineage or directions changed.");
+            byte[] before = Convert.FromHexString(frontierSource.GetProperty("dataSegment").GetString()!);
+            foreach (JsonElement branch in frontier)
+            {
+                JsonElement expected = branch.GetProperty("state");
+                byte[] after = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+                bool moved = before[0x4e23] != after[0x4e23] || before[0x4e22] != after[0x4e22];
+                var branchSession = new EpisodeTwoStartSession(image, BuildWorld(frontierSource), false, false, true,
+                    readLocalClock: () => nativeClock, startupTimeZone: StartupClockRules.CompiledDefault,
+                    capturedLevelEightFloor: true, generatedFloorNextHandle: frontierSource.GetProperty("nextHandle").GetUInt16());
+                EpisodeTwoMoveResult result = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                Compare(branchSession, expected, $"level-eight {label} action{branch.GetProperty("action").GetUInt16()}");
+                string[] messages = expected.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+                if (result.Moved != moved || !messages.SequenceEqual((result.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)))
+                    throw new InvalidDataException($"C2 level-eight {label} result or message differs from native.");
+            }
+        }
+
+        JsonElement[] branches = root.GetProperty("branches").EnumerateArray().ToArray();
+        ReplayFrontier(entryState, branches, entryState.GetProperty("sha256").GetString()!, "post-glyph frontier");
+        JsonElement[] northContinuation = root.GetProperty("northContinuation").EnumerateArray().ToArray();
+        JsonElement northSource = branches[0].GetProperty("state");
+        ReplayFrontier(northSource, northContinuation, root.GetProperty("northContinuationSourceSha256").GetString()!, "north continuation");
+        JsonElement[] farNorthContinuation = root.GetProperty("farNorthContinuation").EnumerateArray().ToArray();
+        JsonElement farNorthSource = northContinuation[0].GetProperty("state");
+        ReplayFrontier(farNorthSource, farNorthContinuation, root.GetProperty("farNorthContinuationSourceSha256").GetString()!, "far-north continuation");
+        JsonElement[] finalNorthContinuation = root.GetProperty("finalNorthContinuation").EnumerateArray().ToArray();
+        JsonElement finalNorthSource = farNorthContinuation[0].GetProperty("state");
+        ReplayFrontier(finalNorthSource, finalNorthContinuation,
+            root.GetProperty("finalNorthContinuationSourceSha256").GetString()!, "final-north continuation");
+        JsonElement[] nextNorthContinuation = root.GetProperty("nextNorthContinuation").EnumerateArray().ToArray();
+        JsonElement nextNorthSource = finalNorthContinuation[0].GetProperty("state");
+        ReplayFrontier(nextNorthSource, nextNorthContinuation,
+            root.GetProperty("nextNorthContinuationSourceSha256").GetString()!, "next-north continuation");
+        JsonElement[] topNorthContinuation = root.GetProperty("topNorthContinuation").EnumerateArray().ToArray();
+        JsonElement topNorthSource = nextNorthContinuation[0].GetProperty("state");
+        if (root.GetProperty("topNorthContinuationSourceSha256").GetString() != topNorthSource.GetProperty("sha256").GetString() ||
+            topNorthContinuation.Length != 8 || topNorthContinuation[0].GetProperty("state").GetProperty("statusCalls")[0][1].GetString() != "The Wizard dodges your attack!" ||
+            topNorthContinuation[0].GetProperty("state").GetProperty("statusCalls")[1][1].GetString() != "The Wizard hits you!" ||
+            topNorthContinuation[0].GetProperty("state").GetProperty("statusCalls")[2][1].GetString() != "The Wizard hits you!")
+            throw new InvalidDataException("C2 level-eight sixth frontier no longer records the native Wizard collision.");
+        ReplaySelectedFrontier(topNorthSource, topNorthContinuation.Skip(1), "top-north continuation");
+
+        void ReplaySelectedFrontier(JsonElement frontierSource, IEnumerable<JsonElement> branchesToReplay, string label)
+        {
+            foreach (JsonElement branch in branchesToReplay)
+            {
+                JsonElement expected = branch.GetProperty("state");
+                var branchSession = new EpisodeTwoStartSession(image, BuildWorld(frontierSource), false, false, true,
+                    readLocalClock: () => nativeClock, startupTimeZone: StartupClockRules.CompiledDefault,
+                    capturedLevelEightFloor: true, generatedFloorNextHandle: frontierSource.GetProperty("nextHandle").GetUInt16());
+                EpisodeTwoMoveResult result = branchSession.Move(branch.GetProperty("action").GetUInt16());
+                Compare(branchSession, expected, $"level-eight {label} action{branch.GetProperty("action").GetUInt16()}");
+                string[] messages = expected.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!).Where(message => message.Length != 0).ToArray();
+                if (!messages.SequenceEqual((result.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)))
+                    throw new InvalidDataException($"C2 level-eight {label} message differs from native.");
+            }
+        }
+        var guarded = new EpisodeTwoStartSession(image, BuildWorld(topNorthSource), false, false, true,
+            readLocalClock: () => nativeClock, startupTimeZone: StartupClockRules.CompiledDefault,
+            capturedLevelEightFloor: true, generatedFloorNextHandle: topNorthSource.GetProperty("nextHandle").GetUInt16());
+        byte[] guardedData = guarded.World.Player.Data.ToArray();
+        Dictionary<ushort, byte[]> guardedRecords = guarded.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        try
+        {
+            guarded.Move(1);
+            throw new InvalidDataException("C2 level-eight unrecovered Wizard collision did not refuse.");
+        }
+        catch (NotSupportedException) { }
+        if (!guarded.World.Player.Data.AsSpan().SequenceEqual(guardedData) || guarded.World.Player.Items.Count != guardedRecords.Count ||
+            guardedRecords.Any(pair => !guarded.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("C2 level-eight unrecovered Wizard collision mutated its source state.");
+        Console.WriteLine("PASS C2 level-eight hidden glyph: native trap crossing and five all-direction frontiers match gameplay data, RNG, messages, allocator and complete heap; the sixth frontier is captured natively but remains guarded at its Wizard collision.");
     }
 
     static void ReplayLevelEightBaseRoom(NeImage image)
