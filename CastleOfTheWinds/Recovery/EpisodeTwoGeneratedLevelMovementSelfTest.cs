@@ -23,6 +23,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         CheckLevelFiveSeedSearch(games[1]);
         CheckLevelFiveAlternateSeedStairRoute(games[1]);
         CheckLevelFiveSeedCorridorSearch(games[1]);
+        CheckLevelFiveSeedCorridorAlt194Search(games[1]);
         CheckLevelFiveSeedFrontier(games[1], "search-entry-frontier", "a328555d2f4a93a866a6583711e03c3ab665381d916bff9d78258f4bdff2f6fa",
             "ac7bc741fd53ab843b4411dd9afe8fe27ad83f0a35529b490c505f19862b54b5",
             "a99cdc0ce75006bf7b7a60d43dc85055758e142c13b7baae5a1da2b0c13920e6",
@@ -3795,6 +3796,78 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 level-five repeated corridor Search {search.GetProperty("repeat").GetInt32()} differs from native: message='{repeated.Message}', expected='{searchMessage}', globals={searchGlobalsMatch}, records={session.World.Player.Items.Count}/{searchRecords.Count} match={searchRecordsMatch}.");
         }
         Console.WriteLine("PASS C2 level-five corridor Search continuation: five native repeats match the full gameplay and heap state.");
+    }
+
+    static void CheckLevelFiveSeedCorridorAlt194Search(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-seed-search-corridor-alt194-search-20261101-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(bytes)) != "88cee9a4eb8916c6afddbeb846becbc71c476c4c1ecc5ecb2c4ee28eaab9e1f2")
+            throw new InvalidDataException("C2 level-five alt194 Search fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        if (root.GetProperty("resultSha256").GetString() != "34fb366d466c9fe34db12acf3d12fd07c832c47ecaf26dab95a1aa59364b56dc" ||
+            root.GetProperty("parentFixtureSha256").GetString() != "2198386f3bfa50504171ef75f89bc85fca22eea3564b67309c07b27029802a7f" ||
+            root.GetProperty("parentResultSha256").GetString() != "ae0a450ccde22e9dfeeb5b9cbd417461273d9ebbbc49e9297d43871aedb8336b")
+            throw new InvalidDataException("C2 level-five alt194 Search fixture lineage changed.");
+        JsonElement input = root.GetProperty("input"); byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4A66 + index * 2);
+            if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+            { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038A),
+            new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, generatedFloorNextHandle: input.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult actual = session.Move(42); JsonElement expected = root.GetProperty("result");
+        byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(expected.GetProperty("allocations"));
+        byte[] actualData = session.World.Player.Data;
+        bool recordsMatch = expectedRecords.Count == session.World.Player.Items.Count && expectedRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+        bool globalsMatch = actualData.AsSpan(0x7000, 0x3E8C).SequenceEqual(expectedData.AsSpan(0x7000, 0x3E8C)) &&
+            actualData.AsSpan(0xB000, 0x2000).SequenceEqual(expectedData.AsSpan(0xB000, 0x2000));
+        string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray().Select(call => call[1].GetString()));
+        if (!actual.Moved || (actual.Message ?? "") != expectedMessage ||
+            !actualData.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) || !globalsMatch || !recordsMatch ||
+            session.GeneratedFloorNextHandle != expected.GetProperty("nextHandle").GetUInt16())
+            throw new InvalidDataException($"C2 level-five alt194 Search differs from native: moved={actual.Moved}, message='{actual.Message}', globals={globalsMatch}, records={session.World.Player.Items.Count}/{expectedRecords.Count} match={recordsMatch}.");
+
+        byte[] guardedData = data.ToArray();
+        Dictionary<ushort, byte[]> guardedRecords = records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ItemStore.Put(guardedRecords[ItemStore.Word(guardedData, 0x040c)], 6, 33);
+        byte[] guardedBefore = guardedData.ToArray();
+        Dictionary<ushort, byte[]> guardedHeapBefore = guardedRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var guardedMapObjects = new Dictionary<byte, byte[]>(); var guardedObjectHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(guardedData, 0x4A66 + index * 2);
+            if (handle != 0 && guardedRecords.TryGetValue(handle, out byte[]? record))
+            { guardedMapObjects.Add((byte)index, record); guardedObjectHandles.Add((byte)index, handle); }
+        }
+        var guardedWorld = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(guardedData, ItemStore.Word(guardedData, 0x4EF0), guardedRecords),
+            (short)ItemStore.Word(guardedData, 0x0388), (short)ItemStore.Word(guardedData, 0x038A),
+            new(guardedData[0x4E23], guardedData[0x4E22]), guardedMapObjects, guardedObjectHandles);
+        var guardedSession = new EpisodeTwoStartSession(image, guardedWorld, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, generatedFloorNextHandle: input.GetProperty("nextHandle").GetUInt16());
+        try
+        {
+            guardedSession.Move(42);
+            throw new InvalidDataException("C2 level-five Search accepted an unsupported timed-damage callback.");
+        }
+        catch (NotSupportedException exception) when (exception.Message.Contains("timed effect needs additional effect integration", StringComparison.Ordinal)) { }
+        if (!guardedSession.World.Player.Data.AsSpan().SequenceEqual(guardedBefore) || guardedHeapBefore.Any(pair =>
+                !guardedSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("C2 level-five Search mutated the source before refusing an unsupported timed-damage callback.");
+        Console.WriteLine("PASS C2 level-five alt194 Search: day-boundary poison ticks and Slow timer decrement match native; unsupported timed effects refuse unchanged.");
     }
 
     static void CheckLevelFiveSeedFrontier(NeImage image, string ordinal, string fixtureHash, string fixtureResultHash,

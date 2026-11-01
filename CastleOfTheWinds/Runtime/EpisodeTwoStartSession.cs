@@ -2462,13 +2462,19 @@ public sealed class EpisodeTwoStartSession
             ItemStore.Put(data, 0x4ee6, 10);
             ItemStore.Put(data, 0x4eea, (ushort)(parameter + 1));
         } : null;
+        Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
+        {
+            TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.Advance(data, items, 0x040c, days,
+                effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
+        } : null;
         for (int advanced = 0; advanced < elapsed; advanced += 50)
         {
             ushort step = (ushort)Math.Min(50, elapsed - advanced);
             ushort effectTicks = EffectHours(data, step);
             byte[] calendar = data.AsSpan(0x4d5a, 5).ToArray();
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
-                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items));
+                advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects);
             if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items), actorTarget, messages,
                     out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor))
                 throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
