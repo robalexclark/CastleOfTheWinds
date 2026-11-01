@@ -2411,6 +2411,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x0096) == 3 && targetRecord[1] == 104 ||
                      Word(data, 0x0096) == 4 && targetRecord[1] == 8 ||
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] is 29 or 83) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
                     targetRecord.Length == 42 &&
                     (Word(data, 0x0096) == 3 && targetRecord[1] is 2 or 20 ||
                      Word(data, 0x0096) == 4 && targetRecord[1] is 30 or 97) ||
@@ -2434,7 +2435,8 @@ public sealed class EpisodeTwoStartSession
                     return BumpGeneratedFloorMelee(stagedWorld, objectIndex, capturedLevelTwentyFirstMove,
                         capturedLevelTwentySecondFrontier, capturedLevelTwentyThirdFrontier, capturedLevelTwentyFourthFrontier,
                         capturedLevelTwentyFifthFrontier, capturedLevelTwentySixthFrontier,
-                        capturedLevelTwentySeventhFrontier);
+                        capturedLevelTwentySeventhFrontier,
+                        allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier);
             }
             if ((data[cell + 1] & 1) != 0)
             {
@@ -2757,7 +2759,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyFifthFrontier = false, bool allowCapturedLevelTwentySixthFrontier = false,
         bool allowCapturedLevelTwentySeventhFrontier = false, ushort? actorHandleOverride = null,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
-        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false)
+        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
+        bool allowCapturedLevelFourteenFrontier = false)
     {
         byte[] data = stagedWorld.Player.Data;
         var items = new ItemStore(stagedWorld, image);
@@ -2805,7 +2808,7 @@ public sealed class EpisodeTwoStartSession
             allowCapturedLevelTwentyFifthFrontier, allowCapturedLevelTwentySixthFrontier,
             allowCapturedLevelTwentySeventhFrontier, allowCapturedLevelTwentyTenthFrontier,
             allowCapturedLevelTwentyEleventhFrontier, allowCapturedLevelTwentyArrivalAction9,
-            preserveLevelTwentyArrivalSpecies24Target);
+            preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier);
         ClearLevelSixFreshMovement();
         return result;
     }
@@ -2839,7 +2842,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyFourthFrontier = false, bool allowCapturedLevelTwentyFifthFrontier = false,
         bool allowCapturedLevelTwentySixthFrontier = false, bool allowCapturedLevelTwentySeventhFrontier = false,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
-        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false)
+        bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
+        bool allowCapturedLevelFourteenFrontier = false)
     {
         byte[] data = stagedWorld.Player.Data;
         byte[]? mapObject = objectIndex == 0 ? null : stagedWorld.MapObjects[objectIndex];
@@ -2900,7 +2904,8 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentyTenthFrontier: allowCapturedLevelTwentyTenthFrontier,
                     allowCapturedLevelTwentyEleventhFrontier: allowCapturedLevelTwentyEleventhFrontier,
                     allowCapturedLevelTwentyArrivalAction9: allowCapturedLevelTwentyArrivalAction9,
-                    preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target))
+                    preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target,
+                    allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
                 throw new NotSupportedException("C2 generated-floor melee reached an unrecovered scheduled actor turn.");
             actorsAdvanced = true;
         }
@@ -3719,7 +3724,14 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-            if (actor[1] == 97)
+            if (allowCapturedLevelFourteenFrontier && actor[1] == 1)
+            {
+                if (!RunGeneratedLevelFourteenThief(data, stagedWorld, items, actor, actorTarget, now, messages,
+                        out bool thiefActive))
+                    throw new NotSupportedException($"C2 level-fourteen species1 turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
+                actorActive |= thiefActive;
+            }
+            else if (actor[1] == 97)
             {
                 if (!RunGeneratedManticoreHandler(data, stagedWorld, items, actor, actorTarget, now, messages,
                         out bool manticoreActive))
@@ -3893,6 +3905,72 @@ public sealed class EpisodeTwoStartSession
             if (data[0x4fce] == 4) break;
         }
         return true;
+    }
+
+    bool RunGeneratedLevelFourteenThief(byte[] data, RecoveredEpisodeTwoStartWorld stagedWorld,
+        ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
+    {
+        active = false;
+        if (Word(data, 0x0096) != 14 || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+            !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
+
+        RandomStep Next(ushort bound)
+        {
+            RandomStep step = EpisodeTwoRandomRules.Next(ItemStore.Read32(data, 0x4fca), bound);
+            ItemStore.Put32(data, 0x4fca, step.State);
+            return step;
+        }
+        var origin = new MapPosition(actor[23], actor[22]);
+        var player = new MapPosition(data[0x4e23], data[0x4e22]);
+        int distance = MovementRules.GetDistance(origin, player);
+        byte[] creatureCode = image.Data(image.Segments[15]);
+        byte range = creatureCode[0x00bd + 0x12 + 4];
+        bool visible = VisibilityRules.HasLineOfSight(origin, player, point =>
+            (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
+        if ((ItemStore.Word(actor, 10) & 0x201) == 0 && distance < range && visible && Next(2).Value != 0)
+            actor[10] |= 1;
+        if (ItemStore.Read32(actor, 14) >= now || (actor[10] & 1) == 0)
+        {
+            ItemStore.Put32(actor, 14, now);
+            return true;
+        }
+
+        actor[26] = 0;
+        ushort state = ItemStore.Word(actor, 30);
+        if ((state & 1) == 0 && distance == 1 && Next(2).Value != 0)
+        {
+            ushort stolen = StealFromGeneratedLevelFourteenThief(items, Next, messages);
+            if (stolen != 0)
+            {
+                if (stolen != 1)
+                {
+                    ushort inventory = ItemStore.Word(actor, 8);
+                    if (inventory == 0) { inventory = items.CreateContainer(); ItemStore.Put(actor, 8, inventory); }
+                    if (!items.Append(inventory, stolen, check: false))
+                        throw new NotSupportedException("Episode II Thief inventory insertion is not recovered for this item.");
+                }
+                ItemStore.Put(actor, 30, (ushort)(state | 1));
+            }
+            ItemStore.Put32(actor, 14, now);
+            active = true;
+            return true;
+        }
+
+        if ((state & 2) != 0)
+            throw new NotSupportedException("Episode II Thief escape cooldown is not recovered for this captured turn.");
+        active = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages);
+        return active;
+    }
+
+    ushort StealFromGeneratedLevelFourteenThief(ItemStore items, Func<ushort, RandomStep> random,
+        List<string> messages)
+    {
+        if (random(2).Value != 0)
+            throw new NotSupportedException("Episode II Thief currency theft has no captured runtime fixture.");
+        if (items.PlayerSlot(4) != 0)
+            throw new NotSupportedException("Episode II Thief item theft has no captured nonempty-item fixture.");
+        messages.Add(OriginalTextRecovery.Read(image, 0x2d4));
+        return 0;
     }
 
     static bool IsCapturedLevelFourteenInactiveActor(byte[] data, byte[] actor, uint due, uint now) =>
