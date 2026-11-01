@@ -1,3 +1,15 @@
+### Episode II independent level-five seed one hundred eighty-second movement — 2026-10-30
+
+`check_episode_two_generated_level_seed_search_corridor_alt182_frontier.py` continues from alt181 action1 north and captures all eight following directions. Two branches move; the alternative southern step returns the exact acid-spray message. Fixture chains to alt181 (fixture/result SHA256 `a42f03f3c226dff7d21151902a87308d8e2c7c1f740f5ff16881e3d4e2afbae3` / `1d983625055af441be88959598692d71e6801340e3ee187c13002a775de4fd64`); result/compressed SHA256 `7ba570518c11f2c1eef44491d36b13d1bd81ea6613e83f3f02f79ba4724100fb` / `12a88b1378e91a2c617e6f9ae2d8cfce434b20613f93dec313af43c136c96273`. This exact frontier only; later route states remain guarded.
+
+### Episode II independent level-five seed one hundred eighty-first movement — 2026-10-30
+
+`check_episode_two_generated_level_seed_search_corridor_alt181_frontier.py` continues the native west-corridor state through alt180 action1 and captures all eight following directions. Two actions move; each branch is replayable against the complete captured gameplay data and logical allocations. Fixture `episode-2-generated-level-seed-search-corridor-alt181-frontier-20261030-oracle.json.gz` chains to alt180 (fixture/result SHA256 `16735e7b9d742b22774a5fb8d8b027d865ebc49b3ebdabccc01d5a9fcd944fc9` / `a8a4e24d6d61a5f16d64581a9091cef13667098eff3a3edeaca7aceae1b6ab43`); result/compressed SHA256 `1d983625055af441be88959598692d71e6801340e3ee187c13002a775de4fd64` / `a42f03f3c226dff7d21151902a87308d8e2c7c1f740f5ff16881e3d4e2afbae3`. This extends one exact route only; the level-six stair remains uncaptured.
+
+### Episode II independent level-five seed one hundred eightieth movement — 2026-10-30
+
+`check_episode_two_generated_level_seed_search_corridor_alt180_frontier.py` continues the native west-corridor state through alt179 action1 and captures all eight following directions. Two actions move; the north action triggers the exact acid-spray message. Fixture chains to alt179 (fixture/result SHA256 `ea06f780f7e084de83eff1a27121d65596dfa47e28683296055be0be024e7d30` / `06f9099e223e062a02729a5623917778ee6142339b92855d4801a403096e8ee9`); result/compressed SHA256 `a8a4e24d6d61a5f16d64581a9091cef13667098eff3a3edeaca7aceae1b6ab43` / `16735e7b9d742b22774a5fb8d8b027d865ebc49b3ebdabccc01d5a9fcd944fc9`. This exact frontier only; later route states remain guarded.
+
 # Native-code recovery
 
 ### Episode II captured level-six player-melee roster — 2026-10-29
