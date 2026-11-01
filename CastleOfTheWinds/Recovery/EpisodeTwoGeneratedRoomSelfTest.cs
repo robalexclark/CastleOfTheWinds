@@ -4052,9 +4052,11 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             root.GetProperty("cases").GetArrayLength() != 8)
             throw new InvalidDataException("C2 level-seven southwest sixth-movement fixture lineage or dimensions changed.");
 
+        string? seventhSourceStateSha256 = null;
         foreach (JsonElement branch in root.GetProperty("cases").EnumerateArray())
         {
             ushort action = branch.GetProperty("action").GetUInt16();
+            if (action == 7) seventhSourceStateSha256 = branch.GetProperty("state").GetProperty("sha256").GetString();
             var branchWorld = sourceWorld with
             {
                 Player = sourceWorld.Player with
@@ -4093,6 +4095,72 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 throw new InvalidDataException($"C2 level-seven southwest sixth action {action} differs from native gameplay data, RNG, message, allocator or complete heap.");
         }
         Console.WriteLine("PASS C2 level-seven southwest sixth movement: all eight native directions from the exact 6/6/6/7/7 prefix match gameplay data, RNG, messages, allocator and complete heap.");
+        ReplayLevelSevenSouthwestSeventhMovement(image, sourceWorld, caches, clock, seventhSourceStateSha256);
+    }
+
+    static void ReplayLevelSevenSouthwestSeventhMovement(NeImage image, RecoveredEpisodeTwoStartWorld sourceWorld,
+        Dictionary<ushort, byte[]> caches, DateTime clock, string? sixthSourceStateSha256)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-seven-southwest-seventh-movement-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) != "a8edb2dce51de473afb2c15cdb33f005eb000a291066572a97da023f44805be0")
+            throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("parentFixtureSha256").GetString() != "c5b578e8d34c7d22a3a5c97eabc64120aed08cab1d3cac15604e691096226d92" ||
+            root.GetProperty("parentResultSha256").GetString() != "deff514351b2a1e6b7132350269b2745699a483a130cee88d0e7b46b86533c0c" ||
+            root.GetProperty("resultSha256").GetString() != "07af1b5ac7343b913277be09bb457c281edc6e832014648da5a76e0cfbb2e3cd" ||
+            !root.GetProperty("sourcePrefix").EnumerateArray().Select(item => item.GetUInt16())
+                .SequenceEqual(new ushort[] { 6, 6, 6, 7, 7, 7 }) ||
+            root.GetProperty("sourceStateSha256").GetString() != sixthSourceStateSha256 ||
+            root.GetProperty("cases").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 level-seven southwest seventh-movement fixture lineage or dimensions changed.");
+
+        foreach (JsonElement branch in root.GetProperty("cases").EnumerateArray())
+        {
+            ushort action = branch.GetProperty("action").GetUInt16();
+            var branchWorld = sourceWorld with
+            {
+                Player = sourceWorld.Player with
+                {
+                    Data = sourceWorld.Player.Data.ToArray(),
+                    Items = sourceWorld.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+                },
+                MapObjects = sourceWorld.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+                ObjectHandles = sourceWorld.ObjectHandles.ToDictionary()
+            };
+            var session = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true, readLocalClock: () => clock,
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorCaches: caches.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
+            foreach (ushort prefixAction in new ushort[] { 10, 6, 6, 6, 7, 7, 7 }) session.Move(prefixAction);
+            byte sourceX = session.World.Player.Data[0x4e23], sourceY = session.World.Player.Data[0x4e22];
+            EpisodeTwoMoveResult actual = session.Move(action);
+            JsonElement expectedState = branch.GetProperty("state");
+            byte[] expected = Convert.FromHexString(expectedState.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = expectedState.GetProperty("allocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            Dictionary<ushort, byte[]> actualRecords = session.World.Player.Items
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles)
+                actualRecords[pair.Value] = session.World.MapObjects[pair.Key];
+            string message = string.Join("\n", expectedState.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()));
+            bool moved = expected[0x4e23] != sourceX || expected[0x4e22] != sourceY;
+            if (actual.Moved != moved || actual.Message != (message.Length == 0 ? null : message) ||
+                !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000)) ||
+                ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(expected, 0x4fca) ||
+                session.GeneratedFloorNextHandle != expectedState.GetProperty("nextHandle").GetUInt16() ||
+                actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 level-seven southwest seventh action {action} differs from native gameplay data, RNG, message, allocator or complete heap.");
+        }
+        Console.WriteLine("PASS C2 level-seven southwest seventh movement: all eight native directions from the exact 6/6/6/7/7/7 prefix match gameplay data, RNG, messages, allocator and complete heap.");
     }
 
     static void ReplayLevelSixFreshSearch(NeImage image, JsonElement transition, RecoveredEpisodeTwoStartWorld sourceWorld,
