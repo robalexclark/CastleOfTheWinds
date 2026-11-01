@@ -94,7 +94,10 @@ internal static class EpisodeTwoCreatureAttackActions
         bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
         bool castleWightTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
             damageByte is 0x01 or 0x21 or 0x31;
-        if (type is not (0 or 1 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch ||
+        // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
+        // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
+        bool poisonStrike = type is 5 or 6 or 7;
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch ||
             (flags & 1) != 0 && !globParalysis && !castleWightTouch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
@@ -104,7 +107,7 @@ internal static class EpisodeTwoCreatureAttackActions
 
         int hits = 0;
         ushort warning = 0;
-        bool perRound = castleWightTouch;
+        bool perRound = castleWightTouch || poisonStrike;
         for (int repeat = 0; repeat < repeats; repeat++)
         {
             bool hit = (hitByte & 0xf0) != 0;
@@ -132,6 +135,14 @@ internal static class EpisodeTwoCreatureAttackActions
             {
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x023a), 0x0039);
                 BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x023c), 600);
+                continue;
+            }
+
+            if (poisonStrike)
+            {
+                TimedDamageQueue.Insert(data,
+                    items ?? throw new NotSupportedException("C2 poison attacks require the player inventory."),
+                    0x040c, new TimedEffect((ushort)(damageByte >> 4), TimedDamageQueue.Damage32, (ushort)(type - 4), 0, 0));
                 continue;
             }
 

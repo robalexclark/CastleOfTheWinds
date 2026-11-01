@@ -64,7 +64,7 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
         bool stoneGiantBoulder = species == 24 && type == 29 && hits == 1 && repeats == 1;
-        ushort verb = type switch { 1 => 0x217, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
+        ushort verb = type switch { 1 => 0x217, 5 or 6 or 7 => 0x21a, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
         ushort templateId = stoneGiantBoulder ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
             : hits == 0 ? (ushort)0xd5 : (ushort)0xd3;
         byte[] code = image.Data(image.Segments[15]);

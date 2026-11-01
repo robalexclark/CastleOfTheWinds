@@ -46,6 +46,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 5 && actor.Length == 50 && actor[1] == 54 && actor[18] == 4 &&
         actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228004202380081022c00a1082a0041"));
 
+    internal static bool SupportsLevelFiveGiantScorpion(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 5 && actor.Length == 38 && actor[1] == 106 && actor[18] == 1 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020a0081"));
+
 
 
     internal static EpisodeTwoGeneratedMeleeResult Run(NeImage image, byte[] data, byte[] actor, ItemStore items)
@@ -57,6 +61,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelTwentyHornedDevil = SupportsLevelTwentyHornedDevil(level, actor);
         bool levelTwentyStoneGiant = SupportsLevelTwentyStoneGiant(level, actor);
         bool levelFiveYoungAdultGreenDragon = SupportsLevelFiveYoungAdultGreenDragon(level, actor);
+        bool levelFiveGiantScorpion = SupportsLevelFiveGiantScorpion(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
@@ -66,7 +71,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              level == 3 && actor[1] == 104 ||
              level == 4 && actor[1] == 8 || level == 4 && actor.Length == 38 && actor[1] is 29 or 83) ||
             actor.Length == 42 && (level == 3 && actor[1] is 2 or 20 || level == 4 && actor[1] is 30 or 97) ||
-            SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon;
+            SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon || levelFiveGiantScorpion;
         ushort flags = Word(actor, 10), health = Word(actor, 2), maximumHealth = Word(actor, 4);
         bool killed = false;
         bool levelUpPending = false;
@@ -75,10 +80,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixTroll = SupportsLevelSixTroll(level, actor);
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion ||
             !supportedSpecies && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
             flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
+                !(levelFiveGiantScorpion && flags == 0x87) &&
                 !(levelElevenBullMan && flags == 0x0e) &&
                 !(levelTwentyHornedDevil && flags is 0x040f or 0x0487) ||
             actor[21] is > 7 and not 0xff || health == 0 || health > maximumHealth ||

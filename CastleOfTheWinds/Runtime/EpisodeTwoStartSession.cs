@@ -1770,13 +1770,15 @@ public sealed class EpisodeTwoStartSession
 
     static void AdvanceCalendar(byte[] data, ushort elapsed, Action<string>? dayEffectExpired = null,
         bool allowKnownDayEffectTick = false, Action<ushort>? advancePlayerExpiry = null,
-        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, bool allowQueuedSleepAction = false)
+        Action<ushort>? advanceDayList = null, Action? advanceMonth = null, bool allowQueuedSleepAction = false,
+        Action<ushort>? advanceTimedEffects = null)
     {
         if (!allowQueuedSleepAction) RequireNoGlobParalysisAction(data);
         else if (Word(data, 0x023a) != 0x39)
             throw new NotSupportedException("C2 queued sleep action changed before movement time advanced.");
         EpisodeTwoPlayerMovementRules.AdvanceCalendar(data, elapsed, allowKnownDayEffectTick,
-            dayEffectExpired: dayEffectExpired, advancePlayerExpiry: advancePlayerExpiry, advanceDayList: advanceDayList, advanceMonth: advanceMonth);
+            dayEffectExpired: dayEffectExpired, advancePlayerExpiry: advancePlayerExpiry, advanceDayList: advanceDayList,
+            advanceMonth: advanceMonth, advanceTimedEffects: advanceTimedEffects);
     }
 
     static void AdvanceDeadActionClock(Span<byte> data, ushort elapsed)
@@ -1890,7 +1892,8 @@ public sealed class EpisodeTwoStartSession
         bool supportedSpikeTrap = false;
         bool randomTrapdoor = false;
         bool allowFloorObject = false;
-        Action<ushort>? advanceTimedEffects = Word(data, 0x0096) == 13 && Word(data, 0x040c) != 0 ? days =>
+        bool supportedPoisonQueue = Word(data, 0x040c) != 0 && Word(data, 0x0096) is 5 or 13;
+        Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
         {
             TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
             TimedDamageQueue.Advance(data, items, 0x040c, days,
@@ -1989,19 +1992,10 @@ public sealed class EpisodeTwoStartSession
                 ActionCostRules.ScalePercent(actionTime, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
             effectTicks = EffectHours(data, movementElapsed);
         }
-        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
-                supportedSpikeTrap || randomTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
-                allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
-                allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
-                allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
-                    capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
-                advanceCalendar: !randomTrapdoor && !deferCalendarUntilTrap,
-                dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
-        {
-            if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
-                freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth, stagedWorld);
-            return new(false, ReadState());
-        }
+        // Native runs the scorpion's due turn (which may insert another type32 poison) before the day-rollover
+        // effect tick. Defer this level-five calendar phase so the player position and actor records are current first.
+        bool deferCalendarForPoisonActors = supportedPoisonQueue && Word(data, 0x0096) == 5 &&
+            !deferCalendarUntilTrap && !randomTrapdoor;
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
         void AdvanceActors()
@@ -2021,6 +2015,33 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentyTenthFrontier: capturedLevelTwentyTenthFrontier,
                     allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier))
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
+        }
+        if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
+                supportedSpikeTrap || randomTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
+                allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
+                allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
+                allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
+                    capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
+                advanceCalendar: !randomTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
+                dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
+        {
+            if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
+                freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth, stagedWorld);
+            return new(false, ReadState());
+        }
+        if (deferCalendarForPoisonActors)
+        {
+            if (movementElapsed != 0) data[0x4E2E] = 0;
+            AdvanceCalendar(data, movementElapsed, dayEffectExpired: expiryMessages.Add,
+                advancePlayerExpiry: days =>
+                {
+                    AdvanceActors();
+                    actorsAdvanced = true;
+                    if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
+                        Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
+                        throw new NotSupportedException("C2 poison day rollover after a lethal actor turn or a new queued action is not recovered.");
+                    expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                }, advanceTimedEffects: advanceTimedEffects);
         }
         if (randomTrapdoor)
         {
@@ -2303,25 +2324,56 @@ public sealed class EpisodeTwoStartSession
         }
         var expiryMessages = new List<string>();
         byte[] calendar = data.AsSpan(0x4d5b, 5).ToArray();
-        ushort elapsed = 50;
+        ushort elapsed = ActionCostRules.ScaleRatio(50, Word(data, 0x4E1C), Word(data, 0x4E1A));
         ushort effectTicks = EffectHours(data, elapsed);
-        AdvanceCalendar(data, elapsed, expiryMessages.Add);
-        if (elapsed != 0) data[0x4e2e] = 0;
         var actorMessages = new List<string>();
-        if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
-                new(data[0x4e23], data[0x4e22]), actorMessages, out _,
-                allowCapturedLevelTwentyFirstMove: allowCapturedLevelTwentyFirstMove,
-                allowCapturedLevelTwentySecondFrontier: allowCapturedLevelTwentySecondFrontier,
-                allowCapturedLevelTwentyThirdFrontier: allowCapturedLevelTwentyThirdFrontier,
-                allowCapturedLevelTwentyFourthFrontier: allowCapturedLevelTwentyFourthFrontier,
-                allowCapturedLevelTwentyFifthFrontier: allowCapturedLevelTwentyFifthFrontier,
-                allowCapturedLevelTwentySixthFrontier: allowCapturedLevelTwentySixthFrontier,
-                allowCapturedLevelTwentySeventhFrontier: allowCapturedLevelTwentySeventhFrontier,
-                allowCapturedLevelTwentyTenthFrontier: allowCapturedLevelTwentyTenthFrontier,
-                allowCapturedLevelTwentyEleventhFrontier: allowCapturedLevelTwentyEleventhFrontier,
-                allowCapturedLevelTwentyArrivalAction9: allowCapturedLevelTwentyArrivalAction9,
-                preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target))
-            throw new NotSupportedException("C2 generated-floor melee reached an unrecovered scheduled actor turn.");
+        bool actorsAdvanced = false;
+        void AdvanceActors()
+        {
+            if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items),
+                    new(data[0x4e23], data[0x4e22]), actorMessages, out _,
+                    allowCapturedLevelTwentyFirstMove: allowCapturedLevelTwentyFirstMove,
+                    allowCapturedLevelTwentySecondFrontier: allowCapturedLevelTwentySecondFrontier,
+                    allowCapturedLevelTwentyThirdFrontier: allowCapturedLevelTwentyThirdFrontier,
+                    allowCapturedLevelTwentyFourthFrontier: allowCapturedLevelTwentyFourthFrontier,
+                    allowCapturedLevelTwentyFifthFrontier: allowCapturedLevelTwentyFifthFrontier,
+                    allowCapturedLevelTwentySixthFrontier: allowCapturedLevelTwentySixthFrontier,
+                    allowCapturedLevelTwentySeventhFrontier: allowCapturedLevelTwentySeventhFrontier,
+                    allowCapturedLevelTwentyTenthFrontier: allowCapturedLevelTwentyTenthFrontier,
+                    allowCapturedLevelTwentyEleventhFrontier: allowCapturedLevelTwentyEleventhFrontier,
+                    allowCapturedLevelTwentyArrivalAction9: allowCapturedLevelTwentyArrivalAction9,
+                    preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target))
+                throw new NotSupportedException("C2 generated-floor melee reached an unrecovered scheduled actor turn.");
+            actorsAdvanced = true;
+        }
+        // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
+        // type32 poison is expanded in the same boundary that ends the melee turn.
+        bool deferCalendarForPoisonActors = Word(data, 0x0096) == 5 && Word(data, 0x040c) != 0;
+        Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
+        {
+            TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.Advance(data, items, 0x040c, days,
+                effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
+        } : null;
+        if (deferCalendarForPoisonActors)
+        {
+            if (elapsed != 0) data[0x4e2e] = 0;
+            AdvanceCalendar(data, elapsed, dayEffectExpired: expiryMessages.Add,
+                advancePlayerExpiry: days =>
+                {
+                    AdvanceActors();
+                    if (data[0x4FCE] == 4 || Word(data, 0x040E) != 0 || Word(data, 0x425A) != 0 ||
+                        Word(data, 0x4EE6) != 0 || Word(data, 0x023A) != 0)
+                        throw new NotSupportedException("C2 melee poison day rollover after a lethal actor turn or a new queued action is not recovered.");
+                    expiryMessages.AddRange(PlayerExpiryQueue.AdvanceEpisodeTwo(data, items, days, Carries(items, 9, 8)));
+                }, advanceTimedEffects: advanceTimedEffects);
+        }
+        else
+        {
+            AdvanceCalendar(data, elapsed, expiryMessages.Add);
+            if (elapsed != 0) data[0x4e2e] = 0;
+        }
+        if (!actorsAdvanced) AdvanceActors();
         // Native gate summons add actors before the scheduler's second roster scan.
         if (((allowCapturedLevelTwentySeventhFrontier || allowCapturedLevelTwentyArrivalAction9) &&
              actorMessages.Any(message => message.EndsWith("opens a gate!", StringComparison.Ordinal))) &&
@@ -4088,10 +4140,15 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedSpecialDescriptor = false, bool allowCapturedSpecies79MixedSentinel = false,
         bool preserveTargetOnNoStep = false)
     {
+        // The alt119 level-five scorpion keeps its native mixed target sentinel (y=0xff, x=19) until its next
+        // captured actor turn; admit only that exact species/level shape.
+        bool levelFiveGiantScorpionMixedSentinel = Word(data, 0x0096) == 5 && actor[1] == 106 &&
+            Word(actor, 10) == 0x87 && actor[24] == 0xff && actor[25] < 64;
         if ((ItemStore.Word(actor, 10) & 0x202) != 2 || actor[6] == 0 || actor[21] is > 7 and not 0xff ||
             actor[24] == 0xff != (actor[25] == 0xff) && actor[1] is not (24 or 97) &&
             !(allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 && actor[1] == 119 ||
-              allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79)) return false;
+              allowCapturedSpecies79MixedSentinel && Word(data, 0x0096) == 20 && actor[1] == 79 ||
+              levelFiveGiantScorpionMixedSentinel)) return false;
         if (!allowCapturedSpecialDescriptor && Enumerable.Range(0, actor[18])
             .Any(index => (actor[36 + index * 4] & 1) != 0)) return false;
         byte[] creatureCode = image.Data(image.Segments[15]);
