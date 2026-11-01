@@ -6,7 +6,7 @@ Release build succeeds with zero warnings/errors and the full self-test suite pa
 
 ### Episode II level-five west-corridor continuation — 2026-11-01
 
-The captured alternate seed now continues from alt179 through alt182. Each native fixture captures all eight directions and the Release replay compares movement, gameplay state and logical allocations. Alt180 crosses a due acid-spray branch; alt181–182 continue north, with another exact acid-spray branch on alt182. The path remains seed-bounded and has not reached the level-six stair. A further alt183 trace found a day-rollover mismatch on a lethal actor turn and is not registered as supported.
+The captured alternate seed now continues from alt179 through alt183. Each native fixture captures all eight directions and the Release replay compares movement, gameplay state and logical allocations. Alt180 crosses a due acid-spray branch; alt181–182 continue north, with another exact acid-spray branch on alt182. Alt183 action1 and action5 cross into day9 and then a Manticore turn kills the player; native advances both clock and day. The prior same-day alt5 lethal dragon trace keeps its calendar unchanged. C# now restores pre-actor calendar fields on phase4 only when the day did not advance, matching both native cases. The path remains seed-bounded and has not reached the level-six stair.
 
 ### Episode II Detect Monsters potion stacking — 2026-10-30
 

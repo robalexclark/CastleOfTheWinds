@@ -2100,7 +2100,8 @@ public sealed class EpisodeTwoStartSession
         if (!actorsAdvanced) AdvanceActors();
         bool queuedTimeDispatched = !deadFromTrap && DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
         if (!deadFromTrap) AdvanceGeneratedCreatureEffects(data, items, effectTicks);
-        if (data[0x4fce] == 4 && !queuedTimeDispatched) calendar.CopyTo(data.AsSpan(0x4d5b));
+        if (data[0x4fce] == 4 && !queuedTimeDispatched && data[0x4d5b] == calendar[0])
+            calendar.CopyTo(data.AsSpan(0x4d5b));
         stagedWorld = stagedWorld with
         {
             Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
