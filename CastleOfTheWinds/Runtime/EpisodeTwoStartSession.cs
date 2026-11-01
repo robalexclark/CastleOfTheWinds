@@ -251,7 +251,7 @@ public sealed class EpisodeTwoStartSession
     bool coldStartConnector;
     bool coldLevelOneMovement;
     bool capturedLevelSixFloor;
-    // shortcut: fresh level-six movement is admitted only through captured seventh-action inputs; expand with new native routes.
+    // shortcut: fresh level-six movement is admitted only through exact captured route frontiers; expand with new native routes.
     bool capturedLevelSixFreshEntry;
     string? capturedLevelSixFreshDataSha256;
     string? capturedLevelSixFreshHeapSha256;
@@ -281,6 +281,8 @@ public sealed class EpisodeTwoStartSession
     string? capturedLevelSixFreshThirteenthHeapSha256;
     string? capturedLevelSixFreshFourteenthDataSha256;
     string? capturedLevelSixFreshFourteenthHeapSha256;
+    string? capturedLevelSixFreshFifteenthDataSha256;
+    string? capturedLevelSixFreshFifteenthHeapSha256;
     string? capturedLevelSixFreshBumpDataSha256;
     string? capturedLevelSixFreshBumpHeapSha256;
     int capturedLevelSixSearchFollowupsRemaining;
@@ -1907,6 +1909,9 @@ public sealed class EpisodeTwoStartSession
         bool freshLevelSixFourteenth = capturedLevelSixFreshEntry && IsCapturedLevelSixFourteenthFrontier(levelSixDataHash, levelSixHeapHash) &&
             capturedLevelSixFreshFourteenthDataSha256 == levelSixDataHash &&
             capturedLevelSixFreshFourteenthHeapSha256 == levelSixHeapHash;
+        bool freshLevelSixFifteenth = capturedLevelSixFreshEntry && IsCapturedLevelSixFifteenthFrontier(levelSixDataHash, levelSixHeapHash) &&
+            capturedLevelSixFreshFifteenthDataSha256 == levelSixDataHash &&
+            capturedLevelSixFreshFifteenthHeapSha256 == levelSixHeapHash;
         bool freshLevelSixBump = capturedLevelSixFreshEntry && action == 5 &&
             capturedLevelSixFreshBumpDataSha256 == levelSixDataHash &&
             capturedLevelSixFreshBumpHeapSha256 == levelSixHeapHash;
@@ -1914,7 +1919,7 @@ public sealed class EpisodeTwoStartSession
             (freshLevelSixInitial || freshLevelSixFollowup || freshLevelSixThird ||
              freshLevelSixFourth || freshLevelSixFifth || freshLevelSixSixth || freshLevelSixSeventh ||
              freshLevelSixEighth || freshLevelSixNinth || freshLevelSixTenth || freshLevelSixEleventh ||
-             freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixBump);
+             freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixBump);
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
             throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
         if (Word(data, 0x0096) == 7 && !capturedLevelSevenFloor)
@@ -2041,7 +2046,7 @@ public sealed class EpisodeTwoStartSession
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors,
                     new(data[0x4e23], data[0x4e22]), actorMessages, out _,
                     allowCapturedRandomMoves: Word(data, 0x0096) == 5 || freshLevelSixNinth || freshLevelSixTenth ||
-                        freshLevelSixEleventh || freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth,
+                        freshLevelSixEleventh || freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth,
                     allowCapturedLevelNineteenDownStairRoute: capturedLevelNineteenDownStairRoute,
                     allowCapturedLevelTwentyFirstMove: capturedLevelTwentyFirstMove,
                     allowCapturedLevelTwentySecondFrontier: capturedLevelTwentySecondFrontier,
@@ -2066,7 +2071,7 @@ public sealed class EpisodeTwoStartSession
             if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
                 freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
                 freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
-                freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, stagedWorld);
+                freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, stagedWorld);
             return new(false, ReadState());
         }
         if (deferCalendarForPoisonActors)
@@ -2151,7 +2156,7 @@ public sealed class EpisodeTwoStartSession
         if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
             freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
             freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
-            freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, stagedWorld);
+            freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth, stagedWorld);
         IEnumerable<string> orderedMessages = supportedSpikeTrap
             ? trapMessages.Concat(actorMessages).Concat(expiryMessages)
             : actorsAdvanced ? actorMessages.Concat(expiryMessages) : expiryMessages.Concat(actorMessages);
@@ -2160,7 +2165,7 @@ public sealed class EpisodeTwoStartSession
     }
 
     void AdvanceFreshLevelSixMovement(bool initial, bool followup, bool third, bool fourth, bool fifth, bool sixth,
-        bool seventh, bool eighth, bool ninth, bool tenth, bool eleventh, bool twelfth, bool thirteenth,
+        bool seventh, bool eighth, bool ninth, bool tenth, bool eleventh, bool twelfth, bool thirteenth, bool fourteenth,
         RecoveredEpisodeTwoStartWorld state)
     {
         string dataHash = Convert.ToHexStringLower(SHA256.HashData(state.Player.Data.AsSpan(0, 0x6000)));
@@ -2233,6 +2238,11 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshFourteenthDataSha256 = dataHash;
             capturedLevelSixFreshFourteenthHeapSha256 = heapHash;
         }
+        else if (fourteenth && IsCapturedLevelSixFifteenthFrontier(dataHash, heapHash))
+        {
+            capturedLevelSixFreshFifteenthDataSha256 = dataHash;
+            capturedLevelSixFreshFifteenthHeapSha256 = heapHash;
+        }
         else if (third && $"{dataHash}:{heapHash}" == CapturedLevelSixTrollBumpInput)
         {
             capturedLevelSixFreshFollowupDataSha256 = null;
@@ -2276,6 +2286,8 @@ public sealed class EpisodeTwoStartSession
         capturedLevelSixFreshThirteenthHeapSha256 = null;
         capturedLevelSixFreshFourteenthDataSha256 = null;
         capturedLevelSixFreshFourteenthHeapSha256 = null;
+        capturedLevelSixFreshFifteenthDataSha256 = null;
+        capturedLevelSixFreshFifteenthHeapSha256 = null;
         capturedLevelSixFreshBumpDataSha256 = null;
         capturedLevelSixFreshBumpHeapSha256 = null;
     }
@@ -2826,6 +2838,8 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshThirteenthHeapSha256 = null;
             capturedLevelSixFreshFourteenthDataSha256 = null;
             capturedLevelSixFreshFourteenthHeapSha256 = null;
+            capturedLevelSixFreshFifteenthDataSha256 = null;
+            capturedLevelSixFreshFifteenthHeapSha256 = null;
             capturedLevelSixFreshBumpDataSha256 = null;
             capturedLevelSixFreshBumpHeapSha256 = null;
         }
@@ -4187,6 +4201,37 @@ public sealed class EpisodeTwoStartSession
         ("bebd776c46e5057fc64bae758f93c2a25810b4da17e902fa451914c8971e203b", "352eccae2c3e75fd5bccc8df1a874cc62ae064d8a04d15ca7fb9769843344c82") or
         ("0113db0b0268d63a5f49113400ca62f3b078b3d2b36dce483be248ea89bc99cd", "e79aa795360a1f1606e8ea07c294340d8ef45388b88722fef3753d6db04117d8") or
         ("64a6a4355abc7f4a3b26378da1b70eef844b4c5d40b846ac9802f0ddfcaef64f", "facb23342dcd544ce45e7701854be121747ce4795db5d86e47d89ee43429509a");
+
+    static bool IsCapturedLevelSixFifteenthFrontier(string dataHash, string heapHash) => (dataHash, heapHash) is
+        ("dfc240261df853b4e558164aea5a9c4b99f0031d8d96873f9455b39b8cd44dcd", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("2e51e6f7571ac9248796a3c9fadc0ec5958007dec9f7d3740df4fa1883421868", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("453bbbfd8398b5f7c22805dd15fdd8183051e5bf1e127e8e1766d94fd14c0fe9", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("001d18f6da9f9264fbb89cf4e55582266f298fa298fb98febeb1356b1635560c", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("b7bc071997d8201d4cf85a8987c1ef1872b8326e6d0fbc6e8ee0d172db1e331c", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("78fd817e02e141a3d4b5801b2d171e89916b2e39cd72584ac88012ce740aeb53", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("3d358d0fce024ec6003f5dad22ec862e6789fd110caa1e032b8dd545d90deb2f", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("fe5a4ba83de619081719c58ea67268770d0a088c32585cb22a8bbe4bdd81c188", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("b3d52656c91b1119ececfb3df0926b092f6c17318944a8e13bee0e1a244fc724", "f3f0bbc730e82c47f7f8c2b6bb33b76cca534675440808b67dbfde30e5934176") or
+        ("6dc8ffafd8908c7ff217ce4321d1412d5052f2a3af7ab89bee5789f91357a12d", "969d19131a89b0537b46bedd08a30acdedfb132e08797f3f0deb9cdc00753bdc") or
+        ("1a2c0392c882efe651c9f9b45758fa7ed2a6c0ae7acef8fbe065e73d23a8cfbb", "048d400f3b85d3eef29802373169b114c137f692f8ec00ccc4541c83c2ba81fb") or
+        ("27731bef7b8a072cc4dd9b3bf3d31b96753527bf330bed9b8486d76c36b9d403", "3b9ae56f29aeff88ad567b971c36fe4933dc437cae8a1b1fab0ff7f8858f569f") or
+        ("a6c8a4b961360ebbd2a9b18cb607abb43972595290fb5991abde70a6b92bfe66", "cee0992de4e4fd9581e402144b709eded00c2c0fedfa08863ed7f8b56ac23c59") or
+        ("d2b8bfa9b7754a4496432076f007ade72846a92b5aa1761610dac5f7cf682b79", "49a4f4c1b7413757bc95c6871ddc295beec443205874c4ca742e656d3e1ad9ba") or
+        ("8e2236ce6eec7392811e59e872d596785960bef78e4fbb1bba29bcfc1eaf9713", "1b7e8204d97f1ba98733c290321496a8734c96ed47371407791c10c9a94c852e") or
+        ("29627a2f88db12ce314086454b9e5dcf8796ea228df7a2c7c3ab405f684fc55c", "7eb4d1277505f9d5f5effaea7a16e0b5ff4e7d0f85a0c9c0d559baa7d897dc7b") or
+        ("0988f63df3e3feaa777188733f3b085fb1c49c962581c92a2fb09d4eab4ef3cc", "2ce80a8e938030445db81a25b978b8f7ad097c7c241006d94c886cf6af584485") or
+        ("e759fcb3e61cad6a2db3cbe919ceb05716db991f3f31249093a7e64ced5e0f84", "39a45017f16eda465477e3f7c2203f94d6bf3fe69a4874136f61d8496b4520f0") or
+        ("b91709c8a2e08b5498f2ad9d8dd1e0c95a9b480760c6b05ffb75f033760c3726", "969d19131a89b0537b46bedd08a30acdedfb132e08797f3f0deb9cdc00753bdc") or
+        ("9caa37ae1ceb88ae59f11eb23b04410907d3f721a2daa424e92ba122927950b9", "048d400f3b85d3eef29802373169b114c137f692f8ec00ccc4541c83c2ba81fb") or
+        ("b2e7216f145fa16c1cbcbc5b0e4c30bf82e3ae1e5442816416c9a472b738333a", "90e76f7ceb56e748eecfebc9af21c7231b17edfd9e2ea778c16654162ed22f10") or
+        ("cb0904dfe426b29156ddb3a7fb4f2de1362cacc6b726f472ca31d35c61035f43", "1b7e8204d97f1ba98733c290321496a8734c96ed47371407791c10c9a94c852e") or
+        ("9055bdc6fe3b9f76bfe3d1d3c8a6ae13ec7bc036c141605994f71cbd856c5f64", "7eb4d1277505f9d5f5effaea7a16e0b5ff4e7d0f85a0c9c0d559baa7d897dc7b") or
+        ("a6a152660d3b5922ad6e2c7c29843679457961d1aef956c35e6a5eaa906e6b6c", "8cd805df918e226dab625d6d1c39831fab61030042335b9b56a259c1d8d3af31") or
+        ("d18e373e44a733ea240f0d53f4e76068edcfbf55ee75ba2ce409d6d9f468e1c5", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("eb36dabe7c2b5ed5e0ad1915c52c3e9773af832e45bacd114396e6963e0f4936", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("fb2b33cd9fc9969d5c45909e40967f5514de8b10d6c6b0fc6fb060998d05a9ed", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("cf0150f1bb60dddd7222eef9c3b393f887132cac180a7317cc54f172663af3e2", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb") or
+        ("f18b274321b81401ff55d89d83437f58b570e96b853aabdc8316340bcfe45cb9", "b854dfb2ea44c16b0aeb7f65ca21e643fd2ad6254948aac89afbd61972413edb");
 
     static bool IsCapturedLevelTenSpecies77(byte[] data, byte[] actor) => actor[1] == 77 &&
         Word(actor, 10) == 0x000f && Word(actor, 30) == 0 && actor[26] == 0 &&
