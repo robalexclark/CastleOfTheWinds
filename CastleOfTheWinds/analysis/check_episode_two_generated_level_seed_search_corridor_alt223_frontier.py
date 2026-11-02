@@ -1,4 +1,4 @@
-"""Capture all native movement directions after the alt222 action7 west move."""
+"""Capture all native movement directions after the alt226 action7 west move."""
 import contextlib, gzip, hashlib, io, json, runpy, struct
 from pathlib import Path
 from unicorn import UC_HOOK_CODE
@@ -7,9 +7,9 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
-PARENT = EVIDENCE / "episode-2-generated-level-seed-search-corridor-alt222-frontier-20261030-oracle.json.gz"
-OUTPUT = EVIDENCE / "episode-2-generated-level-seed-search-corridor-alt223-frontier-20261030-oracle.json.gz"
-PARENT_HASH = "d71cda789f148e7ad63ad05bf51a21334ed0bb2cf0c30588e3843976a84c33a6"
+PARENT = EVIDENCE / "episode-2-generated-level-seed-search-corridor-alt226-frontier-20261030-oracle.json.gz"
+OUTPUT = EVIDENCE / "episode-2-generated-level-seed-search-corridor-alt227-frontier-20261030-oracle.json.gz"
+PARENT_HASH = "6ed5699c3d3c756fcec55f9f49db31a67edb21def545388525af6afa9c350e4b"
 protected = [EVIDENCE / name for name in (
     "episode-2-generated-level-transition-oracle.json.gz",
     "episode-2-generated-teleport-scroll-oracle.json.gz")]
@@ -21,7 +21,7 @@ finally:
     for path, raw in saved.items(): path.write_bytes(raw)
 assert hashlib.sha256(PARENT.read_bytes()).hexdigest() == PARENT_HASH
 parent = json.loads(gzip.decompress(PARENT.read_bytes()))
-assert parent["resultSha256"] == "940257baa1a68d24123e6e58b8256e8a871f02b675648662ae3dc87f29225592"
+assert parent["resultSha256"] == "3d4446af87b021058812c1c9993ac557da37b9ccf5b1a738a51232049902bd18"
 source = next(branch for branch in parent["branches"] if branch["action"] == 7 and branch["nativeReturn"] == 1)
 native = harness["native"]
 cpu, base, runtime = native["cpu"], native["DATA_BASE"], native["hook"].__globals__
@@ -63,7 +63,7 @@ for direction in range(1, 9):
         gameplayDataSha256=hashlib.sha256(gameplay).hexdigest()))
 result = dict(sourceSha256=parent["sourceSha256"], parentFixtureSha256=PARENT_HASH,
     parentResultSha256=parent["resultSha256"], route=dict(source=source, previousAction=7, syntheticAdjustments=["Source descends from the synthetic alt188 HP30 probe."]), branches=branches,
-    limitations=["All eight native directions from the state after the alt222 action7 west move only.",
+    limitations=["All eight native directions from the state after the alt226 action7 west move only.",
                  "Each gameplay-data digest excludes native SS=DS stack scratch from its measured minimum SP to DS:0xb000.",
                  "All eight directions from this corridor state only; other route states and the level-six stair remain uncaptured.",
                  "The source state descends from a synthetic route probe with current and maximum HP set to30."])
