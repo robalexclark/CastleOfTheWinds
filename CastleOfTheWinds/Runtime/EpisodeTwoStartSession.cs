@@ -691,6 +691,7 @@ public sealed class EpisodeTwoStartSession
     bool capturedLevelSixFloor;
     // shortcut: fresh level-six movement is admitted only through exact captured route frontiers; expand with new native routes.
     bool capturedLevelSixFreshEntry;
+    bool capturedLevelSixClockSeedFirstMovement;
     string? capturedLevelSixFreshDataSha256;
     string? capturedLevelSixFreshHeapSha256;
     string? capturedLevelSixFreshFollowupDataSha256;
@@ -846,7 +847,7 @@ public sealed class EpisodeTwoStartSession
         Func<DateTime>? readLocalClock = null, StartupTimeZone? startupTimeZone = null,
         IReadOnlyDictionary<ushort, byte[]>? generatedFloorCaches = null, bool capturedLevelEightFloor = false,
         bool capturedLevelNineFloor = false, bool capturedLevelTenFloor = false,
-        ushort? generatedFloorNextHandle = null)
+        ushort? generatedFloorNextHandle = null, bool capturedLevelSixFreshEntry = false)
     {
         this.image = image;
         this.world = world;
@@ -857,6 +858,19 @@ public sealed class EpisodeTwoStartSession
         this.capturedLevelNineFloor = capturedLevelNineFloor;
         this.capturedLevelTenFloor = capturedLevelTenFloor;
         this.generatedFloorNextHandle = generatedFloorNextHandle;
+        if (capturedLevelSixFreshEntry)
+        {
+            string dataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
+            if (Word(world.Player.Data, 0x0096) != 6 || dataHash !=
+                    "2f7a4b65c2b6938b871909593d51762a5da0957f904be309c6a21a733019b781" ||
+                HashWorldHeap(world) != "277a9dc878ba7a985b4d86d5169bcb92456fe05e6347c6563d668b19657c09f5" ||
+                generatedFloorNextHandle != 0x62d2)
+                throw new NotSupportedException("C2 captured fresh level-six movement requires the exact 2026-11-02 native entry state.");
+            this.capturedLevelSixFreshEntry = true;
+            this.capturedLevelSixClockSeedFirstMovement = true;
+            capturedLevelSixFreshDataSha256 = dataHash;
+            capturedLevelSixFreshHeapSha256 = HashWorldHeap(world);
+        }
         this.readLocalClock = readLocalClock ?? (() => DateTime.Now);
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
         if (generatedFloorCaches is not null)
@@ -2476,6 +2490,8 @@ public sealed class EpisodeTwoStartSession
              freshLevelSixFourth || freshLevelSixFifth || freshLevelSixSixth || freshLevelSixSeventh ||
              freshLevelSixEighth || freshLevelSixNinth || freshLevelSixTenth || freshLevelSixEleventh ||
              freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth || freshLevelSixBump);
+        if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action == 5)
+            throw new NotSupportedException("C2 captured level-six action5 creature turns are not recovered.");
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
             throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
         if (Word(data, 0x0096) == 7 && !capturedLevelSevenFloor)
@@ -2637,6 +2653,26 @@ public sealed class EpisodeTwoStartSession
                 advanceCalendar: !randomTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
         {
+            if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
+            {
+                ushort blockedTime = ActionCostRules.ScaleRatio(
+                    ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
+                AdvanceCalendar(data, blockedTime, dayEffectExpired: expiryMessages.Add,
+                    advanceTimedEffects: advanceTimedEffects);
+                if (blockedTime != 0) data[0x4e2e] = 0;
+                AdvanceActors();
+                stagedWorld = stagedWorld with
+                {
+                    Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
+                };
+                world = stagedWorld;
+                AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
+                    freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
+                    freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
+                    freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth,
+                    freshLevelSixFifteenth, freshLevelSixSixteenth, freshLevelSixSeventeenth, stagedWorld);
+                return new(false, ReadState(), actorMessages.Count == 0 ? null : string.Join("\n", actorMessages));
+            }
             if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
                 freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
                 freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,

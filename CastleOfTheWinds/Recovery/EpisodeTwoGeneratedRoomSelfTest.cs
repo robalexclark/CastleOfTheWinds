@@ -1368,6 +1368,8 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
                 !actualRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value)))
             throw new InvalidDataException("C2 public level-five-to-six stair replay differs from native gameplay data or complete heap.");
+        if (fixtureName == "episode-2-level-six-transition-2026-11-02-clock.json.gz")
+            ReplayLevelSixFirstMoves(image, root, nativeClock);
 
         JsonElement nativeReturn = root.GetProperty("level6Return").GetProperty("state");
         EpisodeTwoMoveResult returnMove;
@@ -1398,6 +1400,131 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             actualRecords.Count != expectedRecords.Count || returnHeapDiff.Length != 0)
             throw new InvalidDataException($"C2 public level-six-to-five stair replay differs: data[{returnDataDiff}], heap[{returnHeapDiff}], count {actualRecords.Count}/{expectedRecords.Count}, level {ItemStore.Word(actualData, 0x0096)}, RNG {ItemStore.Read32(actualData, 0x4fca):x8}/{ItemStore.Read32(expectedData, 0x4fca):x8}, moved {returnMove.Moved}, reported clock {returnMove.State.Clock}, costs {ItemStore.Word(actualData, 0x4e1e):x4}/{ItemStore.Word(actualData, 0x4e1c):x4}/{ItemStore.Word(actualData, 0x4e1a):x4}.");
 
+    }
+
+    static void ReplayLevelSixFirstMoves(NeImage image, JsonElement parent, DateTime nativeClock)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-transition-first-moves-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+                "207958ee13335ff3157ba77cfb3f20f171b25fb6d04da61a515bca0fabd85872")
+            throw new InvalidDataException("C2 level-six first-movement fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != parent.GetProperty("sourceSha256").GetString() ||
+            root.GetProperty("parentFixtureSha256").GetString() !=
+                "5ce04f41f4fd42946d29a82ba8efbc70f5e407d0f83de29791214fe68d8325b0" ||
+            root.GetProperty("parentResultSha256").GetString() != parent.GetProperty("resultSha256").GetString() ||
+            root.GetProperty("levelSixSeed").GetUInt32() != 0xee94b542 ||
+            root.GetProperty("sourceStateSha256").GetString() != parent.GetProperty("level6").GetProperty("sha256").GetString() ||
+            root.GetProperty("cases").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 level-six first-movement fixture lineage differs from its parent construction.");
+        using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(Convert.FromHexString(root.GetProperty("parentResultSha256").GetString()!));
+        digest.AppendData(Convert.FromHexString(root.GetProperty("sourceStateSha256").GetString()!));
+        int matched = 0, guarded = 0;
+        foreach (JsonElement testCase in root.GetProperty("cases").EnumerateArray())
+        {
+            ushort action = testCase.GetProperty("action").GetUInt16();
+            int actionAx = testCase.GetProperty("actionAx").GetInt32();
+            JsonElement expected = testCase.GetProperty("state");
+            digest.AppendData(Convert.FromHexString(expected.GetProperty("sha256").GetString()!));
+            string traceDigestInput = $"{{\"action\":{action},\"actionAx\":{actionAx},\"trace\":{testCase.GetProperty("trace").GetRawText()}}}";
+            digest.AppendData(System.Text.Encoding.UTF8.GetBytes(traceDigestInput));
+
+            byte[] branchData = Convert.FromHexString(parent.GetProperty("level6").GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> branchRecords = parent.GetProperty("level6").GetProperty("allocations")
+                .EnumerateArray().ToDictionary(record => record.GetProperty("handle").GetUInt16(),
+                    record => Convert.FromHexString(record.GetProperty("hex").GetString()!));
+            var branchObjects = new Dictionary<byte, byte[]>();
+            var branchHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                if (!branchRecords.TryGetValue(handle, out byte[]? record) || record.Length != 8)
+                    throw new InvalidDataException($"C2 level-six first-action fixture has unresolved map object {index}.");
+                branchObjects.Add((byte)index, record);
+                branchHandles.Add((byte)index, handle);
+            }
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
+                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
+                new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
+            var globalBlocks = parent.GetProperty("level6").GetProperty("globalAllocations").EnumerateArray()
+                .ToDictionary(block => block.GetProperty("handle").GetUInt16(), block => block);
+            Dictionary<ushort, byte[]> branchCaches = globalBlocks.ToDictionary(pair => pair.Key,
+                pair => Convert.FromHexString(pair.Value.GetProperty("hex").GetString()!));
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true, readLocalClock: () => nativeClock,
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorCaches: branchCaches,
+                generatedFloorNextHandle: parent.GetProperty("level6").GetProperty("nextHandle").GetUInt16(),
+                capturedLevelSixFreshEntry: true);
+            byte[] beforeData = branchSession.World.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> beforeRecords = branchSession.World.Player.Items.ToDictionary(
+                pair => pair.Key, pair => pair.Value.ToArray());
+            Dictionary<ushort, byte[]> beforeCaches = branchSession.GeneratedFloorCaches.ToDictionary(
+                pair => pair.Key, pair => pair.Value.ToArray());
+            ushort? beforeNextHandle = branchSession.GeneratedFloorNextHandle;
+            EpisodeTwoMoveResult move;
+            try { move = branchSession.Move(action); }
+            catch (NotSupportedException exception) when
+                (action == 1 && exception.Message == "This C2 generated-floor event or trap type is not recovered." ||
+                 action == 5 && exception.Message == "C2 captured level-six action5 creature turns are not recovered.")
+            {
+                if (!branchSession.World.Player.Data.AsSpan().SequenceEqual(beforeData) ||
+                    branchSession.World.Player.Items.Count != beforeRecords.Count || beforeRecords.Any(pair =>
+                        !branchSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) ||
+                        !record.AsSpan().SequenceEqual(pair.Value)) ||
+                    branchSession.GeneratedFloorNextHandle != beforeNextHandle ||
+                    branchSession.GeneratedFloorCaches.Count != beforeCaches.Count || beforeCaches.Any(pair =>
+                        !branchSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) ||
+                        !cache.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 level-six action{action} refusal changed the floor before refusing.");
+                guarded++;
+                continue;
+            }
+            byte[] actualData = branchSession.World.Player.Data;
+            byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = expected.GetProperty("allocations").EnumerateArray()
+                .ToDictionary(record => record.GetProperty("handle").GetUInt16(),
+                    record => Convert.FromHexString(record.GetProperty("hex").GetString()!));
+            Dictionary<ushort, byte[]> expectedCaches = expected.GetProperty("globalAllocations").EnumerateArray()
+                .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                    block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+            Dictionary<ushort, byte[]> actualRecords = branchSession.World.Player.Items.ToDictionary(
+                pair => pair.Key, pair => pair.Value);
+            foreach (var pair in branchSession.World.ObjectHandles)
+                if (!actualRecords.TryGetValue(pair.Value, out byte[]? record))
+                    actualRecords.Add(pair.Value, branchSession.World.MapObjects[pair.Key]);
+                else if (!record.AsSpan().SequenceEqual(branchSession.World.MapObjects[pair.Key]))
+                    throw new InvalidDataException($"C2 level-six direction {action} map-object heap differs from its world record.");
+            string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()));
+            string dataDiff = string.Join(',', actualData.AsSpan(0, 0x6000).ToArray()
+                .Select((value, offset) => (value, offset)).Where(pair => pair.value != expectedData[pair.offset])
+                .Take(8).Select(pair => $"{pair.offset:x4}:{pair.value:x2}/{expectedData[pair.offset]:x2}"));
+            string recordDiff = string.Join(',', expectedRecords.Where(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? record) || !record.AsSpan().SequenceEqual(pair.Value))
+                .Take(4).Select(pair => $"{pair.Key:x4}"));
+            bool cachesMatch = branchSession.GeneratedFloorCaches.Count == expectedCaches.Count && expectedCaches.All(pair =>
+                branchSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) && cache.AsSpan().SequenceEqual(pair.Value));
+            if (move.Moved != (actionAx != 0) || (move.Message ?? "") != expectedMessage || dataDiff.Length != 0 ||
+                actualData[0x4e23] != expectedData[0x4e23] || actualData[0x4e22] != expectedData[0x4e22] ||
+                ItemStore.Read32(actualData, 0x4fca) != ItemStore.Read32(expectedData, 0x4fca) ||
+                branchSession.GeneratedFloorNextHandle != expected.GetProperty("nextHandle").GetUInt16() ||
+                actualRecords.Count != expectedRecords.Count || recordDiff.Length != 0 || !cachesMatch)
+                throw new InvalidDataException($"C2 native level-six seed first movement action{action} differs: moved={move.Moved}/{actionAx != 0}, message='{move.Message}'/'{expectedMessage}', data[{dataDiff}], RNG={ItemStore.Read32(actualData, 0x4fca):x8}/{ItemStore.Read32(expectedData, 0x4fca):x8}, next={branchSession.GeneratedFloorNextHandle:x4}/{expected.GetProperty("nextHandle").GetUInt16():x4}, heap={actualRecords.Count}/{expectedRecords.Count} [{recordDiff}], caches={cachesMatch}.");
+            matched++;
+        }
+        if (Convert.ToHexStringLower(digest.GetHashAndReset()) != root.GetProperty("resultSha256").GetString() ||
+            matched + guarded != 8 || guarded != 2)
+            throw new InvalidDataException("C2 level-six first-movement fixture result digest or replay count differs.");
+        Console.WriteLine("PASS C2 fresh level-six first movement: six directions match native gameplay data, messages, RNG, allocator and complete heap; the gas event and due-creature route refuse unchanged.");
     }
 
     static void VerifyGeneratedCacheRestore(NeImage image, RecoveredEpisodeTwoStartWorld source,
