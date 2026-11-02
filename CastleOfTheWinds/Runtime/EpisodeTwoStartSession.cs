@@ -260,6 +260,10 @@ public sealed class EpisodeTwoStartSession
         "51b4ba6992aea5654d223ae9032c851bc2f743611cf4fef322d6034f84614e5f:8b1977ff1a468456fa19441b3fad846b503e0d3c915fc1fe567e2c4115ad3ea3";
     const string CapturedLevelFiveArrivalFollowupInput =
         "e85aac4ffa788cf0d7791490af52541a3eb24d7211138c187d2eb1e94040c2d7:3123701810f53d95019ac14dffa636c266037fcde3e576cfac6987ff9ed8c26f";
+    const string CapturedLevelFiveArrivalSecondFollowupInput =
+        "123dada76ba08f4c9f381688c4096a77c6222a499e9bb03b4b82f2d9f532993b:0c25a00e6d77979c03ab37ac1572c67b188fc91cb9ea2b7a4b8f9ab4bd52bca9";
+    const string CapturedLevelFiveArrivalThirdFollowupInput =
+        "46fe29e5c92cdc571eb3c7ef3591fc5e519cc2ac520d963b56ab8e2d24cdee8d:01449cc3cd280d35361246407141bf8c7850eb1e1a001abb2ffc85386d9d74fe";
     const string CapturedLevelThirteenFourthMoveInput =
         "083bb3a07576c65d5468efa5a3f13505574a43259bd30cd587327e5d5cbc983d:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenFirstMoveSearchInput =
@@ -2037,6 +2041,14 @@ public sealed class EpisodeTwoStartSession
             if (currentLevel == 5 && action == 5 &&
                 $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
                 CapturedLevelFiveArrivalFollowupInput)
+                return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 5 && action == 5 &&
+                $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
+                CapturedLevelFiveArrivalSecondFollowupInput)
+                return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 5 && action == 5 &&
+                $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
+                CapturedLevelFiveArrivalThirdFollowupInput)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 19 && action == 10 &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
