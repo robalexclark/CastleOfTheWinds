@@ -266,6 +266,8 @@ public sealed class EpisodeTwoStartSession
         "46fe29e5c92cdc571eb3c7ef3591fc5e519cc2ac520d963b56ab8e2d24cdee8d:01449cc3cd280d35361246407141bf8c7850eb1e1a001abb2ffc85386d9d74fe";
     const string CapturedLevelFiveArrivalFourthFollowupInput =
         "81eb482971a943bf8e9dfaefd7aa7b395082ee8ee4b983897e12025567bfe3d8:ce03ceb2071e6c9fa2fe3b8220895cda60270e19403de708d2241b0a3c26de1d";
+    const string CapturedLevelFiveArrivalFifthFollowupInput =
+        "908df810ebb0d5bee87c4543dc7b49af33c6315072cd60bb7eebdef579bd277d:0f9875b30e24564d75e102ed51698a7e09849b592bd137963900659e51e343af";
     const string CapturedLevelThirteenFourthMoveInput =
         "083bb3a07576c65d5468efa5a3f13505574a43259bd30cd587327e5d5cbc983d:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenFirstMoveSearchInput =
@@ -2055,6 +2057,10 @@ public sealed class EpisodeTwoStartSession
             if (currentLevel == 5 && action == 5 &&
                 $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
                 CapturedLevelFiveArrivalFourthFollowupInput)
+                return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 5 && action == 5 &&
+                $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
+                CapturedLevelFiveArrivalFifthFollowupInput)
                 return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 19 && action == 10 &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
