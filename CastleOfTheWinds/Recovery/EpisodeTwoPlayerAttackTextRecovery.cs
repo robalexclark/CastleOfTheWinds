@@ -122,8 +122,10 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
             actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000061"));
         bool levelFourteenThief = species == 1 && actor.Length == 38 && actor[18] == 1 &&
             actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
+        bool levelThreeCarrionCreeper = species == 95 && actor.Length == 38 && actor[18] == 1 &&
+            actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000026"));
         if (image.Sha256 != SourceHash || species is not (2 or 3 or 8 or 12 or 16 or 19 or 20 or 29 or 30 or 31 or 35 or 36 or 47 or 53 or 65 or 66 or 73 or 79 or 83 or 93 or 97 or 100 or 104 or 106 or 115 or 119) &&
-            !levelFiveYoungAdultGreenDragon && !levelEightWizard && !levelFourteenThief)
+            !levelFiveYoungAdultGreenDragon && !levelEightWizard && !levelFourteenThief && !levelThreeCarrionCreeper)
             throw new NotSupportedException("C2 generated-floor player attack text is not recovered for this creature.");
         byte[] code = image.Data(image.Segments[15]);
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);

@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "ef146abea8a72e8d3805e1998ddc5e3fe9e0aa61b89ed3b2eb52baf19358573c";
-    const string ResultHash = "c0999fdf5e8709a3d94a75f55ade302d8d249bb117fe584a2b988fcb36dddac7";
+    const string FixtureHash = "655e66908ba7ebcbf75b77a7a1ffd6aacb53d871db3443901b4114bcfe1d9035";
+    const string ResultHash = "e90b99b872e9da8556b0ae1dd251b5ace6c0ddd63fdfc5b8c3031271649291c5";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -33,7 +33,13 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 root.GetProperty("sourceTransitionFixtureSha256").GetString() ==
                     "b0170bb0c7585506891f3942a70d8a8dc49ba51ca97e669acc1f454c5dfcb1e1" &&
                 root.GetProperty("sourceLevelEightFixtureSha256").GetString() ==
-                    "4d8240ffd6720fbd5ffae3566fafb314b420c6eb014b9b7bd0011c0ac930c87c",
+                    "4d8240ffd6720fbd5ffae3566fafb314b420c6eb014b9b7bd0011c0ac930c87c" &&
+                root.GetProperty("sourceLevelThreeCreeperFixtureSha256").GetString() ==
+                    "0219dbfd7dba004d35c6f67f2b59bf3fcead98a825d135f22e049a1a971bb61e" &&
+                root.GetProperty("sourceLevelThreeManticoreFixtureSha256").GetString() ==
+                    "88da85f16713de64264430f43b3eb32ef168a776479fd64fd7bfbd5fa79aba25" &&
+                root.GetProperty("sourceLevelThreeViperFixtureSha256").GetString() ==
+                    "6fa2f0916939737dcc19d5a45481277e8da0b159454efaf3354edf7f67ddb5d2",
             "C2 generated player-melee fixture source identity changed.");
         Require(root.GetProperty("sourceLevelSixFixtureSha256").GetString() == LevelSixSourceHash,
             "C2 level-six melee source fixture identity changed.");
@@ -49,6 +55,65 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
             Replay(image, trace);
         JsonElement[] additional = root.GetProperty("additionalLevelTraces").EnumerateArray().ToArray();
+        JsonElement[] creeperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 95).ToArray();
+        Require(creeperMelee.Length == 2 && creeperMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 47, 24 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 46, 23 })) &&
+                creeperMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                creeperMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Carrion Creeper!", "The Carrion Creeper dodges your attack!" }),
+            "C2 native level-three Carrion Creeper melee hit/miss captures changed.");
+        JsonElement creeperInput = creeperMelee[0].GetProperty("input");
+        ushort creeperHandle = creeperMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] creeperRecord = ReadAllocations(creeperInput.GetProperty("allocations"))[creeperHandle];
+        byte[] unsupportedCreeper = creeperRecord.ToArray();
+        unsupportedCreeper[37] ^= 1;
+        Require(creeperRecord.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000026")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(3, creeperRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(4, creeperRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(3, unsupportedCreeper),
+            "C2 Carrion Creeper melee admission no longer matches the captured level-three descriptor.");
+        JsonElement[] manticoreMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 97 &&
+            trace.GetProperty("level").GetInt32() == 3).ToArray();
+        Require(manticoreMelee.Length == 2 && manticoreMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 2, 2 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 1, 1 })) &&
+                manticoreMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                manticoreMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Manticore!", "The Manticore avoids your blow." }),
+            "C2 native level-three Manticore melee hit/miss captures changed.");
+        JsonElement manticoreInput = manticoreMelee[0].GetProperty("input");
+        ushort manticoreHandle = manticoreMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] manticoreRecord = ReadAllocations(manticoreInput.GetProperty("allocations"))[manticoreHandle];
+        byte[] unsupportedManticore = manticoreRecord.ToArray();
+        unsupportedManticore[41] ^= 1;
+        Require(manticoreRecord.AsSpan(34, 8).SequenceEqual(Convert.FromHexString("02280032022a0081")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(3, manticoreRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(4, manticoreRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(3, unsupportedManticore),
+            "C2 level-three Manticore melee admission no longer matches the native descriptor.");
+        JsonElement[] viperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 30 &&
+            trace.GetProperty("level").GetInt32() == 3).ToArray();
+        Require(viperMelee.Length == 2 && viperMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 40, 19 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 39, 18 })) &&
+                viperMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                viperMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Viper!", "The Viper avoids your blow." }),
+            "C2 native level-three Viper melee hit/miss captures changed.");
+        JsonElement viperInput = viperMelee[0].GetProperty("input");
+        ushort viperHandle = viperMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] viperRecord = ReadAllocations(viperInput.GetProperty("allocations"))[viperHandle];
+        byte[] unsupportedViper = viperRecord.ToArray();
+        unsupportedViper[41] ^= 1;
+        Require(viperRecord.AsSpan(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(3, viperRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(4, viperRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(3, unsupportedViper),
+            "C2 level-three Viper melee admission no longer matches the native descriptor.");
         foreach (JsonElement trace in additional) Replay(image, trace);
         JsonElement[] conditionalBonuses = root.GetProperty("conditionalBonusTraces").EnumerateArray().ToArray();
         foreach (JsonElement trace in conditionalBonuses) Replay(image, trace);
@@ -87,7 +152,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: captured level-three/four/five targets including Carrion Creeper, Manticore and Viper hit/miss, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -408,6 +473,12 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 20 && seed == 0x12345678 => (30, "The Gruesome Troll ignores your puny attack.", [100, 2, 19, 8, 8, 8], 19),
             3 when species == 104 && seed == 0 => (10, "You hit the Giant Red Ant!", [100, 2, 2, 8, 8, 8], 20),
             3 when species == 104 && seed == 0x12345678 => (11, "The Giant Red Ant dodges your attack!", [100, 2, 10, 8, 8, 8], 20),
+            3 when species == 95 && seed == 0 => (21, "You hit the Carrion Creeper!", [100, 2, 2], 10),
+            3 when species == 95 && seed == 0x12345678 => (22, "The Carrion Creeper dodges your attack!", [100, 2, 10], 10),
+            3 when species == 97 && seed == 0 => (47, "You hit the Manticore!", [100, 2, 2], 27),
+            3 when species == 97 && seed == 0x12345678 => (48, "The Manticore avoids your blow.", [100, 2, 11], 27),
+            3 when species == 30 && seed == 0 => (8, "You hit the Viper!", [100, 2, 2], 27),
+            3 when species == 30 && seed == 0x12345678 => (9, "The Viper avoids your blow.", [100, 2, 12], 27),
             4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
             4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
             4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),
