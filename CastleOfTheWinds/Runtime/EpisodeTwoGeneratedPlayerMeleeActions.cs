@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Recovery;
 
@@ -12,6 +13,16 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
     internal const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     static readonly byte[] LevelElevenBullMan = Convert.FromHexString(
         "0110390039003232ea650e0000007a090000020001ff2530ffff0000e865000000000400005204000081");
+    static readonly byte[] ReturnedLevelFourShadow = Convert.FromHexString(
+        "095332003200323200000f00000005100000010001ff28252925000098620000000004000041");
+    static readonly byte[] ReturnedLevelFourBronzeStatue = Convert.FromHexString(
+        "0a7e30003000283200000f0000001d100000010001002a252925000090610000000004000071");
+
+    internal static bool SupportsReturnedLevelFourMeleeCreature(ushort level, ReadOnlySpan<byte> data,
+        ReadOnlySpan<byte> actor) => level == 4 && data.Length >= 0x6000 && data[0x4fce] == 0 &&
+        Convert.ToHexStringLower(SHA256.HashData(data[..0x6000])) ==
+            "c11e41868d31ac717b73e353d9fda509b17f0a0c0a5733e42deff109564482c8" &&
+        (actor.SequenceEqual(ReturnedLevelFourShadow) || actor.SequenceEqual(ReturnedLevelFourBronzeStatue));
 
     internal static bool SupportsLevelEightCreature(ushort level, ReadOnlySpan<byte> actor) =>
         level == 8 &&
@@ -111,6 +122,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelThreeTrapdoorSpider = SupportsLevelThreeTrapdoorSpider(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
+        bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (level is 3 or 5 && actor[1] is 3 or 12 or 19 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
              level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 || level == 4 && actor[1] == 115 ||
@@ -127,8 +139,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixTroll = SupportsLevelSixTroll(level, actor);
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider ||
-            !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !capturedReturnedLevelFourMelee ||
+            !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider ||
             flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&

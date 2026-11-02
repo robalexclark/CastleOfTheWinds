@@ -2526,7 +2526,9 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelTwentyStoneGiant(
                         Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveYoungAdultGreenDragon(
-                        Word(data, 0x0096), targetRecord);
+                        Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsReturnedLevelFourMeleeCreature(
+                        Word(data, 0x0096), data, targetRecord);
                 if (supportedTarget)
                     return BumpGeneratedFloorMelee(stagedWorld, objectIndex, capturedLevelTwentyFirstMove,
                         capturedLevelTwentySecondFrontier, capturedLevelTwentyThirdFrontier, capturedLevelTwentyFourthFrontier,
