@@ -122,10 +122,14 @@ internal static class EpisodeTwoFloorPickupActions
                     first[0] == 2 && first[1] != 1 && second[0] == 2 && second[1] != 1 &&
                     EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
                     EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                bool capturedPotionScrollPair = first.Length >= 22 && second.Length >= 22 &&
+                    first[0] == 1 && second[0] == 2 && second[1] != 1 &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
                 if (contents.Length != 2 || first.Length < 10 || second.Length < 10 || !bagSupported || ItemStore.Word(items.Record(bag), 36) != 0 ||
-                    !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair) ||
-                    !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair))
-                    throw new NotSupportedException("C2 multi-item Get is recovered only for captured wand, staff or potion with Amulet of Kings piles, and supported potion or scroll pairs.");
+                    !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair) ||
+                    !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair))
+                    throw new NotSupportedException("C2 multi-item Get is recovered only for captured wand, staff, potion and Amulet of Kings piles, supported potion or scroll pairs, and captured potion-first/scroll-second pairs.");
                 string[] names = contents.Select(handle => CapturedName(items.Record(handle), data, image)).ToArray();
                 foreach (int i in Enumerable.Range(0, contents.Length).Reverse())
                 {

@@ -44,6 +44,14 @@ public static class EpisodeTwoFloorPickupSelfTest
         using var twoScrollsGzip = new GZipStream(twoScrollsFile, CompressionMode.Decompress);
         using JsonDocument twoScrollsFixture = JsonDocument.Parse(twoScrollsGzip);
         JsonElement twoScrollsRoot = twoScrollsFixture.RootElement;
+        string mixedPairsPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-two-mixed-get-oracle.json.gz");
+        Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(mixedPairsPath))) ==
+            "77ee6df406f2596c413c74525529d474e26b3647683477cf0981a9ed82f375e5",
+            "C2 mixed potion-and-scroll Get fixture bytes changed.");
+        using var mixedPairsFile = File.OpenRead(mixedPairsPath);
+        using var mixedPairsGzip = new GZipStream(mixedPairsFile, CompressionMode.Decompress);
+        using JsonDocument mixedPairsFixture = JsonDocument.Parse(mixedPairsGzip);
+        JsonElement mixedPairsRoot = mixedPairsFixture.RootElement;
         string fixedItemGetPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-fixed-item-get-oracle.json.gz");
         Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(fixedItemGetPath))) ==
             "220e43e591eb4ef621c8abf44d947d7cb0b30d36daebc0e10bf5bb2edef51898",
@@ -65,6 +73,10 @@ public static class EpisodeTwoFloorPickupSelfTest
                 twoScrollsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 twoScrollsRoot.GetProperty("resultSha256").GetString() == "ffcb38970403a5e450bb753b4dde9fb4a56327f5183ff36bd10f5e36f69db45a" &&
                 twoScrollsRoot.GetProperty("cases").GetArrayLength() == 2889 &&
+                mixedPairsRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
+                mixedPairsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
+                mixedPairsRoot.GetProperty("resultSha256").GetString() == "16d7d65b00f93f6196262f8eb84b91d8f8fb53c409a3e5ee1b7cb673301eb9bd" &&
+                mixedPairsRoot.GetProperty("cases").GetArrayLength() == 4 &&
                 fixedItemGetRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
                 fixedItemGetRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 fixedItemGetRoot.GetProperty("resultSha256").GetString() == "ee6827aa44d93d433d886337e2918c1c88059e1fdc1a73f6d004843ce08cd8d4" &&
@@ -75,6 +87,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                      [potionAmuletRoot.GetProperty("trace"), twoPotionsRoot.GetProperty("trace")])
                      .Concat(twoPotionsRoot.GetProperty("cases").EnumerateArray())
                      .Concat(twoScrollsRoot.GetProperty("cases").EnumerateArray())
+                     .Concat(mixedPairsRoot.GetProperty("cases").EnumerateArray())
                      .Concat(fixedItemGetRoot.GetProperty("cases").EnumerateArray()))
         {
             JsonElement setup = trace.GetProperty("setup"), instructions = setup.GetProperty("instructionSlice");
@@ -84,6 +97,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                 "C2 native Get instruction slice changed.");
             string caseName = trace.GetProperty("name").GetString()!;
             if (caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
+                caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                 caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                 caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
                 caseName == "two-potion-mixed-knowledge-pair")
@@ -97,10 +111,10 @@ public static class EpisodeTwoFloorPickupSelfTest
                 JsonElement[] floorItems = setup.GetProperty("floorContents").EnumerateArray().ToArray();
                 JsonElement[] factoryCalls = setup.GetProperty("factoryCalls").EnumerateArray().ToArray();
                 JsonElement[] beforeItems = trace.GetProperty("before").GetProperty("allocations").EnumerateArray().ToArray();
-                byte expectedKind = caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ? (byte)2 : (byte)1;
                 Require(factoryCalls.Length == 2 && floorItems.Length == 2 &&
                         factoryCalls.Select((call, index) =>
                         {
+                            byte expectedKind = floorItems[index].GetProperty("kind").GetByte();
                             byte subtype = floorItems[index].GetProperty("subtype").GetByte();
                             ushort handle = call.GetProperty("handle").GetUInt16();
                             JsonElement allocation = beforeItems.Single(row => row.GetProperty("handle").GetUInt16() == handle);
@@ -200,6 +214,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             Require(trace.GetProperty("statusCalls").EnumerateArray().All(call => call[0].GetInt32() == expectedStatusMode),
                 "C2 native Get status mode changed.");
             string[] expectedMessages = caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
+                                        caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                                         caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                                         caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
                                         caseName == "two-potion-mixed-knowledge-pair"
@@ -327,6 +342,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                 ? pickup.State.Bag.Select(item => item.Name).SequenceEqual(["Enchanted Amulet of Kings", caseName switch
                     { "two-item-pile" => "Wand", "two-staff-amulet-pile" => "Staff", _ => "Elixir of Heal Minor Wounds" }])
                 : caseName == "two-potion-pile" || caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
+                  caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                   caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                   caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
                   caseName == "two-potion-mixed-knowledge-pair"
@@ -375,7 +391,7 @@ public static class EpisodeTwoFloorPickupSelfTest
         RunLevelElevenGeneratedPickup(image);
         RunLevelTwelveGeneratedPickup(image);
         RunGeneratedDeepPickup(image);
-        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified and 43 generic unknown-potion names, 114 scroll-name states, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, 272 other table-name cases, 46 base Get traces, 3699 known/unknown potion pairs, 2889 native scroll pairs and three fixed-item Get cases match native behavior.");
+        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified and 43 generic unknown-potion names, 114 scroll-name states, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, 272 other table-name cases, 46 base Get traces, 3699 known/unknown potion pairs, 2889 native scroll pairs, four mixed potion-scroll pairs and three fixed-item Get cases match native behavior.");
     }
 
     static string[] ExpectedPotionPairMessages(NeImage image, JsonElement trace)
