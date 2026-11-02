@@ -10,10 +10,10 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
 {
     const string FixtureHash = "9d363113f9c0862cf74d6b2db7dcae5eae722013a46d188ce860ef73dcda3907";
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
-    const string RouteFixtureHash = "0398617913d42caa2cdcd53c25a45ba9031f41ff729ef59675dd3f3f261cccee";
-    const string RouteResultHash = "99266aa5a5b9d5b4dc2ca8eb81f25b2b8637f7f61bc8e3f69f2eecc3ee72cdea";
-    const string Tile18RouteFixtureHash = "66e098b3657cebeef2258d931202fc50c022022d0918c890a61863f45bdd8bfd";
-    const string Tile18RouteResultHash = "5a749e44f7ab8458dfaa4cba8d8815825880140e83f7826ae6ab98bfe27e097e";
+    const string RouteFixtureHash = "a5ef6543df712c76687cac1dd618bfe634c2645e2b2f1a78fc7f8c3ed33e671c";
+    const string RouteResultHash = "0273221b4f9ad9b868044ffd5de6876be0528dd3dab76d0321c499b37b0cfbbb";
+    const string Tile18RouteFixtureHash = "0be39a4c55f691771e8193251813431a219cab8568911ca278f92e36d3e8388c";
+    const string Tile18RouteResultHash = "c2d8aa860a5bf279e8fc5f4e15310e7c521b31efe9a256f73f268f4e059493da";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -128,10 +128,14 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
             (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
             new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        Dictionary<ushort, byte[]> inputCaches = state.GetProperty("globalAllocations").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
         var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
             showPartOneStory: false, movementAllowed: true,
             readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
             startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorCaches: inputCaches,
             generatedFloorNextHandle: state.GetProperty("nextHandle").GetUInt16());
         foreach (JsonElement step in root.GetProperty("steps").EnumerateArray())
         {
@@ -159,6 +163,154 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             SessionRecords(session).Count != arrivalRecords.Count || arrivalRecords.Any(pair =>
                 !SessionRecords(session).TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
             throw new InvalidDataException("C2 generated level-three descent does not reproduce the captured level-four arrival heap.");
+        JsonElement stairReturn = root.GetProperty("levelFourUpStairReturn");
+        JsonElement returnOutput = stairReturn.GetProperty("output");
+        var returnObjects = new Dictionary<byte, byte[]>();
+        var returnHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(arrivalData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            returnObjects.Add((byte)index, arrivalRecords[handle]);
+            returnHandles.Add((byte)index, handle);
+        }
+        var returnWorld = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(arrivalData, ItemStore.Word(arrivalData, 0x4ef0), arrivalRecords),
+            (short)ItemStore.Word(arrivalData, 0x0388), (short)ItemStore.Word(arrivalData, 0x038a),
+            new(arrivalData[0x4e23], arrivalData[0x4e22]), returnObjects, returnHandles);
+        var returnSession = new EpisodeTwoStartSession(image, returnWorld, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorCaches: session.GeneratedFloorCaches,
+            generatedFloorNextHandle: arrival.GetProperty("nextHandle").GetUInt16());
+        EpisodeTwoMoveResult returnResult = returnSession.Move(stairReturn.GetProperty("action").GetUInt16());
+        byte[] returnData = Convert.FromHexString(returnOutput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> returnRecords = ReadAllocations(returnOutput.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> actualReturnRecords = SessionRecords(returnSession);
+        string returnMessage = string.Join("\n", stairReturn.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!));
+        Dictionary<ushort, byte[]> nativeCaches = stairReturn.GetProperty("globalAllocations").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+        int returnDataDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(index =>
+            returnSession.World.Player.Data[index] != returnData[index], -1);
+        ushort? returnHeapDifference = returnRecords.Keys.Union(actualReturnRecords.Keys).Order().Where(handle =>
+            !returnRecords.TryGetValue(handle, out byte[]? expected) ||
+            !actualReturnRecords.TryGetValue(handle, out byte[]? actual) || !expected.AsSpan().SequenceEqual(actual))
+            .Select(handle => (ushort?)handle).FirstOrDefault();
+        if (returnResult.Moved != (stairReturn.GetProperty("nativeReturn").GetInt32() != 0) ||
+            returnResult.Message != (returnMessage.Length == 0 ? null : returnMessage) ||
+            !returnSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(returnData.AsSpan(0, 0x6000)) ||
+            returnSession.GeneratedFloorNextHandle != returnOutput.GetProperty("nextHandle").GetUInt16() ||
+            actualReturnRecords.Count != returnRecords.Count || returnRecords.Any(pair =>
+                !actualReturnRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            returnSession.GeneratedFloorCaches.Count != nativeCaches.Count || nativeCaches.Any(pair =>
+                !returnSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) || !cache.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException($"C2 generated level-four up-stair return differs from native: moved {returnResult.Moved}, destination {ItemStore.Word(returnSession.World.Player.Data, 0x0096)}, data {returnDataDifference:x}, heap {returnHeapDifference?.ToString("x4") ?? "match"} {actualReturnRecords.Count}/{returnRecords.Count}, allocator {returnSession.GeneratedFloorNextHandle:x4}/{returnOutput.GetProperty("nextHandle").GetUInt16():x4}, cache {returnSession.GeneratedFloorCaches.Count}/{nativeCaches.Count}, message {returnResult.Message ?? "null"}/{returnMessage}.");
+        Console.WriteLine("PASS C2 generated level-four up stair: action9 returns to regenerated level three with native gameplay data, cached floor payload, allocator and complete heap matching.");
+        JsonElement downReturn = root.GetProperty("levelThreeReturnDownStair");
+        JsonElement downOutput = downReturn.GetProperty("output");
+        EpisodeTwoMoveResult downResult = returnSession.Move(downReturn.GetProperty("action").GetUInt16());
+        byte[] downData = Convert.FromHexString(downOutput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> downRecords = ReadAllocations(downOutput.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> actualDownRecords = SessionRecords(returnSession);
+        string downMessage = string.Join("\n", downReturn.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!));
+        Dictionary<ushort, byte[]> downCaches = downReturn.GetProperty("globalAllocationsAfter").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+        bool nativeDownMoved = returnData[0x4e23] != downData[0x4e23] || returnData[0x4e22] != downData[0x4e22];
+        int downDataDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(index =>
+            returnSession.World.Player.Data[index] != downData[index], -1);
+        ushort? downHeapDifference = downRecords.Keys.Union(actualDownRecords.Keys).Order().Where(handle =>
+            !downRecords.TryGetValue(handle, out byte[]? expected) ||
+            !actualDownRecords.TryGetValue(handle, out byte[]? actual) || !expected.AsSpan().SequenceEqual(actual))
+            .Select(handle => (ushort?)handle).FirstOrDefault();
+        if (downResult.Moved != nativeDownMoved || downResult.Message != (downMessage.Length == 0 ? null : downMessage) ||
+            !returnSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(downData.AsSpan(0, 0x6000)) ||
+            returnSession.GeneratedFloorNextHandle != downOutput.GetProperty("nextHandle").GetUInt16() ||
+            actualDownRecords.Count != downRecords.Count || downRecords.Any(pair =>
+                !actualDownRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+            returnSession.GeneratedFloorCaches.Count != downCaches.Count || downCaches.Any(pair =>
+                !returnSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) || !cache.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException($"C2 regenerated level-three down stair differs from native: moved {downResult.Moved}/{nativeDownMoved}, destination {ItemStore.Word(returnSession.World.Player.Data, 0x0096)}, data {downDataDifference:x}, heap {downHeapDifference?.ToString("x4") ?? "match"} {actualDownRecords.Count}/{downRecords.Count}, allocator {returnSession.GeneratedFloorNextHandle:x4}/{downOutput.GetProperty("nextHandle").GetUInt16():x4}, cache {returnSession.GeneratedFloorCaches.Count}/{downCaches.Count}, message {downResult.Message ?? "null"}/{downMessage}.");
+        Console.WriteLine("PASS C2 regenerated level-three down stair: action10 enters level four with native gameplay data, retained cache, allocator and complete heap matching.");
+        JsonElement[] reentryMoves = root.GetProperty("levelThreeReturnDownStairMoves").EnumerateArray().ToArray();
+        if (reentryMoves.Length != 8)
+            throw new InvalidDataException("C2 regenerated level-four first movement frontier is incomplete.");
+        int matchedReentryMoves = 0;
+        int refusedPlayerMeleeMoves = 0;
+        int refusedObjectOrEventMoves = 0;
+        foreach (JsonElement step in reentryMoves)
+        {
+            var branchObjects = new Dictionary<byte, byte[]>();
+            var branchHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(downData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                branchObjects.Add((byte)index, downRecords[handle]);
+                branchHandles.Add((byte)index, handle);
+            }
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(downData, ItemStore.Word(downData, 0x4ef0), downRecords),
+                (short)ItemStore.Word(downData, 0x0388), (short)ItemStore.Word(downData, 0x038a),
+                new(downData[0x4e23], downData[0x4e22]), branchObjects, branchHandles);
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true,
+                readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorCaches: returnSession.GeneratedFloorCaches,
+                generatedFloorNextHandle: downOutput.GetProperty("nextHandle").GetUInt16());
+            byte[] branchDataBefore = branchSession.World.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> branchRecordsBefore = SessionRecords(branchSession);
+            Dictionary<ushort, byte[]> branchCachesBefore = branchSession.GeneratedFloorCaches
+                .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            EpisodeTwoMoveResult branchResult;
+            try
+            {
+                branchResult = branchSession.Move(step.GetProperty("action").GetUInt16());
+            }
+            catch (NotSupportedException exception) when (
+                exception.Message.Contains("generated-floor player melee is not recovered", StringComparison.Ordinal) ||
+                exception.Message.Contains("generated-floor movement through objects, events or traps is not recovered", StringComparison.Ordinal))
+            {
+                Dictionary<ushort, byte[]> refusedRecords = SessionRecords(branchSession);
+                if (!branchSession.World.Player.Data.AsSpan().SequenceEqual(branchDataBefore) ||
+                    branchRecordsBefore.Count != refusedRecords.Count || branchRecordsBefore.Any(pair =>
+                        !refusedRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+                    branchCachesBefore.Count != branchSession.GeneratedFloorCaches.Count || branchCachesBefore.Any(pair =>
+                        !branchSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) || !cache.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 generated level-four action {step.GetProperty("action").GetUInt16()} changed the floor before refusing an unrecovered movement path.");
+                if (exception.Message.Contains("generated-floor player melee is not recovered", StringComparison.Ordinal))
+                    refusedPlayerMeleeMoves++;
+                else
+                    refusedObjectOrEventMoves++;
+                continue;
+            }
+            JsonElement output = step.GetProperty("output");
+            byte[] expectedData = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
+            string message = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            Dictionary<ushort, byte[]> expectedCaches = step.GetProperty("globalAllocations").EnumerateArray()
+                .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                    block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+            bool nativeMoved = downData[0x4e23] != expectedData[0x4e23] || downData[0x4e22] != expectedData[0x4e22];
+            if (step.GetProperty("handlerCalls").GetArrayLength() != 0 || step.GetProperty("randomCalls").GetArrayLength() != 0 ||
+                branchResult.Moved != nativeMoved || branchResult.Message != (message.Length == 0 ? null : message) ||
+                !branchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) ||
+                branchSession.GeneratedFloorNextHandle != output.GetProperty("nextHandle").GetUInt16() ||
+                actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
+                branchSession.GeneratedFloorCaches.Count != expectedCaches.Count || expectedCaches.Any(pair =>
+                    !branchSession.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) || !cache.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 regenerated level-four action {step.GetProperty("action").GetUInt16()} differs from native gameplay, messages, cache, allocator or complete heap.");
+            matchedReentryMoves++;
+        }
+        Console.WriteLine($"PASS C2 regenerated level-four first movement: {matchedReentryMoves} directions match native; {refusedPlayerMeleeMoves} player-melee and {refusedObjectOrEventMoves} object/event directions explicitly refuse without changing the floor.");
         foreach (JsonElement step in root.GetProperty("levelFourFirstMoves").EnumerateArray())
         {
             EpisodeTwoMoveResult result = session.Move(step.GetProperty("action").GetUInt16());

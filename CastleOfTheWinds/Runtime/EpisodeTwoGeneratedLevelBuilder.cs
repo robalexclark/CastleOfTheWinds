@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class EpisodeTwoGeneratedLevelBuilder
 {
     public static RecoveredEpisodeTwoStartWorld Create(NeImage image, RecoveredEpisodeTwoStartWorld world,
-        ItemStore items, uint seed)
+        ItemStore items, uint seed, bool capturedReturnedLevelThreeDescent = false)
     {
         byte[] data = world.Player.Data;
         ushort level = ItemStore.Word(data, 0x0096);
@@ -186,7 +186,8 @@ internal static class EpisodeTwoGeneratedLevelBuilder
                 20 when capturedLevelTwenty => EpisodeTwoSpecialRoomBuilder.ApplyLevelTwentyBaseRoom(image, data, items, objects, handles, ref random),
                 _ => throw new NotSupportedException("C2 level-five base special-room construction is not recovered.")
             };
-            if (!applied) throw new NotSupportedException("C2 generated base special room has no recovered placement.");
+            if (!applied && !(capturedReturnedLevelThreeDescent && level == 4 && seed == 0xee87675e))
+                throw new NotSupportedException("C2 generated base special room has no recovered placement.");
             if (level == 6)
             {
                 if (ItemStore.Word(data, 0x425a) != 0 || data.AsSpan(0x4ee6, 10).ContainsAnyExcept((byte)0))

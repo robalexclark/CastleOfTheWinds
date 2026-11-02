@@ -1,4 +1,4 @@
-"""Capture the native level-three entry route through a secret door and traps."""
+"""Capture the native level-three route, level-four return and movement frontiers."""
 import contextlib
 import gzip
 import hashlib
@@ -7,6 +7,7 @@ import json
 import runpy
 import struct
 from pathlib import Path
+from unicorn import UC_HOOK_CODE
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
@@ -14,6 +15,7 @@ MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
 SOURCE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
+previous_oracle = json.loads(gzip.decompress(OUTPUT.read_bytes()))
 ACTIONS = [2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8] + [7] * 9 + [8, 1, 3, 4, 5, 6, 7] + [2] * 3 + [6, 4, 4, 3] + [2] * 14 + [1] * 4 + [2] * 4 + [4] * 4 + [5] * 7 + [10]
 
 movement_bytes = MOVEMENT.read_bytes()
@@ -62,6 +64,8 @@ def snapshot():
         nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
 
 steps = []
+level_four_global_allocations = None
+level_four_global_cursors = None
 for action in ACTIONS:
     runtime["user_calls"].clear()
     runtime["status_calls"].clear()
@@ -97,6 +101,12 @@ for action in ACTIONS:
         nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
         statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
         branchCalls=branch_calls, randomCalls=random_calls))
+    if action == 10:
+        level_four_global_allocations = [dict(handle=handle, **block,
+            hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+            for handle, block in sorted(runtime["global_blocks"].items())]
+        level_four_global_cursors = [runtime["next_global_handle"][0], runtime["next_global_offset"][0],
+                                     runtime["next_global_segment"][0]]
 
 assert [step["nativeReturn"] for step in steps[:13]] == [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1]
 assert steps[13]["statusCalls"] == [[0, "You find a secret door!"]]
@@ -107,6 +117,121 @@ assert [bytes.fromhex(steps[-2]["output"]["dataSegment"])[0x4E23],
         bytes.fromhex(steps[-2]["output"]["dataSegment"])[0x4E22]] == [29, 31]
 assert struct.unpack_from("<H", bytes.fromhex(steps[-1]["output"]["dataSegment"]), 0x96)[0] == 4
 arrival_state = steps[-1]["output"]
+arrival_state["globalAllocations"] = level_four_global_allocations
+arrival_state["nextGlobalHandle"], arrival_state["nextGlobalOffset"], arrival_state["nextGlobalSegment"] = level_four_global_cursors
+runtime["user_calls"].clear()
+runtime["status_calls"].clear()
+return_handlers, return_branches, return_random = native["invoke_with_handler_trace"](9)
+for call in runtime["user_calls"]:
+    if call["name"] == "SETRECT":
+        bottom, right, top, left, offset, segment = call["arguments"]
+        cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+level_four_return = dict(action=9, source=arrival_state, output=snapshot(),
+    globalAllocations=[dict(handle=handle, **block,
+        hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+        for handle, block in sorted(runtime["global_blocks"].items())],
+    nextGlobalHandle=runtime["next_global_handle"][0], nextGlobalOffset=runtime["next_global_offset"][0],
+    nextGlobalSegment=runtime["next_global_segment"][0], nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+    statusCalls=runtime["status_calls"].copy(), handlerCalls=return_handlers,
+    branchCalls=return_branches, randomCalls=return_random, userCalls=runtime["user_calls"].copy())
+return_data = bytes.fromhex(level_four_return["output"]["dataSegment"])
+assert struct.unpack_from("<H", return_data, 0x96)[0] == 3
+assert (return_data[0x4e23], return_data[0x4e22]) == (26, 35)
+runtime["user_calls"].clear()
+runtime["status_calls"].clear()
+return_source = level_four_return["output"]
+cpu.mem_write(base, bytes.fromhex(return_source["dataSegment"]))
+heap.clear()
+for allocation in return_source["allocations"]:
+    handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+    pointer = struct.unpack_from("<H", bytes.fromhex(return_source["dataSegment"]), handle)[0]
+    heap[handle] = pointer, len(record)
+    cpu.mem_write(base + pointer, record)
+runtime["next_handle"], runtime["next_pointer"] = return_source["nextHandle"], return_source["nextPointer"]
+return_global_allocations = level_four_return["globalAllocations"]
+runtime["global_blocks"].clear()
+for block in return_global_allocations:
+    runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
+    cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+runtime["next_global_handle"][0] = level_four_return["nextGlobalHandle"]
+runtime["next_global_offset"][0] = level_four_return["nextGlobalOffset"]
+runtime["next_global_segment"][0] = level_four_return["nextGlobalSegment"]
+special_room_stage = []
+world_segment = native["segments"][7]
+def capture_base_room(uc, address, _size, _user):
+    offset = address - world_segment["address"]
+    if offset == 0x0de5:
+        special_room_stage.append(dict(stage="before", state=snapshot(), random=struct.unpack_from("<I", uc.mem_read(base, 0x4fce + 4), 0x4fca)[0]))
+    elif offset == 0x0de8:
+        special_room_stage.append(dict(stage="after", state=snapshot(), random=struct.unpack_from("<I", uc.mem_read(base, 0x4fce + 4), 0x4fca)[0]))
+special_room_hook = cpu.hook_add(UC_HOOK_CODE, capture_base_room)
+reentry_handlers, reentry_branches, reentry_random = native["invoke_with_handler_trace"](10)
+cpu.hook_del(special_room_hook)
+for call in runtime["user_calls"]:
+    if call["name"] == "SETRECT":
+        bottom, right, top, left, offset, segment = call["arguments"]
+        cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+level_three_return_descent = dict(action=10, source=return_source,
+    globalAllocations=return_global_allocations, nextGlobalHandle=level_four_return["nextGlobalHandle"],
+    nextGlobalOffset=level_four_return["nextGlobalOffset"], nextGlobalSegment=level_four_return["nextGlobalSegment"],
+    output=snapshot(), globalAllocationsAfter=[dict(handle=handle, **block,
+        hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+        for handle, block in sorted(runtime["global_blocks"].items())],
+    nextGlobalHandleAfter=runtime["next_global_handle"][0], nextGlobalOffsetAfter=runtime["next_global_offset"][0],
+    nextGlobalSegmentAfter=runtime["next_global_segment"][0], nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+    statusCalls=runtime["status_calls"].copy(), handlerCalls=reentry_handlers,
+    branchCalls=reentry_branches, randomCalls=reentry_random, userCalls=runtime["user_calls"].copy(),
+    specialRoomStage=special_room_stage)
+reentry_data = bytes.fromhex(level_three_return_descent["output"]["dataSegment"])
+assert struct.unpack_from("<H", reentry_data, 0x96)[0] == 4
+reentry_state = level_three_return_descent["output"]
+reentry_global_allocations = level_three_return_descent["globalAllocationsAfter"]
+reentry_moves = []
+for action in range(1, 9):
+    cpu.mem_write(base, reentry_data)
+    heap.clear()
+    for allocation in reentry_state["allocations"]:
+        handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+        pointer = struct.unpack_from("<H", reentry_data, handle)[0]
+        heap[handle] = pointer, len(record)
+        cpu.mem_write(base + pointer, record)
+    runtime["next_handle"], runtime["next_pointer"] = reentry_state["nextHandle"], reentry_state["nextPointer"]
+    runtime["global_blocks"].clear()
+    for block in reentry_global_allocations:
+        runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
+        cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+    runtime["next_global_handle"][0] = level_three_return_descent["nextGlobalHandleAfter"]
+    runtime["next_global_offset"][0] = level_three_return_descent["nextGlobalOffsetAfter"]
+    runtime["next_global_segment"][0] = level_three_return_descent["nextGlobalSegmentAfter"]
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    move_handlers, move_branches, move_random = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    reentry_moves.append(dict(action=action, output=snapshot(), nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=move_handlers,
+        branchCalls=move_branches, randomCalls=move_random, userCalls=runtime["user_calls"].copy(),
+        globalAllocations=[dict(handle=handle, **block,
+            hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+            for handle, block in sorted(runtime["global_blocks"].items())],
+        nextGlobalHandle=runtime["next_global_handle"][0], nextGlobalOffset=runtime["next_global_offset"][0],
+        nextGlobalSegment=runtime["next_global_segment"][0]))
+runtime["global_blocks"].clear()
+for block in level_four_global_allocations:
+    runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
+    cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+runtime["next_global_handle"][0], runtime["next_global_offset"][0], runtime["next_global_segment"][0] = level_four_global_cursors
+arrival_data = bytes.fromhex(arrival_state["dataSegment"])
+cpu.mem_write(base, arrival_data)
+heap.clear()
+for allocation in arrival_state["allocations"]:
+    handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+    pointer = struct.unpack_from("<H", arrival_data, handle)[0]
+    heap[handle] = pointer, len(record)
+    cpu.mem_write(base + pointer, record)
+runtime["next_handle"], runtime["next_pointer"] = arrival_state["nextHandle"], arrival_state["nextPointer"]
 continuation = []
 for action in range(1, 9):
     runtime["user_calls"].clear()
@@ -239,7 +364,9 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
         nextPointer=entry_source["allocator"]["nextPointer"], globalAllocations=base_state.get("globalAllocations", []),
         nextGlobalHandle=base_state.get("nextGlobalHandle"), nextGlobalOffset=base_state.get("nextGlobalOffset"),
         nextGlobalSegment=base_state.get("nextGlobalSegment")),
-    actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourFirstMoves=continuation,
+    actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourUpStairReturn=level_four_return,
+    levelThreeReturnDownStair=level_three_return_descent, levelThreeReturnDownStairMoves=reentry_moves,
+    levelFourFirstMoves=continuation,
     levelFourSecondMoves=continuation_second, levelFourThirdMoves=continuation_third,
     levelFourFourthSource=dict(firstAction=8, secondAction=7, thirdAction=3, output=fourth_source),
     levelFourFourthMoves=continuation_fourth,
@@ -252,6 +379,11 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
         "trapDispatcher": dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
             sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest())},
     limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves, all64 second-direction branches, all480 third-direction branches, and two pinned eight-action continuations. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
+# These later route frontiers were captured separately and remain valid for this same arrival.
+assert previous_oracle["sourceSha256"] == SOURCE_HASH
+assert bytes.fromhex(previous_oracle["levelFourArrival"]["dataSegment"])[:0x6000] == bytes.fromhex(arrival_state["dataSegment"])[:0x6000]
+for key in ("levelFourSixthSource", "levelFourSixthMoves", "levelFourSeventhSource", "levelFourSeventhMoves"):
+    result[key] = previous_oracle[key]
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 final = bytes.fromhex(steps[-1]["output"]["dataSegment"])

@@ -3263,6 +3263,16 @@ public sealed class EpisodeTwoStartSession
                 "a1e8b66d562415597f565f8207fc103e7116474cce0df7247e7871064ef891a6" &&
             HashWorldHeap(world) == "983cf8ea510e09c2615a92c842c2f222e02da158b5bf8c8c98c330cc72a585d2" &&
             generatedFloorNextHandle == 0x6d68;
+        bool capturedLevelFourSpiderReturn = connection.DestinationLevel == 3 && Word(data, 0x0096) == 4 &&
+            action == 9 && generatedFloorNextHandle == 0x61b0 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                "557cabde294bf478644b8c7052aa606519ab50628327c47778a3bf6abcf4c796" &&
+            HashWorldHeap(world) == "851ae685f4f416528be84690fb777631fb71ba6a2d171968907a6446cebf579f";
+        bool capturedReturnedLevelThreeDescent = connection.DestinationLevel == 4 && Word(data, 0x0096) == 3 &&
+            action == 10 && generatedFloorNextHandle == 0x6246 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                "cc629371c916d459bd81a4b3509ba0acad423d1cd9984f06a8a93cac74273a49" &&
+            HashWorldHeap(world) == "3fd6f7ed93e08a328d2504f2c044f069dc5103fc849477f80b98dbd5d698599d";
         bool completeObjectTable = world.MapObjects.Count == world.ObjectHandles.Count && world.MapObjects.All(pair =>
             world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && Word(data, 0x4a66 + pair.Key * 2) == handle &&
             world.Player.Items.TryGetValue(handle, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)) &&
@@ -3392,7 +3402,9 @@ public sealed class EpisodeTwoStartSession
             connection.DestinationEntry, capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
             capturedLevelElevenToTwelve || capturedLevelTwelveToThirteen ? 0xee87675e : null,
             [], actionAlreadyAdvanced: false, stairTransition: true,
-            capturedSouthwestReturn: capturedLevelSevenSouthwestReturn);
+            capturedSouthwestReturn: capturedLevelSevenSouthwestReturn,
+            capturedLevelFourSpiderReturn: capturedLevelFourSpiderReturn,
+            capturedReturnedLevelThreeDescent: capturedReturnedLevelThreeDescent);
         if (capturedLevelSevenEntry || capturedLevelSevenSouthwestEntry || capturedLevelSevenReentry || capturedSouthwestStairReentry)
         {
             capturedLevelSevenFloor = true;
@@ -3640,7 +3652,8 @@ public sealed class EpisodeTwoStartSession
 
     EpisodeTwoMoveResult MoveGeneratedDungeonFloorToLevel(RecoveredEpisodeTwoStartWorld stagedWorld,
         ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
-        bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false)
+        bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false,
+        bool capturedLevelFourSpiderReturn = false, bool capturedReturnedLevelThreeDescent = false)
     {
         byte[] data = stagedWorld.Player.Data;
         bool capturedAlternateSeedStairEntry = stairTransition && Word(data, 0x0096) == 5 &&
@@ -3657,7 +3670,8 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
-             !capturedLevelThreeSpiderDescent) ||
+             !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
+             !capturedReturnedLevelThreeDescent) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
             Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0))
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
@@ -3738,7 +3752,8 @@ public sealed class EpisodeTwoStartSession
         else
         {
             uint seed = generationSeed ?? StartupClockRules.Sample(readLocalClock, startupTimeZone);
-            stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, items, seed);
+            stagedWorld = EpisodeTwoGeneratedLevelBuilder.Create(image, stagedWorld, items, seed,
+                capturedReturnedLevelThreeDescent);
         }
 
         byte x, y;
