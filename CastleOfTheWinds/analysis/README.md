@@ -3062,7 +3062,7 @@ The pinned native `southwest3` action7 result is continued from the same source 
 
 ### Episode II level-six alternate level-five route frontiers — 2026-11-02
 
-The pinned alternate-seed level-five route reaches `(29,12)`, descends to level6 at `(58,8)`, and replays ten successive frontiers: eight first directions, then eight directions after each of the nine captured successful moves. The tenth frontier source is `(56,10)` after route actions `[1,1,1,3,5,5,6,6,6]`. All80 outcomes match native gameplay data, position, logical records and allocator. The ten hash-chained fixture names and compressed/result SHA256 values are listed in `INTEGRATION_STATUS.md`; route continuations through actions11 and12 have separate fixtures documented below. Only these exact frontiers are admitted; other sources and later actions remain guarded.
+The pinned alternate-seed level-five route reaches `(29,12)`, descends to level6 at `(58,8)`, and replays ten successive frontiers: eight first directions, then eight directions after each of the nine captured successful moves. The tenth frontier source is `(56,10)` after route actions `[1,1,1,3,5,5,6,6,6]`. All80 outcomes match native gameplay data, position, logical records and allocator. The ten hash-chained fixture names and compressed/result SHA256 values are listed in `INTEGRATION_STATUS.md`; separate native fixtures continue this exact route through action18 and the down-stair transition to level7, replayed by `EpisodeTwoGeneratedRoomSelfTest`. Only these exact frontiers and route states are admitted; other sources and uncaptured routes remain guarded.
 
 
 ### Episode II Detect Monsters potion stacking — 2026-10-30
