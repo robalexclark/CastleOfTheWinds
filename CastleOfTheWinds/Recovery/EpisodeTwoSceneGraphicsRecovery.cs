@@ -43,7 +43,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
         if (level > 5)
-            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 22 captured generated-floor states.");
+            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 90 captured generated-floor states.");
         bool generated = level is >= 3 and <= 5;
         using JsonDocument fixture = generated ? ReadGeneratedFixture(image) : ReadFixture(image, level);
         JsonElement root = fixture.RootElement;
@@ -60,11 +60,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 frame.GetProperty("mapSha256").GetString() == mapHash &&
                 frame.GetProperty("creatureRecordsSha256").GetString() == creatureHash &&
                 frame.GetProperty("sourceObjectsSha256").GetString() == GeneratedMapObjectsHash(world) &&
-                frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0xD000))) &&
+                frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) &&
                 frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
                 frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
             if (paint.ValueKind == JsonValueKind.Undefined)
-                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 22 captured level-three, level-four, and level-five states.");
+                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 90 captured level-three, level-four, and level-five states.");
             ValidateGeneratedOperations(paint);
             JsonElement dimensions = paint.GetProperty("dimensions");
             width = dimensions[0].GetInt32();
@@ -349,8 +349,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         JsonDocument fixture = JsonDocument.Parse(gzip);
         JsonElement root = fixture.RootElement;
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
-            root.GetProperty("frames").GetArrayLength() != 22 ||
-            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 22 ||
+            root.GetProperty("frames").GetArrayLength() != 90 ||
+            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 90 ||
             !root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("level").GetInt32())
                 .All(level => level is 3 or 4 or 5))
         {

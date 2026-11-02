@@ -21,6 +21,7 @@ SCENE_OUTPUTS = [EVIDENCE / name for name in (
 SOURCE = ROOT / "castwind/castle2/CASTLE2.EXE"
 SOURCE_SHA256 = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
+SPIDER_ROUTE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 
 saved = {path: path.read_bytes() for path in SCENE_OUTPUTS if path.exists()}
 try:
@@ -51,7 +52,14 @@ for field, label, initial in [("dueSequence", "level5-due", movement["initial"])
     for index, capture in enumerate(movement[field]):
         cases.append((f"{label}-{index + 1}", source, capture))
         source = capture
-assert len(cases) == 23
+with gzip.open(SPIDER_ROUTE, "rt", encoding="utf-8") as stream:
+    route = json.load(stream)
+source = route["input"]
+for index, step in enumerate(route["steps"]):
+    capture = {**step["output"], "action": step["action"]}
+    cases.append((f"level3-spider-route-{index + 1}", source, capture))
+    source = step["output"]
+assert len(cases) == 92
 cpu, base, heap = painter["cpu"], painter["DATA_BASE"], painter["heap"]
 frames = []
 for label, source, capture in cases:
@@ -105,14 +113,17 @@ for label, source, capture in cases:
                records[struct.unpack_from("<H", actor_list, 4 + index * 2)[0]])
               for index in range(actor_count)]
     actor_digest = hashlib.sha256(b"".join(struct.pack("<H", handle) + record for handle, record in actors)).hexdigest()
-    source_data = bytes.fromhex(source["dataSegment"])
-    source_records = {allocation["handle"]: bytes.fromhex(allocation["hex"])
-                      for allocation in source["allocations"]}
+    object_data = data
+    object_records = records
+    if not label.startswith("level3-spider-route-"):
+        object_data = bytes.fromhex(source["dataSegment"])
+        object_records = {allocation["handle"]: bytes.fromhex(allocation["hex"])
+                          for allocation in source["allocations"]}
     source_objects = []
     for index in range(1, 256):
-        handle = struct.unpack_from("<H", source_data, 0x4A66 + index * 2)[0]
-        if handle in source_records:
-            source_objects.append((index, source_records[handle]))
+        handle = struct.unpack_from("<H", object_data, 0x4A66 + index * 2)[0]
+        if handle in object_records:
+            source_objects.append((index, object_records[handle]))
     source_object_digest = hashlib.sha256(b"".join(bytes([index]) + record for index, record in source_objects)).hexdigest()
     objects = []
     for index in range(1, 256):
@@ -127,7 +138,8 @@ for label, source, capture in cases:
         "dimensions": [width, height],
         "movementAction": capture["action"],
         "dataSegmentSha256": hashlib.sha256(data).hexdigest(),
-        "gameDataSha256": hashlib.sha256(data[:0xD000]).hexdigest(),
+        # The native painter call tree references globals below 0x5000; higher DS bytes hold emulator stack scratch.
+        "gameDataSha256": hashlib.sha256(data[:0x6000]).hexdigest(),
         "mapSha256": hashlib.sha256(data[0x0CF2:0x0CF2 + 0x3000]).hexdigest(),
         "creatureRecordsSha256": actor_digest,
         "sourceObjectsSha256": source_object_digest,
@@ -150,7 +162,7 @@ for frame in frames:
     else:
         unique_frames[key] = frame
 frames = list(unique_frames.values())
-assert len(frames) == 22
+assert len(frames) == 90
 
 image = painter["segments"][17]["original"]
 instruction_slices = {
@@ -164,6 +176,7 @@ instruction_slices = {
 result = {
     "sourceSha256": SOURCE_SHA256,
     "movementFixtureSha256": hashlib.sha256(MOVEMENT.read_bytes()).hexdigest(),
+    "spiderRouteFixtureSha256": hashlib.sha256(SPIDER_ROUTE.read_bytes()).hexdigest(),
     "frames": frames,
     "instructionSlices": instruction_slices,
     "emulator": "Unicorn executes CASTLE2 1088:03e0 over captured generated-floor states: independent moves, sequential level-three/four/five routes and species97 wake outcomes; Win16 paint bounds and GDI/resource handles use the existing bounded scene harness.",

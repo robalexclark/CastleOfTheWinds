@@ -14,7 +14,7 @@ MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
 SOURCE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-ACTIONS = [2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8] + [7] * 9 + [8, 1, 3, 4, 5, 6, 7]
+ACTIONS = ([2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8] + [7] * 9 + [8, 1, 3, 4, 5, 6, 7] + [2] * 3 + [6, 4, 4, 3] + [2] * 14 + [1] * 4 + [2] * 4 + [4] * 4 + [5] * 7)[:-2]
 
 movement_bytes = MOVEMENT.read_bytes()
 source_bytes = SOURCE.read_bytes()
@@ -89,6 +89,8 @@ assert [step["nativeReturn"] for step in steps[:13]] == [1, 1, 1, 1, 1, 0, 1, 1,
 assert steps[13]["statusCalls"] == [[0, "You find a secret door!"]]
 assert steps[24]["statusCalls"] == [[0, "You are sprayed with acid!"]]
 assert steps[25]["statusCalls"] == [[0, "You trigger a teleport trap!"]]
+assert [bytes.fromhex(steps[-1]["output"]["dataSegment"])[0x4E23],
+        bytes.fromhex(steps[-1]["output"]["dataSegment"])[0x4E22]] == [29, 29]
 result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(),
     movementFixtureSha256=hashlib.sha256(movement_bytes).hexdigest(),
     input=dict(dataSegment=bytes(data).hex(), allocations=[dict(handle=handle, length=len(record), hex=record.hex())
@@ -104,7 +106,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
             sha256=hashlib.sha256(segments[search_index]["original"][0x04A4:0x04A4 + 715]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
             sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest())},
-    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers an acid spray and teleport, then follows five ordinary moves to (2,42), without reaching the Spider room.")
+    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers an acid spray and teleport, then reaches (29,29); the kind-19 hidden glyph at (29,30) and down stair remain guarded.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 final = bytes.fromhex(steps[-1]["output"]["dataSegment"])

@@ -9,8 +9,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
 {
     const string FixtureHash = "9d363113f9c0862cf74d6b2db7dcae5eae722013a46d188ce860ef73dcda3907";
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
-    const string RouteFixtureHash = "ec7abf8e6b88cbf214fe5de84d28edadf28a7f0d1c2cf5d0221cc1f5a2f7ca49";
-    const string RouteResultHash = "13f6ccdd3a729bf8ef05b131ec11d2180f549cb3bb20cbac78ac36e05d306054";
+    const string RouteFixtureHash = "e122bfdf94868d9377aa819ec619bb6dad8fa2cfd14a923fefa4a5f71362bf61";
+    const string RouteResultHash = "7282d319379a659e259cc46d82d63c751a078a03a65c49c69a6f561b881f2629";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -93,7 +93,12 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
                 root.GetProperty("resultSha256").GetString() == RouteResultHash &&
                 root.GetProperty("actions").EnumerateArray().Select(value => value.GetUInt16()).SequenceEqual(
-                    new ushort[] { 2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 1, 3, 4, 5, 6, 7 }),
+                    new ushort[]
+                    {
+                        2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+                        8, 1, 3, 4, 5, 6, 7, 2, 2, 2, 6, 4, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                        2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 5, 5, 5, 5, 5
+                    }),
             "C2 native generated Spider-route source or actions changed.");
         foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
         {
@@ -137,11 +142,16 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
                     !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
                 throw new InvalidDataException($"C2 generated Spider entry route action {step.GetProperty("action").GetUInt16()} differs from native gameplay, messages or complete heap.");
+            RecoveredSceneGraphics scene = session.Scene();
+            if (scene.Scene.Start.X != session.World.Player.Data[0x4e23] ||
+                scene.Scene.Start.Y != session.World.Player.Data[0x4e22] ||
+                scene.Scene.Cells.Count != scene.Scene.Width * scene.Scene.Height)
+                throw new InvalidDataException("C2 generated Spider entry route scene differs from the captured native frame.");
         }
         byte[] finalData = session.World.Player.Data;
-        if (finalData[0x4e23] != 2 || finalData[0x4e22] != 42)
-            throw new InvalidDataException("C2 generated Spider entry route no longer reaches its native corridor endpoint.");
-        Console.WriteLine("PASS C2 generated level-three entry route: 31 native actions through secret-door Search, acid spray, teleport and five ordinary corridor moves match.");
+        if (finalData[0x4e23] != 29 || finalData[0x4e22] != 29)
+            throw new InvalidDataException("C2 generated level-three route no longer reaches the cell before its unrecovered kind-19 hidden glyph.");
+        Console.WriteLine("PASS C2 generated level-three route: 69 native actions and exact scene frames reach (29,29); kind-19 hidden glyph and stair remain guarded.");
     }
 
     static Dictionary<ushort, byte[]> SessionRecords(EpisodeTwoStartSession session)
