@@ -163,6 +163,23 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
             Require(matched, "C2 level-fourteen Thief escape replay diverged from its native fixture.");
             Count(matched);
         }
+        JsonDocument failedEscape = ReadFixture("episode-2-level-fourteen-thief-escape-failure-oracle.json.gz",
+            "e85540236df60f773dc1c733e586701e6c789fbabaf79d1a0aac165ee520af15");
+        using (failedEscape)
+        {
+            JsonElement root = failedEscape.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                !root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "The Thief vanishes!") &&
+                root.GetProperty("trace").GetProperty("randomCalls").EnumerateArray().Any(call =>
+                    call.GetProperty("species").ValueKind == JsonValueKind.Number &&
+                    call.GetProperty("species").GetInt32() == 1 && call.GetProperty("bound").GetInt32() == 3),
+                "C2 level-fourteen Thief failed-escape fixture is not the native nonzero RNG(3) branch.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief failed-escape replay diverged from its native fixture.");
+            Count(matched);
+        }
         JsonDocument cooldown = ReadFixture("episode-2-level-fourteen-thief-cooldown-oracle.json.gz",
             "8697748a2698e06fba5909ca5d54b226696e6ce4c60c77138d41a73f021e2210");
         using (cooldown)
@@ -226,7 +243,7 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
             Require(matched, "C2 level-fourteen Thief cooldown-expiry replay diverged from its native fixture.");
             Count(matched);
         }
-        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success, failure, item theft, escape, cooldown decrements and expiry.");
+        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success, failure, item theft, escape success/failure, cooldown decrements and expiry.");
 
         void Count(bool matched)
         {

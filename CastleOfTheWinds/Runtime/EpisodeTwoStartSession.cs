@@ -70,7 +70,8 @@ public sealed class EpisodeTwoStartSession
     ];
     static readonly string[] CapturedLevelFourteenThiefEscapeInputs =
     [
-        "36883c75e4f4a4edfdf5761cc2529c10dddb351411120b22ff023d708c8be894:95b5a6f4f8d3514c894c3ad75474b482eb5236fad171d978765ee1d612aeee0d"
+        "36883c75e4f4a4edfdf5761cc2529c10dddb351411120b22ff023d708c8be894:95b5a6f4f8d3514c894c3ad75474b482eb5236fad171d978765ee1d612aeee0d",
+        "f06297c0c8f229ce2686da73f9bb607edf23b1f61da3e88c9f59dad671a3150e:95b5a6f4f8d3514c894c3ad75474b482eb5236fad171d978765ee1d612aeee0d"
     ];
     static readonly string[] CapturedLevelFourteenThiefCooldownInputs =
     [
