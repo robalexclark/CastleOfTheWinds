@@ -2505,6 +2505,9 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCarrionCreeper(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeManticore(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(Word(data, 0x0096), targetRecord) ||
                     targetRecord.Length == 42 &&
                     (Word(data, 0x0096) == 3 && targetRecord[1] is 2 or 20 ||
                      Word(data, 0x0096) == 4 && targetRecord[1] is 30 or 97) ||

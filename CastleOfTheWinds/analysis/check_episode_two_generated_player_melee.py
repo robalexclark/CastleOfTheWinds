@@ -295,6 +295,17 @@ def replay_level_three_viper(seed):
     finally:
         transition["level3"] = original
 
+def replay_level_three_sleeping_target(species, seed):
+    original = transition["level3"]
+    state = dict(original)
+    state.update(dataSegment=level_three_viper["dataSegment"], allocations=level_three_viper["allocations"],
+        nextHandle=level_three_viper["allocator"]["nextHandle"], nextPointer=level_three_viper["allocator"]["nextPointer"])
+    transition["level3"] = state
+    try:
+        return replay_level(3, species, seed)
+    finally:
+        transition["level3"] = original
+
 def replay_level8_manticore_bump(seed=0):
     state = level_seven_eight["level8Descent"]["hiddenDoorAttempt"]["state"]
     data = bytearray.fromhex(state["dataSegment"])
@@ -658,6 +669,11 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         replay_level_three_creeper(0), replay_level_three_creeper(0x12345678),
         replay_level_three_manticore(0), replay_level_three_manticore(0x12345678),
         replay_level_three_viper(0), replay_level_three_viper(0x12345678),
+        replay_level_three_sleeping_target(66, 0), replay_level_three_sleeping_target(66, 0x12345678),
+        replay_level_three_sleeping_target(12, 0), replay_level_three_sleeping_target(12, 0x12345678),
+        replay_level_three_sleeping_target(94, 0), replay_level_three_sleeping_target(94, 0x12345678),
+        replay_level_three_sleeping_target(98, 0), replay_level_three_sleeping_target(98, 0x12345678),
+        replay_level_three_sleeping_target(105, 0), replay_level_three_sleeping_target(105, 0x12345678),
         replay_level_four_goblin_route(), replay_level_four_goblin_route(2),
         replay_level_four_goblin_route(4)],
     instructionSlices=slices,

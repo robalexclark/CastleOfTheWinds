@@ -68,6 +68,26 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 3 && actor.Length == 42 && actor[1] == 30 && actor[18] == 2 &&
         actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081"));
 
+    internal static bool SupportsLevelThreeGlob(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 38 && actor[1] == 66 && actor[18] == 1 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
+
+    internal static bool SupportsLevelThreeGoblinFighter(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 38 && actor[1] == 12 && actor[18] == 1 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041"));
+
+    internal static bool SupportsLevelThreeWildDog(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 42 && actor[1] == 94 && actor[18] == 2 &&
+        actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280042022a0061"));
+
+    internal static bool SupportsLevelThreeGrayWolf(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 42 && actor[1] == 98 && actor[18] == 2 &&
+        actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041"));
+
+    internal static bool SupportsLevelThreeTrapdoorSpider(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 38 && actor[1] == 105 && actor[18] == 1 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081"));
+
 
 
     internal static EpisodeTwoGeneratedMeleeResult Run(NeImage image, byte[] data, byte[] actor, ItemStore items)
@@ -84,6 +104,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelThreeCarrionCreeper = SupportsLevelThreeCarrionCreeper(level, actor);
         bool levelThreeManticore = SupportsLevelThreeManticore(level, actor);
         bool levelThreeViper = SupportsLevelThreeViper(level, actor);
+        bool levelThreeGlob = SupportsLevelThreeGlob(level, actor);
+        bool levelThreeGoblinFighter = SupportsLevelThreeGoblinFighter(level, actor);
+        bool levelThreeWildDog = SupportsLevelThreeWildDog(level, actor);
+        bool levelThreeGrayWolf = SupportsLevelThreeGrayWolf(level, actor);
+        bool levelThreeTrapdoorSpider = SupportsLevelThreeTrapdoorSpider(level, actor);
         bool levelNineCreature = SupportsLevelNineCreature(level, actor);
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
@@ -102,8 +127,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixTroll = SupportsLevelSixTroll(level, actor);
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper ||
-            !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeManticore && !levelThreeViper ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider ||
+            !supportedSpecies && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider ||
             flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&

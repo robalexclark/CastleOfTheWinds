@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "655e66908ba7ebcbf75b77a7a1ffd6aacb53d871db3443901b4114bcfe1d9035";
-    const string ResultHash = "e90b99b872e9da8556b0ae1dd251b5ace6c0ddd63fdfc5b8c3031271649291c5";
+    const string FixtureHash = "77324148903cb2399db0e30acdff0516e52ae982c499b200caea3b3f9f13381a";
+    const string ResultHash = "36d4c8081dc099c66ad29f138314625111a24d58ca61551b82fe0e07510e1439";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -114,6 +114,83 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(4, viperRecord) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeViper(3, unsupportedViper),
             "C2 level-three Viper melee admission no longer matches the native descriptor.");
+        JsonElement[] globMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 66 &&
+            trace.GetProperty("level").GetInt32() == 3).ToArray();
+        Require(globMelee.Length == 2 && globMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 15, 13 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 14, 12 })) &&
+                globMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                globMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Gelatinous Glob!", "You miss the Gelatinous Glob by a league!" }),
+            "C2 native level-three Gelatinous Glob melee hit/miss captures changed.");
+        JsonElement globInput = globMelee[0].GetProperty("input");
+        ushort globHandle = globMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] globRecord = ReadAllocations(globInput.GetProperty("allocations"))[globHandle];
+        byte[] unsupportedGlob = globRecord.ToArray();
+        unsupportedGlob[37] ^= 1;
+        Require(globRecord.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("04000041")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(3, globRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(4, globRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGlob(3, unsupportedGlob),
+            "C2 level-three Gelatinous Glob melee admission no longer matches the native descriptor.");
+        JsonElement[] goblinMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 12 &&
+            trace.GetProperty("level").GetInt32() == 3).ToArray();
+        Require(goblinMelee.Length == 2 && goblinMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 15, 24 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 14, 23 })) &&
+                goblinMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                goblinMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Goblin Fighter!", "The Goblin Fighter cowers under its shield, barely avoiding your blows." }),
+            "C2 native level-three Goblin Fighter melee hit/deflection captures changed.");
+        JsonElement goblinInput = goblinMelee[0].GetProperty("input");
+        ushort goblinHandle = goblinMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] goblinRecord = ReadAllocations(goblinInput.GetProperty("allocations"))[goblinHandle];
+        byte[] unsupportedGoblin = goblinRecord.ToArray();
+        unsupportedGoblin[37] ^= 1;
+        Require(goblinRecord.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("04000041")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGoblinFighter(3, goblinRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGoblinFighter(4, goblinRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGoblinFighter(3, unsupportedGoblin),
+            "C2 level-three Goblin Fighter melee admission no longer matches the native descriptor.");
+        foreach ((byte species, byte[] player, byte[] target, string[] messages, string descriptor) in new[]
+        {
+            ((byte)94, new byte[] { 15, 4 }, new byte[] { 14, 3 }, new[] { "You hit the Wild Dog!", "The Wild Dog dodges your attack!" }, "02280042022a0061"),
+            ((byte)98, new byte[] { 3, 41 }, new byte[] { 2, 40 }, new[] { "You hit the Gray Wolf!", "The Gray Wolf dodges your attack!" }, "02280052042a0041"),
+            ((byte)105, new byte[] { 14, 35 }, new byte[] { 13, 34 }, new[] { "You hit the Giant Trapdoor Spider!", "The Giant Trapdoor Spider dodges your attack!" }, "022a0081"),
+        })
+        {
+            JsonElement[] melee = additional.Where(trace => trace.GetProperty("targetSpecies").GetByte() == species &&
+                trace.GetProperty("level").GetUInt16() == 3).ToArray();
+            Require(melee.Length == 2 && melee.All(trace => trace.GetProperty("action").GetUInt16() == 8 &&
+                        trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(player) &&
+                        trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(target)) &&
+                    melee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                    melee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                        .Select(call => call[1].GetString()).SequenceEqual(messages),
+                $"C2 native level-three species{species} melee hit/miss captures changed.");
+            JsonElement traceInput = melee[0].GetProperty("input");
+            ushort handle = melee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+            byte[] record = ReadAllocations(traceInput.GetProperty("allocations"))[handle];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            bool supported = species == 94
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(3, record)
+                : species == 98 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(3, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(3, record);
+            bool wrongLevel = species == 94
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(4, record)
+                : species == 98 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(4, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(4, record);
+            bool wrongDescriptor = species == 94
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(3, unsupported)
+                : species == 98 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(3, unsupported)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(3, unsupported);
+            Require(record.AsSpan(34, record[18] * 4).SequenceEqual(Convert.FromHexString(descriptor)) &&
+                    supported && !wrongLevel && !wrongDescriptor,
+                $"C2 level-three species{species} melee admission no longer matches its native descriptor.");
+        }
         foreach (JsonElement trace in additional) Replay(image, trace);
         JsonElement[] conditionalBonuses = root.GetProperty("conditionalBonusTraces").EnumerateArray().ToArray();
         foreach (JsonElement trace in conditionalBonuses) Replay(image, trace);
@@ -152,7 +229,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: captured level-three/four/five targets including Carrion Creeper, Manticore and Viper hit/miss, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: captured level-three/four/five targets including Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -479,6 +556,16 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 97 && seed == 0x12345678 => (48, "The Manticore avoids your blow.", [100, 2, 11], 27),
             3 when species == 30 && seed == 0 => (8, "You hit the Viper!", [100, 2, 2], 27),
             3 when species == 30 && seed == 0x12345678 => (9, "The Viper avoids your blow.", [100, 2, 12], 27),
+            3 when species == 66 && seed == 0 => (22, "You hit the Gelatinous Glob!", [100, 2, 2], 23),
+            3 when species == 66 && seed == 0x12345678 => (23, "You miss the Gelatinous Glob by a league!", [100, 2, 2], 23),
+            3 when species == 12 && seed == 0 => (9, "You hit the Goblin Fighter!", [100, 2, 2], 25),
+            3 when species == 12 && seed == 0x12345678 => (10, "The Goblin Fighter cowers under its shield, barely avoiding your blows.", [100, 2, 28], 25),
+            3 when species == 94 && seed == 0 => (5, "You hit the Wild Dog!", [100, 2, 2], 18),
+            3 when species == 94 && seed == 0x12345678 => (6, "The Wild Dog dodges your attack!", [100, 2, 10], 18),
+            3 when species == 98 && seed == 0 => (25, "You hit the Gray Wolf!", [100, 2, 2], 20),
+            3 when species == 98 && seed == 0x12345678 => (26, "The Gray Wolf dodges your attack!", [100, 2, 10], 20),
+            3 when species == 105 && seed == 0 => (22, "You hit the Giant Trapdoor Spider!", [100, 2, 2, 2], 11),
+            3 when species == 105 && seed == 0x12345678 => (23, "The Giant Trapdoor Spider dodges your attack!", [100, 2, 10, 2], 11),
             4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
             4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
             4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),
