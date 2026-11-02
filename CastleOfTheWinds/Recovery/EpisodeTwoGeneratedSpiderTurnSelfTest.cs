@@ -14,8 +14,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
-    const string LevelFourDownStairFixtureHash = "ea91dacc07721aeac4502bb0794323148c9bafede10af9e42b80f9f10ef60500";
-    const string LevelFourDownStairResultHash = "d4cd24477c4cce479000db8fdad3ace854bdd0d2546f53dcb7000851b160a544";
+    const string LevelFourDownStairFixtureHash = "7fadb3deb6af9e53d1fde5b03e7ebce848bac43a2604e1f92d594f70f323ba53";
+    const string LevelFourDownStairResultHash = "b3c47295c1912e84b1fbfd2127cec537dd5cf76841256759cedcfdc3a1f57f83";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -926,6 +926,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         byte[] nativeActorRecord = Convert.FromHexString(nativeActor.GetProperty("hex").GetString()!);
         JsonElement creatureCalls = root.GetProperty("transition").GetProperty("creatureCalls");
         JsonElement caveBearCreation = creatureCalls[6];
+        JsonElement[] caveBearClockWrites = root.GetProperty("transition").GetProperty("caveBearClockWrites")
+            .EnumerateArray().ToArray();
         Require(nativeReturn.GetProperty("allocations").GetArrayLength() == 286 &&
                 nativeReturn.GetProperty("nextHandle").GetUInt16() == 0x6262 &&
                 nativeReturn.GetProperty("nextPointer").GetUInt16() == 0xa940 &&
@@ -937,7 +939,16 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 caveBearCreation.GetProperty("group").GetUInt16() == ushort.MaxValue &&
                 caveBearCreation.GetProperty("x").GetUInt16() == 48 && caveBearCreation.GetProperty("y").GetUInt16() == 8 &&
                 caveBearCreation.GetProperty("randomBefore").GetUInt32() == 0x6d1e0800 &&
-                caveBearCreation.GetProperty("randomAfter").GetUInt32() == 0x3431fa9f,
+                caveBearCreation.GetProperty("randomAfter").GetUInt32() == 0x3431fa9f &&
+                caveBearClockWrites.Length == 2 && caveBearClockWrites[0].GetProperty("segmentIndex").GetInt32() == 15 &&
+                caveBearClockWrites[0].GetProperty("offset").GetInt32() == 0x136b &&
+                caveBearClockWrites[0].GetProperty("recordOffset").GetInt32() == 14 &&
+                caveBearClockWrites[0].GetProperty("old").GetString() == "af1b" &&
+                caveBearClockWrites[0].GetProperty("value").GetString() == "9d1b" &&
+                caveBearClockWrites[1].GetProperty("offset").GetInt32() == 0x136e &&
+                caveBearClockWrites[1].GetProperty("recordOffset").GetInt32() == 16 &&
+                caveBearClockWrites[1].GetProperty("old").GetString() == "0000" &&
+                caveBearClockWrites[1].GetProperty("value").GetString() == "0000",
             "C2 native level-five constructor-return snapshot changed.");
 
         JsonElement constructorEntry = root.GetProperty("transition").GetProperty("constructorEvents")[0];
@@ -992,9 +1003,29 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
         JsonElement transition = root.GetProperty("transition");
         EpisodeTwoMoveResult moved = session.Move(transition.GetProperty("action").GetUInt16());
-        Require(moved.Moved && moved.State.Level == 5,
-            "C2 level-four down stair did not enter the natively captured level-five constructor.");
-        Console.WriteLine("PASS C2 generated level-four down stair replays the native level-five constructor and enters level five.");
+        byte[] expectedTransitionData = Convert.FromHexString(transition.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedTransitionRecords = ReadAllocations(transition.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> actualTransitionRecords = SessionRecords(session);
+        string[] expectedMessages = transition.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!).ToArray();
+        bool transitionDataMatches = session.World.Player.Data.AsSpan(0, 0x6000)
+            .SequenceEqual(expectedTransitionData.AsSpan(0, 0x6000));
+        string transitionDataDiff = string.Join(',', session.World.Player.Data.AsSpan(0, 0x6000).ToArray()
+            .Select((value, offset) => (value, offset))
+            .Where(pair => pair.value != expectedTransitionData[pair.offset]).Take(5)
+            .Select(pair => $"{pair.offset:x4}:{pair.value:x2}/{expectedTransitionData[pair.offset]:x2}"));
+        string transitionHeapDiff = string.Join(',', expectedTransitionRecords.Where(pair =>
+                !actualTransitionRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value))
+            .Take(5).Select(pair => $"{pair.Key:x4}"));
+        bool transitionHeapMatches = actualTransitionRecords.Count == expectedTransitionRecords.Count &&
+            transitionHeapDiff.Length == 0;
+        bool transitionAllocatorMatches = session.GeneratedFloorNextHandle == transition.GetProperty("nextHandle").GetUInt16();
+        string nativeMessage = string.Join("\n", expectedMessages);
+        bool transitionMessagesMatch = moved.Message == nativeMessage;
+        Require(moved.Moved && moved.State.Level == 5 && transitionDataMatches && transitionAllocatorMatches &&
+                transitionHeapMatches && transitionMessagesMatch,
+            $"C2 managed level-four-to-five stair differs: data[{transitionDataDiff}], heap[{transitionHeapDiff}] {actualTransitionRecords.Count}/{expectedTransitionRecords.Count}, allocator {session.GeneratedFloorNextHandle:x4}/{transition.GetProperty("nextHandle").GetUInt16():x4}, message[{moved.Message}] / [{nativeMessage}].");
+        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, first arrival turn and complete gameplay state.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

@@ -3278,11 +3278,15 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                 "cc629371c916d459bd81a4b3509ba0acad423d1cd9984f06a8a93cac74273a49" &&
             HashWorldHeap(world) == "3fd6f7ed93e08a328d2504f2c044f069dc5103fc849477f80b98dbd5d698599d";
-        bool capturedLevelFourDownStair = connection.DestinationLevel == 5 && Word(data, 0x0096) == 4 &&
+        bool capturedLevelFourDownStairSource = connection.DestinationLevel == 5 && Word(data, 0x0096) == 4 &&
             action == 10 && generatedFloorNextHandle == 0x61b6 &&
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                 "334c0fb2627a30d1169dade9cc176edaf0c2bf759f7caf3592134b7fe9e1da95" &&
             HashWorldHeap(world) == "0b28ab1bbceb8f031c8bbe6ce5d2b5612c9c4c8587d14f3c5d343ebb93d7ba7e";
+        uint? capturedLevelFourDownStairSeed = capturedLevelFourDownStairSource
+            ? StartupClockRules.Sample(readLocalClock, startupTimeZone) : null;
+        bool capturedLevelFourDownStair = capturedLevelFourDownStairSource &&
+            capturedLevelFourDownStairSeed == 0xee8a1d3f;
         bool completeObjectTable = world.MapObjects.Count == world.ObjectHandles.Count && world.MapObjects.All(pair =>
             world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && Word(data, 0x4a66 + pair.Key * 2) == handle &&
             world.Player.Items.TryGetValue(handle, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)) &&
@@ -3409,7 +3413,8 @@ public sealed class EpisodeTwoStartSession
         if (connection.DestinationLevel == 6 && Word(data, 0x0096) == 7 && !capturedLevelSevenReturn && !capturedLevelSevenSouthwestReturn)
             throw new NotSupportedException("C2 level-seven up-stair return is recovered only for its captured floor and matching level-six cache.");
         EpisodeTwoMoveResult result = MoveGeneratedDungeonFloorToLevel(CloneWorld(world), connection.DestinationLevel,
-            connection.DestinationEntry, capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
+            connection.DestinationEntry, capturedLevelFourDownStair ? capturedLevelFourDownStairSeed :
+            capturedLevelTenToEleven || capturedLevelNineteenToTwenty ? ItemStore.Read32(data, 0x4f60) :
             capturedLevelElevenToTwelve || capturedLevelTwelveToThirteen ? 0xee87675e : null,
             [], actionAlreadyAdvanced: false, stairTransition: true,
             capturedSouthwestReturn: capturedLevelSevenSouthwestReturn,
@@ -3818,7 +3823,8 @@ public sealed class EpisodeTwoStartSession
         var actorMessages = new List<string>();
         if (!RunGeneratedFloorActors(data, stagedWorld, items, actors, new(x, y), actorMessages,
                 out _,
-                allowCapturedRandomMoves: destinationCacheHandle != 0))
+                allowCapturedRandomMoves: destinationCacheHandle != 0,
+                allowCapturedLevelFiveArrivalCaveBearClock: capturedLevelFourDownStair))
             throw new NotSupportedException("C2 generated-floor transition reached an unrecovered actor turn.");
 
         stagedWorld = stagedWorld with
@@ -3859,7 +3865,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
         bool allowCapturedLevelThirteenMixedTargetSentinel = false,
-        bool allowCapturedLevelFourteenFrontier = false)
+        bool allowCapturedLevelFourteenFrontier = false,
+        bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         actorActive = false;
         for (int actorIndex = 0; actorIndex < actors.Length; actorIndex++)
@@ -3992,7 +3999,14 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 generated-floor Glob turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= globActive;
             }
-            else if (actor[1] == 23 && due >= now) continue;
+            else if (actor[1] == 23 && due >= now)
+            {
+                if (!allowCapturedLevelFiveArrivalCaveBearClock) continue;
+                if (actor[22] != 8 || actor[23] != 48 || due != 0x1baf)
+                    throw new InvalidDataException("C2 captured level-five arrival Cave Bear clock differs from the native fixture.");
+                // Native 1078:136b/136e replaces this Cave Bear due clock with the current world clock.
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+            }
             else if ((allowCapturedLevelTwentyTenthFrontier || allowCapturedLevelTwentyEleventhFrontier) &&
                      actor[1] == 79 && (actor[10] & 1) != 0 && due < now)
             {

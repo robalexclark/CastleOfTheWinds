@@ -10,7 +10,7 @@ import runpy
 import struct
 from pathlib import Path
 
-from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
+from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_WRITE
 from unicorn.x86_const import UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,7 +90,10 @@ builder_segment = world_segment
 constructor_events = []
 creature_calls = []
 pending_creature_calls = {}
+cave_bear_pointer = None
+cave_bear_clock_writes = []
 def capture_constructor(uc, address, _size, _user):
+    global cave_bear_pointer
     current_cs = uc.reg_read(UC_X86_REG_CS)
     current_ip = uc.reg_read(native["native"]["UC_X86_REG_IP"])
     completed = pending_creature_calls.pop((current_cs, current_ip), None)
@@ -101,6 +104,8 @@ def capture_constructor(uc, address, _size, _user):
         if handle in heap:
             pointer, length = heap[handle]
             completed["record"] = bytes(uc.mem_read(base + pointer, length)).hex()
+            if handle == 0x6234:
+                cave_bear_pointer = pointer
     if address == segments[16]["address"] + 0x1d06:
         sp = uc.reg_read(UC_X86_REG_SP)
         return_ip, return_cs, mode, species, group, x, y = struct.unpack(
@@ -117,6 +122,16 @@ def capture_constructor(uc, address, _size, _user):
         constructor_events.append(event)
 
 hook = cpu.hook_add(UC_HOOK_CODE, capture_constructor)
+def capture_cave_bear_clock_write(uc, _access, address, size, value, _user):
+    if cave_bear_pointer is None or address >= base + cave_bear_pointer + 18 or address + size <= base + cave_bear_pointer + 14:
+        return
+    cs = uc.reg_read(UC_X86_REG_CS)
+    ip = uc.reg_read(native["native"]["UC_X86_REG_IP"])
+    segment_index = next(index for index, segment in enumerate(segments) if segment["address"] >> 4 == cs)
+    cave_bear_clock_writes.append(dict(segmentIndex=segment_index, offset=ip,
+        recordOffset=address - (base + cave_bear_pointer), size=size,
+        old=bytes(uc.mem_read(address, size)).hex(), value=value.to_bytes(size, "little").hex()))
+clock_write_hook = cpu.hook_add(UC_HOOK_MEM_WRITE, capture_cave_bear_clock_write)
 def clock_interrupt(uc, interrupt, _):
     if interrupt != 0x21:
         return
@@ -142,7 +157,17 @@ for register, value in ((UC_X86_REG_CS, player_action_segment["address"] >> 4), 
     cpu.reg_write(register, value)
 cpu.emu_start(player_action_segment["address"], 0, count=60_000_000)
 cpu.hook_del(clock_hook)
+cpu.hook_del(clock_write_hook)
 cpu.hook_del(hook)
+if not cave_bear_clock_writes:
+    raise RuntimeError("Native level-five arrival did not expose the Cave Bear clock write.")
+clock_writer = cave_bear_clock_writes[-1]
+clock_writer_segment = segments[clock_writer["segmentIndex"]]
+clock_writer_start = max(0, clock_writer["offset"] - 8)
+clock_writer_length = min(24, len(clock_writer_segment["original"]) - clock_writer_start)
+clock_writer_slice = dict(segmentIndex=clock_writer["segmentIndex"], offset=clock_writer_start,
+    length=clock_writer_length, sha256=hashlib.sha256(
+        clock_writer_segment["original"][clock_writer_start:clock_writer_start + clock_writer_length]).hexdigest())
 final = snapshot()
 stopped = dict(cs=cpu.reg_read(native["UC_X86_REG_CS"]), ip=cpu.reg_read(native["UC_X86_REG_IP"]),
     sp=cpu.reg_read(UC_X86_REG_SP))
@@ -175,7 +200,8 @@ transition = dict(action=10, dosDateTime=[args.dos_date, args.dos_time],
     **final, globalAllocations=globals_snapshot(), statusCalls=runtime["status_calls"].copy(),
     userCalls=runtime["user_calls"].copy(), handlerCalls=native["handler_calls"].copy(),
     branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy(),
-    constructorEvents=constructor_events, creatureCalls=creature_calls)
+    constructorEvents=constructor_events, creatureCalls=creature_calls,
+    caveBearClockWrites=cave_bear_clock_writes)
 result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA256,
     parentResultSha256=parent["result"]["resultSha256"], source=source,
     routeSource=parent["steps"][-1]["output"], actions=actions, steps=steps,
@@ -192,9 +218,10 @@ result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA
         "randomCreatureCreation": dict(segmentIndex=segments.index(segments[16]), offset=0x1d06, length=0x94,
             sha256=hashlib.sha256(segments[16]["original"][0x1d06:0x1d9a]).hexdigest()),
         "randomCreaturePlacement": dict(segmentIndex=segments.index(segments[16]), offset=0x1d9a, length=0x55,
-            sha256=hashlib.sha256(segments[16]["original"][0x1d9a:0x1def]).hexdigest())},
+            sha256=hashlib.sha256(segments[16]["original"][0x1d9a:0x1def]).hexdigest()),
+        "caveBearClockWriter": clock_writer_slice},
     limitations=["One exact native level-four arrival and tile18 route endpoint, followed by this 41-action continuation and the full player-action dispatcher.",
-                 "The native dispatcher sentinel and constructor-return hook are both reached; the return snapshot contains the complete generated level-five floor. This captures one seed and does not recover the level-five constructor algorithm or establish equivalence for other seeds.",
+                 "The native dispatcher sentinel and constructor-return hook are both reached; C# matches this seed’s constructor and final stair-action state. This does not establish equivalence for other source states or clock-derived seeds.",
                  "Other level-four source states and uncaptured level-five actions are not covered."])
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
