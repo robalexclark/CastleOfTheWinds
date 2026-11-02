@@ -3877,7 +3877,34 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             !levelSixRecordsMatch || session.GeneratedFloorNextHandle != descent.GetProperty("nextHandle").GetUInt16() ||
             managedLevelSix[0x4e23] != nativeLevelSix[0x4e23] || managedLevelSix[0x4e22] != nativeLevelSix[0x4e22])
             throw new InvalidDataException("C2 alternate level-five action10 differs from the complete native level-six transition.");
-        Console.WriteLine("PASS C2 alternate level-five seed route: all 36 actions match; managed action10 builds level6 with matching gameplay data, player landing, 189 logical records and allocator handle.");
+        string firstMovesPath = Path.Combine(rootPath, "episode-2-generated-level6-20261107-first-moves-oracle.json.gz");
+        byte[] firstMovesBytes = File.ReadAllBytes(firstMovesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(firstMovesBytes)) != "fefa01a2fa4633906bd138cc054e6d00f4b29e51373f7408a7b969fa1a8294a7")
+            throw new InvalidDataException("C2 alternate level-six first-moves fixture bytes changed.");
+        using var firstMovesStream = new MemoryStream(firstMovesBytes);
+        using var firstMovesGzip = new GZipStream(firstMovesStream, CompressionMode.Decompress);
+        using JsonDocument firstMovesDocument = JsonDocument.Parse(firstMovesGzip);
+        JsonElement firstMoves = firstMovesDocument.RootElement;
+        if (firstMoves.GetProperty("resultSha256").GetString() != "ead09da3be31c7377d6ba6d6ba3dd0fff15c815900366184227c58d2d63ac9c3" ||
+            firstMoves.GetProperty("parentFixtureSha256").GetString() != routeFixtureHash ||
+            firstMoves.GetProperty("parentResultSha256").GetString() != route.GetProperty("resultSha256").GetString())
+            throw new InvalidDataException("C2 alternate level-six first-moves fixture lineage changed.");
+        JsonElement firstMove = firstMoves.GetProperty("cases").EnumerateArray().First(branch => branch.GetProperty("action").GetUInt16() == 1);
+        JsonElement firstMoveState = firstMove.GetProperty("state");
+        EpisodeTwoMoveResult firstMoveResult = session.Move(firstMove.GetProperty("action").GetUInt16());
+        byte[] firstMoveData = session.World.Player.Data;
+        byte[] expectedFirstMoveData = Convert.FromHexString(firstMoveState.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedFirstMoveRecords = ReadAllocations(firstMoveState.GetProperty("allocations"));
+        string firstMoveMessage = string.Join("\n", firstMove.GetProperty("statusDelta").EnumerateArray().Select(call => call[1].GetString()));
+        bool firstMoveRecordsMatch = expectedFirstMoveRecords.Count == session.World.Player.Items.Count &&
+            expectedFirstMoveRecords.All(pair => session.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) &&
+                record.AsSpan().SequenceEqual(pair.Value));
+        if (!firstMoveResult.Moved || (firstMoveResult.Message ?? "") != firstMoveMessage ||
+            !firstMoveData.AsSpan(0, 0x6000).SequenceEqual(expectedFirstMoveData.AsSpan(0, 0x6000)) ||
+            !firstMoveRecordsMatch || session.GeneratedFloorNextHandle != firstMoveState.GetProperty("nextHandle").GetUInt16() ||
+            firstMoveData[0x4e23] != expectedFirstMoveData[0x4e23] || firstMoveData[0x4e22] != expectedFirstMoveData[0x4e22])
+            throw new InvalidDataException($"C2 alternate-seed first level-six move differs from native: moved={firstMoveResult.Moved}, position=({firstMoveData[0x4e23]},{firstMoveData[0x4e22]})/({expectedFirstMoveData[0x4e23]},{expectedFirstMoveData[0x4e22]}), records={session.World.Player.Items.Count}/{expectedFirstMoveRecords.Count} match={firstMoveRecordsMatch}, message='{firstMoveResult.Message}'/'{firstMoveMessage}'.");
+        Console.WriteLine("PASS C2 alternate level-five seed route: all 36 actions match; level-six descent and first northward move match native gameplay data, player position, all logical records and allocator handle.");
     }
 
     static void CheckLevelFiveSeedCorridorAlt43Search(NeImage image)
