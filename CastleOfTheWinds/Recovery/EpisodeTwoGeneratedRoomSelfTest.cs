@@ -92,6 +92,9 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-2026-11-05-clock-episode-2.json.gz",
             "ee77430bcb884f5c8a81950bbc8477a70b0eb5457ce361012ee53f279454c2be",
             "f673390cdd946f1fa4ea95db8b21a7fabce95740ed9a64ba62729b534580635c", 0xee98d1f2);
+        ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-2026-10-18-10592841.json.gz",
+            "b4bf90ca5ba9ccc01ffa0155c016023f70474d9706ce2f8a47f8c663e3767b50",
+            "64b4f70c0ef9823543af737242ac93474374753049ffaec1d73d0eb9830e7597", 0xee80d900);
         ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-clock-20261108.json.gz",
             "e21859795c3d7ccc6ce9f7dff483bbd591cf77d1f0f789145fe2c19308a57e6b",
             "3ddee6b569b394bf91af66c6e55d32cdf2fb3f5fd297d1b5c46fd7825428ce56", 0xee9c7e3e);
