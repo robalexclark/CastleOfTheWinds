@@ -14,7 +14,7 @@ MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
 SOURCE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-ACTIONS = ([2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8] + [7] * 9 + [8, 1, 3, 4, 5, 6, 7] + [2] * 3 + [6, 4, 4, 3] + [2] * 14 + [1] * 4 + [2] * 4 + [4] * 4 + [5] * 7)[:-2]
+ACTIONS = [2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8] + [7] * 9 + [8, 1, 3, 4, 5, 6, 7] + [2] * 3 + [6, 4, 4, 3] + [2] * 14 + [1] * 4 + [2] * 4 + [4] * 4 + [5] * 7 + [10]
 
 movement_bytes = MOVEMENT.read_bytes()
 source_bytes = SOURCE.read_bytes()
@@ -25,6 +25,7 @@ finally:
     MOVEMENT.write_bytes(movement_bytes)
 
 source = json.loads(gzip.decompress(source_bytes))
+entry_source = source
 runtime = native["native"]["hook"].__globals__
 cpu, base, heap = native["native"]["cpu"], native["native"]["DATA_BASE"], native["native"]["heap"]
 data = bytearray.fromhex(source["dataSegment"])
@@ -57,12 +58,24 @@ def snapshot():
     return dict(dataSegment=bytes(cpu.mem_read(base, 0x10000)).hex(),
         allocations=[dict(handle=handle, length=length,
             hex=bytes(cpu.mem_read(base + pointer, length)).hex())
-            for handle, (pointer, length) in sorted(heap.items())])
+            for handle, (pointer, length) in sorted(heap.items())],
+        nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
 
 steps = []
 for action in ACTIONS:
     runtime["user_calls"].clear()
     runtime["status_calls"].clear()
+    if action == 10:
+        blocks = {handle: (bytes(cpu.mem_read(base + pointer, length)), length)
+                  for handle, (pointer, length) in runtime["heap"].items()}
+        pointer = 0x8000
+        for handle, (record, length) in sorted(blocks.items()):
+            pointer = (pointer + 1) & ~1
+            cpu.mem_write(base + pointer, record)
+            runtime["heap"][handle] = (pointer, length)
+            cpu.mem_write(base + handle, struct.pack("<H", pointer))
+            pointer += (length + 15) & ~15
+        runtime["next_pointer"] = pointer
     if action == 42:
         dispatcher = next(segment for segment in native["segments"]
             if segment["original"][0x04A4:0x04A9] == bytes.fromhex("1e58904555"))
@@ -89,16 +102,64 @@ assert [step["nativeReturn"] for step in steps[:13]] == [1, 1, 1, 1, 1, 0, 1, 1,
 assert steps[13]["statusCalls"] == [[0, "You find a secret door!"]]
 assert steps[24]["statusCalls"] == [[0, "You are sprayed with acid!"]]
 assert steps[25]["statusCalls"] == [[0, "You trigger a teleport trap!"]]
-assert [bytes.fromhex(steps[-1]["output"]["dataSegment"])[0x4E23],
-        bytes.fromhex(steps[-1]["output"]["dataSegment"])[0x4E22]] == [29, 29]
+assert steps[-3]["statusCalls"] == [[0, "You trigger a hidden glyph!"]]
+assert [bytes.fromhex(steps[-2]["output"]["dataSegment"])[0x4E23],
+        bytes.fromhex(steps[-2]["output"]["dataSegment"])[0x4E22]] == [29, 31]
+assert struct.unpack_from("<H", bytes.fromhex(steps[-1]["output"]["dataSegment"]), 0x96)[0] == 4
+arrival_state = steps[-1]["output"]
+continuation = []
+for action in range(1, 9):
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    handler_calls, branch_calls, random_calls = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    continuation.append(dict(action=action, output=snapshot(),
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
+        branchCalls=branch_calls, randomCalls=random_calls))
+continuation_second = []
+for first_index, first in enumerate(continuation):
+    source = first["output"]
+    for handle, pointer_length in list(runtime["heap"].items()):
+        del runtime["heap"][handle]
+    source_data = bytes.fromhex(source["dataSegment"])
+    cpu.mem_write(base, source_data)
+    for allocation in source["allocations"]:
+        handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+        pointer = struct.unpack_from("<H", source_data, handle)[0]
+        runtime["heap"][handle] = pointer, len(record)
+        cpu.mem_write(base + pointer, record)
+    runtime["next_handle"], runtime["next_pointer"] = source["nextHandle"], source["nextPointer"]
+    for action in range(1, 9):
+        runtime["user_calls"].clear()
+        runtime["status_calls"].clear()
+        handler_calls, branch_calls, random_calls = native["invoke_with_handler_trace"](action)
+        for call in runtime["user_calls"]:
+            if call["name"] == "SETRECT":
+                bottom, right, top, left, offset, segment = call["arguments"]
+                cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+        continuation_second.append(dict(firstAction=first["action"], action=action, output=snapshot(),
+            nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+            statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
+            branchCalls=branch_calls, randomCalls=random_calls))
+assert len(continuation) == 8 and len(continuation_second) == 64
+assert sum(step["nativeReturn"] != 0 for step in continuation_second) == 56
+assert sum(step["nativeReturn"] == 0 for step in continuation_second) == 8
+assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_second)
+assert {(step["firstAction"], step["action"]) for step in continuation_second} == {
+    (first, second) for first in range(1, 9) for second in range(1, 9)}
 result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(),
     movementFixtureSha256=hashlib.sha256(movement_bytes).hexdigest(),
     input=dict(dataSegment=bytes(data).hex(), allocations=[dict(handle=handle, length=len(record), hex=record.hex())
-        for handle, record in sorted(records.items())], nextHandle=source["allocator"]["nextHandle"],
-        nextPointer=source["allocator"]["nextPointer"], globalAllocations=base_state.get("globalAllocations", []),
+        for handle, record in sorted(records.items())], nextHandle=entry_source["allocator"]["nextHandle"],
+        nextPointer=entry_source["allocator"]["nextPointer"], globalAllocations=base_state.get("globalAllocations", []),
         nextGlobalHandle=base_state.get("nextGlobalHandle"), nextGlobalOffset=base_state.get("nextGlobalOffset"),
         nextGlobalSegment=base_state.get("nextGlobalSegment")),
-    actions=ACTIONS, steps=steps,
+    actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourFirstMoves=continuation,
+    levelFourSecondMoves=continuation_second,
     instructionSlices={
         "playerMovement": dict(segmentIndex=5, offset=0, length=0x3E2,
             sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()),
@@ -106,7 +167,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
             sha256=hashlib.sha256(segments[search_index]["original"][0x04A4:0x04A4 + 715]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
             sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest())},
-    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers an acid spray and teleport, then reaches (29,29); the kind-19 hidden glyph at (29,30) and down stair remain guarded.")
+    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves and all64 second-direction branches. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 final = bytes.fromhex(steps[-1]["output"]["dataSegment"])

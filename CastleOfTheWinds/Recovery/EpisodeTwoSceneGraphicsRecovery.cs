@@ -349,8 +349,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
         JsonDocument fixture = JsonDocument.Parse(gzip);
         JsonElement root = fixture.RootElement;
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
-            root.GetProperty("frames").GetArrayLength() != 90 ||
-            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 90 ||
+            root.GetProperty("frames").GetArrayLength() != 157 ||
+            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 157 ||
             !root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("level").GetInt32())
                 .All(level => level is 3 or 4 or 5))
         {

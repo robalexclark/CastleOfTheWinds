@@ -12,7 +12,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string FixtureHash = "b1ebd77ccd433e1468cd72998bc87a02eb26074c3422f4a8fa01983c48a93b10";
-    const string GeneratedSceneFixtureHash = "35a229f34d559459fe9ebeb29c02fb239a5906be18e68e336e509dd09988b9c6";
+    const string GeneratedSceneFixtureHash = "8c5122a0f6ff3b9ebdbe0a2c533610359ab54e52e923a61161161f760542d2df";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
     const int NativeLevelFourStackEnd = 0xB006;

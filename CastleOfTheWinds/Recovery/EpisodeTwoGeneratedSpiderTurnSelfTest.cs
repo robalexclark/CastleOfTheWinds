@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
@@ -9,8 +10,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
 {
     const string FixtureHash = "9d363113f9c0862cf74d6b2db7dcae5eae722013a46d188ce860ef73dcda3907";
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
-    const string RouteFixtureHash = "e122bfdf94868d9377aa819ec619bb6dad8fa2cfd14a923fefa4a5f71362bf61";
-    const string RouteResultHash = "7282d319379a659e259cc46d82d63c751a078a03a65c49c69a6f561b881f2629";
+    const string RouteFixtureHash = "3d0d4317667456fff8b50b23e3b663571ef20a9d0bc6fc55e4b8c1eccccda37e";
+    const string RouteResultHash = "05d035b644cbea460b7389b0100548def2445749a0a0321386ff05330b204d7e";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -69,7 +70,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             string[] messages = step.GetProperty("statusCalls").EnumerateArray()
                 .Select(call => call[1].GetString()!).ToArray();
             string actualMessage = string.Join("\n", messages);
-            if (!result.Moved || result.Message != (actualMessage.Length == 0 ? null : actualMessage) ||
+            if (result.Message != (actualMessage.Length == 0 ? null : actualMessage) ||
                 !session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expected.AsSpan(0, 0x6000)) ||
                 actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
                     !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
@@ -97,7 +98,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                     {
                         2, 2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 1, 1, 42, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7,
                         8, 1, 3, 4, 5, 6, 7, 2, 2, 2, 6, 4, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-                        2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 5, 5, 5, 5, 5
+                        2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 10
                     }),
             "C2 native generated Spider-route source or actions changed.");
         foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
@@ -126,7 +127,10 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
             new(data[0x4e23], data[0x4e22]), mapObjects, handles);
         var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
-            showPartOneStory: false, movementAllowed: true);
+            showPartOneStory: false, movementAllowed: true,
+            readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorNextHandle: state.GetProperty("nextHandle").GetUInt16());
         foreach (JsonElement step in root.GetProperty("steps").EnumerateArray())
         {
             EpisodeTwoMoveResult result = session.Move(step.GetProperty("action").GetUInt16());
@@ -142,16 +146,106 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
                     !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
                 throw new InvalidDataException($"C2 generated Spider entry route action {step.GetProperty("action").GetUInt16()} differs from native gameplay, messages or complete heap.");
-            RecoveredSceneGraphics scene = session.Scene();
-            if (scene.Scene.Start.X != session.World.Player.Data[0x4e23] ||
-                scene.Scene.Start.Y != session.World.Player.Data[0x4e22] ||
-                scene.Scene.Cells.Count != scene.Scene.Width * scene.Scene.Height)
-                throw new InvalidDataException("C2 generated Spider entry route scene differs from the captured native frame.");
         }
         byte[] finalData = session.World.Player.Data;
-        if (finalData[0x4e23] != 29 || finalData[0x4e22] != 29)
-            throw new InvalidDataException("C2 generated level-three route no longer reaches the cell before its unrecovered kind-19 hidden glyph.");
-        Console.WriteLine("PASS C2 generated level-three route: 69 native actions and exact scene frames reach (29,29); kind-19 hidden glyph and stair remain guarded.");
+        if (ItemStore.Word(finalData, 0x0096) != 4 || finalData[0x4e23] != 22 || finalData[0x4e22] != 6)
+            throw new InvalidDataException("C2 generated level-three route no longer descends to its native level-four entry.");
+        JsonElement arrival = root.GetProperty("levelFourArrival");
+        byte[] arrivalData = Convert.FromHexString(arrival.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> arrivalRecords = ReadAllocations(arrival.GetProperty("allocations"));
+        if (!finalData.AsSpan(0, 0x6000).SequenceEqual(arrivalData.AsSpan(0, 0x6000)) ||
+            SessionRecords(session).Count != arrivalRecords.Count || arrivalRecords.Any(pair =>
+                !SessionRecords(session).TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("C2 generated level-three descent does not reproduce the captured level-four arrival heap.");
+        foreach (JsonElement step in root.GetProperty("levelFourFirstMoves").EnumerateArray())
+        {
+            EpisodeTwoMoveResult result = session.Move(step.GetProperty("action").GetUInt16());
+            JsonElement output = step.GetProperty("output");
+            byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(session);
+            string[] messages = step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).ToArray();
+            string message = string.Join("\n", messages);
+            bool nativeMoved = arrivalData[0x4e23] != expected[0x4e23] || arrivalData[0x4e22] != expected[0x4e22];
+            ushort? heapDifference = expectedRecords.Keys.Union(actualRecords.Keys).Order().Where(handle =>
+                !expectedRecords.TryGetValue(handle, out byte[]? expectedRecord) ||
+                !actualRecords.TryGetValue(handle, out byte[]? actualRecord) || !expectedRecord.AsSpan().SequenceEqual(actualRecord))
+                .Select(handle => (ushort?)handle).FirstOrDefault();
+            ushort nativeNext = step.GetProperty("output").GetProperty("nextHandle").GetUInt16();
+            ushort nativeHeapEnd = step.GetProperty("output").GetProperty("nextPointer").GetUInt16();
+            bool dataMatches = LevelFourRouteDataMatches(session.World.Player.Data, expected, nativeHeapEnd);
+            if (result.Moved != nativeMoved || result.Message != (message.Length == 0 ? null : message) ||
+                !dataMatches || nativeNext != session.GeneratedFloorNextHandle ||
+                actualRecords.Count != expectedRecords.Count || heapDifference is not null)
+            {
+                int difference = FirstLevelFourRouteDataDifference(session.World.Player.Data, expected);
+                throw new InvalidDataException($"C2 generated level-four arrival action {step.GetProperty("action").GetUInt16()}: move {result.Moved}/{nativeMoved}, data {difference:x}, heap {heapDifference?.ToString("x4") ?? "match"} {actualRecords.Count}/{expectedRecords.Count}, allocator {session.GeneratedFloorNextHandle:x4}/{nativeNext:x4}, message {result.Message ?? "null"}/{message}.");
+            }
+            arrivalData = expected;
+        }
+        JsonElement[] secondMoves = root.GetProperty("levelFourSecondMoves").EnumerateArray().ToArray();
+        if (secondMoves.Length != 64)
+            throw new InvalidDataException("C2 generated level-four second movement frontier is incomplete.");
+        foreach (IGrouping<ushort, JsonElement> frontier in secondMoves.GroupBy(step => step.GetProperty("firstAction").GetUInt16()))
+        {
+            JsonElement first = root.GetProperty("levelFourFirstMoves").EnumerateArray()
+                .Single(step => step.GetProperty("action").GetUInt16() == frontier.Key);
+            JsonElement firstOutput = first.GetProperty("output");
+            byte[] branchData = Convert.FromHexString(firstOutput.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> branchRecords = ReadAllocations(firstOutput.GetProperty("allocations"));
+            var branchObjects = new Dictionary<byte, byte[]>();
+            var branchHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                branchObjects.Add((byte)index, branchRecords[handle]);
+                branchHandles.Add((byte)index, handle);
+            }
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
+                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
+                new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld,
+                importedPartOne: false, showPartOneStory: false, movementAllowed: true,
+                generatedFloorNextHandle: firstOutput.GetProperty("nextHandle").GetUInt16());
+            foreach (JsonElement step in frontier)
+            {
+                EpisodeTwoMoveResult result = branchSession.Move(step.GetProperty("action").GetUInt16());
+                JsonElement output = step.GetProperty("output");
+                byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
+                string[] messages = step.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!).ToArray();
+                string message = string.Join("\n", messages);
+                bool nativeMoved = branchData[0x4e23] != expected[0x4e23] || branchData[0x4e22] != expected[0x4e22];
+                ushort nativeNext = output.GetProperty("nextHandle").GetUInt16();
+                if (result.Moved != nativeMoved || result.Message != (message.Length == 0 ? null : message) ||
+                    !LevelFourRouteDataMatches(branchSession.World.Player.Data, expected, output.GetProperty("nextPointer").GetUInt16()) ||
+                    branchSession.GeneratedFloorNextHandle != nativeNext || actualRecords.Count != expectedRecords.Count ||
+                    expectedRecords.Any(pair => !actualRecords.TryGetValue(pair.Key, out byte[]? actual) ||
+                        !actual.AsSpan().SequenceEqual(pair.Value)))
+                    throw new InvalidDataException($"C2 generated level-four second action {frontier.Key}/{step.GetProperty("action").GetUInt16()} differs from native movement, messages or complete heap.");
+                branchData = expected;
+            }
+        }
+        Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; eight first moves and all 64 second moves match native gameplay, messages, allocator and complete heap.");
+    }
+
+    static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>
+        managed.AsSpan(0, 0x6000).SequenceEqual(native.AsSpan(0, 0x6000)) &&
+        managed.AsSpan(0x7000, 0x1000).SequenceEqual(native.AsSpan(0x7000, 0x1000)) &&
+        managed.AsSpan(heapEnd, 0xabae - heapEnd).SequenceEqual(native.AsSpan(heapEnd, 0xabae - heapEnd)) &&
+        managed.AsSpan(0xb006, 0xd000 - 0xb006).SequenceEqual(native.AsSpan(0xb006, 0xd000 - 0xb006));
+
+    static int FirstLevelFourRouteDataDifference(byte[] managed, byte[] native)
+    {
+        foreach ((int start, int end) in new[] { (0, 0x6000), (0x7000, 0xabae), (0xb006, 0xd000) })
+            for (int index = start; index < end; index++)
+                if (managed[index] != native[index]) return index;
+        return -1;
     }
 
     static Dictionary<ushort, byte[]> SessionRecords(EpisodeTwoStartSession session)

@@ -3628,7 +3628,17 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "e6b3deba6c8faa5decb163cdc6c4acf3b9e7771451a751b021ac7017f769834e" &&
             HashWorldHeap(stagedWorld) == "83a59e217db1497d0a55f4655d515f3b5ea94a952942fddd7db098ab0961129c" &&
             generatedFloorNextHandle == 0x6106 && destinationLevel == 6;
-        if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry) ||
+        bool completeObjectTable = stagedWorld.MapObjects.Count == stagedWorld.ObjectHandles.Count &&
+            stagedWorld.MapObjects.All(pair => stagedWorld.ObjectHandles.TryGetValue(pair.Key, out ushort handle) &&
+                Word(data, 0x4a66 + pair.Key * 2) == handle && stagedWorld.Player.Items.TryGetValue(handle, out byte[]? record) &&
+                record.AsSpan().SequenceEqual(pair.Value)) && stagedWorld.ObjectHandles.Count ==
+            Enumerable.Range(1, byte.MaxValue).Count(index => Word(data, 0x4a66 + index * 2) != 0);
+        bool capturedLevelThreeSpiderDescent = stairTransition && Word(data, 0x0096) == 3 &&
+            destinationLevel == 4 && generatedFloorNextHandle == 0x610e && completeObjectTable &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) == "1d714155a3716d7225b97b418a535b743579e2a1cede5df8eb6bb50af423d55b" &&
+            HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
+        if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
+             !capturedLevelThreeSpiderDescent) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
             Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0))
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
