@@ -14,8 +14,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
-    const string LevelFourDownStairFixtureHash = "623f3dbbc1364c4fbf78e63f4c3fcaa044cf3014dc695a53478fec32743a40d3";
-    const string LevelFourDownStairResultHash = "4f9a17916a5fd8b8c59dc5acc49d2728b6acf426775bf095b4d417a134a6271e";
+    const string LevelFourDownStairFixtureHash = "d0578a1bc2660c573142621fc0c49e494c9cd8b3cbda9c40668c49285696652d";
+    const string LevelFourDownStairResultHash = "7829ca375a1d0675b62dd71c4033422e2df825ec3412b021ba4ac0f1ae5e1474";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -1063,6 +1063,17 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 thirdMove.Message == string.Join("\n", thirdFollowup.GetProperty("statusCalls").EnumerateArray()
                     .Select(call => call[1].GetString()!)),
             "C2 captured level-five third movement differs from native scheduler, gameplay data, message or complete heap.");
+        JsonElement fourthFollowup = root.GetProperty("fourthFollowup");
+        EpisodeTwoMoveResult fourthMove = session.Move(fourthFollowup.GetProperty("action").GetUInt16());
+        byte[] expectedFourthData = Convert.FromHexString(fourthFollowup.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedFourthRecords = ReadAllocations(fourthFollowup.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> actualFourthRecords = SessionRecords(session);
+        Require(fourthMove.Moved && session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedFourthData.AsSpan(0, 0x6000)) &&
+                session.GeneratedFloorNextHandle == fourthFollowup.GetProperty("nextHandle").GetUInt16() &&
+                actualFourthRecords.Count == expectedFourthRecords.Count && expectedFourthRecords.All(pair =>
+                    actualFourthRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                fourthMove.Message is null,
+            "C2 captured level-five fourth movement differs from native gameplay data, allocator or complete heap.");
         Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, first arrival turn and complete gameplay state.");
     }
 
