@@ -105,6 +105,7 @@ public static class SelfTest
         EpisodeTwoGeneratedExpiryMovementSelfTest.Run(games[1]);
         EpisodeTwoGeneratedLevelClockSelfTest.Run(games);
         EpisodeTwoGeneratedPlayerMeleeSelfTest.Run(games);
+        EpisodeTwoGeneratedSpiderTurnSelfTest.Run(games);
         EpisodeTwoEquipmentEffectSelfTest.Run(games);
         EpisodeTwoEquipmentTransferSelfTest.Run(games);
         EpisodeTwoGeneratedSearchSelfTest.Run(games);
