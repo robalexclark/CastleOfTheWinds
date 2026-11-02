@@ -5079,11 +5079,13 @@ public sealed class EpisodeTwoStartSession
     static bool IsCapturedGeneratedWanderMove(byte[] actor) =>
         (actor[1] is 31 or 53 or 83) && actor[21] <= 7 && actor[24] == 0xff && actor[25] == 0xff;
 
-    static bool IsCapturedLevelSixNinthFrontier(string dataHash, string heapHash) => heapHash ==
-        "534556e8fdf1e29ca2cabe403b912b2b063117c8145bd5bfe67290517d261230" && dataHash is
-        "dfb477cc9964ee42f6f7d8be6ee469e272b88066a2875b85819d9715a5a3ffab" or
-        "c9a1ef8869d489218a8edc7c2a6a5ac4da4261d7b6e3b493ea920928ecb97ba4" or
-        "07e8b484228f3d27cfa27884045a4a5d1f850c2d8360708b7b412a5146e02b1b";
+    static bool IsCapturedLevelSixNinthFrontier(string dataHash, string heapHash) =>
+        (heapHash == "534556e8fdf1e29ca2cabe403b912b2b063117c8145bd5bfe67290517d261230" && dataHash is
+            "dfb477cc9964ee42f6f7d8be6ee469e272b88066a2875b85819d9715a5a3ffab" or
+            "c9a1ef8869d489218a8edc7c2a6a5ac4da4261d7b6e3b493ea920928ecb97ba4" or
+            "07e8b484228f3d27cfa27884045a4a5d1f850c2d8360708b7b412a5146e02b1b") ||
+        (dataHash == "41be7d99f4cacb4d24b84a2d3a7d43a0e8c865498cf2c4cace17fbdc3992c0fd" &&
+         heapHash == "26eec00fe8bdf3454c1e819a6b5f64e8691fe26c7613f26d125c1e0c8b5d6e1c");
 
     static bool IsCapturedLevelSixTenthFrontier(string dataHash, string heapHash) => (dataHash, heapHash) is
         ("08cc2eacc92bc8c7157678b7907d903229be7808101d1f5703944e5177c2710d", "ee2087b16a5d7e48ea19530e091fe8cdc41fc51900a2fccd5e4447647f27f6cb") or
