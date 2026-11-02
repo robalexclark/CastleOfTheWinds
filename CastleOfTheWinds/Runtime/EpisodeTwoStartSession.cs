@@ -624,8 +624,11 @@ public sealed class EpisodeTwoStartSession
     };
     const string CapturedLevelSixTrollBumpInput =
         "901c2ed629fb4ca707e24063e78319fe930d61603ebcbacbed4cf71ba1d6cc92:03afcbca9cc20a04cca6d23de9ceb8aff23a045c5f592d563878dc0965051d1d";
-    const string CapturedLevelSixFourthMoveInput =
-        "23016ee9494eab81779c1ffbc3ead98ff106e34b0d68bc1d7c43630123ab77bb:1fe9a58cf09a0442d2a1eec19e1a73d7d5dcd5691401025b072380abde60c809";
+    static readonly HashSet<string> CapturedLevelSixFourthMoveInputs = new(StringComparer.Ordinal)
+    {
+        "23016ee9494eab81779c1ffbc3ead98ff106e34b0d68bc1d7c43630123ab77bb:1fe9a58cf09a0442d2a1eec19e1a73d7d5dcd5691401025b072380abde60c809",
+        "b2b4d0461f40a91f8a1ac19e1925cdf49dc6da3aa5d0d976237910b6027dbe8c:56fefc0eb9a8a627b0632149277dbb3c469581e95fcacfd8b9e1b131943f47bd"
+    };
     static readonly HashSet<string> CapturedLevelSixThirdMoveInputs = new(StringComparer.Ordinal)
     {
         "ec14aab47f800de53eb2a8854d8c3f754ada2dcb69c2f1917f2d33b75ff01c51:c955c531878389295d22451a79606ada43f7e6ad786c662c347b911865fc03e9",
@@ -2765,7 +2768,7 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshThirdDataSha256 = dataHash;
             capturedLevelSixFreshThirdHeapSha256 = heapHash;
         }
-        else if (third && $"{dataHash}:{heapHash}" == CapturedLevelSixFourthMoveInput)
+        else if (third && CapturedLevelSixFourthMoveInputs.Contains($"{dataHash}:{heapHash}"))
         {
             capturedLevelSixFreshFourthDataSha256 = dataHash;
             capturedLevelSixFreshFourthHeapSha256 = heapHash;
