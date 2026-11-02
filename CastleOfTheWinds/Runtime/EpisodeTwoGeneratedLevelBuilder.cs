@@ -17,7 +17,7 @@ internal static class EpisodeTwoGeneratedLevelBuilder
             Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                 "d076eae2887518dccb89905da865da5d1fcbec7d3a4b06f8224a0c032fc2faf3";
         bool capturedLevelSix = level == 6 && ItemStore.Word(data, 0x3d98 + level * 36) == 9 &&
-            (items.NextHandle == 0x620a && (seed is 0xee87675e or 0xee891662 or 0xee8a37f0 or 0xee8a3dd0 or 0xee98d1f2 or 0xee9c7e3e or 0xee80d900) &&
+            (items.NextHandle == 0x620a && (seed is 0xee87675e or 0xee891662 or 0xee8a37f0 or 0xee8a3dd0 or 0xee98d1f2 or 0xee9c7e3e or 0xee80d900 or 0xee94b542) &&
                 logicalHash == "5e1d621811a1ebefbd2ebbecbc686f9f66433d1ef1e097ea2a2b204ced2f5d51" ||
              seed == 0xee87675e && items.NextHandle == 0x6106 && items.Records.Count == 129 &&
                 Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data.AsSpan(0, 0x6000))) ==

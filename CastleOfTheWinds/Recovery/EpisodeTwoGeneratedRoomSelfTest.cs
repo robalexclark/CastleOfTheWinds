@@ -98,6 +98,9 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-clock-20261108.json.gz",
             "e21859795c3d7ccc6ce9f7dff483bbd591cf77d1f0f789145fe2c19308a57e6b",
             "3ddee6b569b394bf91af66c6e55d32cdf2fb3f5fd297d1b5c46fd7825428ce56", 0xee9c7e3e);
+        ReplayLevelSixGeneratedBuilder(games[1], "episode-2-level-six-transition-2026-11-02-clock.json.gz",
+            "5ce04f41f4fd42946d29a82ba8efbc70f5e407d0f83de29791214fe68d8325b0",
+            "a9a4317b29d55f40e62991f310b295280add8e268e7e8d63a890a8e0f7e0ca40", 0xee94b542);
         JsonElement generatorAllocations = setup.GetProperty("initialAllocations");
         string[] specialRoomCalls = oracle.RootElement.GetProperty("specialRoomCalls").EnumerateArray()
             .Select(call => call.GetProperty("offset").GetInt32().ToString("x4")).ToArray();

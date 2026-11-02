@@ -81,7 +81,7 @@ world_segment = segments[7]
 world_selector = world_segment["address"] >> 4
 stage_offsets = {0x1DA4: "beforeContainers", 0x1EDC: "floorItems", 0x1F24: "beforeTraps",
                  0x103A: "afterTraps"}
-stage_captures = {level: {} for level in (3, 4, 5)}
+stage_captures = {level: {} for level in (3, 4, 5, 6)}
 stair_action_captures = []
 stair_return_captures = []
 generated_level_inputs = []
@@ -675,6 +675,12 @@ def enter_next_generated_level(level: int, expected_dimensions: int):
     before_action_state = capture()
     for token in (stage_hook, special_room_hook, item_hook, container_hook, property_hook):
         cpu.hook_del(token)
+    if level == 6:
+        stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)
+        special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)
+        item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)
+        container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)
+        property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)
     start_transition_trace()
     try:
         invoke_player_action(10)
@@ -695,11 +701,12 @@ def enter_next_generated_level(level: int, expected_dimensions: int):
     globals_["next_global_handle"][0] = before_next_global_handle
     globals_["next_global_offset"][0] = before_next_global_offset
     globals_["next_global_segment"][0] = before_next_global_segment
-    stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)
-    special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)
-    item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)
-    container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)
-    property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)
+    if level != 6:
+        stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)
+        special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)
+        item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)
+        container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)
+        property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)
     cpu.mem_write(base + stack, struct.pack("<HHHH", 0x2F00, world_selector,
                                             destination_entry, destination_level))
     for register, value in ((UC_X86_REG_CS, world_selector), (UC_X86_REG_DS, 0xD000),

@@ -76,7 +76,9 @@ try:
     exec(hook_source, hook_globals)
     hook.__code__ = hook_globals["hook"].__code__
 
-    for name, value in (("stage_captures", {}), ("container_calls", []), ("item_property_calls", []),
+    native["stage_offsets"].update({0x1DA4: "beforeContainers", 0x1EDC: "floorItems",
+                                    0x1F24: "beforeTraps", 0x103A: "afterTraps"})
+    for name, value in (("stage_captures", {6: {}}), ("container_calls", []), ("item_property_calls", []),
                         ("special_room_stages", []), ("special_room_dispatcher_stages", {}),
                         ("special_room_placement_calls", []), ("special_room_creature_calls", [])):
         native[name][6] = value
@@ -172,6 +174,14 @@ try:
         "        return_input = bytearray(after_action)")
     source = source.replace(action_restore, action_return)
     source = source.replace("UC_X86_REG_BP, 0xFE00", "UC_X86_REG_BP, 0xBE00 if level == 6 else 0xFE00")
+    source = source.replace(
+        "for token in (stage_hook, special_room_hook, item_hook, container_hook, property_hook):\n        cpu.hook_del(token)",
+        "for token in (stage_hook, special_room_hook, item_hook, container_hook, property_hook):\n        cpu.hook_del(token)\n    if level == 6:\n        stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)\n        special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)\n        item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)\n        container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)\n        property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)")
+    source = source.replace(
+        "stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)\n    special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)\n    item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)\n    container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)\n    property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)\n    cpu.mem_write(base + stack",
+        "if level != 6:\n        stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_stage)\n        special_room_hook = cpu.hook_add(UC_HOOK_CODE, trace_special_room_stage)\n        item_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_selection)\n        container_hook = cpu.hook_add(UC_HOOK_CODE, trace_container_factory)\n        property_hook = cpu.hook_add(UC_HOOK_CODE, trace_item_property_append)\n    cpu.mem_write(base + stack")
+    if "if level == 6:\n        stage_hook = cpu.hook_add" not in source or "if level != 6:\n        stage_hook = cpu.hook_add" not in source:
+        raise RuntimeError("C2 level-six population capture hooks were not retained across transition dispatch.")
     source = source.replace('assert globals_["next_pointer"] < minimum_sp[0] - 0x100',
                             'assert 0x6000 < minimum_sp[0] <= stack < 0xD000')
     exec(source, native)
@@ -197,9 +207,27 @@ try:
     output_hook = native["cpu"].hook_add(UC_HOOK_CODE, capture_level_six_generation,
         begin=native["segments"][7]["address"] + 0x0A10,
         end=native["segments"][7]["address"] + 0x0A10)
+    stage_offsets = {0x1DA4: "beforeContainers", 0x1EDC: "floorItems",
+                     0x1F24: "beforeTraps", 0x103A: "afterTraps"}
+
+    def capture_level_six_stage(uc, address, _size, _user):
+        name = stage_offsets.get(address - native["segments"][7]["address"])
+        stages = native["stage_captures"][6]
+        if name is None or name in stages:
+            return
+        data = bytes(uc.mem_read(native["base"], 0x10000))
+        allocations = [dict(handle=handle, length=length,
+                            hex=bytes(uc.mem_read(native["base"] + pointer, length)).hex())
+                       for handle, (pointer, length) in sorted(native["heap"].items())]
+        stages[name] = dict(data=data.hex(), allocations=allocations,
+                            nextHandle=native["globals_"]["next_handle"],
+                            nextPointer=native["globals_"]["next_pointer"])
+
+    stage_hook = native["cpu"].hook_add(UC_HOOK_CODE, capture_level_six_stage)
     level6, transition = native["enter_next_generated_level"](6, 64)
     native["cpu"].hook_del(generation_hook)
     native["cpu"].hook_del(output_hook)
+    native["cpu"].hook_del(stage_hook)
     assert tuple(generation_stages) == ("input", "output")
     level6_return = copy.deepcopy(native["stair_return_captures"][-1])
     assert level6_return["sourceLevel"] == 6 and level6_return["destinationLevel"] == 5
