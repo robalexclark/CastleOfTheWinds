@@ -106,6 +106,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             !specialRoomCalls.SequenceEqual(["24ce", "21c4", "22ee"]))
             throw new InvalidDataException("C2 generated-level oracle is missing its normalized input, allocator state or reached special-room paths.");
         int generatedLevelBuilderRuns = ReplayGeneratedLevels(games[1]);
+        ReplayNoTerminatingRoomConnectionGuard();
         (int alternateItemFactoryCases, int alternatePropertyCalls) = ReplayAlternateItemFactories(games[1]);
         ReplaySpecialRoom(games[1], oracle.RootElement.GetProperty("specialRoomStages"));
         int specialRoomSpawnSearches = ReplayLevelFourSpecialRoom(games[1]);
@@ -2118,6 +2119,30 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         }
         if (replayed != 2) throw new InvalidDataException("C2 random special-room category5/category9 fixtures are incomplete.");
         return replayed;
+    }
+
+    static void ReplayNoTerminatingRoomConnectionGuard()
+    {
+        byte[] data = new byte[65536];
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0388), 56);
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x038a), 56);
+        for (int y = 21; y <= 27; y++) data[0x0cf2 + (y * 64 + 28) * 3] = 1;
+        byte[] before = data.ToArray();
+        uint random = 0x12345678;
+        try
+        {
+            EpisodeTwoDungeonConnectionRules.Connect(data, new byte[256], new byte[256], [], 2,
+                8, 8, 20, 20, (_, _) => throw new InvalidOperationException(), ref random);
+        }
+        catch (NotSupportedException exception) when (exception.Message ==
+            "C2 native room-connection retry has no empty target edge cell and cannot terminate.")
+        {
+            if (!data.AsSpan().SequenceEqual(before) || random != 0x12345678)
+                throw new InvalidDataException("C2 nonterminating room-connection refusal mutated map or RNG state.");
+            Console.WriteLine("PASS C2 generated room connection: all native retry candidates occupied; explicit refusal preserves map and RNG.");
+            return;
+        }
+        throw new InvalidDataException("C2 generated room connection did not refuse its provably occupied target edge.");
     }
 
     static int ReplayGeneratedLevels(NeImage image)

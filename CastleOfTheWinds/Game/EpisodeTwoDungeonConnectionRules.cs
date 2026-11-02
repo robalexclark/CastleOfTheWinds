@@ -28,6 +28,10 @@ public static class EpisodeTwoDungeonConnectionRules
                 direction = (ushort)(mapWidth - roomHeight - originY < originY ? 0 : 4);
         }
 
+        if (roomRecord.IsEmpty && HasNoEmptyTargetEdge(data, mapWidth, mapHeight, direction,
+                roomWidth, roomHeight, originX, originY))
+            throw new NotSupportedException("C2 native room-connection retry has no empty target edge cell and cannot terminate.");
+
         ushort startX, startY, targetX, targetY;
         do
         {
@@ -88,6 +92,31 @@ public static class EpisodeTwoDungeonConnectionRules
             ushort value = unchecked((ushort)(edge - roll - 6));
             return value == 0 ? (ushort)1 : value;
         }
+    }
+
+    static bool HasNoEmptyTargetEdge(ReadOnlySpan<byte> data, ushort mapWidth, ushort mapHeight,
+        ushort direction, ushort roomWidth, ushort roomHeight, ushort originX, ushort originY)
+    {
+        int count = direction is 0 or 4 ? roomWidth : roomHeight;
+        if (count <= 1) return false;
+        for (int offset = 1; offset < count; offset++)
+        {
+            int x = direction switch
+            {
+                0 or 4 => originX + offset,
+                2 => originX + roomWidth,
+                _ => originX - 1
+            };
+            int y = direction switch
+            {
+                0 => originY - 1,
+                2 or 6 => originY + offset,
+                _ => originY + roomHeight
+            };
+            if ((uint)x >= mapWidth || (uint)y >= mapHeight || data[Offset(data, (ushort)x, (ushort)y)] == 0)
+                return false;
+        }
+        return true;
     }
 
     static ushort AddSigned(ReadOnlySpan<byte> roomRecord, int offset, ushort origin)

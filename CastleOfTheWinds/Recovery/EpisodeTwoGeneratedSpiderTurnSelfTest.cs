@@ -14,6 +14,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
+    const string LevelFourDownStairFixtureHash = "ea91dacc07721aeac4502bb0794323148c9bafede10af9e42b80f9f10ef60500";
+    const string LevelFourDownStairResultHash = "d4cd24477c4cce479000db8fdad3ace854bdd0d2546f53dcb7000851b160a544";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -583,6 +585,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         }
         Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; 8 first, 64 second, 480 third, 8 fourth, 8 fifth, 8 sixth and 8 seventh route moves match native gameplay, messages, allocator and complete heap.");
         RunLevelFourTile18Route(image);
+        RunLevelFourDownStair(image);
     }
 
     static void RunReentrySecondFrontier(NeImage image, JsonElement root)
@@ -888,15 +891,121 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         Console.WriteLine("PASS C2 generated level-four tile18 route, Search and three-step continuation: native route plus three actions match gameplay data, messages, allocator and complete heap.");
     }
 
+
+    static void RunLevelFourDownStair(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-four-down-stair-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) == LevelFourDownStairFixtureHash,
+            "C2 native level-four down-stair fixture bytes changed.");
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("parentFixtureSha256").GetString() == Tile18RouteFixtureHash &&
+                root.GetProperty("parentResultSha256").GetString() == Tile18RouteResultHash &&
+                root.GetProperty("resultSha256").GetString() == LevelFourDownStairResultHash &&
+                root.GetProperty("actions").EnumerateArray().Select(value => value.GetUInt16()).SequenceEqual(
+                    new ushort[] { 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5 }),
+            "C2 native level-four down-stair route source or action sequence changed.");
+        foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = property.Value;
+            byte[] segment = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(segment.AsSpan(offset, length))) ==
+                    slice.GetProperty("sha256").GetString(), $"C2 level-four down-stair {property.Name} bytes changed.");
+        }
+
+        JsonElement nativeReturn = root.GetProperty("transition").GetProperty("constructorEvents")
+            .EnumerateArray().Single(value => value.GetProperty("instruction").GetString() == "1038:0c6c return");
+        JsonElement nativeActor = nativeReturn.GetProperty("allocations").EnumerateArray()
+            .Single(value => value.GetProperty("handle").GetUInt16() == 0x6234);
+        byte[] nativeActorRecord = Convert.FromHexString(nativeActor.GetProperty("hex").GetString()!);
+        JsonElement creatureCalls = root.GetProperty("transition").GetProperty("creatureCalls");
+        JsonElement caveBearCreation = creatureCalls[6];
+        Require(nativeReturn.GetProperty("allocations").GetArrayLength() == 286 &&
+                nativeReturn.GetProperty("nextHandle").GetUInt16() == 0x6262 &&
+                nativeReturn.GetProperty("nextPointer").GetUInt16() == 0xa940 &&
+                nativeActorRecord[1] == 23 && nativeActorRecord[22] == 8 && nativeActorRecord[23] == 48 &&
+                root.GetProperty("transition").GetProperty("stoppedAt").GetProperty("ip").GetUInt16() == 0x2f00 &&
+                creatureCalls.GetArrayLength() == 11 && caveBearCreation.GetProperty("result").GetUInt16() == 0x6234 &&
+                caveBearCreation.GetProperty("mode").GetUInt16() == 0 &&
+                caveBearCreation.GetProperty("species").GetUInt16() == ushort.MaxValue &&
+                caveBearCreation.GetProperty("group").GetUInt16() == ushort.MaxValue &&
+                caveBearCreation.GetProperty("x").GetUInt16() == 48 && caveBearCreation.GetProperty("y").GetUInt16() == 8 &&
+                caveBearCreation.GetProperty("randomBefore").GetUInt32() == 0x6d1e0800 &&
+                caveBearCreation.GetProperty("randomAfter").GetUInt32() == 0x3431fa9f,
+            "C2 native level-five constructor-return snapshot changed.");
+
+        JsonElement constructorEntry = root.GetProperty("transition").GetProperty("constructorEvents")[0];
+        byte[] constructorData = Convert.FromHexString(constructorEntry.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> constructorRecords = ReadAllocations(constructorEntry.GetProperty("allocations"));
+        var constructorObjects = new Dictionary<byte, byte[]>();
+        var constructorHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(constructorData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            constructorObjects.Add((byte)index, constructorRecords[handle]);
+            constructorHandles.Add((byte)index, handle);
+        }
+        var constructorWorld = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(constructorData, ItemStore.Word(constructorData, 0x4ef0), constructorRecords),
+            (short)ItemStore.Word(constructorData, 0x0388), (short)ItemStore.Word(constructorData, 0x038a),
+            new(constructorData[0x4e23], constructorData[0x4e22]), constructorObjects, constructorHandles);
+        var constructorItems = new ItemStore(constructorWorld, image);
+        constructorItems.RestoreNextHandle(constructorEntry.GetProperty("nextHandle").GetUInt16());
+        uint constructorSeed = StartupClockRules.Sample(() => new DateTime(2026, 10, 25, 10, 41, 3, 400),
+            StartupClockRules.CompiledDefault);
+        _ = EpisodeTwoGeneratedLevelBuilder.Create(image, constructorWorld, constructorItems, constructorSeed);
+        Dictionary<ushort, byte[]> expectedConstructorRecords = ReadAllocations(nativeReturn.GetProperty("allocations"));
+        byte[] expectedConstructorData = Convert.FromHexString(nativeReturn.GetProperty("dataSegment").GetString()!);
+        Require(constructorData.AsSpan(0, 0x6000).SequenceEqual(expectedConstructorData.AsSpan(0, 0x6000)) &&
+                constructorItems.NextHandle == nativeReturn.GetProperty("nextHandle").GetUInt16() &&
+                constructorItems.Records.Count == expectedConstructorRecords.Count &&
+                expectedConstructorRecords.All(pair => constructorItems.Records.TryGetValue(pair.Key, out byte[]? actual) &&
+                    actual.AsSpan().SequenceEqual(pair.Value)),
+            "C2 managed level-five constructor differs from the native level-four stair fixture.");
+
+        JsonElement source = root.GetProperty("stairSource");
+        byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(source.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            mapObjects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            readLocalClock: () => new DateTime(2026, 10, 25, 10, 41, 3, 400),
+            generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        JsonElement transition = root.GetProperty("transition");
+        EpisodeTwoMoveResult moved = session.Move(transition.GetProperty("action").GetUInt16());
+        Require(moved.Moved && moved.State.Level == 5,
+            "C2 level-four down stair did not enter the natively captured level-five constructor.");
+        Console.WriteLine("PASS C2 generated level-four down stair replays the native level-five constructor and enters level five.");
+    }
+
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>
         managed.AsSpan(0, 0x6000).SequenceEqual(native.AsSpan(0, 0x6000)) &&
         managed.AsSpan(0x7000, 0x1000).SequenceEqual(native.AsSpan(0x7000, 0x1000)) &&
-        managed.AsSpan(heapEnd, 0xabae - heapEnd).SequenceEqual(native.AsSpan(heapEnd, 0xabae - heapEnd)) &&
+        managed.AsSpan(heapEnd, Math.Max(0, 0xabae - heapEnd)).SequenceEqual(native.AsSpan(heapEnd, Math.Max(0, 0xabae - heapEnd))) &&
         managed.AsSpan(0xb006, 0xd000 - 0xb006).SequenceEqual(native.AsSpan(0xb006, 0xd000 - 0xb006));
 
     static int FirstLevelFourRouteDataDifference(byte[] managed, byte[] native)
     {
-        foreach ((int start, int end) in new[] { (0, 0x6000), (0x7000, 0xabae), (0xb006, 0xd000) })
+        foreach ((int start, int end) in new[] { (0, 0x6000), (0x7000, 0x8000), (0x8000, 0xabae), (0xb006, 0xd000) })
             for (int index = start; index < end; index++)
                 if (managed[index] != native[index]) return index;
         return -1;

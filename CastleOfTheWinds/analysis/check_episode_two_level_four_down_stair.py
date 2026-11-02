@@ -1,5 +1,7 @@
 """Capture the native level-four route continuation and descent to level five."""
+import argparse
 import contextlib
+import datetime
 import gzip
 import hashlib
 import io
@@ -8,7 +10,7 @@ import runpy
 import struct
 from pathlib import Path
 
-from unicorn import UC_HOOK_CODE
+from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +18,12 @@ EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 PARENT = EVIDENCE / "episode-2-generated-level-four-tile18-route-oracle.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-level-four-down-stair-oracle.json.gz"
 PARENT_SHA256 = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a"
+parser = argparse.ArgumentParser()
+parser.add_argument("--dos-date", default="2026-10-25")
+parser.add_argument("--dos-time", default="10:41:03.40")
+args = parser.parse_args()
+dos_date = datetime.date.fromisoformat(args.dos_date)
+dos_time = datetime.datetime.strptime(args.dos_time, "%H:%M:%S.%f").time()
 if hashlib.sha256(PARENT.read_bytes()).hexdigest() != PARENT_SHA256:
     raise RuntimeError("Pinned level-four route fixture changed")
 
@@ -76,10 +84,31 @@ if stair_data[0x0cf2 + (24 * 64 + 40) * 3] != 0x13:
     raise RuntimeError("Native level-four route endpoint is not the down-stair tile")
 
 segments = native["segments"]
-dispatcher = next(segment for segment in segments if segment["original"][0x04a4:0x04a9] == bytes.fromhex("1e58904555"))
-builder_segment = segments[7]
+player_action_segment = segments[5]
+world_segment = segments[7]
+builder_segment = world_segment
 constructor_events = []
+creature_calls = []
+pending_creature_calls = {}
 def capture_constructor(uc, address, _size, _user):
+    current_cs = uc.reg_read(UC_X86_REG_CS)
+    current_ip = uc.reg_read(native["native"]["UC_X86_REG_IP"])
+    completed = pending_creature_calls.pop((current_cs, current_ip), None)
+    if completed is not None:
+        completed.update(result=uc.reg_read(native["native"]["UC_X86_REG_AX"]), randomAfter=struct.unpack_from(
+            "<I", uc.mem_read(base + 0x4fca, 4))[0])
+        handle = completed["result"]
+        if handle in heap:
+            pointer, length = heap[handle]
+            completed["record"] = bytes(uc.mem_read(base + pointer, length)).hex()
+    if address == segments[16]["address"] + 0x1d06:
+        sp = uc.reg_read(UC_X86_REG_SP)
+        return_ip, return_cs, mode, species, group, x, y = struct.unpack(
+            "<7H", uc.mem_read(base + sp, 14))
+        call = dict(mode=mode, species=species, group=group, x=x, y=y,
+                    randomBefore=struct.unpack_from("<I", uc.mem_read(base + 0x4fca, 4))[0])
+        creature_calls.append(call)
+        pending_creature_calls[(return_cs, return_ip)] = call
     offset = address - builder_segment["address"]
     names = {0x0c6c: "1038:0c6c entry", 0x0ca9: "1038:0ca9 generation entry", 0x1048: "1038:0c6c return"}
     if offset in names:
@@ -88,40 +117,91 @@ def capture_constructor(uc, address, _size, _user):
         constructor_events.append(event)
 
 hook = cpu.hook_add(UC_HOOK_CODE, capture_constructor)
+def clock_interrupt(uc, interrupt, _):
+    if interrupt != 0x21:
+        return
+    function = uc.reg_read(native["native"]["UC_X86_REG_AX"]) >> 8
+    if function == 0x2a:
+        uc.reg_write(native["native"]["UC_X86_REG_AX"],
+            0x2a00 | (dos_date.weekday() + 1) % 7)
+        uc.reg_write(native["native"]["UC_X86_REG_CX"], dos_date.year)
+        uc.reg_write(native["native"]["UC_X86_REG_DX"], dos_date.month << 8 | dos_date.day)
+    elif function == 0x2c:
+        uc.reg_write(native["native"]["UC_X86_REG_CX"], dos_time.hour << 8 | dos_time.minute)
+        uc.reg_write(native["native"]["UC_X86_REG_DX"], dos_time.second << 8 | dos_time.microsecond // 10000)
+    else:
+        raise RuntimeError(f"Unexpected DOS function during level-five entry: {function:02x}")
+clock_hook = cpu.hook_add(UC_HOOK_INTR, clock_interrupt)
 runtime["user_calls"].clear(); runtime["status_calls"].clear()
 native["handler_calls"].clear(); native["branch_calls"].clear(); native["random_calls"].clear()
-stack = 0xaffa
-cpu.mem_write(base + stack, struct.pack("<HHH", 0xfff0, 0xd000, 10))
-for register, value in ((UC_X86_REG_CS, dispatcher["address"] >> 4), (UC_X86_REG_DS, 0xd000),
-                        (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xb800), (UC_X86_REG_SP, stack)):
+stack = 0xff00
+world_selector = world_segment["address"] >> 4
+cpu.mem_write(base + stack, struct.pack("<HHH", 0x2f00, world_selector, 10))
+for register, value in ((UC_X86_REG_CS, player_action_segment["address"] >> 4), (UC_X86_REG_DS, 0xd000),
+                        (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xfe00), (UC_X86_REG_SP, stack)):
     cpu.reg_write(register, value)
-cpu.emu_start(dispatcher["address"] + 0x04a4, 0xdfff0, count=60_000_000)
+cpu.emu_start(player_action_segment["address"], 0, count=60_000_000)
+cpu.hook_del(clock_hook)
 cpu.hook_del(hook)
 final = snapshot()
 stopped = dict(cs=cpu.reg_read(native["UC_X86_REG_CS"]), ip=cpu.reg_read(native["UC_X86_REG_IP"]),
     sp=cpu.reg_read(UC_X86_REG_SP))
 final_data = bytes.fromhex(final["dataSegment"])
 if struct.unpack_from("<H", final_data, 0x96)[0] != 5:
-    raise RuntimeError("Native level-four down stair did not generate level five")
-transition = dict(action=10, axAtStop=cpu.reg_read(native["native"]["UC_X86_REG_AX"]), stoppedAt=stopped,
+    raise RuntimeError("Native level-four down stair did not enter level-five generation")
+register_names = ("AX", "BX", "CX", "DX", "SI", "DI", "BP")
+registers_at_stop = {name: cpu.reg_read(native["native"][f"UC_X86_REG_{name}"]) for name in register_names}
+connection_retry = None
+if (stopped["cs"], stopped["ip"]) == (world_selector, 0x1316):
+    bp = registers_at_stop["BP"]
+    room_record, direction, room_width, room_height, origin_x, origin_y = struct.unpack_from("<6H", final_data, bp + 6)
+    if room_record == 0:
+        if direction in (0, 4):
+            candidates = [(origin_x + offset, origin_y - 1 if direction == 0 else origin_y + room_height)
+                          for offset in range(1, room_width)]
+        elif direction in (2, 6):
+            candidates = [(origin_x + room_width if direction == 2 else origin_x - 1, origin_y + offset)
+                          for offset in range(1, room_height)]
+        else:
+            candidates = []
+        cells = [dict(x=x, y=y, tile=final_data[0x0cf2 + (y * 64 + x) * 3]
+                      if 0 <= x < 64 and 0 <= y < 64 else None) for x, y in candidates]
+        connection_retry = dict(direction=direction, roomWidth=room_width, roomHeight=room_height,
+            origin=[origin_x, origin_y], candidateCells=cells,
+            everyCandidateOccupied=bool(cells) and all(cell["tile"] not in (None, 0) for cell in cells))
+transition = dict(action=10, dosDateTime=[args.dos_date, args.dos_time],
+    axAtStop=cpu.reg_read(native["native"]["UC_X86_REG_AX"]), stoppedAt=stopped,
+    registersAtStop=registers_at_stop, connectionRetry=connection_retry,
     **final, globalAllocations=globals_snapshot(), statusCalls=runtime["status_calls"].copy(),
     userCalls=runtime["user_calls"].copy(), handlerCalls=native["handler_calls"].copy(),
     branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy(),
-    constructorEvents=constructor_events)
+    constructorEvents=constructor_events, creatureCalls=creature_calls)
 result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA256,
     parentResultSha256=parent["result"]["resultSha256"], source=source,
     routeSource=parent["steps"][-1]["output"], actions=actions, steps=steps,
     stairSource=stair_source, transition=transition,
     instructionSlices={"movement": parent["result"]["instructionSlices"]["playerMovement"],
-        "stairDispatcher": dict(segmentIndex=segments.index(dispatcher), offset=0x04a4, length=0x80,
-            sha256=hashlib.sha256(dispatcher["original"][0x04a4:0x0524]).hexdigest())},
-    limitations=["One exact native level-four arrival and tile18 route endpoint, followed by this 41-action continuation and level-five descent.",
-                 "The 60-million-instruction capture did not reach the constructor return hook at 1038:1048. It records level 5 after constructor entry but does not demonstrate completed floor generation.",
+        "playerActionDispatcher": dict(segmentIndex=segments.index(player_action_segment), offset=0, length=0x80,
+            sha256=hashlib.sha256(player_action_segment["original"][:0x80]).hexdigest()),
+        "levelLoader": dict(segmentIndex=segments.index(world_segment), offset=0x0bf6, length=0x60,
+            sha256=hashlib.sha256(world_segment["original"][0x0bf6:0x0c56]).hexdigest()),
+        "roomConnection": dict(segmentIndex=segments.index(world_segment), offset=0x1130, length=0x21e,
+            sha256=hashlib.sha256(world_segment["original"][0x1130:0x134e]).hexdigest()),
+        "levelFiveCreaturePopulation": dict(segmentIndex=segments.index(world_segment), offset=0x1edc, length=0x47,
+            sha256=hashlib.sha256(world_segment["original"][0x1edc:0x1f23]).hexdigest()),
+        "randomCreatureCreation": dict(segmentIndex=segments.index(segments[16]), offset=0x1d06, length=0x94,
+            sha256=hashlib.sha256(segments[16]["original"][0x1d06:0x1d9a]).hexdigest()),
+        "randomCreaturePlacement": dict(segmentIndex=segments.index(segments[16]), offset=0x1d9a, length=0x55,
+            sha256=hashlib.sha256(segments[16]["original"][0x1d9a:0x1def]).hexdigest())},
+    limitations=["One exact native level-four arrival and tile18 route endpoint, followed by this 41-action continuation and the full player-action dispatcher.",
+                 "The native dispatcher sentinel and constructor-return hook are both reached; the return snapshot contains the complete generated level-five floor. This captures one seed and does not recover the level-five constructor algorithm or establish equivalence for other seeds.",
                  "Other level-four source states and uncaptured level-five actions are not covered."])
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(steps), endpoint=steps[-1]["position"],
+    dosDateTime=transition["dosDateTime"], seed=f"0x{struct.unpack_from('<I', final_data, 0x4f48 + 5 * 4)[0]:08x}",
     level=struct.unpack_from("<H", final_data, 0x96)[0], records=len(transition["allocations"]),
     nextHandle=f"0x{transition['nextHandle']:04x}", constructorEvents=[e["instruction"] for e in constructor_events],
+    returnedToDispatcherSentinel=(stopped == dict(cs=world_selector, ip=0x2f00, sp=0xff06)),
     stoppedAt=stopped, resultSha256=result["resultSha256"],
     compressedSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest()), indent=2))

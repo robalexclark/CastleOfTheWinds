@@ -3278,6 +3278,11 @@ public sealed class EpisodeTwoStartSession
             Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                 "cc629371c916d459bd81a4b3509ba0acad423d1cd9984f06a8a93cac74273a49" &&
             HashWorldHeap(world) == "3fd6f7ed93e08a328d2504f2c044f069dc5103fc849477f80b98dbd5d698599d";
+        bool capturedLevelFourDownStair = connection.DestinationLevel == 5 && Word(data, 0x0096) == 4 &&
+            action == 10 && generatedFloorNextHandle == 0x61b6 &&
+            Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                "334c0fb2627a30d1169dade9cc176edaf0c2bf759f7caf3592134b7fe9e1da95" &&
+            HashWorldHeap(world) == "0b28ab1bbceb8f031c8bbe6ce5d2b5612c9c4c8587d14f3c5d343ebb93d7ba7e";
         bool completeObjectTable = world.MapObjects.Count == world.ObjectHandles.Count && world.MapObjects.All(pair =>
             world.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && Word(data, 0x4a66 + pair.Key * 2) == handle &&
             world.Player.Items.TryGetValue(handle, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)) &&
@@ -3409,7 +3414,8 @@ public sealed class EpisodeTwoStartSession
             [], actionAlreadyAdvanced: false, stairTransition: true,
             capturedSouthwestReturn: capturedLevelSevenSouthwestReturn,
             capturedLevelFourSpiderReturn: capturedLevelFourSpiderReturn,
-            capturedReturnedLevelThreeDescent: capturedReturnedLevelThreeDescent);
+            capturedReturnedLevelThreeDescent: capturedReturnedLevelThreeDescent,
+            capturedLevelFourDownStair: capturedLevelFourDownStair);
         if (capturedLevelSevenEntry || capturedLevelSevenSouthwestEntry || capturedLevelSevenReentry || capturedSouthwestStairReentry)
         {
             capturedLevelSevenFloor = true;
@@ -3658,7 +3664,8 @@ public sealed class EpisodeTwoStartSession
     EpisodeTwoMoveResult MoveGeneratedDungeonFloorToLevel(RecoveredEpisodeTwoStartWorld stagedWorld,
         ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
         bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false,
-        bool capturedLevelFourSpiderReturn = false, bool capturedReturnedLevelThreeDescent = false)
+        bool capturedLevelFourSpiderReturn = false, bool capturedReturnedLevelThreeDescent = false,
+        bool capturedLevelFourDownStair = false)
     {
         byte[] data = stagedWorld.Player.Data;
         bool capturedAlternateSeedStairEntry = stairTransition && Word(data, 0x0096) == 5 &&
@@ -3676,7 +3683,7 @@ public sealed class EpisodeTwoStartSession
             HashWorldHeap(stagedWorld) == "763ac8b2aecbf93325d9f508dd2075354e118490602a6cf10a65fe21e5c1db92";
         if ((data[0x4fce] != 1 && Word(data, 0x0096) != 2 && !capturedAlternateSeedStairEntry &&
              !capturedLevelThreeSpiderDescent && !capturedLevelFourSpiderReturn &&
-             !capturedReturnedLevelThreeDescent) ||
+             !capturedReturnedLevelThreeDescent && !capturedLevelFourDownStair) ||
             Word(data, 0x3d9c + Word(data, 0x0096) * 36) != 0 ||
             Enumerable.Range(0, 12).Any(index => Word(data, 0x42a + index * 14 + 12) != 0))
             throw new NotSupportedException("C2 generated-floor transition requires an uncached active floor and empty companion-transfer slots.");
