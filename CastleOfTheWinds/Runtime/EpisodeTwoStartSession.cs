@@ -42,6 +42,8 @@ public sealed class EpisodeTwoStartSession
         "2935854beb6c586d515a29c15a8002ea8f2c1444db449dc70c2cacc25b2e9250:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
         "40fd95a76f2800a38b403b4e3de2b269774cdf482fd94c44adc5295d97798adb:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
         "ff9f0ba6596eddda83dc5b75536b3c9405b64b110a68e0a38b1ba199654ebf69:83421edf027a19cc66e03e9653ae91ae6fc983cf2048f0ecfe8d1a39587e3ced",
+        "aa931ce587d31ff933317ea50217a8dc7f2997ae926f46f537ece82928334cbd:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
+        "2bee664f7db0ae8a20a08ca28d47e65af150b4abff2a1d6f2f54fecb67fa3436:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
         "b40f2b27aca9378b71d1aa407464ef8cb11853190f689bd578e82965a7ca687f:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
         "3cc95cbf1eaa8982ffbac7977e693c35849696e75e882d4c4a65063b38d89d17:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
         "fc78e51b7127f4583ade9edbba3a11f6290a7d6707dda782036ab66cb232ddbb:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
@@ -3939,7 +3941,7 @@ public sealed class EpisodeTwoStartSession
         ushort state = ItemStore.Word(actor, 30);
         if ((state & 1) == 0 && distance == 1 && Next(2).Value != 0)
         {
-            ushort stolen = StealFromGeneratedLevelFourteenThief(items, Next, messages);
+            ushort stolen = StealFromGeneratedLevelFourteenThief(data, items, actor, Next, messages);
             if (stolen != 0)
             {
                 if (stolen != 1)
@@ -3962,13 +3964,56 @@ public sealed class EpisodeTwoStartSession
         return active;
     }
 
-    ushort StealFromGeneratedLevelFourteenThief(ItemStore items, Func<ushort, RandomStep> random,
+    ushort StealFromGeneratedLevelFourteenThief(byte[] data, ItemStore items, byte[] actor,
+        Func<ushort, RandomStep> random,
         List<string> messages)
     {
-        if (random(2).Value != 0)
-            throw new NotSupportedException("Episode II Thief currency theft has no captured runtime fixture.");
-        if (items.PlayerSlot(4) != 0)
-            throw new NotSupportedException("Episode II Thief item theft has no captured nonempty-item fixture.");
+        if (random(2).Value == 0)
+        {
+            if (items.PlayerSlot(4) != 0)
+                throw new NotSupportedException("Episode II Thief item theft has no captured nonempty-item fixture.");
+        }
+        else
+        {
+            ushort wallet = items.PlayerSlot(14);
+            if (wallet != 0)
+            {
+                ushort threshold = unchecked((ushort)(((sbyte)data[0x4df5] >> 2) + ItemStore.Word(data, 0x4e0a) + 0x1e));
+                if (threshold < random(100).Value)
+                {
+                    byte[] walletRecord = items.Record(wallet);
+                    if (walletRecord[0] != 16 || walletRecord[1] != 13)
+                        throw new NotSupportedException("The Episode II Thief requires the native subtype13 player purse.");
+                    ushort[] coins = items.Contents(wallet);
+                    if (coins.Length != 4) throw new InvalidDataException("The Episode II Thief requires the native four-denomination purse.");
+                    ushort inventory = ItemStore.Word(actor, 8);
+                    if (inventory == 0) throw new NotSupportedException("The Episode II Thief inventory is not initialized.");
+                    ushort purse = items.Contents(inventory).FirstOrDefault();
+                    if (purse == 0 || items.Record(purse)[0] != 16 || items.Record(purse)[1] != 13 || items.Contents(purse).Length != 4)
+                        throw new NotSupportedException("The Episode II Thief destination purse is not initialized.");
+                    bool stole = false;
+                    for (int index = 0; index < coins.Length; index++)
+                    {
+                        byte[] coin = items.Record(coins[index]);
+                        if (coin[0] != 18 || coin[1] != index + 1)
+                            throw new InvalidDataException("The Episode II Thief player purse has a non-native denomination slot.");
+                        uint quantity = ItemStore.Read32(coin, 18);
+                        if (quantity == 0) continue;
+                        stole = true;
+                        uint share = Math.Min(200, Math.Max(1, quantity / 10));
+                        ushort temporary = items.CreateThiefCoin((byte)(index + 1), share);
+                        items.DebitThiefCoin(wallet, coins[index], share);
+                        if (!items.StackThiefCoin(purse, temporary)) items.StackThiefCoin(wallet, temporary);
+                        items.Free(temporary);
+                    }
+                    if (stole)
+                    {
+                        messages.Add(OriginalTextRecovery.Read(image, 0x2d2));
+                        return 1;
+                    }
+                }
+            }
+        }
         messages.Add(OriginalTextRecovery.Read(image, 0x2d4));
         return 0;
     }

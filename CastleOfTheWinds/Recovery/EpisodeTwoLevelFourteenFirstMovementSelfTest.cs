@@ -102,7 +102,37 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
                 }
             }
         }
-        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers.");
+        JsonDocument currency = ReadFixture("episode-2-level-fourteen-thief-currency-oracle.json.gz",
+            "c9b0c2f29472193d052cefd5438f862820f1a442076cf8e49960e1673e5b7bbb");
+        using (currency)
+        {
+            JsonElement root = currency.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                root.GetProperty("trace").GetProperty("randomCalls").EnumerateArray().Any(call =>
+                    call.GetProperty("species").ValueKind == JsonValueKind.Number &&
+                    call.GetProperty("species").GetInt32() == 1 && call.GetProperty("bound").GetInt32() == 100) &&
+                root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "Your purse feels lighter..."),
+                "C2 level-fourteen Thief currency fixture is not the recorded success branch.");
+            Count(VerifyMove(games[1], root.GetProperty("source"), root));
+        }
+        JsonDocument failedCurrency = ReadFixture("episode-2-level-fourteen-thief-failed-currency-oracle.json.gz",
+            "35359925e98c7035522e2a67ab184b5e8addc364394cbfd5ddc552828d343988");
+        using (failedCurrency)
+        {
+            JsonElement root = failedCurrency.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                root.GetProperty("trace").GetProperty("randomCalls").EnumerateArray().Any(call =>
+                    call.GetProperty("species").ValueKind == JsonValueKind.Number &&
+                    call.GetProperty("species").GetInt32() == 1 && call.GetProperty("bound").GetInt32() == 100) &&
+                root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "You feel a tug on your purse"),
+                "C2 level-fourteen Thief failed-currency fixture is not the recorded threshold-failure branch.");
+            Count(VerifyMove(games[1], root.GetProperty("source"), root));
+        }
+        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success and failure.");
 
         void Count(bool matched)
         {
