@@ -131,8 +131,102 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
                 root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "You feel a tug on your purse"),
                 "C2 level-fourteen Thief failed-currency fixture is not the recorded threshold-failure branch.");
             Count(VerifyMove(games[1], root.GetProperty("source"), root));
+            RequireActionFiveOtherDirectionsRefuse(games[1], root.GetProperty("source"));
         }
-        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success and failure.");
+        JsonDocument item = ReadFixture("episode-2-level-fourteen-thief-item-oracle.json.gz",
+            "f44ee1ef93701b51b8086b14c166bf33c41cc2306a841ca024fa43fe03a02686");
+        using (item)
+        {
+            JsonElement root = item.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                root.GetProperty("presentationShims").EnumerateArray().Any(shim =>
+                    shim.GetProperty("segment").GetString() == "10d0" && shim.GetProperty("offset").GetString() == "049e" &&
+                    shim.GetProperty("operation").GetString() == "RETF") &&
+                root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "Something seems missing..."),
+                "C2 level-fourteen Thief item fixture lacks its native item-theft branch or bounded menu shim.");
+            Count(VerifyMove(games[1], root.GetProperty("source"), root));
+            RequireActionFiveOtherDirectionsRefuse(games[1], root.GetProperty("source"));
+        }
+        JsonDocument escape = ReadFixture("episode-2-level-fourteen-thief-escape-oracle.json.gz",
+            "db6dd273757421d90c2e2db746369a2923e5ad2daafbf247d2c04c6dbc39fdcf");
+        using (escape)
+        {
+            JsonElement root = escape.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                root.GetProperty("statusDelta").EnumerateArray().Any(call => call[1].GetString() == "The Thief vanishes!"),
+                "C2 level-fourteen Thief escape fixture is not the captured native escape branch.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief escape replay diverged from its native fixture.");
+            Count(matched);
+        }
+        JsonDocument cooldown = ReadFixture("episode-2-level-fourteen-thief-cooldown-oracle.json.gz",
+            "8697748a2698e06fba5909ca5d54b226696e6ce4c60c77138d41a73f021e2210");
+        using (cooldown)
+        {
+            JsonElement root = cooldown.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "db6dd273757421d90c2e2db746369a2923e5ad2daafbf247d2c04c6dbc39fdcf",
+                "C2 level-fourteen Thief cooldown fixture does not follow the captured escape state.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief cooldown replay diverged from its native fixture.");
+            Count(matched);
+        }
+        JsonDocument cooldownTwo = ReadFixture("episode-2-level-fourteen-thief-cooldown-two-oracle.json.gz",
+            "4bafcaeb38bc8aa74751b76c2ce3a3a4ce8e6813899028fbf69c988d6e3ee48c");
+        using (cooldownTwo)
+        {
+            JsonElement root = cooldownTwo.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "f44ee1ef93701b51b8086b14c166bf33c41cc2306a841ca024fa43fe03a02686" &&
+                root.GetProperty("source").GetProperty("allocations").EnumerateArray().Any(allocation =>
+                    allocation.GetProperty("handle").GetInt32() == 0x684c &&
+                    allocation.GetProperty("hex").GetString()!.Substring(60, 4) == "0300" &&
+                    allocation.GetProperty("hex").GetString()!.Substring(64, 4) == "0200"),
+                "C2 level-fourteen Thief cooldown-two fixture does not start at state3/counter2.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief cooldown-two replay diverged from its native fixture.");
+            Count(matched);
+        }
+        JsonDocument cooldownThree = ReadFixture("episode-2-level-fourteen-thief-cooldown-three-oracle.json.gz",
+            "4999eeacc555c4e6b8a4db4854c38e2f66e302a1e35c9bc8c5c38f3a1cce010a");
+        using (cooldownThree)
+        {
+            JsonElement root = cooldownThree.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "f44ee1ef93701b51b8086b14c166bf33c41cc2306a841ca024fa43fe03a02686" &&
+                root.GetProperty("source").GetProperty("allocations").EnumerateArray().Any(allocation =>
+                    allocation.GetProperty("handle").GetInt32() == 0x684c &&
+                    allocation.GetProperty("hex").GetString()!.Substring(60, 4) == "0300" &&
+                    allocation.GetProperty("hex").GetString()!.Substring(64, 4) == "0300"),
+                "C2 level-fourteen Thief cooldown-three fixture does not start at state3/counter3.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief cooldown-three replay diverged from its native fixture.");
+            Count(matched);
+        }
+        JsonDocument cooldownExpiry = ReadFixture("episode-2-level-fourteen-thief-cooldown-expiry-oracle.json.gz",
+            "d7ee3a0b8ae8b3578e9c18fc4937b1498efb07d59fb333dd36a31f0b271790a8");
+        using (cooldownExpiry)
+        {
+            JsonElement root = cooldownExpiry.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "f44ee1ef93701b51b8086b14c166bf33c41cc2306a841ca024fa43fe03a02686" &&
+                root.GetProperty("presentationShims").EnumerateArray().Any(shim =>
+                    shim.GetProperty("segment").GetString() == "10d0" && shim.GetProperty("offset").GetString() == "049e" &&
+                    shim.GetProperty("operation").GetString() == "RETF"),
+                "C2 level-fourteen Thief cooldown-expiry fixture does not follow the captured item theft.");
+            bool matched = VerifyMove(games[1], root.GetProperty("source"), root);
+            Require(matched, "C2 level-fourteen Thief cooldown-expiry replay diverged from its native fixture.");
+            Count(matched);
+        }
+        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success, failure, item theft, escape, cooldown decrements and expiry.");
 
         void Count(bool matched)
         {
@@ -204,6 +298,42 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
             throw new InvalidDataException($"C2 level-fourteen action {action.GetProperty("action").GetUInt16()} differs from native: moved {actual.Moved}/{nativeMoved}, message '{actual.Message}'/'{expectedMessage}', data offset 0x{offset:X4}, records {SameRecords(session.World.Player.Items, expectedRecords)} [{recordDelta}], allocator {session.GeneratedFloorNextHandle:X4}/{expected.GetProperty("nextHandle").GetUInt16():X4}.");
         }
         return true;
+    }
+
+    static void RequireActionFiveOtherDirectionsRefuse(NeImage image, JsonElement source)
+    {
+        byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadRecords(source.GetProperty("allocations"));
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), objects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+        byte[] originalData = data.ToArray();
+        Dictionary<ushort, byte[]> originalRecords = records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ushort originalNextHandle = session.GeneratedFloorNextHandle ?? throw new InvalidDataException("C2 level-fourteen allocator cursor is missing.");
+        try
+        {
+            session.Move(1);
+            throw new InvalidDataException("C2 Thief action-5 fingerprint admitted an uncaptured movement direction.");
+        }
+        catch (NotSupportedException)
+        {
+            if (!session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(originalData.AsSpan(0, 0x6000)) ||
+                !SameRecords(session.World.Player.Items, originalRecords) || session.GeneratedFloorNextHandle != originalNextHandle)
+                throw new InvalidDataException("C2 Thief direction refusal mutated the player or world heap.");
+        }
     }
 
     static Dictionary<ushort, byte[]> ReadRecords(JsonElement allocations) => allocations.EnumerateArray()

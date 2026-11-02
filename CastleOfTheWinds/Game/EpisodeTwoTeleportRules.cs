@@ -28,12 +28,12 @@ public static class EpisodeTwoTeleportRules
 
     internal static (int X, int Y) FindDestination(byte[] data, byte[] tileDefinitions, IReadOnlyList<byte> tileCategories,
         IReadOnlyDictionary<byte, byte[]> mapObjects, int originX, int originY, ref uint random,
-        bool generatedDungeon = false)
+        bool generatedDungeon = false, bool capturedLevelFourteenThiefEscape = false)
     {
         ushort level = Word(data, 0x0096);
         int width = Word(data, 0x038A), height = Word(data, 0x0388);
         if (data.Length != 65536 || tileDefinitions.Length < 256 || tileCategories.Count < 256 || mapObjects is null ||
-            (generatedDungeon ? level is < 3 or > 5 || width is < 1 or > 64 || height is < 1 or > 64 :
+            (generatedDungeon ? (level is < 3 or > 5 && !(capturedLevelFourteenThiefEscape && level == 14)) || width is < 1 or > 64 || height is < 1 or > 64 :
              level != 2 || width != 25 || height != 25))
             throw new NotSupportedException("C2 random relocation is recovered only for complete level-two or generated dungeon maps.");
         if ((uint)originX >= width || (uint)originY >= height)

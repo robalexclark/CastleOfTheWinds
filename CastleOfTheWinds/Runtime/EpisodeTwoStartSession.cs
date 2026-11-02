@@ -42,8 +42,6 @@ public sealed class EpisodeTwoStartSession
         "2935854beb6c586d515a29c15a8002ea8f2c1444db449dc70c2cacc25b2e9250:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
         "40fd95a76f2800a38b403b4e3de2b269774cdf482fd94c44adc5295d97798adb:d1c91dbe8562b1b226b82e13174b222ddc2b24310b7850255dcf62266e4f0880",
         "ff9f0ba6596eddda83dc5b75536b3c9405b64b110a68e0a38b1ba199654ebf69:83421edf027a19cc66e03e9653ae91ae6fc983cf2048f0ecfe8d1a39587e3ced",
-        "aa931ce587d31ff933317ea50217a8dc7f2997ae926f46f537ece82928334cbd:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
-        "2bee664f7db0ae8a20a08ca28d47e65af150b4abff2a1d6f2f54fecb67fa3436:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
         "b40f2b27aca9378b71d1aa407464ef8cb11853190f689bd578e82965a7ca687f:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
         "3cc95cbf1eaa8982ffbac7977e693c35849696e75e882d4c4a65063b38d89d17:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
         "fc78e51b7127f4583ade9edbba3a11f6290a7d6707dda782036ab66cb232ddbb:da638840eb1ae7e205c4440f61cf087f3a943d190665eccfa39caab3f5c32df8",
@@ -60,6 +58,29 @@ public sealed class EpisodeTwoStartSession
         "07d757fcd0de807864bc8fb812583f663255cbf12749880367ab1d57a7c3ef23:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
         "83af09344fc64e4ccd3f6144d622a1669a327addd69df7ee169c8bab5154248e:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
         "b26e3babca6313ab36e18a19c041516a1d71a8d6e0cee86a9080c9626b8e31af:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00"
+    ];
+    static readonly string[] CapturedLevelFourteenThiefCurrencyInputs =
+    [
+        "aa931ce587d31ff933317ea50217a8dc7f2997ae926f46f537ece82928334cbd:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
+        "2bee664f7db0ae8a20a08ca28d47e65af150b4abff2a1d6f2f54fecb67fa3436:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a"
+    ];
+    static readonly string[] CapturedLevelFourteenThiefItemInputs =
+    [
+        "7b82db228a239df6d3a9a02aae999414ab14dac89823cb86ed62a09e612e32a7:2452f9203c5055133e9351bd74ee80130f002b283852c623e0eac6020a6c5f04"
+    ];
+    static readonly string[] CapturedLevelFourteenThiefEscapeInputs =
+    [
+        "36883c75e4f4a4edfdf5761cc2529c10dddb351411120b22ff023d708c8be894:95b5a6f4f8d3514c894c3ad75474b482eb5236fad171d978765ee1d612aeee0d"
+    ];
+    static readonly string[] CapturedLevelFourteenThiefCooldownInputs =
+    [
+        "68b9912fb7dd6816d6ed455e9996017c8e162c3b0fd713493d0d73437b740d3c:9e7fe50d488417756e3c810c61ae69d833345c5ce5f9eedc6726703a906beccf"
+    ];
+    static readonly string[] CapturedLevelFourteenThiefActionOneCooldownInputs =
+    [
+        "97f11463a8d151f9bb5b38a27458fc09079472c32ab568f497547932d4239363:54032eab752e04ce656edd6d74906129e46111baebb3930dced84b0d159fa75c",
+        "97f11463a8d151f9bb5b38a27458fc09079472c32ab568f497547932d4239363:6b4387c1f96bfa6ebf2a98842e33808e121ef25d707f7a42207d80d6d768bf49",
+        "97f11463a8d151f9bb5b38a27458fc09079472c32ab568f497547932d4239363:2b5a13836d92c942b215ed5c0a099c3fb201a05a60f4814ededc31e98e74040f"
     ];
     static readonly string[] CapturedLevelElevenSecretRouteInputs =
     [
@@ -832,11 +853,18 @@ public sealed class EpisodeTwoStartSession
             if (!movementAllowed) throw new NotSupportedException("Cold-start Episode Two application-save movement is not yet recovered.");
             ushort currentLevel = Word(data, 0x0096);
             if (currentLevel == 14 && action is >= 1 and <= 8 &&
-                (generatedFloorNextHandle is 0x68c6 or 0x68ca) &&
-                CapturedLevelFourteenMovementInputs.Contains(
-                    Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world),
-                    StringComparer.Ordinal))
-                return MoveGeneratedDungeonFloor(action, capturedLevelFourteenFrontier: true);
+                (generatedFloorNextHandle is 0x68c6 or 0x68ca))
+            {
+                string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
+                bool capturedMovement = CapturedLevelFourteenMovementInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedCurrencyTurn = action == 5 && CapturedLevelFourteenThiefCurrencyInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedItemTurn = action == 5 && CapturedLevelFourteenThiefItemInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedEscapeTurn = action == 5 && CapturedLevelFourteenThiefEscapeInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedCooldownTurn = action == 5 && CapturedLevelFourteenThiefCooldownInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedCooldownActionOne = action == 1 && CapturedLevelFourteenThiefActionOneCooldownInputs.Contains(input, StringComparer.Ordinal);
+                if (capturedMovement || capturedCurrencyTurn || capturedItemTurn || capturedEscapeTurn || capturedCooldownTurn || capturedCooldownActionOne)
+                    return MoveGeneratedDungeonFloor(action, capturedLevelFourteenFrontier: true);
+            }
             if (currentLevel == 13 && action == 42)
             {
                 string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
@@ -3959,7 +3987,50 @@ public sealed class EpisodeTwoStartSession
         }
 
         if ((state & 2) != 0)
-            throw new NotSupportedException("Episode II Thief escape cooldown is not recovered for this captured turn.");
+        {
+            if (state != 3 || ItemStore.Word(actor, 32) == 0)
+                throw new NotSupportedException("Episode II Thief cooldown is recovered only for its captured nonzero state.");
+            ushort cooldown = ItemStore.Word(actor, 32);
+            ItemStore.Put(actor, 32, (ushort)(cooldown - 1));
+            if (cooldown == 1)
+            {
+                ushort inventory = ItemStore.Word(actor, 8);
+                ushort[] contents = inventory == 0 ? [] : items.Contents(inventory);
+                if (contents.Length == 0 || contents[0] == 0)
+                    throw new NotSupportedException("Episode II Thief cooldown expiry has no retained first inventory item.");
+                foreach (ushort child in contents.Skip(1))
+                {
+                    if (child == 0) continue;
+                    items.Remove(inventory, child);
+                    items.FreeInventory(child);
+                }
+                ItemStore.Put(actor, 30, (ushort)(state & ~3));
+            }
+            active = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages);
+            return active;
+        }
+        if ((state & 3) == 1 && distance == 1)
+        {
+            RandomStep escape = Next(3);
+            if (escape.Value != 0)
+            {
+                active = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages);
+                return active;
+            }
+            uint relocationRandom = ItemStore.Read32(data, 0x4fca);
+            (int x, int y) = EpisodeTwoTeleportRules.FindDestination(data, tileDefinitions, tileCategories,
+                stagedWorld.MapObjects, origin.X, origin.Y, ref relocationRandom, generatedDungeon: true,
+                capturedLevelFourteenThiefEscape: true);
+            if (!RelocateGeneratedActorToEmptyCell(data, stagedWorld, items, actor, new((short)x, (short)y), now))
+                throw new NotSupportedException("Episode II Thief escape relocation is not recovered for this captured destination.");
+            ItemStore.Put32(data, 0x4fca, relocationRandom);
+            ItemStore.Put(actor, 30, (ushort)(state | 2));
+            ItemStore.Put(actor, 32, 0x02d0);
+            messages.Add("The Thief vanishes!");
+            ItemStore.Put32(actor, 14, now);
+            active = true;
+            return true;
+        }
         active = RunGeneratedDefaultActor(data, stagedWorld, items, actor, actorTarget, now, messages);
         return active;
     }
@@ -3970,8 +4041,18 @@ public sealed class EpisodeTwoStartSession
     {
         if (random(2).Value == 0)
         {
-            if (items.PlayerSlot(4) != 0)
-                throw new NotSupportedException("Episode II Thief item theft has no captured nonempty-item fixture.");
+            ushort item = items.PlayerSlot(4);
+            if (item == 0)
+            {
+                messages.Add(OriginalTextRecovery.Read(image, 0x2d4));
+                return 0;
+            }
+            byte[] record = items.Record(item);
+            if (Word(data, 0x0096) != 14 || item != 0x6004 || record[0] != 5 || record[1] != 10)
+                throw new NotSupportedException("Episode II Thief item theft is recovered only for the captured level-fourteen Amulet state.");
+            items.Remove(items.PlayerHandle, item);
+            messages.Add(OriginalTextRecovery.Read(image, 0x2d3));
+            return item;
         }
         else
         {

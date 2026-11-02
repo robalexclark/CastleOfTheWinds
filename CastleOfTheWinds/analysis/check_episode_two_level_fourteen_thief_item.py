@@ -24,6 +24,8 @@ saved = branch["source"]
 data = bytearray.fromhex(saved["dataSegment"])
 struct.pack_into("<I", data, 0x4fca, 0xc4ca)
 cpu, base, globals_ = native["cpu"], native["base"], native["globals_"]
+menu_segment = globals_["segments"][26]
+cpu.mem_write(menu_segment["address"] + 0x049E, b"\xcb")
 cpu.mem_write(base, bytes(data))
 globals_["heap"].clear()
 globals_["global_blocks"].clear()
@@ -68,6 +70,7 @@ if not any(call[1] == "Something seems missing..." for call in state["statusCall
 result = dict(nativeSourceSha256=native["native"]["SOURCE_HASH"],
               sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(), source=source,
               action=5, trace=trace, state=state, statusDelta=state["statusCalls"],
+              presentationShims=[dict(segment="10d0", offset="049e", operation="RETF", reason="inventory menu refresh")],
               limits=["Recorded fifth-frontier action5 with the existing carried Amulet moved to player slot4 and a seed selected through the native RNG.",
                       "Other stolen item kinds, item containers, currency theft and escape handling remain separate cases."])
 output = evidence / "episode-2-level-fourteen-thief-item-oracle.json.gz"
