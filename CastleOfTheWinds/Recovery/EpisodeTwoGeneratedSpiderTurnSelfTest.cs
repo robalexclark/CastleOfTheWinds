@@ -12,8 +12,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
     const string RouteFixtureHash = "d0f49b2e567fd54aab694929f4a282e910dc700bc2845d83e930130859cfaf2c";
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
-    const string Tile18RouteFixtureHash = "d311673303c9d2b5e2a0744f78c2e1df7d8d7306e0db909f10b85bf35636219d";
-    const string Tile18RouteResultHash = "1f3a048bbfa4ade8bc94033f254eab4ca93ff3d6c3e47694e9c5876643da6849";
+    const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
+    const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -815,7 +815,77 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         if (data[0x4e23] != 10 || data[0x4e22] != 23 || data[0x0cf2 + (23 * 64 + 10) * 3] != 18 ||
             EpisodeTwoGeneratedStairRules.FindConnection(data, 9) is not null)
             throw new InvalidDataException("C2 generated level-four route no longer reaches tile 0x12 at (10,23), which has no stair connection.");
-        Console.WriteLine("PASS C2 generated level-four tile18 route: 45 native moves reach (10,23), including hidden-glyph slow effect, with gameplay data, messages, allocator and complete heap matching.");
+
+        JsonElement search = root.GetProperty("postRouteSearch"), searchOutput = search.GetProperty("output");
+        EpisodeTwoMoveResult searchResult = session.Move(search.GetProperty("action").GetUInt16());
+        byte[] searchExpectedData = Convert.FromHexString(searchOutput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> searchExpectedRecords = ReadAllocations(searchOutput.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> searchActualRecords = SessionRecords(session);
+        bool searchDataMatches = LevelFourRouteDataMatches(session.World.Player.Data, searchExpectedData,
+            searchOutput.GetProperty("nextPointer").GetUInt16());
+        bool searchAllocatorMatches = session.GeneratedFloorNextHandle == searchOutput.GetProperty("nextHandle").GetUInt16();
+        bool searchRecordsMatch = searchActualRecords.Count == searchExpectedRecords.Count && searchExpectedRecords.All(pair =>
+            searchActualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        bool searchTraceMatches = search.GetProperty("statusCalls").GetArrayLength() == 0 && search.GetProperty("handlerCalls").GetArrayLength() == 0 &&
+            search.GetProperty("branchCalls").GetArrayLength() == 0 && search.GetProperty("randomCalls").GetArrayLength() == 0;
+        bool searchMatches = searchResult.Moved && search.GetProperty("nativeReturn").GetInt32() == 0 &&
+            string.IsNullOrEmpty(searchResult.Message) && searchDataMatches && searchAllocatorMatches && searchRecordsMatch && searchTraceMatches &&
+            ItemStore.Read32(searchExpectedData, 0x3d0a) == 6339;
+        if (!searchMatches)
+        {
+            int dataDifference = Enumerable.Range(0, 0x6000).FirstOrDefault(index =>
+                session.World.Player.Data[index] != searchExpectedData[index], -1);
+            string recordDifference = string.Join(",", searchExpectedRecords.Where(pair =>
+                    !searchActualRecords.TryGetValue(pair.Key, out byte[]? raw) || !raw.AsSpan().SequenceEqual(pair.Value))
+                .Take(8).Select(pair => pair.Key.ToString("x4")));
+            throw new InvalidDataException($"C2 generated level-four post-route Search differs from native: moved={searchResult.Moved}/{search.GetProperty("nativeReturn").GetInt32()}, message='{searchResult.Message}', data={searchDataMatches}@{dataDifference:x4}, records={searchRecordsMatch}({searchActualRecords.Count}/{searchExpectedRecords.Count};{recordDifference}), allocator={searchAllocatorMatches}({session.GeneratedFloorNextHandle:x4}/{searchOutput.GetProperty("nextHandle").GetUInt16():x4}), trace={searchTraceMatches}, clock={ItemStore.Read32(session.World.Player.Data, 0x3d0a)}/{ItemStore.Read32(searchExpectedData, 0x3d0a)}.");
+        }
+
+        JsonElement followup = root.GetProperty("postSearchMovement"), followupOutput = followup.GetProperty("output");
+        EpisodeTwoMoveResult followupResult = session.Move(followup.GetProperty("action").GetUInt16());
+        byte[] followupExpectedData = Convert.FromHexString(followupOutput.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> followupExpectedRecords = ReadAllocations(followupOutput.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> followupActualRecords = SessionRecords(session);
+        string followupMessage = string.Join("\n", followup.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!));
+        bool followupMatches = followupResult.Moved == (followup.GetProperty("nativeReturn").GetInt32() != 0) &&
+            followupResult.Message == (followupMessage.Length == 0 ? null : followupMessage) &&
+            followup.GetProperty("position")[0].GetInt32() == 10 && followup.GetProperty("position")[1].GetInt32() == 24 &&
+            LevelFourRouteDataMatches(session.World.Player.Data, followupExpectedData,
+                followupOutput.GetProperty("nextPointer").GetUInt16()) &&
+            session.GeneratedFloorNextHandle == followupOutput.GetProperty("nextHandle").GetUInt16() &&
+            followupActualRecords.Count == followupExpectedRecords.Count && followupExpectedRecords.All(pair =>
+                followupActualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+            followup.GetProperty("handlerCalls").GetArrayLength() == 0 && followup.GetProperty("branchCalls").GetArrayLength() == 0 &&
+            followup.GetProperty("randomCalls").GetArrayLength() == 0;
+        if (!followupMatches)
+            throw new InvalidDataException($"C2 level-four post-Search south movement differs from native at ({session.World.Player.Data[0x4e23]},{session.World.Player.Data[0x4e22]}); expected (10,24), data={LevelFourRouteDataMatches(session.World.Player.Data, followupExpectedData, followupOutput.GetProperty("nextPointer").GetUInt16())}, actors={followup.GetProperty("handlerCalls").GetArrayLength()}, rng={followup.GetProperty("randomCalls").GetArrayLength()}.");
+
+        foreach (JsonElement step in root.GetProperty("postSearchContinuation").EnumerateArray())
+        {
+            JsonElement output = step.GetProperty("output");
+            EpisodeTwoMoveResult movement = session.Move(step.GetProperty("action").GetUInt16());
+            byte[] expectedData = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(session);
+            string expectedMessage = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            bool matches = movement.Moved == (step.GetProperty("nativeReturn").GetInt32() != 0) &&
+                movement.Message == (expectedMessage.Length == 0 ? null : expectedMessage) &&
+                session.World.Player.Data[0x4e23] == step.GetProperty("position")[0].GetByte() &&
+                session.World.Player.Data[0x4e22] == step.GetProperty("position")[1].GetByte() &&
+                LevelFourRouteDataMatches(session.World.Player.Data, expectedData, output.GetProperty("nextPointer").GetUInt16()) &&
+                session.GeneratedFloorNextHandle == output.GetProperty("nextHandle").GetUInt16() &&
+                actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                    actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                step.GetProperty("handlerCalls").GetArrayLength() == 0 && step.GetProperty("branchCalls").GetArrayLength() == 0 &&
+                step.GetProperty("randomCalls").GetArrayLength() == 0;
+            if (!matches)
+                throw new InvalidDataException($"C2 level-four tile18 follow-up action{step.GetProperty("action").GetUInt16()} differs from native at ({session.World.Player.Data[0x4e23]},{session.World.Player.Data[0x4e22]}), expected ({step.GetProperty("position")[0].GetByte()},{step.GetProperty("position")[1].GetByte()}).");
+        }
+        if (ItemStore.Read32(session.World.Player.Data, 0x3d0a) != 6450)
+            throw new InvalidDataException("C2 level-four tile18 south/east continuation no longer ends at native world clock6450.");
+        Console.WriteLine("PASS C2 generated level-four tile18 route, Search and three-step continuation: native route plus three actions match gameplay data, messages, allocator and complete heap.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

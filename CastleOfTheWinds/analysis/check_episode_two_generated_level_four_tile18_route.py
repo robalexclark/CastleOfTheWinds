@@ -1,4 +1,4 @@
-"""Capture native movement from the exact level-four arrival to tile 0x12."""
+"""Capture native movement to level-four tile 0x12 and its follow-up Search."""
 import contextlib
 import gzip
 import hashlib
@@ -7,6 +7,9 @@ import json
 import runpy
 import struct
 from pathlib import Path
+
+from unicorn.x86_const import (UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS,
+                               UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
@@ -77,19 +80,96 @@ for action, expected_position in zip(ACTIONS, POSITIONS, strict=True):
         output=output, statusCalls=runtime["status_calls"].copy(), handlerCalls=handlers,
         branchCalls=branches, randomCalls=random_calls))
 
+# Continue from the exact terminal route state through the original action dispatcher.
+runtime["user_calls"].clear()
+runtime["status_calls"].clear()
+native["handler_calls"].clear()
+native["branch_calls"].clear()
+native["random_calls"].clear()
+dispatcher = next(segment for segment in native["segments"]
+    if segment["original"][0x04A4:0x04A9] == bytes.fromhex("1e58904555"))
+search_stack = 0xAFFA
+cpu.mem_write(base + search_stack, struct.pack("<HHH", 0xFFF0, 0xD000, 42))
+for register, value in ((UC_X86_REG_CS, dispatcher["address"] >> 4),
+                        (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
+                        (UC_X86_REG_BP, 0xB800), (UC_X86_REG_SP, search_stack)):
+    cpu.reg_write(register, value)
+cpu.emu_start(dispatcher["address"] + 0x04A4, 0xDFFF0, count=30_000_000)
+if (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP), cpu.reg_read(UC_X86_REG_SP)) != (
+        0xD000, 0xFFF0, 0xB000):
+    raise AssertionError("Native post-route Search did not return to its sentinel.")
+search_handlers = native["handler_calls"].copy()
+search_branches = native["branch_calls"].copy()
+search_random_calls = native["random_calls"].copy()
+search_data = bytes(cpu.mem_read(base, 0x10000))
+search_output = dict(
+    dataSegment=search_data.hex(),
+    allocations=[dict(handle=handle, length=length,
+                      hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                 for handle, (pointer, length) in sorted(heap.items())],
+    nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
+post_route_search = dict(action=42, nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+    output=search_output, statusCalls=runtime["status_calls"].copy(), handlerCalls=search_handlers,
+    branchCalls=search_branches, randomCalls=search_random_calls)
+
+runtime["user_calls"].clear()
+runtime["status_calls"].clear()
+post_search_handlers, post_search_branches, post_search_random = native["invoke_with_handler_trace"](5)
+post_search_data = bytes(cpu.mem_read(base, 0x10000))
+post_search_output = dict(
+    dataSegment=post_search_data.hex(),
+    allocations=[dict(handle=handle, length=length,
+                      hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                 for handle, (pointer, length) in sorted(heap.items())],
+    nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
+post_search_movement = dict(action=5, nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+    position=[post_search_data[0x4e23], post_search_data[0x4e22]], output=post_search_output,
+    statusCalls=runtime["status_calls"].copy(), handlerCalls=post_search_handlers,
+    branchCalls=post_search_branches, randomCalls=post_search_random)
+
+post_search_continuation = []
+for action in (5, 3):
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    handlers, branches, random_calls = native["invoke_with_handler_trace"](action)
+    step_data = bytes(cpu.mem_read(base, 0x10000))
+    step_output = dict(
+        dataSegment=step_data.hex(),
+        allocations=[dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())],
+        nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
+    post_search_continuation.append(dict(action=action,
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        position=[step_data[0x4e23], step_data[0x4e22]], output=step_output,
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=handlers,
+        branchCalls=branches, randomCalls=random_calls))
+
 segments = native["segments"]
 result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(),
     sourceResultSha256=SOURCE_RESULT_HASH, levelFourArrival=arrival, actions=ACTIONS, steps=steps,
+    postRouteSearch=post_route_search, postSearchMovement=post_search_movement,
+    postSearchContinuation=post_search_continuation,
     instructionSlices={
         "playerMovement": dict(segmentIndex=5, offset=0, length=0x3e2,
             sha256=hashlib.sha256(segments[5]["original"][:0x3e2]).hexdigest()),
+        "searchDispatcher": dict(segmentIndex=next(index for index, segment in enumerate(segments)
+            if segment is dispatcher), offset=0x04a4, length=0x80,
+            sha256=hashlib.sha256(dispatcher["original"][0x04a4:0x0524]).hexdigest()),
+        "timeScaler": dict(segmentIndex=8, offset=0x10b6, length=0x41,
+            sha256=hashlib.sha256(segments[8]["original"][0x10b6:0x10f7]).hexdigest()),
         "terrainDefinitions": dict(segmentIndex=17, offset=0xf6, length=256 * 4,
             sha256=hashlib.sha256(segments[17]["original"][0xf6:0xf6 + 256 * 4]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0c64, length=0x1a23 - 0x0c64,
             sha256=hashlib.sha256(segments[14]["original"][0x0c64:0x1a23]).hexdigest())},
-    limitation="One exact native-generated level-four arrival follows 45 captured moves to tile 0x12 at (10,23). The coordinate is absent from the native level-four stair-connection table, so no stair transition is claimed. The route triggers the recorded hidden-glyph slow effect; no actor handler or RNG executes.")
+    limitation="One exact native-generated level-four arrival follows 45 captured moves to tile 0x12 at (10,23), executes Search through the original action dispatcher, then follows captured south and east steps to (11,25). The route triggers the recorded hidden-glyph slow effect; this does not establish the path to the level-five stair or general level-four movement.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(steps), finalPosition=steps[-1]["position"],
     messages=[step["statusCalls"] for step in steps if step["statusCalls"]],
+    searchClock=struct.unpack_from("<I", search_data, 0x3D0A)[0], searchHandlers=len(search_handlers),
+    searchRandomCalls=len(search_random_calls), searchMessages=post_route_search["statusCalls"],
+    followupPosition=post_search_movement["position"], followupHandlers=len(post_search_handlers),
+    followupRandomCalls=len(post_search_random), followupMessages=post_search_movement["statusCalls"],
+    continuationPositions=[step["position"] for step in post_search_continuation],
     resultSha256=result["resultSha256"], fixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest()), indent=2))
