@@ -14,8 +14,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
-    const string LevelFourDownStairFixtureHash = "103bb7177cacdc3782ffa1456f559eee01d0b0ab8217e762f4e6a7bd57ac1a79";
-    const string LevelFourDownStairResultHash = "3d21e32ccec24b96abec83916797f5b7a476651b6a8c5f4ddbf0e258143be57a";
+    const string LevelFourDownStairFixtureHash = "cc56adeb1414a3bf5d93cb31a712d408c2a4ef9f97c178e9c54b3b9eb2a3a304";
+    const string LevelFourDownStairResultHash = "f5bb4c192e941128ce2d4eeb0623b700dce958b69ebea5c833bbade9b4dbbc7f";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -1086,6 +1086,12 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 fifthMove.Message == string.Join("\n", fifthFollowup.GetProperty("statusCalls").EnumerateArray()
                     .Select(call => call[1].GetString()!)),
             "C2 captured level-five fifth movement differs from native gameplay data, Rat turn, message or complete heap.");
+        Require(root.GetProperty("fifthFrontier").GetArrayLength() == 8 &&
+                root.GetProperty("fifthFrontier").EnumerateArray().All(frontier =>
+                    frontier.GetProperty("handlerCalls").GetArrayLength() == 0 &&
+                    frontier.GetProperty("position")[0].GetByte() is >= 31 and <= 33 &&
+                    frontier.GetProperty("position")[1].GetByte() is >= 6 and <= 7),
+            "C2 native level-five frontier probe must cover all eight directions and remain within the captured tile neighborhood.");
         Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, first arrival turn and complete gameplay state.");
     }
 
