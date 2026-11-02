@@ -3064,3 +3064,7 @@ C# now admits the exact level14 Thief melee descriptor and connects the observed
 ### Episode II sampled generated-dungeon entry HTTP route — 2026-11-02
 
 `check_dungeon_entry_http.py` passed against the current Release app. One sampled route entered the generated dungeon and traversed levels3→4→5→6 in32,51 and68 moves, returned from level6 through its recorded up stair to cached level5, and ran level-five turns without refusal. The check also confirmed generated map sizes, stair topology and populated scenes; it sampled two level-three constructors and had no transition refusals. This proves one route and seed sequence, not every generated seed or floor state.
+
+### Episode II generated level-four up-stair route — 2026-11-02
+
+`check_episode_two_generated_level_four_up_stair.py` captures the original native path from the exact level-four arrival to the up stair at `(10,23)` in45 moves. The route triggers a hidden-glyph slow effect at move22. Fixture compressed/result SHA256: `485f14cbcc24edeec56cc1863cf835a910bf9dd29bd8cf255c8a15e5c3bbbe5b` / `51bc19d6b58b8855ba4aa6a47a7e7fe10d4cc92f42eac497487b110dc1d7d36b`. Managed replay currently fails to match trap free-list and actor relocation state; this is native evidence only, and no managed support is claimed.
