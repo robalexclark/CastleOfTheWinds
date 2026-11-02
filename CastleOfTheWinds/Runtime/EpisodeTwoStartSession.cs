@@ -59,6 +59,50 @@ public sealed class EpisodeTwoStartSession
         "83af09344fc64e4ccd3f6144d622a1669a327addd69df7ee169c8bab5154248e:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00",
         "b26e3babca6313ab36e18a19c041516a1d71a8d6e0cee86a9080c9626b8e31af:ffbebfa72c23859cce44aea66fb18f363f62991c83dcd4e125dc77b13e1b4f00"
     ];
+    static readonly string[] CapturedLevelFourteenSixthMovementInputs =
+    [
+        "d2ec8cb93ab44e6d907b2ea17afde917b13fd3047f27b5ab6881e55028dfa5d6:e1142000b170284c864f825f7b7a206091056de927b3a9694433be87ee8ee4cc",
+        "300e485336429ef96a3a3504a26a71ffe3aa3119fe90c62b0d8b7fdcacad90a7:e1142000b170284c864f825f7b7a206091056de927b3a9694433be87ee8ee4cc",
+        "47517601ad88ebedec84ded0d643fe5c39d325296e98ca082d5cbf43b6c2259e:e1142000b170284c864f825f7b7a206091056de927b3a9694433be87ee8ee4cc",
+        "ed030768d7665ea3fcfe5b9ac925f8f2eaa43bff777c7f561017b06d8eaa6e00:6363e7695c89647696de62d1007e17d28de0ec21ecc1f84ffd1d146a49c5235a",
+        "a8c18fa27b13698885437cd32e38a7bc9c5b719caf40f43a2a09cc754749b1c8:6363e7695c89647696de62d1007e17d28de0ec21ecc1f84ffd1d146a49c5235a",
+        "3e0d0fb24512966675e6ceb91ae1fe2a05454dd45bb2625f1a0b359346ee6c24:6363e7695c89647696de62d1007e17d28de0ec21ecc1f84ffd1d146a49c5235a",
+        "9184255bfcc24d17cae426591c731a41db68fc4b58b61134683ce9adaf09127f:e1142000b170284c864f825f7b7a206091056de927b3a9694433be87ee8ee4cc",
+        "31f89753caa59b17418b033281fb137c8596ff9d2901f62bc71dfe441ab5a9ff:e1142000b170284c864f825f7b7a206091056de927b3a9694433be87ee8ee4cc",
+        "94f4219a66c412248736477e3103d68c07d53ec73b4c82dd5524c29f5eba1e73:6363e7695c89647696de62d1007e17d28de0ec21ecc1f84ffd1d146a49c5235a"
+    ];
+    static readonly string[] CapturedLevelFourteenSeventhMovementInputs =
+    [
+        "d933e376eb2f8e47183d971fb1a3792e52b5982ed1cf1064533dccbff59a8b7e:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "6f6b117326036ae6fe0c1a34e839982fb1f38bbe670cb8975fad8fd622cfc4d9:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "c362012c62a18075d13696894971e06585ee772a19dc825ab5fcc81675b211ca:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec",
+        "9b9e344b4e4d7bbc63a1f115ae285ebf3866064e65b7ff75acd21c01af5f0abd:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "670fb045a48e1af2b7397215bad0171a621ea4152538859a029e6065182d3f99:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec",
+        "a95709a8b6e58b11d964eb0ac87e38ab00b55fa315b6fb9de1dbf0b2bffa8d1f:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec",
+        "64f0072cbbdb04054e0da5250780b7f50ecab0ecbebdf1418b2a5ff55d21cfed:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "f46d433865ab3d92d900241aa2e2d19a01679fcd1905b83f7571ba01f33ae555:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec",
+        "6084eac82f79a59dec4f7b4ff152919637a5667ed6aae5fa0a8b6a085d09e3d9:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "7dad3f1061b9594110f3dc26bf0c19b14d19ef808fa173d8b008037eee2e975e:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec",
+        "29d044556c0e91a8bcf7f1f472dac6b65dc12d2a2b8c67933690adfc6c91f3dd:fef8ad86d0ece7bb0ffbcce314a5129b31e59216c88978b8d10b24c482c7d86e",
+        "51dc7e5905f3dbc7f49a96f1e7033ba7f6bc82306b908c0df0ebbebbd374e0ef:6d9d1d886d5b669fcf179bd37165e6f2d6bbe96a187fa8b3ccd26c6b552825ec"
+    ];
+    static readonly string[] CapturedLevelFourteenEighthMovementInputs =
+    [
+        "30f324b90ffdb13500136c58dde55472095ca657f77e721083643a578b3e5c6c:b03df9b7e343803c53ca85abdd4c306f2b37135a4f5c13bb05aca5e0bc894238",
+        "f1b526ba405c0108d35169a86459fc6b2f433779476f8af1102253b643208c41:dd8760e6a17e3c5e17a439e8b8c5a72968be122aff34036cbbdf318a980a2b32",
+        "0bb010cd246e0fb93e5fbcbc73ed3a8a7ec89fa0c9a91455b47cfd83e3e3ecfb:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8",
+        "ba6b6905bc6873963665b2c625550ac121ee03d6b699791003657df7f24cef0c:dd8760e6a17e3c5e17a439e8b8c5a72968be122aff34036cbbdf318a980a2b32",
+        "db6700be35f40c9eb1f69c694836f6a4651350a7a47a9289c3039a2751359571:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8",
+        "330405484d260ec86a27eaefafad34dfd1986626e427455e6db6c66788fceb34:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8",
+        "71a762350438af22ff61a8a9f3653e8e3fd334b23d6debed5075e950fc624c5a:b03df9b7e343803c53ca85abdd4c306f2b37135a4f5c13bb05aca5e0bc894238",
+        "17909d257250e392b05964203c8dea8a7f61212a18326e06f23f53d64595ad28:dd8760e6a17e3c5e17a439e8b8c5a72968be122aff34036cbbdf318a980a2b32",
+        "0a07d810c4e04738381ab6c9ab37a204f4c25fb09e42e9093fb420b33d06e237:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8",
+        "ead9f375607bbec198a59ab29e323a393b45462168e29ed4074f5a305ba09b8c:dd8760e6a17e3c5e17a439e8b8c5a72968be122aff34036cbbdf318a980a2b32",
+        "19f244a698ca2c14e185c78b665e2bec4c7c7739133a256678efa2dd7a17f806:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8",
+        "e14ed53d244df247117fd9a8355c7121a2637416d6d95b16dd5d72bc5aa29251:b03df9b7e343803c53ca85abdd4c306f2b37135a4f5c13bb05aca5e0bc894238",
+        "bc6a25aeebeb9ab980e19b410881ec9c9e564d2ee304f8b556c2bcbd9dced39c:dd8760e6a17e3c5e17a439e8b8c5a72968be122aff34036cbbdf318a980a2b32",
+        "723bff3aaa47622d7d38f8e7f02e9ba40b55d591cc3a28c2cd795bf9d872d70f:f7e8bd5b6a416aace3257e1ab395cf541c302ed3278fe60c985217280b960ba8"
+    ];
     static readonly string[] CapturedLevelFourteenThiefCurrencyInputs =
     [
         "aa931ce587d31ff933317ea50217a8dc7f2997ae926f46f537ece82928334cbd:6ed048b59704784782d2944efe77cadbd75713a299a1ea37ae33c0d7cbefe74a",
@@ -218,6 +262,8 @@ public sealed class EpisodeTwoStartSession
         "083bb3a07576c65d5468efa5a3f13505574a43259bd30cd587327e5d5cbc983d:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenFirstMoveSearchInput =
         "f8c8fcadb5ac5874076a99cc1591ee6d7f2a497e4135bbeb9a9d79bb41aa5411:7dbab991de30d39c4dcff8b532ccb62725774feeb87961eb312c14962792fab7";
+    const string CapturedLevelFourteenSearchInput =
+        "71c613964f0688b0bbb26f7ac72c6a11b6ee5e8b816bfcc7fec270382dfaf7d4:6aa085c831a12b8d6cd8cba223ee6c5ff3ae5f3bc9acaa35d9693926b4e4c5e1";
     const string CapturedLevelThirteenFirstMoveSearchResultInput =
         "c9f75645d29a675bb7a6f08c56562ebbc266009d653aba0049ae56ed8f63d3d7:1fc3d6d9c5f77c38f22d92e1b23519d35e91d7f2a3d7a6ff061b24eb8252f2a9";
     static readonly string[] CapturedLevelThirteenSearchSecondFrontierInputs =
@@ -858,13 +904,26 @@ public sealed class EpisodeTwoStartSession
             {
                 string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
                 bool capturedMovement = CapturedLevelFourteenMovementInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedSixthMovement = action is >= 1 and <= 8 && CapturedLevelFourteenSixthMovementInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedSeventhMovement = action is >= 1 and <= 8 && CapturedLevelFourteenSeventhMovementInputs.Contains(input, StringComparer.Ordinal);
+                bool capturedEighthMovement = action is >= 1 and <= 8 && CapturedLevelFourteenEighthMovementInputs.Contains(input, StringComparer.Ordinal);
                 bool capturedCurrencyTurn = action == 5 && CapturedLevelFourteenThiefCurrencyInputs.Contains(input, StringComparer.Ordinal);
                 bool capturedItemTurn = action == 5 && CapturedLevelFourteenThiefItemInputs.Contains(input, StringComparer.Ordinal);
                 bool capturedEscapeTurn = action == 5 && CapturedLevelFourteenThiefEscapeInputs.Contains(input, StringComparer.Ordinal);
                 bool capturedCooldownTurn = action == 5 && CapturedLevelFourteenThiefCooldownInputs.Contains(input, StringComparer.Ordinal);
                 bool capturedCooldownActionOne = action == 1 && CapturedLevelFourteenThiefActionOneCooldownInputs.Contains(input, StringComparer.Ordinal);
-                if (capturedMovement || capturedCurrencyTurn || capturedItemTurn || capturedEscapeTurn || capturedCooldownTurn || capturedCooldownActionOne)
+                if (capturedMovement || capturedSixthMovement || capturedSeventhMovement || capturedEighthMovement || capturedCurrencyTurn || capturedItemTurn || capturedEscapeTurn || capturedCooldownTurn || capturedCooldownActionOne)
                     return MoveGeneratedDungeonFloor(action, capturedLevelFourteenFrontier: true);
+            }
+            if (currentLevel == 14 && action == 42)
+            {
+                string input = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world);
+                if (generatedFloorNextHandle != 0x68ca || input != CapturedLevelFourteenSearchInput)
+                    throw new NotSupportedException("C2 level-fourteen Search is recovered only from the captured eighth-frontier source state.");
+                EpisodeTwoMoveResult result = SearchGeneratedDungeonFloor(25, allowCapturedLevelFourteenFrontier: true);
+                world.Player.Data[0x4e24] = world.Player.Data[0x4e22];
+                world.Player.Data[0x4e25] = world.Player.Data[0x4e23];
+                return result;
             }
             if (currentLevel == 13 && action == 42)
             {
@@ -3026,7 +3085,8 @@ public sealed class EpisodeTwoStartSession
         }
     }
 
-    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null)
+    EpisodeTwoMoveResult SearchGeneratedDungeonFloor(ushort? elapsedOverride = null,
+        bool allowCapturedLevelFourteenFrontier = false)
     {
         RecoveredEpisodeTwoStartWorld stagedWorld = CloneWorld(world);
         byte[] data = stagedWorld.Player.Data;
@@ -3069,7 +3129,8 @@ public sealed class EpisodeTwoStartSession
             AdvanceCalendar(data, step, messages.Add, advanceDayList: advanceDayList,
                 advanceMonth: () => AdvanceMonthlyCreatureHealth(data, items), advanceTimedEffects: advanceTimedEffects);
             if (!RunGeneratedFloorActors(data, stagedWorld, items, ReadScheduledActors(data, items), actorTarget, messages,
-                    out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor))
+                    out bool actorActive, allowCapturedSpecies77: capturedLevelTenFloor,
+                    allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
                 throw new NotSupportedException("C2 generated-floor Search reached an unrecovered scheduled actor turn.");
             AdvanceGeneratedCreatureEffects(data, items, effectTicks);
             if (data[0x4fce] == 4)
@@ -3079,7 +3140,7 @@ public sealed class EpisodeTwoStartSession
                 interrupted = true;
                 break;
             }
-            if (actorActive || HasNearbyScheduledCreature(data, stagedWorld))
+            if (!allowCapturedLevelFourteenFrontier && (actorActive || HasNearbyScheduledCreature(data, stagedWorld)))
             {
                 messages.Add(OriginalTextRecovery.Read(image, 0x27f));
                 interrupted = true;

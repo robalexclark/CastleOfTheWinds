@@ -97,11 +97,95 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
                                     action.GetProperty("action").GetInt32() == branch.GetProperty("fourthAction").GetInt32());
                                 Count(VerifyMove(games[1], parent.GetProperty("state"), branch));
                             }
+
+                            JsonDocument sixth = ReadFixture("episode-2-level-fourteen-sixth-moves-oracle.json.gz",
+                                "43a04462063beeea220de90273742c9733fdb69d6c0afffaad8688961152334a");
+                            using (sixth)
+                            {
+                                JsonElement sixthBranches = sixth.RootElement.GetProperty("branches");
+                                Require(sixth.RootElement.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                                    sixth.RootElement.GetProperty("sourceSha256").GetString() ==
+                                        "8cbbfcb866dcd17d70d04ed6b8a53958211e66211167a8a4ca9bbdc42fc0b8bb" &&
+                                    sixthBranches.GetArrayLength() == 112,
+                                    "C2 level-fourteen sixth-movement fixture targets another source or is incomplete.");
+                                foreach (JsonElement branch in sixthBranches.EnumerateArray())
+                                {
+                                    JsonElement parent = fifthBranches.EnumerateArray().Single(action =>
+                                        action.GetProperty("firstAction").GetInt32() == branch.GetProperty("firstAction").GetInt32() &&
+                                        action.GetProperty("secondAction").GetInt32() == branch.GetProperty("secondAction").GetInt32() &&
+                                        action.GetProperty("thirdAction").GetInt32() == branch.GetProperty("thirdAction").GetInt32() &&
+                                        action.GetProperty("fourthAction").GetInt32() == branch.GetProperty("fourthAction").GetInt32() &&
+                                        action.GetProperty("action").GetInt32() == branch.GetProperty("fifthAction").GetInt32());
+                                    Count(VerifyMove(games[1], parent.GetProperty("state"), branch));
+                                }
+
+                                JsonDocument seventh = ReadFixture("episode-2-level-fourteen-seventh-moves-oracle.json.gz",
+                                    "39cae271b7bb7e70e7d7b0c1ace741e697fe3470a00f0e106a617b2d70885392");
+                                using (seventh)
+                                {
+                                    JsonElement seventhBranches = seventh.RootElement.GetProperty("branches");
+                                    Require(seventh.RootElement.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                                        seventh.RootElement.GetProperty("sourceSha256").GetString() ==
+                                            "43a04462063beeea220de90273742c9733fdb69d6c0afffaad8688961152334a" &&
+                                        seventhBranches.GetArrayLength() == 192,
+                                        "C2 level-fourteen seventh-movement fixture targets another source or is incomplete.");
+                                    foreach (JsonElement branch in seventhBranches.EnumerateArray())
+                                    {
+                                        JsonElement parent = sixthBranches.EnumerateArray().Single(action =>
+                                            action.GetProperty("firstAction").GetInt32() == branch.GetProperty("firstAction").GetInt32() &&
+                                            action.GetProperty("secondAction").GetInt32() == branch.GetProperty("secondAction").GetInt32() &&
+                                            action.GetProperty("thirdAction").GetInt32() == branch.GetProperty("thirdAction").GetInt32() &&
+                                            action.GetProperty("fourthAction").GetInt32() == branch.GetProperty("fourthAction").GetInt32() &&
+                                            action.GetProperty("fifthAction").GetInt32() == branch.GetProperty("fifthAction").GetInt32() &&
+                                            action.GetProperty("action").GetInt32() == branch.GetProperty("sixthAction").GetInt32());
+                                        Count(VerifyMove(games[1], parent.GetProperty("state"), branch));
+                                    }
+
+                                    JsonDocument eighth = ReadFixture("episode-2-level-fourteen-eighth-moves-oracle.json.gz",
+                                        "102d7167e7ffbb34533faded9df2ae8412d27ab7da830317c83eedfef4c18d2b");
+                                    using (eighth)
+                                    {
+                                        JsonElement eighthBranches = eighth.RootElement.GetProperty("branches");
+                                        Require(eighth.RootElement.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                                            eighth.RootElement.GetProperty("sourceSha256").GetString() ==
+                                                "39cae271b7bb7e70e7d7b0c1ace741e697fe3470a00f0e106a617b2d70885392" &&
+                                            eighthBranches.GetArrayLength() == 304,
+                                            "C2 level-fourteen eighth-movement fixture targets another source or is incomplete.");
+                                        foreach (JsonElement branch in eighthBranches.EnumerateArray())
+                                        {
+                                            JsonElement parent = seventhBranches.EnumerateArray().Single(action =>
+                                                action.GetProperty("firstAction").GetInt32() == branch.GetProperty("firstAction").GetInt32() &&
+                                                action.GetProperty("secondAction").GetInt32() == branch.GetProperty("secondAction").GetInt32() &&
+                                                action.GetProperty("thirdAction").GetInt32() == branch.GetProperty("thirdAction").GetInt32() &&
+                                                action.GetProperty("fourthAction").GetInt32() == branch.GetProperty("fourthAction").GetInt32() &&
+                                                action.GetProperty("fifthAction").GetInt32() == branch.GetProperty("fifthAction").GetInt32() &&
+                                                action.GetProperty("sixthAction").GetInt32() == branch.GetProperty("sixthAction").GetInt32() &&
+                                                action.GetProperty("action").GetInt32() == branch.GetProperty("seventhAction").GetInt32());
+                                            Count(VerifyMove(games[1], parent.GetProperty("state"), branch));
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+        JsonDocument search = ReadFixture("episode-2-level-fourteen-search-oracle.json.gz",
+            "6e45e25a9caf104fc8f989e57a887c57ac8388e4d1423bab81c0b4ffda313d6d");
+        using (search)
+        {
+            JsonElement root = search.RootElement;
+            Require(root.GetProperty("nativeSourceSha256").GetString() == games[1].Sha256 &&
+                root.GetProperty("sourceFixtureSha256").GetString() ==
+                    "102d7167e7ffbb34533faded9df2ae8412d27ab7da830317c83eedfef4c18d2b" &&
+                root.GetProperty("action").GetInt32() == 42 && root.GetProperty("nativeReturn").GetInt32() == 0 &&
+                root.GetProperty("state").GetProperty("statusCalls").EnumerateArray()
+                    .Any(call => call[1].GetString() == "You feel a tug on your purse"),
+                "C2 level-fourteen Search fixture identity or native Thief outcome changed.");
+            Count(VerifyMove(games[1], root.GetProperty("source"), root, expectedMoved: true));
+        }
+
         JsonDocument currency = ReadFixture("episode-2-level-fourteen-thief-currency-oracle.json.gz",
             "c9b0c2f29472193d052cefd5438f862820f1a442076cf8e49960e1673e5b7bbb");
         using (currency)
@@ -243,7 +327,7 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
             Require(matched, "C2 level-fourteen Thief cooldown-expiry replay diverged from its native fixture.");
             Count(matched);
         }
-        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across five frontiers plus Thief currency success, failure, item theft, escape success/failure, cooldown decrements and expiry.");
+        Console.WriteLine($"PASS C2 level-fourteen movement: {exactMoves} native outcomes match; {explicitRefusals} object/event/trap paths remain explicit refusals across eight frontiers plus Thief currency success, failure, item theft, escape success/failure, cooldown decrements and expiry.");
 
         void Count(bool matched)
         {
@@ -262,7 +346,7 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
         return JsonDocument.Parse(new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress));
     }
 
-    static bool VerifyMove(NeImage image, JsonElement source, JsonElement action)
+    static bool VerifyMove(NeImage image, JsonElement source, JsonElement action, bool? expectedMoved = null)
     {
         byte[] data = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
         Dictionary<ushort, byte[]> records = ReadRecords(source.GetProperty("allocations"));
@@ -287,7 +371,7 @@ public static class EpisodeTwoLevelFourteenFirstMovementSelfTest
         ushort originalNextHandle = session.GeneratedFloorNextHandle ?? throw new InvalidDataException("C2 level-fourteen allocator cursor is missing.");
         JsonElement expected = action.GetProperty("state");
         byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
-        bool nativeMoved = expectedData[0x4e22] != data[0x4e22] || expectedData[0x4e23] != data[0x4e23];
+        bool nativeMoved = expectedMoved ?? (expectedData[0x4e22] != data[0x4e22] || expectedData[0x4e23] != data[0x4e23]);
         EpisodeTwoMoveResult actual;
         try { actual = session.Move(action.GetProperty("action").GetUInt16()); }
         catch (NotSupportedException exception) when (
