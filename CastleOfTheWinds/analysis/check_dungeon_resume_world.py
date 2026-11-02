@@ -20,5 +20,17 @@ for case,(trace,(saved,now)) in enumerate((trace,clocks) for trace in original['
   actor=struct.unpack_from('<H',raw,4+j*2)[0];pointer,n=native['heap'][actor];cpu.mem_write(0xd0000+pointer+2,struct.pack('<h',-100+j))
  before=snapshot();call(11,0x714,[saved&65535,saved>>16,trace['level']]);after=snapshot()
  traces.append(dict(level=trace['level'],saved=saved,before=before,after=after))
-with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/dungeon-resume-world-episode-1.json.gz','wt') as f:json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Entire0714 type2 with real replenishment, species creation/loot, floor placement/registry and all actor healing/clocks.','Generated levels3/4/5 and type2 levels10–20 at difficulties0..3, empty local effect countdown, compact successful heap shims. No active local expiry, quests, Windows rendering or public dungeon input.']),f,separators=(',',':'))
+source_state=next(trace['after'] for trace in original['traces'] if trace['level']==3)
+for remaining,effect_type,ticks in ((5,0x8c,10),(20,0x8d,10)):
+ data=bytearray.fromhex(source_state['data']);cpu.mem_write(0xd0000,bytes(data));native['heap'].clear();native['next_handle']=source_state['nextHandle']
+ for h,raw in source_state['records'].items():
+  handle=int(h);contents=bytes.fromhex(raw);pointer=struct.unpack_from('<H',data,handle)[0];native['heap'][handle]=(pointer,len(contents));cpu.mem_write(0xd0000+pointer,contents)
+ registry=struct.unpack_from('<H',data,0x4eba)[0];raw=record(registry);actor=struct.unpack_from('<H',raw,4)[0]
+ cpu.mem_write(0xd3cfa,struct.pack('<I',1+ticks*600));cpu.mem_write(0xd4eb7,bytes([data[0x4eb7]&127]));cpu.mem_write(0xd0484,bytes(2))
+ for j in range(struct.unpack_from('<H',raw)[0]):
+  target=struct.unpack_from('<H',raw,4+j*2)[0];pointer,n=native['heap'][target];cpu.mem_write(0xd0000+pointer+2,struct.pack('<h',-100+j))
+ cpu.mem_write(0xd4de0,struct.pack('<5H',remaining,effect_type,actor,0xffce if effect_type==0x8d else 0,0))
+ before=snapshot();call(11,0x714,[1,0,3]);after=snapshot()
+ traces.append(dict(level=3,saved=1,effectCase=effect_type,before=before,after=after))
+with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/dungeon-resume-world-episode-1.json.gz','wt') as f:json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Entire0714 type2 with real replenishment, species creation/loot, floor placement/registry and actor healing/clocks. Two level-three traces exercise active type0x8c expiry and type0x8d countdown through native1080:02e4/0332/070a.','Generated levels3/4/5 and type2 levels10–20 at difficulties0..3; callback narration for these two return traces is not captured. Compact successful heap shims; quests, Windows rendering and public dungeon input remain outside the fixture.']),f,separators=(',',':'))
 print(json.dumps(dict(cases=len(traces))))

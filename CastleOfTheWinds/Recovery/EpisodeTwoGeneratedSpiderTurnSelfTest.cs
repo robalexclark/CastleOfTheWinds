@@ -10,8 +10,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
 {
     const string FixtureHash = "9d363113f9c0862cf74d6b2db7dcae5eae722013a46d188ce860ef73dcda3907";
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
-    const string RouteFixtureHash = "8aae8da271842734d64af8956e96a887ed919bd671c4223aa320a8a6e01a5380";
-    const string RouteResultHash = "dfceaee0b4825ed63f26c5f6b1c78098d8f4e92bba7211a57a57b26c67890bfa";
+    const string RouteFixtureHash = "8e24d09e5f9d965b3c46f86eaa94fa6ff53d89f5563abe79a2e195bd13e78d96";
+    const string RouteResultHash = "6d9fab7543a321a6730d9ad867f072a0a57b8b504c3baacd3614db29c35bb623";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -295,7 +295,78 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
         }
         if (thirdMoved != 353 || thirdBlocked != 127 || poisonGasBranches != 1)
             throw new InvalidDataException($"C2 generated level-four third frontier counts changed: {thirdMoved} moved, {thirdBlocked} blocked, {poisonGasBranches} Poison Gas.");
-        Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; 8 first, 64 second and 480 third directions match native gameplay, messages, allocator and complete heap.");
+        JsonElement fourthSource = root.GetProperty("levelFourFourthSource").GetProperty("output");
+        byte[] fourthData = Convert.FromHexString(fourthSource.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> fourthRecords = ReadAllocations(fourthSource.GetProperty("allocations"));
+        var fourthObjects = new Dictionary<byte, byte[]>();
+        var fourthHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(fourthData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            fourthObjects.Add((byte)index, fourthRecords[handle]);
+            fourthHandles.Add((byte)index, handle);
+        }
+        var fourthWorld = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(fourthData, ItemStore.Word(fourthData, 0x4ef0), fourthRecords),
+            (short)ItemStore.Word(fourthData, 0x0388), (short)ItemStore.Word(fourthData, 0x038a),
+            new(fourthData[0x4e23], fourthData[0x4e22]), fourthObjects, fourthHandles);
+        var fourthSession = new EpisodeTwoStartSession(image, fourthWorld, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            generatedFloorNextHandle: fourthSource.GetProperty("nextHandle").GetUInt16());
+        JsonElement[] fourthMoves = root.GetProperty("levelFourFourthMoves").EnumerateArray().ToArray();
+        if (fourthMoves.Length != 8)
+            throw new InvalidDataException("C2 generated level-four fourth movement frontier is incomplete.");
+        foreach (JsonElement step in fourthMoves)
+        {
+            EpisodeTwoMoveResult result = fourthSession.Move(step.GetProperty("action").GetUInt16());
+            JsonElement output = step.GetProperty("output");
+            byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(fourthSession);
+            string message = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            bool nativeMoved = fourthData[0x4e23] != expected[0x4e23] || fourthData[0x4e22] != expected[0x4e22];
+            if (result.Moved != nativeMoved || result.Message != (message.Length == 0 ? null : message) ||
+                !LevelFourRouteDataMatches(fourthSession.World.Player.Data, expected, output.GetProperty("nextPointer").GetUInt16()) ||
+                fourthSession.GeneratedFloorNextHandle != output.GetProperty("nextHandle").GetUInt16() ||
+                actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException($"C2 generated level-four fourth action {step.GetProperty("action").GetUInt16()} differs from native movement, messages, allocator or complete heap.");
+            fourthData = expected;
+        }
+        JsonElement fifthSource = root.GetProperty("levelFourFifthSource");
+        byte[] fifthSourceData = Convert.FromHexString(fifthSource.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> fifthSourceRecords = ReadAllocations(fifthSource.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> fourthEndRecords = SessionRecords(fourthSession);
+        if (!fourthData.AsSpan(0, 0x6000).SequenceEqual(fifthSourceData.AsSpan(0, 0x6000)) ||
+            fourthSession.GeneratedFloorNextHandle != fifthSource.GetProperty("nextHandle").GetUInt16() ||
+            fourthEndRecords.Count != fifthSourceRecords.Count || fifthSourceRecords.Any(pair =>
+                !fourthEndRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("C2 generated level-four fifth route source does not follow the fourth continuation.");
+        JsonElement[] fifthMoves = root.GetProperty("levelFourFifthMoves").EnumerateArray().ToArray();
+        if (fifthMoves.Length != 8 || !root.GetProperty("levelFourFifthActions").EnumerateArray()
+                .Select(value => value.GetUInt16()).SequenceEqual(Enumerable.Repeat((ushort)4, 8)))
+            throw new InvalidDataException("C2 generated level-four fifth route continuation is incomplete.");
+        foreach (JsonElement step in fifthMoves)
+        {
+            EpisodeTwoMoveResult result = fourthSession.Move(step.GetProperty("action").GetUInt16());
+            JsonElement output = step.GetProperty("output");
+            byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(fourthSession);
+            string message = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            bool nativeMoved = fourthData[0x4e23] != expected[0x4e23] || fourthData[0x4e22] != expected[0x4e22];
+            if (result.Moved != nativeMoved || result.Message != (message.Length == 0 ? null : message) ||
+                !LevelFourRouteDataMatches(fourthSession.World.Player.Data, expected, output.GetProperty("nextPointer").GetUInt16()) ||
+                fourthSession.GeneratedFloorNextHandle != output.GetProperty("nextHandle").GetUInt16() ||
+                actualRecords.Count != expectedRecords.Count || expectedRecords.Any(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)))
+                throw new InvalidDataException("C2 generated level-four fifth route action differs from native movement, messages, allocator or complete heap.");
+            fourthData = expected;
+        }
+        Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; 8 first, 64 second, 480 third, 8 fourth and 8 fifth route moves match native gameplay, messages, allocator and complete heap.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

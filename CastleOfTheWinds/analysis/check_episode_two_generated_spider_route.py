@@ -181,6 +181,57 @@ for second in continuation_second:
             branchCalls=branch_calls, randomCalls=random_calls))
 assert len(continuation_third) == 480
 assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_third)
+fourth_source = next(step for step in continuation_third
+    if (step["firstAction"], step["secondAction"], step["action"]) == (8, 7, 3))["output"]
+fourth_data = bytes.fromhex(fourth_source["dataSegment"])
+cpu.mem_write(base, fourth_data)
+heap.clear()
+for allocation in fourth_source["allocations"]:
+    handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+    pointer = struct.unpack_from("<H", fourth_data, handle)[0]
+    heap[handle] = pointer, len(record)
+    cpu.mem_write(base + pointer, record)
+runtime["next_handle"], runtime["next_pointer"] = fourth_source["nextHandle"], fourth_source["nextPointer"]
+continuation_fourth = []
+for action in range(1, 9):
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    handler_calls, branch_calls, random_calls = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    continuation_fourth.append(dict(action=action, output=snapshot(),
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
+        branchCalls=branch_calls, randomCalls=random_calls))
+assert len(continuation_fourth) == 8
+assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_fourth)
+fifth_source = continuation_fourth[-1]["output"]
+fifth_data = bytes.fromhex(fifth_source["dataSegment"])
+cpu.mem_write(base, fifth_data)
+heap.clear()
+for allocation in fifth_source["allocations"]:
+    handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+    pointer = struct.unpack_from("<H", fifth_data, handle)[0]
+    heap[handle] = pointer, len(record)
+    cpu.mem_write(base + pointer, record)
+runtime["next_handle"], runtime["next_pointer"] = fifth_source["nextHandle"], fifth_source["nextPointer"]
+continuation_fifth = []
+for action in [4] * 8:
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    handler_calls, branch_calls, random_calls = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    continuation_fifth.append(dict(action=action, output=snapshot(),
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
+        branchCalls=branch_calls, randomCalls=random_calls))
+assert len(continuation_fifth) == 8
+assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_fifth)
 result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(),
     movementFixtureSha256=hashlib.sha256(movement_bytes).hexdigest(),
     input=dict(dataSegment=bytes(data).hex(), allocations=[dict(handle=handle, length=len(record), hex=record.hex())
@@ -190,6 +241,9 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
         nextGlobalSegment=base_state.get("nextGlobalSegment")),
     actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourFirstMoves=continuation,
     levelFourSecondMoves=continuation_second, levelFourThirdMoves=continuation_third,
+    levelFourFourthSource=dict(firstAction=8, secondAction=7, thirdAction=3, output=fourth_source),
+    levelFourFourthMoves=continuation_fourth,
+    levelFourFifthSource=fifth_source, levelFourFifthActions=[4] * 8, levelFourFifthMoves=continuation_fifth,
     instructionSlices={
         "playerMovement": dict(segmentIndex=5, offset=0, length=0x3E2,
             sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()),
@@ -197,9 +251,11 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
             sha256=hashlib.sha256(segments[search_index]["original"][0x04A4:0x04A4 + 715]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
             sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest())},
-    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves, all64 second-direction branches, and all480 third-direction branches from the60 coordinate-changing second results. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
+    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves, all64 second-direction branches, all480 third-direction branches, and two pinned eight-action continuations. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 final = bytes.fromhex(steps[-1]["output"]["dataSegment"])
 print(json.dumps(dict(actions=len(steps), finalPlayer=[final[0x4E23], final[0x4E22]],
+    fourthMoves=len(continuation_fourth), fourthReturns=[step["nativeReturn"] for step in continuation_fourth],
+    fifthReturns=[step["nativeReturn"] for step in continuation_fifth],
     resultSha256=result["resultSha256"], fixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(), output=str(OUTPUT)), indent=2))

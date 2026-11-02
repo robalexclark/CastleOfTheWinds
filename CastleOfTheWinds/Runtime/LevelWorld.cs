@@ -1950,7 +1950,7 @@ internal sealed class LevelWorld
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value);
+                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages);
                         World = World with { MapObjects = resumed };
                     }
                     else foreach (var obj in World.MapObjects.Values)
