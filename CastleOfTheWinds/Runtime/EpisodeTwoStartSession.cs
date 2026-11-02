@@ -657,6 +657,7 @@ public sealed class EpisodeTwoStartSession
     };
     static readonly HashSet<string> CapturedLevelSixFifthMoveInputs = new(StringComparer.Ordinal)
     {
+        "8879386c64d12121d0ed9234553599b8a4829f7e2ab3cd01f6a8b8627d46813b:4868e3e9e7973e042a9c51fa435cfecc9e180fd4cc28fc7d5e89dcf8ad493253",
         "23016ee9494eab81779c1ffbc3ead98ff106e34b0d68bc1d7c43630123ab77bb:1fe9a58cf09a0442d2a1eec19e1a73d7d5dcd5691401025b072380abde60c809",
         "bb30cd5d2492d987c4ca98fb4e8cde7204ede7024e35ebf89dca7ff947123025:51b04ebb8e225da5e3433dbc52ebf63149fb4009ef2674eee58d88ec4b9e4fea",
         "67fe5460a239068d03b839ae5463cf3c02bcbcb9828b4366da113cd47f931c25:51b04ebb8e225da5e3433dbc52ebf63149fb4009ef2674eee58d88ec4b9e4fea",

@@ -4040,7 +4040,43 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 alternate-seed fourth level-six action{action} after three north moves differs from native: moved={moveResult.Moved}/{expectedMoved}, position=({moveData[0x4e23]},{moveData[0x4e22]})/({expectedMoveData[0x4e23]},{expectedMoveData[0x4e22]}), records={branchSession.World.Player.Items.Count}/{expectedMoveRecords.Count} match={moveRecordsMatch}, message='{moveResult.Message}'/'{moveMessage}'.");
             matchedFourthMoves++;
         }
-        Console.WriteLine($"PASS C2 alternate level-five seed route: all 36 actions, descent and all {matchedFirstMoves + matchedSecondMoves + matchedThirdMoves + matchedFourthMoves} captured level-six frontier directions match native gameplay data, position, logical records and allocator.");
+        string fifthMovesPath = Path.Combine(rootPath, "episode-2-generated-level6-20261107-north-east-fifth-moves-oracle.json.gz");
+        byte[] fifthMovesBytes = File.ReadAllBytes(fifthMovesPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(fifthMovesBytes)) != "15e002e759170cef2e1078abd2946309b7fdb70a50ae42379b3ffb87ba82545e")
+            throw new InvalidDataException("C2 alternate level-six north-east fifth-moves fixture bytes changed.");
+        using var fifthMovesStream = new MemoryStream(fifthMovesBytes);
+        using var fifthMovesGzip = new GZipStream(fifthMovesStream, CompressionMode.Decompress);
+        using JsonDocument fifthMovesDocument = JsonDocument.Parse(fifthMovesGzip);
+        JsonElement fifthMoves = fifthMovesDocument.RootElement;
+        if (fifthMoves.GetProperty("resultSha256").GetString() != "94ccb8f4a47b7616a1b282ac8e921dbc74c437ccf0043826c3f30461d40fa8c7" ||
+            fifthMoves.GetProperty("parentFixtureSha256").GetString() != Convert.ToHexStringLower(SHA256.HashData(fourthMovesBytes)) ||
+            fifthMoves.GetProperty("parentResultSha256").GetString() != fourthMoves.GetProperty("resultSha256").GetString() ||
+            fifthMoves.GetProperty("previousActions").GetArrayLength() != 3 || fifthMoves.GetProperty("previousAction").GetUInt16() != 3)
+            throw new InvalidDataException("C2 alternate level-six north-east fifth-moves fixture lineage changed.");
+        int matchedFifthMoves = 0;
+        foreach (JsonElement fifthMove in fifthMoves.GetProperty("cases").EnumerateArray())
+        {
+            ushort action = fifthMove.GetProperty("action").GetUInt16();
+            EpisodeTwoStartSession branchSession = CreateSessionAtLevelSix();
+            branchSession.Move(1); branchSession.Move(1); branchSession.Move(1); branchSession.Move(3);
+            EpisodeTwoMoveResult moveResult = branchSession.Move(action);
+            JsonElement moveState = fifthMove.GetProperty("state");
+            byte[] moveData = branchSession.World.Player.Data;
+            byte[] expectedMoveData = Convert.FromHexString(moveState.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedMoveRecords = ReadAllocations(moveState.GetProperty("allocations"));
+            string moveMessage = string.Join("\n", fifthMove.GetProperty("statusDelta").EnumerateArray().Select(call => call[1].GetString()));
+            bool moveRecordsMatch = expectedMoveRecords.Count == branchSession.World.Player.Items.Count &&
+                expectedMoveRecords.All(pair => branchSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) &&
+                    record.AsSpan().SequenceEqual(pair.Value));
+            bool expectedMoved = fifthMove.GetProperty("nativeReturn").GetInt32() != 0;
+            if (moveResult.Moved != expectedMoved || (moveResult.Message ?? "") != moveMessage ||
+                !moveData.AsSpan(0, 0x6000).SequenceEqual(expectedMoveData.AsSpan(0, 0x6000)) ||
+                !moveRecordsMatch || branchSession.GeneratedFloorNextHandle != moveState.GetProperty("nextHandle").GetUInt16() ||
+                moveData[0x4e23] != expectedMoveData[0x4e23] || moveData[0x4e22] != expectedMoveData[0x4e22])
+                throw new InvalidDataException($"C2 alternate-seed fifth level-six action{action} after north/north/north/east differs from native: moved={moveResult.Moved}/{expectedMoved}, position=({moveData[0x4e23]},{moveData[0x4e22]})/({expectedMoveData[0x4e23]},{expectedMoveData[0x4e22]}), records={branchSession.World.Player.Items.Count}/{expectedMoveRecords.Count} match={moveRecordsMatch}, message='{moveResult.Message}'/'{moveMessage}'.");
+            matchedFifthMoves++;
+        }
+        Console.WriteLine($"PASS C2 alternate level-five seed route: all 36 actions, descent and all {matchedFirstMoves + matchedSecondMoves + matchedThirdMoves + matchedFourthMoves + matchedFifthMoves} captured level-six frontier directions match native gameplay data, position, logical records and allocator.");
     }
 
     static void CheckLevelFiveSeedCorridorAlt43Search(NeImage image)
