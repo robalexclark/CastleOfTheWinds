@@ -14,8 +14,8 @@ SOURCE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-level-four-tile18-route-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
-SOURCE_FIXTURE_HASH = "a5ef6543df712c76687cac1dd618bfe634c2645e2b2f1a78fc7f8c3ed33e671c"
-SOURCE_RESULT_HASH = "0273221b4f9ad9b868044ffd5de6876be0528dd3dab76d0321c499b37b0cfbbb"
+SOURCE_FIXTURE_HASH = "d0f49b2e567fd54aab694929f4a282e910dc700bc2845d83e930130859cfaf2c"
+SOURCE_RESULT_HASH = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552"
 ACTIONS = [2, 4, 4, 4, 5, 6, 6, 4] + [3] * 10 + [4] + [6] * 10 + [7] + [6] * 3 + [8, 8, 7, 8, 8, 7] + [6] * 3 + [7, 8, 8]
 POSITIONS = [
     (23, 5), (24, 6), (25, 7), (26, 8), (26, 9), (25, 10), (24, 11), (25, 12),

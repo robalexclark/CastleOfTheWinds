@@ -218,6 +218,80 @@ for action in range(1, 9):
             for handle, block in sorted(runtime["global_blocks"].items())],
         nextGlobalHandle=runtime["next_global_handle"][0], nextGlobalOffset=runtime["next_global_offset"][0],
         nextGlobalSegment=runtime["next_global_segment"][0]))
+reentry_second_source = next(step for step in reentry_moves if step["action"] == 2)
+reentry_second_state = reentry_second_source["output"]
+reentry_second_data = bytes.fromhex(reentry_second_state["dataSegment"])
+cpu.mem_write(base, reentry_second_data)
+heap.clear()
+for allocation in reentry_second_state["allocations"]:
+    handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+    pointer = struct.unpack_from("<H", reentry_second_data, handle)[0]
+    heap[handle] = pointer, len(record)
+    cpu.mem_write(base + pointer, record)
+runtime["next_handle"], runtime["next_pointer"] = reentry_second_state["nextHandle"], reentry_second_state["nextPointer"]
+runtime["global_blocks"].clear()
+for block in reentry_second_source["globalAllocations"]:
+    runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
+    cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+runtime["next_global_handle"][0] = reentry_second_source["nextGlobalHandle"]
+runtime["next_global_offset"][0] = reentry_second_source["nextGlobalOffset"]
+runtime["next_global_segment"][0] = reentry_second_source["nextGlobalSegment"]
+reentry_second_moves = []
+for action in range(1, 9):
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    move_handlers, move_branches, move_random = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    reentry_second_moves.append(dict(action=action, output=snapshot(),
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=move_handlers,
+        branchCalls=move_branches, randomCalls=move_random, userCalls=runtime["user_calls"].copy(),
+        globalAllocations=[dict(handle=handle, **block,
+            hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+            for handle, block in sorted(runtime["global_blocks"].items())],
+        nextGlobalHandle=runtime["next_global_handle"][0], nextGlobalOffset=runtime["next_global_offset"][0],
+        nextGlobalSegment=runtime["next_global_segment"][0]))
+assert len(reentry_second_moves) == 8
+reentry_third_source = next(step for step in reentry_second_moves if step["action"] == 4)
+reentry_third_state = reentry_third_source["output"]
+reentry_third_data = bytes.fromhex(reentry_third_state["dataSegment"])
+reentry_third_moves = []
+for action in range(1, 9):
+    cpu.mem_write(base, reentry_third_data)
+    heap.clear()
+    for allocation in reentry_third_state["allocations"]:
+        handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+        pointer = struct.unpack_from("<H", reentry_third_data, handle)[0]
+        heap[handle] = pointer, len(record)
+        cpu.mem_write(base + pointer, record)
+    runtime["next_handle"], runtime["next_pointer"] = reentry_third_state["nextHandle"], reentry_third_state["nextPointer"]
+    runtime["global_blocks"].clear()
+    for block in reentry_third_source["globalAllocations"]:
+        runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
+        cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+    runtime["next_global_handle"][0] = reentry_third_source["nextGlobalHandle"]
+    runtime["next_global_offset"][0] = reentry_third_source["nextGlobalOffset"]
+    runtime["next_global_segment"][0] = reentry_third_source["nextGlobalSegment"]
+    runtime["user_calls"].clear()
+    runtime["status_calls"].clear()
+    move_handlers, move_branches, move_random = native["invoke_with_handler_trace"](action)
+    for call in runtime["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    reentry_third_moves.append(dict(action=action, output=snapshot(),
+        nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+        statusCalls=runtime["status_calls"].copy(), handlerCalls=move_handlers,
+        branchCalls=move_branches, randomCalls=move_random, userCalls=runtime["user_calls"].copy(),
+        globalAllocations=[dict(handle=handle, **block,
+            hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"])).hex())
+            for handle, block in sorted(runtime["global_blocks"].items())],
+        nextGlobalHandle=runtime["next_global_handle"][0], nextGlobalOffset=runtime["next_global_offset"][0],
+        nextGlobalSegment=runtime["next_global_segment"][0]))
+assert len(reentry_third_moves) == 8
 runtime["global_blocks"].clear()
 for block in level_four_global_allocations:
     runtime["global_blocks"][block["handle"]] = {name: block[name] for name in ("offset", "length", "segment")}
@@ -366,6 +440,18 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
         nextGlobalSegment=base_state.get("nextGlobalSegment")),
     actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourUpStairReturn=level_four_return,
     levelThreeReturnDownStair=level_three_return_descent, levelThreeReturnDownStairMoves=reentry_moves,
+    levelThreeReturnDownStairSecondSource=dict(firstAction=2, output=reentry_second_state,
+        globalAllocations=reentry_second_source["globalAllocations"],
+        nextGlobalHandle=reentry_second_source["nextGlobalHandle"],
+        nextGlobalOffset=reentry_second_source["nextGlobalOffset"],
+        nextGlobalSegment=reentry_second_source["nextGlobalSegment"]),
+    levelThreeReturnDownStairSecondMoves=reentry_second_moves,
+    levelThreeReturnDownStairThirdSource=dict(actions=[1, 2, 3, 4], output=reentry_third_state,
+        globalAllocations=reentry_third_source["globalAllocations"],
+        nextGlobalHandle=reentry_third_source["nextGlobalHandle"],
+        nextGlobalOffset=reentry_third_source["nextGlobalOffset"],
+        nextGlobalSegment=reentry_third_source["nextGlobalSegment"]),
+    levelThreeReturnDownStairThirdMoves=reentry_third_moves,
     levelFourFirstMoves=continuation,
     levelFourSecondMoves=continuation_second, levelFourThirdMoves=continuation_third,
     levelFourFourthSource=dict(firstAction=8, secondAction=7, thirdAction=3, output=fourth_source),
