@@ -6620,11 +6620,18 @@ public sealed class EpisodeTwoStartSession
                         stagedWorld = CreateTransmogrifiedActor(image, stagedWorld, targetItems, creature, targetObject, ref random);
                         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
                     }
-                    else if (creature.Length != 38 || creature[1] != 19 || distance != (areaDamage ? (areaSpellSplash ? 1 : 2) : 1) ||
+                    else if (creature.Length != 38 || creature[1] is not (13 or 19) || distance != (areaDamage ? (areaSpellSplash ? 1 : 2) : 1) ||
                         !MagicArrowRules.Hits(distance, ref random) || random != BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4FCA)) ||
-                        Word(creature, 2) != 31 || Word(creature, 4) != 31 || creature[10] != 0x0e ||
+                        Word(creature, 2) != (creature[1] == 13 ? 28 : 31) || Word(creature, 4) != Word(creature, 2) || creature[10] != 0x0e ||
                         BinaryPrimitives.ReadUInt32LittleEndian(creature.AsSpan(14)) != 0x65a || creature[27] != 0)
-                        throw new NotSupportedException("C2 projectile creature effects are recovered only for the captured adjacent Huge Ogre.");
+                        throw new NotSupportedException("C2 projectile creature effects are recovered only for captured adjacent level-two creatures.");
+                    bool ratMan = creature[1] == 13;
+                    if (ratMan && (spellIndex != 3 || areaDamage || coldBolt || fireBolt || lightningBolt || origin.X != 18 || origin.Y != 23 || point.X != 18 || point.Y != 22 ||
+                        Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) != "96427d654d197f17682c937da6768f8236461bb31ea4f7e734d9f424b76eec1b" ||
+                        HashWorldHeap(stagedWorld) != "e68f5180bd0697b75c3a798d9194900b12da6b626de1ef9356ec79ba82d04ece" || Word(data, 0x0096) != 2 ||
+                        BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(0x4e02)) != 10 || Word(data, 0x4e06) != 4 || ItemStore.Read32(data, 0x4fca) != 0x22dc176b ||
+                        creature[6] != 50 || creature[7] != 50 || creature[34] != 4 || creature[35] != 0 || creature[36] != 0 || creature[37] != 0x51))
+                        throw new NotSupportedException("C2 Magic Arrow Rat-Man is recovered only for the captured adjacent level-two state.");
                     if (!sleepMonster && !slowMonster && !hasteMonster && !teleportAway && !cloneMonster && !transmogrifyMonster)
                     {
                         byte[] creatureData = image.Data(image.Segments[15]);
@@ -6637,7 +6644,7 @@ public sealed class EpisodeTwoStartSession
                             throw new NotSupportedException("C2 projectile immunity text is not recovered for this creature.");
                         CreatureDamage damage = CreatureDamageRules.Modify(attackType, baseDamage, traits,
                             ItemStore.Word(creatureData, 0xcb + speciesOffset));
-                        if (damage.Amount != baseDamage) throw new NotSupportedException("C2 Huge Ogre projectile damage differs from the native trace.");
+                        if (damage.Amount != baseDamage) throw new NotSupportedException("C2 projectile creature damage differs from the native trace.");
                         MagicArrowRules.ReactToHit(creature, origin);
                         ItemStore.Put(creature, 2, unchecked((ushort)(Word(creature, 2) - damage.Amount)));
                         creatureMessage = areaDamage ? $"The {areaSpellName} hit the Huge Ogre!" : coldBolt ? EpisodeTwoPlayerAttackTextRecovery.ReadColdBoltHit(image, creature[1]) :
@@ -6688,6 +6695,18 @@ public sealed class EpisodeTwoStartSession
             else if (transmogrifyMonster) EpisodeTwoLevelTwoRecovery.RunTransmogrifyNewActorTurn(image, stagedWorld, scheduledActors);
             else if (areaSpellSplash) messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, coldBall ? (short)92 : fireball ? (short)90 : (short)91));
             else if (areaDamage && !areaSpellSplash) EpisodeTwoLevelTwoRecovery.RunColdBallOgrePursuit(image, stagedWorld, scheduledActors, previousClock, fireball ? (ushort)11 : ballLightning ? (ushort)13 : (ushort)15, fireball ? (short)93 : (short)94);
+            else if (creature[1] == 13)
+            {
+                byte[] ratMan = scheduledActors.Single(actor => actor[1] == 13);
+                byte[] retaliationData = stagedWorld.Player.Data;
+                if (scheduledActors.Length != 3 || ratMan.Length != 38 || ratMan[0] != 1 || ratMan[1] != 13 || ratMan[10] != 0x87 || Word(ratMan, 2) != 22 ||
+                    Convert.ToHexStringLower(SHA256.HashData(retaliationData.AsSpan(0, 0x6000))) != "2a15529adc057772f43d57f13bc220b87786e40bebdda99cbece6fa78b33d2f7")
+                    throw new NotSupportedException("C2 Magic Arrow Rat-Man retaliation is recovered only for the captured level-two state.");
+                ratMan[26] = 0;
+                EpisodeTwoCreatureAttackActions.Run(retaliationData, ratMan, image, messages, items);
+                if (!EpisodeTwoLevelTwoRecovery.TryRunClockOnlyDefaultActors(image, retaliationData, scheduledActors.Where(actor => actor[0] != ratMan[0]).ToArray()))
+                    throw new NotSupportedException("C2 Magic Arrow Rat-Man time requires inactive, non-waking default-dispatch creatures.");
+            }
             else messages.Add(EpisodeTwoLevelTwoRecovery.RunMagicArrowOgreRetaliation(image, stagedWorld, scheduledActors,
                 previousClock, fireBolt ? (ushort)19 : lightningBolt ? (ushort)21 : coldBolt ? (ushort)23 : (ushort)25));
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x0098), 0);

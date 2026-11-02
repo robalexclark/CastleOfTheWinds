@@ -48,9 +48,9 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 Magic Arrow text requires the supplied episode-two executable.");
         byte[] code = image.Data(image.Segments[15]);
         ushort name = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
-        if (species != 19 || name != 504)
-            throw new NotSupportedException("C2 Magic Arrow hit text is recovered only for the captured Huge Ogre name.");
-        return "The Magic Arrow hit the Huge Ogre!";
+        if (species == 19 && name == 504) return "The Magic Arrow hit the Huge Ogre!";
+        if (species == 13 && name == 959) return "The Magic Arrow hit the Rat-Man!";
+        throw new NotSupportedException("C2 Magic Arrow hit text is recovered only for captured Huge Ogre and Rat-Man names.");
     }
 
     public static string ReadColdBoltHit(NeImage image, byte species)

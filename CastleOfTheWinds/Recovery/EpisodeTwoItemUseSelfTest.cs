@@ -35,7 +35,7 @@ public static class EpisodeTwoItemUseSelfTest
     const string SpellOverdrawResultHash = "ac50d1ee855b4b56aad0df2a591c48462875da7dc2f284fa0a3bc41c15291553";
     const string LightSpellResultHash = "fea1e229894da903b9b1a861d07f1bfcbd0ca89a35781155ac240a664f5f80ff";
     const string ClairvoyanceSpellResultHash = "ecaf0fb3bdad8d180b1d6199d7d357e8c490dd6289c69496ca11f84b1f509a31";
-    const string MagicArrowSpellResultHash = "7b766bdd457fcac9e27624116d9a2c8ec91cbaae15e62a7d3b8292cbfb21db3d";
+    const string MagicArrowSpellResultHash = "273768fb5f98aae3ceffc03341fbd61292f017f894f2db88a14741323c9f9984";
     const string ColdBoltSpellResultHash = "cd478fc8937ba14ac53c0a48965ddb10f0fe468832b6422d09a241f9f9b1b0cf";
     const string FireBoltSpellResultHash = "8e824b084152b8e893938a5e597bbd54c3736af7aa54ac7b95fa39db6f77c18e";
     const string LightningBoltSpellResultHash = "008553ca602d3297e3712bbd421ee7ca89309da23508bdbda279f574739774cf";
@@ -2618,17 +2618,18 @@ public static class EpisodeTwoItemUseSelfTest
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
         Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
-                root.GetProperty("resultSha256").GetString() == MagicArrowSpellResultHash && root.GetProperty("traces").GetArrayLength() == 7,
+                root.GetProperty("resultSha256").GetString() == MagicArrowSpellResultHash && root.GetProperty("traces").GetArrayLength() == 8,
             "C2 Magic Arrow fixture identity changed.");
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
         {
             JsonElement setup = trace.GetProperty("setup");
             JsonElement damageCalls = trace.GetProperty("damageCalls");
-            if (trace.GetProperty("name").GetString() == "adjacent-huge-ogre")
-                Require(damageCalls.GetArrayLength() == 1 && damageCalls[0].EnumerateArray().Select(value => value.GetUInt16())
-                        .SequenceEqual(new ushort[] { 0, 1, 19, 6 }),
-                    "C2 Magic Arrow native damage call arguments differ from type19/damage6.");
-            else Require(damageCalls.GetArrayLength() == 0, "C2 non-creature Magic Arrow target unexpectedly called creature damage.");
+            bool creatureTrace = trace.GetProperty("name").GetString() is "adjacent-huge-ogre" or "adjacent-rat-man" or "cancel";
+            Require(creatureTrace
+                    ? damageCalls.GetArrayLength() == 1 && damageCalls[0].EnumerateArray().Select(value => value.GetUInt16())
+                        .SequenceEqual(new ushort[] { 0, 1, 19, 6 })
+                    : damageCalls.GetArrayLength() == 0,
+                "C2 Magic Arrow native damage call arguments differ from its captured creature target.");
             foreach (string key in new[] { "learningSlice", "castSlice", "targetStartSlice", "dispatcherSlice", "inputDispatcherSlice", "magicArrowEffectSlice" })
             {
                 JsonElement slice = setup.GetProperty(key);
@@ -2684,8 +2685,8 @@ public static class EpisodeTwoItemUseSelfTest
                 catch (NotSupportedException ex)
                 {
                     string name = trace.GetProperty("name").GetString()!;
-                    bool expectedRefusal = name == "adjacent-huge-ogre"
-                        ? ex.Message.Contains("creature-target", StringComparison.Ordinal)
+                    bool expectedRefusal = name is "adjacent-huge-ogre" or "adjacent-rat-man"
+                        ? ex.Message.Contains("creature-target", StringComparison.Ordinal) || name == "adjacent-rat-man" && ex.Message.Contains("captured adjacent level-two state", StringComparison.Ordinal)
                         : ex.Message.Contains("inactive, non-waking", StringComparison.Ordinal);
                     var actualRecords = new ItemStore(session.World, image).Records;
                     JsonElement beforeRecords = before.GetProperty("allocations");
@@ -2713,7 +2714,7 @@ public static class EpisodeTwoItemUseSelfTest
                 "C2 Magic Arrow cancellation differs from native.");
             CompareRecords(new ItemStore(session.World, image).Records, trace.GetProperty("after").GetProperty("allocations"));
         }
-        Console.WriteLine("PASS C2 Magic Arrow cast and target: native pending, cancellation, floor outcomes, adjacent Huge Ogre hit/retaliation, exact time/RNG/records; other creature targets refuse atomically.");
+        Console.WriteLine("PASS C2 Magic Arrow cast and target: native pending, cancellation, floor outcomes, adjacent Huge Ogre and Rat-Man hits/retaliation, exact time/RNG/records; other creature targets refuse atomically.");
     }
 
     static void CheckCreateTrapsSpellFixture(NeImage image)

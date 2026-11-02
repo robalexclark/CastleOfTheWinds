@@ -110,6 +110,7 @@ for name, point, cancel, include_invalid, player, view_offset in (
     ("offset-floor-probe", (10, 16), False, False, (12, 17), (2, 0)),
     ("offset-wall-probe", (11, 17), False, False, (12, 17), (2, 0)),
     ("offset-door-probe", (10, 18), False, False, (12, 17), (2, 0)),
+    ("adjacent-rat-man", (18, 22), False, False, (18, 23), (0, 0)),
     ("cancel", None, True, False, (2, 13), (0, 0))):
     reset(player, view_offset)
     initial = snapshot()
@@ -152,7 +153,7 @@ digest = hashlib.sha256("".join(trace["resultSha256"] for trace in traces).encod
 result = dict(sourceSha256=SOURCE_HASH, resultSha256=digest, traces=traces, limits=[
     "Native1090:0000 learns index3;1090:00e4 starts Magic Arrow targeting;1020:04a4 handles target click and Escape;1090:0332 dispatches to1090:0808.",
     "Cursor/GetCursorPos and an 800x800 client extent are deterministic UI shims. C2 level-two map, actors and RNG are otherwise native; Windows appearance is not covered.",
-    "The player is seeded beside a species19 Huge Ogre at (2,13), or at (12,17) for offset-coordinate probes. Native traces capture the Ogre hit and retaliation, two wall hits, empty-floor click (10,16), wall click (11,17) and door click (10,18) with viewport offset (2,0), an invalid click and Escape. USER/GDI drawing and an 800x800 client are shimmed."])
+    "The player is seeded beside a species19 Huge Ogre at (2,13), beside a species13 Rat-Man at (18,23), or at (12,17) for offset-coordinate probes. Native traces capture both creature hits and their turns, two wall hits, empty-floor click (10,16), wall click (11,17) and door click (10,18) with viewport offset (2,0), an invalid click and Escape. USER/GDI drawing and an 800x800 client are shimmed."])
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
     json.dump(result, output, separators=(",", ":"))
 print(json.dumps(dict(resultSha256=digest, traces=len(traces), output=str(OUTPUT)), indent=2))
