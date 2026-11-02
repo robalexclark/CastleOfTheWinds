@@ -2787,8 +2787,10 @@ public sealed class EpisodeTwoStartSession
             capturedLevelSixFreshSixthDataSha256 = dataHash;
             capturedLevelSixFreshSixthHeapSha256 = heapHash;
         }
-        else if (sixth && dataHash == "f438fe857acb39fb7d9a498d2a4e01eaeaf6e9cf7b33b0daf543d5d5a942ba0f" &&
-                 heapHash == "f96299c77f1ffc5482b99cfa26cfb2cf42dc7f510958ab895e32ff241cc9745f")
+        else if (sixth && ((dataHash == "f438fe857acb39fb7d9a498d2a4e01eaeaf6e9cf7b33b0daf543d5d5a942ba0f" &&
+                            heapHash == "f96299c77f1ffc5482b99cfa26cfb2cf42dc7f510958ab895e32ff241cc9745f") ||
+                           (dataHash == "b2aad358660b0c903a4b334b084295d02e238ed83d4c33ac0fdfe5430a730cfe" &&
+                            heapHash == "ce97d6cbb0b2b4f97703c4f238eb037cc8f7dcd5c38138987113f867d0a8baa5")))
         {
             capturedLevelSixFreshSeventhDataSha256 = dataHash;
             capturedLevelSixFreshSeventhHeapSha256 = heapHash;
