@@ -10,8 +10,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
 {
     const string FixtureHash = "9d363113f9c0862cf74d6b2db7dcae5eae722013a46d188ce860ef73dcda3907";
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
-    const string RouteFixtureHash = "3d0d4317667456fff8b50b23e3b663571ef20a9d0bc6fc55e4b8c1eccccda37e";
-    const string RouteResultHash = "05d035b644cbea460b7389b0100548def2445749a0a0321386ff05330b204d7e";
+    const string RouteFixtureHash = "8aae8da271842734d64af8956e96a887ed919bd671c4223aa320a8a6e01a5380";
+    const string RouteResultHash = "dfceaee0b4825ed63f26c5f6b1c78098d8f4e92bba7211a57a57b26c67890bfa";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -231,7 +231,71 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 branchData = expected;
             }
         }
-        Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; eight first moves and all 64 second moves match native gameplay, messages, allocator and complete heap.");
+        JsonElement[] thirdMoves = root.GetProperty("levelFourThirdMoves").EnumerateArray().ToArray();
+        if (thirdMoves.Length != 480)
+            throw new InvalidDataException("C2 generated level-four third movement frontier is incomplete.");
+        int thirdMoved = 0, thirdBlocked = 0, poisonGasBranches = 0;
+        foreach (IGrouping<(ushort First, ushort Second), JsonElement> frontier in thirdMoves.GroupBy(step =>
+                     (step.GetProperty("firstAction").GetUInt16(), step.GetProperty("secondAction").GetUInt16())))
+        {
+            JsonElement second = secondMoves.Single(step =>
+                step.GetProperty("firstAction").GetUInt16() == frontier.Key.First &&
+                step.GetProperty("action").GetUInt16() == frontier.Key.Second);
+            JsonElement secondOutput = second.GetProperty("output");
+            byte[] branchData = Convert.FromHexString(secondOutput.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> branchRecords = ReadAllocations(secondOutput.GetProperty("allocations"));
+            var branchObjects = new Dictionary<byte, byte[]>();
+            var branchHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                branchObjects.Add((byte)index, branchRecords[handle]);
+                branchHandles.Add((byte)index, handle);
+            }
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
+                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
+                new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld,
+                importedPartOne: false, showPartOneStory: false, movementAllowed: true,
+                generatedFloorNextHandle: secondOutput.GetProperty("nextHandle").GetUInt16());
+            foreach (JsonElement step in frontier)
+            {
+                EpisodeTwoMoveResult result = branchSession.Move(step.GetProperty("action").GetUInt16());
+                JsonElement output = step.GetProperty("output");
+                byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
+                string[] messages = step.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!).ToArray();
+                string message = string.Join("\n", messages);
+                bool nativeMoved = branchData[0x4e23] != expected[0x4e23] || branchData[0x4e22] != expected[0x4e22];
+                ushort nativeNext = output.GetProperty("nextHandle").GetUInt16();
+                if (result.Moved) thirdMoved++; else thirdBlocked++;
+                if (message.StartsWith("A cloud of gas surrounds you!", StringComparison.Ordinal)) poisonGasBranches++;
+                if (result.Moved != nativeMoved || result.Message != (message.Length == 0 ? null : message) ||
+                    !LevelFourRouteDataMatches(branchSession.World.Player.Data, expected, output.GetProperty("nextPointer").GetUInt16()) ||
+                    branchSession.GeneratedFloorNextHandle != nativeNext || actualRecords.Count != expectedRecords.Count ||
+                    expectedRecords.Any(pair => !actualRecords.TryGetValue(pair.Key, out byte[]? actual) ||
+                        !actual.AsSpan().SequenceEqual(pair.Value)))
+                {
+                    int difference = FirstLevelFourRouteDataDifference(branchSession.World.Player.Data, expected);
+                    ushort? heapDifference = expectedRecords.Keys.Union(actualRecords.Keys).Order().Where(handle =>
+                        !expectedRecords.TryGetValue(handle, out byte[]? expectedRecord) ||
+                        !actualRecords.TryGetValue(handle, out byte[]? actualRecord) || !expectedRecord.AsSpan().SequenceEqual(actualRecord))
+                        .Select(handle => (ushort?)handle).FirstOrDefault();
+                    byte[] actualData = branchSession.World.Player.Data;
+                    string changed = string.Join(",", Enumerable.Range(0, 0x6000).Where(i => actualData[i] != expected[i]).Take(16)
+                        .Select(i => $"{i:x}:{actualData[i]:x2}/{expected[i]:x2}"));
+                    throw new InvalidDataException($"C2 generated level-four third action {frontier.Key.First}/{frontier.Key.Second}/{step.GetProperty("action").GetUInt16()}: moved {result.Moved}/{nativeMoved}, data {difference:x}, bytes {changed}, heap {heapDifference?.ToString("x4") ?? "match"} {actualRecords.Count}/{expectedRecords.Count}, allocator {branchSession.GeneratedFloorNextHandle:x4}/{nativeNext:x4}, message {result.Message ?? "null"}/{message}.");
+                }
+                branchData = expected;
+            }
+        }
+        if (thirdMoved != 353 || thirdBlocked != 127 || poisonGasBranches != 1)
+            throw new InvalidDataException($"C2 generated level-four third frontier counts changed: {thirdMoved} moved, {thirdBlocked} blocked, {poisonGasBranches} Poison Gas.");
+        Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; 8 first, 64 second and 480 third directions match native gameplay, messages, allocator and complete heap.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

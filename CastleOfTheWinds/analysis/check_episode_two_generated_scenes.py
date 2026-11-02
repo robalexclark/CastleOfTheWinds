@@ -67,7 +67,13 @@ for index, step in enumerate(route["levelFourSecondMoves"]):
                   if first["action"] == step["firstAction"])
     cases.append((f"level4-spider-frontier-{index + 1}", source,
                   {**step["output"], "action": step["action"]}))
-assert len(cases) == 167
+for index, step in enumerate(route["levelFourThirdMoves"]):
+    source = next(second["output"] for second in route["levelFourSecondMoves"]
+                  if second["firstAction"] == step["firstAction"] and
+                     second["action"] == step["secondAction"])
+    cases.append((f"level4-spider-third-frontier-{index + 1}", source,
+                  {**step["output"], "action": step["action"]}))
+assert len(cases) == 647
 cpu, base, heap = painter["cpu"], painter["DATA_BASE"], painter["heap"]
 frames = []
 for label, source, capture in cases:
@@ -170,7 +176,7 @@ for frame in frames:
     else:
         unique_frames[key] = frame
 frames = list(unique_frames.values())
-assert len(frames) == 157
+assert len(frames) == 479
 
 image = painter["segments"][17]["original"]
 instruction_slices = {

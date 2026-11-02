@@ -151,6 +151,36 @@ assert sum(step["nativeReturn"] == 0 for step in continuation_second) == 8
 assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_second)
 assert {(step["firstAction"], step["action"]) for step in continuation_second} == {
     (first, second) for first in range(1, 9) for second in range(1, 9)}
+continuation_third = []
+for second in continuation_second:
+    parent = next(first["output"] for first in continuation if first["action"] == second["firstAction"])
+    source = second["output"]
+    parent_data = bytes.fromhex(parent["dataSegment"])
+    source_data = bytes.fromhex(source["dataSegment"])
+    if (parent_data[0x4e23], parent_data[0x4e22]) == (source_data[0x4e23], source_data[0x4e22]):
+        continue
+    cpu.mem_write(base, source_data)
+    heap.clear()
+    for allocation in source["allocations"]:
+        handle, record = allocation["handle"], bytes.fromhex(allocation["hex"])
+        pointer = struct.unpack_from("<H", source_data, handle)[0]
+        heap[handle] = pointer, len(record)
+        cpu.mem_write(base + pointer, record)
+    runtime["next_handle"], runtime["next_pointer"] = source["nextHandle"], source["nextPointer"]
+    for action in range(1, 9):
+        runtime["user_calls"].clear()
+        runtime["status_calls"].clear()
+        handler_calls, branch_calls, random_calls = native["invoke_with_handler_trace"](action)
+        for call in runtime["user_calls"]:
+            if call["name"] == "SETRECT":
+                bottom, right, top, left, offset, segment = call["arguments"]
+                cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+        continuation_third.append(dict(firstAction=second["firstAction"], secondAction=second["action"],
+            action=action, output=snapshot(), nativeReturn=cpu.reg_read(native["native"]["UC_X86_REG_AX"]),
+            statusCalls=runtime["status_calls"].copy(), handlerCalls=handler_calls,
+            branchCalls=branch_calls, randomCalls=random_calls))
+assert len(continuation_third) == 480
+assert all(not step["handlerCalls"] and not step["randomCalls"] for step in continuation_third)
 result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest(),
     movementFixtureSha256=hashlib.sha256(movement_bytes).hexdigest(),
     input=dict(dataSegment=bytes(data).hex(), allocations=[dict(handle=handle, length=len(record), hex=record.hex())
@@ -159,7 +189,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
         nextGlobalHandle=base_state.get("nextGlobalHandle"), nextGlobalOffset=base_state.get("nextGlobalOffset"),
         nextGlobalSegment=base_state.get("nextGlobalSegment")),
     actions=ACTIONS, steps=steps, levelFourArrival=arrival_state, levelFourFirstMoves=continuation,
-    levelFourSecondMoves=continuation_second,
+    levelFourSecondMoves=continuation_second, levelFourThirdMoves=continuation_third,
     instructionSlices={
         "playerMovement": dict(segmentIndex=5, offset=0, length=0x3E2,
             sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()),
@@ -167,7 +197,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
             sha256=hashlib.sha256(segments[search_index]["original"][0x04A4:0x04A4 + 715]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
             sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest())},
-    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves and all64 second-direction branches. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
+    limitation="Native-generated entry, map, actor, clock and RNG are retained; this exact route triggers acid, teleport and kind-19 hidden glyph traps, reaches the level-three down stair at (29,31), enters level four, and captures eight first moves, all64 second-direction branches, and all480 third-direction branches from the60 coordinate-changing second results. Emulator LocalAlloc blocks occupy the captured 0x8000–0x9b00 range; replay compares their logical records separately from native data bytes.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 final = bytes.fromhex(steps[-1]["output"]["dataSegment"])

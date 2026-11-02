@@ -2632,7 +2632,7 @@ public sealed class EpisodeTwoStartSession
             ? EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects, stagedWorld.ObjectHandles, items,
                 tileDefinitions, tileCategories, tileRevealMarkers, trapIndex)
             : [];
-        if (supportedSpikeTrap && triggeredTrapKind == 18)
+        if (supportedSpikeTrap && triggeredTrapKind is 14 or 18)
         {
             movementElapsed = ActionCostRules.ScaleRatio(
                 ActionCostRules.ScalePercent(actionTime, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));

@@ -62,7 +62,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || data[cell] != 0x22 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 18 or 19) ||
+        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 14 or 18 or 19) ||
             level == 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 20 && kind == 6 ||
             level == 13 && kind is 5 or 13 ||
@@ -76,7 +76,7 @@ internal static class EpisodeTwoDungeonTrapActions
         var position = new MapPosition(data[0x4e23], data[0x4e22]);
         int cell = Cell(position);
         if (data[cell + 2] != index || !objects.TryGetValue(index, out byte[]? trap) ||
-            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 16 or 17 or 18 or 19) ||
+            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 16 or 17 or 18 or 19) ||
             ((trap[4] & 0x7f) == 19 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (7 or 8) && (trap[4] & 0x7f) == 16) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 8 && (trap[4] & 0x7f) == 17) ||
@@ -241,6 +241,17 @@ internal static class EpisodeTwoDungeonTrapActions
             BinaryPrimitives.WriteUInt16LittleEndian(data[0x023c..], 600);
         }
         else if (kind == 13) directMessage = 0x22d;
+        else if (kind == 14)
+        {
+            directMessage = 0x22d;
+            followupMessage = 0x2b9;
+            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4e1c..],
+                unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data[0x4e1c..]) + 50)));
+            byte[] effectData = data.ToArray();
+            PlayerExpiryQueue.InsertEpisodeTwoFastness(effectData, items, 30);
+            effectData.AsSpan(0x4dec, 2).CopyTo(data[0x4dec..]);
+            effectData.AsSpan(0x4f1e, 10).CopyTo(data[0x4f1e..]);
+        }
         else if (kind == 18)
         {
             directMessage = 0x230;
