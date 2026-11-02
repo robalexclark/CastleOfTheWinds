@@ -16,7 +16,7 @@ EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 BASE = EVIDENCE / "episode-2-floor-pickup-oracle.json.gz"
 AMULET = EVIDENCE / "episode-2-floor-potion-amulet-get-oracle.json.gz"
 OUTPUT = EVIDENCE / "episode-2-floor-two-scrolls-get-oracle.json.gz"
-MIXED_OUTPUT = EVIDENCE / "episode-2-floor-two-mixed-get-oracle.json.gz"
+MIXED_OUTPUT = EVIDENCE / "episode-2-floor-two-mixed-get-oracle"
 original = {path: path.read_bytes() for path in (BASE, AMULET) if path.exists()}
 try:
     with contextlib.redirect_stdout(io.StringIO()):
@@ -125,15 +125,28 @@ OUTPUT.write_bytes(gzip.compress(json.dumps(fixture, sort_keys=True, separators=
 print(json.dumps(dict(cases=len(cases), compressedSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
     resultSha256=fixture["resultSha256"], baseFixtureSha256=base_fixture_sha), indent=2))
 
-mixed_cases = [capture_pair(2, 38, known, first_kind=1, second_kind=2, prefix="two-mixed-pair")
-               for known in ((True, True), (False, False), (True, False), (False, True))]
-mixed_fixture = dict(sourceSha256=hashlib.sha256(n["source"]).hexdigest(),
-                     baseFixtureSha256=base_fixture_sha, cases=mixed_cases)
-mixed_digest = hashlib.sha256()
-for case in mixed_cases:
-    mixed_digest.update(bytes.fromhex(case["resultSha256"]))
-mixed_fixture["resultSha256"] = mixed_digest.hexdigest()
-MIXED_OUTPUT.write_bytes(gzip.compress(json.dumps(mixed_fixture, sort_keys=True, separators=(",", ":")).encode(), mtime=0))
-print(json.dumps(dict(mixedOutput=str(MIXED_OUTPUT), mixedCases=len(mixed_cases),
-    mixedCompressedSha256=hashlib.sha256(MIXED_OUTPUT.read_bytes()).hexdigest(),
-    mixedResultSha256=mixed_fixture["resultSha256"]), indent=2))
+potion_scroll_cases = [capture_pair(first, second, known, first_kind=first_kind, second_kind=second_kind,
+                                    prefix="two-mixed-pair")
+                      for first_kind, first_subtypes, second_kind, second_subtypes in
+                      ((1, range(43), 2, [0, *range(2, 39)]), (2, [0, *range(2, 39)], 1, range(43)))
+                      for first in first_subtypes for second in second_subtypes
+                      for known in ((True, True), (False, False), (True, False), (False, True))]
+matrix_digest = hashlib.sha256()
+for case in potion_scroll_cases:
+    matrix_digest.update(bytes.fromhex(case["resultSha256"]))
+for old in MIXED_OUTPUT.parent.glob(f"{MIXED_OUTPUT.name}-*.json.gz"):
+    old.unlink()
+for chunk_index, start in enumerate(range(0, len(potion_scroll_cases), 1000)):
+    output = MIXED_OUTPUT.with_name(f"{MIXED_OUTPUT.name}-{chunk_index + 1:02d}.json.gz")
+    chunk = dict(sourceSha256=hashlib.sha256(n["source"]).hexdigest(),
+                 baseFixtureSha256=base_fixture_sha, cases=potion_scroll_cases[start:start + 1000])
+    chunk_digest = hashlib.sha256()
+    for case in chunk["cases"]:
+        chunk_digest.update(bytes.fromhex(case["resultSha256"]))
+    chunk["resultSha256"] = chunk_digest.hexdigest()
+    output.write_bytes(gzip.compress(json.dumps(chunk, sort_keys=True, separators=(",", ":")).encode(), mtime=0))
+    print(json.dumps(dict(mixedOutput=str(output), mixedCases=len(chunk["cases"]),
+        mixedCompressedSha256=hashlib.sha256(output.read_bytes()).hexdigest(),
+        mixedResultSha256=chunk["resultSha256"]), indent=2))
+print(json.dumps(dict(totalMixedCases=len(potion_scroll_cases), resultSha256=matrix_digest.hexdigest(),
+    nativeReturns=sorted({case["nativeReturn"] for case in potion_scroll_cases})), indent=2))

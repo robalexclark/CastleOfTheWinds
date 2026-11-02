@@ -44,14 +44,6 @@ public static class EpisodeTwoFloorPickupSelfTest
         using var twoScrollsGzip = new GZipStream(twoScrollsFile, CompressionMode.Decompress);
         using JsonDocument twoScrollsFixture = JsonDocument.Parse(twoScrollsGzip);
         JsonElement twoScrollsRoot = twoScrollsFixture.RootElement;
-        string mixedPairsPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-two-mixed-get-oracle.json.gz");
-        Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(mixedPairsPath))) ==
-            "77ee6df406f2596c413c74525529d474e26b3647683477cf0981a9ed82f375e5",
-            "C2 mixed potion-and-scroll Get fixture bytes changed.");
-        using var mixedPairsFile = File.OpenRead(mixedPairsPath);
-        using var mixedPairsGzip = new GZipStream(mixedPairsFile, CompressionMode.Decompress);
-        using JsonDocument mixedPairsFixture = JsonDocument.Parse(mixedPairsGzip);
-        JsonElement mixedPairsRoot = mixedPairsFixture.RootElement;
         string fixedItemGetPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-fixed-item-get-oracle.json.gz");
         Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(fixedItemGetPath))) ==
             "220e43e591eb4ef621c8abf44d947d7cb0b30d36daebc0e10bf5bb2edef51898",
@@ -73,10 +65,6 @@ public static class EpisodeTwoFloorPickupSelfTest
                 twoScrollsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 twoScrollsRoot.GetProperty("resultSha256").GetString() == "ffcb38970403a5e450bb753b4dde9fb4a56327f5183ff36bd10f5e36f69db45a" &&
                 twoScrollsRoot.GetProperty("cases").GetArrayLength() == 2889 &&
-                mixedPairsRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
-                mixedPairsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
-                mixedPairsRoot.GetProperty("resultSha256").GetString() == "16d7d65b00f93f6196262f8eb84b91d8f8fb53c409a3e5ee1b7cb673301eb9bd" &&
-                mixedPairsRoot.GetProperty("cases").GetArrayLength() == 4 &&
                 fixedItemGetRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
                 fixedItemGetRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 fixedItemGetRoot.GetProperty("resultSha256").GetString() == "ee6827aa44d93d433d886337e2918c1c88059e1fdc1a73f6d004843ce08cd8d4" &&
@@ -87,7 +75,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                      [potionAmuletRoot.GetProperty("trace"), twoPotionsRoot.GetProperty("trace")])
                      .Concat(twoPotionsRoot.GetProperty("cases").EnumerateArray())
                      .Concat(twoScrollsRoot.GetProperty("cases").EnumerateArray())
-                     .Concat(mixedPairsRoot.GetProperty("cases").EnumerateArray())
+                     .Concat(ReadMixedPairCases(Path.GetDirectoryName(path)!, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)))))
                      .Concat(fixedItemGetRoot.GetProperty("cases").EnumerateArray()))
         {
             JsonElement setup = trace.GetProperty("setup"), instructions = setup.GetProperty("instructionSlice");
@@ -391,7 +379,7 @@ public static class EpisodeTwoFloorPickupSelfTest
         RunLevelElevenGeneratedPickup(image);
         RunLevelTwelveGeneratedPickup(image);
         RunGeneratedDeepPickup(image);
-        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified and 43 generic unknown-potion names, 114 scroll-name states, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, 272 other table-name cases, 46 base Get traces, 3699 known/unknown potion pairs, 2889 native scroll pairs, four mixed potion-scroll pairs and three fixed-item Get cases match native behavior.");
+        Console.WriteLine("PASS C2 item names/knowledge and floor Get: all 4120 native discovery cases, 215 discovered/identified and 43 generic unknown-potion names, 114 scroll-name states, 72 identified/learned valid spellbook names, 36 unlearned valid spellbooks and four invalid indexes guarded, 272 other table-name cases, 46 base Get traces, 3699 known/unknown potion pairs, 2889 native scroll pairs, all 13072 potion-scroll ordering and knowledge cases and three fixed-item Get cases match native behavior.");
     }
 
     static string[] ExpectedPotionPairMessages(NeImage image, JsonElement trace)
@@ -405,6 +393,68 @@ public static class EpisodeTwoFloorPickupSelfTest
             item[9] = row.GetProperty("flags").GetByte();
             return EpisodeTwoTableItemNameRecovery.ReadName(image, item, data);
         }).Reverse().ToArray();
+    }
+
+    static IEnumerable<JsonElement> ReadMixedPairCases(string directory, string baseFixtureHash)
+    {
+        string[] compressedHashes = [
+            "814081e3f4d9080f77390671c82474a8dbed3bfd255ff20ae05ddf5a3fe83a7c",
+            "07c706510854dece905cc9c243edf10afa54b07016c654d4657dc154a214e2bb",
+            "3635824aeea5d8f19848af836658d80804bb715066ced7e94d4dcf00fc36d749",
+            "875615ff50654382ab5298c5b5eec69166cb175e84d52dcf2dffbee111185177",
+            "7cea9b31d45378a1141eeb36cb2dc379ca33494e3ccb5d9501fc532b535966bb",
+            "89ba855b5369a9ff6a2167b8463dd107e3c2b2fb356152d494d790b5d95601cf",
+            "4506aa805e380a7ea3c652cfaf8ff91668e0641b3e028a463090f6cdad2ed491",
+            "5e919c81160568d691fdf050f105c18d2169dc9b071a5b7797451bddcfbb2069",
+            "6f056523ece3c36d13884a0a73dcd90dd21c691134e87dcb1a65aa992c437179",
+            "2fcb4b243e955d8e84de48734ed7c89da70f8ab0e4788957d747865307364c75",
+            "eaf5e8be8d7e3bf7075f0229ccc22fdaa87686413d0da15c68600b6722cd7b17",
+            "25283df5dd163794fba523e59514b7c912cad5aec22ef82d349b7fe5a1a99751",
+            "6f0e49f3eeb92d492a8c8701c3449483ff56dc0d887747f4441a6e64dbc7966b",
+            "d69ed374e1395601a529972cdcc05c8ea459408615d6aeb4fdd0277aa0b6d85b"];
+        string[] resultHashes = [
+            "5ffce64e028cec60b7c1a323bdc9e83fb4716d5451e26cb600c2b0df827e33ca",
+            "4380e76498ce1ed99748c336c5f1399e1146ed86356e9d2f510dccf685940343",
+            "68b08ae004646541abd3f972fafb79bc2bc225c082a07235299066d80c105912",
+            "84a5823f2fd5bad625f8e580857cd2d644d52e5a9c4613bb26512d6f05975570",
+            "04d5fbf34c397823e5fc4eb5fe46c99ee3c81364874d6125d55a33ff7bb36709",
+            "d681dafb45d3187159b52530073a7baf4add972bc7dc13541f5e94eb4c481e7b",
+            "5b7d2a29de3ab1fb037ee79e8e5c41019334fede08653c2166f5facac381e1bf",
+            "1aef8343d5894b82d534e5271fd426ef98ea784e69ce77e485aac24b84c4076a",
+            "b18a3347382fb1670c03c6ba95260e9a4782abb416af604f433648110719efd1",
+            "88fca654179629bd0b9b53036d2449ac2051be06f838b25b54c369e13b3e86a2",
+            "262820dbff4070aadb817f108d3b21b1242961d8282123016bbb6d69a106989a",
+            "98d74bd620db9732838bee7bb3cec3f460684ca0edfc8817a627c63bfb3fce5e",
+            "defd1bf76f4089259f4d50c107a486335b94e142d1b28fe249abbeaf5660a0b3",
+            "602ac277ae5533ab07a9317bfce143d61825d71dac8ca0a3f31b999f2b35a876"];
+        int total = 0;
+        for (int i = 0; i < compressedHashes.Length; i++)
+        {
+            string path = Path.Combine(directory, $"episode-2-floor-two-mixed-get-oracle-{i + 1:00}.json.gz");
+            byte[] compressed = File.ReadAllBytes(path);
+            Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) == compressedHashes[i],
+                $"C2 mixed potion-and-scroll Get fixture chunk {i + 1} bytes changed.");
+            using var gzip = new GZipStream(new MemoryStream(compressed), CompressionMode.Decompress);
+            using JsonDocument document = JsonDocument.Parse(gzip);
+            JsonElement root = document.RootElement;
+            JsonElement cases = root.GetProperty("cases");
+            int expectedCount = i == compressedHashes.Length - 1 ? 72 : 1000;
+            Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                    root.GetProperty("baseFixtureSha256").GetString() == baseFixtureHash &&
+                    root.GetProperty("resultSha256").GetString() == resultHashes[i] &&
+                    cases.GetArrayLength() == expectedCount,
+                $"C2 mixed potion-and-scroll Get fixture chunk {i + 1} identity or case count changed.");
+            var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            foreach (JsonElement item in cases.EnumerateArray())
+            {
+                digest.AppendData(Convert.FromHexString(item.GetProperty("resultSha256").GetString()!));
+                yield return item;
+            }
+            Require(Convert.ToHexStringLower(digest.GetHashAndReset()) == resultHashes[i],
+                $"C2 mixed potion-and-scroll Get fixture chunk {i + 1} case digest changed.");
+            total += expectedCount;
+        }
+        Require(total == 13072, "C2 mixed potion-and-scroll Get fixture total case count changed.");
     }
 
     static void RunFreeHandPickup(NeImage image)
