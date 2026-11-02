@@ -2496,6 +2496,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         VerifySpecies96Turns(games[1]);
         CheckCapturedLevelNineFirstMovement(games[1]);
         CheckCapturedLevelNineFollowupMovement(games[1]);
+        CheckCapturedLevelTenTrapdoorMovement(games[1]);
         CheckCapturedLevelTenStep(games[1]);
         Console.WriteLine("PASS C2 generated-level movement: native level-three movement onto an ordinary floor-item object preserves its inventory and heap; 22 scene states across levels3–5, captured level-five route, full level-four route, seeded attacks, traps, actor relocation and movement; level-ten actions one through four match native.");
     }
@@ -2533,6 +2534,85 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 native generated viewport update differs for {trace.GetProperty("name").GetString()}.");
         }
         Console.WriteLine("PASS C2 generated viewport movement: native 1028:0464 scroll bounds and position match all12 edge/clamp cases.");
+    }
+
+    static void CheckCapturedLevelTenTrapdoorMovement(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-ten-trapdoor-movement-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+            "b04a275ed05bee678f9350d18aa42ad8a738a368bddfdc99f59cdf95c17f0744")
+            throw new InvalidDataException("C2 level-ten trapdoor movement fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement, arrival = root.GetProperty("arrivalState");
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("builderFixtureSha256").GetString() !=
+                "e02d13de4949f552b51a489a029d2d5ca427fe7b38d766e54dfb26d775426132" ||
+            root.GetProperty("fixtureSha256").GetString() !=
+                "9ef92317dd054916992851fe800b4112c2427121af2b9ff893dddd723dfa44a7")
+            throw new InvalidDataException("C2 level-ten trapdoor movement fixture targets another native arrival.");
+        byte[] sourceData = Convert.FromHexString(arrival.GetProperty("dataSegment").GetString()!);
+        if (ItemStore.Word(sourceData, 0x0096) != 10 || ItemStore.Read32(sourceData, 0x4f70) != 0xee87675e ||
+            arrival.GetProperty("allocations").GetArrayLength() != 107)
+            throw new InvalidDataException("C2 level-ten trapdoor movement source no longer matches its native arrival.");
+        Dictionary<ushort, byte[]> caches = arrival.GetProperty("globalAllocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        int matched = 0;
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            ushort action = trace.GetProperty("action").GetUInt16();
+            byte[] actionData = sourceData.ToArray();
+            Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(arrival.GetProperty("allocations"));
+            Dictionary<byte, byte[]> objects = new();
+            Dictionary<byte, ushort> handles = new();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(actionData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                if (!sourceRecords.TryGetValue(handle, out byte[]? record))
+                    throw new InvalidDataException("C2 trapdoor arrival references a missing map-object allocation.");
+                objects.Add((byte)index, record);
+                handles.Add((byte)index, handle);
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(actionData, ItemStore.Word(actionData, 0x4ef0), sourceRecords),
+                (short)ItemStore.Word(actionData, 0x0388), (short)ItemStore.Word(actionData, 0x038a),
+                new(actionData[0x4e23], actionData[0x4e22]), objects, handles);
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, generatedFloorCaches: caches, capturedLevelTenFloor: true,
+                generatedFloorNextHandle: arrival.GetProperty("nextHandle").GetUInt16());
+            EpisodeTwoMoveResult managed = session.Move(action);
+            byte[] expectedData = Convert.FromHexString(trace.GetProperty("resultDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(trace.GetProperty("resultAllocations"));
+            Dictionary<ushort, byte[]> expectedCaches = trace.GetProperty("resultGlobalAllocations").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                    item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+            Dictionary<ushort, byte[]> actualRecords = session.World.Player.Items.ToDictionary(
+                pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.World.ObjectHandles) actualRecords[pair.Value] = session.World.MapObjects[pair.Key];
+            string expectedMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()).Where(message => message is not null));
+            int difference = FirstDifference(session.World.Player.Data, expectedData, 0x6000);
+            bool recordsMatch = actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                actualRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value));
+            bool cachesMatch = session.GeneratedFloorCaches.Count == expectedCaches.Count && expectedCaches.All(pair =>
+                session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? cache) && cache.AsSpan().SequenceEqual(pair.Value));
+            if (managed.Moved != (trace.GetProperty("nativeReturn").GetInt32() != 0) || difference >= 0 ||
+                !recordsMatch || !cachesMatch || session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16() ||
+                (managed.Message ?? "") != expectedMessage)
+                throw new InvalidDataException($"C2 trapdoor-arrival level-ten action {action} differs from native: " +
+                    $"moved={managed.Moved}, data=0x{difference:X4} " +
+                    $"(managed={session.World.Player.Data[difference]:x2}, native={expectedData[difference]:x2}), " +
+                    $"heap={recordsMatch}, caches={cachesMatch}, " +
+                    $"message='{managed.Message}'/'{expectedMessage}'.");
+            matched++;
+        }
+        if (matched != 8) throw new InvalidDataException("C2 trapdoor-arrival movement fixture did not replay all eight actions.");
+        Console.WriteLine("PASS C2 trapdoor-generated level-ten first movement: all eight native actions match gameplay data, cache, RNG and complete logical heap.");
     }
 
     static void CheckCapturedLevelTenStep(NeImage image)
@@ -2850,6 +2930,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 new(data[0x4e23], data[0x4e22]), objects, handles, sourceCaches);
             var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
                 movementAllowed: true, capturedLevelNineFloor: true,
+                readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30),
                 generatedFloorNextHandle: root.GetProperty("sourceNextHandle").GetUInt16());
             EpisodeTwoMoveResult first = session.Move(4);
             ushort secondAction = trace.GetProperty("action").GetUInt16();
@@ -2859,29 +2940,6 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 if (ItemStore.Word(nativeTrapdoorData, 0x0096) != 10 ||
                     trace.GetProperty("resultAllocations").GetArrayLength() != 107 || nativeTrapdoorData[0x0e12] != 1)
                     throw new InvalidDataException("C2 captured level-nine trapdoor fixture no longer records its native level-ten population and map state.");
-                byte[] beforeData = session.World.Player.Data.ToArray();
-                Dictionary<ushort, byte[]> beforeRecords = session.World.Player.Items.ToDictionary(pair => pair.Key,
-                    pair => pair.Value.ToArray());
-                Dictionary<ushort, byte[]> beforeCaches = session.GeneratedFloorCaches.ToDictionary(pair => pair.Key,
-                    pair => pair.Value.ToArray());
-                ushort? beforeNextHandle = session.GeneratedFloorNextHandle;
-                try
-                {
-                    _ = session.Move(secondAction);
-                    throw new InvalidDataException("C2 level-nine trapdoor branch unexpectedly entered an unrecovered trapdoor-specific level-ten population path.");
-                }
-                catch (NotSupportedException exception) when (exception.Message ==
-                    "C2 level-nine action 4/action 2 reaches an unrecovered trapdoor-specific level-ten population path.")
-                {
-                    if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeData) ||
-                        session.World.Player.Items.Count != beforeRecords.Count || beforeRecords.Any(pair =>
-                            !session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
-                        session.GeneratedFloorCaches.Count != beforeCaches.Count || beforeCaches.Any(pair =>
-                            !session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value)) ||
-                        session.GeneratedFloorNextHandle != beforeNextHandle)
-                        throw new InvalidDataException("C2 level-nine trapdoor refusal mutated the captured action-four state.");
-                }
-                continue;
             }
             byte[] beforeFollowupData = session.World.Player.Data.ToArray();
             Dictionary<ushort, byte[]> beforeFollowupRecords = session.World.Player.Items.ToDictionary(pair => pair.Key,
@@ -2924,9 +2982,9 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 level-nine action 4/{secondAction} differs from native: firstMoved={first.Moved}, data=0x{difference:X4}, heap={recordsMatch}, caches={cachesMatch}, message='{result.Message}'/'{expectedMessage}'.");
             matchedBranches++;
         }
-        if (matchedBranches + refusedBranches != 7 || refusedBranches != 0)
-            throw new InvalidDataException("C2 level-nine follow-up movement did not replay or refuse all seven non-trapdoor branches.");
-        Console.WriteLine($"PASS C2 level-nine follow-up movement: {matchedBranches} second actions after action four match native; the level-ten trapdoor refuses unchanged because its actor population is unrecovered.");
+        if (matchedBranches + refusedBranches != 8 || refusedBranches != 0)
+            throw new InvalidDataException("C2 level-nine follow-up movement did not replay all eight native second actions.");
+        Console.WriteLine($"PASS C2 level-nine follow-up movement: all {matchedBranches} second actions after action four, including the trapdoor transition to level ten, match native.");
     }
 
     static void VerifySpeciesOneDefaultTurn(NeImage image)

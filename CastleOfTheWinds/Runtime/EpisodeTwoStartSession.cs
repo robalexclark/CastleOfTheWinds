@@ -1062,12 +1062,15 @@ public sealed class EpisodeTwoStartSession
                     capturedLevelNineFollowup = false;
                     throw new NotSupportedException("C2 level-nine follow-up movement is recovered only from the captured action-four result state.");
                 }
-                if (action == 2)
-                    throw new NotSupportedException("C2 level-nine action 4/action 2 reaches an unrecovered trapdoor-specific level-ten population path.");
                 capturedLevelNineMovementInProgress = true;
                 EpisodeTwoMoveResult result;
                 try { result = MoveGeneratedDungeonFloor(action); }
                 finally { capturedLevelNineMovementInProgress = false; }
+                if (action == 2 && ItemStore.Word(world.Player.Data, 0x0096) == 10)
+                {
+                    capturedLevelTenFloor = true;
+                    CaptureLevelTenMovementSource();
+                }
                 capturedLevelNineFollowup = false;
                 capturedLevelNineDataSha256 = null;
                 capturedLevelNineHeapSha256 = null;

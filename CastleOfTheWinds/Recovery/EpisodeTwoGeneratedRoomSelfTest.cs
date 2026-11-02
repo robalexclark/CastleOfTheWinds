@@ -59,6 +59,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
         ReplayLevelNineGeneratedBuilder(games[1]);
         ReplayLevelNineCacheSaveBoundary(games[1]);
         ReplayLevelTenGeneratedBuilder(games[1]);
+        ReplayLevelTenTrapdoorGeneratedBuilder(games[1]);
         ReplayLevelElevenGeneratedBuilder(games[1]);
         ReplayLevelTwelveGeneratedBuilder(games[1]);
         ReplayLevelThirteenGeneratedBuilder(games[1]);
@@ -5713,6 +5714,63 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             throw new InvalidDataException("C2 level-ten generated constructor differs from native map, RNG, allocator or complete heap.");
 
         ReplayLevelNineToTenStair(image, root.GetProperty("level10Descent"));
+    }
+
+    static void ReplayLevelTenTrapdoorGeneratedBuilder(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-ten-trapdoor-builder-entry-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+            "e02d13de4949f552b51a489a029d2d5ca427fe7b38d766e54dfb26d775426132")
+            throw new InvalidDataException("C2 level-ten trapdoor constructor fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            root.GetProperty("fixtureSha256").GetString() != "cb2d5801f9b98a40394ca772017ab03cfb3f994f38413c43ad5f8a302ec53557")
+            throw new InvalidDataException("C2 level-ten trapdoor constructor fixture targets another executable or native capture.");
+        byte[] worldCode = image.Data(image.Segments[7]);
+        foreach (JsonProperty instruction in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = instruction.Value;
+            int offset = slice.GetProperty("segmentOffset").GetInt32();
+            byte[] expected = Convert.FromHexString(slice.GetProperty("bytes").GetString()!);
+            if (!worldCode.AsSpan(offset, expected.Length).SequenceEqual(expected) ||
+                Convert.ToHexStringLower(SHA256.HashData(worldCode.AsSpan(offset, expected.Length))) !=
+                    slice.GetProperty("sha256").GetString())
+                throw new InvalidDataException($"C2 level-ten trapdoor native instruction slice {instruction.Name} changed.");
+        }
+        JsonElement input = root.GetProperty("builderInput"), output = root.GetProperty("builderOutput");
+        byte[] data = Convert.FromHexString(input.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = input.GetProperty("allocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records), 64, 64,
+            new(data[0x4e23], data[0x4e22]), new Dictionary<byte, byte[]>(), new Dictionary<byte, ushort>());
+        var items = new ItemStore(world, image);
+        items.RestoreNextHandle(input.GetProperty("nextHandle").GetUInt16());
+        uint seed = output.GetProperty("seed").GetUInt32();
+        RecoveredEpisodeTwoStartWorld generated = EpisodeTwoGeneratedLevelBuilder.Create(image, world, items, seed);
+        byte[] expectedData = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedRecords = output.GetProperty("allocations").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
+                item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
+        int dataDifference = -1;
+        for (int offset = 0; offset < 0x6000; offset++)
+            if (generated.Player.Data[offset] != expectedData[offset]) { dataDifference = offset; break; }
+        ushort recordDifference = items.Records.Keys.Union(expectedRecords.Keys).Order()
+            .FirstOrDefault(handle => !items.Records.TryGetValue(handle, out byte[]? actual) ||
+                !expectedRecords.TryGetValue(handle, out byte[]? expected) || !actual.AsSpan().SequenceEqual(expected));
+        if (dataDifference >= 0 || items.NextHandle != output.GetProperty("nextHandle").GetUInt16() ||
+            items.Records.Count != expectedRecords.Count || recordDifference != 0)
+            throw new InvalidDataException($"C2 level-ten trapdoor constructor differs from native: data@{dataDifference:x4}, " +
+                $"next 0x{items.NextHandle:x4}/0x{output.GetProperty("nextHandle").GetUInt16():x4}, " +
+                $"records {items.Records.Count}/{expectedRecords.Count}, first record 0x{recordDifference:x4}.");
+        Console.WriteLine($"PASS C2 level-nine trapdoor to level-ten generated constructor: native seed 0x{seed:x8}, " +
+            $"{expectedRecords.Count} retained allocations, map, RNG and complete logical heap match.");
     }
 
     static void ReplayLevelElevenGeneratedBuilder(NeImage image)
