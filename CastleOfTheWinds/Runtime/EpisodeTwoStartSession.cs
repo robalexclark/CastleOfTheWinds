@@ -5088,6 +5088,7 @@ public sealed class EpisodeTwoStartSession
          heapHash == "26eec00fe8bdf3454c1e819a6b5f64e8691fe26c7613f26d125c1e0c8b5d6e1c");
 
     static bool IsCapturedLevelSixTenthFrontier(string dataHash, string heapHash) => (dataHash, heapHash) is
+        ("fe2809258270e203f598550cf5d218081171a611500099a321d7f9611d33fb31", "004d5146df7c8bfb651b51063e505e852d8fa05fe2f96ba2ff039fec5de3cad2") or
         ("08cc2eacc92bc8c7157678b7907d903229be7808101d1f5703944e5177c2710d", "ee2087b16a5d7e48ea19530e091fe8cdc41fc51900a2fccd5e4447647f27f6cb") or
         ("afe9501d6dc27adba022aa23ff30d17455e9f9038c871e89928e1010abf9de47", "ee2087b16a5d7e48ea19530e091fe8cdc41fc51900a2fccd5e4447647f27f6cb") or
         ("b518353d550e0829ead283965bb9eebced4f16b4c006de871dfd368e911b4b63", "7252d67f20ede1264b4b8d995536bc61485aaf395f87e8e32d9d3ea7e3765537") or
