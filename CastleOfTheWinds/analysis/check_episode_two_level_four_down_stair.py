@@ -202,10 +202,27 @@ transition = dict(action=10, dosDateTime=[args.dos_date, args.dos_time],
     branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy(),
     constructorEvents=constructor_events, creatureCalls=creature_calls,
     caveBearClockWrites=cave_bear_clock_writes)
+# Continue one native action from the exact post-arrival state through the normal dispatcher.
+arrival_state = snapshot()
+runtime["user_calls"].clear(); runtime["status_calls"].clear()
+native["handler_calls"].clear(); native["branch_calls"].clear(); native["random_calls"].clear()
+move_stack = 0xf000
+cpu.mem_write(base + move_stack, struct.pack("<HHH", 0x2f00, world_selector, 5))
+for register, value in ((UC_X86_REG_CS, player_action_segment["address"] >> 4), (UC_X86_REG_DS, 0xd000),
+                        (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xef00), (UC_X86_REG_SP, move_stack)):
+    cpu.reg_write(register, value)
+cpu.emu_start(player_action_segment["address"], 0, count=10_000_000)
+if (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(native["native"]["UC_X86_REG_IP"])) != (world_selector, 0x2f00):
+    raise RuntimeError("Native level-five follow-up did not return through the player action dispatcher")
+followup_raw = bytes(cpu.mem_read(base, 0x10000))
+followup = dict(action=5, **snapshot(), position=[followup_raw[0x4e23], followup_raw[0x4e22]],
+    statusCalls=runtime["status_calls"].copy(), handlerCalls=native["handler_calls"].copy(),
+    branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy())
+restore(arrival_state)
 result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA256,
     parentResultSha256=parent["result"]["resultSha256"], source=source,
     routeSource=parent["steps"][-1]["output"], actions=actions, steps=steps,
-    stairSource=stair_source, transition=transition,
+    stairSource=stair_source, transition=transition, followup=followup,
     instructionSlices={"movement": parent["result"]["instructionSlices"]["playerMovement"],
         "playerActionDispatcher": dict(segmentIndex=segments.index(player_action_segment), offset=0, length=0x80,
             sha256=hashlib.sha256(player_action_segment["original"][:0x80]).hexdigest()),

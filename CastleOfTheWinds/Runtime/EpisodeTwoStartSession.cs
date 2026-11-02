@@ -258,6 +258,8 @@ public sealed class EpisodeTwoStartSession
     ];
     const string CapturedLevelThirteenFirstMoveInput =
         "51b4ba6992aea5654d223ae9032c851bc2f743611cf4fef322d6034f84614e5f:8b1977ff1a468456fa19441b3fad846b503e0d3c915fc1fe567e2c4115ad3ea3";
+    const string CapturedLevelFiveArrivalFollowupInput =
+        "e85aac4ffa788cf0d7791490af52541a3eb24d7211138c187d2eb1e94040c2d7:3123701810f53d95019ac14dffa636c266037fcde3e576cfac6987ff9ed8c26f";
     const string CapturedLevelThirteenFourthMoveInput =
         "083bb3a07576c65d5468efa5a3f13505574a43259bd30cd587327e5d5cbc983d:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenFirstMoveSearchInput =
@@ -2032,6 +2034,10 @@ public sealed class EpisodeTwoStartSession
             if (currentLevel == 12 && action == 10 && Array.IndexOf(CapturedLevelTwelveRouteStates,
                     Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) + ":" + HashWorldHeap(world)) == 39)
                 return MoveGeneratedDungeonStair(action);
+            if (currentLevel == 5 && action == 5 &&
+                $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
+                CapturedLevelFiveArrivalFollowupInput)
+                return MoveGeneratedDungeonFloor(action);
             if (currentLevel == 19 && action == 10 &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                     "a1e8b66d562415597f565f8207fc103e7116474cce0df7247e7871064ef891a6" &&
@@ -3939,6 +3945,11 @@ public sealed class EpisodeTwoStartSession
                     throw new NotSupportedException($"C2 species24 due turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive = true;
             }
+            else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due >= now)
+            {
+                if (actor[22] != 8 || actor[23] != 48 || due != now)
+                    throw new NotSupportedException("C2 inactive Cave Bear no-due turn is not recovered outside the captured level-five arrival actor.");
+            }
             else if (TryWakeGeneratedDefaultActor(data, actor, now, allowCapturedLevelNineteenDownStairRoute))
                 continue;
             else if (IsCapturedEvilWarriorAdjacentShadow(data, actor, due, now))
@@ -4005,6 +4016,12 @@ public sealed class EpisodeTwoStartSession
                 if (actor[22] != 8 || actor[23] != 48 || due != 0x1baf)
                     throw new InvalidDataException("C2 captured level-five arrival Cave Bear clock differs from the native fixture.");
                 // Native 1078:136b/136e replaces this Cave Bear due clock with the current world clock.
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
+            }
+            else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
+            {
+                if (actor[22] != 8 || actor[23] != 48 || due != now - 0x25)
+                    throw new NotSupportedException("C2 inactive Cave Bear due clock sync is not recovered outside the captured level-five arrival.");
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             }
             else if ((allowCapturedLevelTwentyTenthFrontier || allowCapturedLevelTwentyEleventhFrontier) &&
