@@ -12,6 +12,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string ResultHash = "ed45360a0351bdf58b84d83025ca430ddb9738bf38261cec987e7b9d0774b5c8";
     const string RouteFixtureHash = "0398617913d42caa2cdcd53c25a45ba9031f41ff729ef59675dd3f3f261cccee";
     const string RouteResultHash = "99266aa5a5b9d5b4dc2ca8eb81f25b2b8637f7f61bc8e3f69f2eecc3ee72cdea";
+    const string Tile18RouteFixtureHash = "66e098b3657cebeef2258d931202fc50c022022d0918c890a61863f45bdd8bfd";
+    const string Tile18RouteResultHash = "5a749e44f7ab8458dfaa4cba8d8815825880140e83f7826ae6ab98bfe27e097e";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -427,6 +429,83 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
             fourthData = expected;
         }
         Console.WriteLine("PASS C2 generated Spider route: 72 actions reach level four; 8 first, 64 second, 480 third, 8 fourth, 8 fifth, 8 sixth and 8 seventh route moves match native gameplay, messages, allocator and complete heap.");
+        RunLevelFourTile18Route(image);
+    }
+
+    static void RunLevelFourTile18Route(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-generated-level-four-tile18-route-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) == Tile18RouteFixtureHash,
+            "C2 native level-four tile18 route fixture bytes changed.");
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("sourceFixtureSha256").GetString() == RouteFixtureHash &&
+                root.GetProperty("sourceResultSha256").GetString() == RouteResultHash &&
+                root.GetProperty("resultSha256").GetString() == Tile18RouteResultHash &&
+                root.GetProperty("actions").EnumerateArray().Select(value => value.GetUInt16()).SequenceEqual(
+                    new ushort[] { 2, 4, 4, 4, 5, 6, 6, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4,
+                        6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 6, 6, 6, 8, 8, 7, 8, 8, 7, 6, 6, 6, 7, 8, 8 }),
+            "C2 native level-four tile18 route source or action sequence changed.");
+        foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = property.Value;
+            byte[] segment = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            Require(Convert.ToHexStringLower(SHA256.HashData(segment.AsSpan(offset, length))) ==
+                    slice.GetProperty("sha256").GetString(), $"C2 tile18 route {property.Name} bytes changed.");
+        }
+
+        JsonElement arrival = root.GetProperty("levelFourArrival");
+        byte[] data = Convert.FromHexString(arrival.GetProperty("dataSegment").GetString()!);
+        EpisodeTwoStairConnection? entryStair = EpisodeTwoGeneratedStairRules.FindConnection(data, 9);
+        if (entryStair is not { DestinationLevel: 3 } || entryStair.Value.X != 22 || entryStair.Value.Y != 6)
+            throw new InvalidDataException("C2 level-four arrival stair no longer resolves to its native level-three connection.");
+        Dictionary<ushort, byte[]> records = ReadAllocations(arrival.GetProperty("allocations"));
+        var mapObjects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            mapObjects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), mapObjects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            generatedFloorNextHandle: arrival.GetProperty("nextHandle").GetUInt16());
+        foreach (JsonElement step in root.GetProperty("steps").EnumerateArray())
+        {
+            EpisodeTwoMoveResult result = session.Move(step.GetProperty("action").GetUInt16());
+            JsonElement output = step.GetProperty("output");
+            byte[] expected = Convert.FromHexString(output.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(output.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(session);
+            string message = string.Join("\n", step.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            bool nativeMoved = data[0x4e23] != expected[0x4e23] || data[0x4e22] != expected[0x4e22];
+            bool matches = result.Moved == nativeMoved && result.Message == (message.Length == 0 ? null : message) &&
+                LevelFourRouteDataMatches(session.World.Player.Data, expected, output.GetProperty("nextPointer").GetUInt16()) &&
+                session.GeneratedFloorNextHandle == output.GetProperty("nextHandle").GetUInt16() &&
+                actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                    actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+            if (step.GetProperty("handlerCalls").GetArrayLength() != 0 ||
+                step.GetProperty("randomCalls").GetArrayLength() != 0 || !matches)
+                throw new InvalidDataException($"C2 generated level-four route action {step.GetProperty("action").GetUInt16()} differs from native gameplay, messages, allocator or complete heap.");
+            data = expected;
+        }
+        if (data[0x4e23] != 10 || data[0x4e22] != 23 || data[0x0cf2 + (23 * 64 + 10) * 3] != 18 ||
+            EpisodeTwoGeneratedStairRules.FindConnection(data, 9) is not null)
+            throw new InvalidDataException("C2 generated level-four route no longer reaches tile 0x12 at (10,23), which has no stair connection.");
+        Console.WriteLine("PASS C2 generated level-four tile18 route: 45 native moves reach (10,23), including hidden-glyph slow effect, with gameplay data, messages, allocator and complete heap matching.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

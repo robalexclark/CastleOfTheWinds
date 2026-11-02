@@ -71,8 +71,10 @@ internal static class EpisodeTwoDungeonTrapActions
 
     internal static string[] Trigger(NeImage image, Span<byte> data,
         IReadOnlyDictionary<byte, byte[]> objects, IReadOnlyDictionary<byte, ushort> handles,
-        ItemStore items, byte[] tileDefinitions, IReadOnlyList<byte> categories, byte[] roomMarkers, byte index)
+        ItemStore items, byte[] tileDefinitions, IReadOnlyList<byte> categories, byte[] roomMarkers, byte index,
+        out bool removedMapObject)
     {
+        removedMapObject = false;
         var position = new MapPosition(data[0x4e23], data[0x4e22]);
         int cell = Cell(position);
         if (data[cell + 2] != index || !objects.TryGetValue(index, out byte[]? trap) ||
@@ -307,8 +309,7 @@ internal static class EpisodeTwoDungeonTrapActions
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 13)
             {
                 data[cell + 2] = 0;
-                BinaryPrimitives.WriteUInt16LittleEndian(data[(0x4a66 + index * 2)..], 0);
-                BinaryPrimitives.WriteUInt16LittleEndian(data[0x4a66..], handle);
+                removedMapObject = true;
             }
         }
         else if (kind == 8)
@@ -319,8 +320,7 @@ internal static class EpisodeTwoDungeonTrapActions
             if (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 12)
             {
                 data[cell + 2] = 0;
-                BinaryPrimitives.WriteUInt16LittleEndian(data[(0x4a66 + index * 2)..], 0);
-                BinaryPrimitives.WriteUInt16LittleEndian(data[0x4a66..], handle);
+                removedMapObject = true;
             }
         }
         else if (kind == 10)
@@ -344,8 +344,7 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
             data[cell + 2] = 0;
-            BinaryPrimitives.WriteUInt16LittleEndian(data[(0x4a66 + index * 2)..], 0);
-            BinaryPrimitives.WriteUInt16LittleEndian(data[0x4a66..], handle);
+            removedMapObject = true;
         }
         else if (kind != 1 || hidden) trap[4] |= 0x80;
         trapRecord[4] = trap[4];

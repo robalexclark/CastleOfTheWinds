@@ -2628,10 +2628,29 @@ public sealed class EpisodeTwoStartSession
                 [transition.Message], actionAlreadyAdvanced: false);
         }
         byte triggeredTrapKind = supportedSpikeTrap ? (byte)(stagedWorld.MapObjects[trapIndex][4] & 0x7f) : (byte)0;
-        string[] trapMessages = supportedSpikeTrap
-            ? EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects, stagedWorld.ObjectHandles, items,
-                tileDefinitions, tileCategories, tileRevealMarkers, trapIndex)
-            : [];
+        string[] trapMessages = [];
+        if (supportedSpikeTrap)
+        {
+            trapMessages = EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects,
+                stagedWorld.ObjectHandles, items, tileDefinitions, tileCategories, tileRevealMarkers, trapIndex,
+                out bool removedMapObject);
+            if (removedMapObject)
+            {
+                var mapObjects = stagedWorld.MapObjects.ToDictionary();
+                var objectHandles = stagedWorld.ObjectHandles.ToDictionary();
+                ushort handle = objectHandles[trapIndex];
+                mapObjects.Remove(trapIndex);
+                objectHandles.Remove(trapIndex);
+                ItemStore.Put(data, 0x4a66 + trapIndex * 2, (ushort)0);
+                if (ItemStore.Word(data, 0x4a66) == 0)
+                {
+                    items.Record(handle).AsSpan().Clear();
+                    ItemStore.Put(data, 0x4a66, handle);
+                }
+                else items.Free(handle);
+                stagedWorld = stagedWorld with { MapObjects = mapObjects, ObjectHandles = objectHandles };
+            }
+        }
         if (supportedSpikeTrap && triggeredTrapKind is 14 or 18)
         {
             movementElapsed = ActionCostRules.ScaleRatio(

@@ -1,4 +1,4 @@
-"""Capture native movement from the exact level-four arrival to its up stair."""
+"""Capture native movement from the exact level-four arrival to tile 0x12."""
 import contextlib
 import gzip
 import hashlib
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 SOURCE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
-OUTPUT = EVIDENCE / "episode-2-generated-level-four-up-stair-oracle.json.gz"
+OUTPUT = EVIDENCE / "episode-2-generated-level-four-tile18-route-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 SOURCE_FIXTURE_HASH = "0398617913d42caa2cdcd53c25a45ba9031f41ff729ef59675dd3f3f261cccee"
 SOURCE_RESULT_HASH = "99266aa5a5b9d5b4dc2ca8eb81f25b2b8637f7f61bc8e3f69f2eecc3ee72cdea"
@@ -87,7 +87,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceFixtureSha256=hashlib.sha256(sourc
             sha256=hashlib.sha256(segments[17]["original"][0xf6:0xf6 + 256 * 4]).hexdigest()),
         "trapDispatcher": dict(segmentIndex=14, offset=0x0c64, length=0x1a23 - 0x0c64,
             sha256=hashlib.sha256(segments[14]["original"][0x0c64:0x1a23]).hexdigest())},
-    limitation="One exact native-generated level-four arrival follows 45 captured moves to the up stair at (10,23). It triggers the recorded hidden-glyph slow effect; no actor handler or RNG executes. The stair climb itself is not captured by this fixture.")
+    limitation="One exact native-generated level-four arrival follows 45 captured moves to tile 0x12 at (10,23). The coordinate is absent from the native level-four stair-connection table, so no stair transition is claimed. The route triggers the recorded hidden-glyph slow effect; no actor handler or RNG executes.")
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(steps), finalPosition=steps[-1]["position"],
