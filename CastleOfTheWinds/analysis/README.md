@@ -1511,7 +1511,7 @@ Native `10a8:01e0` indices18–22 follow `10a8:13a4`, whose shipped action time 
 
 ### Episode I recorded stair route reopened through level6 — 2026-10-25
 
-`LevelWorld.CanEnterPlayerRoute` and `RequirePlayerRoute` admit only level5's recorded down entries0/1 into level6. The native-backed `DungeonEntrySelfTest` enters that floor and returns through each matching cached level5 up stair; random trapdoor entry and unlinked level7–20 travel stay guarded. A fresh Release HTTP server passed `check_dungeon_entry_http.py`: the sampled route reached levels3→4→5→6 in46/2/47 moves and returned to cached level5 through a recorded up stair. Release self-tests pass348 groups. C2 public travel remains capped at generated levels3–5; exact internal level-six constructor replays now cover four captured input/seed pairs, while general level-six construction and its public stair route remain guarded.
+Historical checkpoint: `LevelWorld.CanEnterPlayerRoute` admitted level5's recorded down entries0/1 into level6, and the native-backed `DungeonEntrySelfTest` entered and returned through the matching cached stairs. At that checkpoint C2 public travel was still capped at generated levels3–5, with level-six construction and stairs covered only by exact internal fixtures. Later entries in this log and the current `INTEGRATION_STATUS.md` supersede that boundary: sampled Episode I public routes reach and return from level6, while Episode II has captured public level-six entry/movement and recorded deeper routes. Those later checks do not prove general seed reachability or unrestricted level-six actions.
 
 ### Magic Arrow generated-population targets — 2026-10-20
 

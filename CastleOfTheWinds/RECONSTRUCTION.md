@@ -44,7 +44,11 @@ The supplied `../castwind/castle1/CHANGES.DOC` documents version 1.1 behaviors, 
 5. Run the original in an isolated Windows 3.1-compatible runtime. Record character creation, movement, inventory, combat, spell casting, level transitions and save/reload. Compare both episodes against the C# implementation, controlling randomness where possible.
 6. Build the game UI against those recovered models and original assets, then verify keyboard/mouse commands and rendering against the original.
 
-Current coverage: resource/layout recovery and menus are implemented and checked. The first character-allocation rule has now been translated and compared against original instructions as described below. Full dialogs, cursors, help files, metafiles, remaining gameplay, saves and Windows runtime fidelity remain unresolved.
+Current coverage: the repository now contains substantial native-backed C# gameplay for both episodes, including generated-floor construction, combat, creature turns, items, transitions, story state and selected save/load paths. It remains a partial reconstruction: generated-floor session routes and actor/item behavior are admitted only for recovered states, full NE import/handler coverage is incomplete, and complete dialog, cursor, help, metafile, save lifecycle and Windows 3.1 fidelity remain unresolved.
+
+### Current port boundary — 2026-11-03
+
+The current Release build succeeds with zero warnings or errors. A fresh `dotnet run --project CastleOfTheWinds -c Release --no-build -- --self-test` completed on 2026-11-03 with exit code 0 and 905 `PASS` lines. This validates the registered fixture suite, not unrestricted gameplay. Episode I has public sampled stair routes through generated levels 3–6 and later recorded routes; Episode II has native-backed movement and constructor chains into deeper levels, but many public movement and action paths still require captured state fingerprints. For example, level-six consumable use remains guarded because its action advances time with scheduled actors; this was confirmed by inspecting the native level-six actor roster, not by admitting a substitute path. See `INTEGRATION_STATUS.md` for the current detailed boundary and `analysis/README.md` for fixture provenance and limitations.
 
 
 ## Native-code milestone: direct Ghidra route established

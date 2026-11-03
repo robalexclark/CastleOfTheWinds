@@ -1,5 +1,9 @@
 # Integration status — 2026-11-03
 
+### Release verification — 2026-11-03
+
+`dotnet build -c Release` succeeds with zero warnings or errors. A fresh `dotnet run -c Release --no-build -- --self-test` exits 0 with 905 `PASS` entries, including registered native-backed creature, item, movement, constructor, transition and save/load fixtures. This is regression evidence for those captured paths; uncaptured behavior remains explicitly guarded and the complete campaigns are unfinished.
+
 ### Episode II level-four Thief Scroll theft — 2026-11-03
 
 Extended the exact slot4 Thief theft path to one additional native factory item: kind2/subtype8 Scroll record `0208e803000000005402110069100000080000000000`. The original `1078:5262` path removes this item and its curse-flag check does not call the cursed-item callback for the captured `0x54` flags. Release replay matches the success text, unchanged Thief HP, inventory ownership, full heap and all ten RNG bounds. Fixture `episode-2-level-four-thief-scroll-theft-oracle.json.gz` compressed/result SHA256: `89887afa8e3e6d35d9d7839840f6e4e166d662b981c945c51d3db7bce9eb12cb` / `53a0c4f18158851071704f13bbae3ea7c7d1197060ee7e67709522a2397f356e`. Other item records remain guarded.
