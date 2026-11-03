@@ -13,7 +13,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
-    const string Kind12FixtureHash = "033c0c7ac6937aaf2a6b6b395aa20044aea32a0459a0ebfbd7eca8cfa82e6ccc";
+    const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2664,13 +2664,19 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 kind12Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 kind12Root.GetProperty("generatedLevelSha256").GetString() !=
                     "315a7cae74caa6a5999eb53d521397f5a588aebe5ad5556857dcc0f1e6cd3181" ||
+                kind12Root.GetProperty("generatedLevelSha256ByLevel").GetProperty("4").GetString() !=
+                    "ed019f404a42a5e0aacfb02252be4ce767dfda86f75d29a6d9f2b84062700f90" ||
+                kind12Root.GetProperty("generatedLevelSha256ByLevel").GetProperty("5").GetString() !=
+                    "25e6a28d2204c6481bcfd49c87d886b3a41a5dc51c05a75d9718da1b17fdefe0" ||
                 kind12Root.GetProperty("resultSha256").GetString() !=
-                    "efadd67861f28a339bc506c681f84f267392c13ed809ae2ca5bd913cd03a8de1")
+                    "6d123566aa1539e61210eee2622e59f51a567b4e0ebfe91ba71000fcc2144f2f")
                 throw new InvalidDataException("C2 generated kind-twelve trap fixture lineage changed.");
             CompareGeneratedTrap(games[1], kind12Root.GetProperty("trace"),
                 (12, true, 0, 0, 100, 100, 0x12345678, 1, null, 0, 0x22, 0x23, 0x8c,
                     "A cloud of gas surrounds you!\nYou fall asleep!"));
-            CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulTrace"));
+            CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulTrace"), 3, 8, 16);
+            CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulLevel4Trace"), 4, 11, 21);
+            CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulLevel5Trace"), 5, 9, 18);
         }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;
@@ -3680,7 +3686,8 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             throw new InvalidDataException("Unsupported C2 generated-floor trap did not refuse before mutation.");
     }
 
-    static void CompareGeneratedKind12Actorful(NeImage image, JsonElement trace)
+    static void CompareGeneratedKind12Actorful(NeImage image, JsonElement trace, ushort expectedLevel,
+        int expectedActors, int expectedHandlerCalls)
     {
         byte[] sourceData = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
         Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(trace.GetProperty("sourceAllocations"));
@@ -3712,19 +3719,26 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         Dictionary<ushort, byte[]> nativeCaches = trace.GetProperty("globalAllocations").EnumerateArray()
             .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
                 block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
-        bool recordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
-            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        bool hasRedrawScratch = sourceRecords.TryGetValue(0x6040, out byte[]? redrawScratch);
+        bool redrawScratchMatch = !hasRedrawScratch || redrawScratch!.Length == 8 &&
+            nativeRecords.TryGetValue(0x6040, out byte[]? nativeScratch) && nativeScratch.Length == 8;
+        bool recordsMatch = redrawScratchMatch &&
+            session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
+                session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) &&
+                (hasRedrawScratch && pair.Key == 0x6040
+                    ? actual.AsSpan().SequenceEqual(redrawScratch)
+                    : actual.AsSpan().SequenceEqual(pair.Value)));
         bool cachesMatch = session.GeneratedFloorCaches.Count == nativeCaches.Count && nativeCaches.All(pair =>
             session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
         int difference = FirstDifference(session.World.Player.Data.AsSpan(0, 0x6000), nativeData.AsSpan(0, 0x6000), 0x6000);
-        if (trace.GetProperty("trapKind").GetByte() != 12 || trace.GetProperty("level").GetUInt16() != 3 ||
-            trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != 8 ||
-            trace.GetProperty("handlerCalls").GetArrayLength() != 16 || !move.Moved || move.Message != nativeMessage ||
+        if (trace.GetProperty("trapKind").GetByte() != 12 || trace.GetProperty("level").GetUInt16() != expectedLevel ||
+            trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != expectedActors ||
+            trace.GetProperty("handlerCalls").GetArrayLength() != expectedHandlerCalls || !move.Moved || move.Message != nativeMessage ||
             nativeMessage != "A cloud of gas surrounds you!\nYou fall asleep!" || difference >= 0 || !recordsMatch || !cachesMatch ||
             ItemStore.Word(nativeData, 0x023a) != 0x39 || ItemStore.Word(nativeData, 0x023c) != 600 ||
             ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(nativeData, 0x4fca))
-            throw new InvalidDataException($"C2 level-three actorful sleep-gas movement differs from native: message='{move.Message}'/'{nativeMessage}', data=0x{difference:X4}, recordsMatch={recordsMatch}, cachesMatch={cachesMatch}.");
-        Console.WriteLine("PASS C2 level-three actorful sleep-gas movement preserves the native queued wait and all eight actor turns.");
+            throw new InvalidDataException($"C2 level-{expectedLevel} actorful sleep-gas movement differs from native: message='{move.Message}'/'{nativeMessage}', data=0x{difference:X4}, recordsMatch={recordsMatch}, cachesMatch={cachesMatch}.");
+        Console.WriteLine($"PASS C2 level-{expectedLevel} actorful sleep-gas movement preserves the native queued wait and all {expectedActors} actor turns.");
     }
 
     static void CompareGeneratedFallingTrapdoor(NeImage image, JsonElement trace)

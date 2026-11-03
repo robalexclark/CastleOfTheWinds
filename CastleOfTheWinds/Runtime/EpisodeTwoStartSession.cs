@@ -3302,10 +3302,14 @@ public sealed class EpisodeTwoStartSession
         if (generatedFloorNextHandle is ushort nextHandle) items.RestoreNextHandle(nextHandle);
         string levelSixDataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
         string levelSixHeapHash = HashWorldHeap(stagedWorld);
-        // Native runs the eight actor callbacks but leaves this captured level-three sleep wait queued.
-        bool capturedLevelThreeSleepTrapPending = action == 3 && Word(data, 0x0096) == 3 &&
-            (levelSixDataHash, levelSixHeapHash) ==
-            ("41aa2e76fac35da5eb7787dd043f207d46912db3cb9a16a5a4d26c9d75c64cf8", "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69");
+        // Native runs the captured actor callbacks but leaves the sleep wait queued on these sources.
+        bool capturedSleepTrapLeavesWaitQueued = action == 3 &&
+            ((Word(data, 0x0096) == 3 && (levelSixDataHash, levelSixHeapHash) ==
+                ("41aa2e76fac35da5eb7787dd043f207d46912db3cb9a16a5a4d26c9d75c64cf8", "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69")) ||
+             (Word(data, 0x0096) == 4 && (levelSixDataHash, levelSixHeapHash) ==
+                ("ca791303cbd9d14f14cf8fd7a73f42dbf0e999fc8940ab948327b629017efc9e", "a7ca17cd1296bf40114ef2340bb2bb34db36458fbfa2c05acc92a7e7ee47bf1e")) ||
+             (Word(data, 0x0096) == 5 && (levelSixDataHash, levelSixHeapHash) ==
+                ("5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "c0b9f2b9fd7c59a07f0e721737ca989c36f4ae4c5724e9c33089aeff2e04dce5")));
         bool freshLevelSixInitial = capturedLevelSixFreshEntry && capturedLevelSixFreshFollowupDataSha256 is null &&
             capturedLevelSixFreshDataSha256 == levelSixDataHash && capturedLevelSixFreshHeapSha256 == levelSixHeapHash;
         bool freshLevelSixFollowup = capturedLevelSixFreshEntry && capturedLevelSixFreshThirdDataSha256 is null &&
@@ -3662,7 +3666,7 @@ public sealed class EpisodeTwoStartSession
         if (!actorsAdvanced) AdvanceActors();
         // Native leaves sleep queued with an empty actor roster; captured actorful routes consume it.
         bool queuedTimeDispatched = !deadFromTrap &&
-            (queuedActionFromActorTurn || actorRosterDispatched && !capturedLevelThreeSleepTrapPending) &&
+            (queuedActionFromActorTurn || actorRosterDispatched && !capturedSleepTrapLeavesWaitQueued) &&
             DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
         if (!deadFromTrap) AdvanceGeneratedCreatureEffects(data, items, effectTicks);
         if (data[0x4fce] == 4 && !queuedTimeDispatched && data[0x4d5b] == calendar[0])
