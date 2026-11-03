@@ -1724,6 +1724,103 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             root.GetProperty("resultSha256").GetString() != result || matched + refused != 16)
             throw new InvalidDataException($"C2 level-six gas third-move fixture result differs: {matched} matched, {refused} refused.");
         Console.WriteLine($"PASS C2 level-six gas third frontier: {matched} directions match native; {refused} unsupported blocked outcomes refuse atomically.");
+        ReplayLevelSixGasFourthMoves(image, root, nativeClock);
+    }
+
+    static void ReplayLevelSixGasFourthMoves(NeImage image, JsonElement parent, DateTime nativeClock)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-gas-fourth-moves-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
+                "7e21895983c1ba2adc052d04ef1d60686c22f4debca044f1664fe69deaf42e45")
+            throw new InvalidDataException("C2 level-six gas fourth-move fixture bytes changed.");
+        using var stream = new MemoryStream(compressed);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using var oracle = JsonDocument.Parse(gzip);
+        JsonElement root = oracle.RootElement;
+        if (root.GetProperty("parentFixtureSha256").GetString() !=
+                "4836484153ee31f327c79c44f31c14b1b606f1694bea90a4792d735988294a7d" ||
+            root.GetProperty("parentResultSha256").GetString() != parent.GetProperty("resultSha256").GetString() ||
+            root.GetProperty("cases").GetArrayLength() != 32)
+            throw new InvalidDataException("C2 level-six gas fourth-move fixture lineage differs.");
+        using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        digest.AppendData(Convert.FromHexString(root.GetProperty("parentResultSha256").GetString()!));
+        int matched = 0, refused = 0;
+        foreach (JsonElement testCase in root.GetProperty("cases").EnumerateArray())
+        {
+            ushort secondAction = testCase.GetProperty("secondAction").GetUInt16();
+            ushort thirdAction = testCase.GetProperty("thirdAction").GetUInt16();
+            ushort action = testCase.GetProperty("action").GetUInt16();
+            JsonElement expected = testCase.GetProperty("state");
+            digest.AppendData(Convert.FromHexString(expected.GetProperty("sha256").GetString()!));
+            digest.AppendData(System.Text.Encoding.UTF8.GetBytes(
+                $"{{\"firstAction\":1,\"secondAction\":{secondAction},\"thirdAction\":{thirdAction},\"action\":{action},\"actionAx\":{testCase.GetProperty("actionAx").GetInt32()},\"trace\":{testCase.GetProperty("trace").GetRawText()}}}"));
+            var firstMoves = LoadLevelSixFirstMoveSource();
+            var objects = new Dictionary<byte, byte[]>();
+            var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(firstMoves.Data, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                if (!firstMoves.Records.TryGetValue(handle, out byte[]? record) || record.Length != 8)
+                    throw new InvalidDataException($"C2 level-six gas fourth-move source has unresolved map object {index}.");
+                objects.Add((byte)index, record);
+                handles.Add((byte)index, handle);
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(firstMoves.Data, ItemStore.Word(firstMoves.Data, 0x4ef0), firstMoves.Records),
+                (short)ItemStore.Word(firstMoves.Data, 0x0388), (short)ItemStore.Word(firstMoves.Data, 0x038a),
+                new(firstMoves.Data[0x4e23], firstMoves.Data[0x4e22]), objects, handles);
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true, readLocalClock: () => nativeClock,
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorCaches: firstMoves.Caches, generatedFloorNextHandle: firstMoves.NextHandle,
+                capturedLevelSixFreshEntry: true);
+            if (!session.Move(1).Moved || !session.Move(secondAction).Moved || !session.Move(thirdAction).Moved)
+                throw new InvalidDataException($"C2 level-six gas prefix [1,{secondAction},{thirdAction}] did not reach its fourth-move source.");
+            byte[] beforeData = session.World.Player.Data.ToArray();
+            byte[] expectedData = Convert.FromHexString(expected.GetProperty("dataSegment").GetString()!);
+            bool expectedMoved = expectedData[0x4e23] != beforeData[0x4e23] || expectedData[0x4e22] != beforeData[0x4e22];
+            Dictionary<ushort, byte[]> beforeRecords = SnapshotLevelSixRecords(session.World);
+            Dictionary<ushort, byte[]> beforeCaches = session.GeneratedFloorCaches.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            ushort? beforeNextHandle = session.GeneratedFloorNextHandle;
+            EpisodeTwoMoveResult actual;
+            try { actual = session.Move(action); }
+            catch (NotSupportedException exception) when (!expectedMoved)
+            {
+                if (!session.World.Player.Data.AsSpan().SequenceEqual(beforeData) ||
+                    !RecordsEqual(SnapshotLevelSixRecords(session.World), beforeRecords) ||
+                    session.GeneratedFloorNextHandle != beforeNextHandle ||
+                    !RecordsEqual(session.GeneratedFloorCaches, beforeCaches))
+                    throw new InvalidDataException($"C2 level-six gas fourth action{action} changed state before refusing: {exception.Message}");
+                refused++;
+                continue;
+            }
+            catch (NotSupportedException exception)
+            {
+                throw new InvalidDataException($"C2 level-six gas fourth moving action{action} after [1,{secondAction},{thirdAction}] refused.", exception);
+            }
+            string expectedMessage = string.Join("\n", expected.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!).Where(message => message.Length != 0));
+            Dictionary<ushort, byte[]> expectedRecords = expected.GetProperty("allocations").EnumerateArray()
+                .ToDictionary(record => record.GetProperty("handle").GetUInt16(), record => Convert.FromHexString(record.GetProperty("hex").GetString()!));
+            Dictionary<ushort, byte[]> expectedCaches = expected.GetProperty("globalAllocations").EnumerateArray()
+                .ToDictionary(block => block.GetProperty("handle").GetUInt16(), block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+            bool recordsMatch = RecordsEqual(SnapshotLevelSixRecords(session.World), expectedRecords);
+            bool cachesMatch = RecordsEqual(session.GeneratedFloorCaches, expectedCaches);
+            int diff = Enumerable.Range(0, 0x6000).FirstOrDefault(i => session.World.Player.Data[i] != expectedData[i], -1);
+            if (actual.Moved != expectedMoved || (actual.Message ?? "") != expectedMessage || diff >= 0 ||
+                ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(expectedData, 0x4fca) ||
+                !recordsMatch || !cachesMatch || session.GeneratedFloorNextHandle != expected.GetProperty("nextHandle").GetUInt16())
+                throw new InvalidDataException($"C2 level-six gas fourth action{action} after [1,{secondAction},{thirdAction}] differs: moved {actual.Moved}/{expectedMoved}, data {diff}, records {recordsMatch}, caches {cachesMatch}.");
+            matched++;
+        }
+        string result = Convert.ToHexStringLower(digest.GetHashAndReset());
+        if (result != "5661e03288e2bbf86d930faa6be67322e21199cd835aca26b9aa7e05bccf52f8" ||
+            root.GetProperty("resultSha256").GetString() != result || matched + refused != 32)
+            throw new InvalidDataException($"C2 level-six gas fourth-move fixture result differs: {matched} matched, {refused} refused.");
+        Console.WriteLine($"PASS C2 level-six gas fourth frontier: {matched} directions match native; {refused} unsupported blocked outcomes refuse atomically.");
     }
 
     static Dictionary<ushort, byte[]> SnapshotLevelSixRecords(RecoveredEpisodeTwoStartWorld world)
