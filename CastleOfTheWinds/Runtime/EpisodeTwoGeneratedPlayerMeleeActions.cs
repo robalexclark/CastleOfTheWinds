@@ -113,7 +113,10 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
          actor.Length == 50 && actor[1] == 41 && actor[18] == 4 && actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380071022c0091062a0051")));
 
     internal static bool SupportsLevelFourCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 4 &&
-        (actor.Length == 38 && actor[1] == 73 && actor[18] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
+        (actor.Length == 38 && actor[18] == 1 &&
+            (actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
+             actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
+             actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) ||
          actor.Length == 42 && actor[1] == 98 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041")));
 
 
