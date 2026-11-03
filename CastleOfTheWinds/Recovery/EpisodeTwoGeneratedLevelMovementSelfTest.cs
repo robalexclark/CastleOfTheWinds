@@ -14,7 +14,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
-    const string TimeEffectTrapFixtureHash = "011acf5b0bf0358871e9ab973f7ca1e38ca9cee39bc2a4152b20f1d6174b3639";
+    const string TimeEffectTrapFixtureHash = "e72405f74133466b88e2508b38a42c5cc20b953b413cc1f5778215015d75d1c2";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2690,7 +2690,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (timeEffectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
                 timeEffectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 timeEffectRoot.GetProperty("resultSha256").GetString() !=
-                    "b9e8f263f3306dee5e384f1cd62d43113ade8e3fbf1661236831cb824021f0c2")
+                    "91d4a2342c8d81d4bcc40ba28c3dc3bb96811bd78e90dfffabcb38d83b264b34")
                 throw new InvalidDataException("C2 generated time-effect trap fixture lineage changed.");
             string[] generatedLevelHashes = [
                 "d97aa3c5c7c35f49bc4a7426a9da9191c8e4fc7a62ca8c823aa6a8fcecc54c70",
@@ -2718,7 +2718,26 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     (outcome.Kind, true, 0, 0, 100, 100, 0x12345678, 0, null, 0,
                         outcome.Terrain, outcome.Flags, outcome.TrapState, outcome.Message));
             }
-            Console.WriteLine("PASS C2 generated time-effect traps: six kind-14/18 cases across levels 3-5.");
+            JsonElement[] actorfulTraces = timeEffectRoot.GetProperty("actorfulTraces").EnumerateArray().ToArray();
+            if (actorfulTraces.Length != outcomes.Length)
+                throw new InvalidDataException("C2 actorful generated time-effect trap trace count changed.");
+            int[] actorCounts = [8, 3, 11, 11, 3, 9];
+            int[] handlerCounts = [16, 6, 21, 21, 6, 18];
+            for (int index = 0; index < actorfulTraces.Length; index++)
+            {
+                JsonElement trace = actorfulTraces[index];
+                if (trace.GetProperty("generatedLevelSha256").GetString() != generatedLevelHashes[index])
+                    throw new InvalidDataException("C2 actorful generated time-effect trap map lineage changed.");
+                if (trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != actorCounts[index] ||
+                    trace.GetProperty("handlerCalls").GetArrayLength() != handlerCounts[index])
+                    throw new InvalidDataException("C2 actorful generated time-effect trap scheduler trace changed.");
+                var outcome = outcomes[index];
+                byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+                CompareGeneratedTrap(games[1], trace,
+                    (outcome.Kind, true, 0, 0, 100, 100, ItemStore.Read32(nativeData, 0x4fca), 0, null, 0,
+                        outcome.Terrain, outcome.Flags, outcome.TrapState, outcome.Message));
+            }
+            Console.WriteLine("PASS C2 generated time-effect traps: six isolated and six actorful kind-14/18 cases across levels 3-5.");
         }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;
@@ -3710,7 +3729,8 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             session.World.Player.Data[0x4fce] != expected.Phase || nativeData[0x4fce] != expected.Phase ||
             nativeDeathReason != (expected.DeathReason ?? "") || managedDeathReason != (expected.DeathReason ?? "") ||
             ItemStore.Read32(nativeData, 0x4fca) != expected.Random || !recordsMatch ||
-            ItemStore.Word(sourceRecords[ItemStore.Word(sourceData, 0x4fd2)], 0) != 0)
+            trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() == 0 &&
+                ItemStore.Word(sourceRecords[ItemStore.Word(sourceData, 0x4fd2)], 0) != 0)
             throw new InvalidDataException($"C2 generated-floor trap kind {expected.Kind} differs: moved={move.Moved}, message='{move.Message}'/'{nativeMessage}', dataDifference=0x{dataDifference:X4}, random=0x{ItemStore.Read32(session.World.Player.Data, 0x4fca):X8}/0x{ItemStore.Read32(nativeData, 0x4fca):X8}, health={ItemStore.Word(session.World.Player.Data, 0x4e02)}/{ItemStore.Word(nativeData, 0x4e02)}, recordsMatch={recordsMatch}.");
 
         byte[] guardedData = sourceData.ToArray();

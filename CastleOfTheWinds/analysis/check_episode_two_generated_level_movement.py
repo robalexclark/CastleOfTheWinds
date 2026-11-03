@@ -958,12 +958,17 @@ try:
         (14, 5, "episode-2-generated-level-generator-level5-alt-seed-20261104.json.gz"),
         (18, 5, "episode-2-generated-level-generator-level5-alt-seed-20261028.json.gz")]
     time_effect_trap_traces = []
+    actorful_time_effect_trap_traces = []
     for effect_trap_kind, effect_trap_level, effect_generator in time_effect_trap_sources:
         effect_trap_state, effect_generator_hash = generated_trap_state(effect_generator, effect_trap_level)
         effect_trace = capture_trap(0x12345678, 0, 0, 100, effect_trap_kind,
             source_state=effect_trap_state, source_trap_kind=effect_trap_kind)
         effect_trace["generatedLevelSha256"] = effect_generator_hash
         time_effect_trap_traces.append(effect_trace)
+        actorful_trace = capture_trap(0x12345678, 0, 0, 100, effect_trap_kind,
+            source_state=effect_trap_state, source_trap_kind=effect_trap_kind, isolate_scheduler=False)
+        actorful_trace["generatedLevelSha256"] = effect_generator_hash
+        actorful_time_effect_trap_traces.append(actorful_trace)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
@@ -1093,7 +1098,8 @@ time_effect_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=BASE_FIXTU
     instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
         sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
     traces=time_effect_trap_traces,
-    limitations=["Kinds14 and18 are captured on one generated map per level3,4,5 with isolated actor rosters; other seeds, actor turns and expiry durations remain unproved."])
+    actorfulTraces=actorful_time_effect_trap_traces,
+    limitations=["Kinds14 and18 are captured on one generated map per level3,4,5 with isolated and original actor rosters; other seeds and expiry durations remain unproved."])
 time_effect_result["resultSha256"] = hashlib.sha256(
     json.dumps(time_effect_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 TIME_EFFECT_OUTPUT = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
