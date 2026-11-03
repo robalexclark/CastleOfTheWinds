@@ -120,6 +120,11 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, unsupported),
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
+        JsonElement[] levelThreeOgre = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
+            trace.GetProperty("targetSpecies").GetInt32() == 19).ToArray();
+        Require(levelThreeOgre.Length == 1,
+            "C2 native level-three Huge Ogre melee capture changed.");
+        CheckOgreDescriptor(levelThreeOgre[0], 3);
         JsonElement[] capturedLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
             trace.GetProperty("targetSpecies").GetInt32() is 12 or 19 or 20 or 54 or 73 or 98 or 100 or 105).ToArray();
         Require(capturedLevelFourMelee.Length == 16 && capturedLevelFourMelee.All(trace =>
@@ -168,6 +173,31 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, record) &&
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, unsupported),
                 $"C2 level-five species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
+        JsonElement[] levelFiveOgre = additional.Where(trace => trace.GetProperty("level").GetInt32() == 5 &&
+            trace.GetProperty("targetSpecies").GetInt32() == 19).ToArray();
+        Require(levelFiveOgre.Length == 2,
+            "C2 native level-five Huge Ogre melee captures changed.");
+        foreach (JsonElement trace in levelFiveOgre) CheckOgreDescriptor(trace, 5);
+
+        void CheckOgreDescriptor(JsonElement trace, ushort level)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            bool admitted = level == 3
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(level, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(level, record);
+            bool wrongLevel = level == 3
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(4, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, record);
+            bool wrongDescriptor = level == 3
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(level, unsupported)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(level, unsupported);
+            Require(record.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("06000041")) &&
+                    admitted && !wrongLevel && !wrongDescriptor,
+                $"C2 level-{level} Huge Ogre melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] greenDragonMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 54 &&
             trace.GetProperty("level").GetInt32() == 5).ToArray();

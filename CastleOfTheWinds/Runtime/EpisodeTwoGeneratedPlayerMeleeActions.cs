@@ -107,6 +107,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
+             actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051"))) ||
          actor.Length == 42 && (actor[1] == 14 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
                                 actor[1] == 100 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280062042a0061"))) ||
@@ -134,7 +135,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsLevelFiveCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 5 &&
         (actor.Length == 38 && actor[18] == 1 &&
-            (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
+            (actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
+             actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 4 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000062")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
              actor[1] == 66 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
@@ -181,7 +183,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
-            (level is 3 or 5 && actor[1] is 3 or 12 or 19 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
+            (level is 3 or 5 && actor[1] is 3 or 12 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
              level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 ||
              level == 3 && actor[1] == 73 ||
              level == 3 && actor[1] == 104 || levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||

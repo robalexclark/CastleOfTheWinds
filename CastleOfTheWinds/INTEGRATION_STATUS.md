@@ -4,6 +4,8 @@
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.
 
+The level-three and level-five Huge Ogre captures also now use exact `06 00 00 41` descriptor admission; the prior species-only allowance is removed. Release replay checks all three existing native traces and rejects a modified descriptor.
+
 ### Current validation — 2026-11-03
 
 The pinned alternate-seed level-five route reaches `(29,12)`, descends to level6 at `(58,8)`, and replays ten successive movement frontiers (80 outcomes) through source `(56,10)`. The route then continues through native fixtures for actions11–18 and descends from the exact eighteenth-action state to level7. Release self-tests compare gameplay data, position, RNG, messages, caches, every logical allocation and allocator state on each captured branch. These exact source states remain gated; they do not prove general seed reachability. Fixture hashes and route details are recorded below.
