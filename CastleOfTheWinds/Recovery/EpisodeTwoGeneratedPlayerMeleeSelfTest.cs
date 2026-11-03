@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "5e9889f13ffbd97b1b3cabfc753e7a041eb55e784839379889968f35b475f6a6";
-    const string ResultHash = "da6944870a182a687a16dbb78b7433baf8bdedf7ca3154cf2fd1d8c90b2355ba";
+    const string FixtureHash = "c35a286bb9da14b688fe17605d6bde678d8488f1654e488ecd453271f1b834b8";
+    const string ResultHash = "9c467f642db2fcba09cbeb23bb18c4189b2a0eba5f0d4bdfbf8d546600b48984";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -29,7 +29,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
                 root.GetProperty("resultSha256").GetString() == ResultHash &&
                 root.GetProperty("sourceMovementFixtureSha256").GetString() ==
-                    "b1ebd77ccd433e1468cd72998bc87a02eb26074c3422f4a8fa01983c48a93b10" &&
+                    "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42" &&
                 root.GetProperty("sourceTransitionFixtureSha256").GetString() ==
                     "b0170bb0c7585506891f3942a70d8a8dc49ba51ca97e669acc1f454c5dfcb1e1" &&
                 root.GetProperty("sourceLevelEightFixtureSha256").GetString() ==
@@ -598,7 +598,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-healing-potion-theft-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
         Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) ==
-                "c0e3232199c6b3d5edb2112a9c26f9a8feaaa6aea3c13e4ff131c98170eaab0d",
+                "3095f461cb2020a08b0d6317a11b43b2246c853a3a69d8d64005b04766570071",
             "C2 level-four Thief Healing potion fixture bytes changed.");
         using var input = new MemoryStream(compressed);
         using var gzip = new GZipStream(input, CompressionMode.Decompress);
@@ -626,7 +626,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-scroll-theft-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
         Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) ==
-                "89887afa8e3e6d35d9d7839840f6e4e166d662b981c945c51d3db7bce9eb12cb",
+                "be4cf00af3d24b36867100515804235c72783e3ef8fb250a332ab631d18f8cda",
             "C2 level-four Thief Scroll fixture bytes changed.");
         using var input = new MemoryStream(compressed);
         using var gzip = new GZipStream(input, CompressionMode.Decompress);

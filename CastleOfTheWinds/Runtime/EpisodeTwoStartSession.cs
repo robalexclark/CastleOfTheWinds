@@ -3412,7 +3412,7 @@ public sealed class EpisodeTwoStartSession
             }
             if ((data[cell + 1] & 1) == 0 && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? floorObject) && floorObject.Length >= 8 &&
-                Word(floorObject, 0) == 0 && Word(floorObject, 2) != 0)
+                Word(floorObject, 0) == 0)
                 allowFloorObject = true;
             if ((data[cell + 1] & 1) == 0 && objectIndex != 0 &&
                 stagedWorld.MapObjects.TryGetValue(objectIndex, out byte[]? mapObject) && mapObject.Length >= 8 &&

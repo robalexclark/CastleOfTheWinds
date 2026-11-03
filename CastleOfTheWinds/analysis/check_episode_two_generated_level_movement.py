@@ -329,6 +329,38 @@ try:
     assert floor_object_trace["nativeReturn"] == 1 and floor_after[0x4E23] == 30 and floor_after[0x4E22] == 32
     assert floor_after[floor_cell + 2] == floor_object_index
 
+    empty_floor_source = bytearray(floor_source)
+    empty_floor_records = {handle: bytearray(raw) for handle, raw in floor_records.items()}
+    empty_floor_handle = struct.unpack_from("<H", empty_floor_source, 0x4A66 + floor_object_index * 2)[0]
+    empty_floor_record = empty_floor_records[empty_floor_handle]
+    struct.pack_into("<H", empty_floor_record, 2, 0)
+    cpu.mem_write(base, bytes(empty_floor_source))
+    heap.clear()
+    heap.update(floor_heap)
+    for handle, raw in empty_floor_records.items():
+        cpu.mem_write(base + heap[handle][0], bytes(raw))
+    runtime["next_handle"], runtime["next_pointer"] = floor_state["nextHandle"], floor_state["nextPointer"]
+    native["user_calls"].clear()
+    native["status_calls"].clear()
+    empty_floor_calls, empty_floor_branches, empty_floor_random = invoke_with_handler_trace(3)
+    for call in native["user_calls"]:
+        if call["name"] == "SETRECT":
+            bottom, right, top, left, offset, segment = call["arguments"]
+            cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+    empty_floor_after = bytes(cpu.mem_read(base, 0x10000))
+    empty_floor_after_records = [dict(handle=handle, length=length,
+        hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+        for handle, (pointer, length) in sorted(heap.items())]
+    empty_floor_object_trace = dict(level=3, action=3, objectIndex=floor_object_index,
+        sourcePosition=[29, 32], destination=floor_target, sourceDataSegment=bytes(empty_floor_source).hex(),
+        sourceAllocations=[dict(handle=handle, length=len(raw), hex=bytes(raw).hex())
+            for handle, raw in sorted(empty_floor_records.items())],
+        nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]), dataSegment=empty_floor_after.hex(),
+        allocations=empty_floor_after_records, userCalls=native["user_calls"].copy(),
+        statusCalls=native["status_calls"].copy(), handlerCalls=empty_floor_calls,
+        branchCalls=empty_floor_branches, randomCalls=empty_floor_random)
+    assert empty_floor_object_trace["nativeReturn"] == 1 and empty_floor_after[0x4E23] == 30 and empty_floor_after[0x4E22] == 32
+
     cpu.mem_write(base, data)
     heap.clear()
     heap.update(saved_heap)
@@ -575,7 +607,7 @@ try:
     trap_x, trap_y, trap_index, trap_handle = trap_target
 
     def capture_trap(seed, dexterity, resistance, health, trap_kind=5, hidden=None, carried_weight=None,
-                     source_state=None, fire_resistance=0, impact_resistance=0):
+                     source_state=None, fire_resistance=0, impact_resistance=0, natural_kind22=False):
         state = trap_state if source_state is None else source_state
         runtime = native["hook"].__globals__
         global_blocks = runtime["global_blocks"]
@@ -590,7 +622,7 @@ try:
         records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
         scheduler = struct.unpack_from("<H", source_data, 0x4FD2)[0]
         scheduler_record = bytearray(records[scheduler])
-        if trap_kind != 11:
+        if trap_kind != 11 and not natural_kind22:
             struct.pack_into("<H", scheduler_record, 0, 0)
         records[scheduler] = bytes(scheduler_record)
         target = None
@@ -602,7 +634,8 @@ try:
                     continue
                 handle = struct.unpack_from("<H", source_data, 0x4A66 + object_index * 2)[0]
                 record = records.get(handle)
-                if record is not None and record[4] & 0x7F == 5:
+                wanted_kind = 22 if natural_kind22 else 5
+                if record is not None and record[4] & 0x7F == wanted_kind:
                     target = (x, y, object_index, handle)
                     break
             if target is not None:
@@ -743,18 +776,34 @@ try:
                    capture_trap(0x5eedf00d, 0, 0, 100, 3, source_state=transition["level5"]),
                    capture_trap(0, 0, 0, 100, 11, source_state=transition["level3"]),
                    capture_trap(0x01010101, 0, 0, 100, 11, source_state=transition["level3"]),
-                   capture_trap(0x392456DE, 0, 0, 100, 11, source_state=transition["level3"])]
+                   capture_trap(0x392456DE, 0, 0, 100, 11, source_state=transition["level3"]),
+                   capture_trap(0x12345678, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x25, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x3cca, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x7978, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0xb62f, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x4, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x3cbb, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x797b, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0xb632, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x9, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x3cc0, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x7977, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0xb62e, 0, 0, 100, 21, source_state=transition["level3"]),
+                   capture_trap(0x12345678, 0, 0, 100, 22, source_state=transition["level3"])]
+    natural_kind22_trace = capture_trap(0x12345678, 0, 0, 100, 22,
+                                        source_state=transition["level3"], natural_kind22=True)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
         trap_cell = 0x0CF2 + (ty * 64 + tx) * 3
         trap_result = next((item for item in trap_trace["allocations"] if item["handle"] == trap_handle), None)
-        if trap_trace["trapKind"] not in (3, 11):
+        if trap_trace["trapKind"] not in (3, 11, 21, 22):
             assert trap_after[0x4E23] == tx and trap_after[0x4E22] == ty
         else:
             assert trap_after[0x4E23] < struct.unpack_from("<H", trap_after, 0x038A)[0]
             assert trap_after[0x4E22] < struct.unpack_from("<H", trap_after, 0x0388)[0]
-        if trap_trace["trapKind"] not in (3, 11):
+        if trap_trace["trapKind"] not in (3, 11, 21, 22):
             expected_cell = (0x23, 0x02, trap_object) if trap_trace["trapKind"] == 5 else (
                 (0x24, 0x02, trap_object) if trap_trace["trapKind"] == 8 else
                 (0x25, 0x02, trap_object) if trap_trace["trapKind"] == 10 else (0x22, 0x03, trap_object))
@@ -762,7 +811,7 @@ try:
         expected_trap_state = (0 if trap_trace["trapKind"] == 5 else
                                1 if trap_trace["trapKind"] == 1 and not trap_trace["hidden"] else
                                0x80 if trap_trace["trapKind"] in (8, 10) else 0x80 | trap_trace["trapKind"])
-        if trap_result is not None:
+        if trap_result is not None and trap_trace["trapKind"] not in (21, 22):
             assert bytes.fromhex(trap_result["hex"])[4] == expected_trap_state, (trap_trace["trapKind"], bytes.fromhex(trap_result["hex"])[4], expected_trap_state)
     for token in handler_hooks: cpu.hook_del(token)
     for token in branch_hooks: cpu.hook_del(token)
@@ -795,10 +844,22 @@ OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encod
 floor_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
     instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
         sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()), trace=floor_object_trace)
+floor_result["emptyContentsTrace"] = empty_floor_object_trace
 floor_result["resultSha256"] = hashlib.sha256(
     json.dumps(floor_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 FLOOR_OUTPUT.write_bytes(gzip.compress(json.dumps(floor_result, separators=(",", ":")).encode(), mtime=0))
+kind22_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
+        sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
+    generatedLevelSha256=transition["level3"]["sha256"], trace=natural_kind22_trace,
+    limitations=["The source trap is naturally present in the generated level-three map and the actor scheduler is preserved; the trap outcome and subsequent actor behavior remain an oracle capture, not a managed connection."])
+kind22_result["resultSha256"] = hashlib.sha256(
+    json.dumps(kind22_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+KIND22_OUTPUT = EVIDENCE / "episode-2-generated-kind22-trapdoor-oracle.json.gz"
+KIND22_OUTPUT.write_bytes(gzip.compress(json.dumps(kind22_result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(traces), additionalLevelActions=len(additional_level_traces), initialRecords=len(allocations),
                       resultSha256=result["resultSha256"], output=str(OUTPUT),
                       floorObjectFixtureSha256=hashlib.sha256(FLOOR_OUTPUT.read_bytes()).hexdigest(),
-                      floorObjectOutput=str(FLOOR_OUTPUT)), indent=2))
+                      floorObjectOutput=str(FLOOR_OUTPUT),
+                      kind22FixtureSha256=hashlib.sha256(KIND22_OUTPUT.read_bytes()).hexdigest(),
+                      kind22Output=str(KIND22_OUTPUT)), indent=2))

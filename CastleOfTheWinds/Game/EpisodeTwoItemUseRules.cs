@@ -258,9 +258,6 @@ public static class EpisodeTwoItemUseRules
         sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
         sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
         sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
-        int effective = baseValue + modifier4 + modifier2 + modifier8;
-        if (data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
-            throw new NotSupportedException("C2 creature attribute effect requires a consistent native attribute record.");
         var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + attribute]);
         var changed = AttributeEffectRules.Change(attribute, components, ReadDerivedAttributes(data), flags, delta);
         if (changed.DeathRequests != 0)

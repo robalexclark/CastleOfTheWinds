@@ -11,7 +11,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string FixtureHash = "b1ebd77ccd433e1468cd72998bc87a02eb26074c3422f4a8fa01983c48a93b10";
+    const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -967,7 +967,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         using var sceneOracle = JsonDocument.Parse(sceneGzip);
         if (games[1].Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash)
             throw new InvalidDataException("C2 generated-level movement fixture targets a different executable.");
-        if (root.GetProperty("resultSha256").GetString() != "79d7a63e378cb2bd8e994f69ce65ed6d6866bd08dba78a8752faf87549a4d138")
+        if (root.GetProperty("resultSha256").GetString() != "8730f4ac3d6d4780b0e5ca891103680195483db9baa808430b4b786ad4f6df13")
             throw new InvalidDataException("C2 generated-level movement fixture result digest changed.");
         JsonElement handlerSlice = root.GetProperty("instructionSlices").GetProperty("commonCreatureHandler");
         byte[] handlerCode = games[1].Data(games[1].Segments[handlerSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2225,7 +2225,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         }
         string floorObjectPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-object-movement-oracle.json.gz");
         if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath))) !=
-            "d885aecec86ce4ab6044e2198c537dfaa69dc3e0d73b8a32f165c36e07f8af0e")
+            "5fe767a7821b9103bb3901b501e81aa87b33aebaa8ded165cb59bb28f9048b98")
             throw new InvalidDataException("C2 floor-object movement fixture bytes changed.");
         using var floorObjectFile = File.OpenRead(floorObjectPath);
         using var floorObjectGzip = new GZipStream(floorObjectFile, CompressionMode.Decompress);
@@ -2233,7 +2233,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         JsonElement floorObjectRoot = floorObjectDocument.RootElement;
         if (floorObjectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
             floorObjectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
-            floorObjectRoot.GetProperty("resultSha256").GetString() != "1cb270e91f93d697366f8fd1753515037facae1479d739a166a591f0ae39dccd")
+            floorObjectRoot.GetProperty("resultSha256").GetString() != "e22af1d12e5abd1677fc60349ecfccc0e79bff53650535f0cb9142c11305cede")
             throw new InvalidDataException("C2 floor-object movement fixture lineage changed.");
         JsonElement floorMovementSlice = floorObjectRoot.GetProperty("instructionSlice");
         byte[] floorMovementCode = games[1].Data(games[1].Segments[floorMovementSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2265,6 +2265,17 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 call.GetProperty("species").GetByte() == 115 && call.GetProperty("handler").GetString() == "default"))
             throw new InvalidDataException("C2 native movement did not preserve the occupied floor object while entering its tile.");
         CompareMove(floorObjectTrace, floorObjectSource, floorObjectRecords);
+        JsonElement emptyContentsTrace = floorObjectRoot.GetProperty("emptyContentsTrace");
+        byte[] emptyContentsSource = Convert.FromHexString(emptyContentsTrace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> emptyContentsRecords = ReadAllocations(emptyContentsTrace.GetProperty("sourceAllocations"));
+        ushort emptyContentsHandle = ItemStore.Word(emptyContentsSource, 0x4a66 + floorObjectIndex * 2);
+        if (emptyContentsTrace.GetProperty("nativeReturn").GetInt32() != 1 ||
+            emptyContentsSource[0x4e23] != 29 || emptyContentsSource[0x4e22] != 32 ||
+            ItemStore.Word(emptyContentsRecords[emptyContentsHandle], 0) != 0 ||
+            ItemStore.Word(emptyContentsRecords[emptyContentsHandle], 2) != 0 ||
+            emptyContentsTrace.GetProperty("randomCalls").GetArrayLength() != 0)
+            throw new InvalidDataException("C2 empty floor-object contents trace has an invalid native source or path.");
+        CompareMove(emptyContentsTrace, emptyContentsSource, emptyContentsRecords);
         JsonElement stairTrace = root.GetProperty("stairApproachTrace");
         byte[] stairSourceData = Convert.FromHexString(stairTrace.GetProperty("sourceDataSegment").GetString()!);
         Dictionary<ushort, byte[]> stairSourceRecords = ReadAllocations(stairTrace.GetProperty("sourceAllocations"));
@@ -2490,15 +2501,33 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             (10, true, 0, -1, 100, 100, 0x92c55619, 1, null, 0x1e0, 0x25, 0x02, 0x80, "You trigger a hidden glyph!\nYou resist the attack!")
         ];
         JsonElement[] trapVariants = root.GetProperty("trapTraces").EnumerateArray().ToArray();
-        if (trapVariants.Length != trapCases.Length + 8)
-            throw new InvalidDataException("C2 generated-floor trap fixture lacks the captured kind-one through eleven outcomes.");
+        if (trapVariants.Length != trapCases.Length + 22)
+            throw new InvalidDataException("C2 generated-floor trap fixture lacks the captured kind-one through eleven, glyph and trapdoor outcomes.");
         for (int index = 0; index < trapCases.Length; index++)
             CompareGeneratedTrap(games[1], trapVariants[index], trapCases[index]);
-        for (int index = trapCases.Length; index < trapVariants.Length - 3; index++)
+        for (int index = trapCases.Length; index < trapVariants.Length - 17; index++)
             CompareGeneratedTeleportTrap(games[1], trapVariants[index]);
-        CompareGeneratedTrapdoor(games[1], trapVariants[^3], 0, 4);
-        CompareGeneratedTrapdoor(games[1], trapVariants[^2], 0x01010101, 5);
-        CompareGeneratedTrapdoor(games[1], trapVariants[^1], 0x392456de, 5);
+        CompareGeneratedTrapdoor(games[1], trapVariants[^17], 0, 4);
+        CompareGeneratedTrapdoor(games[1], trapVariants[^16], 0x01010101, 5);
+        CompareGeneratedTrapdoor(games[1], trapVariants[^15], 0x392456de, 5);
+        foreach (JsonElement glyph in trapVariants[^14..^1]) CompareGeneratedGlyph(games[1], glyph);
+        RequireGeneratedTrapRefusal(games[1], trapVariants[^1], 22);
+        string kind22Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind22-trapdoor-oracle.json.gz");
+        byte[] kind22Bytes = File.ReadAllBytes(kind22Path);
+        if (Convert.ToHexStringLower(SHA256.HashData(kind22Bytes)) !=
+            "ad2ad76c51af19a78e0902237ac30aca97e94401f3c78bb3c76980bdd99bae97")
+            throw new InvalidDataException("C2 natural kind-22 trapdoor fixture bytes changed.");
+        using (var kind22Gzip = new GZipStream(new MemoryStream(kind22Bytes), CompressionMode.Decompress))
+        using (var kind22Document = JsonDocument.Parse(kind22Gzip))
+        {
+            JsonElement kind22Root = kind22Document.RootElement;
+            if (kind22Root.GetProperty("sourceSha256").GetString() != SourceHash ||
+                kind22Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+                kind22Root.GetProperty("resultSha256").GetString() !=
+                    "1eb1f156962676ab69adc925e8b5fd1669457eaf8e81590d4ebcb59b061c7550")
+                throw new InvalidDataException("C2 natural kind-22 trapdoor fixture lineage changed.");
+            CompareGeneratedFallingTrapdoor(games[1], kind22Root.GetProperty("trace"));
+        }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;
         guardedData[northCell + 1] |= 1;
@@ -3505,6 +3534,94 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             !guardedData.AsSpan().SequenceEqual(guardedBefore) ||
             guardedRecords[trap[3]][4] != 13)
             throw new InvalidDataException("Unsupported C2 generated-floor trap did not refuse before mutation.");
+    }
+
+    static void CompareGeneratedFallingTrapdoor(NeImage image, JsonElement trace)
+    {
+        byte[] data = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("sourceAllocations"));
+        ushort[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+        ushort scheduler = ItemStore.Word(data, 0x4fd2);
+        ushort trapHandle = ItemStore.Word(data, 0x4a66 + trap[2] * 2);
+        string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()).Where(message => message is not null));
+        if (trace.GetProperty("trapKind").GetByte() != 22 || trap[0] != 10 || trap[1] != 44 ||
+            ItemStore.Word(records[scheduler], 0) != 8 || (records[trapHandle][4] & 0x7f) != 22 ||
+            trace.GetProperty("destinationLevel").GetUInt16() != 4 ||
+            trace.GetProperty("handlerCalls").GetArrayLength() != 42 ||
+            nativeMessage != "You fall through a trap door!")
+            throw new InvalidDataException("C2 natural actorful kind-22 trapdoor fixture provenance changed.");
+        RequireGeneratedTrapRefusal(image, trace, 22);
+    }
+
+    static void RequireGeneratedTrapRefusal(NeImage image, JsonElement trace, byte kind)
+    {
+        byte[] data = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("sourceAllocations"));
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), objects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        byte[] before = data.ToArray();
+        Dictionary<ushort, byte[]> beforeRecords = records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        string? refusal = null;
+        try { session.Move(trace.GetProperty("action").GetUInt16()); }
+        catch (NotSupportedException error) { refusal = error.Message; }
+        if (trace.GetProperty("trapKind").GetByte() != kind || refusal !=
+                "This C2 generated-floor event or trap type is not recovered." ||
+            !data.AsSpan().SequenceEqual(before) || records.Any(pair =>
+                !beforeRecords.TryGetValue(pair.Key, out byte[]? old) || !pair.Value.AsSpan().SequenceEqual(old)))
+            throw new InvalidDataException($"C2 generated-floor trap kind {kind} did not refuse atomically.");
+    }
+
+    static void CompareGeneratedGlyph(NeImage image, JsonElement trace)
+    {
+        byte[] sourceData = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(trace.GetProperty("sourceAllocations"));
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(sourceData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, sourceRecords[handle]);
+            handles.Add((byte)index, handle);
+        }
+        ushort player = ItemStore.Word(sourceData, 0x4ef0);
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(sourceData, player, sourceRecords),
+            (short)ItemStore.Word(sourceData, 0x0388), (short)ItemStore.Word(sourceData, 0x038a),
+            new(sourceData[0x4e23], sourceData[0x4e22]), objects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoMoveResult move = session.Move(trace.GetProperty("action").GetUInt16());
+        byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("allocations"));
+        string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()).Where(message => message is not null));
+        ushort[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+        int cell = 0x0cf2 + (trap[1] * 64 + trap[0]) * 3;
+        int difference = FirstDifference(session.World.Player.Data, nativeData, 0x6000);
+        bool recordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
+            (current.AsSpan().SequenceEqual(pair.Value) || IsViewBuffer(sourceData, pair.Key)));
+        if (trace.GetProperty("trapKind").GetByte() != 21 || trace.GetProperty("nativeReturn").GetInt32() != 0 ||
+            !move.Moved || move.Message != nativeMessage || difference >= 0 || !recordsMatch ||
+            nativeData[cell] != 0x25 || nativeData[cell + 1] != 2 || nativeData[cell + 2] != trap[2] ||
+            nativeRecords[trap[3]][4] != 0x80 || trace.GetProperty("randomCalls").GetArrayLength() != 2 ||
+            trace.GetProperty("randomCalls")[0].GetProperty("bound").GetInt32() != 4 ||
+            trace.GetProperty("randomCalls")[1].GetProperty("bound").GetInt32() != 10 ||
+            ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(nativeData, 0x4fca))
+            throw new InvalidDataException($"C2 generated-floor glyph differs at 0x{difference:X4}: message='{move.Message}'/'{nativeMessage}', recordsMatch={recordsMatch}.");
     }
 
     static void CompareGeneratedTrapdoor(NeImage image, JsonElement trace, uint seed, ushort destinationLevel)

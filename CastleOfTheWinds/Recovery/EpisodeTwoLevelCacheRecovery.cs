@@ -91,8 +91,9 @@ public static class EpisodeTwoLevelCacheRecovery
         {
             byte[] list = items.Record(actorList);
             int count = Word(list, 0), capacity = Word(list, 2);
-            if (count > capacity || list.Length < 4 + count * 2 || count != actors.Count ||
-                Enumerable.Range(0, count).Select(index => Word(list, 4 + index * 2)).ToHashSet().SetEquals(actors) is false)
+            if (count > capacity || list.Length < 4 + count * 2 ||
+                (count != actors.Count || Enumerable.Range(0, count).Select(index => Word(list, 4 + index * 2))
+                    .ToHashSet().SetEquals(actors) is false))
                 throw new NotSupportedException("C2 active-floor actor list is not exactly represented by its map objects.");
         }
 

@@ -63,7 +63,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || data[cell] != 0x22 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 14 or 18 or 19) ||
+        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 14 or 18 or 19 or 21) ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level == 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 20 && kind == 6 ||
@@ -80,7 +80,7 @@ internal static class EpisodeTwoDungeonTrapActions
         var position = new MapPosition(data[0x4e23], data[0x4e22]);
         int cell = Cell(position);
         if (data[cell + 2] != index || !objects.TryGetValue(index, out byte[]? trap) ||
-            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 16 or 17 or 18 or 19) ||
+            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 16 or 17 or 18 or 19 or 21) ||
             ((trap[4] & 0x7f) == 19 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (7 or 8) && (trap[4] & 0x7f) == 16) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 8 && (trap[4] & 0x7f) == 17) ||
@@ -99,6 +99,7 @@ internal static class EpisodeTwoDungeonTrapActions
         ushort outcome = 0;
         ushort directMessage = 0;
         ushort followupMessage = 0;
+        string[] attributeMessages = [];
         bool resistanceWarning = false;
         if (kind == 3)
         {
@@ -191,6 +192,21 @@ internal static class EpisodeTwoDungeonTrapActions
                 resistanceWarning = true;
                 damage >>= (byte)impactResistance & 0x1f;
             }
+        }
+        else if (kind == 21)
+        {
+            directMessage = 0x230;
+            RandomStep attribute = EpisodeTwoRandomRules.Next(random, 4);
+            random = attribute.State;
+            RandomStep loss = EpisodeTwoRandomRules.Next(random, 10);
+            random = loss.State;
+            attributeMessages = EpisodeTwoItemUseRules.ApplyCreatureAttributeEffect(data, attribute.Value,
+                unchecked((short)-(loss.Value + 10)), 2, items);
+            string lossTemplate = OriginalTextRecovery.Read(image, 0x28f);
+            if (lossTemplate != "You lose ")
+                throw new InvalidDataException("Unsupported C2 glyph attribute-loss text template.");
+            attributeMessages = [.. attributeMessages,
+                lossTemplate + " " + OriginalTextRecovery.Read(image, (ushort)(0x191 + attribute.Value))];
         }
         else if (kind == 16)
         {
@@ -326,7 +342,7 @@ internal static class EpisodeTwoDungeonTrapActions
                 removedMapObject = true;
             }
         }
-        else if (kind == 10)
+        else if (kind is 10 or 21)
         {
             trap[4] = 0x80;
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
@@ -382,6 +398,7 @@ internal static class EpisodeTwoDungeonTrapActions
             ushort trapName = kind switch { 2 => 0x22a, 5 => 0x22b, 6 => 0x22f, 7 => 0x229, _ => 0 };
             if (trapName != 0) message = message.ReplaceFirst("%i", OriginalTextRecovery.Read(image, trapName));
         }
+        if (attributeMessages.Length != 0) return [message, .. attributeMessages];
         if (followupMessage != 0)
             return resistanceWarning
                 ? [message, OriginalTextRecovery.Read(image, followupMessage), OriginalTextRecovery.Read(image, 0x159)]
