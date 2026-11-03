@@ -111,6 +111,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
              actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051")) ||
              actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
+             actor[1] == 93 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021")) ||
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && (actor[1] == 2 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004102450061")) ||
@@ -197,7 +198,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
-            (level == 3 && actor[1] is 3 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
+            (level == 3 && actor[1] is 3 or 31 or 35 or 47 or 53 or 83 or 106 ||
              level == 3 && actor[1] == 36 ||
              levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
             levelFourCapturedMeleeRecord) || levelFiveCapturedMeleeRecord ||
