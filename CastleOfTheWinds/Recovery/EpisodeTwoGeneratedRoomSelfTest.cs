@@ -3048,6 +3048,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             "episode-2-generated-level-generator-level3-alt-seed-20261029.json.gz",
             "episode-2-generated-level-generator-level3-alt-seed-20261030.json.gz",
             "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz",
+            "episode-2-generated-level-generator-level3-alt-seed-20261103.json.gz",
             "episode-2-generated-level-generator-level4-alt-seed-20261024.json.gz",
             "episode-2-generated-level-generator-level5-alt-seed-20261026.json.gz",
             "episode-2-generated-level-generator-level4-alt-seed-20261028.json.gz",
