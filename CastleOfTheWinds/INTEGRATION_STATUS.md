@@ -4,7 +4,7 @@
 
 `dotnet build -c Release` succeeds with zero warnings or errors. A fresh `dotnet run -c Release --no-build -- --self-test` exits 0 with 905 `PASS` entries, including registered native-backed creature, item, movement, constructor, transition and save/load fixtures. This is regression evidence for those captured paths; uncaptured behavior remains explicitly guarded and the complete campaigns are unfinished.
 
-The current Release server passed `analysis/check_dungeon_entry_http.py`: after two area3 samples, the public route reached levels4,5 and6 in1,26 and2 moves, then returned through level6's recorded up stair to cached level5. It observed no transition refusal and no level5 turn refusal. This verifies that sampled route and return, not broad seed reachability or full level5 survival.
+The current Release server passed `analysis/check_dungeon_entry_http.py`: after two area3 samples, the public route reached levels4,5 and6 in1,26 and2 moves, then returned through level6's recorded up stair to cached level5. It observed no transition refusal and no level5 turn refusal. This verifies that sampled route and return, not broad seed reachability or full level5 survival. This supersedes older ledger statements that public entry stopped at level5: level6 entry is connected only from captured level-five source fingerprints through recorded stairs; other level-six source states remain guarded.
 
 ### Episode II generated-floor movement onto an empty floor object — 2026-11-03
 
