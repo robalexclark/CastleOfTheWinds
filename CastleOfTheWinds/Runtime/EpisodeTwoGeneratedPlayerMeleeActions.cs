@@ -123,6 +123,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 95 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000026")) ||
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 31 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a00a1")) ||
+             actor[1] == 72 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000061")) ||
              actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
              actor[1] == 65 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020600a1")) ||
@@ -162,6 +163,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 95 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000026")) ||
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 31 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a00a1")) ||
+             actor[1] == 72 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000061")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && actor[18] == 2 &&
             (actor[1] == 20 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
