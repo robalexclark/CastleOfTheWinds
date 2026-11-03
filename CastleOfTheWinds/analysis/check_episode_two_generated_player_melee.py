@@ -137,6 +137,8 @@ def replay(seed, target_species, strength_bonus=0, damage_base=0,
         player_x, player_y, target_x, target_y = 20, 2, 20, 1
     elif target_species == 47:
         player_x, player_y, target_x, target_y = 45, 33, 45, 34
+    elif target_species == 1:
+        player_x, player_y, target_x, target_y = 30, 2, 31, 2
     elif target_species == 12:
         player_x, player_y, target_x, target_y = 18, 1, 19, 1
     else:
@@ -214,7 +216,7 @@ def replay(seed, target_species, strength_bonus=0, damage_base=0,
                      for handle, record in sorted(records.items())],
         nextHandle=initial["nextHandle"], nextPointer=initial["nextPointer"]), output=output)
 
-def replay_level(level, target_species, seed, actor_health=None, occupied_floor=False):
+def replay_level(level, target_species, seed, actor_health=None, occupied_floor=False, thief_item_theft=False):
     state = transition[f"level{level}"]
     data = bytearray.fromhex(state["dataSegment"])
     records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
@@ -238,6 +240,16 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
     if target is None:
         raise ValueError(f"generated level {level} has no species {target_species} target")
     actor, target_handle, target_y, target_x = target
+    if thief_item_theft:
+        assert level == 4 and target_species == 1
+        player_handle = struct.unpack_from("<H", data, 0x4EF0)[0]
+        player_record = bytearray(records[player_handle])
+        assert struct.unpack_from("<H", player_record, 43 + 4 * 5)[0] == 0
+        amulet = struct.unpack_from("<H", player_record, 43 + 10 * 5)[0]
+        assert amulet == 0x6004 and records[amulet][:2] == bytes((5, 10))
+        struct.pack_into("<H", player_record, 43 + 4 * 5, amulet)
+        struct.pack_into("<H", player_record, 43 + 10 * 5, 0)
+        records[player_handle] = bytes(player_record)
     if actor_health is not None:
         actor = bytearray(actor)
         struct.pack_into("<H", actor, 2, actor_health)
@@ -288,8 +300,16 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
             state=struct.unpack_from("<I", uc.mem_read(base + 0x4FCA, 4))[0]))
     hook = cpu.hook_add(UC_HOOK_CODE, capture_random,
         begin=segments[8]["address"] + 0x031A, end=segments[8]["address"] + 0x031A)
-    handler_calls, _, _ = native["invoke_with_handler_trace"](action)
-    cpu.hook_del(hook)
+    menu_address = segments[26]["address"] + 0x049E if thief_item_theft else None
+    menu_byte = bytes(cpu.mem_read(menu_address, 1)) if menu_address is not None else b""
+    if menu_address is not None:
+        cpu.mem_write(menu_address, b"\xcb")
+    try:
+        handler_calls, _, _ = native["invoke_with_handler_trace"](action)
+    finally:
+        cpu.hook_del(hook)
+        if menu_address is not None:
+            cpu.mem_write(menu_address, menu_byte)
     output = snapshot()
     output["nativeReturn"] = cpu.reg_read(native["native"]["UC_X86_REG_AX"])
     output["statusCalls"] = runtime["status_calls"].copy()
@@ -307,6 +327,9 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
     output["nextGlobalHandle"] = runtime["next_global_handle"][0]
     output["nextGlobalOffset"] = runtime["next_global_offset"][0]
     output["nextGlobalSegment"] = runtime["next_global_segment"][0]
+    if thief_item_theft:
+        output["presentationShims"] = [dict(segment="10d0", offset="049e", operation="RETF",
+            reason="inventory menu refresh")]
     trace = dict(level=level, seed=seed, targetSpecies=target_species, strengthBonus=0,
         damageBase=struct.unpack_from("<H", data, 0x0094)[0], action=action,
         playerPosition=[player_x, player_y], targetPosition=[target_x, target_y],
@@ -315,6 +338,8 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
             nextHandle=state["nextHandle"], nextPointer=state["nextPointer"],
             globalAllocations=state["globalAllocations"], nextGlobalHandle=state["nextGlobalHandle"],
             nextGlobalOffset=state["nextGlobalOffset"], nextGlobalSegment=state["nextGlobalSegment"]), output=output)
+    if thief_item_theft:
+        trace["routeKind"] = "level-four-thief-item-theft"
     if actor_health is not None:
         trace["routeKind"] = "lethal-carried-loot-merge" if occupied_floor else "lethal-carried-loot"
     return trace
@@ -387,14 +412,14 @@ def replay_level_three_alt(fixture, species, seed):
     finally:
         transition["level3"] = original
 
-def replay_level_four_alt(fixture, species, seed):
+def replay_level_four_alt(fixture, species, seed, thief_item_theft=False):
     original = transition["level4"]
     state = dict(original)
     state.update(dataSegment=fixture["dataSegment"], allocations=fixture["allocations"],
         nextHandle=fixture["allocator"]["nextHandle"], nextPointer=fixture["allocator"]["nextPointer"])
     transition["level4"] = state
     try:
-        return replay_level(4, species, seed)
+        return replay_level(4, species, seed, thief_item_theft=thief_item_theft)
     finally:
         transition["level4"] = original
 
@@ -806,7 +831,8 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         *[replay_level_three_alt(level_three_alt_20261030, 100, seed) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_20261029, 96, seed) for seed in (0, 0x12345678)],
         *[replay_level_four_alt(level_four_alt_20261106, species, seed)
-          for species in (73, 98, 104) for seed in (0, 0x12345678)],
+          for species in (1, 73, 98, 104) for seed in (0, 0x12345678)],
+        replay_level_four_alt(level_four_alt_20261106, 1, 1, thief_item_theft=True),
         *[replay_level_four_alt(level_four_alt_20261103, species, seed)
           for species in (12, 19) for seed in (0, 0x12345678)],
         *[replay_level_four_alt(level_four_alt_clock, species, seed)

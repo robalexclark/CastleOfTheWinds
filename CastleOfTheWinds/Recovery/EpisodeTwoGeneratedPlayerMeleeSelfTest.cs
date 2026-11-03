@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "cd2f47a3b69f38bb35d98a7d5fda5eba9186bdba84aae70e534abc35ed98b674";
-    const string ResultHash = "2d9a2762ba61a9e469b47433a34278edfdc4c6bbdc021d0cc5b59ac307136b0c";
+    const string FixtureHash = "5e9889f13ffbd97b1b3cabfc753e7a041eb55e784839379889968f35b475f6a6";
+    const string ResultHash = "da6944870a182a687a16dbb78b7433baf8bdedf7ca3154cf2fd1d8c90b2355ba";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -198,8 +198,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 31 or 47 or 65 or 72 or 83 or 93 or 95 or 96 or 97 or 104 or 106 or 115 or 129).ToArray();
-        Require(exactLevelFourMelee.Length == 35,
+            trace.GetProperty("targetSpecies").GetInt32() is 1 or 8 or 10 or 29 or 30 or 31 or 47 or 65 or 72 or 83 or 93 or 95 or 96 or 97 or 104 or 106 or 115 or 129).ToArray();
+        Require(exactLevelFourMelee.Length == 38,
             "C2 native level-four melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
@@ -212,9 +212,11 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             bool supported = record[1] == 96
                 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, record)
                 : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, record);
+            supported &= record[1] != 1 || EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(4, record);
             bool wrongLevel = record[1] == 96
                 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(3, record)
                 : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(3, record);
+            wrongLevel |= record[1] == 1 && EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourSneakThief(3, record);
             bool wrongDescriptor = record[1] == 96
                 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, unsupported) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, unsupportedStatus)
@@ -460,7 +462,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue, Giant Rat, Giant Scorpion, Carrion Creeper, Giant Red Ant, Huge Lizard, Skeleton and Young White Dragon; Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Smirking Sneak Thief hit/miss and item theft, Slime, Hobgoblin, Animated Wooden Statue, Giant Rat, Giant Scorpion, Carrion Creeper, Giant Red Ant, Huge Lizard, Skeleton and Young White Dragon; Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -766,6 +768,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             ? damageBonusValue.GetByte() : (byte)0;
         (ushort Health, string Message, ushort[] Bounds, byte ObjectIndex) expectedCase = level switch
         {
+            4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement thiefRoute) && thiefRoute.GetString() == "level-four-thief-item-theft" => (32, "You hit the Smirking Sneak Thief in the arm!\nSomething seems missing...", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
+            4 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nThe Smirking Sneak Thief hits you!", [100, 2, 2, 8, 8, 8, 2, 2, 100, 8], 26),
+            4 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief missed you!", [100, 2, 28, 8, 8, 8, 2, 2, 100], 26),
             3 when species == 65 && seed == 0 => (10, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 16),
             3 when species == 65 && seed == 0x12345678 => (10, "You miss the Slime by a league!", [100, 2, 2, 8, 8, 8], 16),
             3 when species == 115 && seed == 0 => (57, "You hit the Dust Elemental!\nThe Dust Elemental buffets you!", [100, 2, 2, 100, 8, 8], 22),
@@ -975,13 +980,19 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
               Actors(allActual).All(pair => expectedRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value))
             : allActual.Count == expectedRecords.Count && expectedRecords.All(pair =>
                 allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        bool thiefItemTheft = trace.TryGetProperty("routeKind", out JsonElement thiefItemRoute) &&
+            thiefItemRoute.GetString() == "level-four-thief-item-theft";
+        bool presentationShimMatches = !thiefItemTheft || native.TryGetProperty("presentationShims", out JsonElement shims) &&
+            shims.GetArrayLength() == 1 && shims[0].GetProperty("segment").GetString() == "10d0" &&
+            shims[0].GetProperty("offset").GetString() == "049e" && shims[0].GetProperty("operation").GetString() == "RETF";
         int expectedNativeReturn = level == 3 && species == 96 && seed == 0 ? 1 : 0;
         if (native.GetProperty("nativeReturn").GetInt32() != expectedNativeReturn || target.GetProperty("species").GetByte() != species ||
             target.GetProperty("objectIndex").GetByte() != expectedObjectIndex ||
             target.GetProperty("health").GetUInt16() != expectedHealth || actor[1] != species || ItemStore.Word(actor, 2) != expectedHealth ||
             !native.GetProperty("randomCalls").EnumerateArray().Select(call => call.GetProperty("bound").GetUInt16())
                 .SequenceEqual(expectedBounds) || !nativeMessages.SequenceEqual(expectedMessage.Split('\n')) ||
-            !stepMessagesMatch || moved.Moved || moved.Message != expectedMessage || !stateMatches || !heapMatches)
+            !stepMessagesMatch || moved.Moved || moved.Message != expectedMessage || !stateMatches || !heapMatches ||
+            !presentationShimMatches)
         {
             string dataDiff = string.Join(',', session.World.Player.Data.AsSpan(0, 0x6000).ToArray()
                 .Select((value, offset) => (value, offset)).Where(pair => pair.value != expected[pair.offset])
