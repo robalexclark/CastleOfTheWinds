@@ -7099,7 +7099,11 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4A42) == 1;
             byte[] itemRecord = source.Record(handle);
             ushort currentHp = Word(world.Player.Data, 0x4E02), maxHp = Word(world.Player.Data, 0x4E04);
-            bool generatedFloorHealing = healingItem && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorActorfulHealing = healingItem && generatedFloorShape && level == 3 &&
+                Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000))) ==
+                    "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2" &&
+                HashWorldHeap(world) == "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0";
+            bool generatedFloorHealing = healingItem && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorShield = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0;
@@ -7249,11 +7253,12 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                if (Word(data, 0x4FD2) != 0 ||
-                    !RunGeneratedFloorActors(data, stagedWorld, items, [],
+                byte[][] actors = generatedFloorActorfulHealing ? ReadScheduledActors(data, items) : [];
+                if (!generatedFloorActorfulHealing && Word(data, 0x4FD2) != 0 ||
+                    !RunGeneratedFloorActors(data, stagedWorld, items, actors,
                         new(data[0x4E23], data[0x4E22]), actorMessages, out _) ||
                     actorMessages.Count != 0)
-                    throw new NotSupportedException("C2 generated-floor potion use requires the captured empty scheduled-actor list.");
+                    throw new NotSupportedException("C2 generated-floor potion use requires a captured scheduled-actor state.");
             }
             else
             {

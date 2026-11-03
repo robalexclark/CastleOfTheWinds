@@ -10,6 +10,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoItemUseSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
+    const string TimeEffectTrapFixtureHash = "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a";
     const string ResultHash = "a8c142b1334a114c5ead9476dfede776ae9379e43483e2b644bd05e50613ee7e";
     const string RestoreAttributeResultHash = "faec307b9bb8b9b973e90633c0b84857fff992cba9992f6258191552708b21a7";
     const string StatChangePotionResultHash = "82cc5ed7468479f6d50db1dc94fb07df8e87645951c431205934710860df6c59";
@@ -77,6 +78,8 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorHealingLevelFourResultHash = "33c18564348d88e8ca5010da0b5878c82bdcac3cc6be3888aefdd1b406efd454";
     const string GeneratedFloorHealingLevelFiveFixtureHash = "c68bb22c122071051a6ed1b95dbecaf5ac5a7c8fa9afb56221bf1a068d49f44f";
     const string GeneratedFloorHealingLevelFiveResultHash = "0bc853e6d1315b63c30a4fd0c79af3e4270a01ebbeb003a92c316fe63d07ab12";
+    const string GeneratedFloorActorfulHealingFixtureHash = "9964053530a404fb560a13d6d0a44261f902ba1ee06ad29c04ae17ad3627ee6b";
+    const string GeneratedFloorActorfulHealingResultHash = "344553b38c69033f59b2149d8ce7a266e7f80f4cffa979cc6dfc535e5eabec9b";
     static readonly string[] GeneratedFloorHealingFixtureHashes =
     [
         "7dac7ddb667fd8ea9c1c9ef537b1b0f4d40037641bdad4955b71c8ecd8660fbd", "cfc2b11c5384ad27fbf5bce9196bbc2e8625600ac6650a32a622bbc1700145b4",
@@ -746,6 +749,8 @@ public static class EpisodeTwoItemUseSelfTest
             GeneratedFloorShieldScrollRepeatDayFixtureHash, GeneratedFloorShieldScrollRepeatDayResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level3-oracle.json.gz",
             GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level3-oracle.json.gz",
+            GeneratedFloorActorfulHealingFixtureHash, GeneratedFloorActorfulHealingResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
             GeneratedFloorHealingLevelFourFixtureHash, GeneratedFloorHealingLevelFourResultHash, 4);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level5-oracle.json.gz",
@@ -1184,7 +1189,7 @@ public static class EpisodeTwoItemUseSelfTest
         Require(refused && refusedBag != 0 && refusedWorld.Player.Data.AsSpan().SequenceEqual(refusedData) &&
                 unchanged.Count == refusedRecords.Count && refusedRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Unsupported C2 item use did not refuse without changing the world.");
-        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two casts and two native level-two type-three no-trap casts; other descriptors and synthetic no-floor paths remain guarded; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states plus the fatal Constitution case are also covered; other unrecovered states refuse without mutation.");
+        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two casts and two native level-two type-three no-trap casts; other descriptors and synthetic no-floor paths remain guarded; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. Phase Door, map and detection scrolls/potions, healing and mana consumables, Neutralize Poison, Restore Attribute across 176 native-built states and stat-change potions across 88 native-built states plus the fatal Constitution case are also covered. A level-three Heal Minor Wounds use with four scheduled actors matches native data and heap; other actorful consumable states remain guarded.");
     }
 
     static void CheckClairvoyanceTargetFixture(NeImage image, JsonElement root)
@@ -3482,6 +3487,11 @@ public static class EpisodeTwoItemUseSelfTest
                 root.GetProperty("resultSha256").GetString() == resultHash,
             "C2 generated-floor item-use fixture identity changed.");
         JsonElement trace = root.GetProperty("trace"), setup = trace.GetProperty("setup");
+        bool actorfulHealingFixture = fixtureName == "episode-2-generated-floor-actorful-healing-level3-oracle.json.gz";
+        if (actorfulHealingFixture)
+            Require(setup.GetProperty("actorfulSourceFixtureSha256").GetString() == TimeEffectTrapFixtureHash &&
+                    setup.GetProperty("actorfulSourceTrace").GetString() == "alternateActorfulTraces[0]",
+                "C2 actorful healing trace is detached from its native generated-floor source.");
         int dimension = 24 + level * 8;
         string itemKind = setup.GetProperty("item").GetString()!;
         int itemKindId = setup.GetProperty("factoryKind").GetInt32();
@@ -3636,6 +3646,12 @@ public static class EpisodeTwoItemUseSelfTest
         }
 
         RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        if (actorfulHealingFixture)
+        {
+            ushort actorList = ItemStore.Word(before.Player.Data, 0x4FD2);
+            Require(actorList != 0 && ItemStore.Word(new ItemStore(before, image).Record(actorList), 0) == 4,
+                "C2 actorful healing source no longer contains its four scheduled actors.");
+        }
         ushort handle = setup.GetProperty("itemHandle").GetUInt16();
         var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
         Require(session.Snapshot().Bag.Any(item => item.Handle == handle && item.CanUse),
@@ -3652,6 +3668,22 @@ public static class EpisodeTwoItemUseSelfTest
             $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +
             (firstDataDifference < 0 ? "." : $" managed=0x{after.Player.Data[firstDataDifference]:x2} native=0x{expectedData[firstDataDifference]:x2}."));
         CompareRecords(new ItemStore(after, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+        if (actorfulHealingFixture)
+        {
+            RecoveredEpisodeTwoStartWorld altered = RestoreWorld(trace.GetProperty("before"));
+            altered.Player.Data[0x4D5C] ^= 1;
+            byte[] unchangedData = altered.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(altered, image).Records
+                .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try { _ = new EpisodeTwoStartSession(image, altered, importedPartOne: false, showPartOneStory: false).Use(handle); }
+            catch (NotSupportedException) { refused = true; }
+            IReadOnlyDictionary<ushort, byte[]> recordsAfterRefusal = new ItemStore(altered, image).Records;
+            Require(refused && altered.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                    recordsAfterRefusal.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
+                        recordsAfterRefusal.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+                "C2 actorful healing admission widened beyond its captured data/heap source or mutated before refusal.");
+        }
         if (shieldScrollRecord)
         {
             RecoveredEpisodeTwoStartWorld activeShield = RestoreWorld(trace.GetProperty("before"));

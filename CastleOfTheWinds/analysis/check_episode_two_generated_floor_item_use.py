@@ -30,7 +30,11 @@ parser.add_argument("--repeat-active-twice", action="store_true",
                     help="capture a third use after the first two status potions")
 parser.add_argument("--calendar-hour", type=int, choices=range(10),
                     help="controlled C2 calendar hour for a Shield-scroll repeat trace")
+parser.add_argument("--actorful", action="store_true",
+                    help="use the captured level-three actorful generated-floor source; currently healing only")
 args = parser.parse_args()
+if args.actorful and (args.level != 3 or args.item != "healing" or (args.kind, args.subtype) != (1, 2) or args.repeat_active):
+    parser.error("--actorful currently captures the level-three Heal Minor Wounds potion case")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -93,7 +97,9 @@ if not -32768 <= args.mana <= args.maximum_mana <= 32767:
 if not 0 <= args.health <= args.maximum_health <= 32767:
     parser.error("healing health must be a valid nonnegative signed C2 health pair")
 health_suffix = "" if (args.health, args.maximum_health) == (8, 10) else f"-health{args.health}-max{args.maximum_health}"
-if args.item == "water":
+if args.actorful:
+    output_name = "episode-2-generated-floor-actorful-healing-level3-oracle.json.gz"
+elif args.item == "water":
     output_name = "episode-2-generated-floor-item-use-oracle.json.gz" if args.level == 3 else f"episode-2-generated-floor-item-use-level{args.level}-oracle.json.gz"
 elif args.repeat_active_twice:
     output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-twice-oracle.json.gz"
@@ -133,6 +139,29 @@ finally:
 cpu, heap, data_base, segments = (generated[key] for key in ("cpu", "heap", "base", "segments"))
 native = generated["native"]
 native_globals = generated["native_globals"]
+actorful_source = None
+if args.actorful:
+    actorful_path = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
+    with gzip.open(actorful_path, "rt") as source:
+        actorful_source = json.load(source)["alternateActorfulTraces"][0]
+    raw = bytes.fromhex(actorful_source["sourceDataSegment"])
+    cpu.mem_write(data_base, raw)
+    heap.clear()
+    for record in actorful_source["sourceAllocations"]:
+        handle, length = record["handle"], record["length"]
+        pointer = struct.unpack_from("<H", raw, handle)[0]
+        heap[handle] = (pointer, length)
+        cpu.mem_write(data_base + pointer, bytes.fromhex(record["hex"]))
+    native_globals["global_blocks"].clear()
+    for block in actorful_source["sourceGlobalAllocations"]:
+        native_globals["global_blocks"][block["handle"]] = {
+            "offset": block["offset"], "length": block["length"], "segment": block["segment"]}
+        cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
+    native_globals["next_handle"] = actorful_source["sourceNextHandle"]
+    native_globals["next_pointer"] = actorful_source["sourceNextPointer"]
+    native_globals["next_global_handle"][0] = actorful_source["sourceNextGlobalHandle"]
+    native_globals["next_global_offset"][0] = actorful_source["sourceNextGlobalOffset"]
+    native_globals["next_global_segment"][0] = actorful_source["sourceNextGlobalSegment"]
 # The generator's DOS-time shim leaves the next handle occupied by an 8-byte
 # allocator record. Continue at free logical storage, as the other item-use oracle does.
 native_globals["next_handle"] = max(heap) + 2
@@ -362,7 +391,9 @@ instruction_slices = {
         ("effect", 13, 0x070A, 1984))}
 trace = dict(
     setup=dict(level=args.level, dimensions=[24 + args.level * 8] * 2,
-               generatedLevelResultSha256=generated["result"]["resultSha256"],
+               generatedLevelResultSha256=actorful_source["generatedLevelSha256"] if actorful_source else generated["result"]["resultSha256"],
+               actorfulSourceFixtureSha256=hashlib.sha256(actorful_path.read_bytes()).hexdigest() if actorful_source else None,
+               actorfulSourceTrace="alternateActorfulTraces[0]" if actorful_source else None,
                item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,
                calendarHour=args.calendar_hour,
                initialMana=struct.unpack_from("<h", before_data, 0x4E06)[0],
