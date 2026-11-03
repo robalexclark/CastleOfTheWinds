@@ -129,11 +129,13 @@ internal static class EpisodeTwoPlayerAttackTextRecovery
         bool levelThreeGrayWolf = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(3, actor);
         bool levelThreeTrapdoorSpider = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(3, actor);
         bool levelThreeAnimatedWoodenStatue = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(3, actor);
+        bool levelThreeCapturedMeleeRecord = EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, actor);
         bool returnedLevelFourBronzeStatue = species == 126 && actor.SequenceEqual(Convert.FromHexString(
             "0a7e30003000283200000f0000001d100000010001002a252925000090610000000004000071"));
         if (image.Sha256 != SourceHash || species is not (2 or 3 or 8 or 12 or 16 or 19 or 20 or 29 or 30 or 31 or 35 or 36 or 47 or 53 or 65 or 66 or 73 or 79 or 83 or 93 or 97 or 100 or 104 or 106 or 115 or 119) &&
             !levelFiveYoungAdultGreenDragon && !levelEightWizard && !levelFourteenThief && !levelThreeCarrionCreeper &&
-            !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !returnedLevelFourBronzeStatue)
+            !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue &&
+            !levelThreeCapturedMeleeRecord && !returnedLevelFourBronzeStatue)
             throw new NotSupportedException("C2 generated-floor player attack text is not recovered for this creature.");
         byte[] code = image.Data(image.Segments[15]);
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);

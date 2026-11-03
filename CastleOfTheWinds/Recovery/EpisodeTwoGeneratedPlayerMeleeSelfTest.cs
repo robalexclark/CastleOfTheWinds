@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "9e44faedcdce943ff9e71ca639d477aad5c2f1d0fcfd40606cc3d16809c64d16";
-    const string ResultHash = "87b171910876c22941e00194cd643b93032e93310755ba50adfbcfeaccc70942";
+    const string FixtureHash = "fca40ed8e9313a8142da12664f40355c0da4fbf3bd5cb6e2217013fde701eac6";
+    const string ResultHash = "b7ff1f53f1bb28cb44829a238c6cb63816b438200baaab0b476b9fd39bc2cd82";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -41,7 +41,13 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 root.GetProperty("sourceLevelThreeViperFixtureSha256").GetString() ==
                     "6fa2f0916939737dcc19d5a45481277e8da0b159454efaf3354edf7f67ddb5d2" &&
                 root.GetProperty("sourceLevelThreeAlt20261103FixtureSha256").GetString() ==
-                    "1a28112361e2d6ebbdf704c348cd4c230a244ae31ebd2b1228c928355f0b31a1",
+                    "1a28112361e2d6ebbdf704c348cd4c230a244ae31ebd2b1228c928355f0b31a1" &&
+                root.GetProperty("sourceLevelThreeAlt20261029FixtureSha256").GetString() ==
+                    "8cba5a158bc200f2922ad8cce2f6d8c9d9933de91d8760f78c80675a1c4ec0d4" &&
+                root.GetProperty("sourceLevelThreeAlt20261030FixtureSha256").GetString() ==
+                    "0e2ed4b31b1f0fe80538d577992f27a9e45b30d1ccabcea5bc9ddbae16845799" &&
+                root.GetProperty("sourceLevelThreeAlt20261102FixtureSha256").GetString() ==
+                    "7bc2aa8bdc209248879e44a9421403fc05d0489476bbb7cba013ec77de71d328",
             "C2 generated player-melee fixture source identity changed.");
         Require(root.GetProperty("sourceLevelSixFixtureSha256").GetString() == LevelSixSourceHash,
             "C2 level-six melee source fixture identity changed.");
@@ -76,6 +82,23 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(4, statueRecord) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(3, unsupportedStatue),
             "C2 Animated Wooden Statue melee admission no longer matches the captured level-three descriptor.");
+        JsonElement[] capturedLevelThreeMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() is 10 or 14 or 41 or 100).ToArray();
+        Require(capturedLevelThreeMelee.Length == 8 && capturedLevelThreeMelee.All(trace =>
+                    trace.GetProperty("level").GetInt32() == 3 && trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
+                capturedLevelThreeMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 4,
+            "C2 native level-three melee captures for Hobgoblin, Wolf-Man, Young Blue Dragon and Brown Bear changed.");
+        foreach (JsonElement trace in capturedLevelThreeMelee)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, unsupported),
+                $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
         JsonElement[] creeperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 95).ToArray();
         Require(creeperMelee.Length == 2 && creeperMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
                     trace.GetProperty("action").GetUInt16() == 8 &&
@@ -589,6 +612,14 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 105 && seed == 0x12345678 => (23, "The Giant Trapdoor Spider dodges your attack!", [100, 2, 10, 2], 11),
             3 when species == 129 && seed == 0 => (37, "You hit the Animated Wooden Statue!", [100, 2, 2], 19),
             3 when species == 129 && seed == 0x12345678 => (38, "The Animated Wooden Statue parries your strike.", [100, 2, 16], 19),
+            3 when species == 10 && seed == 0 => (6, "You hit the Hobgoblin!", [100, 2, 2], 27),
+            3 when species == 10 && seed == 0x12345678 => (7, "The Hobgoblin cowers under its shield, barely avoiding your blows.", [100, 2, 28], 27),
+            3 when species == 14 && seed == 0 => (37, "You hit the Wolf-Man!", [100, 2, 2], 22),
+            3 when species == 14 && seed == 0x12345678 => (38, "The Wolf-Man cowers under its shield, barely avoiding your blows.", [100, 2, 28], 22),
+            3 when species == 41 && seed == 0 => (25, "You hit the Young Blue Dragon!", [100, 2, 2], 25),
+            3 when species == 41 && seed == 0x12345678 => (26, "The Young Blue Dragon laughs fiendishly at your futile attack.", [100, 2, 13], 25),
+            3 when species == 100 && seed == 0 => (43, "You hit the Brown Bear!", [100, 2, 2], 23),
+            3 when species == 100 && seed == 0x12345678 => (44, "The Brown Bear dodges your attack!", [100, 2, 10], 23),
             4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
             4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
             4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),

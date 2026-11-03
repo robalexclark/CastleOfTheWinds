@@ -21,6 +21,9 @@ LEVEL_THREE_ALT = EVIDENCE / "episode-2-generated-level-generator-level3-alt-see
 LEVEL_THREE_MANTICORE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261026.json.gz"
 LEVEL_THREE_VIPER = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261024.json.gz"
 LEVEL_THREE_ALT_20261103 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261103.json.gz"
+LEVEL_THREE_ALT_20261029 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261029.json.gz"
+LEVEL_THREE_ALT_20261030 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261030.json.gz"
+LEVEL_THREE_ALT_20261102 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 
 movement_bytes = MOVEMENT.read_bytes()
@@ -35,6 +38,12 @@ level_three_viper_bytes = LEVEL_THREE_VIPER.read_bytes()
 level_three_viper = json.loads(gzip.decompress(level_three_viper_bytes))
 level_three_alt_20261103_bytes = LEVEL_THREE_ALT_20261103.read_bytes()
 level_three_alt_20261103 = json.loads(gzip.decompress(level_three_alt_20261103_bytes))
+level_three_alt_20261029_bytes = LEVEL_THREE_ALT_20261029.read_bytes()
+level_three_alt_20261029 = json.loads(gzip.decompress(level_three_alt_20261029_bytes))
+level_three_alt_20261030_bytes = LEVEL_THREE_ALT_20261030.read_bytes()
+level_three_alt_20261030 = json.loads(gzip.decompress(level_three_alt_20261030_bytes))
+level_three_alt_20261102_bytes = LEVEL_THREE_ALT_20261102.read_bytes()
+level_three_alt_20261102 = json.loads(gzip.decompress(level_three_alt_20261102_bytes))
 level_seven_eight = json.loads(gzip.decompress(LEVEL_SEVEN_EIGHT.read_bytes()))
 level_six_bytes = LEVEL_SIX.read_bytes()
 level_six_transition = json.loads(gzip.decompress(level_six_bytes))
@@ -319,6 +328,17 @@ def replay_level_three_thief(seed):
     transition["level3"] = state
     try:
         return replay_level(3, 129, seed)
+    finally:
+        transition["level3"] = original
+
+def replay_level_three_alt(fixture, species, seed):
+    original = transition["level3"]
+    state = dict(original)
+    state.update(dataSegment=fixture["dataSegment"], allocations=fixture["allocations"],
+        nextHandle=fixture["allocator"]["nextHandle"], nextPointer=fixture["allocator"]["nextPointer"])
+    transition["level3"] = state
+    try:
+        return replay_level(3, species, seed)
     finally:
         transition["level3"] = original
 
@@ -642,6 +662,9 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
     sourceLevelThreeManticoreFixtureSha256=hashlib.sha256(level_three_manticore_bytes).hexdigest(),
     sourceLevelThreeViperFixtureSha256=hashlib.sha256(level_three_viper_bytes).hexdigest(),
     sourceLevelThreeAlt20261103FixtureSha256=hashlib.sha256(level_three_alt_20261103_bytes).hexdigest(),
+    sourceLevelThreeAlt20261029FixtureSha256=hashlib.sha256(level_three_alt_20261029_bytes).hexdigest(),
+    sourceLevelThreeAlt20261030FixtureSha256=hashlib.sha256(level_three_alt_20261030_bytes).hexdigest(),
+    sourceLevelThreeAlt20261102FixtureSha256=hashlib.sha256(level_three_alt_20261102_bytes).hexdigest(),
     sourceLevelEightFixtureSha256=hashlib.sha256(LEVEL_SEVEN_EIGHT.read_bytes()).hexdigest(),
     sourceLevelSixFixtureSha256=hashlib.sha256(level_six_bytes).hexdigest(),
     inputPosition=[30, 29], targetPosition=[31, 29], targetSpecies=19,
@@ -686,6 +709,10 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         replay_level_three_creeper(0), replay_level_three_creeper(0x12345678),
         replay_level_three_manticore(0), replay_level_three_manticore(0x12345678),
         replay_level_three_thief(0), replay_level_three_thief(0x12345678),
+        *[replay_level_three_alt(level_three_alt_20261029, species, seed)
+          for species in (10, 41) for seed in (0, 0x12345678)],
+        *[replay_level_three_alt(level_three_alt_20261102, 14, seed) for seed in (0, 0x12345678)],
+        *[replay_level_three_alt(level_three_alt_20261030, 100, seed) for seed in (0, 0x12345678)],
         replay_level_three_viper(0), replay_level_three_viper(0x12345678),
         replay_level_three_sleeping_target(66, 0), replay_level_three_sleeping_target(66, 0x12345678),
         replay_level_three_sleeping_target(12, 0), replay_level_three_sleeping_target(12, 0x12345678),
