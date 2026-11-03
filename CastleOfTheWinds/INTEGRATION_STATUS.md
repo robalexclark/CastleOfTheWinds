@@ -26,6 +26,8 @@ The 2026-10-28 map contains a level-four Huge Lizard (species31), descriptor `02
 
 The same level-four map contains Skeleton (species72), descriptor `02 00 00 61`. Native seed0 hits; seed`0x12345678` is parried. Release admits the exact level-four record. Updated fixture compressed/result SHA256: `c9bee7a23ca99c863f8516dcb56094a9e2297c31dc38c928f12a9cc5ac10c5cd` / `eda065dad994b8f01ad643b9efcbc6945c71777b484997c45cc187ad4e26dc55`.
 
+The 2026-10-24 level-four map contains a Young White Dragon (species47), with four descriptors `02 28 00 32 02 38 00 61 02 2c 00 81 06 2a 00 41`. Seed0 hits; seed`0x12345678` laughs off the attack. Release admits only this exact four-action level-four record. Updated fixture compressed/result SHA256: `cd2f47a3b69f38bb35d98a7d5fda5eba9186bdba84aae70e534abc35ed98b674` / `2d9a2762ba61a9e469b47433a34278edfdc4c6bbdc021d0cc5b59ac307136b0c`; source map SHA256 `6c57051f61eab20a6f5556ec189a995f35e2e4016c634ff318c2182defec862b`.
+
 ### Episode II level-four player-melee descriptor gates — 2026-11-03
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.
