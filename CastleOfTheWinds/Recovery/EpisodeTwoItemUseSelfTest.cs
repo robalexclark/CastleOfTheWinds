@@ -69,6 +69,8 @@ public static class EpisodeTwoItemUseSelfTest
     ];
     const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
     const string GeneratedFloorShieldScrollRepeatHourFiveResultHash = "2e09780274352c33a177ba09c6e28fd49f882defe39a587f07963ec750a9477f";
+    const string GeneratedFloorShieldScrollRepeatDayFixtureHash = "6a9cc1fcb3e292a5ee974c8af8e0fb1d064ba7038007ae3357002c403079a132";
+    const string GeneratedFloorShieldScrollRepeatDayResultHash = "1a68fd9c4b77a29b4374eb108929a774b63a10dea7ee590b06f75878c77dde63";
     const string GeneratedFloorHealingLevelThreeFixtureHash = "601dc9bc973f27a72113362c2d5ee59471dd78ec4971ac8920d57e0aca978336";
     const string GeneratedFloorHealingLevelThreeResultHash = "46e46ebe52a76fbedfd53ab42a18662cc8c3f57993603778efc66525c1fef9d1";
     const string GeneratedFloorHealingLevelFourFixtureHash = "c0183bf6e5145383675c223021febae45d5773d9444282a13515fcc9a2f71082";
@@ -739,6 +741,9 @@ public static class EpisodeTwoItemUseSelfTest
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
             GeneratedFloorShieldScrollRepeatHourFiveFixtureHash, GeneratedFloorShieldScrollRepeatHourFiveResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-shield-scroll-level3-repeat-active-oracle.json.gz",
+            GeneratedFloorShieldScrollRepeatDayFixtureHash, GeneratedFloorShieldScrollRepeatDayResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level3-oracle.json.gz",
             GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
