@@ -97,6 +97,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         CheckLevelFourThiefTrapPotionTheft(image);
         CheckLevelFourThiefBlindnessPotionTheft(image);
         CheckLevelFourThiefEmptyPurseAttempt(image);
+        CheckLevelFourThiefCurrencySuccess(image);
         JsonElement[] exactLevelFiveRecords = root.GetProperty("traces").EnumerateArray().Where(trace =>
         {
             byte[] input = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
@@ -735,6 +736,39 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Console.WriteLine("PASS C2 level-four Thief empty-purse attempt matches the native no-theft result.");
     }
 
+    static void CheckLevelFourThiefCurrencySuccess(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-currency-success-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        string fixtureHash = Convert.ToHexStringLower(SHA256.HashData(compressed));
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("sourcePlayerMeleeFixtureSha256").GetString() == FixtureHash &&
+                root.GetProperty("sourceLevelFourFixtureSha256").GetString() ==
+                    "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd",
+            "C2 level-four Thief currency-success fixture sources changed.");
+        JsonElement trace = root.GetProperty("trace");
+        Require(trace.GetProperty("routeKind").GetString() == "level-four-thief-currency-success",
+            "C2 level-four Thief currency-success route changed.");
+        byte[] data = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"));
+        byte[] player = records[ItemStore.Word(data, 0x4ef0)];
+        ushort purse = ItemStore.Word(player, 43 + 14 * 5);
+        Require(purse != 0 && ItemStore.Word(records[purse], 36) == 4 &&
+                ItemStore.Read32(records[ItemStore.Word(records[purse], 43)], 18) == 10000 &&
+                Enumerable.Range(1, 3).All(index => ItemStore.Read32(
+                    records[ItemStore.Word(records[purse], 43 + index * 5)], 18) == 0),
+            "C2 currency-success trace no longer starts with the captured single funded denomination.");
+        Replay(image, trace);
+        Require(fixtureHash == "b8fd2d437022b4dfd5137d3b85cfe4bd64292b7769d5d581468d9fbcb4b0b7a0",
+            "C2 level-four Thief currency-success fixture bytes changed.");
+        Console.WriteLine("PASS C2 level-four Thief currency transfer matches the native generated-floor result.");
+    }
+
     static void Replay(NeImage image, JsonElement trace)
     {
         byte species = trace.GetProperty("targetSpecies").GetByte();
@@ -915,6 +949,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         {
             4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement thiefRoute) && thiefRoute.GetString() is "level-four-thief-item-theft" or "level-four-thief-healing-potion-theft" or "level-four-thief-scroll-theft" or "level-four-thief-trap-potion-theft" or "level-four-thief-blindness-potion-theft" => (32, "You hit the Smirking Sneak Thief in the arm!\nSomething seems missing...", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
             4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement currencyRoute) && currencyRoute.GetString() == "level-four-thief-currency-failure" => (32, "You hit the Smirking Sneak Thief in the arm!\nYou feel a tug on your purse", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
+            4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement currencySuccessRoute) && currencySuccessRoute.GetString() == "level-four-thief-currency-success" => (32, "You hit the Smirking Sneak Thief!\nYour purse feels lighter...", [100, 2, 2, 8, 2, 2, 2, 100], 26),
             4 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nThe Smirking Sneak Thief hits you!", [100, 2, 2, 8, 8, 8, 2, 2, 100, 8], 26),
             4 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief missed you!", [100, 2, 28, 8, 8, 8, 2, 2, 100], 26),
             3 when species == 65 && seed == 0 => (10, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 16),

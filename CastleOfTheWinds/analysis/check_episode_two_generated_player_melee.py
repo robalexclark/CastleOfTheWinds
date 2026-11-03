@@ -217,7 +217,7 @@ def replay(seed, target_species, strength_bonus=0, damage_base=0,
         nextHandle=initial["nextHandle"], nextPointer=initial["nextPointer"]), output=output)
 
 def replay_level(level, target_species, seed, actor_health=None, occupied_floor=False,
-                 thief_item_theft=False, thief_item_record=None):
+                 thief_item_theft=False, thief_item_record=None, thief_coin_quantity=None):
     state = transition[f"level{level}"]
     data = bytearray.fromhex(state["dataSegment"])
     records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
@@ -254,6 +254,19 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
         if thief_item_record is not None:
             assert len(records[amulet]) == 22 and len(thief_item_record) in (22, 42)
             records[amulet] = thief_item_record
+    if thief_coin_quantity is not None:
+        assert level == 4 and target_species == 1
+        player_handle = struct.unpack_from("<H", data, 0x4EF0)[0]
+        player_record = records[player_handle]
+        purse = struct.unpack_from("<H", player_record, 43 + 14 * 5)[0]
+        assert purse != 0 and records[purse][:2] == bytes((16, 13))
+        for index in range(4):
+            coin_handle = struct.unpack_from("<H", records[purse], 43 + index * 5)[0]
+            assert records[coin_handle][:2] == bytes((18, index + 1))
+            coin = bytearray(records[coin_handle])
+            if index == 0:
+                struct.pack_into("<I", coin, 18, thief_coin_quantity)
+            records[coin_handle] = bytes(coin)
     if actor_health is not None:
         actor = bytearray(actor)
         struct.pack_into("<H", actor, 2, actor_health)
@@ -416,7 +429,8 @@ def replay_level_three_alt(fixture, species, seed):
     finally:
         transition["level3"] = original
 
-def replay_level_four_alt(fixture, species, seed, thief_item_theft=False, thief_item_record=None):
+def replay_level_four_alt(fixture, species, seed, thief_item_theft=False, thief_item_record=None,
+                          thief_coin_quantity=None):
     original = transition["level4"]
     state = dict(original)
     state.update(dataSegment=fixture["dataSegment"], allocations=fixture["allocations"],
@@ -424,7 +438,7 @@ def replay_level_four_alt(fixture, species, seed, thief_item_theft=False, thief_
     transition["level4"] = state
     try:
         return replay_level(4, species, seed, thief_item_theft=thief_item_theft,
-                            thief_item_record=thief_item_record)
+                            thief_item_record=thief_item_record, thief_coin_quantity=thief_coin_quantity)
     finally:
         transition["level4"] = original
 
@@ -978,6 +992,23 @@ thief_currency_result["resultSha256"] = hashlib.sha256(
 thief_currency_path = EVIDENCE / "episode-2-level-four-thief-currency-failure-oracle.json.gz"
 thief_currency_bytes = gzip.compress(json.dumps(thief_currency_result, separators=(",", ":")).encode(), mtime=0)
 thief_currency_path.write_bytes(thief_currency_bytes)
+thief_currency_success = replay_level_four_alt(level_four_alt_20261106, 1, 2,
+    thief_coin_quantity=10000)
+if not any(call[1] == "Your purse feels lighter..." for call in
+        thief_currency_success["output"]["statusCalls"]):
+    raise AssertionError("The captured native seed did not reach generated-floor Thief currency theft.")
+thief_currency_success["routeKind"] = "level-four-thief-currency-success"
+thief_currency_success_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceLevelFourFixtureSha256=hashlib.sha256(level_four_alt_20261106_bytes).hexdigest(),
+    trace=thief_currency_success,
+    limits=["The captured level-four denomination-one coin quantity is controlled to10000; purse, other coin records, Thief and collision source are otherwise native.",
+            "This trace covers the successful currency transfer for this controlled purse and exact level-four collision source only."])
+thief_currency_success_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_currency_success_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_currency_success_path = EVIDENCE / "episode-2-level-four-thief-currency-success-oracle.json.gz"
+thief_currency_success_bytes = gzip.compress(json.dumps(thief_currency_success_result, separators=(",", ":")).encode(), mtime=0)
+thief_currency_success_path.write_bytes(thief_currency_success_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],
