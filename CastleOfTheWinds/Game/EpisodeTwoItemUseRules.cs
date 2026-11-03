@@ -16,6 +16,8 @@ public static class EpisodeTwoItemUseRules
         "0105e80300000000540211005c100000010000000000");
     static readonly byte[] PhaseDoorScroll = Convert.FromHexString(
         "02065802000000005402110069100000040000000000");
+    static readonly byte[] ShieldScroll = Convert.FromHexString(
+        "02049001000000005402110069100000050000000000");
     static readonly byte[] TeleportScroll = Convert.FromHexString(
         "02100000000000005402110069100000060000000000");
     static readonly byte[] DetectObjectsScroll = Convert.FromHexString(
@@ -90,6 +92,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsDistillationOfWater(ReadOnlySpan<byte> item) => item.SequenceEqual(DistillationOfWater);
     public static bool IsDetectObjectsPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsPotion);
     public static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(PhaseDoorScroll);
+    public static bool IsShieldScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(ShieldScroll);
     public static bool IsTeleportScroll(ReadOnlySpan<byte> item) => item.Length == TeleportScroll.Length && item[0] == 2 && item[1] == 16 &&
         item[4..].SequenceEqual(TeleportScroll.AsSpan(4));
     public static bool IsDetectObjectsScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectObjectsScroll);
@@ -141,7 +144,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsDetectMonstersPotion(item) || IsDetectMonstersScroll(item) ||
         IsDistillationOfWater(item) || IsDetectObjectsPotion(item) || IsDetectObjectsScroll(item) || IsDetectTrapsScroll(item) || IsDetectTrapsPotion(item) || IsMapQuadrantScroll(item) || IsMapLevelScroll(item) || IsSpellLearningBook(item) || IsLevitationPotion(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsHealMinorWoundsPotion(item) || IsHealMediumWoundsPotion(item) ||
         IsType102Potion(item) || IsTrueSightPotion(item) || IsInvisibilityPotion(item) || TryReadResistancePotion(item, out _) ||
-        IsTeleportScroll(item) || IsHealingPotion(item) || IsHealingScroll(item) || ManaRestorationItemRules.TryRead(item, out _, out _) ||
+        IsTeleportScroll(item) || IsShieldScroll(item) || IsHealingPotion(item) || IsHealingScroll(item) || ManaRestorationItemRules.TryRead(item, out _, out _) ||
         IsNeutralizePoisonPotion(item) || IsNeutralizePoisonScroll(item) || TryReadRestoreAttributePotion(item, out _) ||
         TryReadAttributeChangePotion(item, out _, out _) || item.SequenceEqual(NoEffectHealMinorPotion);
 
@@ -396,6 +399,14 @@ public static class EpisodeTwoItemUseRules
     {
         if (PlayerExpiryQueue.CountEpisodeTwoShields(data, items) >= 5) return false;
         PlayerExpiryQueue.InsertEpisodeTwoShield(data, items, unchecked((ushort)(playerLevel + 10)));
+        ItemStore.Put(data, 0x4E14, unchecked((ushort)(ItemStore.Word(data, 0x4E14) + 6)));
+        return true;
+    }
+
+    internal static bool ApplyShieldScroll(byte[] data, ItemStore items)
+    {
+        if (PlayerExpiryQueue.CountEpisodeTwoShields(data, items) >= 5) return false;
+        PlayerExpiryQueue.InsertEpisodeTwoShield(data, items, 10);
         ItemStore.Put(data, 0x4E14, unchecked((ushort)(ItemStore.Word(data, 0x4E14) + 6)));
         return true;
     }

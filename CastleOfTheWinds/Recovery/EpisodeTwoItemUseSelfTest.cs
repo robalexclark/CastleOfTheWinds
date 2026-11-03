@@ -61,6 +61,12 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorItemUseLevelFourResultHash = "a233cd3b6a195e4d1fd4597c7833efb3a130910c6485f0264e78650b0a64a672";
     const string GeneratedFloorItemUseLevelFiveFixtureHash = "aaf1aa32d8ab0c1e634e412c497518e47011a071020e1cc55127cecad61cfed2";
     const string GeneratedFloorItemUseLevelFiveResultHash = "2761fda96f6fdb617e6e9e2e7d6194f51272590bd43cd965509af2c6feba9192";
+    static readonly string[] GeneratedFloorShieldScrollFixtureHashes =
+    [
+        "ec9f36c7339d4202772c8fc1d97ca486f0792acf58274436033fdc7c4352882f", "7abf619f40b216a20617c01f1c813ffcd02e400a7a1f390a6e703a29b5954bba",
+        "a751e9e1240778acf6b39a7aea1719c8428572addc9e2c99c4512d8383dffaa7", "149c349f46e1c903e1cb9ab23793d1859d4f94e032313904fbc005c7c5a8667d",
+        "eda1af6801295b6e31676ad28a9365c8da308caeca6342293771abd11fae9486", "15452c3a3a6a9166b726d0898cf39d5d886a23d132fc2ee845ecbb136b51f9d1"
+    ];
     const string GeneratedFloorHealingLevelThreeFixtureHash = "601dc9bc973f27a72113362c2d5ee59471dd78ec4971ac8920d57e0aca978336";
     const string GeneratedFloorHealingLevelThreeResultHash = "46e46ebe52a76fbedfd53ab42a18662cc8c3f57993603778efc66525c1fef9d1";
     const string GeneratedFloorHealingLevelFourFixtureHash = "c0183bf6e5145383675c223021febae45d5773d9444282a13515fcc9a2f71082";
@@ -720,6 +726,14 @@ public static class EpisodeTwoItemUseSelfTest
             GeneratedFloorItemUseLevelFourFixtureHash, GeneratedFloorItemUseLevelFourResultHash, 4);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-item-use-level5-oracle.json.gz",
             GeneratedFloorItemUseLevelFiveFixtureHash, GeneratedFloorItemUseLevelFiveResultHash, 5);
+        for (int floor = 3; floor <= 5; floor++)
+        {
+            int fixtureIndex = (floor - 3) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-shield-scroll-level{floor}-oracle.json.gz",
+                GeneratedFloorShieldScrollFixtureHashes[fixtureIndex],
+                GeneratedFloorShieldScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+        }
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level3-oracle.json.gz",
             GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
@@ -3473,6 +3487,7 @@ public static class EpisodeTwoItemUseSelfTest
             "trap-potion" or "trap-scroll" => "You sense traps",
             "monsters-potion" or "monsters-scroll" => "You sense monsters",
             "levitation-potion" or "levitation-scroll" => "You float into the air!",
+            "shield-scroll" => "You feel protected!",
             "blindness-potion" => "",
             "true-sight-potion" => "",
             "invisibility-potion" => "",
@@ -3499,6 +3514,7 @@ public static class EpisodeTwoItemUseSelfTest
             itemKind == "monsters-scroll" && (itemKindId, subtype) == (2, 8);
         bool levitationRecord = itemKind == "levitation-potion" && (itemKindId, subtype) == (1, 1) ||
             itemKind == "levitation-scroll" && (itemKindId, subtype) == (2, 11);
+        bool shieldScrollRecord = itemKind == "shield-scroll" && (itemKindId, subtype) == (2, 4);
         bool blindnessRecord = itemKind == "blindness-potion" && (itemKindId, subtype) == (1, 3);
         bool trueSightRecord = itemKind == "true-sight-potion" && (itemKindId, subtype) == (1, 9);
         bool invisibilityRecord = itemKind == "invisibility-potion" && (itemKindId, subtype) == (1, 13);
@@ -3543,12 +3559,12 @@ public static class EpisodeTwoItemUseSelfTest
         bool expectedStatus = expectedMessage.Length == 0
             ? statusCalls.GetArrayLength() == 0
             : statusCalls.GetArrayLength() == 1 &&
-              statusCalls[0][0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" ? 0 : 1) &&
+              statusCalls[0][0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" or "shield-scroll" ? 0 : 1) &&
               statusCalls[0][1].GetString() == expectedMessage;
         Require(setup.GetProperty("level").GetInt32() == level &&
                 setup.GetProperty("dimensions")[0].GetInt32() == dimension && setup.GetProperty("dimensions")[1].GetInt32() == dimension &&
                 trace.GetProperty("nativeReturn").GetInt32() == 1 && expectedStatus &&
-                (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
+                (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "shield-scroll" ? shieldScrollRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
                     setup.GetProperty("initialMana").GetInt32() < setup.GetProperty("expectedMana").GetInt32() &&
                     setup.GetProperty("expectedMana").GetInt32() <= setup.GetProperty("maximumMana").GetInt32() : healingRecord &&
                     setup.GetProperty("initialHealth").GetInt32() < setup.GetProperty("expectedHealth").GetInt32() &&
@@ -3600,7 +3616,7 @@ public static class EpisodeTwoItemUseSelfTest
             Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == slice.GetProperty("sha256").GetString(),
                 "C2 generated-floor Detect Monsters effect instruction bytes changed.");
         }
-        if (levitationRecord || blindnessRecord || trueSightRecord || invisibilityRecord || resistanceRecord)
+        if (levitationRecord || shieldScrollRecord || blindnessRecord || trueSightRecord || invisibilityRecord || resistanceRecord)
         {
             JsonElement slice = setup.GetProperty("effectSlice");
             byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
@@ -3626,6 +3642,23 @@ public static class EpisodeTwoItemUseSelfTest
             $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +
             (firstDataDifference < 0 ? "." : $" managed=0x{after.Player.Data[firstDataDifference]:x2} native=0x{expectedData[firstDataDifference]:x2}."));
         CompareRecords(new ItemStore(after, image).Records, trace.GetProperty("after").GetProperty("allocations"));
+        if (shieldScrollRecord)
+        {
+            RecoveredEpisodeTwoStartWorld activeShield = RestoreWorld(trace.GetProperty("before"));
+            activeShield.Player.Data[0x4F1E] = 1;
+            byte[] unchangedData = activeShield.Player.Data.ToArray();
+            Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(activeShield, image).Records
+                .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var unsupportedSession = new EpisodeTwoStartSession(image, activeShield, importedPartOne: false, showPartOneStory: false);
+            bool refused = false;
+            try { _ = unsupportedSession.Use(handle); }
+            catch (NotSupportedException) { refused = true; }
+            IReadOnlyDictionary<ushort, byte[]> remainingRecords = new ItemStore(unsupportedSession.World, image).Records;
+            Require(refused && activeShield.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                    remainingRecords.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
+                        remainingRecords.TryGetValue(pair.Key, out byte[]? record) && record.AsSpan().SequenceEqual(pair.Value)),
+                "C2 generated-floor Shield scroll accepted an existing timed effect or mutated before refusing.");
+        }
         if (itemKind == "mana")
         {
             RecoveredEpisodeTwoStartWorld unsupportedMana = RestoreWorld(trace.GetProperty("before"));
