@@ -965,6 +965,19 @@ thief_blindness_result["resultSha256"] = hashlib.sha256(
 thief_blindness_path = EVIDENCE / "episode-2-level-four-thief-blindness-potion-theft-oracle.json.gz"
 thief_blindness_bytes = gzip.compress(json.dumps(thief_blindness_result, separators=(",", ":")).encode(), mtime=0)
 thief_blindness_path.write_bytes(thief_blindness_bytes)
+thief_currency = replay_level_four_alt(level_four_alt_20261106, 1, 1)
+thief_currency["routeKind"] = "level-four-thief-currency-failure"
+thief_currency_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceLevelFourFixtureSha256=hashlib.sha256(level_four_alt_20261106_bytes).hexdigest(),
+    trace=thief_currency,
+    limits=["The captured level-four player purse and Thief state are used without inventory substitutions.",
+            "The purse has four zero-quantity coin records, so this trace covers the native no-theft result only."])
+thief_currency_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_currency_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_currency_path = EVIDENCE / "episode-2-level-four-thief-currency-failure-oracle.json.gz"
+thief_currency_bytes = gzip.compress(json.dumps(thief_currency_result, separators=(",", ":")).encode(), mtime=0)
+thief_currency_path.write_bytes(thief_currency_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],

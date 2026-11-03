@@ -96,6 +96,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         CheckLevelFourThiefScrollTheft(image);
         CheckLevelFourThiefTrapPotionTheft(image);
         CheckLevelFourThiefBlindnessPotionTheft(image);
+        CheckLevelFourThiefEmptyPurseAttempt(image);
         JsonElement[] exactLevelFiveRecords = root.GetProperty("traces").EnumerateArray().Where(trace =>
         {
             byte[] input = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
@@ -703,6 +704,37 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Console.WriteLine("PASS C2 level-four Thief steals the captured subtype3 Blindness potion from player slot4.");
     }
 
+    static void CheckLevelFourThiefEmptyPurseAttempt(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-currency-failure-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        string fixtureHash = Convert.ToHexStringLower(SHA256.HashData(compressed));
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("sourcePlayerMeleeFixtureSha256").GetString() == FixtureHash &&
+                root.GetProperty("sourceLevelFourFixtureSha256").GetString() ==
+                    "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd",
+            "C2 level-four Thief empty-purse fixture sources changed.");
+        JsonElement trace = root.GetProperty("trace");
+        Require(trace.GetProperty("routeKind").GetString() == "level-four-thief-currency-failure",
+            "C2 level-four Thief empty-purse route changed.");
+        byte[] data = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"));
+        byte[] player = records[ItemStore.Word(data, 0x4ef0)];
+        ushort purse = ItemStore.Word(player, 43 + 14 * 5);
+        Require(purse != 0 && ItemStore.Word(records[purse], 36) == 4 &&
+                Enumerable.Range(0, 4).All(index => ItemStore.Read32(records[ItemStore.Word(records[purse], 43 + index * 5)], 18) == 0),
+            "C2 empty-purse attempt no longer starts with the captured four zero-quantity coin records.");
+        Replay(image, trace);
+        Require(fixtureHash == "3a5eecb0b2f48a94a8199e514a89e73da5861da2eb5fe5255babcc512cb7e3a8",
+            "C2 level-four Thief empty-purse fixture bytes changed.");
+        Console.WriteLine("PASS C2 level-four Thief empty-purse attempt matches the native no-theft result.");
+    }
+
     static void Replay(NeImage image, JsonElement trace)
     {
         byte species = trace.GetProperty("targetSpecies").GetByte();
@@ -882,6 +914,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         (ushort Health, string Message, ushort[] Bounds, byte ObjectIndex) expectedCase = level switch
         {
             4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement thiefRoute) && thiefRoute.GetString() is "level-four-thief-item-theft" or "level-four-thief-healing-potion-theft" or "level-four-thief-scroll-theft" or "level-four-thief-trap-potion-theft" or "level-four-thief-blindness-potion-theft" => (32, "You hit the Smirking Sneak Thief in the arm!\nSomething seems missing...", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
+            4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement currencyRoute) && currencyRoute.GetString() == "level-four-thief-currency-failure" => (32, "You hit the Smirking Sneak Thief in the arm!\nYou feel a tug on your purse", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
             4 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nThe Smirking Sneak Thief hits you!", [100, 2, 2, 8, 8, 8, 2, 2, 100, 8], 26),
             4 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief missed you!", [100, 2, 28, 8, 8, 8, 2, 2, 100], 26),
             3 when species == 65 && seed == 0 => (10, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 16),
