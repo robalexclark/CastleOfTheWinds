@@ -3430,7 +3430,7 @@ The generated-floor item-use harness now captures kind2/subtype4 from native lev
 
 ### Episode I generated dungeon public route — 2026-11-03
 
-A fresh Release HTTP run of check_dungeon_entry_http.py traversed generated levels3→4→5→6 in43/6/52 moves, returned from level6 to cached level5 through its recorded up stair, and completed sampled level-five turns without refusal. It used one area3 sample and recorded zero transition refusals. This verifies one public route and seed, not broad seed reachability.
+A fresh Release HTTP run of check_dungeon_entry_http.py traversed generated levels3→4→5→6 in42/40/20 moves, returned from level6 to cached level5 through its recorded up stair, and completed sampled level-five turns without refusal. It used two area3 samples and recorded zero transition refusals. This verifies those sampled routes, not broad seed reachability.
 
 
 The same fixture includes level-four hit/miss pairs for the Giant Trapdoor Spider (species105, descriptor `02 2a 00 81`) and Young Adult Green Dragon (species54, descriptor `02 28 00 42 02 38 00 81 02 2c 00 a1 08 2a 00 41`). Their native outcomes match managed health, message, RNG and complete heap: Spider27/28 HP with hit/dodge bounds `[100,2,2]` / `[100,2,10]`; Dragon37/38 HP with hit/laugh bounds `[100,2,2,8,8,8]` / `[100,2,13,8,8,8]`. These exact level-four records are now admitted. The expanded generated player-melee fixture includes the level-four pairs. Fixture compressed/result SHA256: `ac0744e5e39fb15d90ec2f578751526c5d7b1fa75c0a366e11c3f9640db687c7` / `7b05cc530168ae5e188a5612816c43acd6255fad90a283bd4f270c415a169cd8`.
