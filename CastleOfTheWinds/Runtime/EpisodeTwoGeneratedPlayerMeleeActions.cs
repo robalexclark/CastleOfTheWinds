@@ -103,9 +103,14 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         level == 3 && actor.Length == 38 && actor[1] == 129 && actor[18] == 1 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000061"));
 
+    internal static bool SupportsLevelThreeSneakThief(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 3 && actor.Length == 38 && actor[1] == 1 && actor[18] == 1 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"));
+
     internal static bool SupportsLevelThreeCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 3 &&
         (actor.Length == 38 && actor[18] == 1 &&
-            (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
+            (actor[1] == 1 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
+             actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
              actor[1] == 65 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020600a1")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
@@ -193,6 +198,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelThreeGrayWolf = SupportsLevelThreeGrayWolf(level, actor);
         bool levelThreeTrapdoorSpider = SupportsLevelThreeTrapdoorSpider(level, actor);
         bool levelThreeAnimatedWoodenStatue = SupportsLevelThreeAnimatedWoodenStatue(level, actor);
+        bool levelThreeSneakThief = SupportsLevelThreeSneakThief(level, actor);
         bool levelThreeCapturedMeleeRecord = SupportsLevelThreeCapturedMeleeRecords(level, actor);
         bool levelFourCapturedMeleeRecord = SupportsLevelFourCapturedMeleeRecords(level, actor);
         bool levelFiveCapturedMeleeRecord = SupportsLevelFiveCapturedMeleeRecords(level, actor);
@@ -200,7 +206,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
-            (level == 3 && actor[1] is 3 or 35 or 47 or 53 or 106 ||
+            (level == 3 && actor[1] is 3 or 35 or 47 or 53 or 106 || levelThreeSneakThief ||
              level == 3 && actor[1] == 36 ||
              levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
             levelFourCapturedMeleeRecord) || levelFiveCapturedMeleeRecord ||
@@ -213,8 +219,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixTroll = SupportsLevelSixTroll(level, actor);
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
-            !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
+            !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&

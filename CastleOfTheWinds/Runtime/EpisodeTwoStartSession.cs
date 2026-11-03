@@ -4820,7 +4820,8 @@ public sealed class EpisodeTwoStartSession
                 }
             }
             uint due = BinaryPrimitives.ReadUInt32LittleEndian(actor.AsSpan(14));
-            if (allowCapturedLevelFourteenFrontier && actor[1] == 1)
+            if (actor[1] == 1 && (allowCapturedLevelFourteenFrontier ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeSneakThief(Word(data, 0x0096), actor)))
             {
                 if (!RunGeneratedLevelFourteenThief(data, stagedWorld, items, actor, actorTarget, now, messages,
                         out bool thiefActive))
@@ -5025,7 +5026,7 @@ public sealed class EpisodeTwoStartSession
         ItemStore items, byte[] actor, MapPosition actorTarget, uint now, List<string> messages, out bool active)
     {
         active = false;
-        if (Word(data, 0x0096) != 14 || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
+        if (Word(data, 0x0096) is not (3 or 14) || actor.Length != 38 || actor[1] != 1 || actor[18] != 1 ||
             !actor.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) return false;
 
         RandomStep Next(ushort bound)
@@ -5132,7 +5133,7 @@ public sealed class EpisodeTwoStartSession
                 return 0;
             }
             byte[] record = items.Record(item);
-            if (Word(data, 0x0096) != 14 || item != 0x6004 || record[0] != 5 || record[1] != 10)
+                if (Word(data, 0x0096) != 14 || item != 0x6004 || record[0] != 5 || record[1] != 10)
                 throw new NotSupportedException("Episode II Thief item theft is recovered only for the captured level-fourteen Amulet state.");
             items.Remove(items.PlayerHandle, item);
             messages.Add(OriginalTextRecovery.Read(image, 0x2d3));
