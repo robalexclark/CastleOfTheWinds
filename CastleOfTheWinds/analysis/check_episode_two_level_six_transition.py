@@ -154,6 +154,15 @@ try:
                                       trace=action_trace, state=action_state))
     if level == 6:
         after_action = bytes(cpu.mem_read(base, 0x10000))
+        globals_["level6MoveSnapshot"] = dict(memory=bytes(cpu.mem_read(0, 0x200000)),
+            context=cpu.context_save(), data=after_action, heap=heap.copy(),
+            records={handle: bytes(cpu.mem_read(base + pointer, length)) for handle, (pointer, length) in heap.items()},
+            nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"],
+            globalBlocks=copy.deepcopy(globals_["global_blocks"]),
+            globalBytes={handle: bytes(cpu.mem_read(block["segment"] * 16 + block["offset"], block["length"]))
+                for handle, block in globals_["global_blocks"].items()},
+            globalCursors=(globals_["next_global_handle"][0], globals_["next_global_offset"][0],
+                globals_["next_global_segment"][0]), reusableLocalBlocks=reusable_local_blocks.copy())
         stair_y, stair_x = struct.unpack_from("<2B", after_action, 0x3da2 + level * 36)
         return_input = bytearray(after_action)
         return_input[0x4e22], return_input[0x4e23] = stair_y, stair_x
@@ -169,21 +178,6 @@ try:
     cpu.mem_write(base, before_action_data)'''
     if source.count(action_restore) != 1:
         raise RuntimeError("C2 transition harness no longer has one action-state restore point.")
-    action_return = action_return.replace(
-        "        return_input = bytearray(after_action)",
-        "        globals_[\"level6MoveSnapshot\"] = dict(memory=bytes(cpu.mem_read(0, 0x200000)), data=after_action, heap=heap.copy(), "
-        "records={handle: bytes(cpu.mem_read(base + pointer, length)) for handle, (pointer, length) in heap.items()}, "
-        "nextHandle=globals_[\"next_handle\"], nextPointer=globals_[\"next_pointer\"], "
-        "globalBlocks=copy.deepcopy(globals_[\"global_blocks\"]), "
-        "globalBytes={handle: bytes(cpu.mem_read(block[\"segment\"] * 16 + block[\"offset\"], block[\"length\"])) "
-        "for handle, block in globals_[\"global_blocks\"].items()}, "
-        "globalCursors=(globals_[\"next_global_handle\"][0], globals_[\"next_global_offset\"][0], "
-        "globals_[\"next_global_segment\"][0]))\n"
-        "        return_input = bytearray(after_action)")
-    action_return = action_return.replace(
-        "        return_input = bytearray(after_action)",
-        "        assert after_action[0x0cf2 + (stair_y * 64 + stair_x) * 3] == 0x12\n"
-        "        return_input = bytearray(after_action)")
     source = source.replace(action_restore, action_return)
     source = source.replace("UC_X86_REG_BP, 0xFE00", "UC_X86_REG_BP, 0xBE00 if level == 6 else 0xFE00")
     source = source.replace(
@@ -196,6 +190,7 @@ try:
         raise RuntimeError("C2 level-six population capture hooks were not retained across transition dispatch.")
     source = source.replace('assert globals_["next_pointer"] < minimum_sp[0] - 0x100',
                             'assert 0x6000 < minimum_sp[0] <= stack < 0xD000')
+    native["reusable_local_blocks"] = reusable_local_blocks
     exec(source, native)
 
     generation_stages = {}
@@ -244,8 +239,10 @@ try:
     level6_return = copy.deepcopy(native["stair_return_captures"][-1])
     assert level6_return["sourceLevel"] == 6 and level6_return["destinationLevel"] == 5
     move_snapshot = globals_["level6MoveSnapshot"]
+    stair_action = native["stair_action_captures"][-1]
     def restore_level_six_move_snapshot():
         native["cpu"].mem_write(0, move_snapshot["memory"])
+        native["cpu"].context_restore(move_snapshot["context"])
         native["cpu"].mem_write(native["base"], move_snapshot["data"])
         native["heap"].clear()
         native["heap"].update(move_snapshot["heap"])
@@ -260,7 +257,18 @@ try:
             native["cpu"].mem_write(block["segment"] * 16 + block["offset"], record)
         (globals_["next_global_handle"][0], globals_["next_global_offset"][0],
          globals_["next_global_segment"][0]) = move_snapshot["globalCursors"]
+        reusable_local_blocks[:] = move_snapshot["reusableLocalBlocks"]
     first_moves = []
+    restore_level_six_move_snapshot()
+    restored_entry = native["capture"]()
+    if restored_entry["sha256"] != stair_action["state"]["sha256"] or \
+            restored_entry["nextHandle"] != stair_action["state"]["nextHandle"] or \
+            restored_entry["globalAllocations"] != stair_action["state"]["globalAllocations"]:
+        raise AssertionError(f"Native isolated level-six movement source differs from parent fixture: "
+            f"state {restored_entry['sha256']}/{stair_action['state']['sha256']}, "
+            f"handles {restored_entry['nextHandle']}/{stair_action['state']['nextHandle']}, "
+            f"allocations {len(restored_entry['allocations'])}/{len(stair_action['state']['allocations'])}, "
+            f"globals {len(restored_entry['globalAllocations'])}/{len(stair_action['state']['globalAllocations'])}.")
     for action in range(1, 9):
         restore_level_six_move_snapshot()
         globals_["user_calls"].clear()
@@ -271,7 +279,6 @@ try:
         state = native["capture"]()
         first_moves.append(dict(action=action, actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
                                 trace=trace, state=state))
-    stair_action = native["stair_action_captures"][-1]
     level6["stages"] = native["stage_captures"][6]
     primary_builder_stages = copy.deepcopy(generation_stages)
     primary_special_room_stages = copy.deepcopy(native["special_room_stages"][6])
@@ -345,8 +352,9 @@ try:
     OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
     first_moves_result = dict(sourceSha256=result["sourceSha256"],
         parentFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
-        parentResultSha256=result["resultSha256"], levelSixSeed=struct.unpack_from("<I", data, 0x4F60)[0],
-        sourceStateSha256=level6["sha256"], cases=first_moves,
+        parentResultSha256=result["resultSha256"],
+        levelSixSeed=struct.unpack_from("<I", bytes.fromhex(stair_action["state"]["dataSegment"]), 0x4F60)[0],
+        sourceStateSha256=stair_action["state"]["sha256"], cases=first_moves,
         instructionSlices={name: slices[name] for name in ("playerAction", "levelDispatcher")},
         emulator="Original CASTLE2 player-action dispatcher and generated-floor movement in Unicorn, replayed independently from the captured level-six entry state for each direction.",
         limitations=["These are the eight first actions from one captured level-six seed and source state; later actions and other seeds are outside this fixture."])

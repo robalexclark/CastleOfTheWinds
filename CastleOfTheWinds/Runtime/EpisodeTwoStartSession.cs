@@ -861,9 +861,12 @@ public sealed class EpisodeTwoStartSession
         if (capturedLevelSixFreshEntry)
         {
             string dataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
-            if (Word(world.Player.Data, 0x0096) != 6 || dataHash !=
-                    "2f7a4b65c2b6938b871909593d51762a5da0957f904be309c6a21a733019b781" ||
-                HashWorldHeap(world) != "277a9dc878ba7a985b4d86d5169bcb92456fe05e6347c6563d668b19657c09f5" ||
+            string heapHash = HashWorldHeap(world);
+            bool capturedBuilderState = dataHash == "2f7a4b65c2b6938b871909593d51762a5da0957f904be309c6a21a733019b781" &&
+                heapHash == "277a9dc878ba7a985b4d86d5169bcb92456fe05e6347c6563d668b19657c09f5";
+            bool capturedStairActionState = dataHash == "e295cc67e0a5272cce20a32624c79e793401a909ed035a832af17a26d357c344" &&
+                heapHash == "179a974c3ad79892be436c011e629b55ee45de8ca5ddff0f2f928531856dfa9e";
+            if (Word(world.Player.Data, 0x0096) != 6 || (!capturedBuilderState && !capturedStairActionState) ||
                 generatedFloorNextHandle != 0x62d2)
                 throw new NotSupportedException("C2 captured fresh level-six movement requires the exact 2026-11-02 native entry state.");
             this.capturedLevelSixFreshEntry = true;
@@ -2490,8 +2493,6 @@ public sealed class EpisodeTwoStartSession
              freshLevelSixFourth || freshLevelSixFifth || freshLevelSixSixth || freshLevelSixSeventh ||
              freshLevelSixEighth || freshLevelSixNinth || freshLevelSixTenth || freshLevelSixEleventh ||
              freshLevelSixTwelfth || freshLevelSixThirteenth || freshLevelSixFourteenth || freshLevelSixFifteenth || freshLevelSixSixteenth || freshLevelSixSeventeenth || freshLevelSixEighteenth || freshLevelSixBump);
-        if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action == 5)
-            throw new NotSupportedException("C2 captured level-six action5 creature turns are not recovered.");
         if (Word(data, 0x0096) == 6 && !capturedLevelSixFloor && !freshLevelSixMove)
             throw new NotSupportedException("C2 level-six movement requires the captured cached return floor in this session.");
         if (Word(data, 0x0096) == 7 && !capturedLevelSevenFloor)
@@ -2654,25 +2655,7 @@ public sealed class EpisodeTwoStartSession
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
-            {
-                ushort blockedTime = ActionCostRules.ScaleRatio(
-                    ActionCostRules.ScalePercent(50, Word(data, 0x4e1e)), Word(data, 0x4e1c), Word(data, 0x4e1a));
-                AdvanceCalendar(data, blockedTime, dayEffectExpired: expiryMessages.Add,
-                    advanceTimedEffects: advanceTimedEffects);
-                if (blockedTime != 0) data[0x4e2e] = 0;
-                AdvanceActors();
-                stagedWorld = stagedWorld with
-                {
-                    Player = stagedWorld.Player with { Items = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value) }
-                };
-                world = stagedWorld;
-                AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
-                    freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
-                    freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
-                    freshLevelSixEleventh, freshLevelSixTwelfth, freshLevelSixThirteenth, freshLevelSixFourteenth,
-                    freshLevelSixFifteenth, freshLevelSixSixteenth, freshLevelSixSeventeenth, stagedWorld);
-                return new(false, ReadState(), actorMessages.Count == 0 ? null : string.Join("\n", actorMessages));
-            }
+                return new(false, ReadState());
             if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
                 freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
                 freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,

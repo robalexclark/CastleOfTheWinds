@@ -1408,7 +1408,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-six-transition-first-moves-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
         if (Convert.ToHexStringLower(SHA256.HashData(compressed)) !=
-                "207958ee13335ff3157ba77cfb3f20f171b25fb6d04da61a515bca0fabd85872")
+                "41efb46307f2603c71650d895ba791c880cf76ab49e7adb152235cb9685607d6")
             throw new InvalidDataException("C2 level-six first-movement fixture bytes changed.");
         using var stream = new MemoryStream(compressed);
         using var gzip = new GZipStream(stream, CompressionMode.Decompress);
@@ -1419,7 +1419,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 "5ce04f41f4fd42946d29a82ba8efbc70f5e407d0f83de29791214fe68d8325b0" ||
             root.GetProperty("parentResultSha256").GetString() != parent.GetProperty("resultSha256").GetString() ||
             root.GetProperty("levelSixSeed").GetUInt32() != 0xee94b542 ||
-            root.GetProperty("sourceStateSha256").GetString() != parent.GetProperty("level6").GetProperty("sha256").GetString() ||
+            root.GetProperty("sourceStateSha256").GetString() != parent.GetProperty("input").GetProperty("actionState").GetProperty("sha256").GetString() ||
             root.GetProperty("cases").GetArrayLength() != 8)
             throw new InvalidDataException("C2 level-six first-movement fixture lineage differs from its parent construction.");
         using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -1435,8 +1435,9 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             string traceDigestInput = $"{{\"action\":{action},\"actionAx\":{actionAx},\"trace\":{testCase.GetProperty("trace").GetRawText()}}}";
             digest.AppendData(System.Text.Encoding.UTF8.GetBytes(traceDigestInput));
 
-            byte[] branchData = Convert.FromHexString(parent.GetProperty("level6").GetProperty("dataSegment").GetString()!);
-            Dictionary<ushort, byte[]> branchRecords = parent.GetProperty("level6").GetProperty("allocations")
+            JsonElement nativeEntry = parent.GetProperty("input").GetProperty("actionState");
+            byte[] branchData = Convert.FromHexString(nativeEntry.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> branchRecords = nativeEntry.GetProperty("allocations")
                 .EnumerateArray().ToDictionary(record => record.GetProperty("handle").GetUInt16(),
                     record => Convert.FromHexString(record.GetProperty("hex").GetString()!));
             var branchObjects = new Dictionary<byte, byte[]>();
@@ -1454,7 +1455,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
                 (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
                 new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
-            var globalBlocks = parent.GetProperty("level6").GetProperty("globalAllocations").EnumerateArray()
+            var globalBlocks = nativeEntry.GetProperty("globalAllocations").EnumerateArray()
                 .ToDictionary(block => block.GetProperty("handle").GetUInt16(), block => block);
             Dictionary<ushort, byte[]> branchCaches = globalBlocks.ToDictionary(pair => pair.Key,
                 pair => Convert.FromHexString(pair.Value.GetProperty("hex").GetString()!));
@@ -1462,7 +1463,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
                 showPartOneStory: false, movementAllowed: true, readLocalClock: () => nativeClock,
                 startupTimeZone: StartupClockRules.CompiledDefault,
                 generatedFloorCaches: branchCaches,
-                generatedFloorNextHandle: parent.GetProperty("level6").GetProperty("nextHandle").GetUInt16(),
+                generatedFloorNextHandle: nativeEntry.GetProperty("nextHandle").GetUInt16(),
                 capturedLevelSixFreshEntry: true);
             byte[] beforeData = branchSession.World.Player.Data.ToArray();
             Dictionary<ushort, byte[]> beforeRecords = branchSession.World.Player.Items.ToDictionary(
@@ -1473,8 +1474,7 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             EpisodeTwoMoveResult move;
             try { move = branchSession.Move(action); }
             catch (NotSupportedException exception) when
-                (action == 1 && exception.Message == "This C2 generated-floor event or trap type is not recovered." ||
-                 action == 5 && exception.Message == "C2 captured level-six action5 creature turns are not recovered.")
+                (action == 1 && exception.Message == "This C2 generated-floor event or trap type is not recovered.")
             {
                 if (!branchSession.World.Player.Data.AsSpan().SequenceEqual(beforeData) ||
                     branchSession.World.Player.Items.Count != beforeRecords.Count || beforeRecords.Any(pair =>
@@ -1522,9 +1522,9 @@ public static class EpisodeTwoGeneratedRoomSelfTest
             matched++;
         }
         if (Convert.ToHexStringLower(digest.GetHashAndReset()) != root.GetProperty("resultSha256").GetString() ||
-            matched + guarded != 8 || guarded != 2)
-            throw new InvalidDataException("C2 level-six first-movement fixture result digest or replay count differs.");
-        Console.WriteLine("PASS C2 fresh level-six first movement: six directions match native gameplay data, messages, RNG, allocator and complete heap; the gas event and due-creature route refuse unchanged.");
+            matched + guarded != 8 || guarded != 1)
+            throw new InvalidDataException($"C2 level-six first-movement fixture result differs: matched {matched}, guarded {guarded}.");
+        Console.WriteLine("PASS C2 fresh level-six first movement: seven directions match native data and heap; the gas-event direction refuses atomically.");
     }
 
     static void VerifyGeneratedCacheRestore(NeImage image, RecoveredEpisodeTwoStartWorld source,
