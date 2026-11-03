@@ -3561,7 +3561,41 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             trace.GetProperty("nativePreActorTurn").ValueKind != JsonValueKind.Object || !wakeTurnsMatch ||
             nativeMessage != "You fall through a trap door!")
             throw new InvalidDataException("C2 natural actorful kind-22 trapdoor fixture provenance changed.");
-        RequireGeneratedTrapRefusal(image, trace, 22);
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, records[handle]);
+            handles.Add((byte)index, handle);
+        }
+        Dictionary<ushort, byte[]> caches = trace.GetProperty("sourceGlobalAllocations").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+            (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+            new(data[0x4e23], data[0x4e22]), objects, handles, caches);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorNextHandle: trace.GetProperty("sourceNextHandle").GetUInt16());
+        EpisodeTwoMoveResult result = session.Move(trace.GetProperty("action").GetUInt16());
+        byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("allocations"));
+        bool recordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
+            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        Dictionary<ushort, byte[]> nativeCaches = trace.GetProperty("globalAllocations").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("handle").GetUInt16(),
+                block => Convert.FromHexString(block.GetProperty("hex").GetString()!));
+        bool cachesMatch = session.GeneratedFloorCaches.Count == nativeCaches.Count && nativeCaches.All(pair =>
+            session.GeneratedFloorCaches.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
+        int dataDifference = FirstDifference(session.World.Player.Data.AsSpan(0, 0x6000), nativeData.AsSpan(0, 0x6000), 0x6000);
+        if (!result.Moved || result.Message != nativeMessage || dataDifference >= 0 || !recordsMatch || !cachesMatch ||
+            session.GeneratedFloorNextHandle != trace.GetProperty("nextHandle").GetUInt16() ||
+            session.World.Player.Data[0x4e23] != 15 || session.World.Player.Data[0x4e22] != 51)
+            throw new InvalidDataException($"C2 natural kind-22 trapdoor differs from native: data=0x{dataDifference:X4}, records={recordsMatch}, caches={cachesMatch}, landing=({session.World.Player.Data[0x4e23]},{session.World.Player.Data[0x4e22]}), allocator={session.GeneratedFloorNextHandle:X4}/{trace.GetProperty("nextHandle").GetUInt16():X4}.");
     }
 
     static void RequireGeneratedTrapRefusal(NeImage image, JsonElement trace, byte kind)

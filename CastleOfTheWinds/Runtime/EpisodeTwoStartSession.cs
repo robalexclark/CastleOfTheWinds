@@ -3376,6 +3376,7 @@ public sealed class EpisodeTwoStartSession
         byte trapIndex = 0;
         bool supportedSpikeTrap = false;
         bool randomTrapdoor = false;
+        bool capturedFallingTrapdoor = false;
         bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
@@ -3480,7 +3481,15 @@ public sealed class EpisodeTwoStartSession
                     target, out trapIndex, capturedLevelSixPoisonGas);
                 randomTrapdoor = !supportedSpikeTrap && EpisodeTwoDungeonTrapActions.IsRandomTrapdoor(
                     data, tileCategories, stagedWorld.MapObjects, target);
-                if (!supportedSpikeTrap && !randomTrapdoor)
+                capturedFallingTrapdoor = !supportedSpikeTrap && !randomTrapdoor &&
+                    EpisodeTwoDungeonTrapActions.IsCapturedFallingTrapdoor(data, tileCategories, stagedWorld.MapObjects, target) &&
+                    action == 3 && Word(data, 0x0096) == 3 &&
+                    Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                        "0e84e5b2646aefdd476b68129c1414fe82c16fbd01941d4a787709a1801d9eba" &&
+                    HashWorldHeap(stagedWorld) ==
+                        "e917639117889fd913740a9e0e21258cd5b2f9f3d8b3b9ff5c20eb540f742f69";
+                if (capturedFallingTrapdoor) trapIndex = data[cell + 2];
+                if (!supportedSpikeTrap && !randomTrapdoor && !capturedFallingTrapdoor)
                     throw new NotSupportedException("This C2 generated-floor event or trap type is not recovered.");
             }
         }
@@ -3488,11 +3497,11 @@ public sealed class EpisodeTwoStartSession
         ushort effectTicks = 0;
         ushort movementElapsed = 0;
         ushort actionTime = 0;
-        bool advancePlayerExpiry = !randomTrapdoor &&
+        bool advancePlayerExpiry = !randomTrapdoor && !capturedFallingTrapdoor &&
             (Word(data, 0x4DEC) != 0 || Word(data, 0x4F1E) != 0 &&
              Word(data, 0x4F20) is 3 or (>= 35 and <= 37) or 62 or 93);
-        bool deferCalendarUntilTrap = supportedSpikeTrap || advancePlayerExpiry;
-        if (destination is { } effectDestination && !randomTrapdoor)
+        bool deferCalendarUntilTrap = supportedSpikeTrap || capturedFallingTrapdoor || advancePlayerExpiry;
+        if (destination is { } effectDestination && !randomTrapdoor && !capturedFallingTrapdoor)
         {
             int effectCell = 0x0cf2 + (effectDestination.Y * 64 + effectDestination.X) * 3;
             actionTime = data[effectCell] == 0x10 ? (ushort)100 : (ushort)50;
@@ -3528,13 +3537,13 @@ public sealed class EpisodeTwoStartSession
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
-                supportedSpikeTrap || randomTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
+                supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
                 allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
                 allowCapturedLevelFourteenMove: capturedLevelFourteenFrontier,
                 allowCapturedLevelTwentyMove: capturedLevelTwentyFirstMove || capturedLevelTwentySecondFrontier ||
                     capturedLevelTwentyThirdFrontier || capturedLevelTwentyFourthFrontier || capturedLevelTwentyFifthFrontier || capturedLevelTwentySixthFrontier || capturedLevelTwentySeventhFrontier,
-                advanceCalendar: !randomTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
+                advanceCalendar: !randomTrapdoor && !capturedFallingTrapdoor && !deferCalendarUntilTrap && !deferCalendarForPoisonActors,
                 dayEffectExpired: expiryMessages.Add, advanceTimedEffects: advanceTimedEffects))
         {
             if (capturedLevelSixClockSeedFirstMovement && freshLevelSixInitial && action is not (1 or 5))
@@ -3569,6 +3578,14 @@ public sealed class EpisodeTwoStartSession
             };
             return MoveGeneratedDungeonFloorToLevel(stagedWorld, transition.DestinationLevel, null, null,
                 [transition.Message], actionAlreadyAdvanced: false);
+        }
+        if (capturedFallingTrapdoor)
+        {
+            EpisodeTwoDungeonTrapActions.PrepareFallingTrapdoor(data, destination!.Value,
+                stagedWorld.MapObjects, stagedWorld.ObjectHandles, items, trapIndex);
+            return MoveGeneratedDungeonFloorToLevel(stagedWorld, 4, 4, null,
+                [OriginalTextRecovery.Read(image, 0x233)], actionAlreadyAdvanced: false,
+                afterSourceFloorSaved: _ => EpisodeTwoDungeonTrapActions.FinishFallingTrapdoor(data, destination.Value));
         }
         byte triggeredTrapKind = supportedSpikeTrap ? (byte)(stagedWorld.MapObjects[trapIndex][4] & 0x7f) : (byte)0;
         string[] trapMessages = [];
@@ -4609,7 +4626,7 @@ public sealed class EpisodeTwoStartSession
         ushort destinationLevel, byte? destinationEntry, uint? generationSeed, string[] messages,
         bool actionAlreadyAdvanced, bool stairTransition = false, bool capturedSouthwestReturn = false,
         bool capturedLevelFourSpiderReturn = false, bool capturedReturnedLevelThreeDescent = false,
-        bool capturedLevelFourDownStair = false)
+        bool capturedLevelFourDownStair = false, Action<ItemStore>? afterSourceFloorSaved = null)
     {
         byte[] data = stagedWorld.Player.Data;
         bool capturedAlternateSeedStairEntry = stairTransition && Word(data, 0x0096) == 5 &&
@@ -4686,6 +4703,7 @@ public sealed class EpisodeTwoStartSession
         else if (sourceLevel != 2 && data[0x4fce] == 1)
         {
             stagedCaches.Add(sourceCacheHandle, EpisodeTwoLevelCacheRecovery.Save(stagedWorld, sourceCacheHandle));
+            afterSourceFloorSaved?.Invoke(items);
             stagedWorld = EpisodeTwoLevelCacheRecovery.ClearActiveFloor(stagedWorld, items);
         }
         ItemStore.Put(data, 0x0096, destinationLevel);

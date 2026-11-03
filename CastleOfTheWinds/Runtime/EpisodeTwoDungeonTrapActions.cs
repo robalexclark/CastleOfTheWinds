@@ -15,6 +15,32 @@ internal static class EpisodeTwoDungeonTrapActions
             (trap[4] & 0x7f) == 11;
     }
 
+    internal static bool IsCapturedFallingTrapdoor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
+        IReadOnlyDictionary<byte, byte[]> objects, MapPosition target)
+    {
+        int cell = Cell(target);
+        return data[cell] == 0x22 && categories[data[cell]] == 11 &&
+            objects.TryGetValue(data[cell + 2], out byte[]? trap) && trap.Length >= 5 && (trap[4] & 0x7f) == 22;
+    }
+
+    internal static void PrepareFallingTrapdoor(Span<byte> data, MapPosition target,
+        IReadOnlyDictionary<byte, byte[]> objects, IReadOnlyDictionary<byte, ushort> handles,
+        ItemStore items, byte index)
+    {
+        if (!objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5 || (trap[4] & 0x7f) != 22 ||
+            !handles.TryGetValue(index, out ushort handle))
+            throw new NotSupportedException("C2 falling-trapdoor record changed before dispatch.");
+        byte[] record = items.Record(handle);
+        if (!record.AsSpan().SequenceEqual(trap))
+            throw new InvalidDataException("C2 falling-trapdoor map object and heap record diverged before dispatch.");
+        trap[4] |= 0x80;
+        record[4] = trap[4];
+        data[Cell(target) + 1] &= 0xef;
+    }
+
+    internal static void FinishFallingTrapdoor(Span<byte> data, MapPosition target)
+        => data[Cell(target) + 1] &= 0xfe;
+
     internal static (ushort DestinationLevel, string Message) TriggerRandomTrapdoor(
         NeImage image, Span<byte> data, IReadOnlyDictionary<byte, byte[]> objects,
         IReadOnlyDictionary<byte, ushort> handles, ItemStore items, MapPosition target)
