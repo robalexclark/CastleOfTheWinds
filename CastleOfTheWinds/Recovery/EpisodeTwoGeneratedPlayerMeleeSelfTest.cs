@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "7c9db35430799e2a9fd6c067f97a12ecc724fdf03aa299297815e91e1771c9a0";
-    const string ResultHash = "b8596befb6b4973a72a0a29a6b7300467d9514bbccef3a24fe38d1b3fde8261b";
+    const string FixtureHash = "b24d3f7a74e04936c9149a829b6e04da5169e8def52f62948b3d2d18df412b54";
+    const string ResultHash = "6f6f8ad7df2cd04514a5f74efa6b0216d927f9f7ee1e1d35016848cc28aad27c";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -134,11 +134,11 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] capturedLevelFiveMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 5 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 2 or 4 or 8 or 10 or 14 or 15 or 29 or 66 or 74 or 100 or 101 or 105 or 115 or 126).ToArray();
-        Require(capturedLevelFiveMelee.Length == 28 && capturedLevelFiveMelee.All(trace =>
+            trace.GetProperty("targetSpecies").GetInt32() is 2 or 4 or 8 or 10 or 14 or 15 or 29 or 66 or 74 or 83 or 100 or 101 or 105 or 115 or 126).ToArray();
+        Require(capturedLevelFiveMelee.Length == 30 && capturedLevelFiveMelee.All(trace =>
                     trace.GetProperty("action").GetUInt16() == 3 && trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
-                capturedLevelFiveMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 14,
-            "C2 native level-five melee captures for Bandit, Berserker, Goblin, Hobgoblin, Wolf-Man, Bear-Man, Large Snake, Glob, Eerie Ghost, Brown Bear, Cave Bear, Giant Trapdoor Spider, Dust Elemental and Animated Bronze Statue changed.");
+                capturedLevelFiveMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 15,
+            "C2 native level-five melee captures for Bandit, Berserker, Goblin, Hobgoblin, Wolf-Man, Bear-Man, Large Snake, Glob, Eerie Ghost, Shadow, Brown Bear, Cave Bear, Giant Trapdoor Spider, Dust Elemental and Animated Bronze Statue changed.");
         foreach (JsonElement trace in capturedLevelFiveMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -727,6 +727,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             5 when species == 29 && seed == 0x12345678 => (6, "The Large Snake avoids your blow.\nThe Large Snake bites you!", [100, 2, 12, 100, 5, 8], 16),
             5 when species == 74 && seed == 0 => (40, "You hit the Eerie Ghost!", [100, 2, 2], 11),
             5 when species == 74 && seed == 0x12345678 => (41, "The Eerie Ghost ignores your puny attack.", [100, 2, 12], 11),
+            5 when species == 83 && trace.TryGetProperty("level", out _) && seed == 0 => (42, "You hit the Shadow!", [100, 2, 2, 2, 8, 8, 8], 13),
+            5 when species == 83 && trace.TryGetProperty("level", out _) && seed == 0x12345678 => (43, "The Shadow ignores your puny attack.", [100, 2, 12, 2, 8], 13),
             5 when species == 101 && seed == 0 => (48, "You hit the Cave Bear!", [100, 2, 2, 8], 20),
             5 when species == 101 && seed == 0x12345678 => (49, "The Cave Bear dodges your attack!", [100, 2, 10, 8, 8], 20),
             4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),
