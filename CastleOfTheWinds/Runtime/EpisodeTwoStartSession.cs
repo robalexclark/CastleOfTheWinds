@@ -3380,7 +3380,7 @@ public sealed class EpisodeTwoStartSession
         bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
-        bool supportedPoisonQueue = Word(data, 0x040c) != 0 && Word(data, 0x0096) is 5 or 13;
+        bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
         {
             TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
@@ -7227,7 +7227,8 @@ public sealed class EpisodeTwoStartSession
             {
                 var actorMessages = new List<string>();
                 if (Word(data, 0x4FD2) != 0 ||
-                    !RunGeneratedFloorActors(data, stagedWorld, items, [], new(data[0x4E23], data[0x4E22]), actorMessages, out _) ||
+                    !RunGeneratedFloorActors(data, stagedWorld, items, [],
+                        new(data[0x4E23], data[0x4E22]), actorMessages, out _) ||
                     actorMessages.Count != 0)
                     throw new NotSupportedException("C2 generated-floor potion use requires the captured empty scheduled-actor list.");
             }

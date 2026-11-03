@@ -12,6 +12,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
+    const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2512,6 +2513,128 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         CompareGeneratedTrapdoor(games[1], trapVariants[^15], 0x392456de, 5);
         foreach (JsonElement glyph in trapVariants[^14..^1]) CompareGeneratedGlyph(games[1], glyph);
         RequireGeneratedTrapRefusal(games[1], trapVariants[^1], 22);
+        string poisonGasPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind13-poison-gas-oracle.json.gz");
+        byte[] poisonGasBytes = File.ReadAllBytes(poisonGasPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(poisonGasBytes)) != "1ac94b60e90f4d5f9f04a55c645a1642526216e3808113e9155682328630c199")
+            throw new InvalidDataException("C2 generated kind-thirteen poison-gas fixture bytes changed.");
+        using (var poisonGasGzip = new GZipStream(File.OpenRead(poisonGasPath), CompressionMode.Decompress))
+        using (var poisonGasDocument = JsonDocument.Parse(poisonGasGzip))
+        {
+            JsonElement poisonGasRoot = poisonGasDocument.RootElement;
+            if (poisonGasRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
+                poisonGasRoot.GetProperty("generatedLevelSha256").GetString() !=
+                    "82e68831f4177a206a7b7946935e0f53c68f7d653a399b1c454d8d4e0212e792" ||
+                poisonGasRoot.GetProperty("resultSha256").GetString() !=
+                    "e576bd248b7194ec58e8c555052722b06dcf4626d51bc9a05064ff67f3de8262")
+                throw new InvalidDataException("C2 generated kind-thirteen poison-gas fixture lineage changed.");
+            JsonElement gasSources = poisonGasRoot.GetProperty("generatedLevelSha256ByLevel");
+            CompareGeneratedPoisonGas(games[1], poisonGasRoot.GetProperty("trace"));
+            foreach ((string Name, int Actors, int Handlers) in new[]
+            {
+                ("actorfulTrace", 6, 12), ("actorfulLevel4Trace", 15, 30), ("actorfulLevel5Trace", 3, 6)
+            })
+            {
+                JsonElement actorfulGasTrace = poisonGasRoot.GetProperty(Name);
+                if (actorfulGasTrace.GetProperty("generatedLevelSha256").GetString() !=
+                        gasSources.GetProperty(actorfulGasTrace.GetProperty("level").GetUInt16().ToString()).GetString() ||
+                    actorfulGasTrace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != Actors ||
+                    actorfulGasTrace.GetProperty("nativePreActorTurn").ValueKind != JsonValueKind.Object ||
+                    actorfulGasTrace.GetProperty("handlerCalls").GetArrayLength() != Handlers)
+                    throw new InvalidDataException($"C2 generated kind-thirteen actorful level-{actorfulGasTrace.GetProperty("level").GetUInt16()} trap fixture is incomplete.");
+                CompareGeneratedPoisonGas(games[1], actorfulGasTrace);
+            }
+        }
+        string naturalTrapsPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-level-three-natural-traps-oracle.json.gz");
+        byte[] naturalTrapsBytes = File.ReadAllBytes(naturalTrapsPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(naturalTrapsBytes)) !=
+            "b5528ab32ecb03e40abad0a4e7128974ef11c12c5e0fa641189875f9ac8c8731")
+            throw new InvalidDataException("C2 generated level-three natural lightning/cold trap fixture bytes changed.");
+        using (var naturalTrapsGzip = new GZipStream(File.OpenRead(naturalTrapsPath), CompressionMode.Decompress))
+        using (var naturalTrapsDocument = JsonDocument.Parse(naturalTrapsGzip))
+        {
+            JsonElement naturalTrapsRoot = naturalTrapsDocument.RootElement;
+            if (naturalTrapsRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
+                naturalTrapsRoot.GetProperty("generatedLevelSha256").GetString() !=
+                    "67bdd5de432db3eb0361618b117d9f4dc4070f4eb984cad9b53e2e481073c283" ||
+                naturalTrapsRoot.GetProperty("resultSha256").GetString() !=
+                    "fba0a6b32cabed055cd102fc011076ab8854a66cb33f867734cc0d91a3179671")
+                throw new InvalidDataException("C2 generated level-three natural trap fixture lineage changed.");
+            JsonElement[] naturalTrapTraces = naturalTrapsRoot.GetProperty("traces").EnumerateArray().ToArray();
+            if (naturalTrapTraces.Length != 4 ||
+                naturalTrapTraces[2].GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != 10 ||
+                naturalTrapTraces[2].GetProperty("handlerCalls").GetArrayLength() != 19 ||
+                naturalTrapTraces[3].GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != 10 ||
+                naturalTrapTraces[3].GetProperty("handlerCalls").GetArrayLength() != 19)
+                throw new InvalidDataException("C2 generated level-three natural trap fixture is incomplete.");
+            CompareNaturalGeneratedTrap(games[1], naturalTrapTraces[0], 16);
+            CompareNaturalGeneratedTrap(games[1], naturalTrapTraces[1], 17);
+            CompareNaturalGeneratedTrap(games[1], naturalTrapTraces[2], 16);
+            CompareNaturalGeneratedTrap(games[1], naturalTrapTraces[3], 17);
+        }
+        string kind15Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-level-three-kind15-oracle.json.gz");
+        byte[] kind15Bytes = File.ReadAllBytes(kind15Path);
+        if (Convert.ToHexStringLower(SHA256.HashData(kind15Bytes)) != Kind15FixtureHash)
+            throw new InvalidDataException("C2 generated level-three kind-fifteen trap fixture bytes changed.");
+        using (var kind15Gzip = new GZipStream(new MemoryStream(kind15Bytes), CompressionMode.Decompress))
+        using (var kind15Document = JsonDocument.Parse(kind15Gzip))
+        {
+            JsonElement kind15Root = kind15Document.RootElement;
+            if (kind15Root.GetProperty("sourceSha256").GetString() != SourceHash ||
+                kind15Root.GetProperty("resultSha256").GetString() !=
+                    "d2dcd8023e8e5dd9337e8b2ae9570cd4571dc3b02eb74719160c271745e568bc")
+                throw new InvalidDataException("C2 generated level-three kind-fifteen trap fixture lineage changed.");
+            JsonElement[] kind15Traces = kind15Root.GetProperty("traces").EnumerateArray().ToArray();
+            JsonElement kind15Sources = kind15Root.GetProperty("generatedLevelSha256ByLevel");
+            if (kind15Traces.Length != 8 || kind15Traces.Any(trace =>
+                    trace.GetProperty("floorLoaderCalls").GetArrayLength() != 0 ||
+                    trace.GetProperty("nativeGeneratorInput").ValueKind != JsonValueKind.Null ||
+                    trace.GetProperty("nativeGeneratorOutput").ValueKind != JsonValueKind.Null ||
+                    trace.GetProperty("generatedLevelSha256").GetString() != kind15Sources.GetProperty(trace.GetProperty("level").GetUInt16().ToString()).GetString()))
+                throw new InvalidDataException("C2 generated level-three kind-fifteen trap fixture is incomplete.");
+            int[] kind15ActorCounts = [8, 14, 9];
+            int[] kind15HandlerCounts = [16, 27, 18];
+            for (int index = 0; index < kind15ActorCounts.Length; index++)
+                if (kind15Traces[5 + index].GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != kind15ActorCounts[index] ||
+                    kind15Traces[5 + index].GetProperty("handlerCalls").GetArrayLength() != kind15HandlerCounts[index])
+                    throw new InvalidDataException("C2 generated kind-fifteen actor turn fixture changed.");
+            foreach (JsonElement kind15Trace in kind15Traces) CompareNaturalGeneratedTrap(games[1], kind15Trace, 15);
+        }
+        string kind20Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-level-three-kind20-oracle.json.gz");
+        byte[] kind20Bytes = File.ReadAllBytes(kind20Path);
+        if (Convert.ToHexStringLower(SHA256.HashData(kind20Bytes)) !=
+            "6e37ae377527eb407e3ff5b8cc80a506249b4fa36a2d4aaf43f07fc42c4a5f29")
+            throw new InvalidDataException("C2 generated level-three kind-twenty trap fixture bytes changed.");
+        using (var kind20Gzip = new GZipStream(new MemoryStream(kind20Bytes), CompressionMode.Decompress))
+        using (var kind20Document = JsonDocument.Parse(kind20Gzip))
+        {
+            JsonElement kind20Root = kind20Document.RootElement;
+            if (kind20Root.GetProperty("sourceSha256").GetString() != SourceHash ||
+                kind20Root.GetProperty("resultSha256").GetString() !=
+                    "616e01b0d66b69144c023f40d1eb22afa5321cde14a35f59bb6408ae2c2a5acc")
+                throw new InvalidDataException("C2 generated level-three kind-twenty trap fixture lineage changed.");
+            JsonElement[] kind20Traces = kind20Root.GetProperty("traces").EnumerateArray().ToArray();
+            JsonElement kind20Sources = kind20Root.GetProperty("generatedLevelSha256ByLevel");
+            ushort[] kind20Levels = [3, 3, 3, 3, 3, 3, 4, 5];
+            ushort[] kind20Mana = [5, 0, 1, 2, 8, 13, 5, 5];
+            int?[] kind20Bounds = [2, null, 0, 1, 4, 6, 2, 2];
+            if (kind20Traces.Length != kind20Mana.Length + 3 || kind20Traces.Take(kind20Mana.Length).Where((trace, index) =>
+                    trace.GetProperty("level").GetUInt16() != kind20Levels[index] ||
+                    ItemStore.Word(Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!), 0x4e06) != kind20Mana[index] ||
+                    (trace.GetProperty("randomCalls").GetArrayLength() == 0 ? null : trace.GetProperty("randomCalls")[0].GetProperty("bound").GetInt32()) != kind20Bounds[index] ||
+                    trace.GetProperty("trapKind").GetByte() != 20 || trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != 0 ||
+                    trace.GetProperty("floorLoaderCalls").GetArrayLength() != 0 ||
+                    trace.GetProperty("nativeGeneratorInput").ValueKind != JsonValueKind.Null ||
+                    trace.GetProperty("nativeGeneratorOutput").ValueKind != JsonValueKind.Null ||
+                    trace.GetProperty("generatedLevelSha256").GetString() != kind20Sources.GetProperty(trace.GetProperty("level").GetUInt16().ToString()).GetString()).Any())
+                throw new InvalidDataException("C2 generated level-three kind-twenty trap fixture is incomplete.");
+            int[] kind20ActorCounts = [10, 11, 10];
+            int[] kind20HandlerCounts = [19, 21, 20];
+            for (int index = 0; index < kind20ActorCounts.Length; index++)
+                if (kind20Traces[kind20Mana.Length + index].GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != kind20ActorCounts[index] ||
+                    kind20Traces[kind20Mana.Length + index].GetProperty("handlerCalls").GetArrayLength() != kind20HandlerCounts[index])
+                    throw new InvalidDataException("C2 generated kind-twenty actor turn fixture changed.");
+            foreach (JsonElement kind20Trace in kind20Traces) CompareNaturalGeneratedTrap(games[1], kind20Trace, 20);
+        }
         string kind22Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind22-trapdoor-oracle.json.gz");
         byte[] kind22Bytes = File.ReadAllBytes(kind22Path);
         if (Convert.ToHexStringLower(SHA256.HashData(kind22Bytes)) !=
@@ -3520,7 +3643,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             ushort handle = ItemStore.Word(guardedData, 0x4a66 + index * 2);
             if (handle != 0) guardedObjects.Add((byte)index, guardedRecords[handle]);
         }
-        guardedRecords[trap[3]][4] = 13;
+        guardedRecords[trap[3]][4] = 23;
         var guardedWorld = new RecoveredEpisodeTwoStartWorld(
             new RecoveredEpisodeTwoNewPlayer(guardedData, ItemStore.Word(guardedData, 0x4ef0), guardedRecords),
             (short)ItemStore.Word(guardedData, 0x0388), (short)ItemStore.Word(guardedData, 0x038a),
@@ -3532,7 +3655,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         catch (NotSupportedException error) { refusal = error.Message; }
         if (refusal != "This C2 generated-floor event or trap type is not recovered." ||
             !guardedData.AsSpan().SequenceEqual(guardedBefore) ||
-            guardedRecords[trap[3]][4] != 13)
+            guardedRecords[trap[3]][4] != 23)
             throw new InvalidDataException("Unsupported C2 generated-floor trap did not refuse before mutation.");
     }
 
@@ -3626,6 +3749,114 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             !data.AsSpan().SequenceEqual(before) || records.Any(pair =>
                 !beforeRecords.TryGetValue(pair.Key, out byte[]? old) || !pair.Value.AsSpan().SequenceEqual(old)))
             throw new InvalidDataException($"C2 generated-floor trap kind {kind} did not refuse atomically.");
+    }
+
+    static void CompareGeneratedPoisonGas(NeImage image, JsonElement trace)
+    {
+        byte[] sourceData = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(trace.GetProperty("sourceAllocations"));
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(sourceData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, sourceRecords[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(sourceData, ItemStore.Word(sourceData, 0x4ef0), sourceRecords),
+            (short)ItemStore.Word(sourceData, 0x0388), (short)ItemStore.Word(sourceData, 0x038a),
+            new(sourceData[0x4e23], sourceData[0x4e22]), objects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorNextHandle: trace.GetProperty("sourceNextHandle").GetUInt16());
+        EpisodeTwoMoveResult move = session.Move(trace.GetProperty("action").GetUInt16());
+        byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("allocations"));
+        string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()).Where(message => message is not null));
+        ushort[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+        ushort effectHandle = ItemStore.Word(nativeData, 0x040c);
+        byte[] effect = nativeRecords[effectHandle];
+        // shortcut: handle 0x6040 redraw state is captured but not emulated; revisit when its native allocation owner is recovered.
+        byte[] presentationScratch = sourceRecords[0x6040];
+        bool presentationScratchIsolated = !handles.Values.Contains((ushort)0x6040) &&
+            presentationScratch.Length == 8 && !presentationScratch.AsSpan().SequenceEqual(nativeRecords[0x6040]) &&
+            session.World.Player.Items.TryGetValue(0x6040, out byte[]? retainedScratch) &&
+            retainedScratch.AsSpan().SequenceEqual(presentationScratch);
+        bool recordsMatch = presentationScratchIsolated && session.World.Player.Items.Count == nativeRecords.Count &&
+            nativeRecords.All(pair => session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) &&
+                (pair.Key == 0x6040 ? actual.AsSpan().SequenceEqual(presentationScratch) : actual.AsSpan().SequenceEqual(pair.Value)));
+        string[] nativeUiCalls = trace.GetProperty("userCalls").EnumerateArray()
+            .Select(call => call.GetProperty("name").GetString()!).ToArray();
+        int cell = 0x0cf2 + (trap[1] * 64 + trap[0]) * 3;
+        int difference = FirstDifference(session.World.Player.Data, nativeData, 0x6000);
+        ushort level = ItemStore.Word(sourceData, 0x0096);
+        ushort duration = unchecked((ushort)(ItemStore.Word(sourceData, 0x3d98 + level * 36) * 3));
+        if (trace.GetProperty("trapKind").GetByte() != 13 || trace.GetProperty("level").GetUInt16() != level ||
+            trace.GetProperty("nativeReturn").GetInt32() != 1 || !move.Moved || move.Message != nativeMessage ||
+            nativeMessage != "A cloud of gas surrounds you!" || difference >= 0 || !recordsMatch ||
+            !nativeUiCalls.Contains("SETRECT") || !nativeUiCalls.Contains("INVALIDATERECT") ||
+            !nativeUiCalls.Contains("UPDATEWINDOW") ||
+            effectHandle == 0 || ItemStore.Word(effect, 0) != 1 || ItemStore.Word(effect, 2) != 1 ||
+            ItemStore.Word(effect, 4) != duration || ItemStore.Word(effect, 6) != TimedDamageQueue.Damage32 ||
+            ItemStore.Word(effect, 8) != 1 || ItemStore.Word(session.World.Player.Data, 0x040c) != effectHandle ||
+            nativeData[cell] != 0x22 || (nativeData[cell + 1] & 1) == 0 || nativeData[cell + 2] != trap[2] ||
+            (nativeRecords[trap[3]][4] & 0x80) == 0 ||
+            ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(nativeData, 0x4fca))
+            throw new InvalidDataException($"C2 generated level-{level} poison-gas dispatch differs from native: message='{move.Message}'/'{nativeMessage}', data=0x{difference:X4}, recordsMatch={recordsMatch}.");
+    }
+
+    static void CompareNaturalGeneratedTrap(NeImage image, JsonElement trace, byte kind)
+    {
+        byte[] sourceData = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+        Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(trace.GetProperty("sourceAllocations"));
+        var objects = new Dictionary<byte, byte[]>();
+        var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(sourceData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, sourceRecords[handle]);
+            handles.Add((byte)index, handle);
+        }
+        var world = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(sourceData, ItemStore.Word(sourceData, 0x4ef0), sourceRecords),
+            (short)ItemStore.Word(sourceData, 0x0388), (short)ItemStore.Word(sourceData, 0x038a),
+            new(sourceData[0x4e23], sourceData[0x4e22]), objects, handles);
+        var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+            movementAllowed: true, readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30),
+            startupTimeZone: StartupClockRules.CompiledDefault,
+            generatedFloorNextHandle: trace.GetProperty("sourceNextHandle").GetUInt16());
+        EpisodeTwoMoveResult move = session.Move(trace.GetProperty("action").GetUInt16());
+        byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> nativeRecords = ReadAllocations(trace.GetProperty("allocations"));
+        string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()).Where(message => message is not null));
+        ushort[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+        // shortcut: handle 0x6040 redraw state is captured but not emulated; revisit when its native allocation owner is recovered.
+        byte[] scratch = sourceRecords[0x6040];
+        bool recordsMatch = sourceRecords.ContainsKey(0x6040) && scratch.Length == 8 &&
+            !scratch.AsSpan().SequenceEqual(nativeRecords[0x6040]) &&
+            session.World.Player.Items.Count == nativeRecords.Count &&
+            nativeRecords.All(pair => session.World.Player.Items.TryGetValue(pair.Key, out byte[]? actual) &&
+                (pair.Key == 0x6040 ? actual.AsSpan().SequenceEqual(scratch) : actual.AsSpan().SequenceEqual(pair.Value)));
+        string[] nativeUiCalls = trace.GetProperty("userCalls").EnumerateArray()
+            .Select(call => call.GetProperty("name").GetString()!).ToArray();
+        int difference = FirstDifference(session.World.Player.Data, nativeData, 0x6000);
+        bool freeTrapRecord = nativeRecords.TryGetValue(trap[3], out byte[]? trapRecord) &&
+            trapRecord.Length == 8 && trapRecord.AsSpan().IndexOfAnyExcept((byte)0) < 0;
+        if (trace.GetProperty("trapKind").GetByte() != kind ||
+            trace.GetProperty("level").GetUInt16() != ItemStore.Word(sourceData, 0x0096) || !move.Moved || move.Message != nativeMessage ||
+            difference >= 0 || !recordsMatch || !nativeUiCalls.Contains("SETRECT") ||
+            !nativeUiCalls.Contains("INVALIDATERECT") || !nativeUiCalls.Contains("UPDATEWINDOW") ||
+            !handles.TryGetValue((byte)trap[2], out ushort trapHandle) || trapHandle != trap[3] || !freeTrapRecord ||
+            ItemStore.Word(nativeData, 0x4a66 + trap[2] * 2) != 0 ||
+            session.World.MapObjects.ContainsKey((byte)trap[2]) || session.World.ObjectHandles.ContainsKey((byte)trap[2]) ||
+            ItemStore.Read32(session.World.Player.Data, 0x4fca) != ItemStore.Read32(nativeData, 0x4fca))
+            throw new InvalidDataException($"C2 naturally generated level-three trap kind {kind} differs from native: message='{move.Message}'/'{nativeMessage}', data=0x{difference:X4} managed=0x{(difference >= 0 ? session.World.Player.Data[difference] : 0):X2} native=0x{(difference >= 0 ? nativeData[difference] : 0):X2}, recordsMatch={recordsMatch}.");
     }
 
     static void CompareGeneratedGlyph(NeImage image, JsonElement trace)

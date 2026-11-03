@@ -89,7 +89,7 @@ internal static class EpisodeTwoDungeonTrapActions
         if (index == 0 || data[cell] != 0x22 || (data[cell + 1] & 1) == 0 || categories[data[cell]] != 11 ||
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
-        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 14 or 18 or 19 or 21) ||
+        return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
             allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level == 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 20 && kind == 6 ||
@@ -106,11 +106,11 @@ internal static class EpisodeTwoDungeonTrapActions
         var position = new MapPosition(data[0x4e23], data[0x4e22]);
         int cell = Cell(position);
         if (data[cell + 2] != index || !objects.TryGetValue(index, out byte[]? trap) ||
-            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 16 or 17 or 18 or 19 or 21) ||
-            ((trap[4] & 0x7f) == 19 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
-            (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (7 or 8) && (trap[4] & 0x7f) == 16) ||
-            (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 8 && (trap[4] & 0x7f) == 17) ||
-            (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 13 && (trap[4] & 0x7f) == 13 &&
+            trap.Length < 5 || (trap[4] & 0x7f) is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21) ||
+            (((trap[4] & 0x7f) is 19 or 20) && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
+            ((trap[4] & 0x7f) == 16 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 7 or 8)) ||
+            ((trap[4] & 0x7f) == 17 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 8)) ||
+            ((trap[4] & 0x7f) == 13 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (>= 3 and <= 5 or 13) &&
                 !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");
@@ -219,6 +219,20 @@ internal static class EpisodeTwoDungeonTrapActions
                 damage >>= (byte)impactResistance & 0x1f;
             }
         }
+        else if (kind == 15)
+        {
+            directMessage = 0x230;
+            outcome = 0x231;
+            RandomStep fire = EpisodeTwoRandomRules.Next(random, 10);
+            random = fire.State;
+            damage = fire.Value;
+            short fireResistance = BinaryPrimitives.ReadInt16LittleEndian(data[0x4a1e..]);
+            if (fireResistance != 0)
+            {
+                resistanceWarning = true;
+                damage >>= (byte)fireResistance & 0x1f;
+            }
+        }
         else if (kind == 21)
         {
             directMessage = 0x230;
@@ -280,6 +294,20 @@ internal static class EpisodeTwoDungeonTrapActions
             damage = first.Value + second.Value;
             trap[4] &= 0x80;
         }
+        else if (kind == 20)
+        {
+            directMessage = 0x230;
+            ushort mana = BinaryPrimitives.ReadUInt16LittleEndian(data[0x4e06..]);
+            if (mana != 0)
+            {
+                RandomStep loss = EpisodeTwoRandomRules.Next(random, (ushort)(mana / 2));
+                random = loss.State;
+                string? manaMessage = EpisodeTwoEquipmentEffectRules.ApplyImmediate(data, 12,
+                    (ushort)(loss.Value + 1), 0, 0, reverse: true);
+                if (manaMessage is null) throw new InvalidDataException("Native kind-twenty mana loss produced no message.");
+                attributeMessages = [manaMessage];
+            }
+        }
         else if (kind == 12)
         {
             directMessage = 0x22d;
@@ -338,7 +366,7 @@ internal static class EpisodeTwoDungeonTrapActions
         short health = BinaryPrimitives.ReadInt16LittleEndian(data[0x4e02..]);
         bool lethal = damage != 0 && health <= damage;
         // Native 1070:1760 indexes the death subject by trap kind.
-        ushort deathSubject = kind switch { 1 => 0x165, 2 => 0x168, 4 => 0x169, 5 => 0x16a, 6 => 0x1e1, 7 => 0x167, 8 => 0x166, 9 => 0x1e2, 10 or 16 or 17 or 19 => 0x1e0, _ => 0 };
+        ushort deathSubject = kind switch { 1 => 0x165, 2 => 0x168, 4 => 0x169, 5 => 0x16a, 6 => 0x1e1, 7 => 0x167, 8 => 0x166, 9 => 0x1e2, 10 or 15 or 16 or 17 or 19 => 0x1e0, _ => 0 };
         byte[]? deathReason = lethal
             ? System.Text.Encoding.Latin1.GetBytes(DeathTextRecovery.ReadReason(image, deathSubject) + "\0")
             : null;
@@ -374,6 +402,22 @@ internal static class EpisodeTwoDungeonTrapActions
             data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
             data[cell + 1] &= 0xfe;
         }
+        else if (kind == 15)
+        {
+            trap[4] &= 0x80;
+            data[cell] = data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
+            data[cell + 1] &= 0xfe;
+            data[cell + 2] = 0;
+            removedMapObject = true;
+        }
+        else if (kind == 20)
+        {
+            trap[4] &= 0x80;
+            data[cell] = data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
+            data[cell + 1] &= 0xfe;
+            data[cell + 2] = 0;
+            removedMapObject = true;
+        }
         else if (kind == 13)
         {
             trap[4] |= 0x80;
@@ -393,7 +437,7 @@ internal static class EpisodeTwoDungeonTrapActions
         }
         else if (kind != 1 || hidden) trap[4] |= 0x80;
         trapRecord[4] = trap[4];
-        if (kind is 16 or 17 or 18 or 19 || kind == 8 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 12 ||
+        if (kind is 15 or 16 or 17 or 18 or 19 or 20 || kind == 8 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 12 ||
             kind == 5 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 13)
             trapRecord.AsSpan().Clear();
         BinaryPrimitives.WriteUInt32LittleEndian(data[0x4fca..], random);
@@ -405,6 +449,18 @@ internal static class EpisodeTwoDungeonTrapActions
         }
 
         string message;
+        if (kind == 15)
+        {
+            string first = OriginalTextRecovery.Read(image, directMessage);
+            string second = OriginalTextRecovery.Read(image, 0x2e);
+            if (second != "You are %i by %i!")
+                throw new InvalidDataException("Unsupported C2 fire-glyph hit text template.");
+            second = second.ReplaceFirst("%i", OriginalTextRecovery.Read(image, outcome))
+                .ReplaceFirst("%i", OriginalTextRecovery.Read(image, 0x172));
+            return resistanceWarning
+                ? [first, second, OriginalTextRecovery.Read(image, 0x159)]
+                : [first, second];
+        }
         if (kind is 16 or 17)
         {
             message = OriginalTextRecovery.Read(image, 0x2e)

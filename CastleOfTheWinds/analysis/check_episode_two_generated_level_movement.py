@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 TRANSITION = EVIDENCE / "episode-2-generated-level-transition-oracle.json.gz"
 OUTPUT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
+POISON_GAS_OUTPUT = EVIDENCE / "episode-2-generated-kind13-poison-gas-oracle.json.gz"
+NATURAL_TRAPS_OUTPUT = EVIDENCE / "episode-2-generated-level-three-natural-traps-oracle.json.gz"
+KIND15_OUTPUT = EVIDENCE / "episode-2-generated-level-three-kind15-oracle.json.gz"
+KIND20_OUTPUT = EVIDENCE / "episode-2-generated-level-three-kind20-oracle.json.gz"
 FLOOR_OUTPUT = EVIDENCE / "episode-2-floor-object-movement-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 
@@ -67,6 +71,7 @@ try:
     native_generator_input = [None]
     native_generator_output = [None]
     native_generator_stages = [{}]
+    floor_loader_calls = []
 
     def capture_handler(uc, address, _size, _user):
         name = handlers.get(address - creature_segment["address"])
@@ -139,6 +144,16 @@ try:
                 for handle, (pointer, length) in sorted(heap.items())],
             nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"])
 
+    def capture_floor_loader(uc, address, _size, _user):
+        if not capture_transition_dispatches[0]: return
+        offset = address - world_segment["address"]
+        if offset == 0x0810:
+            bp = uc.reg_read(UC_X86_REG_BP)
+            floor_loader_calls.append(dict(routine="1038:07d4", arguments=list(
+                struct.unpack("<3H", uc.mem_read(base + bp + 6, 6)))))
+        elif offset in (0x09D0, 0x0C6C):
+            floor_loader_calls.append(dict(routine=f"1038:{offset:04x}"))
+
     def capture_branch(_uc, address, _size, _user):
         name = branches.get(address - creature_segment["address"])
         if name is not None:
@@ -201,6 +216,10 @@ try:
     generator_stage_hook = cpu.hook_add(UC_HOOK_CODE, capture_generator_stage,
                                         begin=world_segment["address"] + 0x1DA4,
                                         end=world_segment["address"] + 0x1F24)
+    floor_loader_hooks = [cpu.hook_add(UC_HOOK_CODE, capture_floor_loader,
+                                       begin=world_segment["address"] + offset,
+                                       end=world_segment["address"] + offset)
+                          for offset in (0x0810, 0x09D0, 0x0C6C)]
 
     def invoke_with_handler_trace(action, stack=0xE000):
         handler_calls.clear()
@@ -607,7 +626,8 @@ try:
     trap_x, trap_y, trap_index, trap_handle = trap_target
 
     def capture_trap(seed, dexterity, resistance, health, trap_kind=5, hidden=None, carried_weight=None,
-                     source_state=None, fire_resistance=0, impact_resistance=0, natural_kind22=False):
+                     source_state=None, fire_resistance=0, impact_resistance=0, natural_kind22=False,
+                     source_trap_kind=5, isolate_scheduler=True):
         state = trap_state if source_state is None else source_state
         runtime = native["hook"].__globals__
         global_blocks = runtime["global_blocks"]
@@ -622,7 +642,8 @@ try:
         records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
         scheduler = struct.unpack_from("<H", source_data, 0x4FD2)[0]
         scheduler_record = bytearray(records[scheduler])
-        if trap_kind != 11 and not natural_kind22:
+        scheduled_actor_count = struct.unpack_from("<H", scheduler_record)[0]
+        if isolate_scheduler and trap_kind != 11 and not natural_kind22:
             struct.pack_into("<H", scheduler_record, 0, 0)
         records[scheduler] = bytes(scheduler_record)
         target = None
@@ -634,7 +655,7 @@ try:
                     continue
                 handle = struct.unpack_from("<H", source_data, 0x4A66 + object_index * 2)[0]
                 record = records.get(handle)
-                wanted_kind = 22 if natural_kind22 else 5
+                wanted_kind = 22 if natural_kind22 else source_trap_kind
                 if record is not None and record[4] & 0x7F == wanted_kind:
                     target = (x, y, object_index, handle)
                     break
@@ -666,12 +687,13 @@ try:
         cpu.mem_write(base, bytes(trap_data))
         for handle, raw in source_records.items(): cpu.mem_write(base + heap[handle][0], bytes(raw))
         runtime["next_handle"], runtime["next_pointer"] = state["nextHandle"], state["nextPointer"]
-        capture_transition_dispatches[0] = natural_kind22 or trap_kind == 11 and seed in (0x01010101, 0x392456DE)
+        capture_transition_dispatches[0] = natural_kind22 or trap_kind in (13, 15, 20) or trap_kind == 11 and seed in (0x01010101, 0x392456DE)
         transition_dispatches.clear()
         native_pre_actor_turn[0] = None
         native_generator_input[0] = None
         native_generator_output[0] = None
         native_generator_stages[0].clear()
+        floor_loader_calls.clear()
         native["user_calls"].clear()
         native["status_calls"].clear()
         handlers_seen, branches_seen, random_seen = invoke_with_handler_trace(3, 0xB000)
@@ -708,7 +730,7 @@ try:
             sourceNextGlobalHandle=state["nextGlobalHandle"],
             sourceNextGlobalOffset=state["nextGlobalOffset"],
             sourceNextGlobalSegment=state["nextGlobalSegment"],
-            isolatedScheduler=dict(handle=scheduler, actorCount=0),
+            isolatedScheduler=dict(handle=scheduler, actorCount=0 if isolate_scheduler else scheduled_actor_count),
             level=struct.unpack_from("<H", trap_data, 0x0096)[0],
             action=3, trap=[tx, ty, trap_object, trap_handle], seed=seed,
             trapKind=trap_kind, hidden=bool(trap_data[trap_cell + 1] & 0x10),
@@ -727,10 +749,130 @@ try:
             nativeGeneratorInput=native_generator_input[0],
             nativeGeneratorOutput=native_generator_output[0],
             nativeGeneratorStages=native_generator_stages[0].copy(),
+            floorLoaderCalls=floor_loader_calls.copy(),
             nativePreActorTurn=native_pre_actor_turn[0],
             statusCalls=native_status_calls, handlerCalls=handlers_seen,
             followup=followup,
             branchCalls=branches_seen, randomCalls=random_seen, attackCalls=attack_calls.copy())
+
+    generator_path = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261103-dragon-candidate.json.gz"
+    generator_state = json.loads(gzip.decompress(generator_path.read_bytes()))
+    native_gas_state = dict(dataSegment=generator_state["dataSegment"],
+        allocations=generator_state["allocations"], nextHandle=generator_state["allocator"]["nextHandle"],
+        nextPointer=generator_state["allocator"]["nextPointer"],
+        globalAllocations=transition["level3"]["globalAllocations"],
+        nextGlobalHandle=transition["level3"]["nextGlobalHandle"],
+        nextGlobalOffset=transition["level3"]["nextGlobalOffset"],
+        nextGlobalSegment=transition["level3"]["nextGlobalSegment"])
+    natural_kind13_trace = capture_trap(0x12345678, 0, 0, 100, 13,
+        source_state=native_gas_state, source_trap_kind=13)
+    actorful_kind13_trace = capture_trap(0x12345678, 0, 0, 100, 13,
+        source_state=native_gas_state, source_trap_kind=13, isolate_scheduler=False)
+    natural_traps_path = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261024.json.gz"
+    natural_traps_state = json.loads(gzip.decompress(natural_traps_path.read_bytes()))
+    native_trap_state = dict(dataSegment=natural_traps_state["dataSegment"],
+        allocations=natural_traps_state["allocations"], nextHandle=natural_traps_state["allocator"]["nextHandle"],
+        nextPointer=natural_traps_state["allocator"]["nextPointer"],
+        globalAllocations=transition["level3"]["globalAllocations"],
+        nextGlobalHandle=transition["level3"]["nextGlobalHandle"],
+        nextGlobalOffset=transition["level3"]["nextGlobalOffset"],
+        nextGlobalSegment=transition["level3"]["nextGlobalSegment"])
+    natural_lightning_trace = capture_trap(0x12345678, 0, 0, 100, 16,
+        source_state=native_trap_state, source_trap_kind=16)
+    natural_cold_trace = capture_trap(0x12345678, 0, 0, 100, 17,
+        source_state=native_trap_state, source_trap_kind=17)
+    actorful_lightning_trace = capture_trap(0x12345678, 0, 0, 100, 16,
+        source_state=native_trap_state, source_trap_kind=16, isolate_scheduler=False)
+    actorful_cold_trace = capture_trap(0x12345678, 0, 0, 100, 17,
+        source_state=native_trap_state, source_trap_kind=17, isolate_scheduler=False)
+    kind15_generator_path = EVIDENCE / "episode-2-generated-level-generator-level3-alt-clock-oracle.json.gz"
+    kind15_generator_state = json.loads(gzip.decompress(kind15_generator_path.read_bytes()))
+    native_kind15_state = dict(dataSegment=kind15_generator_state["dataSegment"],
+        allocations=kind15_generator_state["allocations"], nextHandle=kind15_generator_state["allocator"]["nextHandle"],
+        nextPointer=kind15_generator_state["allocator"]["nextPointer"],
+        globalAllocations=transition["level3"]["globalAllocations"],
+        nextGlobalHandle=transition["level3"]["nextGlobalHandle"],
+        nextGlobalOffset=transition["level3"]["nextGlobalOffset"],
+        nextGlobalSegment=transition["level3"]["nextGlobalSegment"])
+    kind15_traces = [capture_trap(0x12345678, 0, 0, 100, 15,
+            source_state=native_kind15_state, source_trap_kind=15),
+        capture_trap(0x12345678, 0, 0, 100, 15, source_state=native_kind15_state,
+            fire_resistance=1, source_trap_kind=15),
+        capture_trap(0x12345678, 0, 0, 1, 15, source_state=native_kind15_state,
+            source_trap_kind=15)]
+    actorful_kind15_trace = capture_trap(0x12345678, 0, 0, 100, 15,
+        source_state=native_kind15_state, source_trap_kind=15, isolate_scheduler=False)
+    natural_kind20_trace = capture_trap(0x12345678, 0, 0, 100, 20,
+        source_state=native_trap_state, source_trap_kind=20)
+    empty_mana_data = bytearray.fromhex(natural_traps_state["dataSegment"])
+    struct.pack_into("<H", empty_mana_data, 0x4E06, 0)
+    natural_kind20_empty_mana_trace = capture_trap(0x12345678, 0, 0, 100, 20,
+        source_state=dict(native_trap_state, dataSegment=empty_mana_data.hex()),
+        source_trap_kind=20)
+    actorful_kind20_trace = capture_trap(0x12345678, 0, 0, 100, 20,
+        source_state=native_trap_state, source_trap_kind=20, isolate_scheduler=False)
+    kind20_mana_probes = []
+    for mana in (1, 2, 8, 13):
+        probe_data = bytearray.fromhex(natural_traps_state["dataSegment"])
+        struct.pack_into("<H", probe_data, 0x4E06, mana)
+        kind20_mana_probes.append(capture_trap(0x12345678, 0, 0, 100, 20,
+            source_state=dict(native_trap_state, dataSegment=probe_data.hex()), source_trap_kind=20))
+
+    def generated_trap_state(name, transition_level):
+        path = EVIDENCE / name
+        generated = json.loads(gzip.decompress(path.read_bytes()))
+        level_state = transition[f"level{transition_level}"]
+        state = dict(dataSegment=generated["dataSegment"], allocations=generated["allocations"],
+            nextHandle=generated["allocator"]["nextHandle"], nextPointer=generated["allocator"]["nextPointer"],
+            globalAllocations=level_state["globalAllocations"], nextGlobalHandle=level_state["nextGlobalHandle"],
+            nextGlobalOffset=level_state["nextGlobalOffset"], nextGlobalSegment=level_state["nextGlobalSegment"])
+        return state, generated["resultSha256"]
+
+    level4_kind15_state, level4_kind15_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level4-alt-clock-oracle.json.gz", 4)
+    level4_kind20_state, level4_kind20_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level4-alt-seed-20261103.json.gz", 4)
+    level5_kind15_state, level5_kind15_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level5-oracle.json.gz", 5)
+    level5_kind20_state, level5_kind20_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level5-alt-seed-20261026.json.gz", 5)
+    kind15_more_traces = [
+        (capture_trap(0x12345678, 0, 0, 100, 15, source_state=level4_kind15_state, source_trap_kind=15), level4_kind15_hash),
+        (capture_trap(0x12345678, 0, 0, 100, 15, source_state=level5_kind15_state, source_trap_kind=15), level5_kind15_hash)]
+    actorful_kind15_more_traces = [
+        (capture_trap(0x12345678, 0, 0, 100, 15, source_state=level4_kind15_state,
+            source_trap_kind=15, isolate_scheduler=False), level4_kind15_hash),
+        (capture_trap(0x12345678, 0, 0, 100, 15, source_state=level5_kind15_state,
+            source_trap_kind=15, isolate_scheduler=False), level5_kind15_hash)]
+    kind20_more_traces = [
+        (capture_trap(0x12345678, 0, 0, 100, 20, source_state=level4_kind20_state, source_trap_kind=20), level4_kind20_hash),
+        (capture_trap(0x12345678, 0, 0, 100, 20, source_state=level5_kind20_state, source_trap_kind=20), level5_kind20_hash)]
+    actorful_kind20_more_traces = [
+        (capture_trap(0x12345678, 0, 0, 100, 20, source_state=level4_kind20_state,
+            source_trap_kind=20, isolate_scheduler=False), level4_kind20_hash),
+        (capture_trap(0x12345678, 0, 0, 100, 20, source_state=level5_kind20_state,
+            source_trap_kind=20, isolate_scheduler=False), level5_kind20_hash)]
+    level4_gas_state, level4_gas_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level4-alt-seed-20261106.json.gz", 4)
+    level5_gas_state, level5_gas_hash = generated_trap_state(
+        "episode-2-generated-level-generator-level5-alt-seed-20261101.json.gz", 5)
+    actorful_kind13_level4_trace = capture_trap(0x12345678, 0, 0, 100, 13,
+        source_state=level4_gas_state, source_trap_kind=13, isolate_scheduler=False)
+    actorful_kind13_level5_trace = capture_trap(0x12345678, 0, 0, 100, 13,
+        source_state=level5_gas_state, source_trap_kind=13, isolate_scheduler=False)
+    actorful_kind13_level4_trace["generatedLevelSha256"] = level4_gas_hash
+    actorful_kind13_level5_trace["generatedLevelSha256"] = level5_gas_hash
+    for trace, generated_hash in kind15_more_traces + actorful_kind15_more_traces + kind20_more_traces + actorful_kind20_more_traces:
+        trace["generatedLevelSha256"] = generated_hash
+    actorful_kind13_trace["generatedLevelSha256"] = generator_state["resultSha256"]
+    actorful_lightning_trace["generatedLevelSha256"] = natural_traps_state["resultSha256"]
+    actorful_cold_trace["generatedLevelSha256"] = natural_traps_state["resultSha256"]
+    actorful_kind15_trace["generatedLevelSha256"] = kind15_generator_state["resultSha256"]
+    actorful_kind20_trace["generatedLevelSha256"] = natural_traps_state["resultSha256"]
+    for trace in kind15_traces + [actorful_kind15_trace, natural_kind20_trace, natural_kind20_empty_mana_trace,
+            actorful_kind20_trace] + kind20_mana_probes:
+        trace["generatedLevelSha256"] = (
+            kind15_generator_state["resultSha256"] if trace in kind15_traces or trace is actorful_kind15_trace else natural_traps_state["resultSha256"])
 
     trap_traces = [capture_trap(0x12345678, 0, 0, 100),
                    capture_trap(0x12345678, 255, 0, 100),
@@ -841,6 +983,53 @@ result = dict(sourceSha256=SOURCE_HASH, transitionResultSha256=transition["resul
 result["resultSha256"] = hashlib.sha256(
     json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
+poison_gas_result = dict(sourceSha256=SOURCE_HASH,
+    generatedLevelSha256=generator_state["resultSha256"],
+    generatedLevelSha256ByLevel={"3": generator_state["resultSha256"],
+        "4": level4_gas_hash, "5": level5_gas_hash},
+    instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
+        sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()),
+    trace=natural_kind13_trace,
+    actorfulTrace=actorful_kind13_trace,
+    actorfulLevel4Trace=actorful_kind13_level4_trace,
+    actorfulLevel5Trace=actorful_kind13_level5_trace,
+    limitations=["The isolated source map and kind-thirteen trap record are taken directly from native level-three generator output. Actorful cases use the generated maps at levels3,4,5 with their original schedulers. Native redraw changes unowned eight-byte handle 0x6040; managed replay keeps the source bytes and compares all gameplay data and other logical heap records."])
+poison_gas_result["resultSha256"] = hashlib.sha256(
+    json.dumps(poison_gas_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+POISON_GAS_OUTPUT.write_bytes(gzip.compress(json.dumps(poison_gas_result, separators=(",", ":")).encode(), mtime=0))
+natural_traps_result = dict(sourceSha256=SOURCE_HASH,
+    generatedLevelSha256=natural_traps_state["resultSha256"],
+    instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
+        sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()),
+    traces=[natural_lightning_trace, natural_cold_trace, actorful_lightning_trace, actorful_cold_trace],
+    limitations=["All trap records are taken directly from the native generated level-three checkpoint. Isolated cases cover trap dispatch; actorful cases preserve the original scheduler and cover only the captured roster."])
+natural_traps_result["resultSha256"] = hashlib.sha256(
+    json.dumps(natural_traps_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+NATURAL_TRAPS_OUTPUT.write_bytes(gzip.compress(json.dumps(natural_traps_result, separators=(",", ":")).encode(), mtime=0))
+kind15_result = dict(sourceSha256=SOURCE_HASH,
+    generatedLevelSha256ByLevel={"3": kind15_generator_state["resultSha256"],
+        "4": level4_kind15_hash, "5": level5_kind15_hash},
+    instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
+        sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
+    traces=kind15_traces + [trace for trace, _ in kind15_more_traces] +
+        [actorful_kind15_trace] + [trace for trace, _ in actorful_kind15_more_traces],
+    limitations=["Each kind-fifteen trap and map is taken directly from the named native generated-floor checkpoint at levels3,4 and5. Each player starts adjacent to the trap and scheduled actors are isolated. The level-three cases also cover fire resistance and lethal cleanup; the separate map-interaction switch case that calls the floor loader is not entered by these trap-record cases."])
+kind15_result["resultSha256"] = hashlib.sha256(
+    json.dumps(kind15_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+KIND15_OUTPUT.write_bytes(gzip.compress(json.dumps(kind15_result, separators=(",", ":")).encode(), mtime=0))
+kind20_result = dict(sourceSha256=SOURCE_HASH,
+    generatedLevelSha256ByLevel={"3": natural_traps_state["resultSha256"],
+        "4": level4_kind20_hash, "5": level5_kind20_hash},
+    instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
+        sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
+    traces=[natural_kind20_trace, natural_kind20_empty_mana_trace] + kind20_mana_probes +
+        [trace for trace, _ in kind20_more_traces] + [actorful_kind20_trace] +
+        [trace for trace, _ in actorful_kind20_more_traces],
+    limitations=["Each kind-twenty trap and map is taken directly from the named native generated-floor checkpoint at levels3,4 and5. Each player starts adjacent to the trap and scheduled actors are isolated; mana values0,1,2,5,8 and13 are captured on level3."])
+kind20_result["resultSha256"] = hashlib.sha256(
+    json.dumps(kind20_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+KIND20_OUTPUT.write_bytes(
+    gzip.compress(json.dumps(kind20_result, separators=(",", ":")).encode(), mtime=0))
 floor_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
     instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
         sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()), trace=floor_object_trace)
