@@ -252,7 +252,7 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
         struct.pack_into("<H", player_record, 43 + 10 * 5, 0)
         records[player_handle] = bytes(player_record)
         if thief_item_record is not None:
-            assert len(thief_item_record) == len(records[amulet]) == 22
+            assert len(records[amulet]) == 22 and len(thief_item_record) in (22, 42)
             records[amulet] = thief_item_record
     if actor_health is not None:
         actor = bytearray(actor)
@@ -945,6 +945,26 @@ thief_trap_potion_result["resultSha256"] = hashlib.sha256(
 thief_trap_potion_path = EVIDENCE / "episode-2-level-four-thief-trap-potion-theft-oracle.json.gz"
 thief_trap_potion_bytes = gzip.compress(json.dumps(thief_trap_potion_result, separators=(",", ":")).encode(), mtime=0)
 thief_trap_potion_path.write_bytes(thief_trap_potion_bytes)
+blindness_fixture_path = EVIDENCE / "episode-2-generated-floor-blindness-potion-level4-oracle.json.gz"
+blindness_fixture = json.loads(gzip.decompress(blindness_fixture_path.read_bytes()))
+blindness_trace = blindness_fixture["trace"]
+blindness_handle = blindness_trace["setup"]["itemHandle"]
+blindness_record = next(bytes.fromhex(item["hex"]) for item in blindness_trace["before"]["allocations"]
+                        if item["handle"] == blindness_handle)
+thief_blindness = replay_level_four_alt(level_four_alt_20261106, 1, 1,
+                                        thief_item_theft=True, thief_item_record=blindness_record)
+thief_blindness["routeKind"] = "level-four-thief-blindness-potion-theft"
+thief_blindness_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceGeneratedBlindnessPotionFixtureSha256=hashlib.sha256(blindness_fixture_path.read_bytes()).hexdigest(),
+    trace=thief_blindness,
+    limits=["The level-four player collision uses the native factory-produced 42-byte kind1/subtype3 Blindness potion in slot4.",
+            "Only this Blindness potion record, the captured level-four Thief record and action source are covered."])
+thief_blindness_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_blindness_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_blindness_path = EVIDENCE / "episode-2-level-four-thief-blindness-potion-theft-oracle.json.gz"
+thief_blindness_bytes = gzip.compress(json.dumps(thief_blindness_result, separators=(",", ":")).encode(), mtime=0)
+thief_blindness_path.write_bytes(thief_blindness_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],
