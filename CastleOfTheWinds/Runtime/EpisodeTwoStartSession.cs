@@ -3440,6 +3440,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                     targetRecord.Length == 42 &&
                     (Word(data, 0x0096) == 3 && targetRecord[1] is 2 or 20 ||
                      Word(data, 0x0096) == 4 && targetRecord[1] is 30 or 97) ||
