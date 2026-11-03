@@ -711,6 +711,8 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         replay_level_three_thief(0), replay_level_three_thief(0x12345678),
         *[replay_level_three_alt(level_three_alt_20261029, species, seed)
           for species in (10, 41) for seed in (0, 0x12345678)],
+        *[replay_level_three_alt(level_three_manticore, 29, seed) for seed in (0, 0x12345678)],
+        *[replay_level_three_alt(level_three_alt, 8, seed) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_20261102, 14, seed) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_20261030, 100, seed) for seed in (0, 0x12345678)],
         replay_level_three_viper(0), replay_level_three_viper(0x12345678),

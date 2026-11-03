@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "fca40ed8e9313a8142da12664f40355c0da4fbf3bd5cb6e2217013fde701eac6";
-    const string ResultHash = "b7ff1f53f1bb28cb44829a238c6cb63816b438200baaab0b476b9fd39bc2cd82";
+    const string FixtureHash = "1dede31849fbf76df2a5e682c07e72e4b5fd836f8bfd396f36db91d67522e723";
+    const string ResultHash = "d751999be21dddd82290e180cd104e9f0dbb8c14fb014ff4281a07ba22d775a9";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -82,12 +82,13 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(4, statueRecord) &&
                 !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(3, unsupportedStatue),
             "C2 Animated Wooden Statue melee admission no longer matches the captured level-three descriptor.");
-        JsonElement[] capturedLevelThreeMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() is 10 or 14 or 41 or 100).ToArray();
-        Require(capturedLevelThreeMelee.Length == 8 && capturedLevelThreeMelee.All(trace =>
+        JsonElement[] capturedLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 14 or 29 or 41 or 100).ToArray();
+        Require(capturedLevelThreeMelee.Length == 12 && capturedLevelThreeMelee.All(trace =>
                     trace.GetProperty("level").GetInt32() == 3 && trace.GetProperty("action").GetUInt16() == 8 &&
                     trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
-                capturedLevelThreeMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 4,
-            "C2 native level-three melee captures for Hobgoblin, Wolf-Man, Young Blue Dragon and Brown Bear changed.");
+                capturedLevelThreeMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 6,
+            "C2 native level-three melee captures for Goblin, Hobgoblin, Wolf-Man, Large Snake, Young Blue Dragon and Brown Bear changed.");
         foreach (JsonElement trace in capturedLevelThreeMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -261,7 +262,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 conditionalBonuses[2].GetProperty("damageSides").GetUInt16() == 4 &&
                 conditionalBonuses[2].GetProperty("damageDice").GetUInt16() == 2,
             "Native conditional player-melee bonus inputs changed.");
-        JsonElement[] goblinRoutes = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 8).ToArray();
+        JsonElement[] goblinRoutes = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
+            trace.GetProperty("targetSpecies").GetInt32() == 8).ToArray();
         JsonElement goblinRoute = goblinRoutes.Single(trace => trace.GetProperty("seed").GetUInt32() == 0x038f2185);
         ushort[] routeActions = goblinRoute.GetProperty("actions").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
         ushort[] routeBounds = goblinRoute.GetProperty("output").GetProperty("randomCalls").EnumerateArray()
@@ -620,6 +622,10 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 41 && seed == 0x12345678 => (26, "The Young Blue Dragon laughs fiendishly at your futile attack.", [100, 2, 13], 25),
             3 when species == 100 && seed == 0 => (43, "You hit the Brown Bear!", [100, 2, 2], 23),
             3 when species == 100 && seed == 0x12345678 => (44, "The Brown Bear dodges your attack!", [100, 2, 10], 23),
+            3 when species == 8 && seed == 0 => (3, "You hit the Goblin!", [100, 2, 2], 19),
+            3 when species == 8 && seed == 0x12345678 => (4, "The Goblin cowers under its shield, barely avoiding your blows.", [100, 2, 28], 19),
+            3 when species == 29 && seed == 0 => (4, "You hit the Large Snake!\nThe Large Snake missed you!", [100, 2, 2, 100], 28),
+            3 when species == 29 && seed == 0x12345678 => (5, "The Large Snake avoids your blow.\nThe Large Snake bites you!", [100, 2, 12, 100, 5], 28),
             4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
             4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
             4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),
