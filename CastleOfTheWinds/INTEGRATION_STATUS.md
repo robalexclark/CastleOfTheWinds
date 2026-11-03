@@ -6,6 +6,8 @@ The native 2026-10-29 generated level-three map contains Giant Bat (species96) d
 
 The same level-three constructor candidate contains Cave Bear (species101) with descriptor `04 28 00 42 04 2a 00 71`. Native seeds0 and`0x12345678` produce a hit at49/50 HP and a dodge at50/50 HP, with RNG bounds `[100,2,2]` and `[100,2,10]`. C# now admits that exact descriptor through the existing level-three captured-record gate; all other species101 descriptors and levels remain guarded. Updated generated player-melee fixture compressed/result SHA256: `17bd8d9a610f7618ac3363d36d841a40522f7346a78a6d1ce671602935fe2e38` / `1728a6b8fc6a324353755422deccd7e68cb483f0fdbd3f22a4430b2ef42574f7`.
 
+The level-four generated map from 2026-10-31 also contains Giant Bat (species96), descriptor `02 2a 00 21`. Native hit/miss traces now replay through the exact level-four gate. Both preserve the initial zero status byte; seed`0x12345678` also dispatches the Bat bite. Fixture compressed/result SHA256: `b301c5ccef1a606cee4141889f07e49887b118836bd45b3b649d04a03a29de40` / `3211d7eb471785b4520690032bb89f188347c32a133eb1cd1e5cf51455312986`. Other Giant Bat records and levels remain guarded.
+
 ### Episode II level-four player-melee descriptor gates — 2026-11-03
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.

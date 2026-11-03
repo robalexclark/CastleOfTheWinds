@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "17bd8d9a610f7618ac3363d36d841a40522f7346a78a6d1ce671602935fe2e38";
-    const string ResultHash = "1728a6b8fc6a324353755422deccd7e68cb483f0fdbd3f22a4430b2ef42574f7";
+    const string FixtureHash = "b301c5ccef1a606cee4141889f07e49887b118836bd45b3b649d04a03a29de40";
+    const string ResultHash = "3211d7eb471785b4520690032bb89f188347c32a133eb1cd1e5cf51455312986";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -155,6 +155,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
             byte[] unsupported = record.ToArray();
             unsupported[^1] ^= 1;
+            byte[] unsupportedStatus = record.ToArray();
+            unsupportedStatus[26] = 1;
             bool supported = record[1] == 96
                 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(3, record)
                 : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, record);
@@ -162,7 +164,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(4, record)
                 : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(4, record);
             bool wrongDescriptor = record[1] == 96
-                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(3, unsupported)
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(3, unsupported) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(3, unsupportedStatus)
                 : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, unsupported);
             Require(supported && !wrongLevel && !wrongDescriptor,
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
@@ -190,18 +193,28 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 29 or 30 or 83 or 97 or 115).ToArray();
-        Require(exactLevelFourMelee.Length == 13,
-            "C2 native level-four Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 29 or 30 or 83 or 96 or 97 or 115).ToArray();
+        Require(exactLevelFourMelee.Length == 15,
+            "C2 native level-four Goblin, Large Snake, Viper, Shadow, Giant Bat, Manticore and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
                 trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
             byte[] unsupported = record.ToArray();
             unsupported[^1] ^= 1;
-            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, record) &&
-                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(3, record) &&
-                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, unsupported),
+            byte[] unsupportedStatus = record.ToArray();
+            unsupportedStatus[26] = 1;
+            bool supported = record[1] == 96
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, record);
+            bool wrongLevel = record[1] == 96
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(3, record)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(3, record);
+            bool wrongDescriptor = record[1] == 96
+                ? EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, unsupported) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourGiantBat(4, unsupportedStatus)
+                : EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, unsupported);
+            Require(supported && !wrongLevel && !wrongDescriptor,
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] capturedLevelFiveMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 5 &&
@@ -825,6 +838,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             4 when species == 115 && seed == 0x12345678 => (58, "The Dust Elemental dodges your attack!\nThe Dust Elemental buffets you!", [100, 2, 10, 100, 8, 8], 23),
             4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),
             4 when species == 97 && seed == 0x12345678 => (47, "The Manticore avoids your blow.", [100, 2, 11, 8], 14),
+            4 when species == 96 && seed == 0 => (4, "You hit the Giant Bat!", [100, 2, 2, 2, 8, 8, 8], 30),
+            4 when species == 96 && seed == 0x12345678 => (5, "The Giant Bat dodges your attack!\nThe Giant Bat bites you!", [100, 2, 10, 2, 100, 2], 30),
             4 when species == 73 && seed == 0 => (16, "You hit the Walking Corpse!", [100, 2, 2, 8, 8, 8], 13),
             4 when species == 73 && seed == 0x12345678 => (17, "The Walking Corpse parries your strike.", [100, 2, 16, 8, 8, 8], 13),
             4 when species == 98 && seed == 0 => (25, "You hit the Gray Wolf!", [100, 2, 2, 8, 8, 8, 8, 8], 23),

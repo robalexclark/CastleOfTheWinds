@@ -104,7 +104,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000061"));
 
     internal static bool SupportsLevelThreeGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
-        level == 3 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 &&
+        level == 3 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
+        actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021"));
+
+    internal static bool SupportsLevelFourGiantBat(ushort level, ReadOnlySpan<byte> actor) =>
+        level == 4 && actor.Length == 38 && actor[1] == 96 && actor[18] == 1 && actor[26] == 0 &&
         actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0021"));
 
     internal static bool SupportsLevelThreeSneakThief(ushort level, ReadOnlySpan<byte> actor) =>
@@ -210,6 +214,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelThreeTrapdoorSpider = SupportsLevelThreeTrapdoorSpider(level, actor);
         bool levelThreeAnimatedWoodenStatue = SupportsLevelThreeAnimatedWoodenStatue(level, actor);
         bool levelThreeGiantBat = SupportsLevelThreeGiantBat(level, actor);
+        bool levelFourGiantBat = SupportsLevelFourGiantBat(level, actor);
         bool levelThreeSneakThief = SupportsLevelThreeSneakThief(level, actor);
         bool levelThreeCapturedMeleeRecord = SupportsLevelThreeCapturedMeleeRecords(level, actor);
         bool levelFourCapturedMeleeRecord = SupportsLevelFourCapturedMeleeRecords(level, actor);
@@ -220,7 +225,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (levelThreeSneakThief ||
              level == 3 && actor[1] == 36 ||
-             levelThreeAnimatedWoodenStatue || levelThreeGiantBat || levelThreeCapturedMeleeRecord ||
+             levelThreeAnimatedWoodenStatue || levelThreeGiantBat || levelFourGiantBat || levelThreeCapturedMeleeRecord ||
             levelFourCapturedMeleeRecord) || levelFiveCapturedMeleeRecord ||
             SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon || levelFiveGiantScorpion || levelFourteenThief || levelThreeCarrionCreeper || levelThreeManticore;
         ushort flags = Word(actor, 10), health = Word(actor, 2), maximumHealth = Word(actor, 4);
@@ -231,8 +236,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixTroll = SupportsLevelSixTroll(level, actor);
         bool levelElevenBullMan = SupportsLevelElevenBullMan(level, actor);
         if (image.Sha256 != SourceHash || level is not (3 or 4 or 5) && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant ||
-            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
-            !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
+            data[0x4FCE] != 1 && !newPlayerLevelThreeDragon && !levelFiveYoungAdultGreenDragon && !levelFiveGiantScorpion && !levelThreeSneakThief && !levelThreeCarrionCreeper && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord && !capturedReturnedLevelFourMelee ||
+            !supportedSpecies && !capturedReturnedLevelFourMelee && !levelFourteenThief && !levelEightCreature && !levelSixTroll && !levelSixPlayerMelee && !levelNineCreature && !levelElevenBullMan && !levelTwentyHornedDevil && !levelTwentyStoneGiant && !levelThreeSneakThief && !levelThreeManticore && !levelThreeViper && !levelThreeGlob && !levelThreeGoblinFighter && !levelThreeWildDog && !levelThreeGrayWolf && !levelThreeTrapdoorSpider && !levelThreeAnimatedWoodenStatue && !levelThreeGiantBat && !levelFourGiantBat && !levelThreeCapturedMeleeRecord && !levelFourCapturedMeleeRecord && !levelFiveCapturedMeleeRecord ||
             flags is not (0x0e or 0x0f) && !(actor[1] == 65 && flags == 0x05) &&
                 !(level == 3 && actor[1] == 36 && flags == 0x87) &&
                 !(levelFiveGiantScorpion && flags == 0x87) &&
@@ -324,7 +329,8 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0x4FCA), random);
         actor[10] = (byte)((actor[10] & 0xF7) | 0x85);
-        if (!(levelThreeGiantBat && actor[26] == 0)) actor[26] = unchecked((byte)(actor[26] - 10));
+        if (!(levelThreeGiantBat || levelFourGiantBat) || actor[26] != 0)
+            actor[26] = unchecked((byte)(actor[26] - 10));
         actor[24] = data[0x4E22];
         actor[25] = data[0x4E23];
         if (damage != 0) ItemStore.Put(actor, 2, killed ? (ushort)0 : unchecked((ushort)(Word(actor, 2) - damage)));
