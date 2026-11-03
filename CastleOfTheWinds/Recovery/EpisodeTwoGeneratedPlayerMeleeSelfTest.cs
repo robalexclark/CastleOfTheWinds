@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "44a5b61ff686596d28d2846296f5e4ae9d81624132800b2edeeda62a78170746";
-    const string ResultHash = "d4c46359f53610bf59bcc83bafed4b58eae50c01bfdf45474a03eff52bc7f5ec";
+    const string FixtureHash = "223749aa103bd167802629558574cf3911f06766826049a33b157aba24e13cd3";
+    const string ResultHash = "947ff8f6b6b75c5e190a312f8e34d8b3c070fe8a553eb641c26234c8641fc6b5";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -50,6 +50,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     "7bc2aa8bdc209248879e44a9421403fc05d0489476bbb7cba013ec77de71d328" &&
                 root.GetProperty("sourceLevelFourAlt20261106FixtureSha256").GetString() ==
                     "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd" &&
+                root.GetProperty("sourceLevelFourAltClockFixtureSha256").GetString() ==
+                    "1d69e2ae5577e66a840a50a08a53ca069a72986b8e4c0260a0c4abcb3733545b" &&
                 root.GetProperty("sourceLevelFourAlt20261103FixtureSha256").GetString() ==
                     "0c23496cc424d97a39eb15acd940b632402fef67240537853b0c01447a96e4f2" &&
                 root.GetProperty("sourceLevelFiveAlt20261026FixtureSha256").GetString() ==
@@ -117,11 +119,11 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] capturedLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 12 or 19 or 73 or 98).ToArray();
-        Require(capturedLevelFourMelee.Length == 8 && capturedLevelFourMelee.All(trace =>
+            trace.GetProperty("targetSpecies").GetInt32() is 12 or 19 or 20 or 73 or 98 or 100).ToArray();
+        Require(capturedLevelFourMelee.Length == 12 && capturedLevelFourMelee.All(trace =>
                     trace.GetProperty("action").GetUInt16() == 3 && trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
-                capturedLevelFourMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 4,
-            "C2 native level-four melee captures for Goblin Fighter, Huge Ogre, Walking Corpse and Gray Wolf changed.");
+                capturedLevelFourMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 6,
+            "C2 native level-four melee captures for Goblin Fighter, Huge Ogre, Gruesome Troll, Walking Corpse, Gray Wolf and Brown Bear changed.");
         foreach (JsonElement trace in capturedLevelFourMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -713,6 +715,10 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             4 when species == 73 && seed == 0x12345678 => (17, "The Walking Corpse parries your strike.", [100, 2, 16, 8, 8, 8], 13),
             4 when species == 98 && seed == 0 => (25, "You hit the Gray Wolf!", [100, 2, 2, 8, 8, 8, 8, 8], 23),
             4 when species == 98 && seed == 0x12345678 => (26, "The Gray Wolf dodges your attack!", [100, 2, 10, 8, 8, 8, 8], 23),
+            4 when species == 20 && trace.TryGetProperty("level", out _) && seed == 0 => (36, "You hit the Gruesome Troll!", [100, 2, 2], 18),
+            4 when species == 20 && trace.TryGetProperty("level", out _) && seed == 0x12345678 => (37, "The Gruesome Troll ignores your puny attack.", [100, 2, 19], 18),
+            4 when species == 100 && trace.TryGetProperty("level", out _) && seed == 0 => (38, "You hit the Brown Bear!", [100, 2, 2, 2], 28),
+            4 when species == 100 && trace.TryGetProperty("level", out _) && seed == 0x12345678 => (39, "The Brown Bear dodges your attack!", [100, 2, 10, 2], 28),
             4 when species == 12 && seed == 0 => (10, "You hit the Goblin Fighter!", [100, 2, 2], 26),
             4 when species == 12 && seed == 0x12345678 => (11, "The Goblin Fighter cowers under its shield, barely avoiding your blows.", [100, 2, 28], 26),
             4 when species == 19 && seed == 0 => (25, "You hit the Huge Ogre!", [100, 2, 2], 28),
