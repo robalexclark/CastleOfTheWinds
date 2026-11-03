@@ -3322,3 +3322,7 @@ The generated-floor item-use harness now captures kind2/subtype4 from native lev
 ### Episode II level-seven cached return action-seven branch thirteenth movement — 2026-11-03
 
 `check_episode_two_level_seven_return_branch_thirteenth_movement.py` follows three action7 inputs after the nine-south prefix to `(40,56)`, then captures all eight actions. Five due branches dispatch six handlers and consume three RNG draws; three blocked branches have no actor dispatch or RNG. Release matches gameplay data, messages, allocator, caches and complete heap. Fixture compressed/result SHA256: `14111e53aee46374a28ac83ea1654b818b32d34c9a408a69764bc24d717060b3` / `a879217a0b2e41c5e7fd17d645ac9b27fee4c4abe2115d92f6a50231a3c78589`. Other branches and later movement remain unproved.
+
+### Episode II level-seven cached return action-seven branch fourteenth movement — 2026-11-03
+
+`check_episode_two_level_seven_return_branch_fourteenth_movement.py` continues four action7 inputs after the nine-south prefix to `(40,55)` and captures all eight actions. Three due branches dispatch six handlers without RNG; five blocked branches have no actor dispatch or RNG. Release matches gameplay data, messages, allocator, caches and complete heap. Fixture compressed/result SHA256: `3ea692702b2d521e759e6fc70907d3b1d7eaf6736a37337f00a72f07c9793488` / `431cf8ee4d7387822caf72dd5cbffbe0c00b5e41a09f387c7685c6fe52cec419`. Other return branches and later movement remain unproved.
