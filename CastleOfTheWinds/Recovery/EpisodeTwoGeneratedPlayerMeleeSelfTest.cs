@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "41f5525ae9f5f7e53978a91684774d61f2c8470f01635fd74f5cd60edad9c18c";
-    const string ResultHash = "f182de01750df2ee6add21d3ce74ce98e3bd938b29260f53f6be2c25a96394f1";
+    const string FixtureHash = "ac0d3ccc34082a5d8cbc232f1d27863e5d863160a848a16c52c4d62c0128ce95";
+    const string ResultHash = "8d68c4eb74386097269f682e4d2294d27a8444be591b847f6e3e7f7b0bd86720";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -51,7 +51,15 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 root.GetProperty("sourceLevelFourAlt20261106FixtureSha256").GetString() ==
                     "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd" &&
                 root.GetProperty("sourceLevelFourAlt20261103FixtureSha256").GetString() ==
-                    "0c23496cc424d97a39eb15acd940b632402fef67240537853b0c01447a96e4f2",
+                    "0c23496cc424d97a39eb15acd940b632402fef67240537853b0c01447a96e4f2" &&
+                root.GetProperty("sourceLevelFiveAlt20261026FixtureSha256").GetString() ==
+                    "c4658329d468b9763ad7ec8aadcacc0e5f6f0b1c2f1b7466f4986a76e283edb9" &&
+                root.GetProperty("sourceLevelFiveAlt20261028FixtureSha256").GetString() ==
+                    "644506a68c4ccc43edd618f42be0ca60438ffba5a36088a23c799dfc6fcab779" &&
+                root.GetProperty("sourceLevelFiveAlt20261107FixtureSha256").GetString() ==
+                    "8b2fcbb4861b2949d8c62fcb6f7a204e87f6495d74b7ac9b954d323598397528" &&
+                root.GetProperty("sourceLevelFiveAltClockFixtureSha256").GetString() ==
+                    "63d7d8dd9f334c147714cac7c41a975705885fa4b77b3d11501d3e640845c993",
             "C2 generated player-melee fixture source identity changed.");
         Require(root.GetProperty("sourceLevelSixFixtureSha256").GetString() == LevelSixSourceHash,
             "C2 level-six melee source fixture identity changed.");
@@ -120,6 +128,23 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(3, record) &&
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, unsupported),
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
+        JsonElement[] capturedLevelFiveMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 5 &&
+            trace.GetProperty("targetSpecies").GetInt32() is 2 or 8 or 10 or 66 or 100 or 105 or 115 or 126).ToArray();
+        Require(capturedLevelFiveMelee.Length == 16 && capturedLevelFiveMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 3 && trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
+                capturedLevelFiveMelee.GroupBy(trace => trace.GetProperty("targetSpecies").GetByte()).Count() == 8,
+            "C2 native level-five melee captures for Bandit, Goblin, Hobgoblin, Glob, Brown Bear, Giant Trapdoor Spider, Dust Elemental and Animated Bronze Statue changed.");
+        foreach (JsonElement trace in capturedLevelFiveMelee)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, unsupported),
+                $"C2 level-five species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] creeperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 95).ToArray();
         Require(creeperMelee.Length == 2 && creeperMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
@@ -672,6 +697,22 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             8 when species == 100 && seed == 0 => (37, "You hit the Brown Bear!\nThe Brown Bear bites you!", [100, 2, 2, 8, 8, 100, 6, 6], 23),
             5 when species == 19 && trace.GetProperty("equippedWeapon").GetBoolean() =>
                 (18, "The Huge Ogre staggers from your furious assault.", [100, 4, 4, 2, 14], 17),
+            5 when species == 2 && seed == 0 => (21, "You hit the Bandit!", [100, 2, 2], 18),
+            5 when species == 2 && seed == 0x12345678 => (22, "The Bandit cowers under its shield, barely avoiding your blows.", [100, 2, 28], 18),
+            5 when species == 8 && seed == 0 => (3, "You hit the Goblin!", [100, 2, 2, 8], 22),
+            5 when species == 8 && seed == 0x12345678 => (4, "The Goblin cowers under its shield, barely avoiding your blows.", [100, 2, 28, 8, 8], 22),
+            5 when species == 10 && seed == 0 => (7, "You hit the Hobgoblin!", [100, 2, 2], 15),
+            5 when species == 10 && seed == 0x12345678 => (8, "The Hobgoblin cowers under its shield, barely avoiding your blows.", [100, 2, 28], 15),
+            5 when species == 66 && seed == 0 => (29, "You hit the Gelatinous Glob!", [100, 2, 2, 8, 8], 23),
+            5 when species == 66 && seed == 0x12345678 => (30, "You miss the Gelatinous Glob by a league!", [100, 2, 2, 8], 23),
+            5 when species == 100 && seed == 0 => (40, "You hit the Brown Bear!", [100, 2, 2], 16),
+            5 when species == 100 && seed == 0x12345678 => (41, "The Brown Bear dodges your attack!", [100, 2, 10], 16),
+            5 when species == 105 && seed == 0 => (25, "You hit the Giant Trapdoor Spider!", [100, 2, 2, 8], 21),
+            5 when species == 105 && seed == 0x12345678 => (26, "The Giant Trapdoor Spider dodges your attack!", [100, 2, 10, 8, 8], 21),
+            5 when species == 115 && seed == 0 => (55, "You hit the Dust Elemental!\nThe Dust Elemental buffets you!", [100, 2, 2, 100, 8, 8], 14),
+            5 when species == 115 && seed == 0x12345678 => (56, "The Dust Elemental dodges your attack!\nThe Dust Elemental buffets you!", [100, 2, 10, 100, 8, 8], 14),
+            5 when species == 126 && seed == 0 => (51, "You hit the Animated Bronze Statue!", [100, 2, 2], 18),
+            5 when species == 126 && seed == 0x12345678 => (52, "The Animated Bronze Statue parries your strike.", [100, 2, 16], 18),
             4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),
             4 when species == 97 && seed == 0x12345678 => (47, "The Manticore avoids your blow.", [100, 2, 11, 8], 14),
             5 when species == 19 && conditionalDamageBonus == 3 => (21, "You strike the Huge Ogre a glancing blow.", [100, 2, 2, 11], 17),

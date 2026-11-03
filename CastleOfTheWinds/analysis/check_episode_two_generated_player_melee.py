@@ -26,6 +26,10 @@ LEVEL_THREE_ALT_20261030 = EVIDENCE / "episode-2-generated-level-generator-level
 LEVEL_THREE_ALT_20261102 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 LEVEL_FOUR_ALT_20261106 = EVIDENCE / "episode-2-generated-level-generator-level4-alt-seed-20261106.json.gz"
 LEVEL_FOUR_ALT_20261103 = EVIDENCE / "episode-2-generated-level-generator-level4-alt-seed-20261103.json.gz"
+LEVEL_FIVE_ALT_20261026 = EVIDENCE / "episode-2-generated-level-generator-level5-alt-seed-20261026.json.gz"
+LEVEL_FIVE_ALT_20261028 = EVIDENCE / "episode-2-generated-level-generator-level5-alt-seed-20261028.json.gz"
+LEVEL_FIVE_ALT_20261107 = EVIDENCE / "episode-2-generated-level-generator-level5-alt-seed-20261107.json.gz"
+LEVEL_FIVE_ALT_CLOCK = EVIDENCE / "episode-2-generated-level-generator-level5-alt-clock-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 
 movement_bytes = MOVEMENT.read_bytes()
@@ -50,6 +54,14 @@ level_four_alt_20261106_bytes = LEVEL_FOUR_ALT_20261106.read_bytes()
 level_four_alt_20261106 = json.loads(gzip.decompress(level_four_alt_20261106_bytes))
 level_four_alt_20261103_bytes = LEVEL_FOUR_ALT_20261103.read_bytes()
 level_four_alt_20261103 = json.loads(gzip.decompress(level_four_alt_20261103_bytes))
+level_five_alt_20261026_bytes = LEVEL_FIVE_ALT_20261026.read_bytes()
+level_five_alt_20261026 = json.loads(gzip.decompress(level_five_alt_20261026_bytes))
+level_five_alt_20261028_bytes = LEVEL_FIVE_ALT_20261028.read_bytes()
+level_five_alt_20261028 = json.loads(gzip.decompress(level_five_alt_20261028_bytes))
+level_five_alt_20261107_bytes = LEVEL_FIVE_ALT_20261107.read_bytes()
+level_five_alt_20261107 = json.loads(gzip.decompress(level_five_alt_20261107_bytes))
+level_five_alt_clock_bytes = LEVEL_FIVE_ALT_CLOCK.read_bytes()
+level_five_alt_clock = json.loads(gzip.decompress(level_five_alt_clock_bytes))
 level_seven_eight = json.loads(gzip.decompress(LEVEL_SEVEN_EIGHT.read_bytes()))
 level_six_bytes = LEVEL_SIX.read_bytes()
 level_six_transition = json.loads(gzip.decompress(level_six_bytes))
@@ -358,6 +370,17 @@ def replay_level_four_alt(fixture, species, seed):
         return replay_level(4, species, seed)
     finally:
         transition["level4"] = original
+
+def replay_level_five_alt(fixture, species, seed):
+    original = transition["level5"]
+    state = dict(original)
+    state.update(dataSegment=fixture["dataSegment"], allocations=fixture["allocations"],
+        nextHandle=fixture["allocator"]["nextHandle"], nextPointer=fixture["allocator"]["nextPointer"])
+    transition["level5"] = state
+    try:
+        return replay_level(5, species, seed)
+    finally:
+        transition["level5"] = original
 
 def replay_level8_manticore_bump(seed=0):
     state = level_seven_eight["level8Descent"]["hiddenDoorAttempt"]["state"]
@@ -684,6 +707,10 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
     sourceLevelThreeAlt20261102FixtureSha256=hashlib.sha256(level_three_alt_20261102_bytes).hexdigest(),
     sourceLevelFourAlt20261106FixtureSha256=hashlib.sha256(level_four_alt_20261106_bytes).hexdigest(),
     sourceLevelFourAlt20261103FixtureSha256=hashlib.sha256(level_four_alt_20261103_bytes).hexdigest(),
+    sourceLevelFiveAlt20261026FixtureSha256=hashlib.sha256(level_five_alt_20261026_bytes).hexdigest(),
+    sourceLevelFiveAlt20261028FixtureSha256=hashlib.sha256(level_five_alt_20261028_bytes).hexdigest(),
+    sourceLevelFiveAlt20261107FixtureSha256=hashlib.sha256(level_five_alt_20261107_bytes).hexdigest(),
+    sourceLevelFiveAltClockFixtureSha256=hashlib.sha256(level_five_alt_clock_bytes).hexdigest(),
     sourceLevelEightFixtureSha256=hashlib.sha256(LEVEL_SEVEN_EIGHT.read_bytes()).hexdigest(),
     sourceLevelSixFixtureSha256=hashlib.sha256(level_six_bytes).hexdigest(),
     inputPosition=[30, 29], targetPosition=[31, 29], targetSpecies=19,
@@ -738,6 +765,13 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
           for species in (73, 98) for seed in (0, 0x12345678)],
         *[replay_level_four_alt(level_four_alt_20261103, species, seed)
           for species in (12, 19) for seed in (0, 0x12345678)],
+        *[replay_level_five_alt(level_five_alt_20261026, species, seed)
+          for species in (2, 100) for seed in (0, 0x12345678)],
+        *[replay_level_five_alt(level_five_alt_20261028, species, seed)
+          for species in (8, 105, 115) for seed in (0, 0x12345678)],
+        *[replay_level_five_alt(level_five_alt_20261107, species, seed)
+          for species in (10, 126) for seed in (0, 0x12345678)],
+        *[replay_level_five_alt(level_five_alt_clock, 66, seed) for seed in (0, 0x12345678)],
         replay_level_three_viper(0), replay_level_three_viper(0x12345678),
         replay_level_three_sleeping_target(66, 0), replay_level_three_sleeping_target(66, 0x12345678),
         replay_level_three_sleeping_target(12, 0), replay_level_three_sleeping_target(12, 0x12345678),
