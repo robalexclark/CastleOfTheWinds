@@ -666,7 +666,7 @@ try:
         cpu.mem_write(base, bytes(trap_data))
         for handle, raw in source_records.items(): cpu.mem_write(base + heap[handle][0], bytes(raw))
         runtime["next_handle"], runtime["next_pointer"] = state["nextHandle"], state["nextPointer"]
-        capture_transition_dispatches[0] = trap_kind == 11 and seed in (0x01010101, 0x392456DE)
+        capture_transition_dispatches[0] = natural_kind22 or trap_kind == 11 and seed in (0x01010101, 0x392456DE)
         transition_dispatches.clear()
         native_pre_actor_turn[0] = None
         native_generator_input[0] = None

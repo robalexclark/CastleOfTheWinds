@@ -2515,7 +2515,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         string kind22Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind22-trapdoor-oracle.json.gz");
         byte[] kind22Bytes = File.ReadAllBytes(kind22Path);
         if (Convert.ToHexStringLower(SHA256.HashData(kind22Bytes)) !=
-            "ad2ad76c51af19a78e0902237ac30aca97e94401f3c78bb3c76980bdd99bae97")
+            "e350d6f7d50d431dbcd909b82af1b06ddc5cef76a48560398d7c3ead15136af3")
             throw new InvalidDataException("C2 natural kind-22 trapdoor fixture bytes changed.");
         using (var kind22Gzip = new GZipStream(new MemoryStream(kind22Bytes), CompressionMode.Decompress))
         using (var kind22Document = JsonDocument.Parse(kind22Gzip))
@@ -2524,7 +2524,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (kind22Root.GetProperty("sourceSha256").GetString() != SourceHash ||
                 kind22Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 kind22Root.GetProperty("resultSha256").GetString() !=
-                    "1eb1f156962676ab69adc925e8b5fd1669457eaf8e81590d4ebcb59b061c7550")
+                    "67d7f921fe3e03f2373c28cd84123dded820d25090da2fd1fabfeeaa26d8fbeb")
                 throw new InvalidDataException("C2 natural kind-22 trapdoor fixture lineage changed.");
             CompareGeneratedFallingTrapdoor(games[1], kind22Root.GetProperty("trace"));
         }
@@ -3545,10 +3545,20 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         ushort trapHandle = ItemStore.Word(data, 0x4a66 + trap[2] * 2);
         string nativeMessage = string.Join("\n", trace.GetProperty("statusCalls").EnumerateArray()
             .Select(call => call[1].GetString()).Where(message => message is not null));
+        Dictionary<ushort, byte[]> beforeTurn = ReadAllocations(trace.GetProperty("nativePreActorTurn").GetProperty("allocations"));
+        Dictionary<ushort, byte[]> afterTurn = ReadAllocations(trace.GetProperty("allocations"));
+        bool wakeTurnsMatch = new ushort[] { 0x60de, 0x60e4 }.All(handle =>
+            beforeTurn.TryGetValue(handle, out byte[]? before) && before[10] == 0x0e &&
+            afterTurn.TryGetValue(handle, out byte[]? after) && after[10] == 0x0f &&
+            trace.GetProperty("handlerCalls").EnumerateArray().Any(call => call.GetProperty("mode").GetInt32() == 1 &&
+                call.GetProperty("handle").GetUInt16() == handle));
         if (trace.GetProperty("trapKind").GetByte() != 22 || trap[0] != 10 || trap[1] != 44 ||
             ItemStore.Word(records[scheduler], 0) != 8 || (records[trapHandle][4] & 0x7f) != 22 ||
             trace.GetProperty("destinationLevel").GetUInt16() != 4 ||
             trace.GetProperty("handlerCalls").GetArrayLength() != 42 ||
+            trace.GetProperty("nativeGeneratorInput").ValueKind != JsonValueKind.Object ||
+            trace.GetProperty("nativeGeneratorOutput").ValueKind != JsonValueKind.Object ||
+            trace.GetProperty("nativePreActorTurn").ValueKind != JsonValueKind.Object || !wakeTurnsMatch ||
             nativeMessage != "You fall through a trap door!")
             throw new InvalidDataException("C2 natural actorful kind-22 trapdoor fixture provenance changed.");
         RequireGeneratedTrapRefusal(image, trace, 22);
