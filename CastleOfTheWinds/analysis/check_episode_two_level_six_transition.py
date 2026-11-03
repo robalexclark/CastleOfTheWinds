@@ -278,6 +278,7 @@ try:
     gas_fifth_moves = []
     gas_sixth_moves = []
     gas_seventh_moves = []
+    gas_eighth_moves = []
     restore_level_six_move_snapshot()
     restored_entry = native["capture"]()
     if restored_entry["sha256"] != stair_action["state"]["sha256"] or \
@@ -327,7 +328,7 @@ try:
                             trace=third_trace, state=third_state))
                         previous_data = bytes.fromhex(followup_state["dataSegment"])
                         current_data = bytes.fromhex(third_state["dataSegment"])
-                        if current_data[0x4e23:0x4e25] != previous_data[0x4e23:0x4e25]:
+                        if (current_data[0x4e23] != previous_data[0x4e23] or current_data[0x4e22] != previous_data[0x4e22]):
                             third_snapshot = capture_level_six_move_snapshot()
                             for fourth_action in range(1, 9):
                                 restore_level_six_move_snapshot(third_snapshot)
@@ -343,7 +344,7 @@ try:
                                     trace=fourth_trace, state=fourth_state))
                                 third_data = bytes.fromhex(third_state["dataSegment"])
                                 current_data = bytes.fromhex(fourth_state["dataSegment"])
-                                if current_data[0x4e23:0x4e25] != third_data[0x4e23:0x4e25]:
+                                if (current_data[0x4e23] != third_data[0x4e23] or current_data[0x4e22] != third_data[0x4e22]):
                                     fourth_snapshot = capture_level_six_move_snapshot()
                                     for fifth_action in range(1, 9):
                                         restore_level_six_move_snapshot(fourth_snapshot)
@@ -360,7 +361,7 @@ try:
                                             trace=fifth_trace, state=fifth_state))
                                         fourth_data = bytes.fromhex(fourth_state["dataSegment"])
                                         current_data = bytes.fromhex(fifth_state["dataSegment"])
-                                        if current_data[0x4e23:0x4e25] != fourth_data[0x4e23:0x4e25]:
+                                        if (current_data[0x4e23] != fourth_data[0x4e23] or current_data[0x4e22] != fourth_data[0x4e22]):
                                             fifth_snapshot = capture_level_six_move_snapshot()
                                             for sixth_action in range(1, 9):
                                                 restore_level_six_move_snapshot(fifth_snapshot)
@@ -377,7 +378,7 @@ try:
                                                     trace=sixth_trace, state=sixth_state))
                                                 fifth_data = bytes.fromhex(fifth_state["dataSegment"])
                                                 current_data = bytes.fromhex(sixth_state["dataSegment"])
-                                                if current_data[0x4e23:0x4e25] != fifth_data[0x4e23:0x4e25]:
+                                                if (current_data[0x4e23] != fifth_data[0x4e23] or current_data[0x4e22] != fifth_data[0x4e22]):
                                                     sixth_snapshot = capture_level_six_move_snapshot()
                                                     for seventh_action in range(1, 9):
                                                         restore_level_six_move_snapshot(sixth_snapshot)
@@ -393,6 +394,24 @@ try:
                                                             action=seventh_action,
                                                             actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
                                                             trace=seventh_trace, state=seventh_state))
+                                                        sixth_data = bytes.fromhex(sixth_state["dataSegment"])
+                                                        current_data = bytes.fromhex(seventh_state["dataSegment"])
+                                                        if (current_data[0x4e23] != sixth_data[0x4e23] or current_data[0x4e22] != sixth_data[0x4e22]):
+                                                            seventh_snapshot = capture_level_six_move_snapshot()
+                                                            for eighth_action in range(1, 9):
+                                                                restore_level_six_move_snapshot(seventh_snapshot)
+                                                                globals_["user_calls"].clear()
+                                                                globals_["status_calls"].clear()
+                                                                native["start_transition_trace"]()
+                                                                native["invoke_player_action"](eighth_action)
+                                                                eighth_trace = native["stop_transition_trace"]()
+                                                                eighth_state = native["capture"]()
+                                                                gas_eighth_moves.append(dict(firstAction=1, secondAction=followup_action,
+                                                                    thirdAction=third_action, fourthAction=fourth_action,
+                                                                    fifthAction=fifth_action, sixthAction=sixth_action,
+                                                                    seventhAction=seventh_action, action=eighth_action,
+                                                                    actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
+                                                                    trace=eighth_trace, state=eighth_state))
     level6["stages"] = native["stage_captures"][6]
     primary_builder_stages = copy.deepcopy(generation_stages)
     primary_special_room_stages = copy.deepcopy(native["special_room_stages"][6])
@@ -578,6 +597,38 @@ try:
     seventh_result["resultSha256"] = seventh_digest.hexdigest()
     seventh_path = EVIDENCE / "episode-2-level-six-gas-seventh-moves-oracle.json.gz"
     seventh_path.write_bytes(gzip.compress(json.dumps(seventh_result, separators=(",", ":")).encode(), mtime=0))
+    eighth_result = dict(sourceSha256=seventh_result["sourceSha256"],
+        parentFixtureSha256=hashlib.sha256(seventh_path.read_bytes()).hexdigest(),
+        parentResultSha256=seventh_result["resultSha256"], cases=gas_eighth_moves,
+        instructionSlices={name: slices[name] for name in ("playerAction", "levelDispatcher")},
+        emulator="Original CASTLE2 player-action dispatcher in Unicorn, continuing each moving native seventh action from its exact captured result.",
+        limitations=["These are eighth actions from moving native seventh actions of the captured post-gas route; later actions and other level-six sources remain outside this fixture."])
+    eighth_digest = hashlib.sha256()
+    eighth_digest.update(bytes.fromhex(eighth_result["parentResultSha256"]))
+    for case in gas_eighth_moves:
+        eighth_digest.update(bytes.fromhex(case["state"]["sha256"]))
+        eighth_digest.update(json.dumps(dict(firstAction=case["firstAction"], secondAction=case["secondAction"],
+            thirdAction=case["thirdAction"], fourthAction=case["fourthAction"], fifthAction=case["fifthAction"],
+            sixthAction=case["sixthAction"], seventhAction=case["seventhAction"], action=case["action"],
+            actionAx=case["actionAx"], trace=case["trace"]), separators=(",", ":")).encode())
+    eighth_result["resultSha256"] = eighth_digest.hexdigest()
+    eighth_path = EVIDENCE / "episode-2-level-six-gas-eighth-moves-oracle.json.gz"
+    chunk_size = 1000
+    chunk_count = (len(gas_eighth_moves) + chunk_size - 1) // chunk_size
+    chunks = []
+    for chunk_index in range(chunk_count):
+        chunk_name = f"episode-2-level-six-gas-eighth-moves-part-{chunk_index + 1:02d}-of-{chunk_count:02d}.json.gz"
+        chunk = {key: value for key, value in eighth_result.items() if key not in ("cases", "resultSha256")}
+        chunk.update(chunkIndex=chunk_index + 1, chunkCount=chunk_count,
+                     cases=gas_eighth_moves[chunk_index * chunk_size:(chunk_index + 1) * chunk_size])
+        chunk_bytes = gzip.compress(json.dumps(chunk, separators=(",", ":")).encode(), mtime=0)
+        chunk_path = EVIDENCE / chunk_name
+        chunk_path.write_bytes(chunk_bytes)
+        chunks.append(dict(name=chunk_name, sha256=hashlib.sha256(chunk_bytes).hexdigest(),
+                           caseCount=len(chunk["cases"])))
+    manifest = {key: value for key, value in eighth_result.items() if key not in ("cases",)}
+    manifest.update(caseCount=len(gas_eighth_moves), chunkCount=chunk_count, chunks=chunks)
+    eighth_path.write_bytes(gzip.compress(json.dumps(manifest, separators=(",", ":")).encode(), mtime=0))
     print(json.dumps(dict(level6Sha256=level6["sha256"], allocations=len(level6["allocations"]),
                           seed=hex(struct.unpack_from("<I", data, 0x4F60)[0]),
                           nextPointer=level6["nextPointer"],
@@ -594,6 +645,7 @@ try:
                           gasFourthOutput=str(fourth_path), gasFifthResultSha256=fifth_result["resultSha256"],
                           gasFifthOutput=str(fifth_path), gasSixthResultSha256=sixth_result["resultSha256"],
                           gasSixthOutput=str(sixth_path), gasSeventhResultSha256=seventh_result["resultSha256"],
-                          gasSeventhOutput=str(seventh_path)), indent=2))
+                          gasSeventhOutput=str(seventh_path), gasEighthResultSha256=eighth_result["resultSha256"],
+                          gasEighthOutput=str(eighth_path)), indent=2))
 finally:
     TRANSITION.write_bytes(transition_before)
