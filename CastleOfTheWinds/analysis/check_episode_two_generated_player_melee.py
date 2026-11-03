@@ -905,6 +905,26 @@ thief_potion_result["resultSha256"] = hashlib.sha256(
 thief_potion_path = EVIDENCE / "episode-2-level-four-thief-healing-potion-theft-oracle.json.gz"
 thief_potion_bytes = gzip.compress(json.dumps(thief_potion_result, separators=(",", ":")).encode(), mtime=0)
 thief_potion_path.write_bytes(thief_potion_bytes)
+scroll_fixture_path = EVIDENCE / "episode-2-generated-floor-monsters-scroll-level4-oracle.json.gz"
+scroll_fixture = json.loads(gzip.decompress(scroll_fixture_path.read_bytes()))
+scroll_trace = scroll_fixture["trace"]
+scroll_handle = scroll_trace["setup"]["itemHandle"]
+scroll_record = next(bytes.fromhex(item["hex"]) for item in scroll_trace["before"]["allocations"]
+                     if item["handle"] == scroll_handle)
+thief_scroll = replay_level_four_alt(level_four_alt_20261106, 1, 1,
+                                     thief_item_theft=True, thief_item_record=scroll_record)
+thief_scroll["routeKind"] = "level-four-thief-scroll-theft"
+thief_scroll_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceGeneratedScrollFixtureSha256=hashlib.sha256(scroll_fixture_path.read_bytes()).hexdigest(),
+    trace=thief_scroll,
+    limits=["The level-four player collision uses the native factory-produced kind2/subtype8 scroll in slot4.",
+            "Only this scroll record, the captured level-four Thief record and action source are covered."])
+thief_scroll_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_scroll_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_scroll_path = EVIDENCE / "episode-2-level-four-thief-scroll-theft-oracle.json.gz"
+thief_scroll_bytes = gzip.compress(json.dumps(thief_scroll_result, separators=(",", ":")).encode(), mtime=0)
+thief_scroll_path.write_bytes(thief_scroll_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],
@@ -918,4 +938,7 @@ print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex
     levelEightBrownBearApproach=dict(target=result["levelEightBrownBearApproach"]["output"]["target"], statusCalls=result["levelEightBrownBearApproach"]["output"]["statusCalls"], randomCalls=result["levelEightBrownBearApproach"]["output"]["randomCalls"], stepMoved=result["levelEightBrownBearApproach"]["output"]["stepMoved"]), output=str(OUTPUT),
     thiefHealingPotion=dict(path=str(thief_potion_path), sha256=hashlib.sha256(thief_potion_bytes).hexdigest(),
                             statusCalls=thief_potion["output"]["statusCalls"],
-                            randomCalls=thief_potion["output"]["randomCalls"])), indent=2))
+                            randomCalls=thief_potion["output"]["randomCalls"]),
+    thiefScroll=dict(path=str(thief_scroll_path), sha256=hashlib.sha256(thief_scroll_bytes).hexdigest(),
+                     statusCalls=thief_scroll["output"]["statusCalls"],
+                     randomCalls=thief_scroll["output"]["randomCalls"])), indent=2))
