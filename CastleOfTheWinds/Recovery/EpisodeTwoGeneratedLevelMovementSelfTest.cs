@@ -13,6 +13,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
+    const string Kind12FixtureHash = "782833d6a15923aee3c4a3070f11a12065b8adc2ca7518d127d4bab0700c1e08";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2650,6 +2651,25 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     "67d7f921fe3e03f2373c28cd84123dded820d25090da2fd1fabfeeaa26d8fbeb")
                 throw new InvalidDataException("C2 natural kind-22 trapdoor fixture lineage changed.");
             CompareGeneratedFallingTrapdoor(games[1], kind22Root.GetProperty("trace"));
+        }
+        string kind12Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind12-trap-oracle.json.gz");
+        byte[] kind12Bytes = File.ReadAllBytes(kind12Path);
+        if (Convert.ToHexStringLower(SHA256.HashData(kind12Bytes)) != Kind12FixtureHash)
+            throw new InvalidDataException("C2 generated kind-twelve trap fixture bytes changed.");
+        using (var kind12Gzip = new GZipStream(new MemoryStream(kind12Bytes), CompressionMode.Decompress))
+        using (var kind12Document = JsonDocument.Parse(kind12Gzip))
+        {
+            JsonElement kind12Root = kind12Document.RootElement;
+            if (kind12Root.GetProperty("sourceSha256").GetString() != SourceHash ||
+                kind12Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+                kind12Root.GetProperty("generatedLevelSha256").GetString() !=
+                    "315a7cae74caa6a5999eb53d521397f5a588aebe5ad5556857dcc0f1e6cd3181" ||
+                kind12Root.GetProperty("resultSha256").GetString() !=
+                    "4a7fb59fa58a94385b8c762e06c16c09eac59afbfec37654f42346bcb06e07ea")
+                throw new InvalidDataException("C2 generated kind-twelve trap fixture lineage changed.");
+            CompareGeneratedTrap(games[1], kind12Root.GetProperty("trace"),
+                (12, true, 0, 0, 100, 100, 0x12345678, 1, null, 0, 0x22, 0x23, 0x8c,
+                    "A cloud of gas surrounds you!\nYou fall asleep!"));
         }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;

@@ -3515,9 +3515,13 @@ public sealed class EpisodeTwoStartSession
             !deferCalendarUntilTrap && !randomTrapdoor;
         var actorMessages = new List<string>();
         bool actorsAdvanced = false;
+        bool actorRosterDispatched = false;
+        bool queuedActionFromActorTurn = false;
         void AdvanceActors()
         {
+            ushort queuedActionBefore = Word(data, 0x023a);
             byte[][] actors = Word(data, 0x4FD2) == 0 ? [] : ReadScheduledActors(data, items);
+            actorRosterDispatched |= actors.Length != 0;
             if (!RunGeneratedFloorActors(data, stagedWorld, items, actors,
                     new(data[0x4e23], data[0x4e22]), actorMessages, out _,
                     allowCapturedRandomMoves: Word(data, 0x0096) == 5 || freshLevelSixNinth || freshLevelSixTenth ||
@@ -3535,6 +3539,7 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelThirteenMixedTargetSentinel: capturedLevelThirteenFrontier,
                     allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier))
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
+            queuedActionFromActorTurn |= queuedActionBefore == 0 && Word(data, 0x023a) == 0x39;
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
                 supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
@@ -3651,7 +3656,9 @@ public sealed class EpisodeTwoStartSession
                 allowQueuedSleepAction: Word(data, 0x023a) == 0x39,
                 advanceTimedEffects: advanceTimedEffects);
         if (!actorsAdvanced) AdvanceActors();
-        bool queuedTimeDispatched = !deadFromTrap && DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
+        // Native leaves sleep queued with an empty actor roster; captured actorful routes consume it.
+        bool queuedTimeDispatched = !deadFromTrap && (queuedActionFromActorTurn || actorRosterDispatched) &&
+            DispatchGeneratedQueuedTime(data, stagedWorld, items, actorMessages);
         if (!deadFromTrap) AdvanceGeneratedCreatureEffects(data, items, effectTicks);
         if (data[0x4fce] == 4 && !queuedTimeDispatched && data[0x4d5b] == calendar[0])
             calendar.CopyTo(data.AsSpan(0x4d5b));

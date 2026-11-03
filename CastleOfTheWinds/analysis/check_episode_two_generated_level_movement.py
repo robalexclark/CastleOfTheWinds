@@ -22,6 +22,7 @@ KIND15_OUTPUT = EVIDENCE / "episode-2-generated-level-three-kind15-oracle.json.g
 KIND20_OUTPUT = EVIDENCE / "episode-2-generated-level-three-kind20-oracle.json.gz"
 FLOOR_OUTPUT = EVIDENCE / "episode-2-floor-object-movement-oracle.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
+BASE_FIXTURE_SHA256 = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42"
 
 original_transition = TRANSITION.read_bytes()
 try:
@@ -935,6 +936,8 @@ try:
                    capture_trap(0x12345678, 0, 0, 100, 22, source_state=transition["level3"])]
     natural_kind22_trace = capture_trap(0x12345678, 0, 0, 100, 22,
                                         source_state=transition["level3"], natural_kind22=True)
+    kind12_trace = capture_trap(0x12345678, 0, 0, 100, 12,
+                                source_state=transition["level3"], source_trap_kind=12)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
@@ -1046,6 +1049,15 @@ kind22_result["resultSha256"] = hashlib.sha256(
     json.dumps(kind22_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 KIND22_OUTPUT = EVIDENCE / "episode-2-generated-kind22-trapdoor-oracle.json.gz"
 KIND22_OUTPUT.write_bytes(gzip.compress(json.dumps(kind22_result, separators=(",", ":")).encode(), mtime=0))
+kind12_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=BASE_FIXTURE_SHA256,
+    instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
+        sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
+    generatedLevelSha256=transition["level3"]["sha256"], trace=kind12_trace,
+    limitations=["The kind-twelve trap dispatch starts from the captured generated level-three map with an isolated actor roster; it does not establish behavior with scheduled actors."])
+kind12_result["resultSha256"] = hashlib.sha256(
+    json.dumps(kind12_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+KIND12_OUTPUT = EVIDENCE / "episode-2-generated-kind12-trap-oracle.json.gz"
+KIND12_OUTPUT.write_bytes(gzip.compress(json.dumps(kind12_result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(traces), additionalLevelActions=len(additional_level_traces), initialRecords=len(allocations),
                       resultSha256=result["resultSha256"], output=str(OUTPUT),
                       floorObjectFixtureSha256=hashlib.sha256(FLOOR_OUTPUT.read_bytes()).hexdigest(),

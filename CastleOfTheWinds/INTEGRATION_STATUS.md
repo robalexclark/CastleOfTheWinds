@@ -1,3 +1,7 @@
+### Episode II generated level-three sleep-gas trap — 2026-11-03
+
+The native `1070:0c64` kind12 trace on the captured generated level-three map removes the trap and emits “A cloud of gas surrounds you!” and “You fall asleep!”. With an isolated empty actor roster, native leaves queued action `0x39` with 600 ticks; Release replay matches gameplay data, ordered messages, RNG, allocator and logical heap. The existing level-five actorful gas-trap route consumes the queued sleep, which is also preserved by Release. Current self-test suite: 905 PASS, 0 FAIL. This evidence covers the captured map and actorful route only; other sleep sources and roster shapes remain unproved. Fixture `episode-2-generated-kind12-trap-oracle.json.gz` compressed/result SHA256: `782833d6a15923aee3c4a3070f11a12065b8adc2ca7518d127d4bab0700c1e08` / `4a7fb59fa58a94385b8c762e06c16c09eac59afbfec37654f42346bcb06e07ea`.
+
 # Integration status — 2026-11-03
 
 ### Generated-floor poison gas traps on levels three through five — 2026-11-03
