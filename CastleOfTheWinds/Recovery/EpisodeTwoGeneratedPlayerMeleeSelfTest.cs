@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "b24d3f7a74e04936c9149a829b6e04da5169e8def52f62948b3d2d18df412b54";
-    const string ResultHash = "6f6f8ad7df2cd04514a5f74efa6b0216d927f9f7ee1e1d35016848cc28aad27c";
+    const string FixtureHash = "c87c2990b176f52cacee885ceaf785909f878e26ad41c98d2c54c6a51eb1b50e";
+    const string ResultHash = "244f4ef11026e4f72c7e739fa9b0a40c8c1e6b260d6c1f5322eb47c9a48611e0";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -149,6 +149,26 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, record) &&
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, unsupported),
                 $"C2 level-five species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
+        JsonElement[] greenDragonMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 54 &&
+            trace.GetProperty("level").GetInt32() == 5).ToArray();
+        Require(greenDragonMelee.Length == 2 && greenDragonMelee.All(trace =>
+                    trace.GetProperty("action").GetUInt16() == 3 && trace.GetProperty("seed").GetUInt32() is 0 or 0x12345678) &&
+                greenDragonMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] {
+                        "You hit the Young Adult Green Dragon!",
+                        "The Young Adult Green Dragon laughs fiendishly at your futile attack." }),
+            "C2 native level-five Young Adult Green Dragon melee captures changed.");
+        foreach (JsonElement trace in greenDragonMelee)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveYoungAdultGreenDragon(5, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveYoungAdultGreenDragon(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveYoungAdultGreenDragon(5, unsupported),
+                "C2 level-five Young Adult Green Dragon melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] creeperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 95).ToArray();
         Require(creeperMelee.Length == 2 && creeperMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
@@ -729,6 +749,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             5 when species == 74 && seed == 0x12345678 => (41, "The Eerie Ghost ignores your puny attack.", [100, 2, 12], 11),
             5 when species == 83 && trace.TryGetProperty("level", out _) && seed == 0 => (42, "You hit the Shadow!", [100, 2, 2, 2, 8, 8, 8], 13),
             5 when species == 83 && trace.TryGetProperty("level", out _) && seed == 0x12345678 => (43, "The Shadow ignores your puny attack.", [100, 2, 12, 2, 8], 13),
+            5 when species == 54 && seed == 0 => (35, "You hit the Young Adult Green Dragon!", [100, 2, 2, 8], 17),
+            5 when species == 54 && seed == 0x12345678 => (36, "The Young Adult Green Dragon laughs fiendishly at your futile attack.", [100, 2, 13, 8, 8], 17),
             5 when species == 101 && seed == 0 => (48, "You hit the Cave Bear!", [100, 2, 2, 8], 20),
             5 when species == 101 && seed == 0x12345678 => (49, "The Cave Bear dodges your attack!", [100, 2, 10, 8, 8], 20),
             4 when species == 97 && seed == 0 => (46, "You hit the Manticore!", [100, 2, 2, 8, 8], 14),

@@ -783,6 +783,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         *[replay_level_five_alt(level_five_alt_20261026, species, seed)
           for species in (4, 14, 74) for seed in (0, 0x12345678)],
         *[replay_level_five_alt(level_five_alt_20261028, 83, seed) for seed in (0, 0x12345678)],
+        *[replay_level_five_alt(level_five_alt_20261028, 54, seed) for seed in (0, 0x12345678)],
         *[replay_level_five_alt(level_five_alt_clock, 15, seed) for seed in (0, 0x12345678)],
         *[replay_level_five_alt(level_five_alt_20261104, 29, seed) for seed in (0, 0x12345678)],
         *[replay_level_five_alt(level_five_alt_20261028, 101, seed) for seed in (0, 0x12345678)],
