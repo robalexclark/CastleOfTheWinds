@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "27a5da0f4c86c595c0dcdce3539c022070f539bd5bca41d8490ece576be2f45d";
-    const string ResultHash = "bf92c583cc4367a060a4aef7c459c444cac3c0a30a7baa08b4dafdcd06cee088";
+    const string FixtureHash = "1d5661f75133499e79ba3a40fb8b3466aa7cfca6dd66fef862f64904043834c8";
+    const string ResultHash = "c2da5b19bfde5333a08a6a57c1bc65cffe54f183c81d65ad3bc1321b98eae0e5";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -193,9 +193,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 29 or 30 or 65 or 83 or 96 or 97 or 115).ToArray();
-        Require(exactLevelFourMelee.Length == 17,
-            "C2 native level-four Goblin, Large Snake, Viper, Slime, Shadow, Giant Bat, Manticore and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 96 or 97 or 115).ToArray();
+        Require(exactLevelFourMelee.Length == 19,
+            "C2 native level-four Goblin, Hobgoblin, Large Snake, Viper, Slime, Shadow, Giant Bat, Manticore and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -454,7 +454,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat and Slime; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime and Hobgoblin; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -842,6 +842,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             4 when species == 96 && seed == 0x12345678 => (5, "The Giant Bat dodges your attack!\nThe Giant Bat bites you!", [100, 2, 10, 2, 100, 2], 30),
             4 when species == 65 && seed == 0 => (13, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 26),
             4 when species == 65 && seed == 0x12345678 => (13, "You miss the Slime by a league!", [100, 2, 2, 8, 8, 8], 26),
+            4 when species == 10 && seed == 0 => (8, "You hit the Hobgoblin!", [100, 2, 2, 8, 8, 8], 27),
+            4 when species == 10 && seed == 0x12345678 => (9, "The Hobgoblin cowers under its shield, barely avoiding your blows.", [100, 2, 28, 8, 8, 8], 27),
             4 when species == 73 && seed == 0 => (16, "You hit the Walking Corpse!", [100, 2, 2, 8, 8, 8], 13),
             4 when species == 73 && seed == 0x12345678 => (17, "The Walking Corpse parries your strike.", [100, 2, 16, 8, 8, 8], 13),
             4 when species == 98 && seed == 0 => (25, "You hit the Gray Wolf!", [100, 2, 2, 8, 8, 8, 8, 8], 23),

@@ -147,6 +147,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
+             actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
              actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051")) ||
              actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 83 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
