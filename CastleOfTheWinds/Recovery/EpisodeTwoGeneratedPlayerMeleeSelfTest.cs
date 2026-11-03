@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "c61ac1deb63f926e0d57c920ed4e06dbdbdeef3d160882473ee8764ddd66d448";
-    const string ResultHash = "d5af04a02b04debb17af58e35f06e9fcb646271b85bb31b457df0117a2777a6f";
+    const string FixtureHash = "bf4d40702ba05a97e3462b1c46ee2521a060819465759a1b310b4c389e3d8b8b";
+    const string ResultHash = "f8ccfda8a1efd97acad6a41230977ff35f9d87d36fa3d87060bd72d0af1402dc";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -48,6 +48,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     "0e2ed4b31b1f0fe80538d577992f27a9e45b30d1ccabcea5bc9ddbae16845799" &&
                 root.GetProperty("sourceLevelThreeAlt20261102FixtureSha256").GetString() ==
                     "7bc2aa8bdc209248879e44a9421403fc05d0489476bbb7cba013ec77de71d328" &&
+                root.GetProperty("sourceLevelThreeAltCandidateFixtureSha256").GetString() ==
+                    "84782fa906e61ac4a122f513b2d52a5e9a6a69ff2d30f75d3d8af375a2bd722a" &&
                 root.GetProperty("sourceLevelFourAlt20261106FixtureSha256").GetString() ==
                     "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd" &&
                 root.GetProperty("sourceLevelFourAltClockFixtureSha256").GetString() ==
@@ -140,9 +142,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 1 or 2 or 20 or 31 or 65 or 73 or 83 or 104 or 115).ToArray();
-        Require(exactLevelThreeMelee.Length == 18,
-            "C2 native level-three Sneak Thief, Bandit, Gruesome Troll, Huge Lizard, Slime, Walking Corpse, Shadow, Giant Red Ant and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 1 or 2 or 3 or 20 or 31 or 65 or 73 or 83 or 104 or 106 or 115).ToArray();
+        Require(exactLevelThreeMelee.Length == 22,
+            "C2 native level-three Sneak Thief, Bandit, Evil Warrior, Gruesome Troll, Huge Lizard, Slime, Walking Corpse, Shadow, Giant Red Ant, Giant Scorpion and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelThreeMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -749,6 +751,10 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 31 && seed == 0x12345678 => (21, "The Huge Lizard avoids your blow.", [100, 2, 12], 24),
             3 when species == 83 && seed == 0 => (44, "You hit the Shadow!", [100, 2, 2], 22),
             3 when species == 83 && seed == 0x12345678 => (45, "The Shadow ignores your puny attack.", [100, 2, 12], 22),
+            3 when species == 3 && seed == 0 => (40, "You hit the Evil Warrior!", [100, 2, 2], 22),
+            3 when species == 3 && seed == 0x12345678 => (41, "The Evil Warrior cowers under its shield, barely avoiding your blows.", [100, 2, 28], 22),
+            3 when species == 106 && seed == 0 => (20, "You hit the Giant Scorpion!", [100, 2, 2], 12),
+            3 when species == 106 && seed == 0x12345678 => (21, "The Giant Scorpion dodges your attack!", [100, 2, 10], 12),
             3 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nYou feel a tug on your purse", [100, 2, 2, 2, 2], 26),
             3 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief hits you!", [100, 2, 28, 2, 100, 8], 26),
             3 when species == 20 && seed == 0 => (29, "You hit the Gruesome Troll!", [100, 2, 2, 8, 8, 8], 19),
