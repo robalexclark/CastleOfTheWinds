@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "ac0744e5e39fb15d90ec2f578751526c5d7b1fa75c0a366e11c3f9640db687c7";
-    const string ResultHash = "7b05cc530168ae5e188a5612816c43acd6255fad90a283bd4f270c415a169cd8";
+    const string FixtureHash = "41900a1de0c634583027f227fcf1899b926d09244ef59d76278bf5ee7fd06c39";
+    const string ResultHash = "7c4b573a20b3a6c915b1ab1c23edf1cebf4cced0111259bc7f970017307efdea";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -140,9 +140,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 2 or 20 or 65 or 73 or 104 or 115).ToArray();
-        Require(exactLevelThreeMelee.Length == 12,
-            "C2 native level-three Bandit, Gruesome Troll, Slime, Walking Corpse, Giant Red Ant and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 2 or 20 or 31 or 65 or 73 or 83 or 104 or 115).ToArray();
+        Require(exactLevelThreeMelee.Length == 16,
+            "C2 native level-three Bandit, Gruesome Troll, Huge Lizard, Slime, Walking Corpse, Shadow, Giant Red Ant and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelThreeMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -745,6 +745,10 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 19 && seed == 0xa2ed986c => (21, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10, 8], 8),
             3 when species == 73 && seed == 0 => (16, "You hit the Walking Corpse!", [100, 2, 2, 8, 8, 8], 21),
             3 when species == 73 && seed == 0x12345678 => (17, "The Walking Corpse parries your strike.", [100, 2, 16, 8, 8, 8], 21),
+            3 when species == 31 && seed == 0 => (20, "You hit the Huge Lizard!", [100, 2, 2], 24),
+            3 when species == 31 && seed == 0x12345678 => (21, "The Huge Lizard avoids your blow.", [100, 2, 12], 24),
+            3 when species == 83 && seed == 0 => (44, "You hit the Shadow!", [100, 2, 2], 22),
+            3 when species == 83 && seed == 0x12345678 => (45, "The Shadow ignores your puny attack.", [100, 2, 12], 22),
             3 when species == 20 && seed == 0 => (29, "You hit the Gruesome Troll!", [100, 2, 2, 8, 8, 8], 19),
             3 when species == 20 && seed == 0x12345678 => (30, "The Gruesome Troll ignores your puny attack.", [100, 2, 19, 8, 8, 8], 19),
             3 when species == 104 && seed == 0 => (10, "You hit the Giant Red Ant!", [100, 2, 2, 8, 8, 8], 20),
