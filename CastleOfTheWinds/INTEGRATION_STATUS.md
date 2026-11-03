@@ -8,7 +8,7 @@ The level-three and level-five Huge Ogre captures also now use exact `06 00 00 4
 
 Level-five fallback admission is now removed for the other captured species3,12,31,35,47,53,83,93 and106. The exact record/descriptor forms are checked against22 native traces, with wrong-level and changed-byte refusal cases. Uncaptured descriptors remain guarded.
 
-The same tightening covers level-three species65,73,104 and115 using eight existing native traces. Their generic species-only clauses were removed in favor of exact record and descriptor checks.
+The same tightening covers level-three species2,20,65,73,104 and115 using12 existing native traces. Their generic species-only clauses were removed in favor of exact record and descriptor checks.
 
 ### Current validation — 2026-11-03
 

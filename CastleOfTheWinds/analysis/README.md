@@ -3421,4 +3421,4 @@ The existing level-three and level-five Huge Ogre (`species19`) captures use the
 
 Level-five species-only admission has also been replaced with exact captured descriptors for Evil Warrior (3), Goblin Fighter (12), Huge Lizard (31), Young Red Dragon (35), Young White Dragon (47), Young Green Dragon (53) and Giant Scorpion (106). The fixture's22 native traces across those records plus Huge Ogre and Shadow replay; the self-test rejects wrong-level and altered-descriptor variants. Other level-five records continue through their existing exact gates.
 
-Level-three Slime (65), Walking Corpse (73), Giant Red Ant (104) and Dust Elemental (115) also now use exact descriptor admission from their existing native hit/miss traces. Their former species-only route was removed; all eight records replay, and wrong-level or modified-descriptor forms refuse.
+Level-three Bandit (2), Gruesome Troll (20), Slime (65), Walking Corpse (73), Giant Red Ant (104) and Dust Elemental (115) now use exact descriptor admission from their existing native traces. The former species-only route was removed; all12 records replay, and wrong-level or modified-descriptor forms refuse.

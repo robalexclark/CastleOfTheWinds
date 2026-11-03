@@ -113,7 +113,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
              actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
              actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
              actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
-         actor.Length == 42 && (actor[1] == 14 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
+         actor.Length == 42 && (actor[1] == 2 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004102450061")) ||
+                                actor[1] == 20 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
+                                actor[1] == 14 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
                                 actor[1] == 100 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280062042a0061"))) ||
          actor.Length == 50 && actor[1] == 41 && actor[18] == 4 && actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380071022c0091062a0051")));
 
@@ -198,8 +200,7 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
             (level == 3 && actor[1] is 3 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
              level == 3 && actor[1] == 36 ||
              levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
-             levelFourCapturedMeleeRecord) ||
-            actor.Length == 42 && level == 3 && actor[1] is 2 or 20 || levelFiveCapturedMeleeRecord ||
+            levelFourCapturedMeleeRecord) || levelFiveCapturedMeleeRecord ||
             SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon || levelFiveGiantScorpion || levelFourteenThief || levelThreeCarrionCreeper || levelThreeManticore;
         ushort flags = Word(actor, 10), health = Word(actor, 2), maximumHealth = Word(actor, 4);
         bool killed = false;

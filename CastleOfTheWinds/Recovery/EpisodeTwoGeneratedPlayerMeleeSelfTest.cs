@@ -140,9 +140,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 65 or 73 or 104 or 115).ToArray();
-        Require(exactLevelThreeMelee.Length == 8,
-            "C2 native level-three Slime, Walking Corpse, Giant Red Ant and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 2 or 20 or 65 or 73 or 104 or 115).ToArray();
+        Require(exactLevelThreeMelee.Length == 12,
+            "C2 native level-three Bandit, Gruesome Troll, Slime, Walking Corpse, Giant Red Ant and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelThreeMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
