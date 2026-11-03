@@ -14,7 +14,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
-    const string TimeEffectTrapFixtureHash = "e72405f74133466b88e2508b38a42c5cc20b953b413cc1f5778215015d75d1c2";
+    const string TimeEffectTrapFixtureHash = "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2690,7 +2690,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (timeEffectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
                 timeEffectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 timeEffectRoot.GetProperty("resultSha256").GetString() !=
-                    "91d4a2342c8d81d4bcc40ba28c3dc3bb96811bd78e90dfffabcb38d83b264b34")
+                    "1f0a2e6109030831a334c41324f37247f168fc10aa687af1e85289cd9dc97bfa")
                 throw new InvalidDataException("C2 generated time-effect trap fixture lineage changed.");
             string[] generatedLevelHashes = [
                 "d97aa3c5c7c35f49bc4a7426a9da9191c8e4fc7a62ca8c823aa6a8fcecc54c70",
@@ -2737,7 +2737,38 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                     (outcome.Kind, true, 0, 0, 100, 100, ItemStore.Read32(nativeData, 0x4fca), 0, null, 0,
                         outcome.Terrain, outcome.Flags, outcome.TrapState, outcome.Message));
             }
-            Console.WriteLine("PASS C2 generated time-effect traps: six isolated and six actorful kind-14/18 cases across levels 3-5.");
+            string[] alternateMapHashes = [
+                "f38d276c8ac7a8293ec367578b4a21f83d64587b98ce9178e52ed9f3f245959a",
+                "60c9d044ab262998a077e1d2d796e1d482555045a15531c04c94f6adb32be6ca",
+                "a5d0b06bc7ad58814e95a9779d417e6944a1a6110d676174d380328504e56111",
+                "610a21c85ffb862e9c46ca0a1d8e2b60d8942872effbabfc0b8d21c02aceadee"];
+            int[] alternateActorCounts = [4, 10, 3, 11];
+            int[] alternateHandlerCounts = [8, 19, 6, 21];
+            byte[] alternateKinds = [14, 14, 14, 18];
+            byte[] alternateFlags = [0x03, 0x03, 0x23, 0x02];
+            JsonElement[] alternateTraces = timeEffectRoot.GetProperty("alternateActorfulTraces").EnumerateArray().ToArray();
+            if (alternateTraces.Length != alternateMapHashes.Length)
+                throw new InvalidDataException("C2 alternate actorful time-effect trap trace count changed.");
+            for (int index = 0; index < alternateTraces.Length; index++)
+            {
+                JsonElement trace = alternateTraces[index];
+                if (trace.GetProperty("generatedLevelSha256").GetString() != alternateMapHashes[index] ||
+                    trace.GetProperty("trapKind").GetByte() != alternateKinds[index] ||
+                    trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() != alternateActorCounts[index] ||
+                    trace.GetProperty("handlerCalls").GetArrayLength() != alternateHandlerCounts[index])
+                    throw new InvalidDataException("C2 alternate actorful time-effect trap lineage or scheduler changed.");
+                byte kind = trace.GetProperty("trapKind").GetByte();
+                var outcome = kind == 14
+                    ? (Kind: (byte)14, Terrain: (byte)0x22, Flags: (byte)0x03, TrapState: (byte)0x8e,
+                        Message: "A cloud of gas surrounds you!\nYou feel slower")
+                    : (Kind: (byte)18, Terrain: (byte)0x25, Flags: (byte)0x02, TrapState: (byte)0x00,
+                        Message: "You trigger a hidden glyph!\nYou feel slower");
+                byte[] nativeData = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+                CompareGeneratedTrap(games[1], trace,
+                    (outcome.Kind, true, 0, 0, 100, 100, ItemStore.Read32(nativeData, 0x4fca), 0, null, 0,
+                        outcome.Terrain, alternateFlags[index], outcome.TrapState, outcome.Message));
+            }
+            Console.WriteLine("PASS C2 generated time-effect traps: six isolated, six primary actorful and four alternate-map actorful kind-14/18 cases.");
         }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;
@@ -3731,7 +3762,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             ItemStore.Read32(nativeData, 0x4fca) != expected.Random || !recordsMatch ||
             trace.GetProperty("isolatedScheduler").GetProperty("actorCount").GetInt32() == 0 &&
                 ItemStore.Word(sourceRecords[ItemStore.Word(sourceData, 0x4fd2)], 0) != 0)
-            throw new InvalidDataException($"C2 generated-floor trap kind {expected.Kind} differs: moved={move.Moved}, message='{move.Message}'/'{nativeMessage}', dataDifference=0x{dataDifference:X4}, random=0x{ItemStore.Read32(session.World.Player.Data, 0x4fca):X8}/0x{ItemStore.Read32(nativeData, 0x4fca):X8}, health={ItemStore.Word(session.World.Player.Data, 0x4e02)}/{ItemStore.Word(nativeData, 0x4e02)}, recordsMatch={recordsMatch}.");
+            throw new InvalidDataException($"C2 generated-floor trap kind {expected.Kind} differs: moved={move.Moved}, message='{move.Message}'/'{nativeMessage}', dataDifference=0x{dataDifference:X4}, random=0x{ItemStore.Read32(nativeData, 0x4fca):X8}, recordsMatch={recordsMatch}.");
 
         byte[] guardedData = sourceData.ToArray();
         Dictionary<ushort, byte[]> guardedRecords = sourceRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());

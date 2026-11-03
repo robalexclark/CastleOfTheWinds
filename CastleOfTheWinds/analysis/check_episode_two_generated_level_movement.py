@@ -969,6 +969,18 @@ try:
             source_state=effect_trap_state, source_trap_kind=effect_trap_kind, isolate_scheduler=False)
         actorful_trace["generatedLevelSha256"] = effect_generator_hash
         actorful_time_effect_trap_traces.append(actorful_trace)
+    alternate_time_effect_trap_sources = [
+        (14, 3, "episode-2-generated-level-generator-level3-alt-seed-20261103.json.gz"),
+        (14, 3, "episode-2-generated-level-generator-level3-alt-seed-20261029.json.gz"),
+        (14, 3, "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"),
+        (18, 4, "episode-2-generated-level-generator-level4-alt-seed-20261103.json.gz")]
+    alternate_time_effect_trap_traces = []
+    for effect_trap_kind, effect_trap_level, effect_generator in alternate_time_effect_trap_sources:
+        effect_trap_state, effect_generator_hash = generated_trap_state(effect_generator, effect_trap_level)
+        trace = capture_trap(0x12345678, 0, 0, 100, effect_trap_kind,
+            source_state=effect_trap_state, source_trap_kind=effect_trap_kind, isolate_scheduler=False)
+        trace["generatedLevelSha256"] = effect_generator_hash
+        alternate_time_effect_trap_traces.append(trace)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
@@ -1099,7 +1111,8 @@ time_effect_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=BASE_FIXTU
         sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
     traces=time_effect_trap_traces,
     actorfulTraces=actorful_time_effect_trap_traces,
-    limitations=["Kinds14 and18 are captured on one generated map per level3,4,5 with isolated and original actor rosters; other seeds and expiry durations remain unproved."])
+    alternateActorfulTraces=alternate_time_effect_trap_traces,
+    limitations=["Kinds14 and18 are captured on selected generated maps at levels3,4,5 with isolated and original actor rosters; other seeds and expiry durations remain unproved."])
 time_effect_result["resultSha256"] = hashlib.sha256(
     json.dumps(time_effect_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 TIME_EFFECT_OUTPUT = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
