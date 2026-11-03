@@ -664,6 +664,15 @@ public sealed class EpisodeTwoStartSession
     };
     static readonly HashSet<string> CapturedLevelSixFifthMoveInputs = new(StringComparer.Ordinal)
     {
+        "7df55bb29df394eb94726d72ea65686a1abbe4c0998ab928575159bffd6da9a7:65bc46c57d8a0923b8a597eca2e52f2993de2ed554a11dd788711e9bacf915b2",
+        "0006d4a36d3d35065fbb691a55e52f555d592a9e4eb0738b5de8230a165d8b0a:94b8e8de35ef502a14ec32a8cd97aa27d992fab32a7ef3ebc3bd2fedfd249ca2",
+        "1b198672aa24327f0737be4525717086ce55d19a3c2012384cc64618917e7014:6c3488e000a1d1d7a1064ae14f91a32ab1921d0668248ae878918be57c9f0121",
+        "564653c5a085acc8ce03d56f9c17028aec3dac578f793b01643d4983fc6ee70b:94c95f896b7e3341ad22df04ef301f7b7cb1dc9a9e9a27a65916cb51857c2ee7",
+        "0baead4b9c1b56d741820fb211250d7114918897fa817d1b4f8c8d1ab95475c7:ff2e00ab3e21f4e40639cc591f350d5738f1ba2324d05fa4f1f1cb5cebd6b4a1",
+        "265ea06b789bb7d6c1ee9b40ebd534ae9296c27f74358e52d55c58f87cd1a884:cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c",
+        "0b9aa578ea2591dab16b3c791b6a5261cf6e47f09a15b9e7d54992ddda2b3afd:cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c",
+        "866729e8f0f4c140b81baa103ee0467cd0e368857d3e24a4b8c318ddfb210e5d:cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c",
+        "791c0dbd8533b6e37eb411fedf40eb3cda85347a80248ea8e2031b3e4de195d6:cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c",
         "8879386c64d12121d0ed9234553599b8a4829f7e2ab3cd01f6a8b8627d46813b:4868e3e9e7973e042a9c51fa435cfecc9e180fd4cc28fc7d5e89dcf8ad493253",
         "23016ee9494eab81779c1ffbc3ead98ff106e34b0d68bc1d7c43630123ab77bb:1fe9a58cf09a0442d2a1eec19e1a73d7d5dcd5691401025b072380abde60c809",
         "bb30cd5d2492d987c4ca98fb4e8cde7204ede7024e35ebf89dca7ff947123025:51b04ebb8e225da5e3433dbc52ebf63149fb4009ef2674eee58d88ec4b9e4fea",
@@ -2526,7 +2535,19 @@ public sealed class EpisodeTwoStartSession
              (levelSixDataHash == "2e8eadbf356e96b203a2ea70a2409b6affe7d899ec3f019b44b12f6f38903995" &&
               levelSixHeapHash == "e7927005321c3d817dac7e5bb0579cd9597ed2e0634c01f2e5c6c5b08b5faa9a") ||
              (levelSixDataHash == "5a18c3cd0bad4948bc5ea68fdadf8340c864a3eb43778a2178330b40bae1e495" &&
-              levelSixHeapHash == "d4577f01f41d1c6addbebff56dc44331b2c80b0662a46bc919ba3724583c0d64"));
+              levelSixHeapHash == "d4577f01f41d1c6addbebff56dc44331b2c80b0662a46bc919ba3724583c0d64") ||
+             (levelSixDataHash == "7df55bb29df394eb94726d72ea65686a1abbe4c0998ab928575159bffd6da9a7" &&
+              levelSixHeapHash == "65bc46c57d8a0923b8a597eca2e52f2993de2ed554a11dd788711e9bacf915b2") ||
+             (levelSixDataHash == "0006d4a36d3d35065fbb691a55e52f555d592a9e4eb0738b5de8230a165d8b0a" &&
+              levelSixHeapHash == "94b8e8de35ef502a14ec32a8cd97aa27d992fab32a7ef3ebc3bd2fedfd249ca2") ||
+             (levelSixDataHash == "1b198672aa24327f0737be4525717086ce55d19a3c2012384cc64618917e7014" &&
+              levelSixHeapHash == "6c3488e000a1d1d7a1064ae14f91a32ab1921d0668248ae878918be57c9f0121") ||
+             (levelSixDataHash == "564653c5a085acc8ce03d56f9c17028aec3dac578f793b01643d4983fc6ee70b" &&
+              levelSixHeapHash == "94c95f896b7e3341ad22df04ef301f7b7cb1dc9a9e9a27a65916cb51857c2ee7") ||
+             (levelSixDataHash == "0baead4b9c1b56d741820fb211250d7114918897fa817d1b4f8c8d1ab95475c7" &&
+              levelSixHeapHash == "ff2e00ab3e21f4e40639cc591f350d5738f1ba2324d05fa4f1f1cb5cebd6b4a1") ||
+             (levelSixDataHash == "265ea06b789bb7d6c1ee9b40ebd534ae9296c27f74358e52d55c58f87cd1a884" &&
+              levelSixHeapHash == "cdf93dc4d23a9d75b8353ff765e299a1d2dca8df62154daa9a79b44481206d9c"));
         bool allowFloorObject = false;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && Word(data, 0x0096) is 5 or 13;
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
