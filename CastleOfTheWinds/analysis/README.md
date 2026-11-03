@@ -4,7 +4,7 @@ The captured level-four Thief collision starts with an existing subtype13 player
 
 ### Episode II level-four Thief currency transfer — 2026-11-03
 
-Seed2 with only the captured denomination-one balance controlled to10000 reaches native `1078:5262` currency theft. It transfers200 to the Thief purse and emits “Your purse feels lighter...”. Release replay compares the complete logical heap and actor state. Other balances and collision sources remain unproved. Fixture `episode-2-level-four-thief-currency-success-oracle.json.gz` compressed/result SHA256: `b8fd2d437022b4dfd5137d3b85cfe4bd64292b7769d5d581468d9fbcb4b0b7a0` / `af5d0b779296ef2d761d89beb751e9955a9c312da5d626c382c5c52f5d95e4ba`.
+Seed2 with one denomination at a time controlled to10000 reaches native `1078:5262` currency theft for all four purse denominations. Each case transfers200 to the matching Thief purse record and emits “Your purse feels lighter...”. Release replay compares the complete logical heap and actor state. Other balances and collision sources remain unproved. Fixture `episode-2-level-four-thief-currency-success-oracle.json.gz` compressed/result SHA256: `df14b0c0c86e57354e85574a10e77b81930d2b62f10fd1f97c10e179c0ad8b55` / `6a84e2a6f775962778393ce3ec4c61f0300731e35020e22cc7aadb8a6279774f`.
 
 ### Episode II level-four Thief Blindness potion theft — 2026-11-03
 

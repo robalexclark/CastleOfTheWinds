@@ -751,22 +751,30 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 root.GetProperty("sourceLevelFourFixtureSha256").GetString() ==
                     "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd",
             "C2 level-four Thief currency-success fixture sources changed.");
-        JsonElement trace = root.GetProperty("trace");
-        Require(trace.GetProperty("routeKind").GetString() == "level-four-thief-currency-success",
-            "C2 level-four Thief currency-success route changed.");
-        byte[] data = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
-        Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"));
-        byte[] player = records[ItemStore.Word(data, 0x4ef0)];
-        ushort purse = ItemStore.Word(player, 43 + 14 * 5);
-        Require(purse != 0 && ItemStore.Word(records[purse], 36) == 4 &&
-                ItemStore.Read32(records[ItemStore.Word(records[purse], 43)], 18) == 10000 &&
-                Enumerable.Range(1, 3).All(index => ItemStore.Read32(
-                    records[ItemStore.Word(records[purse], 43 + index * 5)], 18) == 0),
-            "C2 currency-success trace no longer starts with the captured single funded denomination.");
-        Replay(image, trace);
-        Require(fixtureHash == "b8fd2d437022b4dfd5137d3b85cfe4bd64292b7769d5d581468d9fbcb4b0b7a0",
+        JsonElement[] traces = root.GetProperty("additionalTraces").EnumerateArray()
+            .Prepend(root.GetProperty("trace")).ToArray();
+        Require(traces.Length == 4, "C2 level-four Thief currency-success denomination captures changed.");
+        for (int index = 0; index < traces.Length; index++)
+        {
+            JsonElement trace = traces[index];
+            int denomination = trace.GetProperty("coinDenomination").GetInt32();
+            Require(denomination == index + 1 && trace.GetProperty("routeKind").GetString() ==
+                    "level-four-thief-currency-success",
+                "C2 level-four Thief currency-success denomination route changed.");
+            byte[] data = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"));
+            byte[] player = records[ItemStore.Word(data, 0x4ef0)];
+            ushort purse = ItemStore.Word(player, 43 + 14 * 5);
+            Require(purse != 0 && ItemStore.Word(records[purse], 36) == 4 &&
+                    ItemStore.Read32(records[ItemStore.Word(records[purse], 43 + (denomination - 1) * 5)], 18) == 10000 &&
+                    Enumerable.Range(0, 4).Where(coin => coin != denomination - 1).All(coin =>
+                        ItemStore.Read32(records[ItemStore.Word(records[purse], 43 + coin * 5)], 18) == 0),
+                $"C2 denomination-{denomination} currency-success trace does not have its single funded coin.");
+            Replay(image, trace);
+        }
+        Require(fixtureHash == "df14b0c0c86e57354e85574a10e77b81930d2b62f10fd1f97c10e179c0ad8b55",
             "C2 level-four Thief currency-success fixture bytes changed.");
-        Console.WriteLine("PASS C2 level-four Thief currency transfer matches the native generated-floor result.");
+        Console.WriteLine("PASS C2 level-four Thief currency theft matches native for all four denominations.");
     }
 
     static void Replay(NeImage image, JsonElement trace)
