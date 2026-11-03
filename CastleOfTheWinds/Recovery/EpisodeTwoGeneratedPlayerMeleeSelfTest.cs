@@ -139,6 +139,21 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, unsupported),
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
+        JsonElement[] exactLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
+            trace.GetProperty("targetSpecies").GetInt32() is 65 or 73 or 104 or 115).ToArray();
+        Require(exactLevelThreeMelee.Length == 8,
+            "C2 native level-three Slime, Walking Corpse, Giant Red Ant and Dust Elemental melee captures changed.");
+        foreach (JsonElement trace in exactLevelThreeMelee)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(3, unsupported),
+                $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
         JsonElement[] levelThreeOgre = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
             trace.GetProperty("targetSpecies").GetInt32() == 19).ToArray();
         Require(levelThreeOgre.Length == 1,

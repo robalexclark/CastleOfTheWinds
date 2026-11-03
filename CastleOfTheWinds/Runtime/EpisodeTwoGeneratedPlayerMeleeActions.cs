@@ -107,8 +107,12 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         (actor.Length == 38 && actor[18] == 1 &&
             (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
              actor[1] == 10 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000051")) ||
+             actor[1] == 65 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("020600a1")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
-             actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051"))) ||
+             actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051")) ||
+             actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
+             actor[1] == 104 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0081")) ||
+             actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && (actor[1] == 14 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0428003204000061")) ||
                                 actor[1] == 100 && actor[18] == 2 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280062042a0061"))) ||
          actor.Length == 50 && actor[1] == 41 && actor[18] == 4 && actor.Slice(34, 16).SequenceEqual(Convert.FromHexString("0228003202380071022c0091062a0051")));
@@ -191,10 +195,9 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool levelSixPlayerMelee = SupportsLevelSixPlayerMelee(level, actor);
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
-            (level == 3 && actor[1] is 3 or 12 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
-             level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 ||
-             level == 3 && actor[1] == 73 ||
-             level == 3 && actor[1] == 104 || levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
+            (level == 3 && actor[1] is 3 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
+             level == 3 && actor[1] == 36 ||
+             levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
              levelFourCapturedMeleeRecord) ||
             actor.Length == 42 && level == 3 && actor[1] is 2 or 20 || levelFiveCapturedMeleeRecord ||
             SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon || levelFiveGiantScorpion || levelFourteenThief || levelThreeCarrionCreeper || levelThreeManticore;
