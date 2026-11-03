@@ -3310,3 +3310,7 @@ The generated-floor item-use harness now captures kind2/subtype4 from native lev
 ### Episode II level-seven cached return south tenth movement — 2026-11-03
 
 `check_episode_two_level_seven_return_reentry_south_tenth_movement.py` restores the exact nine-south-move state and captures all eight native actions. Five due directions dispatch six handlers without consuming RNG; three blocked directions have no actor dispatch or RNG. Release matches gameplay data, messages, allocator, caches and complete logical heap. Fixture compressed/result SHA256: `67f89f8bd03d99ed012d3cb4f99f5c1307325f0756d1e244f8ede78e4b821867` / `d5018858cd741e05b1b738d6f7a5669518c4357b21f37123468b8a520f449d74`. Later movement and other cached return sources remain unproved.
+
+### Episode II level-seven cached return action-seven branch eleventh movement — 2026-11-03
+
+`check_episode_two_level_seven_return_reentry_south_eleventh_movement.py` follows nine south moves with action7 to `(40,58)`, then captures all eight next actions. Five due directions dispatch six handlers and consume one RNG draw; three blocked directions dispatch no actor and consume no RNG. Release matches gameplay data, messages, allocator, caches and complete logical heap. Fixture compressed/result SHA256: `ededee66f4650e5ec95868d207147695661b0592906ddd818aa7eb70a8835c63` / `9e104601f3cce69f0f66539e3aec206c173c3ec0195ac3f84fbd180ca7c6213c`. Other branches and later movement remain unproved.
