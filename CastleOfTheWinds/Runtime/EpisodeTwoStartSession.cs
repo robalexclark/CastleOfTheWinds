@@ -3428,6 +3428,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x0096) == 3 && targetRecord[1] == 73 ||
                      Word(data, 0x0096) == 3 && targetRecord[1] == 104 ||
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
+                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
                      EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                      Word(data, 0x0096) == 4 && targetRecord[1] == 8 ||
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] is 29 or 83) ||
@@ -3439,6 +3440,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGiantBat(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(Word(data, 0x0096), targetRecord) ||

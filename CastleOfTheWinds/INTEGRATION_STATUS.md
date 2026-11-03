@@ -1,5 +1,9 @@
 # Integration status — 2026-11-03
 
+### Episode II level-three Giant Bat melee — 2026-11-03
+
+The native 2026-10-29 generated level-three map contains Giant Bat (species96) descriptor `02 2a 00 21`. Two native player-melee traces use the recovered descriptor gate: seed0 hits the Bat, and seed`0x12345678` misses before its due counterattack. The captured record's zero status byte remains zero in both native results; the managed path preserves it only for this exact level/species/descriptor case. Native dispatcher AX is1 on the seed0 hit while the session reports `Moved=false`; these are different result contracts, and state, messages and heap match. Release replay checks both complete outcomes and rejects a different level or modified descriptor. The generated player-melee fixture has compressed/result SHA256 `5727c4df78bab303ed4e37fb5e1f13071daf9a04a37b73c71ac977e418cfa407` / `835dbaebcfffe2f1b95c6d7f5f4146c868afc5a7b0737176e40ae5d5acbcf0d1`. Other Giant Bat states remain guarded.
+
 ### Episode II level-four player-melee descriptor gates — 2026-11-03
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.
