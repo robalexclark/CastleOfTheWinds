@@ -18,6 +18,8 @@ The 2026-10-28 level-four generated map contains Giant Rat (species93), descript
 
 The 2026-10-31 level-four map supplies Giant Scorpion (species106), descriptor `02 0a 00 81`. Native seed0 hits for1 HP; seed`0x12345678` misses. The exact level-four record gate now admits the two native captures. Updated fixture compressed/result SHA256: `96046be4baae97d7488748c92ed374e07dada256b33a6a8fdd5fcc8129a18b52` / `a3487c704e25ae36d4a9e0a7703813f6864d767cdb58980d4740e0e5d61bc02f`.
 
+That map also contains Carrion Creeper (species95), descriptor `02 00 00 26`. Native seed0 hits for1 HP; seed`0x12345678` misses. Release now accepts these exact level-four records only. Updated fixture compressed/result SHA256: `8fe443f5b09a6cac80b2b5d41a142e105c4f160fe0dd7283c1fbe9f21f2c6974` / `1e9ba901bec5927f8b71e5647894885e2049f0fb9b01d5965e39959d17da14b3`.
+
 ### Episode II level-four player-melee descriptor gates — 2026-11-03
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.
