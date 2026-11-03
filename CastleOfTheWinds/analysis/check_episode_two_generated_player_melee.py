@@ -20,6 +20,7 @@ LEVEL_SIX = EVIDENCE / "episode-2-level-six-transition-episode-2.json.gz"
 LEVEL_THREE_ALT = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261027.json.gz"
 LEVEL_THREE_MANTICORE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261026.json.gz"
 LEVEL_THREE_VIPER = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261024.json.gz"
+LEVEL_THREE_ALT_20261103 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261103.json.gz"
 SOURCE_HASH = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 
 movement_bytes = MOVEMENT.read_bytes()
@@ -32,6 +33,8 @@ level_three_manticore_bytes = LEVEL_THREE_MANTICORE.read_bytes()
 level_three_manticore = json.loads(gzip.decompress(level_three_manticore_bytes))
 level_three_viper_bytes = LEVEL_THREE_VIPER.read_bytes()
 level_three_viper = json.loads(gzip.decompress(level_three_viper_bytes))
+level_three_alt_20261103_bytes = LEVEL_THREE_ALT_20261103.read_bytes()
+level_three_alt_20261103 = json.loads(gzip.decompress(level_three_alt_20261103_bytes))
 level_seven_eight = json.loads(gzip.decompress(LEVEL_SEVEN_EIGHT.read_bytes()))
 level_six_bytes = LEVEL_SIX.read_bytes()
 level_six_transition = json.loads(gzip.decompress(level_six_bytes))
@@ -303,6 +306,19 @@ def replay_level_three_sleeping_target(species, seed):
     transition["level3"] = state
     try:
         return replay_level(3, species, seed)
+    finally:
+        transition["level3"] = original
+
+def replay_level_three_thief(seed):
+    original = transition["level3"]
+    state = dict(original)
+    state.update(dataSegment=level_three_alt_20261103["dataSegment"],
+        allocations=level_three_alt_20261103["allocations"],
+        nextHandle=level_three_alt_20261103["allocator"]["nextHandle"],
+        nextPointer=level_three_alt_20261103["allocator"]["nextPointer"])
+    transition["level3"] = state
+    try:
+        return replay_level(3, 129, seed)
     finally:
         transition["level3"] = original
 
@@ -625,6 +641,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
     sourceLevelThreeCreeperFixtureSha256=hashlib.sha256(level_three_alt_bytes).hexdigest(),
     sourceLevelThreeManticoreFixtureSha256=hashlib.sha256(level_three_manticore_bytes).hexdigest(),
     sourceLevelThreeViperFixtureSha256=hashlib.sha256(level_three_viper_bytes).hexdigest(),
+    sourceLevelThreeAlt20261103FixtureSha256=hashlib.sha256(level_three_alt_20261103_bytes).hexdigest(),
     sourceLevelEightFixtureSha256=hashlib.sha256(LEVEL_SEVEN_EIGHT.read_bytes()).hexdigest(),
     sourceLevelSixFixtureSha256=hashlib.sha256(level_six_bytes).hexdigest(),
     inputPosition=[30, 29], targetPosition=[31, 29], targetSpecies=19,
@@ -668,6 +685,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         replay_level(3, 104, 0), replay_level(3, 104, 0x12345678),
         replay_level_three_creeper(0), replay_level_three_creeper(0x12345678),
         replay_level_three_manticore(0), replay_level_three_manticore(0x12345678),
+        replay_level_three_thief(0), replay_level_three_thief(0x12345678),
         replay_level_three_viper(0), replay_level_three_viper(0x12345678),
         replay_level_three_sleeping_target(66, 0), replay_level_three_sleeping_target(66, 0x12345678),
         replay_level_three_sleeping_target(12, 0), replay_level_three_sleeping_target(12, 0x12345678),

@@ -3427,6 +3427,7 @@ public sealed class EpisodeTwoStartSession
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] == 115 ||
                      Word(data, 0x0096) == 3 && targetRecord[1] == 73 ||
                      Word(data, 0x0096) == 3 && targetRecord[1] == 104 ||
+                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                      Word(data, 0x0096) == 4 && targetRecord[1] == 8 ||
                      Word(data, 0x0096) == 4 && targetRecord.Length == 38 && targetRecord[1] is 29 or 83) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourteenThief(Word(data, 0x0096), targetRecord) ||
@@ -3436,6 +3437,7 @@ public sealed class EpisodeTwoStartSession
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeWildDog(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeGrayWolf(Word(data, 0x0096), targetRecord) ||
                     EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeTrapdoorSpider(Word(data, 0x0096), targetRecord) ||
+                    EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(Word(data, 0x0096), targetRecord) ||
                     targetRecord.Length == 42 &&
                     (Word(data, 0x0096) == 3 && targetRecord[1] is 2 or 20 ||
                      Word(data, 0x0096) == 4 && targetRecord[1] is 30 or 97) ||

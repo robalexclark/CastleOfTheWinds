@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "77324148903cb2399db0e30acdff0516e52ae982c499b200caea3b3f9f13381a";
-    const string ResultHash = "36d4c8081dc099c66ad29f138314625111a24d58ca61551b82fe0e07510e1439";
+    const string FixtureHash = "9e44faedcdce943ff9e71ca639d477aad5c2f1d0fcfd40606cc3d16809c64d16";
+    const string ResultHash = "87b171910876c22941e00194cd643b93032e93310755ba50adfbcfeaccc70942";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -39,7 +39,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 root.GetProperty("sourceLevelThreeManticoreFixtureSha256").GetString() ==
                     "88da85f16713de64264430f43b3eb32ef168a776479fd64fd7bfbd5fa79aba25" &&
                 root.GetProperty("sourceLevelThreeViperFixtureSha256").GetString() ==
-                    "6fa2f0916939737dcc19d5a45481277e8da0b159454efaf3354edf7f67ddb5d2",
+                    "6fa2f0916939737dcc19d5a45481277e8da0b159454efaf3354edf7f67ddb5d2" &&
+                root.GetProperty("sourceLevelThreeAlt20261103FixtureSha256").GetString() ==
+                    "1a28112361e2d6ebbdf704c348cd4c230a244ae31ebd2b1228c928355f0b31a1",
             "C2 generated player-melee fixture source identity changed.");
         Require(root.GetProperty("sourceLevelSixFixtureSha256").GetString() == LevelSixSourceHash,
             "C2 level-six melee source fixture identity changed.");
@@ -55,6 +57,25 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
             Replay(image, trace);
         JsonElement[] additional = root.GetProperty("additionalLevelTraces").EnumerateArray().ToArray();
+        JsonElement[] statueMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 129).ToArray();
+        Require(statueMelee.Length == 2 && statueMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
+                    trace.GetProperty("action").GetUInt16() == 8 &&
+                    trace.GetProperty("playerPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 23, 30 }) &&
+                    trace.GetProperty("targetPosition").EnumerateArray().Select(value => value.GetByte()).SequenceEqual(new byte[] { 22, 29 })) &&
+                statueMelee.Select(trace => trace.GetProperty("seed").GetUInt32()).Order().SequenceEqual(new uint[] { 0, 0x12345678 }) &&
+                statueMelee.SelectMany(trace => trace.GetProperty("output").GetProperty("statusCalls").EnumerateArray())
+                    .Select(call => call[1].GetString()).SequenceEqual(new[] { "You hit the Animated Wooden Statue!", "The Animated Wooden Statue parries your strike." }),
+            "C2 native level-three Animated Wooden Statue melee hit/miss captures changed.");
+        JsonElement statueInput = statueMelee[0].GetProperty("input");
+        ushort statueHandle = statueMelee[0].GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16();
+        byte[] statueRecord = ReadAllocations(statueInput.GetProperty("allocations"))[statueHandle];
+        byte[] unsupportedStatue = statueRecord.ToArray();
+        unsupportedStatue[37] ^= 1;
+        Require(statueRecord.AsSpan(34, 4).SequenceEqual(Convert.FromHexString("04000061")) &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(3, statueRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(4, statueRecord) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelThreeAnimatedWoodenStatue(3, unsupportedStatue),
+            "C2 Animated Wooden Statue melee admission no longer matches the captured level-three descriptor.");
         JsonElement[] creeperMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 95).ToArray();
         Require(creeperMelee.Length == 2 && creeperMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
                     trace.GetProperty("action").GetUInt16() == 8 &&
@@ -566,6 +587,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 98 && seed == 0x12345678 => (26, "The Gray Wolf dodges your attack!", [100, 2, 10], 20),
             3 when species == 105 && seed == 0 => (22, "You hit the Giant Trapdoor Spider!", [100, 2, 2, 2], 11),
             3 when species == 105 && seed == 0x12345678 => (23, "The Giant Trapdoor Spider dodges your attack!", [100, 2, 10, 2], 11),
+            3 when species == 129 && seed == 0 => (37, "You hit the Animated Wooden Statue!", [100, 2, 2], 19),
+            3 when species == 129 && seed == 0x12345678 => (38, "The Animated Wooden Statue parries your strike.", [100, 2, 16], 19),
             4 when species == 8 && seed == 0x038f2185 => (4, "You missed the Goblin!\nThe Goblin missed you!", [8, 2, 100, 2, 100], 22),
             4 when species == 8 && seed == 2 => (3, "You hit the Goblin!\nThe Goblin missed you!", [8, 8, 8, 8, 8, 8, 2, 8, 100, 2, 2, 100, 8], 22),
             4 when species == 8 && seed == 4 => (4, "You missed the Goblin!\nThe Goblin hits you!", [8, 8, 8, 8, 8, 2, 8, 100, 2, 100, 3, 8, 8, 8], 22),
