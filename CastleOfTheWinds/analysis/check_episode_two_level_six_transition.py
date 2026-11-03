@@ -18,6 +18,7 @@ EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 TRANSITION = EVIDENCE / "episode-2-generated-level-transition-oracle.json.gz"
 OUTPUT = Path(os.environ.get("CASTLE_L6_OUTPUT", EVIDENCE / "episode-2-level-six-transition-episode-2.json.gz"))
 MOVES_OUTPUT = Path(os.environ.get("CASTLE_L6_MOVES_OUTPUT", EVIDENCE / "episode-2-level-six-transition-first-moves-oracle.json.gz"))
+GAS_FOLLOWUP_OUTPUT = Path(os.environ.get("CASTLE_L6_GAS_FOLLOWUP_OUTPUT", EVIDENCE / "episode-2-level-six-gas-followup-oracle.json.gz"))
 transition_before = TRANSITION.read_bytes()
 
 try:
@@ -240,25 +241,39 @@ try:
     assert level6_return["sourceLevel"] == 6 and level6_return["destinationLevel"] == 5
     move_snapshot = globals_["level6MoveSnapshot"]
     stair_action = native["stair_action_captures"][-1]
-    def restore_level_six_move_snapshot():
-        native["cpu"].mem_write(0, move_snapshot["memory"])
-        native["cpu"].context_restore(move_snapshot["context"])
-        native["cpu"].mem_write(native["base"], move_snapshot["data"])
+    def capture_level_six_move_snapshot():
+        return dict(memory=bytes(native["cpu"].mem_read(0, 0x200000)), context=native["cpu"].context_save(),
+            data=bytes(native["cpu"].mem_read(native["base"], 0x10000)), heap=native["heap"].copy(),
+            records={handle: bytes(native["cpu"].mem_read(native["base"] + pointer, length))
+                for handle, (pointer, length) in native["heap"].items()},
+            nextHandle=globals_["next_handle"], nextPointer=globals_["next_pointer"],
+            globalBlocks=copy.deepcopy(globals_["global_blocks"]),
+            globalBytes={handle: bytes(native["cpu"].mem_read(block["segment"] * 16 + block["offset"], block["length"]))
+                for handle, block in globals_["global_blocks"].items()},
+            globalCursors=(globals_["next_global_handle"][0], globals_["next_global_offset"][0],
+                globals_["next_global_segment"][0]), reusableLocalBlocks=reusable_local_blocks.copy())
+
+    def restore_level_six_move_snapshot(snapshot=move_snapshot):
+        native["cpu"].mem_write(0, snapshot["memory"])
+        native["cpu"].context_restore(snapshot["context"])
+        native["cpu"].mem_write(native["base"], snapshot["data"])
         native["heap"].clear()
-        native["heap"].update(move_snapshot["heap"])
-        for handle, record in move_snapshot["records"].items():
+        native["heap"].update(snapshot["heap"])
+        for handle, record in snapshot["records"].items():
             pointer, _length = native["heap"][handle]
             native["cpu"].mem_write(native["base"] + pointer, record)
-        globals_["next_handle"], globals_["next_pointer"] = move_snapshot["nextHandle"], move_snapshot["nextPointer"]
+        globals_["next_handle"], globals_["next_pointer"] = snapshot["nextHandle"], snapshot["nextPointer"]
         globals_["global_blocks"].clear()
-        globals_["global_blocks"].update(move_snapshot["globalBlocks"])
-        for handle, record in move_snapshot["globalBytes"].items():
+        globals_["global_blocks"].update(snapshot["globalBlocks"])
+        for handle, record in snapshot["globalBytes"].items():
             block = globals_["global_blocks"][handle]
             native["cpu"].mem_write(block["segment"] * 16 + block["offset"], record)
         (globals_["next_global_handle"][0], globals_["next_global_offset"][0],
-         globals_["next_global_segment"][0]) = move_snapshot["globalCursors"]
-        reusable_local_blocks[:] = move_snapshot["reusableLocalBlocks"]
+         globals_["next_global_segment"][0]) = snapshot["globalCursors"]
+        reusable_local_blocks[:] = snapshot["reusableLocalBlocks"]
     first_moves = []
+    gas_followup_moves = []
+    gas_third_moves = []
     restore_level_six_move_snapshot()
     restored_entry = native["capture"]()
     if restored_entry["sha256"] != stair_action["state"]["sha256"] or \
@@ -279,6 +294,33 @@ try:
         state = native["capture"]()
         first_moves.append(dict(action=action, actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
                                 trace=trace, state=state))
+        if action == 1:
+            gas_source_hash = state["sha256"]
+            gas_snapshot = capture_level_six_move_snapshot()
+            for followup_action in range(1, 9):
+                restore_level_six_move_snapshot(gas_snapshot)
+                globals_["user_calls"].clear()
+                globals_["status_calls"].clear()
+                native["start_transition_trace"]()
+                native["invoke_player_action"](followup_action)
+                followup_trace = native["stop_transition_trace"]()
+                followup_state = native["capture"]()
+                gas_followup_moves.append(dict(firstAction=1, action=followup_action,
+                    actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
+                    trace=followup_trace, state=followup_state))
+                if followup_action in (1, 5):
+                    followup_snapshot = capture_level_six_move_snapshot()
+                    for third_action in range(1, 9):
+                        restore_level_six_move_snapshot(followup_snapshot)
+                        globals_["user_calls"].clear()
+                        globals_["status_calls"].clear()
+                        native["start_transition_trace"]()
+                        native["invoke_player_action"](third_action)
+                        third_trace = native["stop_transition_trace"]()
+                        third_state = native["capture"]()
+                        gas_third_moves.append(dict(firstAction=1, secondAction=followup_action,
+                            action=third_action, actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
+                            trace=third_trace, state=third_state))
     level6["stages"] = native["stage_captures"][6]
     primary_builder_stages = copy.deepcopy(generation_stages)
     primary_special_room_stages = copy.deepcopy(native["special_room_stages"][6])
@@ -367,6 +409,38 @@ try:
                                          separators=(",", ":")).encode())
     first_moves_result["resultSha256"] = movement_digest.hexdigest()
     MOVES_OUTPUT.write_bytes(gzip.compress(json.dumps(first_moves_result, separators=(",", ":")).encode(), mtime=0))
+    gas_followup_result = dict(sourceSha256=first_moves_result["sourceSha256"],
+        parentFixtureSha256=hashlib.sha256(MOVES_OUTPUT.read_bytes()).hexdigest(),
+        parentResultSha256=first_moves_result["resultSha256"],
+        sourceStateSha256=gas_source_hash, firstAction=1, cases=gas_followup_moves,
+        instructionSlices={name: slices[name] for name in ("playerAction", "levelDispatcher")},
+        emulator="Original CASTLE2 player-action dispatcher in Unicorn, continuing each direction from the exact native poison-gas first-action result.",
+        limitations=["These are the eight second actions from the one captured level-six gas-trap result; later actions and other level-six sources remain outside this fixture."])
+    followup_digest = hashlib.sha256()
+    followup_digest.update(bytes.fromhex(gas_followup_result["parentResultSha256"]))
+    followup_digest.update(bytes.fromhex(gas_followup_result["sourceStateSha256"]))
+    for case in gas_followup_moves:
+        followup_digest.update(bytes.fromhex(case["state"]["sha256"]))
+        followup_digest.update(json.dumps(dict(firstAction=case["firstAction"], action=case["action"],
+            actionAx=case["actionAx"], trace=case["trace"]), separators=(",", ":")).encode())
+    gas_followup_result["resultSha256"] = followup_digest.hexdigest()
+    GAS_FOLLOWUP_OUTPUT.write_bytes(gzip.compress(json.dumps(gas_followup_result, separators=(",", ":")).encode(), mtime=0))
+    third_result = dict(sourceSha256=gas_followup_result["sourceSha256"],
+        parentFixtureSha256=hashlib.sha256(GAS_FOLLOWUP_OUTPUT.read_bytes()).hexdigest(),
+        parentResultSha256=gas_followup_result["resultSha256"],
+        cases=gas_third_moves,
+        instructionSlices={name: slices[name] for name in ("playerAction", "levelDispatcher")},
+        emulator="Original CASTLE2 player-action dispatcher in Unicorn, continuing each moving native post-gas second action from its exact captured result.",
+        limitations=["These are third actions from the two moving second actions of one captured level-six gas-trap result; later actions and other level-six sources remain outside this fixture."])
+    third_digest = hashlib.sha256()
+    third_digest.update(bytes.fromhex(third_result["parentResultSha256"]))
+    for case in gas_third_moves:
+        third_digest.update(bytes.fromhex(case["state"]["sha256"]))
+        third_digest.update(json.dumps(dict(firstAction=case["firstAction"], secondAction=case["secondAction"],
+            action=case["action"], actionAx=case["actionAx"], trace=case["trace"]), separators=(",", ":")).encode())
+    third_result["resultSha256"] = third_digest.hexdigest()
+    third_path = EVIDENCE / "episode-2-level-six-gas-third-moves-oracle.json.gz"
+    third_path.write_bytes(gzip.compress(json.dumps(third_result, separators=(",", ":")).encode(), mtime=0))
     print(json.dumps(dict(level6Sha256=level6["sha256"], allocations=len(level6["allocations"]),
                           seed=hex(struct.unpack_from("<I", data, 0x4F60)[0]),
                           nextPointer=level6["nextPointer"],
@@ -375,6 +449,10 @@ try:
                           level6ReturnTrace={"handlers": len(level6_return["trace"]["handlerCalls"]),
                                              "branches": len(level6_return["trace"]["branchCalls"]),
                                              "random": len(level6_return["trace"]["randomCalls"])},
-                          resultSha256=result["resultSha256"], output=str(OUTPUT)), indent=2))
+                          resultSha256=result["resultSha256"], output=str(OUTPUT),
+                          gasFollowupResultSha256=gas_followup_result["resultSha256"],
+                          gasFollowupOutput=str(GAS_FOLLOWUP_OUTPUT),
+                          gasThirdResultSha256=third_result["resultSha256"],
+                          gasThirdOutput=str(third_path)), indent=2))
 finally:
     TRANSITION.write_bytes(transition_before)

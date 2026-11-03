@@ -616,6 +616,7 @@ public sealed class EpisodeTwoStartSession
     ];
     static readonly HashSet<string> CapturedLevelSixSecondMoveInputs = new(StringComparer.Ordinal)
     {
+        "83ea34607fdec38413b4042c0a506ffa995449392ee3c3e064dc83355d406066:b0c0e67a95e8b33fcca67ad95cb7d5e2ec2227abf8cb343bc691288903cf6f87",
         "2a682a47e6dc05ff96a06a7d4a7dd84cf7a6768ecc8fcfd8d6e165e01bf4cb39:a689bec821ae8562c5756e91f4445da3923c640a32425bdbae8ed64f7c14a2dc",
         "2dd7576b4a8bcb85ac927fb1cb82b79170e2854e075528b784936504aea32bd2:3378a39d3dc838c60d5dc89007f8bee434f1cb6b3659d132d3247480965409e6",
         "e992afe7218b5dea9b7b57e10cb0a78ea0ebadad9b67ee011d6b3aea6136c505:ade1441d4467196f38790747f1dce425c77e6af0968283238c0ecc3c942e07b8",
@@ -631,6 +632,8 @@ public sealed class EpisodeTwoStartSession
     };
     static readonly HashSet<string> CapturedLevelSixThirdMoveInputs = new(StringComparer.Ordinal)
     {
+        "2e8eadbf356e96b203a2ea70a2409b6affe7d899ec3f019b44b12f6f38903995:e7927005321c3d817dac7e5bb0579cd9597ed2e0634c01f2e5c6c5b08b5faa9a",
+        "5a18c3cd0bad4948bc5ea68fdadf8340c864a3eb43778a2178330b40bae1e495:d4577f01f41d1c6addbebff56dc44331b2c80b0662a46bc919ba3724583c0d64",
         "ec14aab47f800de53eb2a8854d8c3f754ada2dcb69c2f1917f2d33b75ff01c51:c955c531878389295d22451a79606ada43f7e6ad786c662c347b911865fc03e9",
         "09f7df02ba394970dc8048e03877c7bf7a268ba5aa70848a4ea2898416531eee:e6769b05885d80216a4012eb0854d5affba440534861c5eeac040b10bb909845",
         "1e0a67a8f2678773fb026061b1b2336f45a78e45ef79ca188b0979491e88c937:e6769b05885d80216a4012eb0854d5affba440534861c5eeac040b10bb909845",
@@ -2091,6 +2094,12 @@ public sealed class EpisodeTwoStartSession
                 HashWorldHeap(world) == "983cf8ea510e09c2615a92c842c2f222e02da158b5bf8c8c98c330cc72a585d2" &&
                 generatedFloorNextHandle == 0x6d68)
                 return MoveGeneratedDungeonStair(action);
+            if (currentLevel == 6 && capturedLevelSixFreshEntry && action is >= 1 and <= 8 &&
+                Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
+                    "83ea34607fdec38413b4042c0a506ffa995449392ee3c3e064dc83355d406066" &&
+                HashWorldHeap(world) ==
+                    "b0c0e67a95e8b33fcca67ad95cb7d5e2ec2227abf8cb343bc691288903cf6f87")
+                return MoveGeneratedDungeonFloor(action);
             if (currentLevel is >= 3 and <= 5 || currentLevel is 6 or 7 && action is 9 or 10 ||
                 currentLevel == 8 && capturedLevelEightFloor && action is 9 or 10 ||
                 currentLevel == 9 && capturedLevelNineFloor && action is 9 or 10 ||
@@ -2506,6 +2515,14 @@ public sealed class EpisodeTwoStartSession
         byte trapIndex = 0;
         bool supportedSpikeTrap = false;
         bool randomTrapdoor = false;
+        bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
+            ((freshLevelSixInitial &&
+              levelSixDataHash == "e295cc67e0a5272cce20a32624c79e793401a909ed035a832af17a26d357c344" &&
+              levelSixHeapHash == "179a974c3ad79892be436c011e629b55ee45de8ca5ddff0f2f928531856dfa9e") ||
+             (levelSixDataHash == "2e8eadbf356e96b203a2ea70a2409b6affe7d899ec3f019b44b12f6f38903995" &&
+              levelSixHeapHash == "e7927005321c3d817dac7e5bb0579cd9597ed2e0634c01f2e5c6c5b08b5faa9a") ||
+             (levelSixDataHash == "5a18c3cd0bad4948bc5ea68fdadf8340c864a3eb43778a2178330b40bae1e495" &&
+              levelSixHeapHash == "d4577f01f41d1c6addbebff56dc44331b2c80b0662a46bc919ba3724583c0d64"));
         bool allowFloorObject = false;
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && Word(data, 0x0096) is 5 or 13;
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
@@ -2594,7 +2611,8 @@ public sealed class EpisodeTwoStartSession
             }
             if ((data[cell + 1] & 1) != 0)
             {
-                supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects, target, out trapIndex);
+                supportedSpikeTrap = EpisodeTwoDungeonTrapActions.Supports(data, tileCategories, stagedWorld.MapObjects,
+                    target, out trapIndex, capturedLevelSixPoisonGas);
                 randomTrapdoor = !supportedSpikeTrap && EpisodeTwoDungeonTrapActions.IsRandomTrapdoor(
                     data, tileCategories, stagedWorld.MapObjects, target);
                 if (!supportedSpikeTrap && !randomTrapdoor)
@@ -2693,7 +2711,7 @@ public sealed class EpisodeTwoStartSession
         {
             trapMessages = EpisodeTwoDungeonTrapActions.Trigger(image, data, stagedWorld.MapObjects,
                 stagedWorld.ObjectHandles, items, tileDefinitions, tileCategories, tileRevealMarkers, trapIndex,
-                out bool removedMapObject);
+                out bool removedMapObject, capturedLevelSixPoisonGas);
             if (removedMapObject)
             {
                 var mapObjects = stagedWorld.MapObjects.ToDictionary();

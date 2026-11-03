@@ -53,7 +53,8 @@ internal static class EpisodeTwoDungeonTrapActions
     }
 
     internal static bool Supports(ReadOnlySpan<byte> data, ReadOnlySpan<byte> categories,
-        IReadOnlyDictionary<byte, byte[]> objects, MapPosition target, out byte index)
+        IReadOnlyDictionary<byte, byte[]> objects, MapPosition target, out byte index,
+        bool allowCapturedLevelSixPoisonGas = false)
     {
         index = 0;
         ushort level = BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]);
@@ -63,6 +64,7 @@ internal static class EpisodeTwoDungeonTrapActions
             !objects.TryGetValue(index, out byte[]? trap) || trap.Length < 5) return false;
         byte kind = (byte)(trap[4] & 0x7f);
         return level is >= 3 and <= 5 && (kind is >= 1 and <= 10 or 12 or 14 or 18 or 19) ||
+            allowCapturedLevelSixPoisonGas && level == 6 && kind == 13 ||
             level == 9 && kind == 18 || level == 7 && kind == 16 || level == 8 && kind == 17 ||
             level == 20 && kind == 6 ||
             level == 13 && kind is 5 or 13 ||
@@ -72,7 +74,7 @@ internal static class EpisodeTwoDungeonTrapActions
     internal static string[] Trigger(NeImage image, Span<byte> data,
         IReadOnlyDictionary<byte, byte[]> objects, IReadOnlyDictionary<byte, ushort> handles,
         ItemStore items, byte[] tileDefinitions, IReadOnlyList<byte> categories, byte[] roomMarkers, byte index,
-        out bool removedMapObject)
+        out bool removedMapObject, bool allowCapturedLevelSixPoisonGas = false)
     {
         removedMapObject = false;
         var position = new MapPosition(data[0x4e23], data[0x4e22]);
@@ -82,7 +84,8 @@ internal static class EpisodeTwoDungeonTrapActions
             ((trap[4] & 0x7f) == 19 && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (3 or 4 or 5)) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) is not (7 or 8) && (trap[4] & 0x7f) == 16) ||
             (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 8 && (trap[4] & 0x7f) == 17) ||
-            (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 13 && (trap[4] & 0x7f) == 13) ||
+            (BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) != 13 && (trap[4] & 0x7f) == 13 &&
+                !(allowCapturedLevelSixPoisonGas && BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) == 6)) ||
             !handles.TryGetValue(index, out ushort handle))
             throw new NotSupportedException("C2 generated-floor trap state changed before dispatch.");
         byte kind = (byte)(trap[4] & 0x7f);
@@ -332,7 +335,7 @@ internal static class EpisodeTwoDungeonTrapActions
         else if (kind == 13)
         {
             trap[4] |= 0x80;
-            ushort levelClock = BinaryPrimitives.ReadUInt16LittleEndian(data[(0x3d88 + BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) * 36)..]);
+            ushort levelClock = BinaryPrimitives.ReadUInt16LittleEndian(data[(0x3d98 + BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) * 36)..]);
             byte[] effectData = data.ToArray();
             TimedDamageQueue.Insert(effectData, items, 0x040c,
                 new TimedEffect(unchecked((ushort)(levelClock * 3)), TimedDamageQueue.Damage32, 1, 0, 0));
