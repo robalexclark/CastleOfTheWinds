@@ -4,6 +4,8 @@
 
 `dotnet build -c Release` succeeds with zero warnings or errors. A fresh `dotnet run -c Release --no-build -- --self-test` exits 0 with 905 `PASS` entries, including registered native-backed creature, item, movement, constructor, transition and save/load fixtures. This is regression evidence for those captured paths; uncaptured behavior remains explicitly guarded and the complete campaigns are unfinished.
 
+The current Release server also passed one generated-dungeon HTTP smoke: one sampled area3 start traversed to level4 in35 moves, to level5 in84 moves, then entered level6 in1 move and returned to cached level5 through its recorded up stair. The sampled level5 turn ended in a Giant Rat death; this confirms that route and return, not broad seed reachability or full level5 survival.
+
 ### Episode II generated-floor movement onto an empty floor object — 2026-11-03
 
 The existing level-three floor-object movement oracle now also runs native `1028:0000` action3 from `(29,32)` to `(30,32)` after zeroing the floor object's contents pointer. Native returns success, retains the map-object index, runs the same default actor handlers and consumes no RNG. `EpisodeTwoStartSession` now permits a floor object with no creature pointer whether its contents pointer is zero or nonzero; the existing nonempty item-pile trace and new empty-list trace both replay through the full Release state/heap comparison. Fixture `episode-2-floor-object-movement-oracle.json.gz` compressed/result SHA256: `fa5d6d71e40b0268a623e31d7ae71592d9d855290bd9892f1b133012eca26a28` / `8bf514dc5408904e5e4912f31c784732bad9f2fd2a260c5fb2ce5f56e85619b8`. Other floor-object shapes, event/trap tiles and uncaptured generated-floor states remain guarded.
