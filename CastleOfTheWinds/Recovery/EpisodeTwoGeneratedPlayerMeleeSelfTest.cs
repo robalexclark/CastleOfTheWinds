@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "6da86fbc871a5c6d8bda2ebe23ea01e5f76990c15ffe87cb80d719a39d044770";
-    const string ResultHash = "cd3cea5788d97c12b28c170b5b2453b42a0680ec2acfbdc931dee5d7083de949";
+    const string FixtureHash = "96046be4baae97d7488748c92ed374e07dada256b33a6a8fdd5fcc8129a18b52";
+    const string ResultHash = "a3487c704e25ae36d4a9e0a7703813f6864d767cdb58980d4740e0e5d61bc02f";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -196,8 +196,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 93 or 96 or 97 or 115 or 129).ToArray();
-        Require(exactLevelFourMelee.Length == 23,
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 93 or 96 or 97 or 106 or 115 or 129).ToArray();
+        Require(exactLevelFourMelee.Length == 25,
             "C2 native level-four melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
@@ -457,7 +457,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue and Giant Rat; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue, Giant Rat and Giant Scorpion; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -909,6 +909,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             5 when species == 19 && conditionalHitBonus == 80 => (24, "You hit the Huge Ogre in the arm!", [100, 2, 2, 10], 17),
             4 when species == 93 && seed == 0 => (1, "You hit the Giant Rat!\nThe Giant Rat missed you!", [100, 2, 2, 100], 31),
             4 when species == 93 && seed == 0x12345678 => (2, "The Giant Rat dodges your attack!\nThe Giant Rat bites you!", [100, 2, 10, 100, 2], 31),
+            4 when species == 106 && seed == 0 => (20, "You hit the Giant Scorpion!", [100, 2, 2, 8, 8, 8], 12),
+            4 when species == 106 && seed == 0x12345678 => (21, "The Giant Scorpion dodges your attack!", [100, 2, 10, 8, 8, 8], 12),
             5 => damageBase switch
             {
                 3 when species == 19 && seed == 0xa2ed986c && strengthBonus == 32763 => (25, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
