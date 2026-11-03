@@ -114,11 +114,17 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
 
     internal static bool SupportsLevelFourCapturedMeleeRecords(ushort level, ReadOnlySpan<byte> actor) => level == 4 &&
         (actor.Length == 38 && actor[18] == 1 &&
-            (actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
+            (actor[1] == 8 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000031")) ||
+             actor[1] == 12 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
              actor[1] == 19 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("06000041")) ||
-             actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081"))) ||
+             actor[1] == 29 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("022a0051")) ||
+             actor[1] == 73 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("02000081")) ||
+             actor[1] == 83 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04000041")) ||
+             actor[1] == 115 && actor.Slice(34, 4).SequenceEqual(Convert.FromHexString("04400081"))) ||
          actor.Length == 42 && actor[18] == 2 &&
             (actor[1] == 20 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("0400004204000061")) ||
+             actor[1] == 30 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("022a0061020a0081")) ||
+             actor[1] == 97 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280032022a0081")) ||
              actor[1] == 98 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280052042a0041")) ||
              actor[1] == 100 && actor.Slice(34, 8).SequenceEqual(Convert.FromHexString("02280062042a0061"))) ||
          actor.Length == 38 && actor[1] == 105 && actor[18] == 1 &&
@@ -176,11 +182,11 @@ internal static class EpisodeTwoGeneratedPlayerMeleeActions
         bool capturedReturnedLevelFourMelee = SupportsReturnedLevelFourMeleeCreature(level, data, actor);
         bool supportedSpecies = actor.Length is 38 or 50 &&
             (level is 3 or 5 && actor[1] is 3 or 12 or 19 or 31 or 35 or 47 or 53 or 83 or 93 or 106 ||
-             level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 || level == 4 && actor[1] == 115 ||
+             level == 3 && actor[1] is 65 or 115 || level == 3 && actor[1] is 36 or 66 ||
              level == 3 && actor[1] == 73 ||
              level == 3 && actor[1] == 104 || levelThreeAnimatedWoodenStatue || levelThreeCapturedMeleeRecord ||
-             level == 4 && actor[1] == 8 || level == 4 && actor.Length == 38 && actor[1] is 29 or 83 || levelFourCapturedMeleeRecord) ||
-            actor.Length == 42 && (level == 3 && actor[1] is 2 or 20 || level == 4 && actor[1] is 30 or 97) || levelFiveCapturedMeleeRecord ||
+             levelFourCapturedMeleeRecord) ||
+            actor.Length == 42 && level == 3 && actor[1] is 2 or 20 || levelFiveCapturedMeleeRecord ||
             SupportsLevelSixTroll(level, actor) || levelSixPlayerMelee || levelNineCreature || levelTwentyHornedDevil || levelTwentyStoneGiant || levelFiveYoungAdultGreenDragon || levelFiveGiantScorpion || levelFourteenThief || levelThreeCarrionCreeper || levelThreeManticore;
         ushort flags = Word(actor, 10), health = Word(actor, 2), maximumHealth = Word(actor, 4);
         bool killed = false;

@@ -137,6 +137,21 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, unsupported),
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
+        JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 29 or 30 or 83 or 97 or 115).ToArray();
+        Require(exactLevelFourMelee.Length == 13,
+            "C2 native level-four Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental melee captures changed.");
+        foreach (JsonElement trace in exactLevelFourMelee)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(3, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFourCapturedMeleeRecords(4, unsupported),
+                $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
         JsonElement[] capturedLevelFiveMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 5 &&
             trace.GetProperty("targetSpecies").GetInt32() is 2 or 4 or 8 or 10 or 14 or 15 or 29 or 66 or 74 or 83 or 93 or 100 or 101 or 105 or 115 or 126).ToArray();
         Require(capturedLevelFiveMelee.Length == 32 && capturedLevelFiveMelee.All(trace =>
