@@ -3366,3 +3366,7 @@ The generated-floor item-use harness now captures kind2/subtype4 from native lev
 ### Episode II level-seven cached return action-eight branch twenty-fourth movement — 2026-11-03
 
 `check_episode_two_level_seven_return_branch_twenty_fourth_movement.py` follows a second consecutive action3 from the exact twenty-third frontier to `(35,50)` and captures all eight next actions. Release matches gameplay data, messages, allocator, caches and complete heap for every branch. Fixture compressed/result SHA256: `16a6994728cca757aca7f901e5224d433cfe46f06d642dc97826511d52928c98` / `f5ca3784d16761391af108c90bd4a51c3294693908066844765f2139455024bc`. Other source states remain unproved.
+
+### Episode II level-seven cached return action-eight branch twenty-fifth movement — 2026-11-03
+
+`check_episode_two_level_seven_return_branch_twenty_fifth_movement.py` follows a third consecutive action3 from the exact twenty-fourth frontier to `(35,51)` and captures all eight next actions. Release matches gameplay data, messages, allocator, caches and complete heap for every branch. Fixture compressed/result SHA256: `e773e4a1a3dbddd3755ebca31ea558349a4f35edac3cabb46e67abdd9bb08c4b` / `a5f88db272bd3be344a0c76ce8db22e2b467a5deb064c777d488b7f2cc319838`. Other source states remain unproved.
