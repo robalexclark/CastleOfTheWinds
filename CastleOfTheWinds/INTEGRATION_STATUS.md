@@ -14,6 +14,8 @@ The same map contains a level-four Hobgoblin (species10) with descriptor `02 00 
 
 The same level-four map contains an Animated Wooden Statue (species129), descriptor `04 00 00 61`. Native seed0 hits for1 HP; seed`0x12345678` parries the attack. The existing level-three capture does not establish level-four behavior; this separate pair now supports only the exact level-four record. Fixture compressed/result SHA256: `0cbac1f185363bbdf4b2f80fb767df04fbe9ffcb744d036eb60b0673ef04837c` / `6e0768e8b32531b422a51ce30a5d37d57c72434dc0972b768e7f8e1f6eabbe75`.
 
+The 2026-10-28 level-four generated map contains Giant Rat (species93), descriptor `02 2a 00 21`. Seed0 hits the Rat for1 HP before its missed turn; seed`0x12345678` is dodged and the Rat bites back. Both traces now pass the exact level-four record gate. Fixture compressed/result SHA256: `6da86fbc871a5c6d8bda2ebe23ea01e5f76990c15ffe87cb80d719a39d044770` / `cd3cea5788d97c12b28c170b5b2453b42a0680ec2acfbdc931dee5d7083de949`; source map SHA256 `1eb52f6a2975c3e9cb1db4e5f3bd27e2a78f0ad8bc23627700fd9bc772ccba33`.
+
 ### Episode II level-four player-melee descriptor gates — 2026-11-03
 
 The existing native level-four traces for Goblin, Large Snake, Viper, Shadow, Manticore and Dust Elemental now use exact record-length, descriptor-count and descriptor-byte admission in `EpisodeTwoGeneratedPlayerMeleeActions`. The Release self-test replays all13 existing native traces and verifies wrong-level and modified-descriptor refusal. No new oracle behavior is inferred; the fixture bytes and native results are unchanged.

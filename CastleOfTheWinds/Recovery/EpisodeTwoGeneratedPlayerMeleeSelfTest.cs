@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "0cbac1f185363bbdf4b2f80fb767df04fbe9ffcb744d036eb60b0673ef04837c";
-    const string ResultHash = "6e0768e8b32531b422a51ce30a5d37d57c72434dc0972b768e7f8e1f6eabbe75";
+    const string FixtureHash = "6da86fbc871a5c6d8bda2ebe23ea01e5f76990c15ffe87cb80d719a39d044770";
+    const string ResultHash = "cd3cea5788d97c12b28c170b5b2453b42a0680ec2acfbdc931dee5d7083de949";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -60,6 +60,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     "1d69e2ae5577e66a840a50a08a53ca069a72986b8e4c0260a0c4abcb3733545b" &&
                 root.GetProperty("sourceLevelFourAlt20261031FixtureSha256").GetString() ==
                     "4a89bf2f32ae8d72d4f355366f6f98dbe8908c2fcc43a84255c82aa731b1e59b" &&
+                root.GetProperty("sourceLevelFourAlt20261028FixtureSha256").GetString() ==
+                    "1eb52f6a2975c3e9cb1db4e5f3bd27e2a78f0ad8bc23627700fd9bc772ccba33" &&
                 root.GetProperty("sourceLevelFourAlt20261103FixtureSha256").GetString() ==
                     "0c23496cc424d97a39eb15acd940b632402fef67240537853b0c01447a96e4f2" &&
                 root.GetProperty("sourceLevelFiveAlt20261026FixtureSha256").GetString() ==
@@ -194,9 +196,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 96 or 97 or 115 or 129).ToArray();
-        Require(exactLevelFourMelee.Length == 21,
-            "C2 native level-four Goblin, Hobgoblin, Large Snake, Viper, Slime, Shadow, Giant Bat, Manticore, Dust Elemental and Animated Wooden Statue melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 93 or 96 or 97 or 115 or 129).ToArray();
+        Require(exactLevelFourMelee.Length == 23,
+            "C2 native level-four melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -455,7 +457,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin and Animated Wooden Statue; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue and Giant Rat; Carrion Creeper, Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -905,6 +907,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             4 when species == 97 && seed == 0x12345678 => (47, "The Manticore avoids your blow.", [100, 2, 11, 8], 14),
             5 when species == 19 && conditionalDamageBonus == 3 => (21, "You strike the Huge Ogre a glancing blow.", [100, 2, 2, 11], 17),
             5 when species == 19 && conditionalHitBonus == 80 => (24, "You hit the Huge Ogre in the arm!", [100, 2, 2, 10], 17),
+            4 when species == 93 && seed == 0 => (1, "You hit the Giant Rat!\nThe Giant Rat missed you!", [100, 2, 2, 100], 31),
+            4 when species == 93 && seed == 0x12345678 => (2, "The Giant Rat dodges your attack!\nThe Giant Rat bites you!", [100, 2, 10, 100, 2], 31),
             5 => damageBase switch
             {
                 3 when species == 19 && seed == 0xa2ed986c && strengthBonus == 32763 => (25, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
