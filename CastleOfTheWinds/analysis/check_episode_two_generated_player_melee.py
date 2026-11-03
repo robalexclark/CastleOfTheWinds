@@ -25,6 +25,7 @@ LEVEL_THREE_ALT_20261029 = EVIDENCE / "episode-2-generated-level-generator-level
 LEVEL_THREE_ALT_20261030 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261030.json.gz"
 LEVEL_THREE_ALT_20261102 = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"
 LEVEL_THREE_ALT_CANDIDATE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261103-melee-candidate.json.gz"
+LEVEL_THREE_DRAGON_CANDIDATE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-20261103-dragon-candidate.json.gz"
 LEVEL_FOUR_ALT_20261106 = EVIDENCE / "episode-2-generated-level-generator-level4-alt-seed-20261106.json.gz"
 LEVEL_FOUR_ALT_CLOCK = EVIDENCE / "episode-2-generated-level-generator-level4-alt-clock-oracle.json.gz"
 LEVEL_FOUR_ALT_20261103 = EVIDENCE / "episode-2-generated-level-generator-level4-alt-seed-20261103.json.gz"
@@ -57,6 +58,8 @@ level_three_alt_20261102_bytes = LEVEL_THREE_ALT_20261102.read_bytes()
 level_three_alt_20261102 = json.loads(gzip.decompress(level_three_alt_20261102_bytes))
 level_three_alt_candidate_bytes = LEVEL_THREE_ALT_CANDIDATE.read_bytes()
 level_three_alt_candidate = json.loads(gzip.decompress(level_three_alt_candidate_bytes))
+level_three_dragon_candidate_bytes = LEVEL_THREE_DRAGON_CANDIDATE.read_bytes()
+level_three_dragon_candidate = json.loads(gzip.decompress(level_three_dragon_candidate_bytes))
 level_four_alt_20261106_bytes = LEVEL_FOUR_ALT_20261106.read_bytes()
 level_four_alt_20261106 = json.loads(gzip.decompress(level_four_alt_20261106_bytes))
 level_four_alt_clock_bytes = LEVEL_FOUR_ALT_CLOCK.read_bytes()
@@ -721,6 +724,7 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
     sourceLevelThreeAlt20261030FixtureSha256=hashlib.sha256(level_three_alt_20261030_bytes).hexdigest(),
     sourceLevelThreeAlt20261102FixtureSha256=hashlib.sha256(level_three_alt_20261102_bytes).hexdigest(),
     sourceLevelThreeAltCandidateFixtureSha256=hashlib.sha256(level_three_alt_candidate_bytes).hexdigest(),
+    sourceLevelThreeDragonCandidateFixtureSha256=hashlib.sha256(level_three_dragon_candidate_bytes).hexdigest(),
     sourceLevelFourAlt20261106FixtureSha256=hashlib.sha256(level_four_alt_20261106_bytes).hexdigest(),
     sourceLevelFourAltClockFixtureSha256=hashlib.sha256(level_four_alt_clock_bytes).hexdigest(),
     sourceLevelFourAlt20261031FixtureSha256=hashlib.sha256(level_four_alt_20261031_bytes).hexdigest(),
@@ -782,6 +786,8 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
           for species in (1, 31, 83) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_candidate, species, seed)
           for species in (3, 106) for seed in (0, 0x12345678)],
+        *[replay_level_three_alt(level_three_dragon_candidate, species, seed)
+          for species in (35, 47) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt, 8, seed) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_20261102, 14, seed) for seed in (0, 0x12345678)],
         *[replay_level_three_alt(level_three_alt_20261030, 100, seed) for seed in (0, 0x12345678)],

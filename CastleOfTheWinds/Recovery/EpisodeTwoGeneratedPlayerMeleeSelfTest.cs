@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "bf4d40702ba05a97e3462b1c46ee2521a060819465759a1b310b4c389e3d8b8b";
-    const string ResultHash = "f8ccfda8a1efd97acad6a41230977ff35f9d87d36fa3d87060bd72d0af1402dc";
+    const string FixtureHash = "df90082bfca1e5992671bff3988e4861985a955aedc85276f244e2ae59018218";
+    const string ResultHash = "e58f163e04955167fb33638d4c98b6394678cfa5abe4d3570dedcb1b1ec10258";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -50,6 +50,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                     "7bc2aa8bdc209248879e44a9421403fc05d0489476bbb7cba013ec77de71d328" &&
                 root.GetProperty("sourceLevelThreeAltCandidateFixtureSha256").GetString() ==
                     "84782fa906e61ac4a122f513b2d52a5e9a6a69ff2d30f75d3d8af375a2bd722a" &&
+                root.GetProperty("sourceLevelThreeDragonCandidateFixtureSha256").GetString() ==
+                    "0c2ce405831dd7e53fccc981173acfda2b59c8dde7788b7440e054d76d558648" &&
                 root.GetProperty("sourceLevelFourAlt20261106FixtureSha256").GetString() ==
                     "fa2963ae163b12bc0bfeddeb0a1659eecb31b9e9a27d7ca73e688be910958fcd" &&
                 root.GetProperty("sourceLevelFourAltClockFixtureSha256").GetString() ==
@@ -142,9 +144,9 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-three species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelThreeMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 3 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 1 or 2 or 3 or 20 or 31 or 65 or 73 or 83 or 104 or 106 or 115).ToArray();
-        Require(exactLevelThreeMelee.Length == 22,
-            "C2 native level-three Sneak Thief, Bandit, Evil Warrior, Gruesome Troll, Huge Lizard, Slime, Walking Corpse, Shadow, Giant Red Ant, Giant Scorpion and Dust Elemental melee captures changed.");
+            trace.GetProperty("targetSpecies").GetInt32() is 1 or 2 or 3 or 20 or 31 or 35 or 47 or 65 or 73 or 83 or 104 or 106 or 115).ToArray();
+        Require(exactLevelThreeMelee.Length == 26,
+            "C2 native level-three Sneak Thief, Bandit, Evil Warrior, Gruesome Troll, Huge Lizard, Young Red and White Dragons, Slime, Walking Corpse, Shadow, Giant Red Ant, Giant Scorpion and Dust Elemental melee captures changed.");
         foreach (JsonElement trace in exactLevelThreeMelee)
         {
             byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
@@ -755,6 +757,10 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             3 when species == 3 && seed == 0x12345678 => (41, "The Evil Warrior cowers under its shield, barely avoiding your blows.", [100, 2, 28], 22),
             3 when species == 106 && seed == 0 => (20, "You hit the Giant Scorpion!", [100, 2, 2], 12),
             3 when species == 106 && seed == 0x12345678 => (21, "The Giant Scorpion dodges your attack!", [100, 2, 10], 12),
+            3 when species == 35 && seed == 0 => (25, "You hit the Young Red Dragon!", [100, 2, 2], 19),
+            3 when species == 35 && seed == 0x12345678 => (26, "The Young Red Dragon laughs fiendishly at your futile attack.", [100, 2, 13], 19),
+            3 when species == 47 && seed == 0 => (23, "You hit the Young White Dragon!", [100, 2, 2], 20),
+            3 when species == 47 && seed == 0x12345678 => (24, "The Young White Dragon laughs fiendishly at your futile attack.", [100, 2, 13], 20),
             3 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nYou feel a tug on your purse", [100, 2, 2, 2, 2], 26),
             3 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief hits you!", [100, 2, 28, 2, 100, 8], 26),
             3 when species == 20 && seed == 0 => (29, "You hit the Gruesome Troll!", [100, 2, 2, 8, 8, 8], 19),
