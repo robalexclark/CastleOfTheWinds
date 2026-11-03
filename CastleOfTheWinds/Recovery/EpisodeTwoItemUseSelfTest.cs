@@ -67,6 +67,8 @@ public static class EpisodeTwoItemUseSelfTest
         "a751e9e1240778acf6b39a7aea1719c8428572addc9e2c99c4512d8383dffaa7", "149c349f46e1c903e1cb9ab23793d1859d4f94e032313904fbc005c7c5a8667d",
         "eda1af6801295b6e31676ad28a9365c8da308caeca6342293771abd11fae9486", "15452c3a3a6a9166b726d0898cf39d5d886a23d132fc2ee845ecbb136b51f9d1"
     ];
+    const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
+    const string GeneratedFloorShieldScrollRepeatHourFiveResultHash = "2e09780274352c33a177ba09c6e28fd49f882defe39a587f07963ec750a9477f";
     const string GeneratedFloorHealingLevelThreeFixtureHash = "601dc9bc973f27a72113362c2d5ee59471dd78ec4971ac8920d57e0aca978336";
     const string GeneratedFloorHealingLevelThreeResultHash = "46e46ebe52a76fbedfd53ab42a18662cc8c3f57993603778efc66525c1fef9d1";
     const string GeneratedFloorHealingLevelFourFixtureHash = "c0183bf6e5145383675c223021febae45d5773d9444282a13515fcc9a2f71082";
@@ -734,6 +736,9 @@ public static class EpisodeTwoItemUseSelfTest
                 GeneratedFloorShieldScrollFixtureHashes[fixtureIndex],
                 GeneratedFloorShieldScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
+            GeneratedFloorShieldScrollRepeatHourFiveFixtureHash, GeneratedFloorShieldScrollRepeatHourFiveResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level3-oracle.json.gz",
             GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
@@ -3728,6 +3733,7 @@ public static class EpisodeTwoItemUseSelfTest
             ItemStore unsupportedItems = new(unsupported, image);
             if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
             else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
+            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F1E, 9);
             else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
             byte[] unchangedData = unsupported.Player.Data.ToArray();
             var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());

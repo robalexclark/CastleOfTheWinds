@@ -7046,7 +7046,12 @@ public sealed class EpisodeTwoStartSession
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorShield = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0;
-            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !resistancePotion || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield) ||
+            bool generatedFloorShieldRepeat = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&
+                Word(world.Player.Data, 0x4F1E) == 10 && Word(world.Player.Data, 0x4F20) == 3 &&
+                Word(world.Player.Data, 0x4F22) == 0xFFFA && Word(world.Player.Data, 0x4F24) == 0 &&
+                Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4E14) == 6 && Word(world.Player.Data, 0x4DEC) == 0 &&
+                world.Player.Data.AsSpan(0x4D5A, 5).SequenceEqual(new byte[] { 0, 2, 7, 2, 5 });
+            if (!(level == 2 && world.Width == 25 && world.Height == 25 && !type102Potion && !trueSightPotion && !invisibilityPotion && !resistancePotion || generatedTeleportTarget || generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat) ||
                 Word(source.Record(source.PlayerHandle), 0x3F) != bag || world.Player.Data[0x4FCE] != 0)
                 throw new NotSupportedException("C2 item use is recovered only for level two, captured generated-floor water/healing/mana/poison-cure/attribute-change/restore-attribute/map-scroll/object-detection/trap-detection/monster-detection/levitation/blindness/true-sight/invisibility cases on levels3-5, and captured Scroll of Teleport routes on levels3-5.");
 
@@ -7183,7 +7188,7 @@ public sealed class EpisodeTwoStartSession
                     });
             }
             else AdvanceCalendar(data, 100);
-            if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield)
+            if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
                 if (Word(data, 0x4FD2) != 0 ||

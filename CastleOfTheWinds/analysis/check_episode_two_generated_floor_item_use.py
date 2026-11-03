@@ -28,11 +28,15 @@ parser.add_argument("--repeat-active", action="store_true",
                     help="use a second supported status potion while its native timed effect is active")
 parser.add_argument("--repeat-active-twice", action="store_true",
                     help="capture a third use after the first two status potions")
+parser.add_argument("--calendar-hour", type=int, choices=range(10),
+                    help="controlled C2 calendar hour for a Shield-scroll repeat trace")
 args = parser.parse_args()
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
     args.repeat_active = True
+if args.calendar_hour is not None and not (args.item == "shield-scroll" and args.repeat_active):
+    parser.error("--calendar-hour is supported only for repeated Shield scroll use")
 if args.repeat_active and args.item not in ("blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion", "shield-scroll"):
     parser.error("--repeat-active is recovered only for Blindness, Invisibility, True Sight, resistance potions and Shield scrolls")
 if args.item == "healing" and (args.kind, args.subtype) not in {
@@ -95,6 +99,8 @@ elif args.repeat_active_twice:
     output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-twice-oracle.json.gz"
 elif args.repeat_active and args.item == "resistance-potion":
     output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-oracle.json.gz"
+elif args.repeat_active and args.item == "shield-scroll" and args.calendar_hour is not None:
+    output_name = f"episode-2-generated-floor-shield-scroll-level{args.level}-repeat-active-hour{args.calendar_hour}-oracle.json.gz"
 elif args.repeat_active:
     output_name = f"episode-2-generated-floor-{args.item}-level{args.level}-repeat-active-oracle.json.gz"
 elif args.item in ("map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion"):
@@ -150,6 +156,9 @@ def call(segment, offset, arguments):
 before_data = bytes(cpu.mem_read(data_base, 0x10000))
 assert struct.unpack_from("<H", before_data, 0x0096)[0] == args.level
 assert (before_data[0x0388], before_data[0x038A]) == (24 + args.level * 8,) * 2
+if args.calendar_hour is not None:
+    cpu.mem_write(data_base + 0x4D5C, bytes([args.calendar_hour]))
+    before_data = bytes(cpu.mem_read(data_base, 0x10000))
 before_handles = set(heap)
 subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 2
 kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 1
@@ -355,6 +364,7 @@ trace = dict(
     setup=dict(level=args.level, dimensions=[24 + args.level * 8] * 2,
                generatedLevelResultSha256=generated["result"]["resultSha256"],
                item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,
+               calendarHour=args.calendar_hour,
                initialMana=struct.unpack_from("<h", before_data, 0x4E06)[0],
                expectedMana=struct.unpack_from("<h", after_data, 0x4E06)[0], maximumMana=struct.unpack_from("<h", before_data, 0x4E08)[0],
                factorySlice=instruction_slices["factory"], useSlice=instruction_slices["use"],
