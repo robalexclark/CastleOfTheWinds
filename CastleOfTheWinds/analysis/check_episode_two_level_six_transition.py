@@ -277,6 +277,7 @@ try:
     gas_fourth_moves = []
     gas_fifth_moves = []
     gas_sixth_moves = []
+    gas_seventh_moves = []
     restore_level_six_move_snapshot()
     restored_entry = native["capture"]()
     if restored_entry["sha256"] != stair_action["state"]["sha256"] or \
@@ -374,6 +375,24 @@ try:
                                                     fifthAction=fifth_action, action=sixth_action,
                                                     actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
                                                     trace=sixth_trace, state=sixth_state))
+                                                fifth_data = bytes.fromhex(fifth_state["dataSegment"])
+                                                current_data = bytes.fromhex(sixth_state["dataSegment"])
+                                                if current_data[0x4e23:0x4e25] != fifth_data[0x4e23:0x4e25]:
+                                                    sixth_snapshot = capture_level_six_move_snapshot()
+                                                    for seventh_action in range(1, 9):
+                                                        restore_level_six_move_snapshot(sixth_snapshot)
+                                                        globals_["user_calls"].clear()
+                                                        globals_["status_calls"].clear()
+                                                        native["start_transition_trace"]()
+                                                        native["invoke_player_action"](seventh_action)
+                                                        seventh_trace = native["stop_transition_trace"]()
+                                                        seventh_state = native["capture"]()
+                                                        gas_seventh_moves.append(dict(firstAction=1, secondAction=followup_action,
+                                                            thirdAction=third_action, fourthAction=fourth_action,
+                                                            fifthAction=fifth_action, sixthAction=sixth_action,
+                                                            action=seventh_action,
+                                                            actionAx=native["cpu"].reg_read(native["UC_X86_REG_AX"]),
+                                                            trace=seventh_trace, state=seventh_state))
     level6["stages"] = native["stage_captures"][6]
     primary_builder_stages = copy.deepcopy(generation_stages)
     primary_special_room_stages = copy.deepcopy(native["special_room_stages"][6])
@@ -542,6 +561,23 @@ try:
     sixth_result["resultSha256"] = sixth_digest.hexdigest()
     sixth_path = EVIDENCE / "episode-2-level-six-gas-sixth-moves-oracle.json.gz"
     sixth_path.write_bytes(gzip.compress(json.dumps(sixth_result, separators=(",", ":")).encode(), mtime=0))
+    seventh_result = dict(sourceSha256=sixth_result["sourceSha256"],
+        parentFixtureSha256=hashlib.sha256(sixth_path.read_bytes()).hexdigest(),
+        parentResultSha256=sixth_result["resultSha256"], cases=gas_seventh_moves,
+        instructionSlices={name: slices[name] for name in ("playerAction", "levelDispatcher")},
+        emulator="Original CASTLE2 player-action dispatcher in Unicorn, continuing each moving native sixth action from its exact captured result.",
+        limitations=["These are seventh actions from the moving native sixth actions of the captured post-gas route; later actions and other level-six sources remain outside this fixture."])
+    seventh_digest = hashlib.sha256()
+    seventh_digest.update(bytes.fromhex(seventh_result["parentResultSha256"]))
+    for case in gas_seventh_moves:
+        seventh_digest.update(bytes.fromhex(case["state"]["sha256"]))
+        seventh_digest.update(json.dumps(dict(firstAction=case["firstAction"], secondAction=case["secondAction"],
+            thirdAction=case["thirdAction"], fourthAction=case["fourthAction"], fifthAction=case["fifthAction"],
+            sixthAction=case["sixthAction"], action=case["action"], actionAx=case["actionAx"],
+            trace=case["trace"]), separators=(",", ":")).encode())
+    seventh_result["resultSha256"] = seventh_digest.hexdigest()
+    seventh_path = EVIDENCE / "episode-2-level-six-gas-seventh-moves-oracle.json.gz"
+    seventh_path.write_bytes(gzip.compress(json.dumps(seventh_result, separators=(",", ":")).encode(), mtime=0))
     print(json.dumps(dict(level6Sha256=level6["sha256"], allocations=len(level6["allocations"]),
                           seed=hex(struct.unpack_from("<I", data, 0x4F60)[0]),
                           nextPointer=level6["nextPointer"],
@@ -557,6 +593,7 @@ try:
                           gasThirdOutput=str(third_path), gasFourthResultSha256=fourth_result["resultSha256"],
                           gasFourthOutput=str(fourth_path), gasFifthResultSha256=fifth_result["resultSha256"],
                           gasFifthOutput=str(fifth_path), gasSixthResultSha256=sixth_result["resultSha256"],
-                          gasSixthOutput=str(sixth_path)), indent=2))
+                          gasSixthOutput=str(sixth_path), gasSeventhResultSha256=seventh_result["resultSha256"],
+                          gasSeventhOutput=str(seventh_path)), indent=2))
 finally:
     TRANSITION.write_bytes(transition_before)
