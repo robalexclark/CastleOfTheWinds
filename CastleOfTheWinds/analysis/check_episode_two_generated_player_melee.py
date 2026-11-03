@@ -925,6 +925,26 @@ thief_scroll_result["resultSha256"] = hashlib.sha256(
 thief_scroll_path = EVIDENCE / "episode-2-level-four-thief-scroll-theft-oracle.json.gz"
 thief_scroll_bytes = gzip.compress(json.dumps(thief_scroll_result, separators=(",", ":")).encode(), mtime=0)
 thief_scroll_path.write_bytes(thief_scroll_bytes)
+trap_potion_fixture_path = EVIDENCE / "episode-2-generated-floor-trap-potion-level3-oracle.json.gz"
+trap_potion_fixture = json.loads(gzip.decompress(trap_potion_fixture_path.read_bytes()))
+trap_potion_trace = trap_potion_fixture["trace"]
+trap_potion_handle = trap_potion_trace["setup"]["itemHandle"]
+trap_potion_record = next(bytes.fromhex(item["hex"]) for item in trap_potion_trace["before"]["allocations"]
+                          if item["handle"] == trap_potion_handle)
+thief_trap_potion = replay_level_four_alt(level_four_alt_20261106, 1, 1,
+                                          thief_item_theft=True, thief_item_record=trap_potion_record)
+thief_trap_potion["routeKind"] = "level-four-thief-trap-potion-theft"
+thief_trap_potion_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceGeneratedTrapPotionFixtureSha256=hashlib.sha256(trap_potion_fixture_path.read_bytes()).hexdigest(),
+    trace=thief_trap_potion,
+    limits=["The level-four player collision uses the native factory-produced kind1/subtype8 Trap potion in slot4.",
+            "Only this Trap potion record, the captured level-four Thief record and action source are covered."])
+thief_trap_potion_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_trap_potion_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_trap_potion_path = EVIDENCE / "episode-2-level-four-thief-trap-potion-theft-oracle.json.gz"
+thief_trap_potion_bytes = gzip.compress(json.dumps(thief_trap_potion_result, separators=(",", ":")).encode(), mtime=0)
+thief_trap_potion_path.write_bytes(thief_trap_potion_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],

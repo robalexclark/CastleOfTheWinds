@@ -5167,8 +5167,10 @@ public sealed class EpisodeTwoStartSession
             bool healingPotion = Word(data, 0x0096) == 4 && EpisodeTwoItemUseRules.IsHealMediumWoundsPotion(record);
             bool scroll = Word(data, 0x0096) == 4 && record.AsSpan().SequenceEqual(
                 Convert.FromHexString("0208e803000000005402110069100000080000000000"));
-            if (Word(data, 0x0096) is not (4 or 14) || item != 0x6004 || !(amulet || healingPotion || scroll))
-                throw new NotSupportedException("Episode II Thief item theft is recovered only for captured Amulet, level-four Healing potion and level-four subtype8 Scroll cases.");
+            bool trapPotion = Word(data, 0x0096) == 4 && record.AsSpan().SequenceEqual(
+                Convert.FromHexString("0108e80300000000540211005f100000010000000000"));
+            if (Word(data, 0x0096) is not (4 or 14) || item != 0x6004 || !(amulet || healingPotion || scroll || trapPotion))
+                throw new NotSupportedException("Episode II Thief item theft is recovered only for captured Amulet, level-four Healing and Trap potions, and subtype8 Scroll cases.");
             items.Remove(items.PlayerHandle, item);
             messages.Add(OriginalTextRecovery.Read(image, 0x2d3));
             return item;
