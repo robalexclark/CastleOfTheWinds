@@ -216,7 +216,8 @@ def replay(seed, target_species, strength_bonus=0, damage_base=0,
                      for handle, record in sorted(records.items())],
         nextHandle=initial["nextHandle"], nextPointer=initial["nextPointer"]), output=output)
 
-def replay_level(level, target_species, seed, actor_health=None, occupied_floor=False, thief_item_theft=False):
+def replay_level(level, target_species, seed, actor_health=None, occupied_floor=False,
+                 thief_item_theft=False, thief_item_record=None):
     state = transition[f"level{level}"]
     data = bytearray.fromhex(state["dataSegment"])
     records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
@@ -250,6 +251,9 @@ def replay_level(level, target_species, seed, actor_health=None, occupied_floor=
         struct.pack_into("<H", player_record, 43 + 4 * 5, amulet)
         struct.pack_into("<H", player_record, 43 + 10 * 5, 0)
         records[player_handle] = bytes(player_record)
+        if thief_item_record is not None:
+            assert len(thief_item_record) == len(records[amulet]) == 22
+            records[amulet] = thief_item_record
     if actor_health is not None:
         actor = bytearray(actor)
         struct.pack_into("<H", actor, 2, actor_health)
@@ -412,14 +416,15 @@ def replay_level_three_alt(fixture, species, seed):
     finally:
         transition["level3"] = original
 
-def replay_level_four_alt(fixture, species, seed, thief_item_theft=False):
+def replay_level_four_alt(fixture, species, seed, thief_item_theft=False, thief_item_record=None):
     original = transition["level4"]
     state = dict(original)
     state.update(dataSegment=fixture["dataSegment"], allocations=fixture["allocations"],
         nextHandle=fixture["allocator"]["nextHandle"], nextPointer=fixture["allocator"]["nextPointer"])
     transition["level4"] = state
     try:
-        return replay_level(4, species, seed, thief_item_theft=thief_item_theft)
+        return replay_level(4, species, seed, thief_item_theft=thief_item_theft,
+                            thief_item_record=thief_item_record)
     finally:
         transition["level4"] = original
 
@@ -880,6 +885,26 @@ result = dict(sourceSha256=SOURCE_HASH, sourceMovementFixtureSha256=hashlib.sha2
         "The level-eight direct Manticore and Brown Bear probes use detached native generated-floor states. A separate five-action Brown Bear approach begins at the captured level-eight entry and ends at the player's native death; it does not establish a stair route or general level-eight combat. The lethal Brown Bear cleanup probe sets target health to1 and character level to29, then sets every other actor deadline to0xffffffff to isolate native hit, experience, map-object and scheduler cleanup. It does not cover a natural lethal route, level-up choices, or due actor turns after the kill. Level-five Huge Ogre, Thief and Young Green Dragon probes cover transfer to an empty floor list and two occupied-list merges for denomination-two and denomination-three loot. Those synthetic lethal probes defer other actor turns and do not cover other loot combinations or a natural lethal route. The signed Strength modifier, nonzero damage-base and conditional-bonus rows are synthetic raw-state probes; they verify their native consumers, not the gameplay paths that produce those values. The equipped-weapon trace inserts a synthetic kind-six record in player slot2 and tests a 2d4+1 native attack; it does not recover C2 equip actions or gear-derived stat production. Other target species, loot, or actor turns after their deadlines become due remain outside these traces."])
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
+healing_fixture_path = EVIDENCE / "episode-2-generated-floor-healing-level4-kind1-subtype10-oracle.json.gz"
+healing_fixture = json.loads(gzip.decompress(healing_fixture_path.read_bytes()))
+healing_trace = healing_fixture["trace"]
+healing_handle = healing_trace["setup"]["itemHandle"]
+healing_record = next(bytes.fromhex(item["hex"]) for item in healing_trace["before"]["allocations"]
+                      if item["handle"] == healing_handle)
+thief_potion = replay_level_four_alt(level_four_alt_20261106, 1, 1,
+                                     thief_item_theft=True, thief_item_record=healing_record)
+thief_potion["routeKind"] = "level-four-thief-healing-potion-theft"
+thief_potion_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceItemUseFixtureSha256=hashlib.sha256(healing_fixture_path.read_bytes()).hexdigest(),
+    trace=thief_potion,
+    limits=["The level-four player collision uses the native factory-produced kind1/subtype10 Healing potion in slot4.",
+            "Only this potion record, the captured level-four Thief record and action source are covered."])
+thief_potion_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_potion_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_potion_path = EVIDENCE / "episode-2-level-four-thief-healing-potion-theft-oracle.json.gz"
+thief_potion_bytes = gzip.compress(json.dumps(thief_potion_result, separators=(",", ":")).encode(), mtime=0)
+thief_potion_path.write_bytes(thief_potion_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],
@@ -890,4 +915,7 @@ print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex
     randomCalls=trace["output"]["randomCalls"]) for trace in result["additionalLevelTraces"]],
     levelEightManticoreBump=dict(target= result["levelEightManticoreBump"]["output"]["target"], statusCalls=result["levelEightManticoreBump"]["output"]["statusCalls"], randomCalls=result["levelEightManticoreBump"]["output"]["randomCalls"]),
     levelEightSpecies100Bump=dict(target=result["levelEightSpecies100Bump"]["output"]["target"], statusCalls=result["levelEightSpecies100Bump"]["output"]["statusCalls"], randomCalls=result["levelEightSpecies100Bump"]["output"]["randomCalls"]),
-    levelEightBrownBearApproach=dict(target=result["levelEightBrownBearApproach"]["output"]["target"], statusCalls=result["levelEightBrownBearApproach"]["output"]["statusCalls"], randomCalls=result["levelEightBrownBearApproach"]["output"]["randomCalls"], stepMoved=result["levelEightBrownBearApproach"]["output"]["stepMoved"]), output=str(OUTPUT)), indent=2))
+    levelEightBrownBearApproach=dict(target=result["levelEightBrownBearApproach"]["output"]["target"], statusCalls=result["levelEightBrownBearApproach"]["output"]["statusCalls"], randomCalls=result["levelEightBrownBearApproach"]["output"]["randomCalls"], stepMoved=result["levelEightBrownBearApproach"]["output"]["stepMoved"]), output=str(OUTPUT),
+    thiefHealingPotion=dict(path=str(thief_potion_path), sha256=hashlib.sha256(thief_potion_bytes).hexdigest(),
+                            statusCalls=thief_potion["output"]["statusCalls"],
+                            randomCalls=thief_potion["output"]["randomCalls"])), indent=2))

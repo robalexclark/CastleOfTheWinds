@@ -5138,8 +5138,10 @@ public sealed class EpisodeTwoStartSession
                 return 0;
             }
             byte[] record = items.Record(item);
-            if (Word(data, 0x0096) is not (4 or 14) || item != 0x6004 || record[0] != 5 || record[1] != 10)
-                throw new NotSupportedException("Episode II Thief item theft is recovered only for the captured Amulet state on levels four and fourteen.");
+            bool amulet = record[0] == 5 && record[1] == 10;
+            bool healingPotion = Word(data, 0x0096) == 4 && EpisodeTwoItemUseRules.IsHealMediumWoundsPotion(record);
+            if (Word(data, 0x0096) is not (4 or 14) || item != 0x6004 || !(amulet || healingPotion))
+                throw new NotSupportedException("Episode II Thief item theft is recovered only for captured Amulet cases and the level-four Healing potion case.");
             items.Remove(items.PlayerHandle, item);
             messages.Add(OriginalTextRecovery.Read(image, 0x2d3));
             return item;

@@ -1,5 +1,9 @@
 # Integration status — 2026-11-03
 
+### Episode II level-four Thief Healing potion theft — 2026-11-03
+
+Connected the exact native kind1/subtype10 Healing potion record to the previously recovered level-four slot4 Thief theft path. The separate oracle fixture is linked to both its pinned factory and player-melee source fixtures; Release replay verifies native messages, the unchanged32-HP Thief, inventory ownership, full heap and RNG bounds. The `10d0:049e` inventory-menu refresh is the sole presentation shim. Other item records and Thief source states remain guarded. Fixture `episode-2-level-four-thief-healing-potion-theft-oracle.json.gz` compressed/result SHA256: `c0e3232199c6b3d5edb2112a9c26f9a8feaaa6aea3c13e4ff131c98170eaab0d` / `b3f7d178bf737ec46e64a2cde322dcbe67e6600ce646d5503ec9ee4c91e80c35`.
+
 ### Episode II level-three Giant Bat melee — 2026-11-03
 
 The native 2026-10-29 generated level-three map contains Giant Bat (species96) descriptor `02 2a 00 21`. Two native player-melee traces use the recovered descriptor gate: seed0 hits the Bat, and seed`0x12345678` misses before its due counterattack. The captured record's zero status byte remains zero in both native results; the managed path preserves it only for this exact level/species/descriptor case. Native dispatcher AX is1 on the seed0 hit while the session reports `Moved=false`; these are different result contracts, and state, messages and heap match. Release replay checks both complete outcomes and rejects a different level or modified descriptor. The generated player-melee fixture has compressed/result SHA256 `5727c4df78bab303ed4e37fb5e1f13071daf9a04a37b73c71ac977e418cfa407` / `835dbaebcfffe2f1b95c6d7f5f4146c868afc5a7b0737176e40ae5d5acbcf0d1`. Other Giant Bat states remain guarded.

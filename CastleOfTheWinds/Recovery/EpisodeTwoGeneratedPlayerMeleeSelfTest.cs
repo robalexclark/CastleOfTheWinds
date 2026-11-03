@@ -92,6 +92,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
             Replay(image, trace);
+        CheckLevelFourThiefHealingPotionTheft(image);
         JsonElement[] exactLevelFiveRecords = root.GetProperty("traces").EnumerateArray().Where(trace =>
         {
             byte[] input = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
@@ -590,6 +591,34 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         actual.Count == expected.Count && expected.All(pair =>
             actual.TryGetValue(pair.Key, out byte[]? value) && value.AsSpan().SequenceEqual(pair.Value));
 
+    static void CheckLevelFourThiefHealingPotionTheft(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-healing-potion-theft-oracle.json.gz"));
+        byte[] compressed = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) ==
+                "c0e3232199c6b3d5edb2112a9c26f9a8feaaa6aea3c13e4ff131c98170eaab0d",
+            "C2 level-four Thief Healing potion fixture bytes changed.");
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using JsonDocument document = JsonDocument.Parse(gzip);
+        JsonElement root = document.RootElement;
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("sourcePlayerMeleeFixtureSha256").GetString() == FixtureHash &&
+                root.GetProperty("sourceItemUseFixtureSha256").GetString() ==
+                    "b69e76eb51c13e71b194eba3a5f58e6e5778f0ff0090d1980a3031bd1df53c69",
+            "C2 level-four Thief Healing potion fixture sources changed.");
+        JsonElement trace = root.GetProperty("trace");
+        Require(trace.GetProperty("routeKind").GetString() == "level-four-thief-healing-potion-theft",
+            "C2 level-four Thief Healing potion route changed.");
+        ushort itemHandle = 0x6004;
+        byte[] itemRecord = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[itemHandle];
+        Require(EpisodeTwoItemUseRules.IsHealMediumWoundsPotion(itemRecord),
+            "C2 level-four Thief fixture no longer carries the native Healing potion record.");
+        Replay(image, trace);
+        Console.WriteLine("PASS C2 level-four Thief steals the captured Healing potion from player slot4.");
+    }
+
     static void Replay(NeImage image, JsonElement trace)
     {
         byte species = trace.GetProperty("targetSpecies").GetByte();
@@ -768,7 +797,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             ? damageBonusValue.GetByte() : (byte)0;
         (ushort Health, string Message, ushort[] Bounds, byte ObjectIndex) expectedCase = level switch
         {
-            4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement thiefRoute) && thiefRoute.GetString() == "level-four-thief-item-theft" => (32, "You hit the Smirking Sneak Thief in the arm!\nSomething seems missing...", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
+            4 when species == 1 && trace.TryGetProperty("routeKind", out JsonElement thiefRoute) && thiefRoute.GetString() is "level-four-thief-item-theft" or "level-four-thief-healing-potion-theft" => (32, "You hit the Smirking Sneak Thief in the arm!\nSomething seems missing...", [100, 2, 2, 10, 8, 8, 8, 2, 2, 2], 26),
             4 when species == 1 && seed == 0 => (32, "You hit the Smirking Sneak Thief!\nThe Smirking Sneak Thief hits you!", [100, 2, 2, 8, 8, 8, 2, 2, 100, 8], 26),
             4 when species == 1 && seed == 0x12345678 => (33, "The Smirking Sneak Thief cowers under its shield, barely avoiding your blows.\nThe Smirking Sneak Thief missed you!", [100, 2, 28, 8, 8, 8, 2, 2, 100], 26),
             3 when species == 65 && seed == 0 => (10, "You hit the Slime!\nThe Slime is immune to the attack!", [100, 2, 2, 8, 8, 8], 16),
@@ -981,7 +1010,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             : allActual.Count == expectedRecords.Count && expectedRecords.All(pair =>
                 allActual.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value));
         bool thiefItemTheft = trace.TryGetProperty("routeKind", out JsonElement thiefItemRoute) &&
-            thiefItemRoute.GetString() == "level-four-thief-item-theft";
+            thiefItemRoute.GetString() is "level-four-thief-item-theft" or "level-four-thief-healing-potion-theft";
         bool presentationShimMatches = !thiefItemTheft || native.TryGetProperty("presentationShims", out JsonElement shims) &&
             shims.GetArrayLength() == 1 && shims[0].GetProperty("segment").GetString() == "10d0" &&
             shims[0].GetProperty("offset").GetString() == "049e" && shims[0].GetProperty("operation").GetString() == "RETF";
