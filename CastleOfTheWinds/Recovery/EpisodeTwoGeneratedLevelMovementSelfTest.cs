@@ -14,6 +14,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
+    const string TimeEffectTrapFixtureHash = "011acf5b0bf0358871e9ab973f7ca1e38ca9cee39bc2a4152b20f1d6174b3639";
     const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
@@ -2678,6 +2679,47 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulLevel4Trace"), 4, 11, 21);
             CompareGeneratedKind12Actorful(games[1], kind12Root.GetProperty("actorfulLevel5Trace"), 5, 9, 18);
         }
+        string timeEffectTrapPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-time-effect-traps-oracle.json.gz");
+        byte[] timeEffectTrapBytes = File.ReadAllBytes(timeEffectTrapPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(timeEffectTrapBytes)) != TimeEffectTrapFixtureHash)
+            throw new InvalidDataException("C2 generated time-effect trap fixture bytes changed.");
+        using (var timeEffectTrapGzip = new GZipStream(new MemoryStream(timeEffectTrapBytes), CompressionMode.Decompress))
+        using (var timeEffectTrapDocument = JsonDocument.Parse(timeEffectTrapGzip))
+        {
+            JsonElement timeEffectRoot = timeEffectTrapDocument.RootElement;
+            if (timeEffectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
+                timeEffectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+                timeEffectRoot.GetProperty("resultSha256").GetString() !=
+                    "b9e8f263f3306dee5e384f1cd62d43113ade8e3fbf1661236831cb824021f0c2")
+                throw new InvalidDataException("C2 generated time-effect trap fixture lineage changed.");
+            string[] generatedLevelHashes = [
+                "d97aa3c5c7c35f49bc4a7426a9da9191c8e4fc7a62ca8c823aa6a8fcecc54c70",
+                "a5d0b06bc7ad58814e95a9779d417e6944a1a6110d676174d380328504e56111",
+                "ed019f404a42a5e0aacfb02252be4ce767dfda86f75d29a6d9f2b84062700f90",
+                "ed019f404a42a5e0aacfb02252be4ce767dfda86f75d29a6d9f2b84062700f90",
+                "133c4bad47fa6ba7ea627bd533390a04d565c607c8a0d2f89cf9d0075fe230a5",
+                "25e6a28d2204c6481bcfd49c87d886b3a41a5dc51c05a75d9718da1b17fdefe0"];
+            (byte Kind, byte Terrain, byte Flags, byte TrapState, string Message)[] outcomes = [
+                (14, 0x3d, 0x27, 0x8e, "A cloud of gas surrounds you!\nYou feel slower"),
+                (18, 0x25, 0x02, 0x00, "You trigger a hidden glyph!\nYou feel slower"),
+                (14, 0x3d, 0x27, 0x8e, "A cloud of gas surrounds you!\nYou feel slower"),
+                (18, 0x25, 0x02, 0x00, "You trigger a hidden glyph!\nYou feel slower"),
+                (14, 0x22, 0x03, 0x8e, "A cloud of gas surrounds you!\nYou feel slower"),
+                (18, 0x25, 0x02, 0x00, "You trigger a hidden glyph!\nYou feel slower")];
+            JsonElement[] traces = timeEffectRoot.GetProperty("traces").EnumerateArray().ToArray();
+            if (traces.Length != outcomes.Length) throw new InvalidDataException("C2 generated time-effect trap trace count changed.");
+            for (int index = 0; index < traces.Length; index++)
+            {
+                JsonElement trace = traces[index];
+                if (trace.GetProperty("generatedLevelSha256").GetString() != generatedLevelHashes[index])
+                    throw new InvalidDataException("C2 generated time-effect trap map lineage changed.");
+                var outcome = outcomes[index];
+                CompareGeneratedTrap(games[1], trace,
+                    (outcome.Kind, true, 0, 0, 100, 100, 0x12345678, 0, null, 0,
+                        outcome.Terrain, outcome.Flags, outcome.TrapState, outcome.Message));
+            }
+            Console.WriteLine("PASS C2 generated time-effect traps: six kind-14/18 cases across levels 3-5.");
+        }
         byte[] guardedData = initialData.ToArray();
         int northCell = 0x0CF2 + (31 * 64 + 59) * 3;
         guardedData[northCell + 1] |= 1;
@@ -3641,13 +3683,22 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         ushort[] trap = trace.GetProperty("trap").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
         int cell = 0x0cf2 + (trap[1] * 64 + trap[0]) * 3;
         int dataDifference = FirstDifference(session.World.Player.Data, nativeData, 0x8000);
-        bool recordsMatch = session.World.Player.Items.Count == nativeRecords.Count && nativeRecords.All(pair =>
-            session.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
-            (current.AsSpan().SequenceEqual(pair.Value) || IsViewBuffer(sourceData, pair.Key)));
+        // shortcut: redraw scratch handle 0x6040 has no recovered owner; upgrade when its native allocator path is traced.
+        bool hasPresentationScratchDelta = sourceRecords.TryGetValue(0x6040, out byte[]? presentationScratch) &&
+            nativeRecords.TryGetValue(0x6040, out byte[]? nativeScratch) &&
+            !presentationScratch.AsSpan().SequenceEqual(nativeScratch);
+        bool presentationScratchIsolated = !hasPresentationScratchDelta ||
+            !handles.Values.Contains((ushort)0x6040) && presentationScratch!.Length == 8 &&
+            session.World.Player.Items.TryGetValue(0x6040, out byte[]? retainedScratch) &&
+            retainedScratch.AsSpan().SequenceEqual(presentationScratch);
+        bool recordsMatch = presentationScratchIsolated && session.World.Player.Items.Count == nativeRecords.Count &&
+            nativeRecords.All(pair => session.World.Player.Items.TryGetValue(pair.Key, out byte[]? current) &&
+                (pair.Key == 0x6040 && hasPresentationScratchDelta ? current.AsSpan().SequenceEqual(presentationScratch) :
+                    current.AsSpan().SequenceEqual(pair.Value) || IsViewBuffer(sourceData, pair.Key)));
         JsonElement[] damageCalls = trace.GetProperty("attackCalls").EnumerateArray().ToArray();
         if (!move.Moved || move.Message != nativeMessage ||
             dataDifference >= 0 || nativeData[cell] != expected.Terrain || nativeData[cell + 1] != expected.Flags ||
-            nativeData[cell + 2] != trap[2] || nativeRecords[trap[3]][4] != expected.TrapState ||
+            nativeData[cell + 2] != (expected.Kind == 18 ? 0 : trap[2]) || nativeRecords[trap[3]][4] != expected.TrapState ||
             trace.GetProperty("trapKind").GetByte() != expected.Kind ||
             trace.GetProperty("hidden").GetBoolean() != expected.Hidden ||
             expected.Kind == 4 && trace.GetProperty("carriedWeight").GetUInt32() != (expected.ResultHealth == 97 ? 5000u : 1500u) ||

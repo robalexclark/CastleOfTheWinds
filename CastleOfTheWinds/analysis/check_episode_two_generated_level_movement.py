@@ -950,6 +950,20 @@ try:
         source_state=level5_kind12_state, source_trap_kind=12, isolate_scheduler=False)
     actorful_kind12_level4_trace["generatedLevelSha256"] = level4_kind12_hash
     actorful_kind12_level5_trace["generatedLevelSha256"] = level5_kind12_hash
+    time_effect_trap_sources = [
+        (14, 3, "episode-2-generated-level-generator-level3-alt-clock-oracle.json.gz"),
+        (18, 3, "episode-2-generated-level-generator-level3-alt-seed-20261102.json.gz"),
+        (14, 4, "episode-2-generated-level-generator-level4-oracle.json.gz"),
+        (18, 4, "episode-2-generated-level-generator-level4-oracle.json.gz"),
+        (14, 5, "episode-2-generated-level-generator-level5-alt-seed-20261104.json.gz"),
+        (18, 5, "episode-2-generated-level-generator-level5-alt-seed-20261028.json.gz")]
+    time_effect_trap_traces = []
+    for effect_trap_kind, effect_trap_level, effect_generator in time_effect_trap_sources:
+        effect_trap_state, effect_generator_hash = generated_trap_state(effect_generator, effect_trap_level)
+        effect_trace = capture_trap(0x12345678, 0, 0, 100, effect_trap_kind,
+            source_state=effect_trap_state, source_trap_kind=effect_trap_kind)
+        effect_trace["generatedLevelSha256"] = effect_generator_hash
+        time_effect_trap_traces.append(effect_trace)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
@@ -1075,6 +1089,15 @@ kind12_result["resultSha256"] = hashlib.sha256(
     json.dumps(kind12_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 KIND12_OUTPUT = EVIDENCE / "episode-2-generated-kind12-trap-oracle.json.gz"
 KIND12_OUTPUT.write_bytes(gzip.compress(json.dumps(kind12_result, separators=(",", ":")).encode(), mtime=0))
+time_effect_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=BASE_FIXTURE_SHA256,
+    instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
+        sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
+    traces=time_effect_trap_traces,
+    limitations=["Kinds14 and18 are captured on one generated map per level3,4,5 with isolated actor rosters; other seeds, actor turns and expiry durations remain unproved."])
+time_effect_result["resultSha256"] = hashlib.sha256(
+    json.dumps(time_effect_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+TIME_EFFECT_OUTPUT = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
+TIME_EFFECT_OUTPUT.write_bytes(gzip.compress(json.dumps(time_effect_result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(actions=len(traces), additionalLevelActions=len(additional_level_traces), initialRecords=len(allocations),
                       resultSha256=result["resultSha256"], output=str(OUTPUT),
                       floorObjectFixtureSha256=hashlib.sha256(FLOOR_OUTPUT.read_bytes()).hexdigest(),
