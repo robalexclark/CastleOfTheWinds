@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "8fe443f5b09a6cac80b2b5d41a142e105c4f160fe0dd7283c1fbe9f21f2c6974";
-    const string ResultHash = "1e9ba901bec5927f8b71e5647894885e2049f0fb9b01d5965e39959d17da14b3";
+    const string FixtureHash = "92bc7fec08bf57576877524d59d95b6d3589c251f0d5fce96d85106fb71f6a9f";
+    const string ResultHash = "546b165d35de35cd9bfd1b8c6bc27731291a605b320b739f70d207c263fafa13";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -196,8 +196,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 level-four species{record[1]} melee admission no longer matches its captured descriptor.");
         }
         JsonElement[] exactLevelFourMelee = additional.Where(trace => trace.GetProperty("level").GetInt32() == 4 &&
-            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 93 or 95 or 96 or 97 or 106 or 115 or 129).ToArray();
-        Require(exactLevelFourMelee.Length == 27,
+            trace.GetProperty("targetSpecies").GetInt32() is 8 or 10 or 29 or 30 or 65 or 83 or 93 or 95 or 96 or 97 or 104 or 106 or 115 or 129).ToArray();
+        Require(exactLevelFourMelee.Length == 29,
             "C2 native level-four melee captures changed.");
         foreach (JsonElement trace in exactLevelFourMelee)
         {
@@ -458,7 +458,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 routeMessages.SequenceEqual(["You missed the Goblin!", "The Goblin missed you!"]) &&
                 goblinRoute.GetProperty("output").GetProperty("target").GetProperty("health").GetUInt16() == 4,
             "Native level-four Goblin route captures changed.");
-        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue, Giant Rat, Giant Scorpion and Carrion Creeper; Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
+        Console.WriteLine("PASS C2 generated player melee: level-three Giant Bat and Cave Bear; level-four Giant Bat, Slime, Hobgoblin, Animated Wooden Statue, Giant Rat, Giant Scorpion, Carrion Creeper and Giant Red Ant; Gelatinous Glob, Goblin Fighter, Gray Wolf, Giant Trapdoor Spider, Manticore, Viper and Wild Dog hit/miss; other captured level-three/four/five targets, conditional bonuses, level-eight Manticore and Brown Bear bumps, lethal carried-loot transfer, lethal Brown Bear cleanup, the Brown Bear approach/death route, and an equipped two-die weapon match native gameplay state.");
     }
 
     static void VerifyLevelUpCheckpoint(NeImage image, JsonElement trace)
@@ -914,6 +914,8 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             4 when species == 106 && seed == 0x12345678 => (21, "The Giant Scorpion dodges your attack!", [100, 2, 10, 8, 8, 8], 12),
             4 when species == 95 && seed == 0 => (21, "You hit the Carrion Creeper!", [100, 2, 2, 8, 8, 8], 23),
             4 when species == 95 && seed == 0x12345678 => (22, "The Carrion Creeper dodges your attack!", [100, 2, 10, 8, 8, 8], 23),
+            4 when species == 104 && seed == 0 => (9, "You hit the Giant Red Ant!", [100, 2, 2, 8, 8, 8, 8, 8], 25),
+            4 when species == 104 && seed == 0x12345678 => (10, "The Giant Red Ant dodges your attack!", [100, 2, 10, 8, 8, 8, 8], 25),
             5 => damageBase switch
             {
                 3 when species == 19 && seed == 0xa2ed986c && strengthBonus == 32763 => (25, "You smite the Huge Ogre, driving it back a step.", [100, 2, 2, 10], 17),
