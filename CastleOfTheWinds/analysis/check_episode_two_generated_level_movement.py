@@ -938,6 +938,8 @@ try:
                                         source_state=transition["level3"], natural_kind22=True)
     kind12_trace = capture_trap(0x12345678, 0, 0, 100, 12,
                                 source_state=transition["level3"], source_trap_kind=12)
+    actorful_kind12_trace = capture_trap(0x12345678, 0, 0, 100, 12,
+        source_state=transition["level3"], source_trap_kind=12, isolate_scheduler=False)
     for trap_trace in trap_traces:
         trap_after = bytes.fromhex(trap_trace["dataSegment"])
         tx, ty, trap_object, trap_handle = trap_trace["trap"]
@@ -1053,7 +1055,8 @@ kind12_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=BASE_FIXTURE_SH
     instructionSlice=dict(segmentIndex=14, offset=0x0C64, length=0x1A23 - 0x0C64,
         sha256=hashlib.sha256(segments[14]["original"][0x0C64:0x1A23]).hexdigest()),
     generatedLevelSha256=transition["level3"]["sha256"], trace=kind12_trace,
-    limitations=["The kind-twelve trap dispatch starts from the captured generated level-three map with an isolated actor roster; it does not establish behavior with scheduled actors."])
+    actorfulTrace=actorful_kind12_trace,
+    limitations=["The kind-twelve trap dispatch is captured on one generated level-three map. The actorful case preserves its original roster and only establishes that source state."])
 kind12_result["resultSha256"] = hashlib.sha256(
     json.dumps(kind12_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 KIND12_OUTPUT = EVIDENCE / "episode-2-generated-kind12-trap-oracle.json.gz"
