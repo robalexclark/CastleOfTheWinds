@@ -82,6 +82,25 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
             Replay(image, trace);
+        JsonElement[] exactLevelFiveRecords = root.GetProperty("traces").EnumerateArray().Where(trace =>
+        {
+            byte[] input = Convert.FromHexString(trace.GetProperty("input").GetProperty("dataSegment").GetString()!);
+            return BinaryPrimitives.ReadUInt16LittleEndian(input.AsSpan(0x0096)) == 5 &&
+                trace.GetProperty("targetSpecies").GetInt32() is 3 or 12 or 19 or 31 or 35 or 47 or 53 or 83 or 106;
+        }).ToArray();
+        Require(exactLevelFiveRecords.Length == 22,
+            "C2 native level-five melee records selected for exact descriptor admission changed.");
+        foreach (JsonElement trace in exactLevelFiveRecords)
+        {
+            byte[] record = ReadAllocations(trace.GetProperty("input").GetProperty("allocations"))[
+                trace.GetProperty("output").GetProperty("target").GetProperty("actorHandle").GetUInt16()];
+            byte[] unsupported = record.ToArray();
+            unsupported[^1] ^= 1;
+            Require(EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, record) &&
+                    !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, unsupported),
+                $"C2 level-five species{record[1]} melee admission no longer matches its captured descriptor.");
+        }
         JsonElement[] additional = root.GetProperty("additionalLevelTraces").EnumerateArray().ToArray();
         JsonElement[] statueMelee = additional.Where(trace => trace.GetProperty("targetSpecies").GetInt32() == 129).ToArray();
         Require(statueMelee.Length == 2 && statueMelee.All(trace => trace.GetProperty("level").GetInt32() == 3 &&
