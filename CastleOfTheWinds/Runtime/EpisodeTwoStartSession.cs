@@ -5171,8 +5171,10 @@ public sealed class EpisodeTwoStartSession
                 Convert.FromHexString("0108e80300000000540211005f100000010000000000"));
             bool blindnessPotion = Word(data, 0x0096) == 4 && record.AsSpan().SequenceEqual(
                 Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
+            bool capturedKind7Item = Word(data, 0x0096) == 4 && record.AsSpan().SequenceEqual(
+                Convert.FromHexString("0705983a0000000083001100380c00001e0000000000"));
             if (Word(data, 0x0096) is not (4 or 14) || item != 0x6004 ||
-                !(amulet || healingPotion || scroll || trapPotion || blindnessPotion))
+                !(amulet || healingPotion || scroll || trapPotion || blindnessPotion || capturedKind7Item))
                 throw new NotSupportedException("Episode II Thief item theft is recovered only for the captured Amulet and exact level-four potion/Scroll records.");
             items.Remove(items.PlayerHandle, item);
             messages.Add(OriginalTextRecovery.Read(image, 0x2d3));

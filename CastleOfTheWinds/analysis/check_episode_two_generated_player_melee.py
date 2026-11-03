@@ -1023,6 +1023,26 @@ thief_currency_success_result["resultSha256"] = hashlib.sha256(
 thief_currency_success_path = EVIDENCE / "episode-2-level-four-thief-currency-success-oracle.json.gz"
 thief_currency_success_bytes = gzip.compress(json.dumps(thief_currency_success_result, separators=(",", ":")).encode(), mtime=0)
 thief_currency_success_path.write_bytes(thief_currency_success_bytes)
+thief_kind7_source_path = EVIDENCE / "episode-2-generated-floor-item-use-level4-oracle.json.gz"
+thief_kind7_source = json.loads(gzip.decompress(thief_kind7_source_path.read_bytes()))
+thief_kind7_record = next(bytes.fromhex(item["hex"]) for item in
+    thief_kind7_source["trace"]["before"]["allocations"]
+    if item["hex"] == "0705983a0000000083001100380c00001e0000000000")
+thief_kind7 = replay_level_four_alt(level_four_alt_20261106, 1, 1,
+    thief_item_theft=True, thief_item_record=thief_kind7_record)
+thief_kind7["routeKind"] = "level-four-thief-kind7-item-theft"
+thief_kind7_result = dict(sourceSha256=SOURCE_HASH,
+    sourcePlayerMeleeFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+    sourceLevelFourFixtureSha256=hashlib.sha256(level_four_alt_20261106_bytes).hexdigest(),
+    sourceItemUseFixtureSha256=hashlib.sha256(thief_kind7_source_path.read_bytes()).hexdigest(),
+    trace=thief_kind7,
+    limits=["The captured level-four Thief collision uses the exact captured 22-byte kind7/subtype5 record in player slot4.",
+            "Other kind7 records, item kinds and Thief source states remain guarded."])
+thief_kind7_result["resultSha256"] = hashlib.sha256(
+    json.dumps(thief_kind7_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+thief_kind7_path = EVIDENCE / "episode-2-level-four-thief-kind7-item-theft-oracle.json.gz"
+thief_kind7_bytes = gzip.compress(json.dumps(thief_kind7_result, separators=(",", ":")).encode(), mtime=0)
+thief_kind7_path.write_bytes(thief_kind7_bytes)
 print(json.dumps(dict(resultSha256=result["resultSha256"], traces=[dict(seed=hex(trace["seed"]),
     targetSpecies=trace["targetSpecies"],
     nativeReturn=trace["output"]["nativeReturn"], target=trace["output"]["target"],

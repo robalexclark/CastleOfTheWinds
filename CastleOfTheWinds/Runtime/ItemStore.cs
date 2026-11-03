@@ -341,7 +341,8 @@ internal sealed class ItemStore
         var result = check
             ? InventoryInsertionRules.InsertChecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination)
             : InventoryInsertionRules.InsertUnchecked(slots, slot, item, incoming, tables, capacities, playerIndex, weaponSubtype, silent, candidate, destination);
-        if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad && recalculatePlayerLoad);
+        if (result.Inserted) Apply(handles, capacities.Select(node => node.Totals).ToArray(),
+            result.RecalculateLoad && (entityListOffset == 0x4fd2 || recalculatePlayerLoad));
         foreach (ushort id in result.Messages) message?.Invoke(id);
         return result.Inserted;
     }
@@ -487,11 +488,14 @@ internal sealed class ItemStore
     void Apply(ushort[] handles, ContainerTotals[] totals, bool refresh)
     {
         for (int i = 0; i < handles.Length; i++) { Put32(Record(handles[i]), 12, totals[i].Weight); Put32(Record(handles[i]), 16, totals[i].Word10); }
-        if (refresh && entityListOffset == 0x4eba)
+        if (refresh)
         {
             var record = Record(player);
-            var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true, Word(data, 0x4d18));
-            Put(data, 0x4d18, load.Value);
+            // C2 1050:1cfc stores the weight-derived action factor at DS:4e1e; C1 uses DS:4d18.
+            int loadFactorOffset = entityListOffset == 0x4eba ? 0x4d18 : 0x4e1e;
+            var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true,
+                Word(data, loadFactorOffset));
+            Put(data, loadFactorOffset, load.Value);
         }
     }
     static void ValidateContainer(byte[] record)
