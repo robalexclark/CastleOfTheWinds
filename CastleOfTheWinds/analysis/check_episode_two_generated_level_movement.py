@@ -381,6 +381,69 @@ try:
         branchCalls=empty_floor_branches, randomCalls=empty_floor_random)
     assert empty_floor_object_trace["nativeReturn"] == 1 and empty_floor_after[0x4E23] == 30 and empty_floor_after[0x4E22] == 32
 
+    additional_floor_object_traces = []
+    directions = {1: (0, -1), 2: (1, -1), 3: (1, 0), 4: (1, 1),
+                  5: (0, 1), 6: (-1, 1), 7: (-1, 0), 8: (-1, -1)}
+    for floor_level in (4, 5):
+        state = harness[f"level{floor_level}"]
+        source = bytearray.fromhex(state["dataSegment"])
+        records = {item["handle"]: bytes.fromhex(item["hex"]) for item in state["allocations"]}
+        floor_cells = []
+        for index in range(1, 256):
+            handle = struct.unpack_from("<H", source, 0x4A66 + index * 2)[0]
+            record = records.get(handle)
+            if not record or len(record) < 8 or struct.unpack_from("<H", record, 0)[0] != 0:
+                continue
+            contents = struct.unpack_from("<H", record, 2)[0]
+            if not contents or contents not in records:
+                continue
+            for y in range(64):
+                for x in range(64):
+                    offset = 0x0CF2 + (y * 64 + x) * 3
+                    if source[offset + 2] == index and source[offset] == 1:
+                        for action, (dx, dy) in directions.items():
+                            sx, sy = x - dx, y - dy
+                            if 0 <= sx < source[0x0388] and 0 <= sy < source[0x038A]:
+                                start = 0x0CF2 + (sy * 64 + sx) * 3
+                                if source[start] == 1 and source[start + 2] == 0:
+                                    distance = abs(sx - source[0x4E23]) + abs(sy - source[0x4E22])
+                                    floor_cells.append((distance, x, y, index, action, sx, sy))
+        if not floor_cells:
+            raise AssertionError(f"level{floor_level} has no adjacent traversable floor-object cell")
+        _, x, y, index, action, sx, sy = min(floor_cells)
+        source[0x4E23], source[0x4E22] = sx, sy
+        floor_heap = {handle: (struct.unpack_from("<H", source, handle)[0], len(raw))
+                      for handle, raw in records.items()}
+        cpu.mem_write(base, bytes(source))
+        heap.clear()
+        heap.update(floor_heap)
+        for handle, raw in records.items():
+            cpu.mem_write(base + heap[handle][0], raw)
+        runtime["next_handle"], runtime["next_pointer"] = state["nextHandle"], state["nextPointer"]
+        native["user_calls"].clear()
+        native["status_calls"].clear()
+        calls, branch_calls, random_calls = invoke_with_handler_trace(action)
+        for call in native["user_calls"]:
+            if call["name"] == "SETRECT":
+                bottom, right, top, left, offset, segment = call["arguments"]
+                cpu.mem_write((segment << 4) + offset, struct.pack("<4H", left, top, right, bottom))
+        after = bytes(cpu.mem_read(base, 0x10000))
+        after_records = [dict(handle=handle, length=length,
+            hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+            for handle, (pointer, length) in sorted(heap.items())]
+        additional_floor_object_traces.append(dict(level=floor_level, action=action,
+            objectIndex=index, sourcePosition=[sx, sy], destination=[x, y],
+            sourceDataSegment=bytes(source).hex(), sourceAllocations=[
+                dict(handle=handle, length=len(raw), hex=raw.hex()) for handle, raw in sorted(records.items())],
+            nextHandle=state["nextHandle"], nextPointer=state["nextPointer"],
+            nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]), dataSegment=after.hex(),
+            allocations=after_records, userCalls=native["user_calls"].copy(),
+            statusCalls=native["status_calls"].copy(), handlerCalls=calls,
+            branchCalls=branch_calls, randomCalls=random_calls))
+        target = 0x0CF2 + (y * 64 + x) * 3
+        assert additional_floor_object_traces[-1]["nativeReturn"] == 1 and after[0x4E23] == x and after[0x4E22] == y
+        assert after[target + 2] == index
+
     cpu.mem_write(base, data)
     heap.clear()
     heap.update(saved_heap)
@@ -1080,6 +1143,7 @@ floor_result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=hashlib.sha256(O
     instructionSlice=dict(segmentIndex=5, offset=0, length=0x3E2,
         sha256=hashlib.sha256(segments[5]["original"][:0x3E2]).hexdigest()), trace=floor_object_trace)
 floor_result["emptyContentsTrace"] = empty_floor_object_trace
+floor_result["additionalTraces"] = additional_floor_object_traces
 floor_result["resultSha256"] = hashlib.sha256(
     json.dumps(floor_result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 FLOOR_OUTPUT.write_bytes(gzip.compress(json.dumps(floor_result, separators=(",", ":")).encode(), mtime=0))

@@ -11,7 +11,8 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string FixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
+    const string FixtureHash = "72b790fba420863c42334dca450720c667bebdf16946bc2fc2f1feca6a581d6f";
+    const string BaseFixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
     const string TimeEffectTrapFixtureHash = "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a";
@@ -976,7 +977,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         using var sceneOracle = JsonDocument.Parse(sceneGzip);
         if (games[1].Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash)
             throw new InvalidDataException("C2 generated-level movement fixture targets a different executable.");
-        if (root.GetProperty("resultSha256").GetString() != "8730f4ac3d6d4780b0e5ca891103680195483db9baa808430b4b786ad4f6df13")
+        if (root.GetProperty("resultSha256").GetString() != "77cf8e85933a274e17f7c814a0a5dbc3c03cb1dc5570dccf1e148d5cdc11d141")
             throw new InvalidDataException("C2 generated-level movement fixture result digest changed.");
         JsonElement handlerSlice = root.GetProperty("instructionSlices").GetProperty("commonCreatureHandler");
         byte[] handlerCode = games[1].Data(games[1].Segments[handlerSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2234,7 +2235,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         }
         string floorObjectPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-object-movement-oracle.json.gz");
         string floorObjectHash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath)));
-        if (floorObjectHash != "5fe767a7821b9103bb3901b501e81aa87b33aebaa8ded165cb59bb28f9048b98")
+        if (floorObjectHash != "6170adf3186164915b205665fad4b6ae96153b709edbd16120dba098d4f78252")
             throw new InvalidDataException($"C2 floor-object movement fixture bytes changed: {floorObjectHash} at {floorObjectPath}.");
         using var floorObjectFile = File.OpenRead(floorObjectPath);
         using var floorObjectGzip = new GZipStream(floorObjectFile, CompressionMode.Decompress);
@@ -2242,7 +2243,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         JsonElement floorObjectRoot = floorObjectDocument.RootElement;
         if (floorObjectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
             floorObjectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
-            floorObjectRoot.GetProperty("resultSha256").GetString() != "e22af1d12e5abd1677fc60349ecfccc0e79bff53650535f0cb9142c11305cede")
+            floorObjectRoot.GetProperty("resultSha256").GetString() != "d15706af9cad3653b5342b77fb4133ceaf02e707b41a3ca7c999cfec66a7832c")
             throw new InvalidDataException("C2 floor-object movement fixture lineage changed.");
         JsonElement floorMovementSlice = floorObjectRoot.GetProperty("instructionSlice");
         byte[] floorMovementCode = games[1].Data(games[1].Segments[floorMovementSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2285,6 +2286,34 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             emptyContentsTrace.GetProperty("randomCalls").GetArrayLength() != 0)
             throw new InvalidDataException("C2 empty floor-object contents trace has an invalid native source or path.");
         CompareMove(emptyContentsTrace, emptyContentsSource, emptyContentsRecords);
+        foreach (JsonElement trace in floorObjectRoot.GetProperty("additionalTraces").EnumerateArray())
+        {
+            byte level = trace.GetProperty("level").GetByte();
+            byte[] source = Convert.FromHexString(trace.GetProperty("sourceDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("sourceAllocations"));
+            byte objectIndex = trace.GetProperty("objectIndex").GetByte();
+            int sourceX = trace.GetProperty("sourcePosition")[0].GetInt32();
+            int sourceY = trace.GetProperty("sourcePosition")[1].GetInt32();
+            int targetX = trace.GetProperty("destination")[0].GetInt32();
+            int targetY = trace.GetProperty("destination")[1].GetInt32();
+            int sourceCell = 0x0CF2 + (sourceY * 64 + sourceX) * 3;
+            int targetCell = 0x0CF2 + (targetY * 64 + targetX) * 3;
+            ushort objectHandle = ItemStore.Word(source, 0x4A66 + objectIndex * 2);
+            byte[] mapObject = records[objectHandle];
+            MapPosition? destination = MovementRules.GetDestination(trace.GetProperty("action").GetUInt16(),
+                new MapPosition(checked((short)sourceX), checked((short)sourceY)));
+            if (level is not (4 or 5) || ItemStore.Word(source, 0x0096) != level ||
+                destination != new MapPosition(checked((short)targetX), checked((short)targetY)) ||
+                source[sourceCell] != 1 || source[sourceCell + 2] != 0 || source[targetCell] != 1 ||
+                source[targetCell + 2] != objectIndex || ItemStore.Word(mapObject, 0) != 0 ||
+                ItemStore.Word(mapObject, 2) == 0 || !records.ContainsKey(ItemStore.Word(mapObject, 2)) ||
+                trace.GetProperty("nativeReturn").GetInt32() != 1)
+                throw new InvalidDataException($"C2 level-{level} floor-object movement source is invalid.");
+            byte[] after = Convert.FromHexString(trace.GetProperty("dataSegment").GetString()!);
+            if (after[0x4E23] != targetX || after[0x4E22] != targetY || after[targetCell + 2] != objectIndex)
+                throw new InvalidDataException($"C2 level-{level} movement did not preserve the floor-object cell.");
+            CompareMove(trace, source, records);
+        }
         JsonElement stairTrace = root.GetProperty("stairApproachTrace");
         byte[] stairSourceData = Convert.FromHexString(stairTrace.GetProperty("sourceDataSegment").GetString()!);
         Dictionary<ushort, byte[]> stairSourceRecords = ReadAllocations(stairTrace.GetProperty("sourceAllocations"));
@@ -2646,7 +2675,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         string kind22Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind22-trapdoor-oracle.json.gz");
         byte[] kind22Bytes = File.ReadAllBytes(kind22Path);
         if (Convert.ToHexStringLower(SHA256.HashData(kind22Bytes)) !=
-            "e350d6f7d50d431dbcd909b82af1b06ddc5cef76a48560398d7c3ead15136af3")
+            "279c412e5a2c2460fd42a684c565ef45e9358d0755a93669856ad0fb2766b41f")
             throw new InvalidDataException("C2 natural kind-22 trapdoor fixture bytes changed.");
         using (var kind22Gzip = new GZipStream(new MemoryStream(kind22Bytes), CompressionMode.Decompress))
         using (var kind22Document = JsonDocument.Parse(kind22Gzip))
@@ -2655,7 +2684,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (kind22Root.GetProperty("sourceSha256").GetString() != SourceHash ||
                 kind22Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 kind22Root.GetProperty("resultSha256").GetString() !=
-                    "67d7f921fe3e03f2373c28cd84123dded820d25090da2fd1fabfeeaa26d8fbeb")
+                    "670c26d593a5f266972ddcebd322a12e03f5ded51c83d009fd186a885fa00692")
                 throw new InvalidDataException("C2 natural kind-22 trapdoor fixture lineage changed.");
             CompareGeneratedFallingTrapdoor(games[1], kind22Root.GetProperty("trace"));
         }
@@ -2668,7 +2697,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         {
             JsonElement kind12Root = kind12Document.RootElement;
             if (kind12Root.GetProperty("sourceSha256").GetString() != SourceHash ||
-                kind12Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+                kind12Root.GetProperty("baseFixtureSha256").GetString() != BaseFixtureHash ||
                 kind12Root.GetProperty("generatedLevelSha256").GetString() !=
                     "315a7cae74caa6a5999eb53d521397f5a588aebe5ad5556857dcc0f1e6cd3181" ||
                 kind12Root.GetProperty("generatedLevelSha256ByLevel").GetProperty("4").GetString() !=
@@ -2694,7 +2723,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         {
             JsonElement timeEffectRoot = timeEffectTrapDocument.RootElement;
             if (timeEffectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
-                timeEffectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
+                timeEffectRoot.GetProperty("baseFixtureSha256").GetString() != BaseFixtureHash ||
                 timeEffectRoot.GetProperty("resultSha256").GetString() !=
                     "1f0a2e6109030831a334c41324f37247f168fc10aa687af1e85289cd9dc97bfa")
                 throw new InvalidDataException("C2 generated time-effect trap fixture lineage changed.");

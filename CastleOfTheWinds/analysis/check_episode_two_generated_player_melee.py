@@ -105,7 +105,7 @@ segments = runtime["segments"]
 initial = movement["initial"]
 source_data = bytearray.fromhex(initial["dataSegment"])
 source_records = {item["handle"]: bytes.fromhex(item["hex"]) for item in initial["allocations"]}
-assert hashlib.sha256(movement_bytes).hexdigest() == "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42"
+assert hashlib.sha256(movement_bytes).hexdigest() == "72b790fba420863c42334dca450720c667bebdf16946bc2fc2f1feca6a581d6f"
 assert struct.unpack_from("<H", source_data, 0x0096)[0] == 5
 assert source_data[0x0CF2 + (29 * 64 + 31) * 3:0x0CF2 + (29 * 64 + 31) * 3 + 3] == bytes((1, 0x20, 0x11))
 

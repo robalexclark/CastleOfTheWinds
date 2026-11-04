@@ -2,7 +2,7 @@
   "episodeTwoExecutableSha256": "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e",
   "writer": "CASTLE2 1098:01fe; direct native writer from the generated level-five movement capture",
   "activeLevel": 5,
-  "movementOracleResultSha256": "8730f4ac3d6d4780b0e5ca891103680195483db9baa808430b4b786ad4f6df13",
+  "movementOracleResultSha256": "77cf8e85933a274e17f7c814a0a5dbc3c03cb1dc5570dccf1e148d5cdc11d141",
   "transitionOracleResultSha256": "abf1397a53bda932005e949984ce4d74753dac5856f72ad6af232482d06b3195",
   "sourceDataSha256": "f77464f9e5c0f0785c70cafbaf41e5771f80113fca6c50324b9d85dc72dc9f45",
   "sourceHeap": [

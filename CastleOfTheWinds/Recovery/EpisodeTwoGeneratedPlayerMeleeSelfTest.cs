@@ -9,8 +9,8 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
 {
-    const string FixtureHash = "c35a286bb9da14b688fe17605d6bde678d8488f1654e488ecd453271f1b834b8";
-    const string ResultHash = "9c467f642db2fcba09cbeb23bb18c4189b2a0eba5f0d4bdfbf8d546600b48984";
+    const string FixtureHash = "d7dafabbd0e8379f1a0a7b932a8c92e4c3ee06b6570fd7ccaa16b9b131f09845";
+    const string ResultHash = "5cd82a3c43e1ba117629e2bd75713dddaf2157fbe821cadb47fd3e697c92a6ab";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
     const string LevelSixSourceHash = "25d136fae61136ab252600484d3858e01ea0bb238eb644b551846b27a613b071";
 
@@ -29,7 +29,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Require(image.Sha256 == SourceHash && root.GetProperty("sourceSha256").GetString() == SourceHash &&
                 root.GetProperty("resultSha256").GetString() == ResultHash &&
                 root.GetProperty("sourceMovementFixtureSha256").GetString() ==
-                    "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42" &&
+                    "72b790fba420863c42334dca450720c667bebdf16946bc2fc2f1feca6a581d6f" &&
                 root.GetProperty("sourceTransitionFixtureSha256").GetString() ==
                     "b0170bb0c7585506891f3942a70d8a8dc49ba51ca97e669acc1f454c5dfcb1e1" &&
                 root.GetProperty("sourceLevelEightFixtureSha256").GetString() ==
@@ -603,7 +603,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-healing-potion-theft-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
         Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) ==
-                "3095f461cb2020a08b0d6317a11b43b2246c853a3a69d8d64005b04766570071",
+                "33e7069d950b655ace11fe243541feb8c00acd1298f3a5cb340ae35c4f74d647",
             "C2 level-four Thief Healing potion fixture bytes changed.");
         using var input = new MemoryStream(compressed);
         using var gzip = new GZipStream(input, CompressionMode.Decompress);
@@ -631,7 +631,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
             "CastleOfTheWinds/evidence/ghidra/episode-2-level-four-thief-scroll-theft-oracle.json.gz"));
         byte[] compressed = File.ReadAllBytes(path);
         Require(Convert.ToHexStringLower(SHA256.HashData(compressed)) ==
-                "be4cf00af3d24b36867100515804235c72783e3ef8fb250a332ab631d18f8cda",
+                "0bf5724e1e0d45c6f646ce1c7b90b3307fb07262beace12a71881a82132fad4a",
             "C2 level-four Thief Scroll fixture bytes changed.");
         using var input = new MemoryStream(compressed);
         using var gzip = new GZipStream(input, CompressionMode.Decompress);
@@ -674,7 +674,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Require(itemRecord.AsSpan().SequenceEqual(Convert.FromHexString("0108e80300000000540211005f100000010000000000")),
             "C2 level-four Thief fixture no longer carries the native kind1/subtype8 Trap potion record.");
         Replay(image, trace);
-        Require(fixtureHash == "07ce9847700e4e0e10aaaa1bc23c9bd5adcd22bf73db18d16571d22e4aa5b56d",
+        Require(fixtureHash == "809545d10f805194af365fb6624671141211355e29dd3d57b8447c2d0be7b952",
             "C2 level-four Thief Trap potion fixture bytes changed.");
         Console.WriteLine("PASS C2 level-four Thief steals the captured subtype8 Trap potion from player slot4.");
     }
@@ -701,7 +701,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
         Require(itemRecord.AsSpan().SequenceEqual(Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000")),
             "C2 level-four Thief fixture no longer carries the native 42-byte kind1/subtype3 Blindness potion record.");
         Replay(image, trace);
-        Require(fixtureHash == "14c86d82e8b4dfa5965ade9375b4ef745cee52cc1ef68000524ac3cfa67b2fae",
+        Require(fixtureHash == "6acea9644ee8a12db5a26836a1914690fcee4a4872aae20421ed3da1c2599a9d",
             "C2 level-four Thief Blindness potion fixture bytes changed.");
         Console.WriteLine("PASS C2 level-four Thief steals the captured subtype3 Blindness potion from player slot4.");
     }
@@ -732,7 +732,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 Enumerable.Range(0, 4).All(index => ItemStore.Read32(records[ItemStore.Word(records[purse], 43 + index * 5)], 18) == 0),
             "C2 empty-purse attempt no longer starts with the captured four zero-quantity coin records.");
         Replay(image, trace);
-        Require(fixtureHash == "3a5eecb0b2f48a94a8199e514a89e73da5861da2eb5fe5255babcc512cb7e3a8",
+        Require(fixtureHash == "94c48225a75cf940996cea61044c7dc6a6544f08d3fadd07535f5b1dc135d624",
             "C2 level-four Thief empty-purse fixture bytes changed.");
         Console.WriteLine("PASS C2 level-four Thief empty-purse attempt matches the native no-theft result.");
     }
@@ -773,7 +773,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 $"C2 denomination-{denomination} currency-success trace does not have its single funded coin.");
             Replay(image, trace);
         }
-        Require(fixtureHash == "df14b0c0c86e57354e85574a10e77b81930d2b62f10fd1f97c10e179c0ad8b55",
+        Require(fixtureHash == "fb7294fdbc06873c6b69c333ede05056a5a9b7a31e8efa7b2be8b565f6c61e48",
             "C2 level-four Thief currency-success fixture bytes changed.");
         Console.WriteLine("PASS C2 level-four Thief currency theft matches native for all four denominations.");
     }
@@ -806,7 +806,7 @@ public static class EpisodeTwoGeneratedPlayerMeleeSelfTest
                 Convert.FromHexString("0705983a0000000083001100380c00001e0000000000")),
             "C2 level-four Thief no longer starts with the captured kind7/subtype5 slot4 item.");
         Replay(image, trace);
-        Require(fixtureHash == "6d1140cdeb283899da78e8d2896c3efd1e5c58c41f6459aaff9c60ed6a982e34",
+        Require(fixtureHash == "13d9a20d8ad5e452a50d3dab3684e45cf7398dffac364a3d10c5d0317f033ec3",
             "C2 level-four Thief kind7 fixture bytes changed.");
         Console.WriteLine("PASS C2 level-four Thief steals the captured kind7/subtype5 item.");
     }
