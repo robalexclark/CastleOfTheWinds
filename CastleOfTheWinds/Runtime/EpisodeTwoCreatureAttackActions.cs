@@ -206,8 +206,9 @@ internal static class EpisodeTwoCreatureAttackActions
         }
         else if (!perRound && repeats == 1)
         {
-            if (banditArrow) throw new NotSupportedException("C2 Bandit arrow miss text is not recovered.");
-            messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
+            messages.Add(banditArrow
+                ? EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, 0, repeats)
+                : EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
         }
         if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
     }

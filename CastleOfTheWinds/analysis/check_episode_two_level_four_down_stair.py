@@ -308,6 +308,28 @@ for action in range(1, 9):
     seventh_frontier.append(dict(action=action, **snapshot(), position=[frontier_raw[0x4e23], frontier_raw[0x4e22]],
         statusCalls=runtime["status_calls"].copy(), handlerCalls=native["handler_calls"].copy(),
         branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy()))
+arrow_miss = None
+for seed in range(1, 257):
+    restore(fifth_frontier_source)
+    cpu.mem_write(base + 0x4fca, struct.pack("<I", seed))
+    runtime["user_calls"].clear(); runtime["status_calls"].clear()
+    native["handler_calls"].clear(); native["branch_calls"].clear(); native["random_calls"].clear()
+    cpu.mem_write(base + move_stack, struct.pack("<HHH", 0x2f00, world_selector, 2))
+    for register, value in ((UC_X86_REG_CS, player_action_segment["address"] >> 4), (UC_X86_REG_DS, 0xd000),
+                            (UC_X86_REG_SS, 0xd000), (UC_X86_REG_BP, 0xef00), (UC_X86_REG_SP, move_stack)):
+        cpu.reg_write(register, value)
+    cpu.emu_start(player_action_segment["address"], 0, count=10_000_000)
+    if (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(native["native"]["UC_X86_REG_IP"])) != (world_selector, 0x2f00):
+        raise RuntimeError("Native level-five arrow probe did not return through the player action dispatcher")
+    calls = runtime["status_calls"].copy()
+    if any("arrow" in call[1].lower() and "miss" in call[1].lower() for call in calls):
+        frontier_raw = bytes(cpu.mem_read(base, 0x10000))
+        arrow_miss = dict(seed=seed, **snapshot(), position=[frontier_raw[0x4e23], frontier_raw[0x4e22]],
+            statusCalls=calls, handlerCalls=native["handler_calls"].copy(),
+            branchCalls=native["branch_calls"].copy(), randomCalls=native["random_calls"].copy())
+        break
+if arrow_miss is None:
+    raise RuntimeError("Native level-five Bandit arrow miss was not found in the first 256 seeds")
 restore(fifth_frontier_source)
 restore(fifth_source)
 restore(fourth_source)
@@ -319,7 +341,7 @@ result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA
     routeSource=parent["steps"][-1]["output"], actions=actions, steps=steps,
     stairSource=stair_source, transition=transition, followup=followup, secondFollowup=second_followup,
     thirdFollowup=third_followup, fourthFollowup=fourth_followup, fifthFollowup=fifth_followup,
-    fifthFrontier=fifth_frontier, seventhFrontier=seventh_frontier,
+    fifthFrontier=fifth_frontier, seventhFrontier=seventh_frontier, arrowMiss=arrow_miss,
     instructionSlices={"movement": parent["result"]["instructionSlices"]["playerMovement"],
         "playerActionDispatcher": dict(segmentIndex=segments.index(player_action_segment), offset=0, length=0x80,
             sha256=hashlib.sha256(player_action_segment["original"][:0x80]).hexdigest()),
@@ -336,6 +358,7 @@ result = dict(sourceSha256=parent["SOURCE_HASH"], parentFixtureSha256=PARENT_SHA
         "caveBearClockWriter": clock_writer_slice},
     limitations=["One exact native level-four arrival and tile18 route endpoint, followed by this 41-action continuation and the full player-action dispatcher.",
                  "The native dispatcher sentinel and constructor-return hook are both reached; C# matches this seed’s constructor and final stair-action state. This does not establish equivalence for other source states or clock-derived seeds.",
+                 "A deterministic seed sweep from the exact fifth-move frontier captures the first native Bandit arrow miss at seed 11.",
                  "Other level-four source states and uncaptured level-five actions are not covered."])
 result["resultSha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))

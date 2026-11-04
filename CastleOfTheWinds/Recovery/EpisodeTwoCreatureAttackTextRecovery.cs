@@ -78,8 +78,8 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         }
         bool stoneGiantBoulder = species == 24 && type == 29 && hits == 1 && repeats == 1;
         bool arrow = type == 34;
-        if (arrow && (species != 2 || kind != 0x45 || hits != 1 || repeats != 1))
-            throw new NotSupportedException("C2 Bandit arrow text is recovered only for its captured single-hit outcome.");
+        if (arrow && (species != 2 || kind != 0x45 || hits is < 0 or > 1 || repeats != 1))
+            throw new NotSupportedException("C2 Bandit arrow text is recovered only for its captured single-attack outcomes.");
         ushort verb = type switch { 1 => 0x217, 5 or 6 or 7 => 0x21a, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, 34 => 0x3c4, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
         ushort templateId = stoneGiantBoulder || arrow && repeats == 1 ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
             : hits == 0 ? (ushort)0xd5 : (ushort)0xd3;

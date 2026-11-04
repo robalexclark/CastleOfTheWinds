@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -14,8 +15,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
-    const string LevelFourDownStairFixtureHash = "842bfe0334f81028d0e31df13f6efd0337ebd20fba767a028e776a46c5a6d2d2";
-    const string LevelFourDownStairResultHash = "4c610c43b4aede0d11912b3d9e9741af421a4281b208d529ee83293536b26b36";
+    const string LevelFourDownStairFixtureHash = "056466f1ee5905b871b77a49efde3d7b6cc047320131fd7ba8badf4adfc8112f";
+    const string LevelFourDownStairResultHash = "8262bf626bac9e15c6b2883d6c265c53c475da368e441457e2bdfd7e513bb2b5";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -1136,6 +1137,39 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                     branchMove.Message == (expectedMessage.Length == 0 ? null : expectedMessage),
                 $"C2 level-five arrival frontier action {frontier.GetProperty("action").GetUInt16()} differs: data 0x{dataDifference:x4}, heap [{heapDifference}] {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}], allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}.");
         }
+        JsonElement arrowMiss = root.GetProperty("arrowMiss");
+        byte[] arrowMissData = session.World.Player.Data.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(arrowMissData.AsSpan(0x4fca), arrowMiss.GetProperty("seed").GetUInt32());
+        Dictionary<ushort, byte[]> arrowMissRecords = SessionRecords(session).ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var arrowMissObjects = new Dictionary<byte, byte[]>();
+        var arrowMissHandles = new Dictionary<byte, ushort>();
+        for (int index = 1; index <= byte.MaxValue; index++)
+        {
+            ushort handle = ItemStore.Word(arrowMissData, 0x4a66 + index * 2);
+            if (handle == 0) continue;
+            arrowMissObjects.Add((byte)index, arrowMissRecords[handle]);
+            arrowMissHandles.Add((byte)index, handle);
+        }
+        var arrowMissWorld = new RecoveredEpisodeTwoStartWorld(
+            new RecoveredEpisodeTwoNewPlayer(arrowMissData, ItemStore.Word(arrowMissData, 0x4ef0), arrowMissRecords),
+            (short)ItemStore.Word(arrowMissData, 0x0388), (short)ItemStore.Word(arrowMissData, 0x038a),
+            new(arrowMissData[0x4e23], arrowMissData[0x4e22]), arrowMissObjects, arrowMissHandles);
+        var arrowMissSession = new EpisodeTwoStartSession(image, arrowMissWorld, importedPartOne: false,
+            showPartOneStory: false, movementAllowed: true,
+            generatedFloorNextHandle: session.GeneratedFloorNextHandle);
+        EpisodeTwoMoveResult arrowMissMove = arrowMissSession.Move(2);
+        byte[] expectedArrowMissData = Convert.FromHexString(arrowMiss.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> expectedArrowMissRecords = ReadAllocations(arrowMiss.GetProperty("allocations"));
+        Dictionary<ushort, byte[]> actualArrowMissRecords = SessionRecords(arrowMissSession);
+        string expectedArrowMissMessage = string.Join("\n", arrowMiss.GetProperty("statusCalls").EnumerateArray()
+            .Select(call => call[1].GetString()!));
+        Require(BinaryPrimitives.ReadUInt32LittleEndian(arrowMissData.AsSpan(0x4fca)) == arrowMiss.GetProperty("seed").GetUInt32() &&
+                arrowMissMove.Moved && arrowMissSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedArrowMissData.AsSpan(0, 0x6000)) &&
+                arrowMissSession.GeneratedFloorNextHandle == arrowMiss.GetProperty("nextHandle").GetUInt16() &&
+                actualArrowMissRecords.Count == expectedArrowMissRecords.Count && expectedArrowMissRecords.All(pair =>
+                    actualArrowMissRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                arrowMissMove.Message == expectedArrowMissMessage,
+            $"C2 level-five Bandit arrow miss differs: message [{arrowMissMove.Message}] / [{expectedArrowMissMessage}], records {actualArrowMissRecords.Count}/{expectedArrowMissRecords.Count}.");
         JsonElement[] seventhFrontier = root.GetProperty("seventhFrontier").EnumerateArray().ToArray();
         Require(seventhFrontier.Length == 8 && seventhFrontier.Select(value => value.GetProperty("action").GetUInt16())
                     .SequenceEqual(Enumerable.Range(1, 8).Select(value => (ushort)value)),
@@ -1179,7 +1213,7 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                     branchMove.Message == (expectedMessage.Length == 0 ? null : expectedMessage),
                 $"C2 level-five second frontier action {frontier.GetProperty("action").GetUInt16()} differs from native; allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}, records {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}].");
         }
-        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, arrival turn and both eight-direction movement frontiers.");
+        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, arrival turn, two movement frontiers and the Bandit arrow miss.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>
