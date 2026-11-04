@@ -229,6 +229,36 @@ public static class EpisodeTwoItemUseSelfTest
         "0dac5e156c5c09a7f3eb74589986d2f342c0cca497677577aea310f52d9e8dd9", "b0ef2cd6d4cf0ac20e1d3c2344361e9f0de06a62b2fca9113730cb94e01145fb",
         "fddbb728e768e388d7e9629aaf6c3b459fd21c708023e837b92c05606c7011af", "0063164b39bc59cecd9890ab5e929664500596f23d200f4e0c34e0d2323733c5",
     ];
+    static readonly string[] GeneratedFloorActorfulRestoreAttributeModifier2LossFixtureHashes =
+    [
+        "ce1e9231f2859f4fc96784f730938e77fcdee6bf63ad5b6add0ea7f35d491e81", "6b85663e033b8f2c66492d5e21c24072b6331b5f629566d7790a424461fe361a",
+        "d14adb5e205aa3027c0d3c0320ecd86062a912e9c74d4621387848a5e5b908d2", "c70cacc10c2077009a671d1b1fdb96318e9c68d0eee6a9691f77289ee354fef3",
+        "0de3edc20985da1ae97ec00cec642d33a32a0a1dae468768241b68186ca2c264", "3da01934deac4288b38f1e05b8ea64a619971701779498f13a5d0382c1a4212b",
+        "22f562146b604998809f4b1290759a78dcb3c15b365a23fcb55b84097dae2bf5", "a98a468ca790ebabd87327e56c8f0b52a7d8defc647333959ea5a3959bac29e8",
+        "95a6ae596e41471a3bffa5ed298081566833f53a7b0640c3cdc1080dab1d11e8", "b9dd8e4b913686a1785c7ecc62eb3e9be15719c4bf81d9ae2cc273332ba8f36b",
+        "098b93f361eae22079d9e0e3fb717a77cdf243aac479c2fcb3974966d467da9b", "d600091aee3752bc7061d82915aa9079ae5a66a3410c798cfd130781913bf2e5",
+        "194a0b4ae29dbe3184096b97196f68471fb99dae4f35267cff3af0a8293af73a", "d7d45afb1920d6c30b8432bc56d63b2e01fc7e9e65b8547728bc9b5dc04c125a",
+        "1c544f5226c8be3ebcbbe8512e28103359e36a65493d4fbaef8944ffdd0e75a3", "f296dafffdd79439485f07d1160f5e2ef26288951ba76f4e4a3998861dd33089",
+        "ae6ab766d367841c799c48bbd5babdaa4de5ee8ffde192b002dfbbdac68846b2", "321292129d17702f8b360fc83c0aad8f14bbebcfd60a33093bbca1926c8156c6",
+        "faf5faaaff408bdde74520204c5633733f2bedf3a77ad5fdca7bffea1ffda051", "0d8404ea0d781e44d3538bd193743478eef349967f188c39405c8934e4e418ee",
+        "72fec3fda962d63a2f2763ae4d18acd257db11c42666ad6c06bfb906d038df96", "0ef1a2241f7d5c963ce62c49b22cf3e028ca308337aae19fd96a6eb511333da5",
+        "267371c544a9ff34edf03400df7d82e60d731ba71d77d4c5ae8a31698be1cdba", "b0a9f272fe6fe73421e3e984251b15b1ee2fdfcfcec2e08054bf1a1a10e030b1",
+    ];
+    static readonly string[] GeneratedFloorActorfulRestoreAttributeCombinedLossFixtureHashes =
+    [
+        "bb0e441de2902fd57149f6ec8dbbbcaee80f497db8fd6a99830a85f12744c6c6", "17fb1ca483ebac0cce1d682a9e29f627654a83ae2d356db1c6b79c51e3068e61",
+        "a8c0a768d1ee4668ddeeea4e950090c3179c50836081338e6638952d3b308047", "f5415cb8d5cfab7493fccbf4ec1b741621fb009aedfe17d322c4db3440f38104",
+        "c620f2b3a7b15badbda41cad5363a4e21d5992628d51f048493a1d4e37894ef3", "fb7271356c07b4831cf30cf0dca964e724211aa5a4efa5c052daf2ce60b0aec6",
+        "6b8046b0b3dd382fb5a9765722b97518acbedf515cafa55caf020ebfa2e10d95", "8bab3176e33aa5c5c29988e220cdac2e47eaccab3fca9d3b9cadb502d06f1abc",
+        "f57202c2e55ba60d7ed58b4bb149c81b4c45073051bbdbc4eab6a83cbf1363d6", "21958f37f90bc85d4a6ce0532678f96c47866aa1a582983e2b855b2a8227e825",
+        "a814b984a1633e71bba6dac7ada28f9e438118e88b7db359c6ed65fff90b8996", "4622184db43fc6446e924d5603e0af89df0d81ada61ed08745e6b47938189dc7",
+        "815b6a0cb34660218e1312121486b875d63dd0f750927e85012dcb9e24ac4492", "0d1190fd1f8cca2420bf98333d6d9abfa2707cf6f4129ea6fd0262ba1a00a9f1",
+        "b81f3ca54579f26a05ed4e254728980906f4256cf58bec621055ef6ec345817d", "9764dfec490d8d8b9b6f09843290c690730d58fb7853b28e833af4ff62e98b91",
+        "13cda48ac75701fba0a6d6a60ba10aec5c19e66a6ff72393ac7941991e75f98a", "ba63416e6162bc24c8d4bfb8f310e49868d2a771fa5872953bdf348244a02501",
+        "22f82c95039a2cc4ed46cae42418585eaa65f2f88f28b2b7fc392472795d8ba1", "c9ec19438d61fec46ea97839a735ec02195e3f76a310bc386997121afec4a0f8",
+        "f61ae8b16227151d24b657689dea4b5a9c8874edb792e5d1d1df2efd55b55ea8", "8fa6d9cfd4c9a2ff44a86ca7db9f935894455157bae7d15e635b92b8c314af09",
+        "1e1c0361703e1e84c9a6ed06a87c11c48ef94f8febdb47e2db56e1d38070eb5d", "2652e78a7948f5094c8ac6711296fbf918d2e63837c1318eaa2622fc08419dbb",
+    ];
     static readonly string[] GeneratedFloorActorfulPoisonCureFixtureHashes =
     [
         "fafcb11cbce3ec3cfd78952e7562e51a14a1bb87d32277f03dd9f3004cad9c53", "fd4a4a496a5e9689bde8aa6569bd634dbf5af94735fae799e19e8e15101c1de2",
@@ -957,6 +987,26 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorActorfulRestoreAttributeActiveLossFixtureHashes[actorfulRestoreAttributeLossVariant],
                     GeneratedFloorActorfulRestoreAttributeActiveLossFixtureHashes[actorfulRestoreAttributeLossVariant + 1], checked((ushort)floor));
                 actorfulRestoreAttributeLossVariant += 2;
+            }
+        int actorfulRestoreAttributeModifier2LossVariant = 0;
+        foreach (int floor in new[] { 3, 4, 5 })
+            foreach (int subtype in new[] { 23, 24, 25, 26 })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-restore-attribute-active-modifier2-loss-level{floor}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulRestoreAttributeModifier2LossFixtureHashes[actorfulRestoreAttributeModifier2LossVariant],
+                    GeneratedFloorActorfulRestoreAttributeModifier2LossFixtureHashes[actorfulRestoreAttributeModifier2LossVariant + 1], checked((ushort)floor));
+                actorfulRestoreAttributeModifier2LossVariant += 2;
+            }
+        int actorfulRestoreAttributeCombinedLossVariant = 0;
+        foreach (int floor in new[] { 3, 4, 5 })
+            foreach (int subtype in new[] { 23, 24, 25, 26 })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-restore-attribute-active-combined-loss-level{floor}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulRestoreAttributeCombinedLossFixtureHashes[actorfulRestoreAttributeCombinedLossVariant],
+                    GeneratedFloorActorfulRestoreAttributeCombinedLossFixtureHashes[actorfulRestoreAttributeCombinedLossVariant + 1], checked((ushort)floor));
+                actorfulRestoreAttributeCombinedLossVariant += 2;
             }
         int actorfulPoisonVariant = 0;
         foreach (int floor in new[] { 3, 4, 5 })
@@ -3723,10 +3773,14 @@ public static class EpisodeTwoItemUseSelfTest
         bool restoreAttributeActiveLoss = setup.TryGetProperty("preparedModifierLoss", out JsonElement preparedLoss) &&
             preparedLoss.ValueKind == JsonValueKind.Object;
         if (restoreAttributeActiveLoss)
+        {
+            int preparedModifier4 = preparedLoss.TryGetProperty("modifier4", out JsonElement modifier4Value) ? modifier4Value.GetInt32() : 0;
+            int preparedModifier2 = preparedLoss.TryGetProperty("modifier2", out JsonElement modifier2Value) ? modifier2Value.GetInt32() : 0;
             Require(preparedLoss.GetProperty("attribute").GetInt32() == subtype - 23 &&
-                    preparedLoss.GetProperty("modifier4").GetInt32() == -5 &&
+                    (preparedModifier4, preparedModifier2) is (-5, 0) or (0, -5) or (-3, -2) &&
                     preparedLoss.GetProperty("call").GetString() == "1068:1094",
                 "C2 actorful Restore Attribute fixture lost its native Modifier4 preparation.");
+        }
         string expectedMessage = itemKind switch
         {
             "water" => EpisodeTwoItemUseRules.NoEffectMessage,
@@ -3756,6 +3810,12 @@ public static class EpisodeTwoItemUseSelfTest
             },
             _ => "You feel healthier!"
         };
+        if (restoreAttributeActiveLoss)
+            expectedMessage = subtype switch
+            {
+                23 => "You feel stronger!", 24 => "You feel smarter!", 25 => "You feel hardier!", 26 => "You feel nimbler!",
+                _ => throw new InvalidDataException("Unknown generated-floor Restore Attribute potion.")
+            };
         bool healingRecord = (itemKindId, subtype) is (1, 2) or (1, 10) or (1, 16) or (1, 27) or (2, 5) or (2, 31);
         bool manaRecord = itemKindId == 1 && subtype is 12 or 17 or 28;
         bool neutralizePoisonRecord = (itemKindId, subtype) is (1, 11) or (2, 15);
@@ -3812,11 +3872,14 @@ public static class EpisodeTwoItemUseSelfTest
                 $"C2 stacked resistance subtype{subtype} native queue or counter result changed.");
         }
         JsonElement statusCalls = trace.GetProperty("statusCalls");
-        bool expectedStatus = expectedMessage.Length == 0
-            ? statusCalls.GetArrayLength() == 0
-            : statusCalls.GetArrayLength() == 1 &&
-              statusCalls[0][0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" or "shield-scroll" ? 0 : 1) &&
-              statusCalls[0][1].GetString() == expectedMessage;
+        int expectedStatusCount = restoreAttributeActiveLoss
+            ? (preparedLoss.TryGetProperty("modifier4", out JsonElement restoreModifier4) && restoreModifier4.GetInt32() < 0 ? 1 : 0) +
+              (preparedLoss.TryGetProperty("modifier2", out JsonElement restoreModifier2) && restoreModifier2.GetInt32() < 0 ? 1 : 0)
+            : expectedMessage.Length == 0 ? 0 : 1;
+        bool expectedStatus = statusCalls.GetArrayLength() == expectedStatusCount &&
+            (expectedStatusCount == 0 || statusCalls.EnumerateArray().All(call =>
+                call[0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" or "shield-scroll" ? 0 : 1) &&
+                call[1].GetString() == expectedMessage));
         Require(setup.GetProperty("level").GetInt32() == level &&
                 setup.GetProperty("dimensions")[0].GetInt32() == dimension && setup.GetProperty("dimensions")[1].GetInt32() == dimension &&
                 trace.GetProperty("nativeReturn").GetInt32() ==
@@ -3901,7 +3964,8 @@ public static class EpisodeTwoItemUseSelfTest
         int firstDataDifference = -1;
         for (int index = 0; index < 0x6000; index++)
             if (after.Player.Data[index] != expectedData[index]) { firstDataDifference = index; break; }
-        Require(result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage]) &&
+            Require(result.Messages.SequenceEqual(itemKind == "restore-attribute" && expectedStatusCount > 1
+                        ? Enumerable.Repeat(expectedMessage, expectedStatusCount) : expectedMessage.Length == 0 ? [] : [expectedMessage]) &&
                 result.State.Bag.All(item => item.Handle != handle) &&
                 firstDataDifference < 0,
             $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +

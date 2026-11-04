@@ -1,6 +1,6 @@
 # Reconstruction evidence — 2026-10-15
 
-Current generated-dungeon item-use boundary (updated 2026-11-04): levels3–5 support the captured actorless item states plus actorful healing, mana restoration, all eight attribute-change potions, Restore Attribute potions for no-penalty and native-prepared Modifier4 -5 states and active-poison cures documented in `INTEGRATION_STATUS.md`. Actorful cures are limited to six native data/heap/item fingerprints; level-five native use returns0 while applying the cure. Uncaptured actor states still refuse explicitly. Generated levels6 and10–20 remain guarded.
+Current generated-dungeon item-use boundary (updated 2026-11-04): levels3–5 support the captured actorless item states plus actorful healing, mana restoration, all eight attribute-change potions, Restore Attribute potions for no penalty and three loss states prepared through native `1068:1094` (Modifier4 -5, Modifier2 -5, and combined -3/-2) and active-poison cures documented in `INTEGRATION_STATUS.md`. Actorful cures are limited to six native data/heap/item fingerprints; level-five native use returns0 while applying the cure. Uncaptured actor states still refuse explicitly. Generated levels6 and10–20 remain guarded.
 
 ## Source identity
 

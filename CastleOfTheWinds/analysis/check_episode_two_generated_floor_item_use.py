@@ -34,11 +34,16 @@ parser.add_argument("--actorful", action="store_true",
                     help="use a captured level-three through level-five actorful source for a supported item")
 parser.add_argument("--active-loss", action="store_true",
                     help="apply native Modifier4 -5 before an actorful Restore Attribute potion")
+parser.add_argument("--modifier2-loss", action="store_true",
+                    help="apply native Modifier2 -5 before an actorful Restore Attribute potion")
+parser.add_argument("--combined-loss", action="store_true",
+                    help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
 if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute") or args.repeat_active):
     parser.error("--actorful currently uses captured level-three through level-five healing, mana, poison-cure or attribute potions")
-if args.active_loss and (not args.actorful or args.item != "restore-attribute"):
-    parser.error("--active-loss is supported only for an actorful Restore Attribute potion")
+loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
+if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
+    parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -106,7 +111,7 @@ if args.actorful and args.item == "neutralize-poison":
 elif args.actorful and args.item == "attribute-change":
     output_name = f"episode-2-generated-floor-actorful-attribute-change-level{args.level}-subtype{args.subtype}-oracle.json.gz"
 elif args.actorful and args.item == "restore-attribute":
-    suffix = "-active-loss" if args.active_loss else ""
+    suffix = "-active-loss" if args.active_loss else "-active-modifier2-loss" if args.modifier2_loss else "-active-combined-loss" if args.combined_loss else ""
     output_name = f"episode-2-generated-floor-actorful-restore-attribute{suffix}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
@@ -252,6 +257,13 @@ kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-cha
 if args.active_loss:
     attribute = args.subtype - 23
     call(13, 0x1094, [0, 4, 0xFFFB, attribute + 4])
+elif args.modifier2_loss:
+    attribute = args.subtype - 23
+    call(13, 0x1094, [0, 2, 0xFFFB, attribute + 4])
+elif args.combined_loss:
+    attribute = args.subtype - 23
+    call(13, 0x1094, [0, 4, 0xFFFD, attribute + 4])
+    call(13, 0x1094, [0, 2, 0xFFFE, attribute + 4])
 item_handle = call(10, 0x07C0, [64, subtype, kind, 0])
 assert item_handle not in before_handles
 
@@ -421,8 +433,10 @@ if args.item == "blindness-potion" and args.repeat_active:
         native["status_calls"][message_count:] == []
 attribute_messages = {34: "You feel weaker!", 35: "You feel stupider!", 36: "You feel frailer!", 37: "You feel clumsier!",
                       38: "You feel stronger!", 39: "You feel smarter!", 40: "You feel hardier!", 41: "You feel nimbler!"}
-expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and args.active_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
-expected_status_calls = [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") or args.item == "restore-attribute" and not args.active_loss else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
+restore_loss = args.active_loss or args.modifier2_loss or args.combined_loss
+expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
+restore_message_count = 2 if args.combined_loss else 1 if restore_loss else 0
+expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
 assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
     f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + 100
@@ -459,7 +473,9 @@ trace = dict(
                actorfulSourceFixtureSha256=hashlib.sha256(actorful_path.read_bytes()).hexdigest() if actorful_source else None,
                actorfulSourceTrace=actorful_source_trace,
                item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,
-               preparedModifierLoss=dict(attribute=args.subtype - 23, modifier4=-5, call="1068:1094") if args.active_loss else None,
+               preparedModifierLoss=dict(attribute=args.subtype - 23, modifier4=-5, call="1068:1094") if args.active_loss else
+                   dict(attribute=args.subtype - 23, modifier2=-5, call="1068:1094") if args.modifier2_loss else
+                   dict(attribute=args.subtype - 23, modifier4=-3, modifier2=-2, call="1068:1094") if args.combined_loss else None,
                calendarHour=args.calendar_hour,
                initialMana=struct.unpack_from("<h", before_data, 0x4E06)[0],
                expectedMana=struct.unpack_from("<h", after_data, 0x4E06)[0], maximumMana=struct.unpack_from("<h", before_data, 0x4E08)[0],
