@@ -7062,7 +7062,21 @@ public sealed class EpisodeTwoStartSession
             byte manaSubtype = source.Record(handle)[1];
             bool capturedManaState = (currentMana, maxManaForItemUse, manaSubtype) is
                 (0, 5, 12 or 17 or 28) or (15, 50, 12 or 28) or (30, 50, 17) or (45, 50, 12);
-            bool generatedFloorMana = restoreMana && generatedFloorShape && generatedFloorEmptyActorList && capturedManaState;
+            string manaDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
+            string manaHeapHash = HashWorldHeap(world);
+            bool generatedFloorActorfulMana = restoreMana && generatedFloorShape &&
+                (level, manaDataHash, manaHeapHash) is
+                    (3, "1250b192a6aea670c3a87d7c6d5a3d438b4c5a14001cb2b0f7eebe7bbcf4ea96", "85690ae8d55fde308ec16d5dcb4428ec3e745bcee1d9ee2c84721b8d0e0986c9") or
+                    (3, "1250b192a6aea670c3a87d7c6d5a3d438b4c5a14001cb2b0f7eebe7bbcf4ea96", "6fe4a9219b0abfce954dd95f87793a1808866b549ff5bc3d7aba52c7bb59e60f") or
+                    (3, "1250b192a6aea670c3a87d7c6d5a3d438b4c5a14001cb2b0f7eebe7bbcf4ea96", "15c2e514210a5f5bf11dd734511daec2d285ec87c3ee60c4cb32d36bb80871c0") or
+                    (4, "817bca8f6486fe5507ceecb9d0933dc84cb3ba9ebb53e94e1357137504b54328", "c0406f05214bd5a1efbe1e7d26da9ec4351b2af26c81ef867068274e55061187") or
+                    (4, "817bca8f6486fe5507ceecb9d0933dc84cb3ba9ebb53e94e1357137504b54328", "8bbabd5462a72c3835e8d96efd38aac4c3e1a7bb49abe5926208508d9855a4b1") or
+                    (4, "817bca8f6486fe5507ceecb9d0933dc84cb3ba9ebb53e94e1357137504b54328", "9b2d660ae28cb1a78cde507b04dda41a5d602dfe26704c2db3e902e127da4720") or
+                    (5, "7ce47a767c9272670019d4172e5c7add9003c42df870e0762f2caacfb8fba6d5", "90a0db5c23d370a51f9b70796b614c9d6fef95e345181f55fec86e6f4644d6df") or
+                    (5, "7ce47a767c9272670019d4172e5c7add9003c42df870e0762f2caacfb8fba6d5", "5adc19abfe37c1ec358bceced64a78654e408dc8c8c24fd198f5401f2a595c32") or
+                    (5, "7ce47a767c9272670019d4172e5c7add9003c42df870e0762f2caacfb8fba6d5", "80713622272d60347b86c41bcfcdd81cea50e4a2d818592f066691f06abc42c7");
+            bool generatedFloorMana = restoreMana && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulMana) && capturedManaState;
             bool generatedFloorPoison = neutralizePoison && generatedFloorShape && generatedFloorEmptyActorList &&
                 Word(world.Player.Data, 0x40C) == 0 && Word(world.Player.Data, 0x40E) == 0;
             bool generatedFloorAttributeChange = attributeChangePotion && generatedFloorShape && generatedFloorEmptyActorList;
@@ -7291,8 +7305,9 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                byte[][] actors = generatedFloorActorfulHealing ? ReadScheduledActors(data, items) : [];
-                if (!generatedFloorActorfulHealing && Word(data, 0x4FD2) != 0 ||
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana;
+                byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
+                if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,
                         new(data[0x4E23], data[0x4E22]), actorMessages, out _) ||
                     actorMessages.Count != 0)

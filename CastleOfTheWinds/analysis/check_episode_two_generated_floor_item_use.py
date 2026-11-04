@@ -33,8 +33,8 @@ parser.add_argument("--calendar-hour", type=int, choices=range(10),
 parser.add_argument("--actorful", action="store_true",
                     help="use a captured level-three, four or five actorful source for a healing item")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item != "healing" or args.repeat_active):
-    parser.error("--actorful currently uses captured level-three through level-five generated-floor healing sources")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana") or args.repeat_active):
+    parser.error("--actorful currently uses captured level-three through level-five healing or mana items")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -99,7 +99,9 @@ if not 0 <= args.health <= args.maximum_health <= 32767:
 health_suffix = "" if (args.health, args.maximum_health) == (8, 10) else f"-health{args.health}-max{args.maximum_health}"
 if args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
-                   if (args.kind, args.subtype) == (1, 2) else
+                   if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
+                   f"episode-2-generated-floor-actorful-{args.item}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
+                   if args.item == "mana" else
                    f"episode-2-generated-floor-actorful-healing-level{args.level}-kind{args.kind}-subtype{args.subtype}-oracle.json.gz")
 elif args.item == "water":
     output_name = "episode-2-generated-floor-item-use-oracle.json.gz" if args.level == 3 else f"episode-2-generated-floor-item-use-level{args.level}-oracle.json.gz"
