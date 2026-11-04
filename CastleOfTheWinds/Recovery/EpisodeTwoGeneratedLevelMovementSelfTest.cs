@@ -4441,6 +4441,57 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         byte[] finalData = session.World.Player.Data;
         if (finalData[0x4E23] != 29 || finalData[0x4E22] != 12 || finalData[0x0CF2 + (12 * 64 + 29) * 3] != 0x13)
             throw new InvalidDataException("C2 alternate-seed native route did not end on the level-five down stair.");
+        string stairFrontierPath = Path.Combine(rootPath, "episode-2-generated-level5-stair-frontier-oracle.json.gz");
+        byte[] stairFrontierBytes = File.ReadAllBytes(stairFrontierPath);
+        if (Convert.ToHexStringLower(SHA256.HashData(stairFrontierBytes)) != "7d23e2213fb02d8fa21047ee8771841db4be85689e38b9d90365ad69259567ee")
+            throw new InvalidDataException("C2 level-five stair-frontier fixture bytes changed.");
+        using var stairFrontierStream = new MemoryStream(stairFrontierBytes);
+        using var stairFrontierGzip = new GZipStream(stairFrontierStream, CompressionMode.Decompress);
+        using JsonDocument stairFrontierDocument = JsonDocument.Parse(stairFrontierGzip);
+        JsonElement stairFrontier = stairFrontierDocument.RootElement;
+        if (stairFrontier.GetProperty("parentFixtureSha256").GetString() != routeFixtureHash ||
+            stairFrontier.GetProperty("parentResultSha256").GetString() != route.GetProperty("resultSha256").GetString() ||
+            stairFrontier.GetProperty("resultSha256").GetString() != "bd692ee6f6c13972c2ac04b8dcf45c2726e1984e340b7a972055dd0711183381" ||
+            stairFrontier.GetProperty("cases").GetArrayLength() != 8)
+            throw new InvalidDataException("C2 level-five stair-frontier fixture lineage changed.");
+        int matchedStairFrontier = 0;
+        foreach (JsonElement frontier in stairFrontier.GetProperty("cases").EnumerateArray())
+        {
+            byte[] branchData = finalData.ToArray();
+            Dictionary<ushort, byte[]> branchRecords = session.World.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            Dictionary<byte, ushort> branchObjectHandles = session.World.ObjectHandles.ToDictionary();
+            var branchObjects = branchObjectHandles.ToDictionary(pair => pair.Key, pair => branchRecords[pair.Value]);
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4EF0), branchRecords),
+                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038A),
+                new(branchData[0x4E23], branchData[0x4E22]), branchObjects, branchObjectHandles);
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true,
+                readLocalClock: () => new DateTime(2026, 10, 23, 10, 20, 30, 400),
+                startupTimeZone: StartupClockRules.CompiledDefault,
+                generatedFloorNextHandle: session.GeneratedFloorNextHandle);
+            EpisodeTwoMoveResult branchMove = branchSession.Move(frontier.GetProperty("action").GetUInt16());
+            JsonElement state = frontier.GetProperty("output");
+            byte[] expectedData = Convert.FromHexString(state.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(state.GetProperty("allocations"));
+            JsonElement expectedPlayer = state.GetProperty("player");
+            string expectedMessage = string.Join("\n", frontier.GetProperty("statusDelta").EnumerateArray()
+                .Select(call => call[1].GetString()));
+            bool recordsMatch = expectedRecords.Count == branchSession.World.Player.Items.Count &&
+                expectedRecords.All(pair => branchSession.World.Player.Items.TryGetValue(pair.Key, out byte[]? record) &&
+                    record.AsSpan().SequenceEqual(pair.Value));
+            int difference = Enumerable.Range(0, 0x6000).FirstOrDefault(offset =>
+                branchSession.World.Player.Data[offset] != expectedData[offset], -1);
+            if (!branchMove.Moved || frontier.GetProperty("nativeReturn").GetInt32() == 0 ||
+                (branchMove.Message ?? "") != expectedMessage || difference >= 0 || !recordsMatch ||
+                branchSession.GeneratedFloorNextHandle != state.GetProperty("nextHandle").GetUInt16() ||
+                branchSession.World.Player.Data[0x4E23] != expectedPlayer.GetProperty("x").GetByte() ||
+                branchSession.World.Player.Data[0x4E22] != expectedPlayer.GetProperty("y").GetByte() ||
+                ItemStore.Word(branchSession.World.Player.Data, 0x4E02) != unchecked((ushort)expectedPlayer.GetProperty("health").GetInt32()))
+                throw new InvalidDataException($"C2 level-five stair frontier action{frontier.GetProperty("action").GetUInt16()} differs from native: moved={branchMove.Moved}, position=({branchSession.World.Player.Data[0x4E23]},{branchSession.World.Player.Data[0x4E22]})/({expectedPlayer.GetProperty("x").GetByte()},{expectedPlayer.GetProperty("y").GetByte()}), health={ItemStore.Word(branchSession.World.Player.Data, 0x4E02)}/{expectedPlayer.GetProperty("health").GetInt32()}, dataDifference={(difference < 0 ? "none" : $"{difference:x4}")}, recordsMatch={recordsMatch}, message='{branchMove.Message}'/'{expectedMessage}'.");
+            matchedStairFrontier++;
+        }
+        if (matchedStairFrontier != 8) throw new InvalidDataException("C2 level-five stair frontier is incomplete.");
         if (!descent.GetProperty("dispatcherReturned").GetBoolean() ||
             descent.GetProperty("dispatcherStop").ValueKind != JsonValueKind.Null ||
             descent.GetProperty("stages").EnumerateObject().Select(stage => stage.Name).SequenceEqual(
@@ -4836,7 +4887,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 throw new InvalidDataException($"C2 alternate-seed tenth level-six action{action} after north/north/north/east/south/south/southwest/southwest/southwest differs from native: moved={moveResult.Moved}/{expectedMoved}, position=({moveData[0x4e23]},{moveData[0x4e22]})/({expectedMoveData[0x4e23]},{expectedMoveData[0x4e22]}), records={branchSession.World.Player.Items.Count}/{expectedMoveRecords.Count} match={moveRecordsMatch}, message='{moveResult.Message}'/'{moveMessage}'.");
             matchedTenthMoves++;
         }
-        Console.WriteLine($"PASS C2 alternate level-five seed route: all 36 actions, descent and all {matchedFirstMoves + matchedSecondMoves + matchedThirdMoves + matchedFourthMoves + matchedFifthMoves + matchedSixthMoves + matchedSeventhMoves + matchedEighthMoves + matchedNinthMoves + matchedTenthMoves} captured level-six frontier directions match native gameplay data, position, logical records and allocator.");
+        Console.WriteLine($"PASS C2 alternate level-five seed route: 36 actions, eight stair-tile directions, descent and all {matchedFirstMoves + matchedSecondMoves + matchedThirdMoves + matchedFourthMoves + matchedFifthMoves + matchedSixthMoves + matchedSeventhMoves + matchedEighthMoves + matchedNinthMoves + matchedTenthMoves} captured level-six frontier directions match native gameplay data, position, logical records and allocator.");
     }
 
     static void CheckLevelFiveSeedCorridorAlt43Search(NeImage image)

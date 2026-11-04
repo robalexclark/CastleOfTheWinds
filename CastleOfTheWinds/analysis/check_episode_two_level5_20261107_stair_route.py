@@ -19,6 +19,7 @@ EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 PARENT = EVIDENCE / "episode-2-generated-level-generator-level5-alt-seed-20261107.json.gz"
 PARENT_HASH = "8b2fcbb4861b2949d8c62fcb6f7a204e87f6495d74b7ac9b954d323598397528"
 OUTPUT = EVIDENCE / "episode-2-generated-level5-20261107-stair-route-oracle.json.gz"
+FRONTIER_OUTPUT = EVIDENCE / "episode-2-generated-level5-stair-frontier-oracle.json.gz"
 TRANSITION_FILES = [EVIDENCE / name for name in (
     "episode-2-generated-level-transition-oracle.json.gz",
     "episode-2-generated-teleport-scroll-oracle.json.gz")]
@@ -299,6 +300,59 @@ for target_x, target_y in route[1:]:
 
 if player()["x"] != 29 or player()["y"] != 12 or tile(29, 12) != 0x13:
     raise AssertionError("Native route did not reach the captured level-five down stair.")
+
+def global_allocations_snapshot():
+    return [dict(handle=handle, **block, hex=bytes(cpu.mem_read(block["segment"] * 16 + block["offset"],
+        block["length"])).hex()) for handle, block in sorted(runtime["global_blocks"].items())]
+
+stair_source = snapshot(0, "stair", 0xFFFF, set())
+stair_globals = global_allocations_snapshot()
+stair_reusable = reusable_local_blocks.copy()
+stair_locks = local_lock_counts.copy()
+stair_compactions = local_heap_compactions.copy()
+
+def restore_snapshot(value, global_allocations):
+    raw = bytes.fromhex(value["dataSegment"])
+    cpu.mem_write(base, raw)
+    heap.clear()
+    for allocation in value["allocations"]:
+        handle = allocation["handle"]
+        record = bytes.fromhex(allocation["hex"])
+        pointer = struct.unpack_from("<H", raw, handle)[0]
+        heap[handle] = pointer, len(record)
+        cpu.mem_write(base + pointer, record)
+    runtime["next_handle"], runtime["next_pointer"] = value["nextHandle"], value["nextPointer"]
+    reusable_local_blocks[:] = stair_reusable
+    local_lock_counts.clear(); local_lock_counts.update(stair_locks)
+    local_heap_compactions[:] = stair_compactions
+    for allocation in global_allocations:
+        block = runtime["global_blocks"][allocation["handle"]]
+        if (block["segment"], block["offset"], block["length"]) != (
+                allocation["segment"], allocation["offset"], allocation["length"]):
+            raise AssertionError("Native stair-frontier GlobalAlloc layout changed.")
+        cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(allocation["hex"]))
+
+stair_frontier = []
+for action in range(1, 9):
+    restore_snapshot(stair_source, stair_globals)
+    minimum = [0xFFFF]
+    hook = cpu.hook_add(UC_HOOK_CODE, lambda uc, _a, _s, _u: minimum.__setitem__(0, min(minimum[0], uc.reg_read(UC_X86_REG_SP))))
+    written = set()
+    write_hook = cpu.hook_add(UC_HOOK_MEM_WRITE,
+        lambda _uc, _access, address, size, _value, _user: written.update(
+            offset for offset in range(address - base, address - base + size) if 0xA000 <= offset < 0xAFFA))
+    runtime["status_calls"].clear(); runtime["user_calls"].clear()
+    try:
+        harness["invoke_player_action"](action)
+    finally:
+        cpu.hook_del(write_hook)
+        cpu.hook_del(hook)
+    stair_frontier.append(dict(action=action, nativeReturn=cpu.reg_read(native["UC_X86_REG_AX"]),
+                               output=snapshot(action, "move", minimum[0], written),
+                               globalAllocations=global_allocations_snapshot(),
+                               statusDelta=runtime["status_calls"].copy(),
+                               userDelta=runtime["user_calls"].copy()))
+restore_snapshot(stair_source, stair_globals)
 runtime["status_calls"].clear(); runtime["user_calls"].clear()
 world_segment = segments[7]
 generator_inputs = []
@@ -399,7 +453,8 @@ if stack_overlaps:
     raise AssertionError(("C2 level-six native stack overwrote live LocalAlloc records", stack_overlaps[:10]))
 fixture = dict(sourceSha256=parent["sourceSha256"], parentFixtureSha256=PARENT_HASH,
                parentResultSha256=parent["resultSha256"], entry=dict(x=12, y=24), stair=dict(x=29, y=12),
-               steps=steps, descent=dict(action=10, generatorInput=generator_inputs[0],
+               steps=steps,
+               descent=dict(action=10, generatorInput=generator_inputs[0],
                                          baseRoomStage=base_room_stages[0],
                                          stages=harness["stage_captures"][6],
                                          containerCalls=harness["container_calls"][6],
@@ -421,11 +476,19 @@ fixture = dict(sourceSha256=parent["sourceSha256"], parentFixtureSha256=PARENT_H
                                          statusCalls=runtime["status_calls"].copy(), userCalls=runtime["user_calls"].copy()),
                limitations=["This is one native movement/Search route on one pinned level-five constructor seed.",
                             "Stair descent captures one exact level-five source and does not establish other source states or general reachability.",
-                            "To keep the action10 stack arguments from overwriting live handle 0x6050 at DS:C000, the harness relocates that unlocked block to DS:7100; this is emulator setup.",
                             "LocalAlloc handle identities and placement are emulator shims; the original C2 dungeon, population, and item-factory instructions execute natively.",
                             "Each action uses the original dispatcher and unforced native RNG."])
 fixture["resultSha256"] = hashlib.sha256(json.dumps(fixture, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 OUTPUT.write_bytes(gzip.compress(json.dumps(fixture, separators=(",", ":")).encode(), compresslevel=9, mtime=0))
+frontier_fixture = dict(sourceSha256=fixture["sourceSha256"],
+                        parentFixtureSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
+                        parentResultSha256=fixture["resultSha256"],
+                        source=stair_source, globalAllocations=stair_globals, cases=stair_frontier,
+                        limitations=["Eight native directional actions from the level-five stair tile on this pinned constructor seed.",
+                                      "The route source and actor roster are exact-state evidence; other seeds and later states are not covered.",
+                                      "The native action10 transition is a separate fixture and is not part of this movement frontier."])
+frontier_fixture["resultSha256"] = hashlib.sha256(json.dumps(frontier_fixture, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+FRONTIER_OUTPUT.write_bytes(gzip.compress(json.dumps(frontier_fixture, separators=(",", ":")).encode(), compresslevel=9, mtime=0))
 print(json.dumps(dict(output=str(OUTPUT), compressedSha256=hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
                       resultSha256=fixture["resultSha256"], steps=len(steps), final=player(),
                       searches=sum(step["kind"] == "search" for step in steps),
@@ -433,4 +496,7 @@ print(json.dumps(dict(output=str(OUTPUT), compressedSha256=hashlib.sha256(OUTPUT
                       level6Stages=list(fixture["descent"]["stages"]),
                       level6Records=len(descent_allocations),
                       localHeapCompactions=local_heap_compactions,
+                      frontierOutput=str(FRONTIER_OUTPUT),
+                      frontierCompressedSha256=hashlib.sha256(FRONTIER_OUTPUT.read_bytes()).hexdigest(),
+                      frontierResultSha256=frontier_fixture["resultSha256"],
                       stairTile=tile(29, 12)), indent=2))
