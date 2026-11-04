@@ -7132,7 +7132,19 @@ public sealed class EpisodeTwoStartSession
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "9b439cd60a6823d1eba87e6253682ba53f7fe789945574ffaddba7c32e1e9340") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "a78261587b360696d61f0c2e57556f8116d2ccc1cce171aae95aeead44047746") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "90e6e51e3924fa108f1ecb68b1e01d4850a7385032d9cecd132be6f58bf4ea5e") or
-                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "8821b0a36eefa16c6e0a8cda391babc73326315beb59fffce141961889f7cd5a");
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "8821b0a36eefa16c6e0a8cda391babc73326315beb59fffce141961889f7cd5a") or
+                    (3, "e2c5150bfc8d23822a65d06ebba17bd28d63ee3098ed2f9f12c8ac124bf036dd", "ada6c137a776e1922203025406c6e3e511f99600bfc0730b2cc362411b806cc7") or
+                    (3, "862021c2d00b8c1faf93bca9a52ade77b81e5f07ebc4ca74ad771749e2b93978", "4ddbfcf85407b3b8de70b37786cf873908444ab8bc08853c4c6928d23fa7f126") or
+                    (3, "a050ec5b918fafcdc39b9992276ec29597476e4380e1778e9c02ec640a9fb698", "ba997a7ff18dc87746653d47f620db640c2ed53351861caae0e13790b4cac2a0") or
+                    (3, "26785e02461b00e2675385c0a272a85851e5daa540c47c311d6361bbd181a1a1", "8d7d427a27e5879167fa37123fdd34e8c50b9dac7c529a4d3d3f882dbc5947ba") or
+                    (4, "908503d9957a10d637377f0ac6c9c42598c8aeefacb15af041b519611112c975", "17ecd822adb83954597aa320142d2cc61d9918d68ecea57df541897ad211ff5c") or
+                    (4, "a1c02f8ae9507a101c713670eed0668633d37cee620e53c0f3e07dc4be143d2e", "3fdf76b7553ead84670ff7b6fb51cd25587fe93c39374f03243566e3d3e049a2") or
+                    (4, "c782643d755d49461c644f8117eb7f89a84deadcef8b7747200fbdeff86b0147", "be0247ff0c6c0aeb013ec8260c3c27557389c0772065c8f4bed7816b7953ef94") or
+                    (4, "9f3d611d7f043f664303afb1bcac528665b4d6dcfcec32e284613eade27fc974", "3681c2510471c20be9671565e0563cab9ec5b3ac256ca05f986dfbc05f910333") or
+                    (5, "f0bfe9eef32a1c9cc5a45f7b1ae8554fc1003c9724f0f78581ff6444521b2d34", "9b439cd60a6823d1eba87e6253682ba53f7fe789945574ffaddba7c32e1e9340") or
+                    (5, "da8a92511ba75e28f04bfa5133cebbadd2dfca8a97b4e221c7eb4b452c1321af", "a78261587b360696d61f0c2e57556f8116d2ccc1cce171aae95aeead44047746") or
+                    (5, "aac3c3afb14d478035bc2626fe4ea5178aaa3f1eec1dffd0e3cc880924ae9368", "90e6e51e3924fa108f1ecb68b1e01d4850a7385032d9cecd132be6f58bf4ea5e") or
+                    (5, "de003ee5292f8360abcb186eb004b5619f0096984dbfbd8ca63bd9c073f52a0f", "8821b0a36eefa16c6e0a8cda391babc73326315beb59fffce141961889f7cd5a");
             bool generatedFloorRestoreAttribute = restoreAttributePotion && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulRestoreAttribute);
             bool generatedFloorMapScroll = (mapQuadrant || mapLevel) && generatedFloorShape && generatedFloorEmptyActorList;
