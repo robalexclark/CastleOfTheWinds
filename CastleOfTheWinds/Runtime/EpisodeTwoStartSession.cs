@@ -5008,8 +5008,9 @@ public sealed class EpisodeTwoStartSession
             }
             else if (actor[1] == 23 && !allowCapturedLevelFiveArrivalCaveBearClock && (actor[10] & 1) == 0 && due < now)
             {
-                if (actor[22] != 8 || actor[23] != 48 || due != now - 0x25)
-                    throw new NotSupportedException("C2 inactive Cave Bear due clock sync is not recovered outside the captured level-five arrival.");
+                if (Word(data, 0x0096) != 5 || actor[22] != 8 || actor[23] != 48 ||
+                    due != now - 0x25 && due != now - 0x4b)
+                    throw new NotSupportedException("C2 inactive Cave Bear due clock sync is only recovered at its captured floor coordinate and clock offsets.");
                 BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             }
             else if ((allowCapturedLevelTwentyTenthFrontier || allowCapturedLevelTwentyEleventhFrontier) &&
