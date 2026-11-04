@@ -16,10 +16,8 @@ public static class EpisodeTwoEntityGraphicsRules
         if (data.Length != 65536 || actor.Length < 24 || creatureDefinitions.Length < 0xc9 + 256 * 0x12)
             throw new ArgumentException("Expected C2 world, actor record and creature definitions.");
         byte species = actor[1];
-        return (creatureDefinitions[0xc9 + species * 0x12 + 1] & 0x80) == 0 &&
-            (actor[10] & 1) != 0 && (actor[21] == 0xff
-                ? actor[23] >= data[0x4e23]
-                : actor[21] >= 4);
+        return EntityGraphicsRules.IsMirrored(actor,
+            BinaryPrimitives.ReadUInt16LittleEndian(creatureDefinitions.AsSpan(0xc9 + species * 0x12)), data[0x4e23]);
     }
 
     public static bool IsVisible(byte[] data, MapPosition target, byte species,
