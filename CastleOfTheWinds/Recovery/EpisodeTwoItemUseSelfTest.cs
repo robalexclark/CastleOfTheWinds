@@ -86,6 +86,12 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorActorfulLevitationLevelFourResultHash = "2d32a9a7ae142f334de71eb09a36e81d1f5a0c5ea17a62af16e36f1dac582ee5";
     const string GeneratedFloorActorfulLevitationLevelFiveFixtureHash = "2a77f2da6d1c09e8c4ba2df352718ba5b92651fa3c36373c942e11ed2550d2ba";
     const string GeneratedFloorActorfulLevitationLevelFiveResultHash = "c87a4ac0649b347a3d99280adfc768dd21170b5edf9934b3842d05b984657010";
+    const string GeneratedFloorActorfulMonsterDetectionFixtureHash = "c1681dc0bacaaf39adba9187e8edceb021649258dc16c8bb13c6e0ba58f86962";
+    const string GeneratedFloorActorfulMonsterDetectionResultHash = "cec73f75c853f9008a43371c8870542024b54e0706326e04d36552bdc8de2f7c";
+    const string GeneratedFloorActorfulMonsterDetectionLevelFourFixtureHash = "2cd9db80752837405b7983e3a2ac8b67d69d9c0eb77813e854966194c535f8a9";
+    const string GeneratedFloorActorfulMonsterDetectionLevelFourResultHash = "411df809cd4c0025d3cba1ae9ceadb06bb71a5d44a4dcb0129902f20847feb03";
+    const string GeneratedFloorActorfulMonsterDetectionLevelFiveFixtureHash = "c813535fea36028c247d7da13d9c5523c47a03560f86d8836abb6c3d24665447";
+    const string GeneratedFloorActorfulMonsterDetectionLevelFiveResultHash = "82415b45e76f2ab5d7083e6b005d63e70a56a8478eac066e1ed6aa320fb7c692";
     const string GeneratedFloorActorfulMediumHealingFixtureHash = "66aad2b4d98b54bd9277a09ad3cdbcf2acff9e04b31284fc35bb7a0e848bd35f";
     const string GeneratedFloorActorfulMediumHealingResultHash = "992945221a33246263f0354a4d066037050c0823f99348cf8f594cec55452ba8";
     const string GeneratedFloorActorfulMajorHealingFixtureHash = "f26420d50acd6562e9da1361bb305eec165158fda7577f734084e1f3d59f6782";
@@ -1156,6 +1162,15 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorMonsterDetectionFixtureHashes[fixtureIndex],
                     GeneratedFloorMonsterDetectionFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             }
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-potion-level3-oracle.json.gz",
+            GeneratedFloorActorfulMonsterDetectionFixtureHash, GeneratedFloorActorfulMonsterDetectionResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-potion-level4-oracle.json.gz",
+            GeneratedFloorActorfulMonsterDetectionLevelFourFixtureHash, GeneratedFloorActorfulMonsterDetectionLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-potion-level5-oracle.json.gz",
+            GeneratedFloorActorfulMonsterDetectionLevelFiveFixtureHash, GeneratedFloorActorfulMonsterDetectionLevelFiveResultHash, 5);
 
         for (int floor = 3; floor <= 5; floor++)
             for (int kindIndex = 0; kindIndex < 2; kindIndex++)
