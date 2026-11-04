@@ -88,6 +88,16 @@ public static class EpisodeTwoItemUseSelfTest
     ];
     const string GeneratedFloorActorfulShieldFourthUseFixtureHash = "198e52cbcc5885a14e5abf3675009876509babff18ded7867e47068c925a60d9";
     const string GeneratedFloorActorfulShieldFourthUseResultHash = "5be613ef579618bd5eb8719ceb64109d1cda16b306f83009867b2933e9fab203";
+    static readonly string[] GeneratedFloorActorfulShieldFourthUseExtraHashes =
+    [
+        "a6fa6dbff2c1d94ee09ab12b2c5e8a66df9e88d54f43a0129492d3ace46a6af4", "00b9a6e8dbe7dd0a87af1f0c725aca6eabfb0697e50f62e0664ff407420ba31a",
+        "c114849fc50f64f68c4b42762022c042adc5cfa614b263b91c4ef5885d1e2dee", "3310d45998019192692f889dc85ee7469ea43403a8c1dd95c03acd83830be1a3"
+    ];
+    static readonly string[] GeneratedFloorActorfulShieldFifthUseExtraHashes =
+    [
+        "285c913868614f8dd6902c94ae4c64972c6d2508fadbacb2febf381cdb760d3e", "3529e8301023c876dc28eb26a1420308c646142dfd5df5cd170b754b038fd7d9",
+        "e2d647a53f25d1e748c593c7dd663902e22ae5f665d841bceffc0d22d89770a5", "fcf7d5b85e6775c3001d5b12f425bbfbd4896a09d4de3aa467d3bd682de03cdf"
+    ];
     const string GeneratedFloorActorfulShieldFifthUseFixtureHash = "1a7c90eeda1cc74e95b879137c0120b2240d1249b291ba1616e9136f36a80442";
     const string GeneratedFloorActorfulShieldFifthUseResultHash = "60b97eeb7cb5dfecb3e26e5c55be9f46f77b61ed8788395d25dbac6ad6ec6e56";
     const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
@@ -1062,7 +1072,21 @@ public static class EpisodeTwoItemUseSelfTest
                 GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
         CheckActorfulShieldFourthUse(image);
+        foreach (int level in new[] { 4, 5 })
+        {
+            int fixtureIndex = (level - 4) * 2;
+            CheckActorfulShieldFourthUse(image, level,
+                GeneratedFloorActorfulShieldFourthUseExtraHashes[fixtureIndex],
+                GeneratedFloorActorfulShieldFourthUseExtraHashes[fixtureIndex + 1]);
+        }
         CheckActorfulShieldFifthUse(image);
+        foreach (int level in new[] { 4, 5 })
+        {
+            int fixtureIndex = (level - 4) * 2;
+            CheckActorfulShieldFifthUse(image, level,
+                GeneratedFloorActorfulShieldFifthUseExtraHashes[fixtureIndex],
+                GeneratedFloorActorfulShieldFifthUseExtraHashes[fixtureIndex + 1]);
+        }
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
             GeneratedFloorShieldScrollRepeatHourFiveFixtureHash, GeneratedFloorShieldScrollRepeatHourFiveResultHash, 3);
@@ -4080,6 +4104,40 @@ public static class EpisodeTwoItemUseSelfTest
         CompareRecords(managedRecords, afterRecords);
     }
 
+    static void CheckActorfulShieldFourthUse(NeImage image, int level, string fixtureHash, string resultHash)
+    {
+        string fixtureName = $"episode-2-generated-floor-actorful-shield-scroll-level{level}-repeat-active-thrice-oracle.json.gz";
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixtureName));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) == fixtureHash,
+            $"C2 level-{level} fourth actorful Shield-use fixture bytes changed.");
+        using var stream = new MemoryStream(fixtureBytes); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement, trace = root.GetProperty("trace");
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == resultHash &&
+                trace.GetProperty("resultSha256").GetString() == (level == 4
+                    ? "8ad9f59ce490ba03fe49356b2d44c4824b1f31f57cdd8943e7375050aa69d30b"
+                    : "dda751f6b4f09a85639b8cb4b8945078555f16d166b751d6cf799b708a42b4d0") &&
+                trace.GetProperty("setup").GetProperty("repeatCount").GetInt32() == 3 &&
+                trace.GetProperty("nativeReturn").GetInt32() == 1 &&
+                trace.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
+                    .SequenceEqual([(0, (string?)"You feel protected!")]),
+            $"C2 level-{level} fourth actorful Shield-use native identity changed.");
+        JsonElement nativeAfter = trace.GetProperty("after");
+        byte[] afterData = Convert.FromHexString(nativeAfter.GetProperty("dataSegment").GetString()!);
+        RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        ushort handle = trace.GetProperty("setup").GetProperty("itemHandle").GetUInt16();
+        var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoItemUseResult result = session.Use(handle);
+        Require(result.Messages.SequenceEqual(["You feel protected!"]) &&
+                session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(afterData.AsSpan(0, 0x6000)) &&
+                result.State.Bag.All(item => item.Handle != handle),
+            $"C2 level-{level} fourth actorful Shield use differs from native messages, gameplay data or consumption.");
+        IReadOnlyDictionary<ushort, byte[]> managedRecords = new ItemStore(session.World, image).Records;
+        CompareRecords(managedRecords, nativeAfter.GetProperty("allocations"));
+    }
+
     static void CheckActorfulShieldFifthUse(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra",
@@ -4112,6 +4170,40 @@ public static class EpisodeTwoItemUseSelfTest
             "C2 fifth actorful Shield use differs from the native messages, gameplay data or item consumption.");
         IReadOnlyDictionary<ushort, byte[]> managedRecords = new ItemStore(session.World, image).Records;
         CompareRecords(managedRecords, afterRecords);
+    }
+
+    static void CheckActorfulShieldFifthUse(NeImage image, int level, string fixtureHash, string resultHash)
+    {
+        string fixtureName = $"episode-2-generated-floor-actorful-shield-scroll-level{level}-repeat-active-four-times-oracle.json.gz";
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixtureName));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) == fixtureHash,
+            $"C2 level-{level} fifth actorful Shield-use fixture bytes changed.");
+        using var stream = new MemoryStream(fixtureBytes); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement, trace = root.GetProperty("trace");
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == resultHash &&
+                trace.GetProperty("resultSha256").GetString() == (level == 4
+                    ? "77e153c7a5f1d0dae838b937d5fb88df048cd1c5b36120444da9265639b97d1a"
+                    : "ec2ce6ab0343cf8b83a9ea3219ac4d3f5a968f1234dc0afefd38a8606c4de958") &&
+                trace.GetProperty("setup").GetProperty("repeatCount").GetInt32() == 4 &&
+                trace.GetProperty("nativeReturn").GetInt32() == 1 &&
+                trace.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
+                    .SequenceEqual([(0, (string?)"You feel protected!")]),
+            $"C2 level-{level} fifth actorful Shield-use native identity changed.");
+        JsonElement nativeAfter = trace.GetProperty("after");
+        byte[] afterData = Convert.FromHexString(nativeAfter.GetProperty("dataSegment").GetString()!);
+        RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        ushort handle = trace.GetProperty("setup").GetProperty("itemHandle").GetUInt16();
+        var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
+        EpisodeTwoItemUseResult result = session.Use(handle);
+        Require(result.Messages.SequenceEqual(["You feel protected!"]) &&
+                session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(afterData.AsSpan(0, 0x6000)) &&
+                result.State.Bag.All(item => item.Handle != handle),
+            $"C2 level-{level} fifth actorful Shield use differs from native messages, gameplay data or consumption.");
+        IReadOnlyDictionary<ushort, byte[]> managedRecords = new ItemStore(session.World, image).Records;
+        CompareRecords(managedRecords, nativeAfter.GetProperty("allocations"));
     }
 
     static void CheckGeneratedFloorItemUseFixture(NeImage image, string fixtureName, string fixtureHash,

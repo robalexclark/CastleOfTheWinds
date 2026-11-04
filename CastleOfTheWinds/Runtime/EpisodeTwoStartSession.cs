@@ -7448,17 +7448,21 @@ public sealed class EpisodeTwoStartSession
                     (3, "fb271788ceeee600daaf23251f0d3f7949ecb0f52930da35aa910802f082b52f", "251fa898e3bcc4d3191f1007c2cc9f8e145400084bfe5e6fec042c0f7c01ea60") or
                     (4, "e48fa0df8cf2f0c592e445d060fc980017f401265f6b6da324b17ad9d1fc5c23", "83fe514a9b3a39682cf54afab38f5a013b99695b4a1bec0b8a71abf47f87888a") or
                     (5, "cd11bb6cb2dc72a43fef866fd64b214dc6231e4af9ef6132922bf686222b3dbc", "8333c6295ba8506119ca1b34dc9bd0594b142b3c49b750e069edf2df02063e9b");
-            bool generatedFloorActorfulShieldFourthRepeat = shieldScroll && generatedFloorShape && level == 3 &&
-                generatedFloorItemUseDataHash == "d010ad48bd38f0b227da3f31a0e88eb8c76660021c7826d4be8efd95cfea3da5" &&
-                generatedFloorItemUseHeapHash == "3af8d47b8a27b99667a23195dd310ec06ff913e4dc282b81454056d523dce253" &&
+            bool generatedFloorActorfulShieldFourthRepeat = shieldScroll && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "d010ad48bd38f0b227da3f31a0e88eb8c76660021c7826d4be8efd95cfea3da5", "3af8d47b8a27b99667a23195dd310ec06ff913e4dc282b81454056d523dce253") or
+                    (4, "ab520f4b233f8e7acbbd6c8a0da053408114f09caa9416d6a9e6d514adbe312e", "bc15c73a674ef825be9e7f45ecb8da9d51c9de80fc4ac39d39c30569e0035b6f") or
+                    (5, "b9ae7833f4ab2569ed7b37b4a98de79abdf459369c4008831d1b940abf261322", "bbfe23657d16c2dfd7a799e9534965c9bef37aa8baf92ea020b9832238135dbc") &&
                 Word(world.Player.Data, 0x4F1E) == 9 && Word(world.Player.Data, 0x4F20) == 3 &&
                 Word(world.Player.Data, 0x4F22) == 0xFFFA && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4E14) == 18 &&
                 Word(world.Player.Data, 0x4DEC) != 0 &&
                 world.Player.Data.AsSpan(0x4D5A, 5).SequenceEqual(new byte[] { 0, 3, 2, 2, 5 });
-            bool generatedFloorActorfulShieldFifthRepeat = shieldScroll && generatedFloorShape && level == 3 &&
-                generatedFloorItemUseDataHash == "36777bf2b82f2eadc22969ef233131bdf6bdb6b26d22765d2b820251818556c8" &&
-                generatedFloorItemUseHeapHash == "c598a7e63afbb68556ef176ed62cd95e7ab219413ba7f9f4dde06e00ca43ad8b" &&
+            bool generatedFloorActorfulShieldFifthRepeat = shieldScroll && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "36777bf2b82f2eadc22969ef233131bdf6bdb6b26d22765d2b820251818556c8", "c598a7e63afbb68556ef176ed62cd95e7ab219413ba7f9f4dde06e00ca43ad8b") or
+                    (4, "6e703d4047bec79436fc4babbd77c2faf30be6d1bd61e69072a9f66e3d9c3b6c", "244ca6774be8668b41105af5f7ff063cb10b5b6d5dc0fbf6ffee4b5cd5d7da2c") or
+                    (5, "787daa1770ed099d90b622d5a352bb791e5df1a0046f9adf99db846219a8ff8a", "8d343ec3b19d77cd044f4bf93482afe11d39fcb797a6aba253978ed0a8d7c412") &&
                 Word(world.Player.Data, 0x4F1E) == 9 && Word(world.Player.Data, 0x4F20) == 3 &&
                 Word(world.Player.Data, 0x4F22) == 0xFFFA && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4E14) == 24 &&
@@ -7625,9 +7629,13 @@ public sealed class EpisodeTwoStartSession
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,
                         new(data[0x4E23], data[0x4E22]), generatedFloorActorMessages, out _) ||
                     (generatedFloorActorfulShieldFourthRepeat
-                        ? !generatedFloorActorMessages.SequenceEqual(["The Gray Wolf missed you!"])
+                        ? level == 3
+                            ? !generatedFloorActorMessages.SequenceEqual(["The Gray Wolf missed you!"])
+                            : generatedFloorActorMessages.Count != 0
                         : generatedFloorActorfulShieldFifthRepeat
-                            ? !generatedFloorActorMessages.SequenceEqual(["The Gray Wolf attacks you 2 times and claws you 1 time!", "The Gray Wolf bites you!"])
+                            ? level == 3
+                                ? !generatedFloorActorMessages.SequenceEqual(["The Gray Wolf attacks you 2 times and claws you 1 time!", "The Gray Wolf bites you!"])
+                                : generatedFloorActorMessages.Count != 0
                         : generatedFloorActorMessages.Count != 0))
                     throw new NotSupportedException("C2 generated-floor potion use requires a captured scheduled-actor state.");
             }
