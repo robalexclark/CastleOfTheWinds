@@ -32,7 +32,7 @@ A second native Invisibility potion use now replays on the same populated level3
 
 ### Fresh Release verification — 2026-11-04
 
-A clean `dotnet build -c Release` succeeds with zero warnings and errors. A fresh project-directory `--self-test` run exits0 with916 PASS lines and no failure output, including the 47-trace custom-name Get fixture, the captured three-potion Get, four fixed-item Get traces, six free-hand pickup traces, actorful Blindness/True Sight/Invisibility first and captured repeat uses, Speed use/expiry, and Levitation repeat/expiry on levels3–5. The public HTTP checks are separately recorded sampled routes; this run did not recheck browser rendering or broader route/seed coverage.
+A clean `dotnet build -c Release` succeeds with zero warnings and errors. A fresh project-directory `--self-test` run exits0 with916 PASS lines and no failure output, including the 47-trace custom-name Get fixture, the captured three-potion Get, four fixed-item Get traces, six free-hand pickup traces, actorful Blindness/True Sight/Invisibility first and captured repeat uses, Speed use/expiry, and Levitation potion/scroll use plus potion repeat/expiry on levels3–5. The public HTTP checks are separately recorded sampled routes; this run did not recheck browser rendering or broader route/seed coverage.
 
 ### Episode II parchment floor Get — 2026-11-04
 
@@ -57,6 +57,10 @@ The native `1050:07c0`/`1050:1538` path now replays first-use Detect Monsters po
 ### Episode II actorful generated-floor Levitation potion — 2026-11-04
 
 The native `1050:07c0`/`1050:1538` path now replays a Levitation potion on exact populated sources on levels3–5: `alternateActorfulTraces[0]` (four scheduled actors), `alternateActorfulTraces[3]` (eleven), and `actorfulLevel5Trace` (nine). Each native use sets current effect `(30,62,0xffff,0,0)`, advances the clock by100, consumes and identifies the potion, emits “You float into the air!”, and completes the scheduled actor pass. Release replay matches gameplay data, RNG, ordered status and every logical heap record. Runtime admission requires each source's exact data and heap hashes; altered calendar states refuse before mutation. Fixture compressed/result SHA256: level3 `210b8a07065d54f67872fc1494550bd34eee594de4b4f503f34f7e1af81e20c5` / `53e9618574c3adb6ae871b6e336ec163f8212b84142df20cea02468ae07848e7`; level4 `cc00159d53c5cc6da0158de23dbd1067fde7f1dcd8f5b28e34a7686c7921efb0` / `2d32a9a7ae142f334de71eb09a36e81d1f5a0c5ea17a62af16e36f1dac582ee5`; level5 `2a77f2da6d1c09e8c4ba2df352718ba5b92651fa3c36373c942e11ed2550d2ba` / `c87a4ac0649b347a3d99280adfc768dd21170b5edf9934b3842d05b984657010`. Other actorful Levitation states remain guarded.
+
+### Episode II actorful generated-floor Levitation scroll — 2026-11-04
+
+Original `1050:07c0`/`1050:1538` now replays a native kind2/subtype11 Levitation scroll on the captured actorful level3–5 sources. Each use installs type62 for15 ticks, emits “You float into the air!”, advances100 ticks, consumes/identifies the scroll, and runs the scheduled actor pass. Managed replay compares data, RNG, status and every logical heap record; other actorful scroll states remain guarded. Fixture compressed/result SHA256: L3 `904ce6ef5e942360f6fd0c60c2c1305845ece5840de7dac81a94c24878a1c2a1` / `0fb7a7d504f3311bbe4d055fbe0a1cda48ace32906a3ea086adb10d1659ef86b`; L4 `d1a66d65410828e8c6ece7dae78885d25044318106788d19bf4a0702f2ddfdef` / `6c60f5b78b45672f43bcb5a29e85d8d61c73fecfb12dac67bc3e877de77e5c74`; L5 `300c7d2c7cd9c0cea23d12d1d036b8b4caeacbb16a984d1074518a4c7cad74cd` / `1898f207619149366e824de866a06dfcc0b4c848fbded289ee281e2d7638a024`.
 
 ### Episode II actorful generated-floor Levitation potion repeat use — 2026-11-04
 

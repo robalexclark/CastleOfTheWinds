@@ -463,6 +463,12 @@ public static class EpisodeTwoItemUseSelfTest
         "d64ecad635c940fba6a881f20892852a14968df0a5ff4bad29f8f56a55daed81", "abaefae4a02d8b0c3387c529b447a74db7d0f8b008f9e4abbac9fc78c0089730",
         "5978d3bf2cfa5e69170d699342c099b44d62bf01519999ddd6ef649eddf0ee53", "e01773d32f4c034847094ebc4c3ffea98a1ce8b2ac2da9cb32cf16acf348356c",
     ];
+    static readonly string[] GeneratedFloorActorfulLevitationScrollFixtureHashes =
+    [
+        "904ce6ef5e942360f6fd0c60c2c1305845ece5840de7dac81a94c24878a1c2a1", "0fb7a7d504f3311bbe4d055fbe0a1cda48ace32906a3ea086adb10d1659ef86b",
+        "d1a66d65410828e8c6ece7dae78885d25044318106788d19bf4a0702f2ddfdef", "6c60f5b78b45672f43bcb5a29e85d8d61c73fecfb12dac67bc3e877de77e5c74",
+        "300c7d2c7cd9c0cea23d12d1d036b8b4caeacbb16a984d1074518a4c7cad74cd", "1898f207619149366e824de866a06dfcc0b4c848fbded289ee281e2d7638a024",
+    ];
     static readonly string[] GeneratedFloorBlindnessFixtureHashes =
     [
         "03193ee8ccd220f3a72d712299cc4c061434ae229160b8029a463fe6c10ab235", "b53fadd2368d75b05df9836fe04913ffc4ce63971393d38506e1676d721e8555",
@@ -1490,6 +1496,10 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-levitation-potion-level{floor}-repeat-active-oracle.json.gz",
                 GeneratedFloorActorfulLevitationRepeatFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulLevitationRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-levitation-scroll-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulLevitationScrollFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulLevitationScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-actorful-speed-potion-level{floor}-repeat-active-oracle.json.gz",
                 GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex],

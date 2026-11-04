@@ -7242,11 +7242,14 @@ public sealed class EpisodeTwoStartSession
             bool generatedFloorMonsterDetection =
                 (detectMonsters && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulMonsterDetection)) ||
                 (detectMonstersScroll && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulMonsterScroll));
-            bool generatedFloorActorfulLevitation = levitationPotion && generatedFloorShape &&
+            bool generatedFloorActorfulLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec") or
                     (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "392bb14eb35c801ab43105331d0ee7f4d235d98375e7eaabd4a88cb9c3a11edc") or
-                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "21ff4d255050818afe3d4ea10489053156255470fe089f6dcb2ce74862578832");
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "21ff4d255050818afe3d4ea10489053156255470fe089f6dcb2ce74862578832") or
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "5ffd4bd1a9fa875fe8bf94748cf193467a26e9de177d8ee34a12587f2ac07e96") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "07ff70e8e2c24292e91c78a3782a32465b50174cdefb7bbe1d9b1a32ec80b7af") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "45e324df80c822845204594684b85b9f593dcb7a094a11f18be400adc8fe53d0");
             bool generatedFloorActorfulLevitationRepeat = levitationPotion && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "0efdc911dce7b5e67f0bc6e1ac22f069cf98281208bebddb966860b221d6d5d9", "a90a113b36641be889f7f7c29a75493b924ed6daacc63e013e872c1e18c51484") or
