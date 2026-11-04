@@ -7253,6 +7253,11 @@ public sealed class EpisodeTwoStartSession
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "e806704e9f13757ea8bafeba6921a6d62c4e8d15b6aa2eb65493c59066fca1c2") or
                     (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "3ca3aecc55be0ed444f97af53d07e1fd0acc5629622b11f28ca75ca45586c6ee") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "1b554112f283d26d7eff2520be6b4e310231ae53040b7a968732533a1a17d112");
+            bool generatedFloorActorfulSpeedStack = speedPotion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "225598cbe3cc9901e91542cdf2df44df4cd497eb184f89a7b41e1c09a75cb43e", "7ee096c48c2f004ec0690aefe675ca60faba70f664e1534050e0e85f06a6f5be") or
+                    (4, "3be32aa5fa837df6eb25c0f7bbf42cd3d006291728da72961a01346cdb6ccbad", "4e802b02b0418018000edc7c5320692216c98538a4f008d3f7171b832a615c2f") or
+                    (5, "2b7a1e038300d9e25677a27b64a99320841da33788dcc01c16ceef5cfe7477d8", "081f3a3143803945f238afe19842538147928efc477d612868463710a661194c");
             bool generatedFloorActorfulBlindness = type102Potion && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "c8a256897d1b2b8672747073d2b5e4aa24be0072f57c628cbd233e195cb0ba0f") or
@@ -7260,7 +7265,9 @@ public sealed class EpisodeTwoStartSession
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "5234589cc3880bbd5ddf5203e05a48157312f13298dc81f48f51af69c64f879c");
             bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulLevitation);
-            bool generatedFloorSpeed = speedPotion && generatedFloorShape && generatedFloorActorfulSpeed;
+            bool generatedFloorSpeed = speedPotion && generatedFloorShape && (generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack);
+            bool generatedFloorSpeedStackTime = generatedFloorActorfulSpeedStack &&
+                Word(world.Player.Data, 0x4E1A) == 150 && Word(world.Player.Data, 0x4E1C) == 100;
             int resistanceCounterOffset = resistancePotion ? 0x4A1E + resistancePotionIndex * 2 : -1;
             string resistanceDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
             string resistanceHeapHash = HashWorldHeap(world);
@@ -7423,7 +7430,7 @@ public sealed class EpisodeTwoStartSession
             byte[] data = stagedWorld.Player.Data;
             string[] restoreAttributeMessages = [];
             string[] attributeChangeMessages = [];
-            if (Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100 ||
+            if ((Word(data, 0x4E1A) != 100 || Word(data, 0x4E1C) != 100) && !generatedFloorSpeedStackTime ||
                 Word(data, 0x4DEC) != 0 && !generatedFloorResistanceThirdStack || Word(data, 0x425A) != 0 || Word(data, 0x4EE6) != 0 ||
                 Word(data, 0x3D98 + 2 * 0x24) != 0)
                 throw new NotSupportedException("C2 potion-use time is not recovered with the current effects or level-spawn state.");
@@ -7556,7 +7563,7 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorSpeed || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulLevitation || generatedFloorActorfulSpeed || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulLevitation || generatedFloorActorfulSpeed || generatedFloorActorfulSpeedStack || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

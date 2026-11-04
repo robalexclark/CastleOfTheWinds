@@ -450,6 +450,12 @@ public static class EpisodeTwoItemUseSelfTest
         "baf07470b01f9f5ad872768a005ddb28ba54e896fe50754adcaccb4a073756d6", "6d92c707dfcfc84128658a56a68c7ae558dbf399d9f0150362df4bdfb7392e94",
         "390a77b1fe3c132961c6dae2ff780239b52e4f8b932c45b166afb0c79f2f530f", "233ba2d433460199aeaf7228fa896749410007a6fd59056f6d685e7da36f49af",
     ];
+    static readonly string[] GeneratedFloorActorfulSpeedRepeatFixtureHashes =
+    [
+        "b4c39329338d191968b161ce0e3d643b678b7fcc61844b2694cd973b2edad90e", "a978a8555b4f92ecb430c47bfcccd18125455a00f70ede6670475fe2094a5986",
+        "8114c4018c265a9cd3aba7ae9b8635de72f8314a033aeda8a605d55c5621c8c0", "accb844a03a4e6d2cd46427a913c6bde289fb9a1e97fbda616642246199d29e3",
+        "64972b4e5a90c88d05948aa4b4aaa49a833bd0bf05dbf826fa93af1507263d10", "118bd62ef6c3bc486310c7f405163b373fb3f65d241773d2d8d2fd2e96866de3",
+    ];
     static readonly string[] GeneratedFloorActorfulTrueSightFixtureHashes =
     [
         "8dd8bd41e857c6d6c215286b41acaacc1bdefe618692a01ec196fbcb5a89440e", "1ba2dcffcdf6082c39dea6428009a8b4d8b3918daecc31699c5d8e06ca799809",
@@ -1380,6 +1386,10 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-speed-potion-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulSpeedFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulSpeedFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-speed-potion-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-actorful-true-sight-potion-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulTrueSightFixtureHashes[fixtureIndex],
@@ -4068,6 +4078,25 @@ public static class EpisodeTwoItemUseSelfTest
             repeatActiveValue.GetBoolean();
         int repeatCount = setup.TryGetProperty("repeatCount", out JsonElement repeatCountValue)
             ? repeatCountValue.GetInt32() : repeatedActive ? 1 : 0;
+        if (speedRecord && repeatedActive)
+        {
+            byte[] beforeData = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
+            byte[] afterData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            ushort queueHandle = ItemStore.Word(afterData, 0x4DEC);
+            byte[] queue = trace.GetProperty("after").GetProperty("allocations").EnumerateArray()
+                .Single(row => row.GetProperty("handle").GetUInt16() == queueHandle)
+                .GetProperty("hex").GetString() is string queueHex ? Convert.FromHexString(queueHex) : [];
+            Require(ItemStore.Word(beforeData, 0x4E1A) == 150 &&
+                    ItemStore.Word(beforeData, 0x4F1E) == 30 && ItemStore.Word(beforeData, 0x4F20) == 60 &&
+                    ItemStore.Word(beforeData, 0x4F22) == 0xFFCE && ItemStore.Word(beforeData, 0x4DEC) == 0 &&
+                    ItemStore.Word(afterData, 0x4E1A) == 200 && ItemStore.Word(afterData, 0x4F1E) == 30 &&
+                    ItemStore.Word(afterData, 0x4F20) == 60 && ItemStore.Word(afterData, 0x4F22) == 0xFFCE &&
+                    queueHandle != 0 && queue.Length == 14 && ItemStore.Word(queue, 0) == 1 &&
+                    ItemStore.Word(queue, 2) == 1 && ItemStore.Word(queue, 4) == 0 &&
+                    ItemStore.Word(queue, 6) == 60 && ItemStore.Word(queue, 8) == 0xFFCE &&
+                    ItemStore.Word(afterData, 0x3D0A) - ItemStore.Word(beforeData, 0x3D0A) == 50,
+                "C2 repeated Speed potion native timer queue, divisor, or scaled action cost changed.");
+        }
         if (resistanceRecord && repeatedActive)
         {
             byte[] beforeData = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
@@ -4200,7 +4229,7 @@ public static class EpisodeTwoItemUseSelfTest
             $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +
             (firstDataDifference < 0 ? "." : $" managed=0x{after.Player.Data[firstDataDifference]:x2} native=0x{expectedData[firstDataDifference]:x2}."));
         CompareRecords(new ItemStore(after, image).Records, trace.GetProperty("after").GetProperty("allocations"));
-        if (speedRecord)
+        if (speedRecord && !repeatedActive)
         {
             JsonElement expiry = trace.GetProperty("speedExpiry");
             RecoveredEpisodeTwoStartWorld expiring = RestoreWorld(trace.GetProperty("after"));

@@ -39,7 +39,7 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active_twice):
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice):
     parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
@@ -50,7 +50,7 @@ if args.repeat_active_twice:
     args.repeat_active = True
 if args.calendar_hour is not None and not (args.item == "shield-scroll" and args.repeat_active):
     parser.error("--calendar-hour is supported only for repeated Shield scroll use")
-if args.repeat_active and args.item not in ("blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion", "shield-scroll"):
+if args.repeat_active and args.item not in ("blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion", "shield-scroll", "speed-potion"):
     parser.error("--repeat-active is recovered only for Blindness, Invisibility, True Sight, resistance potions and Shield scrolls")
 if args.item == "healing" and (args.kind, args.subtype) not in {
         (1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31)}:
@@ -142,7 +142,8 @@ elif args.actorful and args.item == "blindness-potion":
     suffix = "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-blindness-potion-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful and args.item == "speed-potion":
-    output_name = f"episode-2-generated-floor-actorful-speed-potion-level{args.level}-oracle.json.gz"
+    suffix = "-repeat-active" if args.repeat_active else ""
+    output_name = f"episode-2-generated-floor-actorful-speed-potion-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
@@ -471,10 +472,10 @@ expected_status_calls = [[1, expected_message]] * restore_message_count if args.
 assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
     f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
 use_status_calls = native["status_calls"].copy()
-expected_time_delta = 66 if args.item == "speed-potion" else 100
+expected_time_delta = (100 * struct.unpack_from("<H", after_data, 0x4E1C)[0]) // struct.unpack_from("<H", after_data, 0x4E1A)[0] if args.item == "speed-potion" else 100
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + expected_time_delta
 speed_expiry = None
-if args.item == "speed-potion" and args.actorful:
+if args.item == "speed-potion" and args.actorful and not args.repeat_active:
     current_before = after_data[0x4F1E:0x4F28].hex()
     divisor_before = struct.unpack_from("<H", after_data, 0x4E1A)[0]
     message_count = len(native["status_calls"])

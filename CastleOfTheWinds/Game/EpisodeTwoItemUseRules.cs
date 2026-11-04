@@ -368,10 +368,13 @@ public static class EpisodeTwoItemUseRules
 
     internal static void ApplySpeedPotion(byte[] data, ItemStore items)
     {
-        if (ItemStore.Word(data, 0x4E1A) != 100 || data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) >= 0 ||
-            ItemStore.Word(data, 0x4DEC) != 0)
-            throw new NotSupportedException("C2 Elixir of Speed requires the captured base divisor and empty timed-effect slots.");
-        ItemStore.Put(data, 0x4E1A, 150);
+        bool first = ItemStore.Word(data, 0x4E1A) == 100 && data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0;
+        bool stacked = ItemStore.Word(data, 0x4E1A) == 150 && ItemStore.Word(data, 0x4F1E) == 30 &&
+            ItemStore.Word(data, 0x4F20) == 60 && ItemStore.Word(data, 0x4F22) == 0xFFCE &&
+            ItemStore.Word(data, 0x4F24) == 0 && ItemStore.Word(data, 0x4F26) == 0;
+        if ((!first && !stacked) || ItemStore.Word(data, 0x4DEC) != 0)
+            throw new NotSupportedException("C2 Elixir of Speed supports only the captured base or single-active-effect state.");
+        ItemStore.Put(data, 0x4E1A, unchecked((ushort)(ItemStore.Word(data, 0x4E1A) + 50)));
         PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 60, 0xFFCE, 0, 0));
     }
 
