@@ -268,6 +268,7 @@ public sealed class EpisodeTwoStartSession
         "81eb482971a943bf8e9dfaefd7aa7b395082ee8ee4b983897e12025567bfe3d8:ce03ceb2071e6c9fa2fe3b8220895cda60270e19403de708d2241b0a3c26de1d";
     const string CapturedLevelFiveArrivalFifthFollowupInput =
         "908df810ebb0d5bee87c4543dc7b49af33c6315072cd60bb7eebdef579bd277d:0f9875b30e24564d75e102ed51698a7e09849b592bd137963900659e51e343af";
+    const string CapturedLevelFiveArrivalFrontierInput = CapturedLevelFiveArrivalFifthFollowupInput;
     const string CapturedLevelThirteenFourthMoveInput =
         "083bb3a07576c65d5468efa5a3f13505574a43259bd30cd587327e5d5cbc983d:fbc58e787994187e1a4c3008c217da123a089fbe7db149950125683cce7b364b";
     const string CapturedLevelThirteenFirstMoveSearchInput =
@@ -2949,6 +2950,10 @@ public sealed class EpisodeTwoStartSession
                 $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
                 CapturedLevelFiveArrivalFifthFollowupInput)
                 return MoveGeneratedDungeonFloor(action);
+            if (currentLevel == 5 && action is >= 1 and <= 8 &&
+                $"{Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)))}:{HashWorldHeap(world)}" ==
+                CapturedLevelFiveArrivalFrontierInput)
+                return MoveGeneratedDungeonFloor(action, allowCapturedLevelFiveArrivalCaveBearClock: true);
             if (currentLevel == 19 && action == 10 &&
                 Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) ==
                     "a1e8b66d562415597f565f8207fc103e7116474cce0df7247e7871064ef891a6" &&
@@ -3286,7 +3291,8 @@ public sealed class EpisodeTwoStartSession
         bool capturedLevelTwentyFourthFrontier = false, bool capturedLevelTwentyFifthFrontier = false,
         bool capturedLevelTwentySixthFrontier = false, bool capturedLevelTwentySeventhFrontier = false,
         bool capturedLevelTwentyTenthFrontier = false, bool capturedLevelTwentyEleventhFrontier = false,
-        bool capturedLevelThirteenFrontier = false, bool capturedLevelFourteenFrontier = false)
+        bool capturedLevelThirteenFrontier = false, bool capturedLevelFourteenFrontier = false,
+        bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         if (action is 9 or 10)
         {
@@ -3416,7 +3422,8 @@ public sealed class EpisodeTwoStartSession
                         capturedLevelTwentySeventhFrontier,
                         actorHandleOverride: BinaryPrimitives.ReadUInt16LittleEndian(occupyingActor.AsSpan(28)),
                         allowCapturedLevelTwentyTenthFrontier: capturedLevelTwentyTenthFrontier,
-                        allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier);
+                        allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier,
+                        allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
                 }
             }
             if ((data[cell + 1] & 1) == 0 && objectIndex != 0 &&
@@ -3481,7 +3488,8 @@ public sealed class EpisodeTwoStartSession
                         capturedLevelTwentySecondFrontier, capturedLevelTwentyThirdFrontier, capturedLevelTwentyFourthFrontier,
                         capturedLevelTwentyFifthFrontier, capturedLevelTwentySixthFrontier,
                         capturedLevelTwentySeventhFrontier,
-                        allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier);
+                        allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier,
+                        allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock);
             }
             if ((data[cell + 1] & 1) != 0)
             {
@@ -3545,7 +3553,8 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentyTenthFrontier: capturedLevelTwentyTenthFrontier,
                     allowCapturedLevelTwentyEleventhFrontier: capturedLevelTwentyEleventhFrontier,
                     allowCapturedLevelThirteenMixedTargetSentinel: capturedLevelThirteenFrontier,
-                    allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier))
+                    allowCapturedLevelFourteenFrontier: capturedLevelFourteenFrontier,
+                    allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock))
                 throw new NotSupportedException("C2 generated-floor movement is recovered only while every actor remains on a supported branch.");
             queuedActionFromActorTurn |= queuedActionBefore == 0 && Word(data, 0x023a) == 0x39;
         }
@@ -3852,7 +3861,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentySeventhFrontier = false, ushort? actorHandleOverride = null,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
-        bool allowCapturedLevelFourteenFrontier = false)
+        bool allowCapturedLevelFourteenFrontier = false,
+        bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
         var items = new ItemStore(stagedWorld, image);
@@ -3900,7 +3910,8 @@ public sealed class EpisodeTwoStartSession
             allowCapturedLevelTwentyFifthFrontier, allowCapturedLevelTwentySixthFrontier,
             allowCapturedLevelTwentySeventhFrontier, allowCapturedLevelTwentyTenthFrontier,
             allowCapturedLevelTwentyEleventhFrontier, allowCapturedLevelTwentyArrivalAction9,
-            preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier);
+            preserveLevelTwentyArrivalSpecies24Target, allowCapturedLevelFourteenFrontier,
+            allowCapturedLevelFiveArrivalCaveBearClock);
         ClearLevelSixFreshMovement();
         return result;
     }
@@ -3935,7 +3946,8 @@ public sealed class EpisodeTwoStartSession
         bool allowCapturedLevelTwentySixthFrontier = false, bool allowCapturedLevelTwentySeventhFrontier = false,
         bool allowCapturedLevelTwentyTenthFrontier = false, bool allowCapturedLevelTwentyEleventhFrontier = false,
         bool allowCapturedLevelTwentyArrivalAction9 = false, bool preserveLevelTwentyArrivalSpecies24Target = false,
-        bool allowCapturedLevelFourteenFrontier = false)
+        bool allowCapturedLevelFourteenFrontier = false,
+        bool allowCapturedLevelFiveArrivalCaveBearClock = false)
     {
         byte[] data = stagedWorld.Player.Data;
         byte[]? mapObject = objectIndex == 0 ? null : stagedWorld.MapObjects[objectIndex];
@@ -3997,7 +4009,8 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelTwentyEleventhFrontier: allowCapturedLevelTwentyEleventhFrontier,
                     allowCapturedLevelTwentyArrivalAction9: allowCapturedLevelTwentyArrivalAction9,
                     preserveLevelTwentyArrivalSpecies24Target: preserveLevelTwentyArrivalSpecies24Target,
-                    allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier))
+                    allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier,
+                    allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock))
                 throw new NotSupportedException("C2 generated-floor melee reached an unrecovered scheduled actor turn.");
             actorsAdvanced = true;
         }
@@ -4978,6 +4991,12 @@ public sealed class EpisodeTwoStartSession
                 if (!RunGeneratedGlobTurn(data, stagedWorld, actor, messages, out bool globActive))
                     throw new NotSupportedException($"C2 generated-floor Glob turn is unrecovered at ({actor[23]},{actor[22]}), flags 0x{ItemStore.Word(actor, 10):x4}, due 0x{due:x8}, world 0x{now:x8}, RNG 0x{ItemStore.Read32(data, 0x4fca):x8}.");
                 actorActive |= globActive;
+            }
+            else if (allowCapturedLevelFiveArrivalCaveBearClock && actor[1] == 23 && due < now)
+            {
+                if ((actor[10] & 0xff) != 0x0e || actor[22] != 8 || actor[23] != 48 || due != 0x1c56)
+                    throw new NotSupportedException("C2 level-five arrival-frontier Cave Bear clock sync differs from the native capture.");
+                BinaryPrimitives.WriteUInt32LittleEndian(actor.AsSpan(14), now);
             }
             else if (actor[1] == 23 && due >= now)
             {

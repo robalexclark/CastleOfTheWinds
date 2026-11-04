@@ -90,6 +90,7 @@ internal static class EpisodeTwoCreatureAttackActions
         bool dustElementalBuffet = actor[1] == 115 && flags == 4 && kind == 0x40 && hitByte == 0 && damageByte == 0x81;
         bool globParalysis = actor[1] == 66 && flags == 1 && kind == 0x42 && hitByte == 0 && damageByte == 1;
         bool manticoreSpike = actor[1] == 97 && flags == 2 && kind == 0x3f && hitByte == 0 && damageByte == 0x66;
+        bool banditArrow = actor[1] == 2 && flags == 2 && kind == 0x45 && hitByte == 0 && damageByte == 0x61;
         bool gruesomeTrollDoubleAttack = actor[1] == 20 && flags == 4 && kind == 0 && hitByte == 0 && damageByte == 0x42 && repeats == 2;
         bool gruesomeTrollEmptyDescriptor = actor[1] == 20 && flags == 4 && kind == 0x61 && hitByte == 0 && damageByte == 0 && repeats == 0;
         bool castleWightTouch = actor[1] == 79 && flags == 9 && kind == 0x12 && hitByte == 4 &&
@@ -97,7 +98,7 @@ internal static class EpisodeTwoCreatureAttackActions
         // Native C2 1090:224c case0/1/2 (descriptor indices5..7): a landed hit pushes one type32 record into the
         // day list at DS:040c with remaining = damageByte>>4 and parameter = index-4. It deals no immediate damage.
         bool poisonStrike = type is 5 or 6 or 7;
-        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch ||
+        if (type is not (0 or 1 or 5 or 6 or 7 or 20 or 21 or 22 or 28 or 31) && !dustElementalBuffet && !globParalysis && !stoneGiantBoulder && !castleWightTouch && !banditArrow ||
             (flags & 1) != 0 && !globParalysis && !castleWightTouch ||
             repeats != 1 && (type != 20 || repeats != 2) && !manticoreSpike && !gruesomeTrollDoubleAttack && !gruesomeTrollEmptyDescriptor ||
             resistanceIndex is < -1 or >= 11)
@@ -203,7 +204,11 @@ internal static class EpisodeTwoCreatureAttackActions
             messages.Add(EpisodeTwoCreatureAttackTextRecovery.Read(image, actor[1], kind, hits, repeats));
             if (globParalysis) messages.Add("You can't move!");
         }
-        else if (!perRound && repeats == 1) messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
+        else if (!perRound && repeats == 1)
+        {
+            if (banditArrow) throw new NotSupportedException("C2 Bandit arrow miss text is not recovered.");
+            messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadMiss(image, actor[1]));
+        }
         if (warning != 0) messages.Add(OriginalTextRecovery.Read(image, warning));
     }
 

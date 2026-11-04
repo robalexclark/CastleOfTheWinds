@@ -77,8 +77,11 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
             return $"{dragonDeterminer}{dragonName} {OriginalTextRecovery.Read(image, 0x266)} you!";
         }
         bool stoneGiantBoulder = species == 24 && type == 29 && hits == 1 && repeats == 1;
-        ushort verb = type switch { 1 => 0x217, 5 or 6 or 7 => 0x21a, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
-        ushort templateId = stoneGiantBoulder ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
+        bool arrow = type == 34;
+        if (arrow && (species != 2 || kind != 0x45 || hits != 1 || repeats != 1))
+            throw new NotSupportedException("C2 Bandit arrow text is recovered only for its captured single-hit outcome.");
+        ushort verb = type switch { 1 => 0x217, 5 or 6 or 7 => 0x21a, 20 => 0x221, 21 => 0x222, 22 => 0x223, 29 when stoneGiantBoulder => 0x284, 31 => 0x2af, 34 => 0x3c4, _ => throw new NotSupportedException("C2 attack verb is not recovered.") };
+        ushort templateId = stoneGiantBoulder || arrow && repeats == 1 ? (ushort)0xd4 : repeats == 1 ? hits == 0 ? (ushort)0x1b : (ushort)0x1a
             : hits == 0 ? (ushort)0xd5 : (ushort)0xd3;
         byte[] code = image.Data(image.Segments[15]);
         ushort nameId = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(0xc32 + species * 2)) & 0x3fff);
@@ -90,6 +93,12 @@ internal static class EpisodeTwoCreatureAttackTextRecovery
         int verbPosition = text.IndexOf("%i", StringComparison.Ordinal);
         if (verbPosition >= 0)
             text = text[..verbPosition] + OriginalTextRecovery.Read(image, verb) + text[(verbPosition + 2)..];
+        if (arrow && repeats == 1)
+        {
+            int outcomePosition = text.IndexOf("%i", StringComparison.Ordinal);
+            if (outcomePosition >= 0)
+                text = text[..outcomePosition] + OriginalTextRecovery.Read(image, hits == 0 ? (ushort)0x3c6 : (ushort)0x216) + text[(outcomePosition + 2)..];
+        }
         if (stoneGiantBoulder)
         {
             int outcomePosition = text.IndexOf("%i", StringComparison.Ordinal);

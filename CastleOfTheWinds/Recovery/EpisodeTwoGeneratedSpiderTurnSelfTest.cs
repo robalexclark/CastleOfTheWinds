@@ -1086,13 +1086,57 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 fifthMove.Message == string.Join("\n", fifthFollowup.GetProperty("statusCalls").EnumerateArray()
                     .Select(call => call[1].GetString()!)),
             "C2 captured level-five fifth movement differs from native gameplay data, Rat turn, message or complete heap.");
-        Require(root.GetProperty("fifthFrontier").GetArrayLength() == 8 &&
-                root.GetProperty("fifthFrontier").EnumerateArray().All(frontier =>
-                    frontier.GetProperty("handlerCalls").GetArrayLength() == 0 &&
+        JsonElement[] fifthFrontier = root.GetProperty("fifthFrontier").EnumerateArray().ToArray();
+        Require(fifthFrontier.Length == 8 && fifthFrontier.Select(value => value.GetProperty("action").GetUInt16())
+                    .SequenceEqual(Enumerable.Range(1, 8).Select(value => (ushort)value)) &&
+                fifthFrontier.All(frontier => frontier.GetProperty("handlerCalls").GetArrayLength() == 0 &&
                     frontier.GetProperty("position")[0].GetByte() is >= 31 and <= 33 &&
                     frontier.GetProperty("position")[1].GetByte() is >= 6 and <= 7),
             "C2 native level-five frontier probe must cover all eight directions and remain within the captured tile neighborhood.");
-        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, first arrival turn and complete gameplay state.");
+        byte[] frontierData = session.World.Player.Data.ToArray();
+        Dictionary<ushort, byte[]> frontierRecords = SessionRecords(session).ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        foreach (JsonElement frontier in fifthFrontier)
+        {
+            byte[] branchData = frontierData.ToArray();
+            Dictionary<ushort, byte[]> branchRecords = frontierRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var branchObjects = new Dictionary<byte, byte[]>();
+            var branchHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
+                if (handle == 0) continue;
+                branchObjects.Add((byte)index, branchRecords[handle]);
+                branchHandles.Add((byte)index, handle);
+            }
+            var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
+                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
+                new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
+            var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                showPartOneStory: false, movementAllowed: true,
+                generatedFloorNextHandle: session.GeneratedFloorNextHandle);
+            EpisodeTwoMoveResult branchMove = branchSession.Move(frontier.GetProperty("action").GetUInt16());
+            byte[] expectedData = Convert.FromHexString(frontier.GetProperty("dataSegment").GetString()!);
+            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(frontier.GetProperty("allocations"));
+            Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
+            byte[] actualData = branchSession.World.Player.Data;
+            string expectedMessage = string.Join("\n", frontier.GetProperty("statusCalls").EnumerateArray()
+                .Select(call => call[1].GetString()!));
+            int dataDifference = Enumerable.Range(0, 0x6000)
+                .FirstOrDefault(index => actualData[index] != expectedData[index], -1);
+            string heapDifference = string.Join(',', expectedRecords.Where(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out byte[]? actual) || !actual.AsSpan().SequenceEqual(pair.Value))
+                .Take(4).Select(pair => $"{pair.Key:x4}"));
+            Require(actualData[0x4e23] == frontier.GetProperty("position")[0].GetByte() &&
+                    actualData[0x4e22] == frontier.GetProperty("position")[1].GetByte() &&
+                    actualData.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) &&
+                    branchSession.GeneratedFloorNextHandle == frontier.GetProperty("nextHandle").GetUInt16() &&
+                    actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                        actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                    branchMove.Message == (expectedMessage.Length == 0 ? null : expectedMessage),
+                $"C2 level-five arrival frontier action {frontier.GetProperty("action").GetUInt16()} differs: data 0x{dataDifference:x4}, heap [{heapDifference}] {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}], allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}.");
+        }
+        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, arrival turn and all eight next movement outcomes.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>
