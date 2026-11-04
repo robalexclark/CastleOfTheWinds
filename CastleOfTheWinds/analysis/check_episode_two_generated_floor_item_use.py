@@ -202,6 +202,8 @@ elif args.item == "neutralize-poison":
     output_name = f"episode-2-generated-floor-neutralize-poison-level{args.level}-kind{args.kind}-subtype{args.subtype}-oracle.json.gz"
 elif args.item == "mana":
     output_name = f"episode-2-generated-floor-mana-level{args.level}-subtype{args.subtype}-mana{args.mana}-max{args.maximum_mana}-oracle.json.gz"
+elif args.item == "spell-learning-book":
+    output_name = f"episode-2-generated-floor-spell-learning-book-level{args.level}-oracle.json.gz"
 else:
     output_name = f"episode-2-generated-floor-minor-healing-level{args.level}-oracle.json.gz"
 OUTPUT = EVIDENCE / output_name

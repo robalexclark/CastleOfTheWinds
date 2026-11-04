@@ -373,6 +373,12 @@ public static class EpisodeTwoItemUseSelfTest
         "6a52e290c32f3225a13f829c969585efb0ca36a98fc311769acb45022030d265", "fb0e8af134aff207df3a028a703b50faa7bdaf25ccaf1c9ad8cba49f74345983",
         "d1f93209d2626ebc1fc0d41d1036a44b991c0ff5f6d3d758ccfade925967b2d2", "8c7c1c4a58cc296fa0d83406bd9de23eddb8e06d1d46073ec3900f8b43c4c646"
     ];
+    static readonly string[] GeneratedFloorSpellBookFixtureHashes =
+    [
+        "544c1bf1f4bf6c35c18b4c664ac6f7d42aa54244dbe6dad68f25ce107d6ff670", "0b9d7b9ab8b003b148311b30b1acd93f148486f74952ed6ca743f762767ab59e",
+        "ff96060255da74a65c9a8e405fd938575bea3c6b14e5da8fd5c221dd7079cacf", "2eb9654cd4c2e7c14be7721c600fa8cbe28510964870584eb15e2086c620010f",
+        "7f14667387af44f0b225373c86647405724b0300877cf8e26e53da1b9d115fe6", "f4d19a109c0b1b5d7c3419f4cf71c714c060bd9de75ea05c2025cfe518b8b501"
+    ];
     static readonly string[] GeneratedFloorObjectDetectionFixtureHashes =
     [
         "686e402a8d5a748902265d3478272b35b60d28950bde5ecdc075a1cce2da5c8e", "34c0d65316feb4990c79cdcdec353d4dc1de77df7cf9f9248574fd79938a1818",
@@ -1083,6 +1089,10 @@ public static class EpisodeTwoItemUseSelfTest
         for (int floor = 3; floor <= 5; floor++)
         {
             int fixtureIndex = (floor - 3) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-spell-learning-book-level{floor}-oracle.json.gz",
+                GeneratedFloorSpellBookFixtureHashes[fixtureIndex],
+                GeneratedFloorSpellBookFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-shield-scroll-level{floor}-oracle.json.gz",
                 GeneratedFloorShieldScrollFixtureHashes[fixtureIndex],
@@ -4366,7 +4376,7 @@ public static class EpisodeTwoItemUseSelfTest
             },
             "restore-attribute" => "",
             "map-quadrant" or "map-level" => "You feel knowledgable!",
-            "spell-learning-book" => "You learn the spell of Magic Arrow",
+            "spell-learning-book" => trace.GetProperty("statusCalls").GetArrayLength() == 1 ? trace.GetProperty("statusCalls")[0][1].GetString()! : "",
             "object-potion" or "object-scroll" => "You sense objects",
             "trap-potion" or "trap-scroll" => "You sense traps",
             "monsters-potion" or "monsters-scroll" => "You sense monsters",
