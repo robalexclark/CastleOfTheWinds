@@ -95,6 +95,7 @@ public static class SelfTest
         EpisodeTwoPartOneImportSelfTest.Run(games);
         EpisodeTwoNewPlayerSelfTest.Run(games);
         EpisodeTwoStartWorldSelfTest.Run(games);
+        EpisodeTwoEntityGraphicsSelfTest.Run(games[1]);
         EpisodeTwoFloorPickupSelfTest.Run(games);
         EpisodeTwoDormantActorSelfTest.Run(games);
         EpisodeTwoItemUseSelfTest.Run(games);
