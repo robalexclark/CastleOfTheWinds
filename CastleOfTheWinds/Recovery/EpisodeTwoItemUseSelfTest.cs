@@ -321,6 +321,36 @@ public static class EpisodeTwoItemUseSelfTest
         "e59eb8a15fb74c0563a442c7acf366f341d536dfd28c0339466332bc3fccae4d", "14a1a5a54381d856925da8afb4334669b4eae3d19bad89252abc2bf390392b51",
         "f081ef4ea2477e0794204ce803f8511deba7de39d0d6d9389aa2ec0e2a5cd3b5", "f5e22e1e75e2882e912ac450548bb1333f487fd1b3145c909ed766bd671be3c6"
     ];
+    const string GeneratedFloorActorfulObjectDetectionLevelThreeFixtureHash = "304c35c84402652dee670cc35279731c117a15049807465f1d9173a86d2a884a";
+    const string GeneratedFloorActorfulObjectDetectionLevelThreeResultHash = "9378c35817b437e5cc7156bd3b398da308fc7d6706a216a0dfe95973671ac6f7";
+    const string GeneratedFloorActorfulObjectDetectionLevelFourFixtureHash = "31eb33f71a1447a458d0a6ce73aeedb7ded5c802f101b4d8c129489d3f426130";
+    const string GeneratedFloorActorfulObjectDetectionLevelFourResultHash = "4a9c4ed4fc7c7a2fd9cec1ee48fab10cf48a7b7a4edce3472d54b605af263fcb";
+    const string GeneratedFloorActorfulObjectDetectionLevelFiveFixtureHash = "9f3696fb5e55319225514b9bb0c5010a2ca983d5e44c920d9c036d7589c76a28";
+    const string GeneratedFloorActorfulObjectDetectionLevelFiveResultHash = "057f876408a15985b426f0ee667750e17f7187d30b768244c6f272ff10606f8d";
+    const string GeneratedFloorActorfulTrapDetectionLevelThreeFixtureHash = "446a9557de1c1bed6e52a3f94fb93ea04efdce8db8d111766c0f621ebac1c5b1";
+    const string GeneratedFloorActorfulTrapDetectionLevelThreeResultHash = "4742b851e6dbf1105ce64a0f04ed9ab568cae5411c9212aab7e4b112a77f3543";
+    const string GeneratedFloorActorfulTrapDetectionLevelFourFixtureHash = "7d18c000c5d4e47ef4fa91c65d64eba31e42158cf831d8118f0954f13776eb45";
+    const string GeneratedFloorActorfulTrapDetectionLevelFourResultHash = "cae34451b44db5e1f046d678e818ae578bc573d770a757b714ae4e225d33a37f";
+    const string GeneratedFloorActorfulTrapDetectionLevelFiveFixtureHash = "c53992c76628811d78ce2d8daa407f55514046ee21a4976c1752bd464e337b12";
+    const string GeneratedFloorActorfulTrapDetectionLevelFiveResultHash = "81ace5ab14a2c70f0af3d99a2a05ba7fc6a27a0a4bf940206279d81f86bdd2ad";
+    const string GeneratedFloorActorfulObjectScrollLevelThreeFixtureHash = "965d6b1cb2c25e12eae00dabca76e35502c1576033632eb3ddb745ce3fcdacfa";
+    const string GeneratedFloorActorfulObjectScrollLevelThreeResultHash = "c53bc390ca15b4670346fc83e66961a5ef3b74a84ad1181f970f744d6bac92da";
+    const string GeneratedFloorActorfulObjectScrollLevelFourFixtureHash = "03282b58ff552b99c9e927508db33ed50580dd6a56cfb321ba459205114440d1";
+    const string GeneratedFloorActorfulObjectScrollLevelFourResultHash = "e11f3f182f3435ee6c65f0a4dc711f28fecc726184e6bbb1bf2c7df07a4cf954";
+    const string GeneratedFloorActorfulObjectScrollLevelFiveFixtureHash = "a40c91d21003d86b7c103761b66a282fb13ff34b4657220cb81e565e2116de0d";
+    const string GeneratedFloorActorfulObjectScrollLevelFiveResultHash = "4e4c3e36a86a92bb3a9c6d8f7eb4bb4a2aed74018a922841c7f3552d93b7be03";
+    const string GeneratedFloorActorfulTrapScrollLevelThreeFixtureHash = "a581d0c3073197502e772bcd1335ca660c9c74b635a2716b550c02e381be2b99";
+    const string GeneratedFloorActorfulTrapScrollLevelThreeResultHash = "f80ebebd388a1bb5f1a26730bcb526de2170570f123ef3c9615cc4249f1c8917";
+    const string GeneratedFloorActorfulTrapScrollLevelFourFixtureHash = "36dd828e7a53a39d75247f2d7564173ff55bb1900251e2837f9fbbff681b4c8b";
+    const string GeneratedFloorActorfulTrapScrollLevelFourResultHash = "0093f01c327bd5adf6a719e264d9f5fb15969bc99be13ebc8f25514ae2318f1e";
+    const string GeneratedFloorActorfulTrapScrollLevelFiveFixtureHash = "993cdb2cc5d92af0e6f1ac2b85e0613cf3526bb95524cbdecf92e13b80e998ef";
+    const string GeneratedFloorActorfulTrapScrollLevelFiveResultHash = "158e544361cdc5679cd01a4a6d86537bbc95f0cc4c88052ecd9236f814423a9c";
+    const string GeneratedFloorActorfulMonsterScrollLevelThreeFixtureHash = "ca7ceb6eff3f31751329fc95e20bff14ae9c983987a65ab39ae8e98f136ad42c";
+    const string GeneratedFloorActorfulMonsterScrollLevelThreeResultHash = "8da81c6d1cb851128b121d7a553b0f1222c8b914287c71a7ffb700a378cb269e";
+    const string GeneratedFloorActorfulMonsterScrollLevelFourFixtureHash = "c1d0fa921fb54a8f7cccfcddb55381a0cadc3c0472c1f2baafc6980595076c3a";
+    const string GeneratedFloorActorfulMonsterScrollLevelFourResultHash = "de7593ed7531453f914416207d9f30a59482e9825c93aa73b62e04093fe559f2";
+    const string GeneratedFloorActorfulMonsterScrollLevelFiveFixtureHash = "7d6589d1a94cc4e2ba51cec27b4ba63266dd04ef08d0e5925e1bd72682ea76cc";
+    const string GeneratedFloorActorfulMonsterScrollLevelFiveResultHash = "a3c1a119c941bff2a5ba7ce11816fe3c009665ec20f1cef3f3a888dc6336b380";
     static readonly string[] GeneratedFloorTrapDetectionFixtureHashes =
     [
         "23f3f8e4c8088f5d6da26147745e47254b3d7e5c4cbbbcc7c2838ebae50778e3", "abb43090da7eafb94cb4b98b9f2b3523f840c702958585aa3d3cc8d9d2184e46",
@@ -1171,6 +1201,51 @@ public static class EpisodeTwoItemUseSelfTest
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-monsters-potion-level5-oracle.json.gz",
             GeneratedFloorActorfulMonsterDetectionLevelFiveFixtureHash, GeneratedFloorActorfulMonsterDetectionLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-potion-level3-oracle.json.gz",
+            GeneratedFloorActorfulObjectDetectionLevelThreeFixtureHash, GeneratedFloorActorfulObjectDetectionLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-potion-level4-oracle.json.gz",
+            GeneratedFloorActorfulObjectDetectionLevelFourFixtureHash, GeneratedFloorActorfulObjectDetectionLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-potion-level5-oracle.json.gz",
+            GeneratedFloorActorfulObjectDetectionLevelFiveFixtureHash, GeneratedFloorActorfulObjectDetectionLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-potion-level3-oracle.json.gz",
+            GeneratedFloorActorfulTrapDetectionLevelThreeFixtureHash, GeneratedFloorActorfulTrapDetectionLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-potion-level4-oracle.json.gz",
+            GeneratedFloorActorfulTrapDetectionLevelFourFixtureHash, GeneratedFloorActorfulTrapDetectionLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-potion-level5-oracle.json.gz",
+            GeneratedFloorActorfulTrapDetectionLevelFiveFixtureHash, GeneratedFloorActorfulTrapDetectionLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-scroll-level3-oracle.json.gz",
+            GeneratedFloorActorfulObjectScrollLevelThreeFixtureHash, GeneratedFloorActorfulObjectScrollLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-scroll-level4-oracle.json.gz",
+            GeneratedFloorActorfulObjectScrollLevelFourFixtureHash, GeneratedFloorActorfulObjectScrollLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-object-scroll-level5-oracle.json.gz",
+            GeneratedFloorActorfulObjectScrollLevelFiveFixtureHash, GeneratedFloorActorfulObjectScrollLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-scroll-level3-oracle.json.gz",
+            GeneratedFloorActorfulTrapScrollLevelThreeFixtureHash, GeneratedFloorActorfulTrapScrollLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-scroll-level4-oracle.json.gz",
+            GeneratedFloorActorfulTrapScrollLevelFourFixtureHash, GeneratedFloorActorfulTrapScrollLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-trap-scroll-level5-oracle.json.gz",
+            GeneratedFloorActorfulTrapScrollLevelFiveFixtureHash, GeneratedFloorActorfulTrapScrollLevelFiveResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-scroll-level3-oracle.json.gz",
+            GeneratedFloorActorfulMonsterScrollLevelThreeFixtureHash, GeneratedFloorActorfulMonsterScrollLevelThreeResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-scroll-level4-oracle.json.gz",
+            GeneratedFloorActorfulMonsterScrollLevelFourFixtureHash, GeneratedFloorActorfulMonsterScrollLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-monsters-scroll-level5-oracle.json.gz",
+            GeneratedFloorActorfulMonsterScrollLevelFiveFixtureHash, GeneratedFloorActorfulMonsterScrollLevelFiveResultHash, 5);
 
         for (int floor = 3; floor <= 5; floor++)
             for (int kindIndex = 0; kindIndex < 2; kindIndex++)
