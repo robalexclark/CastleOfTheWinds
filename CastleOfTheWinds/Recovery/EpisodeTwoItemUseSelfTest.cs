@@ -1059,7 +1059,7 @@ public static class EpisodeTwoItemUseSelfTest
                 GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
-        CheckActorfulShieldFourthUseGuard(image);
+        CheckActorfulShieldFourthUse(image);
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
             GeneratedFloorShieldScrollRepeatHourFiveFixtureHash, GeneratedFloorShieldScrollRepeatHourFiveResultHash, 3);
@@ -4033,7 +4033,7 @@ public static class EpisodeTwoItemUseSelfTest
         }
     }
 
-    static void CheckActorfulShieldFourthUseGuard(NeImage image)
+    static void CheckActorfulShieldFourthUse(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra",
             "episode-2-generated-floor-actorful-shield-scroll-level3-repeat-active-thrice-oracle.json.gz"));
@@ -4066,50 +4066,15 @@ public static class EpisodeTwoItemUseSelfTest
             "C2 fourth Shield-use capture no longer records the native Gray Wolf relocation.");
 
         RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
-        {
-            byte[] probeData = before.Player.Data.ToArray();
-            BinaryPrimitives.WriteUInt32LittleEndian(probeData.AsSpan(0x3d0a),
-                BinaryPrimitives.ReadUInt32LittleEndian(nativeAfter.AsSpan(0x3d0a)));
-            var probeWorld = before with
-            {
-                Player = before.Player with
-                {
-                    Data = probeData,
-                    Items = before.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
-                },
-                MapObjects = before.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
-                ObjectHandles = before.ObjectHandles.ToDictionary()
-            };
-            var probeItems = new ItemStore(probeWorld, image);
-            ushort probeWolfHandle = trace.GetProperty("before").GetProperty("allocations").EnumerateArray()
-                .Single(row => Convert.FromHexString(row.GetProperty("hex").GetString()!)[1] == 98)
-                .GetProperty("handle").GetUInt16();
-            var probeMessages = new List<string>();
-            bool probeResult = new EpisodeTwoStartSession(image, probeWorld, importedPartOne: false, showPartOneStory: false)
-                .RunGeneratedFloorActors(probeData, probeWorld,
-                probeItems, [probeItems.Record(probeWolfHandle)],
-                new(probeData[0x4e23], probeData[0x4e22]), probeMessages, out bool probeActive,
-                allowCapturedRandomMoves: true);
-            byte[] probeWolf = probeItems.Record(probeWolfHandle);
-            Require(probeResult && !probeActive && probeWolf[21] == wolfAfter[21] &&
-                    probeWolf[22] == wolfAfter[22] && probeWolf[23] == wolfAfter[23] &&
-                    probeWolf.AsSpan(14, 4).SequenceEqual(wolfAfter.AsSpan(14, 4)) &&
-                    probeData[sourceCell + 2] == 0 && probeMessages.SequenceEqual(["The Gray Wolf missed you!"]),
-                "C2 isolated generated Gray Wolf turn no longer matches the native post-scroll movement and attack.");
-        }
-        byte[] unchangedData = before.Player.Data.ToArray();
-        Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(before, image).Records
-            .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort handle = trace.GetProperty("setup").GetProperty("itemHandle").GetUInt16();
         var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
-        bool refused = false;
-        try { _ = session.Use(handle); }
-        catch (NotSupportedException error) { refused = error.Message.Contains("recovered only", StringComparison.OrdinalIgnoreCase); }
-        IReadOnlyDictionary<ushort, byte[]> afterManaged = new ItemStore(session.World, image).Records;
-        Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
-                afterManaged.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
-                    afterManaged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
-            "C2 fourth actorful Shield use must refuse its unrecovered Gray Wolf movement before mutation.");
+        EpisodeTwoItemUseResult result = session.Use(handle);
+        Require(result.Messages.SequenceEqual(["You feel protected!", "The Gray Wolf missed you!"]) &&
+                session.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(nativeAfter.AsSpan(0, 0x6000)) &&
+                result.State.Bag.All(item => item.Handle != handle),
+            "C2 fourth actorful Shield use differs from the native messages, gameplay data or item consumption.");
+        IReadOnlyDictionary<ushort, byte[]> managedRecords = new ItemStore(session.World, image).Records;
+        CompareRecords(managedRecords, afterRecords);
     }
 
     static void CheckGeneratedFloorItemUseFixture(NeImage image, string fixtureName, string fixtureHash,
