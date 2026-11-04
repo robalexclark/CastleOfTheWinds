@@ -7077,8 +7077,18 @@ public sealed class EpisodeTwoStartSession
                     (5, "7ce47a767c9272670019d4172e5c7add9003c42df870e0762f2caacfb8fba6d5", "80713622272d60347b86c41bcfcdd81cea50e4a2d818592f066691f06abc42c7");
             bool generatedFloorMana = restoreMana && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulMana) && capturedManaState;
-            bool generatedFloorPoison = neutralizePoison && generatedFloorShape && generatedFloorEmptyActorList &&
-                Word(world.Player.Data, 0x40C) == 0 && Word(world.Player.Data, 0x40E) == 0;
+            string poisonDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
+            string poisonHeapHash = HashWorldHeap(world);
+            bool generatedFloorActorfulPoison = neutralizePoison && generatedFloorShape &&
+                (level, poisonDataHash, poisonHeapHash) is
+                    (3, "ef97f9c7ecc2dcf9c257a16c78c036761b5d435a5a4ae2da1dcca20e9b168e89", "d202b03dd4c5773d8873c13c2ea057d329cb3411ceb9d84afd1477b153f97c66") or
+                    (3, "ef97f9c7ecc2dcf9c257a16c78c036761b5d435a5a4ae2da1dcca20e9b168e89", "8632a2c772aa3fb4c47be911998d93a83d5514bb729b9c08e973828eab8e9912") or
+                    (4, "5cb455c7e2a07ccc383f4d75d21e88a3b15fc153522a205d9210a78b98a2906f", "0d688056fd67d0d390bd119ac9b1c8c3bec0fe32025ef151360edebe37033f01") or
+                    (4, "5cb455c7e2a07ccc383f4d75d21e88a3b15fc153522a205d9210a78b98a2906f", "e4f9d98a14a5d46145c30019e86331c20190b83730b99107da7dec8ef6c54771") or
+                    (5, "e40d6006a4f11e148751aa3b21778a2ec29b6828ca980f4a6d3f6940a87ff896", "2560472a926b9e8cb4950f399e4667defe53c69367d2a309efbff0d1fb168dde") or
+                    (5, "e40d6006a4f11e148751aa3b21778a2ec29b6828ca980f4a6d3f6940a87ff896", "1d7f71dc849d856de4073aa81dec900ee94798cb9d9bfb221f4632c4f5928fa3");
+            bool generatedFloorPoison = neutralizePoison && generatedFloorShape &&
+                ((generatedFloorEmptyActorList && Word(world.Player.Data, 0x40C) == 0 && Word(world.Player.Data, 0x40E) == 0) || generatedFloorActorfulPoison);
             bool generatedFloorAttributeChange = attributeChangePotion && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorRestoreAttribute = restoreAttributePotion && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorMapScroll = (mapQuadrant || mapLevel) && generatedFloorShape && generatedFloorEmptyActorList;
@@ -7305,7 +7315,7 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

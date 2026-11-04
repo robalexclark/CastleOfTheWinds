@@ -31,10 +31,10 @@ parser.add_argument("--repeat-active-twice", action="store_true",
 parser.add_argument("--calendar-hour", type=int, choices=range(10),
                     help="controlled C2 calendar hour for a Shield-scroll repeat trace")
 parser.add_argument("--actorful", action="store_true",
-                    help="use a captured level-three, four or five actorful source for a healing item")
+                    help="use a captured level-three through level-five actorful source for a supported item")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana") or args.repeat_active):
-    parser.error("--actorful currently uses captured level-three through level-five healing or mana items")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison") or args.repeat_active):
+    parser.error("--actorful currently uses captured level-three through level-five healing, mana or poison-cure items")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -97,7 +97,9 @@ if not -32768 <= args.mana <= args.maximum_mana <= 32767:
 if not 0 <= args.health <= args.maximum_health <= 32767:
     parser.error("healing health must be a valid nonnegative signed C2 health pair")
 health_suffix = "" if (args.health, args.maximum_health) == (8, 10) else f"-health{args.health}-max{args.maximum_health}"
-if args.actorful:
+if args.actorful and args.item == "neutralize-poison":
+    output_name = f"episode-2-generated-floor-actorful-neutralize-poison-poisoned-level{args.level}-kind{args.kind}-subtype{args.subtype}-oracle.json.gz"
+elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
                    f"episode-2-generated-floor-actorful-{args.item}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
@@ -111,6 +113,8 @@ elif args.repeat_active and args.item == "resistance-potion":
     output_name = f"episode-2-generated-floor-resistance-potion-level{args.level}-subtype{args.subtype}-repeat-active-oracle.json.gz"
 elif args.repeat_active and args.item == "shield-scroll" and args.calendar_hour is not None:
     output_name = f"episode-2-generated-floor-shield-scroll-level{args.level}-repeat-active-hour{args.calendar_hour}-oracle.json.gz"
+if args.actorful:
+    pass
 elif args.repeat_active:
     output_name = f"episode-2-generated-floor-{args.item}-level{args.level}-repeat-active-oracle.json.gz"
 elif args.item in ("map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion"):
@@ -146,40 +150,67 @@ native_globals = generated["native_globals"]
 actorful_source = None
 actorful_source_trace = None
 if args.actorful:
-    if args.level == 5:
+    if args.item == "neutralize-poison":
+        actorful_path = EVIDENCE / "episode-2-generated-kind13-poison-gas-oracle.json.gz"
+        actorful_key = {3: "actorfulTrace", 4: "actorfulLevel4Trace", 5: "actorfulLevel5Trace"}[args.level]
+    elif args.level == 5:
         actorful_path = EVIDENCE / "episode-2-generated-kind12-trap-oracle.json.gz"
         actorful_key = "actorfulLevel5Trace"
     else:
         actorful_path = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
     with gzip.open(actorful_path, "rt") as source:
         actorful_root = json.load(source)
-    if args.level == 5:
+    if args.item == "neutralize-poison":
+        actorful_source = actorful_root[actorful_key]
+        actorful_source_trace = f"{actorful_key}:after"
+        source_data = actorful_source["dataSegment"]
+        source_allocations = actorful_source["allocations"]
+        source_global_allocations = actorful_source["globalAllocations"]
+        next_handle, next_pointer = actorful_source["nextHandle"], actorful_source["nextPointer"]
+        next_global_handle = actorful_source["nextGlobalHandle"]
+        next_global_offset = actorful_source["nextGlobalOffset"]
+        next_global_segment = actorful_source["nextGlobalSegment"]
+    elif args.level == 5:
         actorful_source = actorful_root[actorful_key]
         actorful_source_trace = actorful_key
+        source_data = actorful_source["sourceDataSegment"]
+        source_allocations = actorful_source["sourceAllocations"]
+        source_global_allocations = actorful_source["sourceGlobalAllocations"]
+        next_handle, next_pointer = actorful_source["sourceNextHandle"], actorful_source["sourceNextPointer"]
+        next_global_handle = actorful_source["sourceNextGlobalHandle"]
+        next_global_offset = actorful_source["sourceNextGlobalOffset"]
+        next_global_segment = actorful_source["sourceNextGlobalSegment"]
     else:
         actorful_traces = actorful_root["alternateActorfulTraces"]
         actorful_source_index = next(index for index, trace in enumerate(actorful_traces)
                                      if trace["level"] == args.level)
         actorful_source = actorful_traces[actorful_source_index]
         actorful_source_trace = f"alternateActorfulTraces[{actorful_source_index}]"
-    raw = bytes.fromhex(actorful_source["sourceDataSegment"])
+        source_data = actorful_source["sourceDataSegment"]
+        source_allocations = actorful_source["sourceAllocations"]
+        source_global_allocations = actorful_source["sourceGlobalAllocations"]
+        next_handle, next_pointer = actorful_source["sourceNextHandle"], actorful_source["sourceNextPointer"]
+        next_global_handle = actorful_source["sourceNextGlobalHandle"]
+        next_global_offset = actorful_source["sourceNextGlobalOffset"]
+        next_global_segment = actorful_source["sourceNextGlobalSegment"]
+    raw = bytes.fromhex(source_data)
     cpu.mem_write(data_base, raw)
     heap.clear()
-    for record in actorful_source["sourceAllocations"]:
+    for record in source_allocations:
         handle, length = record["handle"], record["length"]
         pointer = struct.unpack_from("<H", raw, handle)[0]
         heap[handle] = (pointer, length)
         cpu.mem_write(data_base + pointer, bytes.fromhex(record["hex"]))
     native_globals["global_blocks"].clear()
-    for block in actorful_source["sourceGlobalAllocations"]:
+    for block in source_global_allocations:
         native_globals["global_blocks"][block["handle"]] = {
             "offset": block["offset"], "length": block["length"], "segment": block["segment"]}
         cpu.mem_write(block["segment"] * 16 + block["offset"], bytes.fromhex(block["hex"]))
-    native_globals["next_handle"] = actorful_source["sourceNextHandle"]
-    native_globals["next_pointer"] = actorful_source["sourceNextPointer"]
-    native_globals["next_global_handle"][0] = actorful_source["sourceNextGlobalHandle"]
-    native_globals["next_global_offset"][0] = actorful_source["sourceNextGlobalOffset"]
-    native_globals["next_global_segment"][0] = actorful_source["sourceNextGlobalSegment"]
+    native_globals["next_handle"] = next_handle
+    native_globals["next_pointer"] = next_pointer
+    native_globals["next_global_handle"][0] = next_global_handle
+    native_globals["next_global_offset"][0] = next_global_offset
+    native_globals["next_global_segment"][0] = next_global_segment
 # The generator's DOS-time shim leaves the next handle occupied by an 8-byte
 # allocator record. Continue at free logical storage, as the other item-use oracle does.
 native_globals["next_handle"] = max(heap) + 2
@@ -380,9 +411,12 @@ attribute_messages = {34: "You feel weaker!", 35: "You feel stupider!", 36: "You
                       38: "You feel stronger!", 39: "You feel smarter!", 40: "You feel hardier!", 41: "You feel nimbler!"}
 expected_message = "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
 expected_status_calls = [] if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
-assert native_return == 1 and native["status_calls"] == expected_status_calls, \
+assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
     f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + 100
+if args.item == "neutralize-poison" and args.actorful:
+    assert struct.unpack_from("<H", before_data, 0x40C)[0] != 0 and \
+        struct.unpack_from("<HH", after_data, 0x40C) == (0, 0)
 if args.item == "blindness-potion":
     assert struct.unpack_from("<HHHHH", after_data, 0x4F1E) == ((29 if args.repeat_active else 30), 102, 0xFFFF, 0, 0)
 knowledge_offset = 0x3D7C if kind == 1 else 0x3D8C
@@ -409,7 +443,7 @@ instruction_slices = {
         ("effect", 13, 0x070A, 1984))}
 trace = dict(
     setup=dict(level=args.level, dimensions=[24 + args.level * 8] * 2,
-               generatedLevelResultSha256=actorful_source["generatedLevelSha256"] if actorful_source else generated["result"]["resultSha256"],
+               generatedLevelResultSha256=actorful_source.get("generatedLevelSha256") if actorful_source else generated["result"]["resultSha256"],
                actorfulSourceFixtureSha256=hashlib.sha256(actorful_path.read_bytes()).hexdigest() if actorful_source else None,
                actorfulSourceTrace=actorful_source_trace,
                item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,

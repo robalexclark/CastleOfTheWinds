@@ -172,6 +172,15 @@ public static class EpisodeTwoItemUseSelfTest
         "17e02a64cb54aaa762a1c73ca3d2c407f7212a42755fa096be51ab111406bd85", "6c2d29db3771d9fadb751a5f97ff1cfca687ea54f753bb9ea852f677958e735e",
         "75579701b018d18322b4d351e833aaa666010730c87c44293892bbdc260a78b9", "41616bd28afaf7b83eb8dedd9514ab5977fd41a77591237f215bf45c428a531a"
     ];
+    static readonly string[] GeneratedFloorActorfulPoisonCureFixtureHashes =
+    [
+        "fafcb11cbce3ec3cfd78952e7562e51a14a1bb87d32277f03dd9f3004cad9c53", "fd4a4a496a5e9689bde8aa6569bd634dbf5af94735fae799e19e8e15101c1de2",
+        "d1cc75171443531c6dc5713e639a29aa22820e6afef40df65f9fddedc4b5130b", "696db1708f69a411b9f735213813ab9c51ad5a9445a57e1db5bd653b018617b1",
+        "b396655a8ec328c03eff93111661fa85ab44d3d568438e439e5d802bd96dafdd", "f27bc4eebd7fc9c94215c3f2f5dc4320ae4af680db686291f5964bf6a440eda8",
+        "9fff7dc3b67de4e8e3bb0e3ff7fff98bbeaf9e1a0aae6701a73572be2b577b47", "d49f2831ded9e2e21345354a57966d5aae70dd4df058a6875dd9cbc24127ad29",
+        "070a001eb0da2567f7e1283167704bfb3af98c51eb6b79ade07289e8ff7adf25", "e2eb739100adb236ab7293a5c92b7c27d6314bdd0d57529289c3cf8cdbf52e98",
+        "798417c85bc63cde6f12acc2bc7c7c8d31fc375a4509a3686b22402a81b8f4e1", "6b1f6c8eab3a80de96bf1a955b10f6d8921f09f9e75e148d251224bb66d2c411"
+    ];
     static readonly string[] GeneratedFloorPoisonCureFixtureHashes =
     [
         "3cbf10602a2cc67d24fc8bd71a9bb17918da294bf61eb142e4239a6535dd1ab3", "c57e74c70fb487200026a75cea57252e0a01b488fee7b614102b0dc5d8556a97",
@@ -845,6 +854,16 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorActorfulManaFixtureHashes[actorfulManaVariant],
                     GeneratedFloorActorfulManaFixtureHashes[actorfulManaVariant + 1], checked((ushort)floor));
                 actorfulManaVariant += 2;
+            }
+        int actorfulPoisonVariant = 0;
+        foreach (int floor in new[] { 3, 4, 5 })
+            foreach ((int kind, int subtype) in new[] { (1, 11), (2, 15) })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-neutralize-poison-poisoned-level{floor}-kind{kind}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulPoisonCureFixtureHashes[actorfulPoisonVariant],
+                    GeneratedFloorActorfulPoisonCureFixtureHashes[actorfulPoisonVariant + 1], checked((ushort)floor));
+                actorfulPoisonVariant += 2;
             }
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
             GeneratedFloorHealingLevelFourFixtureHash, GeneratedFloorHealingLevelFourResultHash, 4);
@@ -3584,11 +3603,16 @@ public static class EpisodeTwoItemUseSelfTest
         JsonElement trace = root.GetProperty("trace"), setup = trace.GetProperty("setup");
         bool actorfulItemUseFixture = fixtureName.StartsWith("episode-2-generated-floor-actorful-", StringComparison.Ordinal);
         if (actorfulItemUseFixture)
+        {
+            bool poisonCureActorful = setup.GetProperty("item").GetString() == "neutralize-poison";
             Require(setup.GetProperty("actorfulSourceFixtureSha256").GetString() ==
-                    (level == 5 ? "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7" : TimeEffectTrapFixtureHash) &&
+                    (poisonCureActorful ? "1ac94b60e90f4d5f9f04a55c645a1642526216e3808113e9155682328630c199" :
+                     level == 5 ? "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7" : TimeEffectTrapFixtureHash) &&
                     setup.GetProperty("actorfulSourceTrace").GetString() ==
-                        (level == 3 ? "alternateActorfulTraces[0]" : level == 4 ? "alternateActorfulTraces[3]" : "actorfulLevel5Trace"),
+                        (poisonCureActorful ? level == 3 ? "actorfulTrace:after" : level == 4 ? "actorfulLevel4Trace:after" : "actorfulLevel5Trace:after" :
+                         level == 3 ? "alternateActorfulTraces[0]" : level == 4 ? "alternateActorfulTraces[3]" : "actorfulLevel5Trace"),
                 "C2 actorful item-use trace is detached from its native generated-floor source.");
+        }
         int dimension = 24 + level * 8;
         string itemKind = setup.GetProperty("item").GetString()!;
         int itemKindId = setup.GetProperty("factoryKind").GetInt32();
@@ -3680,7 +3704,8 @@ public static class EpisodeTwoItemUseSelfTest
               statusCalls[0][1].GetString() == expectedMessage;
         Require(setup.GetProperty("level").GetInt32() == level &&
                 setup.GetProperty("dimensions")[0].GetInt32() == dimension && setup.GetProperty("dimensions")[1].GetInt32() == dimension &&
-                trace.GetProperty("nativeReturn").GetInt32() == 1 && expectedStatus &&
+                trace.GetProperty("nativeReturn").GetInt32() ==
+                    (actorfulItemUseFixture && itemKind == "neutralize-poison" && level == 5 ? 0 : 1) && expectedStatus &&
                 (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "shield-scroll" ? shieldScrollRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
                     setup.GetProperty("initialMana").GetInt32() < setup.GetProperty("expectedMana").GetInt32() &&
                     setup.GetProperty("expectedMana").GetInt32() <= setup.GetProperty("maximumMana").GetInt32() : healingRecord &&
@@ -3746,9 +3771,10 @@ public static class EpisodeTwoItemUseSelfTest
         if (actorfulItemUseFixture)
         {
             ushort actorList = ItemStore.Word(before.Player.Data, 0x4FD2);
-            Require(actorList != 0 && ItemStore.Word(new ItemStore(before, image).Record(actorList), 0) ==
-                    (level == 3 ? 4 : level == 4 ? 11 : 9),
-                "C2 actorful healing source no longer contains its captured scheduled actors.");
+            int expectedActors = setup.GetProperty("item").GetString() == "neutralize-poison" ?
+                level == 3 ? 6 : level == 4 ? 15 : 3 : level == 3 ? 4 : level == 4 ? 11 : 9;
+            Require(actorList != 0 && ItemStore.Word(new ItemStore(before, image).Record(actorList), 0) == expectedActors,
+                "C2 actorful item-use source no longer contains its captured scheduled actors.");
         }
         ushort handle = setup.GetProperty("itemHandle").GetUInt16();
         var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
