@@ -100,9 +100,14 @@ def floor_setup(factory):
         heap[root_handle] = (pointer, len(root))
         cpu.mem_write(base + pointer, bytes(root))
         item = records[handle]
-        return dict(factoryInstructionSlice=factory_slice, factoryArguments=factory["arguments"],
-                    factoryHandle=handle, factoryRecordSha256=factory["recordSha256"],
-                    floorContents=[dict(kind=item[0], subtype=item[1], recordSha256=factory["recordSha256"])])
+        details = dict(floorContents=[dict(kind=item[0], subtype=item[1], recordSha256=factory["recordSha256"])])
+        if "arguments" in factory:
+            details.update(factoryInstructionSlice=factory_slice, factoryArguments=factory["arguments"],
+                           factoryHandle=handle, factoryRecordSha256=factory["recordSha256"])
+        else:
+            details["syntheticRecord"] = dict(handle=handle, recordSha256=factory["recordSha256"],
+                                               reason="C2 has no recovered kind20 item factory.")
+        return details
 
     return setup
 
@@ -116,11 +121,36 @@ for kind, subtype, text in ((17, 0, "Food"), (19, 0, "A magical device"),
                               setup=floor_setup(factory))
     cases.append(trace)
 
+cpu.mem_write(base, base_data)
+heap.clear()
+heap.update(base_heap)
+for handle, raw in base_records.items():
+    pointer, length = heap[handle]
+    assert len(raw) == length
+    cpu.mem_write(base + pointer, raw)
+allocator["next_handle"], allocator["next_pointer"] = base_next_handle, base_next_pointer
+item_handle, item_pointer = base_next_handle, base_next_pointer
+item = bytearray(22)
+item[0], item[1] = 20, 0
+heap[item_handle] = (item_pointer, len(item))
+cpu.mem_write(base + item_handle, struct.pack("<H", item_pointer))
+cpu.mem_write(base + item_pointer, bytes(item))
+allocator["next_handle"], allocator["next_pointer"] = item_handle + 2, item_pointer + 32
+state = dict(data=bytes(cpu.mem_read(base, 0x10000)), heap=heap.copy(),
+             records={key: bytes(cpu.mem_read(base + ptr, size)) for key, (ptr, size) in heap.items()},
+             nextHandle=allocator["next_handle"], nextPointer=allocator["next_pointer"])
+install_state(state)
+synthetic = dict(handle=item_handle, recordSha256=hashlib.sha256(item).hexdigest())
+trace = oracle["capture"]("kind-20-fixed-get-0", 17, 21, 41, 20, 0, "A scrap of parchment",
+                          setup=floor_setup(synthetic))
+cases.append(trace)
+
 result = dict(sourceSha256=SOURCE_HASH, baseFixtureSha256=base_fixture_hash, cases=cases,
               resultSha256=hashlib.sha256(json.dumps(cases, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
               limitations=["Native mode64 factory records and 1020:0af6 Get are captured for subtype0 of kinds17 and19.",
+                           "Kind20/subtype0 Get is a synthetic 22-byte record probe; the C2 item constructor remains unrecovered.",
                            "The existing captured floor list receives the authentic factory record; the factory is run from the captured level-two heap.",
-                           "Kind20 has no recovered C2 item constructor and is not included."])
+                           "The kind20 probe does not establish any other record layout or creation path."])
 OUTPUT.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
 print(json.dumps(dict(baseFixtureSha256=base_fixture_hash, resultSha256=result["resultSha256"],
                       cases=[dict(name=case["name"], statusCalls=case["statusCalls"],

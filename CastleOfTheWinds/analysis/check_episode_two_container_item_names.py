@@ -65,11 +65,11 @@ def reset():
     n["status_calls"].clear(); n["user_calls"].clear()
 
 
-def base_name(item):
+def base_name(item, mode=1):
     cpu.mem_write(data_base + 0x9000, bytes(item))
     cpu.mem_write(data_base + 0x8000, struct.pack("<H", 0x9000))
     cpu.mem_write(data_base + 0x9400, bytes(256))
-    call(NAMING_SEGMENT, 0x808, [0, 1, 0x9400, 0x8000])
+    call(NAMING_SEGMENT, 0x808, [0, mode, 0x9400, 0x8000])
     text = bytes(cpu.mem_read(data_base + 0x9400, 256)).split(b"\0")[0]
     assert text and len(text) < 255
     return text.decode("latin1")
@@ -93,8 +93,7 @@ for kind, count in ((12, 8), (16, 14)):
             cases.append(case)
             digest.update(struct.pack("<BBB", kind, subtype, flags) + bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
 
-# Snapshot naming calls 1060:0808 in table mode (param_2=1), which ignores the
-# custom-name handle at item+6. Floor Get uses param_2=0 and still refuses it.
+# Snapshot naming ignores item+6; Get follows it to a native NUL-terminated string.
 reset()
 handle = call(FACTORY_SEGMENT, 0x07C0, [64, 2, 12, 0])
 pointer, length = heap[handle]
@@ -106,6 +105,16 @@ case = dict(kind=12, subtype=2, flags=custom_named[9], itemHex=bytes(custom_name
 cases.append(case)
 digest.update(struct.pack("<BBB", case["kind"], case["subtype"], case["flags"]) +
               bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
+custom_named[6:8] = struct.pack("<H", 0x8100)
+cpu.mem_write(data_base + 0x8100, struct.pack("<H", 0x9200))
+custom_text = b"Oracle Custom Cloak\0"
+cpu.mem_write(data_base + 0x9200, custom_text)
+text = base_name(custom_named, mode=0)
+case = dict(kind=12, subtype=2, flags=custom_named[9], itemHex=bytes(custom_named).hex(),
+            text=text, getNameMode=True, customText=custom_text[:-1].decode("latin1"))
+cases.append(case)
+digest.update(struct.pack("<BBB", case["kind"], case["subtype"], case["flags"]) +
+              bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
 
 result = dict(sourceSha256=SOURCE_HASH, cases=len(cases), resultsSha256=digest.hexdigest(),
               factorySlice=instruction_slice(FACTORY_SEGMENT, 0x07C0, 615),
@@ -113,7 +122,7 @@ result = dict(sourceSha256=SOURCE_HASH, cases=len(cases), resultsSha256=digest.h
               definitionsSegment=DEFINITIONS_SEGMENT, names=cases,
               limitations=[
                   "Actual CASTLE2 mode64 factory records and 1078:0808 base-name mode1, 1060:0000 text lookup and formatter execute.",
-                  "Only colours12 cloaks and colours16 packs/purses; custom names, wands/staves, other categories and full detail screens remain separate.",
+                  "Only colours12 cloaks and colours16 packs/purses; wands/staves, other categories and full detail screens remain separate.",
                   "Flags cover identified, unidentified and all three quality prefixes for every captured subtype."])
 with gzip.open(OUTPUT, "wt", encoding="utf-8") as output:
     json.dump(result, output, separators=(",", ":"))

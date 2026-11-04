@@ -8,7 +8,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoTableItemNameSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string ContainerHash = "0ce7c494cf1662a9d0ad3d5e48a775e2eabe0beb1b06f64ba58205d1659bd918";
+    const string ContainerHash = "b01e77187632bc9e70db91d3b7f8e23f5fb2fd9a94f6b03f652cbbecb096a324";
     const string ChargedHash = "d8c9d99c17b0954dc16801a3ea367cae13e377056b83cf6557effa38f1cf2535";
 
     public static void Run(NeImage[] games)
@@ -18,7 +18,7 @@ public static class EpisodeTwoTableItemNameSelfTest
         using JsonDocument container = Load("episode-2-container-item-names.json.gz");
         using JsonDocument charged = Load("episode-2-charged-item-names.json.gz");
         using JsonDocument fixedNames = Load("episode-2-fixed-item-names.json.gz");
-        int containerCases = Replay(image, container.RootElement, ContainerHash, 213, "cloak/container");
+        int containerCases = Replay(image, container.RootElement, ContainerHash, 214, "cloak/container");
         int chargedCases = Replay(image, charged.RootElement, ChargedHash, 404, "wand/staff");
         int fixedNameCases = Replay(image, fixedNames.RootElement,
             "cff1dde1291072ab938b9a7ed8cfe26e53a69653a8e973901fa4a8f143f166ef", 32, "fixed item");
@@ -30,13 +30,17 @@ public static class EpisodeTwoTableItemNameSelfTest
         byte[] unsupportedStaff = new byte[42]; unsupportedStaff[0] = 4; unsupportedStaff[1] = 17; unsupportedStaff[9] = 1;
         byte[] unsupportedFood = new byte[22]; unsupportedFood[0] = 17; unsupportedFood[1] = 1;
         byte[] unsupportedDevice = new byte[22]; unsupportedDevice[0] = 19; unsupportedDevice[1] = 2;
+        byte[] capturedParchment = Convert.FromHexString("14000000000000000000000000000000000000000000");
+        byte[] otherParchment = capturedParchment.ToArray(); otherParchment[2] = 1;
         Require(!EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedCloak) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedContainer) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedWand) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedStaff) &&
                 !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedFood) &&
-                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedDevice),
-            "C2 unsupported cloak, container, charged-item or fixed-item subtype was admitted.");
+                !EpisodeTwoTableItemNameRecovery.IsSupported(unsupportedDevice) &&
+                EpisodeTwoTableItemNameRecovery.IsGetNameSupported(capturedParchment, []) &&
+                !EpisodeTwoTableItemNameRecovery.IsGetNameSupported(otherParchment, []),
+            "C2 unsupported item subtype or untraced parchment record was admitted.");
 
         RunSnapshotWiring(image, container.RootElement.GetProperty("names"), charged.RootElement.GetProperty("names"),
             fixedNames.RootElement.GetProperty("names"));
@@ -75,11 +79,14 @@ public static class EpisodeTwoTableItemNameSelfTest
             byte[] item = Convert.FromHexString(row.GetProperty("itemHex").GetString()!);
             string expected = row.GetProperty("text").GetString()!;
             bool tableNameMode = row.TryGetProperty("tableNameMode", out JsonElement mode) && mode.GetBoolean();
+            bool getNameMode = row.TryGetProperty("getNameMode", out JsonElement getMode) && getMode.GetBoolean();
             bool fixedNameItem = item.Length >= 10 && item[0] is 17 or 19 or 20;
-            bool supported = fixedNameItem || (tableNameMode
+            bool supported = fixedNameItem || (tableNameMode || getNameMode
                 ? EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, [])
                 : EpisodeTwoTableItemNameRecovery.IsSupported(item));
-            string actual = tableNameMode
+            string actual = getNameMode
+                ? ReplayCustomName(image, item, row.GetProperty("customText").GetString()!)
+                : tableNameMode
                 ? EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, [])
                 : EpisodeTwoTableItemNameRecovery.ReadName(image, item);
             Require(item[0] == kind && item[1] == subtype && item[9] == flags && supported &&
@@ -88,6 +95,20 @@ public static class EpisodeTwoTableItemNameSelfTest
             cases++;
         }
         return cases;
+    }
+
+    static string ReplayCustomName(NeImage image, byte[] item, string text)
+    {
+        using JsonDocument itemUse = Load("episode-2-item-use-oracle.json.gz");
+        JsonElement before = itemUse.RootElement.GetProperty("traces").EnumerateArray()
+            .First(trace => trace.GetProperty("name").GetString() == "generated-teleport-scroll-cancel").GetProperty("before");
+        RecoveredEpisodeTwoStartWorld world = RestoreWorld(before);
+        ushort customHandle = 0xA000;
+        ItemStore.Put(item, 6, customHandle);
+        var records = world.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        records.Add(customHandle, System.Text.Encoding.Latin1.GetBytes(text + "\0"));
+        var namedWorld = world with { Player = new RecoveredEpisodeTwoNewPlayer(world.Player.Data, world.Player.PlayerHandle, records) };
+        return EpisodeTwoTableItemNameRecovery.ReadGetName(image, item, world.Player.Data, new ItemStore(namedWorld, image));
     }
 
     static void RunSnapshotWiring(NeImage image, JsonElement containers, JsonElement charged, JsonElement fixedNames)

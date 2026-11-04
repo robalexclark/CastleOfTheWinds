@@ -61,12 +61,16 @@ internal static class EpisodeTwoTableItemNameRecovery
     static readonly string[] QuantityStaffNames = [
         "583 g.p. worth of %s", "574 pieces of %s", "575 pieces of %s", "576 pieces of %s", "577 pieces of %s",
         "578 pieces of %s", "579 g.p. worth of %s", "1311300 g.p. worth of %s", "581 g.p. worth of %s", "582 g.p. worth of %s"];
+    static readonly byte[] CapturedParchmentGetItem = Convert.FromHexString("14000000000000000000000000000000000000000000");
 
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsSupported(item, ReadOnlySpan<byte>.Empty);
 
     public static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) => IsSupported(item, data, false);
 
     public static bool IsTableNameSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) => IsSupported(item, data, true);
+
+    public static bool IsGetNameSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
+        item.SequenceEqual(CapturedParchmentGetItem) || IsSupported(item, data, true);
 
     static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data, bool tableNameMode) =>
         item.Length >= 12 && (tableNameMode || ItemStore.Word(item, 6) == 0) && (item[0] switch
@@ -111,6 +115,17 @@ internal static class EpisodeTwoTableItemNameRecovery
 
     public static string ReadTableName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
         ReadName(image, item, data, true);
+
+    public static string ReadGetName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data, ItemStore items)
+    {
+        if (!IsGetNameSupported(item, data)) throw new ArgumentException("Expected a supported C2 Get item name.", nameof(item));
+        ushort handle = ItemStore.Word(item, 6);
+        if (handle == 0 || item[0] is < 1 or > 16) return ReadName(image, item, data, true);
+        byte[] record = items.Record(handle);
+        int end = Array.IndexOf(record, (byte)0);
+        if (end < 0) throw new InvalidDataException("C2 custom item name is not terminated.");
+        return System.Text.Encoding.Latin1.GetString(record, 0, end);
+    }
 
     static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data, bool tableNameMode)
     {

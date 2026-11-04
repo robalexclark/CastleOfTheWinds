@@ -35,6 +35,16 @@ cpu, heap, segments = n["cpu"], n["heap"], n["segments"]
 data_base = n["DATA_BASE"]
 cpu.mem_write(segments[26]["address"] + 0x049E, b"\xcb")
 
+def native_call(segment_index, offset, arguments):
+    sp = 0xE000
+    cpu.mem_write(data_base + sp, struct.pack("<HH" + "H" * len(arguments), 0xFFF0, 0xD000, *arguments))
+    for register, value in ((UC_X86_REG_CS, segments[segment_index]["address"] >> 4),
+                            (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000), (UC_X86_REG_SP, sp)):
+        cpu.reg_write(register, value)
+    cpu.emu_start(segments[segment_index]["address"] + offset, 0xDFFF0, count=2_000_000)
+    assert (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)) == (0xD000, 0xFFF0)
+    return cpu.reg_read(UC_X86_REG_AX)
+
 def capture(name, x, y, object_index, kind, subtype, status_text, expected_return=1, overrides=None, data_overrides=None, setup=None, status_mode=0):
     before_data = bytearray(n["level_two_data"])
     for offset, value in (data_overrides or {}).items():
@@ -116,6 +126,50 @@ traces = [
     capture("chain-mail", 1, 14, 40, 7, 5, "Suit of Chain Mail"),
     capture("empty-floor", 12, 20, 0, 0, 0, "Floor is Empty!", expected_return=0),
 ]
+
+def custom_cloak_setup(before_data, before_records):
+    n["next_handle"] = max(heap) + 2
+    n["next_pointer"] = max(pointer + ((length + 15) & ~15) for pointer, length in heap.values())
+    allocator = n["hook"].__globals__
+    allocator["next_handle"], allocator["next_pointer"] = n["next_handle"], n["next_pointer"]
+    old_item = next(handle for handle, record in before_records.items() if record[0] == 3 and record[1] == 5)
+    cloak_handle = native_call(10, 0x07C0, [0x40, 2, 12, 0])
+    n["next_handle"], n["next_pointer"] = allocator["next_handle"], allocator["next_pointer"]
+    pointer, length = heap[cloak_handle]
+    cloak = bytearray(cpu.mem_read(data_base + pointer, length))
+    assert cloak[0:2] == bytes((12, 2)) and length >= 22
+
+    map_handle = struct.unpack_from("<H", before_data, 0x4A66 + 41 * 2)[0]
+    map_record = before_records[map_handle]
+    root_handle = struct.unpack_from("<H", map_record, 2)[0]
+    root = bytearray(before_records[root_handle])
+    assert struct.unpack_from("<H", root, 36)[0] == 1 and struct.unpack_from("<H", root, 43)[0] == old_item
+    struct.pack_into("<H", root, 43, cloak_handle)
+    before_records[root_handle] = bytes(root)
+    cpu.mem_write(data_base + heap[root_handle][0], bytes(root))
+
+    name = b"Oracle Custom Cloak\0"
+    name_handle = n["next_handle"]
+    name_pointer = n["next_pointer"]
+    n["next_handle"] += 2
+    n["next_pointer"] += (len(name) + 15) & ~15
+    allocator["next_handle"], allocator["next_pointer"] = n["next_handle"], n["next_pointer"]
+    assert n["next_pointer"] <= 0x10000 and name_handle not in heap
+    heap[name_handle] = (name_pointer, len(name))
+    cpu.mem_write(data_base + name_handle, struct.pack("<H", name_pointer))
+    cpu.mem_write(data_base + name_pointer, name)
+    struct.pack_into("<H", cloak, 6, name_handle)
+    cpu.mem_write(data_base + pointer, bytes(cloak))
+
+    before_data[:] = cpu.mem_read(data_base, 0x10000)
+    before_records.clear()
+    before_records.update({handle: bytes(cpu.mem_read(data_base + ptr, size)) for handle, (ptr, size) in heap.items()})
+    return dict(factoryArguments=[0x40, 2, 12, 0], factoryHandle=cloak_handle,
+                factoryInstructionSlice=dict(segmentIndex=10, offset=0x07C0, length=615,
+                    sha256=hashlib.sha256(segments[10]["original"][0x07C0:0x07C0 + 615]).hexdigest()),
+                customNameHandle=name_handle, customNameText=name[:-1].decode("latin1"))
+
+traces.append(capture("custom-cloak-get", 17, 21, 41, 12, 2, "Oracle Custom Cloak", setup=custom_cloak_setup))
 
 def bag_expansion_overrides(without_purse=False):
     allocations = {item["handle"]: bytes.fromhex(item["hex"]) for item in n["level_two_allocations"]}

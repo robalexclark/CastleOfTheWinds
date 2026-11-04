@@ -23,14 +23,14 @@ internal static class EpisodeTwoFloorPickupActions
         if (contents.Length == 0) return (world, ["Floor is Empty!"]);
         if (items.PlayerSlot(7) != 0) return (world, ["Free Hand is full"]);
         if (contents.Length != 1 || items.Record(contents[0]) is not { Length: >= 12 } item ||
-            !EpisodeTwoTableItemNameRecovery.IsSupported(item, data) ||
+            !EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data) ||
             ItemStore.Word(mapObject, 0) != 0 || (mapObject[5] & 0xFC) != 0 || (mapObject[4] & 0x7F) != 0 || ItemStore.Word(mapObject, 6) != 0)
             throw new NotSupportedException("C2 free-hand pickup requires a supported item in a single-item floor object.");
 
         items.Remove(root, contents[0]);
         if (!items.InsertPlayer(7, contents[0], recalculatePlayerLoad: false))
             throw new NotSupportedException("C2 free-hand insertion refusal is not recovered for this floor item.");
-        string name = EpisodeTwoTableItemNameRecovery.ReadName(image, item, data);
+        string name = EpisodeTwoTableItemNameRecovery.ReadGetName(image, item, data, items);
         world = RemoveEmptyFloorObject(world, items, index, cell, objectHandle, mapObject, root);
         return (world, [name]);
     }
@@ -116,25 +116,25 @@ internal static class EpisodeTwoFloorPickupActions
                 bool capturedPotion = first.Length >= 22 && first[0] == 1 && first[1] == 2 && first[9] == 1;
                 bool capturedPotionPair = first.Length >= 22 && second.Length >= 22 &&
                     first[0] == 1 && second[0] == 1 &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(second, data);
                 bool capturedScrollPair = first.Length >= 22 && second.Length >= 22 &&
                     first[0] == 2 && first[1] != 1 && second[0] == 2 && second[1] != 1 &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(second, data);
                 bool capturedPotionScrollPair = first.Length >= 22 && second.Length >= 22 &&
                     first[0] == 1 && second[0] == 2 && second[1] != 1 &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(second, data);
                 bool capturedScrollPotionPair = first.Length >= 22 && second.Length >= 22 &&
                     first[0] == 2 && first[1] != 1 && second[0] == 1 &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(first, data) &&
-                    EpisodeTwoTableItemNameRecovery.IsSupported(second, data);
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(first, data) &&
+                    EpisodeTwoTableItemNameRecovery.IsGetNameSupported(second, data);
                 if (contents.Length != 2 || first.Length < 10 || second.Length < 10 || !bagSupported || ItemStore.Word(items.Record(bag), 36) != 0 ||
                     !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair) ||
                     !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair))
                     throw new NotSupportedException("C2 multi-item Get is recovered only for captured wand, staff or potion with Amulet of Kings piles, and supported potion, scroll or mixed potion/scroll pairs.");
-                string[] names = contents.Select(handle => CapturedName(items.Record(handle), data, image)).ToArray();
+                string[] names = contents.Select(handle => CapturedName(items.Record(handle), data, image, items)).ToArray();
                 foreach (int i in Enumerable.Range(0, contents.Length).Reverse())
                 {
                     ushort handle = contents[i];
@@ -151,8 +151,8 @@ internal static class EpisodeTwoFloorPickupActions
                 if (item.Length < 10)
                     throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
                 bool capturedChainMail = item[0] == 7 && item[1] == 5 && item[9] == 0;
-                pickupName = capturedChainMail ? "Suit of Chain Mail" : CapturedName(item, data, image);
-                if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsSupported(item, data)) || !bagSupported)
+                pickupName = capturedChainMail ? "Suit of Chain Mail" : CapturedName(item, data, image, items);
+                if (!(capturedChainMail || EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data)) || !bagSupported)
                     throw new NotSupportedException("C2 Get requires a supported named item and an empty or captured one-item bag.");
                 bool beltSlot = item[0] == 15 && (item[9] & 0x80) != 0 && items.PlayerSlot(4) == 0;
                 if (!beltSlot && IsFullNonExpandingContainer(items, bag, contents[0]))
@@ -200,10 +200,10 @@ internal static class EpisodeTwoFloorPickupActions
             items.Admission(container, item).Result.Allowed;
     }
 
-    static string CapturedName(byte[] item, byte[] data, NeImage image)
+    static string CapturedName(byte[] item, byte[] data, NeImage image, ItemStore items)
     {
-        if (item.Length < 10 || !EpisodeTwoTableItemNameRecovery.IsSupported(item, data))
+        if (item.Length < 10 || !EpisodeTwoTableItemNameRecovery.IsGetNameSupported(item, data))
             throw new NotSupportedException("C2 Get item naming is not recovered for this floor record.");
-        return EpisodeTwoTableItemNameRecovery.ReadName(image, item, data);
+        return EpisodeTwoTableItemNameRecovery.ReadGetName(image, item, data, items);
     }
 }
