@@ -172,6 +172,27 @@ public static class EpisodeTwoItemUseSelfTest
         "17e02a64cb54aaa762a1c73ca3d2c407f7212a42755fa096be51ab111406bd85", "6c2d29db3771d9fadb751a5f97ff1cfca687ea54f753bb9ea852f677958e735e",
         "75579701b018d18322b4d351e833aaa666010730c87c44293892bbdc260a78b9", "41616bd28afaf7b83eb8dedd9514ab5977fd41a77591237f215bf45c428a531a"
     ];
+    static readonly string[] GeneratedFloorActorfulAttributeChangeFixtureHashes =
+    [
+        "2ae4705e59bfaf401720bb46832f31270c632860007e51022994a542bae803f6", "9d8fa8f59beca51fbf428e483e88f432d66ea8086db7f45cd82db72967ee9d05",
+        "4017772d82afd4b18fd96c048cc116e1cc256d987d1b2f6d2a0c7b706e8b3503", "f088bad4078c1b0ab2d2f94c8f1a5cfc6dcbf9956ece72f9a571366af0cae93f",
+        "5e8fcd95d49faeb53b8392d7481f600d29343bc096e8b466fe0b0c6e71449732", "9fec05934d202f19b375b78fc6702238f9ac724dfb0681ac5ae38a6dfc4294de",
+        "0f3c8ac5783fddfd4d88375f19cb1f8223cee6f840e0f35b1d1c037fff453703", "c396ebb22299d9aa7ec2bc09a9dd1558776d9820577dd7733ce56fa18daf7d4f",
+        "44966a0c7e597fbfd465ad1c20fa053af8cf2ef36981095b448b8d3d56c7db8b", "6b0a3f1134386204122b8d77e51f2e9469b410f697676886820db3f800ea9fce",
+        "50f99aa78a7ba409619744cf5d7b82981669761f864e77f4116f615c16c0e49e", "f9820d49f8875bc5c325394b73a39d6bf72f44b84749ec16e382676c57c0d554",
+        "723905ec5852083a765a3af88e583bb54b57f08b9b6dd792b49da85cfe6b92a8", "03563c10c3ac43fd429be06bfc26be47ab475ebaf0cec8405485f84e10b7b217",
+        "72b2bd60555c231d94e6619bb31ea37e68c2409a9fa8fda47218c45c1454703e", "1ce3d791d992c7a18097974daa00658805452f3c7c2bf236b65b9eca2a44d028",
+        "31c82318a4236484497289409cdea190e20db70c9812355cdc4f0979c28ed929", "3d10ee5b88d4fc4f5a51c4b5bad361242fd57f807762c0d36ae753e113ac67ad",
+        "a15591f72f1dca233d21ef8ff2f9c4c52563165d26f39f7311ce930ce8805613", "53577413e9f2c7d0b63ac4da7a96af7d096cc2b01b02e30ecc7ce13553d48cd1",
+        "e487624ba3916a225f34a43df6d3ceead53a5ea946da1e37a737eb9252fdb538", "c6d7129d82743b7f915dc2285c6629fa44072ea057e6a9e670560c24b68d79a9",
+        "b2051519a2a03a2eb0c23d9ac8fda5ba9b3df0ddc8ec7501e70e7af07433d1c0", "deec15819f3d93b40da89cc541e7525b6e6d9dc8338b1ac3939f8cd5e76098d7",
+        "a280f963d3ffbb5111d4f705d5789ed9868ac417fe4f4dfe9da8821a7c4d68c6", "0c90b73a7ea0a161a129c00d96c923b07462d7da4bc3a300c78ca754d091a6af",
+        "5bf72716fa7886417e58e1234afcd6f95f99ace13bae70a0fca4c9918021fbe7", "c2c866a35b03da630064bab927632d40fd8d202dbc90a078b195930840d8fe12",
+        "9143b7f6d7d1fc15c9f7e3ccfdf21fa08a2ac53b0ef5b688e9621f339d51e982", "9c12ac5c3435a47c781fcff291027db9f3d2e70fad667a80cd23d8f4f2f646d2",
+        "ab9c0c7d0589025d039a83f714a00d0d4907d8e80d61556cad43849fc314f670", "2ecd56061fea9f2646c5fbd0fd6af0f1d84c26bb2d261822dd1eb3254597210d",
+        "f8cf7ecc57ad95042a593c0a08d0086495b3a190c4b599de4d6dd6332fd4576b", "f9146b7f7e6e3ce2ea796d99bbe3d687a0db5184c8d2c92a5b91dca3cebc42e1",
+        "011b0e5eb62cb4ab3f9ed884b249352a5f406b2cf3de80113937aa80804f847f", "63aabd3bb35644f62324f0bffc3adfabb98a071b2825cc03f648e52dba1ac5a4",
+    ];
     static readonly string[] GeneratedFloorActorfulPoisonCureFixtureHashes =
     [
         "fafcb11cbce3ec3cfd78952e7562e51a14a1bb87d32277f03dd9f3004cad9c53", "fd4a4a496a5e9689bde8aa6569bd634dbf5af94735fae799e19e8e15101c1de2",
@@ -854,6 +875,16 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorActorfulManaFixtureHashes[actorfulManaVariant],
                     GeneratedFloorActorfulManaFixtureHashes[actorfulManaVariant + 1], checked((ushort)floor));
                 actorfulManaVariant += 2;
+            }
+        int actorfulAttributeVariant = 0;
+        foreach (int floor in new[] { 3, 4, 5 })
+            foreach (int subtype in new[] { 34, 35, 36, 38, 39, 40 })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-attribute-change-level{floor}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulAttributeVariant],
+                    GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulAttributeVariant + 1], checked((ushort)floor));
+                actorfulAttributeVariant += 2;
             }
         int actorfulPoisonVariant = 0;
         foreach (int floor in new[] { 3, 4, 5 })
