@@ -43,7 +43,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
         if (level > 5)
-            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 90 captured generated-floor states.");
+            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 479 captured generated-floor states.");
         bool generated = level is >= 3 and <= 5;
         using JsonDocument fixture = generated ? ReadGeneratedFixture(image) : ReadFixture(image, level);
         JsonElement root = fixture.RootElement;
@@ -64,7 +64,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
                 frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
             if (paint.ValueKind == JsonValueKind.Undefined)
-                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 90 captured level-three, level-four, and level-five states.");
+                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 479 captured level-three, level-four, and level-five states.");
             ValidateGeneratedOperations(paint);
             JsonElement dimensions = paint.GetProperty("dimensions");
             width = dimensions[0].GetInt32();
