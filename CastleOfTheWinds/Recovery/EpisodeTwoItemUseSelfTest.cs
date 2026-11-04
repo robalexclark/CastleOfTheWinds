@@ -452,9 +452,9 @@ public static class EpisodeTwoItemUseSelfTest
     ];
     static readonly string[] GeneratedFloorActorfulSpeedRepeatFixtureHashes =
     [
-        "b4c39329338d191968b161ce0e3d643b678b7fcc61844b2694cd973b2edad90e", "a978a8555b4f92ecb430c47bfcccd18125455a00f70ede6670475fe2094a5986",
-        "8114c4018c265a9cd3aba7ae9b8635de72f8314a033aeda8a605d55c5621c8c0", "accb844a03a4e6d2cd46427a913c6bde289fb9a1e97fbda616642246199d29e3",
-        "64972b4e5a90c88d05948aa4b4aaa49a833bd0bf05dbf826fa93af1507263d10", "118bd62ef6c3bc486310c7f405163b373fb3f65d241773d2d8d2fd2e96866de3",
+        "3aa8be923e7c56b2825142c799b968771d84723bd7f82e4b0df704b0b8c381cf", "6cdc6b8624d2c579c3f2ebb3cb5898535045a21566ce5560e4ee9639d29d845e",
+        "e9a55dfe76391d9472710691c44ea18227dad007925a26dbdddfc4be551ccc36", "2f70a3c44bc09adb994741bf24b117d1efc205efb7d9deb20d70f4ad51c7271c",
+        "4cb65b4fa0f79be27bcfb246cb7fe3bb3e4273c740c40242d31283459322ce1d", "940d9d5f0352ba3806ce081ff402b02aa4e043dad5943bed9d2b0d8fba3fca4f",
     ];
     static readonly string[] GeneratedFloorActorfulTrueSightFixtureHashes =
     [
@@ -4229,7 +4229,7 @@ public static class EpisodeTwoItemUseSelfTest
             $"C2 managed generated-floor consumable differs from native gameplay state: message={result.Messages.SequenceEqual(expectedMessage.Length == 0 ? [] : [expectedMessage])}, consumed={result.State.Bag.All(item => item.Handle != handle)}, first data difference=0x{firstDataDifference:x4}" +
             (firstDataDifference < 0 ? "." : $" managed=0x{after.Player.Data[firstDataDifference]:x2} native=0x{expectedData[firstDataDifference]:x2}."));
         CompareRecords(new ItemStore(after, image).Records, trace.GetProperty("after").GetProperty("allocations"));
-        if (speedRecord && !repeatedActive)
+        if (speedRecord)
         {
             JsonElement expiry = trace.GetProperty("speedExpiry");
             RecoveredEpisodeTwoStartWorld expiring = RestoreWorld(trace.GetProperty("after"));
@@ -4239,10 +4239,11 @@ public static class EpisodeTwoItemUseSelfTest
             Require(expiry.GetProperty("nativeReturn").GetInt32() == 0xD000 &&
                     expiry.GetProperty("currentBefore").GetString() == Convert.ToHexStringLower(expectedData.AsSpan(0x4F1E, 10)) &&
                     expiry.GetProperty("currentAfter").GetString() == Convert.ToHexStringLower(expiryData.AsSpan(0x4F1E, 10)) &&
-                    expiry.GetProperty("divisorBefore").GetUInt16() == 150 && expiry.GetProperty("divisorAfter").GetUInt16() == 100 &&
+                    expiry.GetProperty("divisorBefore").GetUInt16() == (repeatedActive ? 200 : 150) && expiry.GetProperty("divisorAfter").GetUInt16() == 100 &&
                     expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
                     expiry.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
-                        .SequenceEqual([(1, "You feel slower")]) && expiryMessages.SequenceEqual(["You feel slower"]) &&
+                        .SequenceEqual(repeatedActive ? [(1, "You feel slower"), (1, "You feel slower")] : [(1, "You feel slower")]) &&
+                    expiryMessages.SequenceEqual(repeatedActive ? ["You feel slower", "You feel slower"] : ["You feel slower"]) &&
                     expiring.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expiryData.AsSpan(0, 0x6000)),
                 "C2 Elixir of Speed native expiry differs from divisor, callback, message or gameplay data.");
             CompareRecords(expiryItems.Records, expiry.GetProperty("allocations"));

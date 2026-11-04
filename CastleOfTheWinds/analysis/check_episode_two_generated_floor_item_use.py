@@ -475,7 +475,7 @@ use_status_calls = native["status_calls"].copy()
 expected_time_delta = (100 * struct.unpack_from("<H", after_data, 0x4E1C)[0]) // struct.unpack_from("<H", after_data, 0x4E1A)[0] if args.item == "speed-potion" else 100
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + expected_time_delta
 speed_expiry = None
-if args.item == "speed-potion" and args.actorful and not args.repeat_active:
+if args.item == "speed-potion" and args.actorful:
     current_before = after_data[0x4F1E:0x4F28].hex()
     divisor_before = struct.unpack_from("<H", after_data, 0x4E1A)[0]
     message_count = len(native["status_calls"])
