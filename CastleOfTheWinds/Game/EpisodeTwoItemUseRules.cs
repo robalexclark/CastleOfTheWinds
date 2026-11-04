@@ -156,11 +156,11 @@ public static class EpisodeTwoItemUseRules
         sbyte modifier4 = unchecked((sbyte)data[0x4DF6 + attribute]);
         sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
         sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
-        if (baseValue is < 20 or > 72 || modifier4 != 0 || modifier2 != 0 || modifier8 != 0 ||
-            data[0x4DF2 + attribute] != baseValue)
+        byte effectiveValue = data[0x4DF2 + attribute];
+        if (baseValue is < 20 or > 72 || modifier4 != 0 || modifier2 != 0 || modifier8 != 0 || effectiveValue > 100)
             throw new NotSupportedException("C2 stat-change potions are recovered only for legal base attributes with no active modifiers.");
 
-        var components = new AttributeComponents(baseValue, 0, 0, 0, (byte)baseValue);
+        var components = new AttributeComponents(baseValue, 0, 0, 0, effectiveValue);
         var derived = ReadDerivedAttributes(data);
         short delta = increase ? (short)4 : (short)-4;
         var changed = AttributeEffectRules.Change(attribute, components, derived, increase ? (ushort)1 : (ushort)4, delta);

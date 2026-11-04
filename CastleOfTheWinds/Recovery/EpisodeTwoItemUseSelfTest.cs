@@ -192,6 +192,12 @@ public static class EpisodeTwoItemUseSelfTest
         "ab9c0c7d0589025d039a83f714a00d0d4907d8e80d61556cad43849fc314f670", "2ecd56061fea9f2646c5fbd0fd6af0f1d84c26bb2d261822dd1eb3254597210d",
         "f8cf7ecc57ad95042a593c0a08d0086495b3a190c4b599de4d6dd6332fd4576b", "f9146b7f7e6e3ce2ea796d99bbe3d687a0db5184c8d2c92a5b91dca3cebc42e1",
         "011b0e5eb62cb4ab3f9ed884b249352a5f406b2cf3de80113937aa80804f847f", "63aabd3bb35644f62324f0bffc3adfabb98a071b2825cc03f648e52dba1ac5a4",
+        "612eae43adcbefa8c6119b763d07e67e2564619d43ae0be068c063bec1fbec6a", "9e1b8603d3f665a2594fd68925cdaf6e2741af504a29d0bf91317da65748defd",
+        "c3d1d36ba4486ed8cc01e243303cdcffd9c4085f8c98f83f01f9a7790c164e0e", "da282af08ae26a305aa09da8a52863a2f4e3f9d9502575c53469bb8690db5b7a",
+        "17ae2cbe923058a9b10e24e412b586bcaff4ac28643f4c8f5f8b8452fb36c8a0", "3ef850ffbbd5967c91a3c5534a88f93eda4894f6a14809011485770eef90ddaf",
+        "764f00e0894a158269d68c25e8f10ba582155403c1fb6c9b1e5ced833792b97b", "6ab293a2b4cc3e2e3a5680aadb9e643c058798ce4d24802a869063107a929454",
+        "1c3bae0b9278e1059d41211c8e481046d512349bc8d188b06132787b80103654", "93435d10af1e9dc2cf376abc22cb28bb8e9caccc1381c94ccb53c17a7a936784",
+        "8aaabf6c5803d549b8ee093f3af7feb3b2f961cfc3054d9223a495f73ef95dc5", "ce7bd8fca800258d1e558941c4ac6b6dc6fb317a66d714e5360c2ec9edb52259",
     ];
     static readonly string[] GeneratedFloorActorfulPoisonCureFixtureHashes =
     [
@@ -885,6 +891,22 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulAttributeVariant],
                     GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulAttributeVariant + 1], checked((ushort)floor));
                 actorfulAttributeVariant += 2;
+            }
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-attribute-change-level3-subtype37-oracle.json.gz",
+            GeneratedFloorActorfulAttributeChangeFixtureHashes[36], GeneratedFloorActorfulAttributeChangeFixtureHashes[37], 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-attribute-change-level3-subtype41-oracle.json.gz",
+            GeneratedFloorActorfulAttributeChangeFixtureHashes[38], GeneratedFloorActorfulAttributeChangeFixtureHashes[39], 3);
+        int actorfulDexterityVariant = 40;
+        foreach (int floor in new[] { 4, 5 })
+            foreach (int subtype in new[] { 37, 41 })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-attribute-change-level{floor}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulDexterityVariant],
+                    GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulDexterityVariant + 1], checked((ushort)floor));
+                actorfulDexterityVariant += 2;
             }
         int actorfulPoisonVariant = 0;
         foreach (int floor in new[] { 3, 4, 5 })
