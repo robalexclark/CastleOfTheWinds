@@ -9,6 +9,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoEntityGraphicsSelfTest
 {
     const string FixtureHash = "ecf40131cdc1f60556853a445ecc23dfdc04d97c04884b9587e81e9fcd7c2ba4";
+    const string DrawFixtureHash = "4f340f9c6074d055ccf88a6b8fe307d1c4b826faa80cb6cf9f2ad75896423c1f";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage image)
@@ -73,5 +74,51 @@ public static class EpisodeTwoEntityGraphicsSelfTest
                 throw new InvalidDataException($"C2 native display visibility differs in case {native.GetProperty("target")}.");
         }
         Console.WriteLine("PASS C2 creature display visibility: all 1024 randomized native viewport, light, range and line-of-sight cases match.");
+        CheckActorDrawGate(image);
+    }
+
+    static void CheckActorDrawGate(NeImage image)
+    {
+        using Stream resource = typeof(EpisodeTwoEntityGraphicsSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoEntityDrawOracle.gz")
+            ?? throw new InvalidDataException("C2 actor-draw oracle is missing.");
+        using MemoryStream compressed = new();
+        resource.CopyTo(compressed);
+        byte[] fixtureBytes = compressed.ToArray();
+        if (Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) != DrawFixtureHash)
+            throw new InvalidDataException("C2 actor-draw fixture identity changed.");
+        compressed.Position = 0;
+        using GZipStream gzip = new(compressed, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement;
+        byte[] definitions = image.Data(image.Segments[15]);
+        if (root.GetProperty("sourceSha256").GetString() != SourceHash ||
+            root.GetProperty("creatureDefinitionsSha256").GetString() !=
+                Convert.ToHexStringLower(SHA256.HashData(definitions.AsSpan(0xc2, 256 * 0x12))) ||
+            root.GetProperty("cases").GetArrayLength() != 2048)
+            throw new InvalidDataException("C2 actor-draw fixture source data or case count changed.");
+        foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
+        {
+            JsonElement slice = property.Value;
+            byte[] code = image.Data(image.Segments[slice.GetProperty("segmentIndex").GetInt32()]);
+            int offset = slice.GetProperty("offset").GetInt32(), length = slice.GetProperty("length").GetInt32();
+            if (offset < 0 || length < 0 || offset + length > code.Length ||
+                Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) != slice.GetProperty("sha256").GetString())
+                throw new InvalidDataException($"C2 actor-draw instruction slice {property.Name} changed.");
+        }
+        byte[] data = new byte[65536], actor = new byte[38];
+        foreach (JsonElement native in root.GetProperty("cases").EnumerateArray())
+        {
+            Array.Clear(actor);
+            actor[1] = native.GetProperty("species").GetByte();
+            actor[10] = native.GetProperty("flags").GetByte();
+            actor[21] = native.GetProperty("heading").GetByte();
+            actor[23] = native.GetProperty("actorX").GetByte();
+            data[0x4e23] = native.GetProperty("playerX").GetByte();
+            bool actual = EpisodeTwoEntityGraphicsRules.ShouldDraw(data, actor, definitions);
+            if (actual != native.GetProperty("draw").GetBoolean())
+                throw new InvalidDataException($"C2 native actor-draw decision differs for species {actor[1]}.");
+        }
+        Console.WriteLine("PASS C2 actor draw gate: all 2048 randomized native species, activity, heading and position cases match.");
     }
 }

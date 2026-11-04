@@ -14,5 +14,6 @@
     <EmbeddedResource Include="evidence/ghidra/episode-2-level2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz" />
     <EmbeddedResource Include="evidence/ghidra/episode-2-generated-scenes-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz" />
     <EmbeddedResource Include="evidence/ghidra/episode-2-entity-visibility-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoEntityVisibilityOracle.gz" />
+    <EmbeddedResource Include="evidence/ghidra/episode-2-entity-draw-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoEntityDrawOracle.gz" />
   </ItemGroup>
 </Project>
