@@ -369,6 +369,24 @@ public static class EpisodeTwoItemUseSelfTest
         "da9b114507ccd5bdcf63d1bc9f14c321364874a8dbad27c7f24afa983ffee36b", "0360d34ed8e9cf8bf65d6d1f202969b7385f038af49e03726361eb26dff73570",
         "33ef2312c95db2ed28fb73edaf071e8cc396e35722360d2e78a3be7e81cba0c8", "e6ba22db4c1aaeec369aa5144340355dff831930986be4c9ba43c042c2812afa"
     ];
+    static readonly string[] GeneratedFloorActorfulResistanceRepeatFixtureHashes =
+    [
+        "7b92a6b3434f4e36f9aba369c0ba9d0136f363e413073895f49987a7c918878c", "3d68e25c92a77707879544f52997a161824e2fb66eb2911954a71360f34f1344",
+        "36d3242969f1270891e968d0021ed97a59c004a7165fe249fc756077b3b8791d", "db1ae1cc4ffdc4b3687f5c3bc0b447bd88d7872a47e1e25f8972e2dbda3a96b0",
+        "e0a2d96e7a6115c71d6e69d1bcdeebcf76c1a59ac30619d53199511f7461faff", "83cd3feb81ed2aa3bbec2a6d7631995af5a92393d645673479e9d0d9834ad56d",
+        "146a42dc47d701c8e98350048d45bb95bff085b866e938052195249ec2ac9b01", "469cd5526f8712d10d60d409b824f99abafa7c611ae8597a24266f1773ac4425",
+        "c91b6407f4d702347ccc0cd244e8f5d48d5601fefd1438f8b9516c6a7155aee5", "3e19faf26f7e8c07095e730161515c6a17d08dec6b654ce8d8757e4dc650fc3b",
+        "c8107ce0cef6d24d26616424010890247df351180caae88db736bbd68f9d5550", "b97db4ce629fded5b25d8b89ec196764743de3a15c68b69136d35e5d6bdc99bb",
+        "cabe122ad825af4e520e527ebfdffd64bb324bd5ad9e1740d62151cd79f41414", "2679d4dd87c127b00ca6fa9ee5d13220c08d9a858ce198e1584f9c0c75178688",
+        "3fa2e5014bfa9c73b88680c3e9a4455b0c83899f4b2a3e242dd82e0d62253a90", "24ed61086d6cee60db25fb688e6959d16ce7675d40871e179d5a7a0e1a839dcb",
+        "442f0d61fcb1e2e68ee03e85a03199e2aa5b811b3f446e3cc0e0e58343279221", "e019fdeb7fd73be176783fe2e1330054aacad9ab027df52acd3325faece12edc",
+        "3bd87874e94c7598ba759bbaf15d124e5b3743c79e159788f8705da995abef4c", "6fb342ace1c0929fe295b864c91d10ed953d184a9fd001163bbc931ba113f7fb",
+        "39f5c79005b3b5a91e05fa243198cf2e701f795323080fe196a659bef12b4ee5", "78ef7f5fb6a407b05bb3a5982e9e384f1a2d3141ac75a2abeb1718e17c8b4c77",
+        "e9600ea96b0390831d6333b70989c7527d3288eb36c720fbb79aee7899185acb", "3b889bdcb52e75753269706249dfd867e3a56f9e0c3ee83dc6bd7afb5eb41781",
+        "0fd85d9e8eb9b9799a7def342eabf517a4be712d9ba7e976fd1c5bbec9a7c70b", "3bd6e5ae770b7864c02b172f8182cb6a57d4aefc37c212a4b8e280034723cd95",
+        "2d037a9a8ed467e74b9de6abac33dc711964aabeb68a92bc6f01aaab724532b8", "193427f3b250bf03d1c77a843d230c909e2e60a3f64085ea9544ddfa33b2ee05",
+        "1c46a194c574d4853b649f1d0bdddb80a913902e582c7aa99750f8776fb2017a", "d77af65fc3b94b6b0f760cff877130ad4f2ed95156a89f1a163d66c071083ca2"
+    ];
     static readonly string[] GeneratedFloorTrapDetectionFixtureHashes =
     [
         "23f3f8e4c8088f5d6da26147745e47254b3d7e5c4cbbbcc7c2838ebae50778e3", "abb43090da7eafb94cb4b98b9f2b3523f840c702958585aa3d3cc8d9d2184e46",
@@ -1263,6 +1281,10 @@ public static class EpisodeTwoItemUseSelfTest
                     $"episode-2-generated-floor-actorful-resistance-potion-level{level}-subtype{subtype}-oracle.json.gz",
                     GeneratedFloorActorfulResistanceFixtureHashes[fixtureIndex],
                     GeneratedFloorActorfulResistanceFixtureHashes[fixtureIndex + 1], checked((ushort)level));
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-resistance-potion-level{level}-subtype{subtype}-repeat-active-oracle.json.gz",
+                    GeneratedFloorActorfulResistanceRepeatFixtureHashes[fixtureIndex],
+                    GeneratedFloorActorfulResistanceRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)level));
             }
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-monsters-scroll-level3-oracle.json.gz",
