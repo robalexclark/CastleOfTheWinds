@@ -220,9 +220,11 @@ public static class EpisodeTwoItemUseRules
         sbyte modifier2 = unchecked((sbyte)data[0x4DFA + attribute]);
         sbyte modifier8 = unchecked((sbyte)data[0x4DFE + attribute]);
         int effective = baseValue + modifier4 + modifier2 + modifier8;
+        bool noModifier = modifier4 == 0 && modifier2 == 0 && modifier8 == 0;
         if (baseValue is < 20 or > 72 ||
             !((modifier4, modifier2) is (0, 0) or (-5, 0) or (0, -5) or (-3, -2)) || modifier8 != 0 ||
-            data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
+            data[0x4DF2 + attribute] > 100 ||
+            !noModifier && data[0x4DF2 + attribute] != Math.Clamp(effective, 0, 100))
             throw new NotSupportedException("C2 single-attribute restoration is recovered only for legal level-two attributes and captured modifier values.");
 
         var components = new AttributeComponents(baseValue, modifier4, modifier2, modifier8, data[0x4DF2 + offset]);

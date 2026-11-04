@@ -7089,10 +7089,10 @@ public sealed class EpisodeTwoStartSession
                     (5, "e40d6006a4f11e148751aa3b21778a2ec29b6828ca980f4a6d3f6940a87ff896", "1d7f71dc849d856de4073aa81dec900ee94798cb9d9bfb221f4632c4f5928fa3");
             bool generatedFloorPoison = neutralizePoison && generatedFloorShape &&
                 ((generatedFloorEmptyActorList && Word(world.Player.Data, 0x40C) == 0 && Word(world.Player.Data, 0x40E) == 0) || generatedFloorActorfulPoison);
-            string attributeChangeDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
-            string attributeChangeHeapHash = HashWorldHeap(world);
+            string generatedFloorItemUseDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
+            string generatedFloorItemUseHeapHash = HashWorldHeap(world);
             bool generatedFloorActorfulAttributeChange = attributeChangePotion && generatedFloorShape &&
-                (level, attributeChangeDataHash, attributeChangeHeapHash) is
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "5694da47ad750ab12453ca54f5bfed2ceae78fe222433f62cbfc575fc6e408ce") or
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "e4de4adb4e1a77076cb2191068a474232734cb26b66d4086b66c2199a4bd1906") or
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "5de7abf8e85d019f74fc9e5ef22c7e431cb60f107077efbe351d7d30fad5ebc2") or
@@ -7119,7 +7119,22 @@ public sealed class EpisodeTwoStartSession
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "0399fa445765b44874cc316a4cbdbc2178647d06de370f08f13bcc7ca1b3ac19");
             bool generatedFloorAttributeChange = attributeChangePotion && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulAttributeChange);
-            bool generatedFloorRestoreAttribute = restoreAttributePotion && generatedFloorShape && generatedFloorEmptyActorList;
+            bool generatedFloorActorfulRestoreAttribute = restoreAttributePotion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "ada6c137a776e1922203025406c6e3e511f99600bfc0730b2cc362411b806cc7") or
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "4ddbfcf85407b3b8de70b37786cf873908444ab8bc08853c4c6928d23fa7f126") or
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "ba997a7ff18dc87746653d47f620db640c2ed53351861caae0e13790b4cac2a0") or
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "8d7d427a27e5879167fa37123fdd34e8c50b9dac7c529a4d3d3f882dbc5947ba") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "17ecd822adb83954597aa320142d2cc61d9918d68ecea57df541897ad211ff5c") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "3fdf76b7553ead84670ff7b6fb51cd25587fe93c39374f03243566e3d3e049a2") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "be0247ff0c6c0aeb013ec8260c3c27557389c0772065c8f4bed7816b7953ef94") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "3681c2510471c20be9671565e0563cab9ec5b3ac256ca05f986dfbc05f910333") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "9b439cd60a6823d1eba87e6253682ba53f7fe789945574ffaddba7c32e1e9340") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "a78261587b360696d61f0c2e57556f8116d2ccc1cce171aae95aeead44047746") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "90e6e51e3924fa108f1ecb68b1e01d4850a7385032d9cecd132be6f58bf4ea5e") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "8821b0a36eefa16c6e0a8cda391babc73326315beb59fffce141961889f7cd5a");
+            bool generatedFloorRestoreAttribute = restoreAttributePotion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulRestoreAttribute);
             bool generatedFloorMapScroll = (mapQuadrant || mapLevel) && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorObjectDetection = (detectObjects || detectObjectsScroll) && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorTrapDetection = (detectTrapsScroll || detectTrapsPotion) && generatedFloorShape && generatedFloorEmptyActorList;
@@ -7344,7 +7359,7 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

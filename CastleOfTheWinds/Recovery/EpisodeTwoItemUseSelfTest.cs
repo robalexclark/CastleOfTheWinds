@@ -199,6 +199,21 @@ public static class EpisodeTwoItemUseSelfTest
         "1c3bae0b9278e1059d41211c8e481046d512349bc8d188b06132787b80103654", "93435d10af1e9dc2cf376abc22cb28bb8e9caccc1381c94ccb53c17a7a936784",
         "8aaabf6c5803d549b8ee093f3af7feb3b2f961cfc3054d9223a495f73ef95dc5", "ce7bd8fca800258d1e558941c4ac6b6dc6fb317a66d714e5360c2ec9edb52259",
     ];
+    static readonly string[] GeneratedFloorActorfulRestoreAttributeFixtureHashes =
+    [
+        "b2749f4f32d0e75169958efaae8ca3ecc3214abf4002a50ff0e569ff382ab6a6", "96949c492a426a36c80032a00aae6d8194d3919012d628117ad05b2eb7b2bd9c",
+        "143ee631d0c02463a73e9f39004cc1cfb1a8b96c61913782dd6cacf6188c13ba", "46a8ec12f6ae93285979e443c3fa3f72eb627c24c09071bf500f3e452b41382c",
+        "dbac4e3eb69ff7e4dd4f2453d4598625b1e654a8543b2e31feab12b644ddbe9f", "0682e9d24e5dcbd1bd3caa591e95cedd93b7d30705533fa0d93daf6006e712c7",
+        "6bdb8a18deb5ab781e5b99343f2ceaca548ede3fc5a2dd79d5f2d497bb942f54", "3a26acf9a2096c6e9b098e1f503636033a187eb5904e9d221a7f7eb00641d8e2",
+        "ef20b7c855c60d4b1e7e177c70088085e7b73962c0f62c96cbcf52858a7ab85d", "371eda6b811a7387b4a07ffb906ece6f6bf71561b28d4cd0128ef0bd79f64460",
+        "aeae4f64421cbd1ab4980db051620311a076e5ffc41d9d2a055e976b778314e5", "aa0ba9d9f341747c3156b360614b2ef2408d8c57dc195236256b6af9af9c963c",
+        "85e23ba4d645416dbb87ea96a5d4635cb789999b53115882982be1108cd91b4d", "ac73e51d09468f64635e548a53291817843b4d2134ead93644edab11b8ecba1c",
+        "1ad6cf963d5b09114a40992b984e45fa4500a876b48a0853ce8ad773d80d111f", "a380567fc443e545d0ab501d30e8af92e22b1f6995e9e572ed57e5624d9599b3",
+        "e2bff050b06f66d6ce14e8c30a7bfc749f822ce1b1ee2ef13bdbb35f15681f6c", "b7ae3ebee81d88750359de80261053ae1c6209914c152094d28fdc57f5e4f8d1",
+        "c60ce8a7d775ff41be579a6ad4c23d3895d8949523af6048637d1f6ff9405781", "eb7cc38dfacfc944e8a6cfe17a66c62e1d0ba6403b061d500c40d87760044644",
+        "50774cfc8e315b54e15399e7c0e925667a7f5a1627764f01c18ffcb73e54f9ed", "2ddc5b0e8f55124b9407d0714e6a66659050d91e638767a5ddedfc2924253f57",
+        "07247cb77ffa57e321124d14d0b464e2e5409ee56ac3dd841ec4633a90c39014", "418a7e2407209d4d59757d5c3cdab90b7298b6281d194b3a2d66b0ecc5373500",
+    ];
     static readonly string[] GeneratedFloorActorfulPoisonCureFixtureHashes =
     [
         "fafcb11cbce3ec3cfd78952e7562e51a14a1bb87d32277f03dd9f3004cad9c53", "fd4a4a496a5e9689bde8aa6569bd634dbf5af94735fae799e19e8e15101c1de2",
@@ -907,6 +922,16 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulDexterityVariant],
                     GeneratedFloorActorfulAttributeChangeFixtureHashes[actorfulDexterityVariant + 1], checked((ushort)floor));
                 actorfulDexterityVariant += 2;
+            }
+        int actorfulRestoreAttributeVariant = 0;
+        foreach (int floor in new[] { 3, 4, 5 })
+            foreach (int subtype in new[] { 23, 24, 25, 26 })
+            {
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-restore-attribute-level{floor}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulRestoreAttributeFixtureHashes[actorfulRestoreAttributeVariant],
+                    GeneratedFloorActorfulRestoreAttributeFixtureHashes[actorfulRestoreAttributeVariant + 1], checked((ushort)floor));
+                actorfulRestoreAttributeVariant += 2;
             }
         int actorfulPoisonVariant = 0;
         foreach (int floor in new[] { 3, 4, 5 })
