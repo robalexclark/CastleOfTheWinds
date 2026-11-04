@@ -2227,9 +2227,9 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             CompareMove(trace, sourceData, records, compareGeneratedScene: true);
         }
         string floorObjectPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-object-movement-oracle.json.gz");
-        if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath))) !=
-            "5fe767a7821b9103bb3901b501e81aa87b33aebaa8ded165cb59bb28f9048b98")
-            throw new InvalidDataException("C2 floor-object movement fixture bytes changed.");
+        string floorObjectHash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath)));
+        if (floorObjectHash != "5fe767a7821b9103bb3901b501e81aa87b33aebaa8ded165cb59bb28f9048b98")
+            throw new InvalidDataException($"C2 floor-object movement fixture bytes changed: {floorObjectHash} at {floorObjectPath}.");
         using var floorObjectFile = File.OpenRead(floorObjectPath);
         using var floorObjectGzip = new GZipStream(floorObjectFile, CompressionMode.Decompress);
         using JsonDocument floorObjectDocument = JsonDocument.Parse(floorObjectGzip);
