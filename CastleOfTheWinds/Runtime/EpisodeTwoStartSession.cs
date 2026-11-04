@@ -7122,8 +7122,13 @@ public sealed class EpisodeTwoStartSession
             bool generatedFloorActorfulHealing = healingItem && generatedFloorShape && level == 3 &&
                 Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000))) ==
                     "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2" &&
-                HashWorldHeap(world) is "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0" or
-                    "51d0663c94e01dba60563aad399713c77519517b99f665e0319acb0b4c21bcb3";
+                HashWorldHeap(world) is
+                    "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0" or
+                    "51d0663c94e01dba60563aad399713c77519517b99f665e0319acb0b4c21bcb3" or
+                    "5f8d3e75ca04c9db8b9a6da37184ef9edbd3f22691ae414e8db6d8cf6efaf2a3" or
+                    "ea4c7730708fb166577c3f01a745afd5792c00e77c0c662adaf2ef0369e64afc" or
+                    "941ec0e48de9dfc688ddb153d4c9f181c559da88bf7a97f6fa4951006004c2cb" or
+                    "645ba10b53ea3fe0a7aaf1d7d765f2363279e327d498ecc99f5b9c8cd6eea28f";
             bool generatedFloorHealing = healingItem && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorShield = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&
