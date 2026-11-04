@@ -45,7 +45,7 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion") or args.repeat_active_thrice and args.item != "shield-scroll" or args.repeat_active_four_times and args.item != "shield-scroll" or args.repeat_active_five_times and args.item != "shield-scroll"):
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("levitation-potion", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion") or args.repeat_active_thrice and args.item != "shield-scroll" or args.repeat_active_four_times and args.item != "shield-scroll" or args.repeat_active_five_times and args.item != "shield-scroll"):
     parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Shield scroll, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
@@ -64,7 +64,7 @@ if args.repeat_active_twice:
     args.repeat_active = True
 if args.calendar_hour is not None and not (args.item == "shield-scroll" and args.repeat_active):
     parser.error("--calendar-hour is supported only for repeated Shield scroll use")
-if args.repeat_active and args.item not in ("blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion", "shield-scroll", "speed-potion"):
+if args.repeat_active and args.item not in ("levitation-potion", "blindness-potion", "invisibility-potion", "true-sight-potion", "resistance-potion", "shield-scroll", "speed-potion"):
     parser.error("--repeat-active is recovered only for Blindness, Invisibility, True Sight, resistance potions and Shield scrolls")
 if args.item == "healing" and (args.kind, args.subtype) not in {
         (1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31)}:
@@ -130,7 +130,8 @@ elif args.actorful and args.item == "restore-attribute":
     suffix = "-active-loss" if args.active_loss else "-active-modifier2-loss" if args.modifier2_loss else "-active-combined-loss" if args.combined_loss else ""
     output_name = f"episode-2-generated-floor-actorful-restore-attribute{suffix}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
 elif args.actorful and args.item == "levitation-potion":
-    output_name = f"episode-2-generated-floor-actorful-levitation-potion-level{args.level}-oracle.json.gz"
+    suffix = "-repeat-active" if args.repeat_active else ""
+    output_name = f"episode-2-generated-floor-actorful-levitation-potion-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful and args.item == "monsters-potion":
     output_name = f"episode-2-generated-floor-actorful-monsters-potion-level{args.level}-oracle.json.gz"
 elif args.actorful and args.item == "monsters-scroll":
@@ -560,7 +561,7 @@ attribute_messages = {34: "You feel weaker!", 35: "You feel stupider!", 36: "You
 restore_loss = args.active_loss or args.modifier2_loss or args.combined_loss
 expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "You feel faster" if args.item == "speed-potion" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
 restore_message_count = 2 if args.combined_loss else 1 if restore_loss else 0
-expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
+expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") or args.item == "levitation-potion" and args.repeat_active else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
 if args.repeat_active_five_times:
     assert native_return in (0, 1) and native["status_calls"] and native["status_calls"][0] == [1, "Nothing happens..."] and \
         all(mode == 1 and message for mode, message in native["status_calls"][1:]), \
@@ -576,6 +577,22 @@ use_status_calls = native["status_calls"].copy()
 expected_time_delta = (100 * struct.unpack_from("<H", after_data, 0x4E1C)[0]) // struct.unpack_from("<H", after_data, 0x4E1A)[0] if args.item == "speed-potion" else 100
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + expected_time_delta
 speed_expiry = None
+levitation_expiry = None
+if args.item == "levitation-potion" and args.repeat_active:
+    current_before = after_data[0x4F1E:0x4F28].hex()
+    queue_handle = struct.unpack_from("<H", after_data, 0x4DEC)[0]
+    message_count = len(native["status_calls"])
+    expiry_return = call(13, 0x02E4, [29, 0x4DEC, 0x4F1E])
+    expiry_data = bytes(cpu.mem_read(data_base, 0x10000))
+    levitation_expiry = dict(
+        duration=29, nativeReturn=expiry_return, currentBefore=current_before,
+        currentAfter=expiry_data[0x4F1E:0x4F28].hex(), queueHandleBefore=queue_handle,
+        queueHandleAfter=struct.unpack_from("<H", expiry_data, 0x4DEC)[0],
+        dataSegment=expiry_data.hex(),
+        allocations=[dict(handle=handle, length=length,
+                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                     for handle, (pointer, length) in sorted(heap.items())],
+        statusCalls=native["status_calls"][message_count:])
 if args.item == "speed-potion" and args.actorful:
     current_before = after_data[0x4F1E:0x4F28].hex()
     divisor_before = struct.unpack_from("<H", after_data, 0x4E1A)[0]
@@ -644,6 +661,7 @@ trace = dict(
     before=dict(dataSegment=before_data.hex(), allocations=before_allocations),
     after=dict(dataSegment=after_data.hex(), allocations=after_allocations),
     nativeReturn=native_return, statusCalls=use_status_calls, trueSightExpiry=true_sight_expiry,
+    levitationExpiry=levitation_expiry,
     speedExpiry=speed_expiry,
     invisibilityExpiry=invisibility_expiry,
     userCalls=native["user_calls"].copy())

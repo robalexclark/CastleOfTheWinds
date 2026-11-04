@@ -457,6 +457,12 @@ public static class EpisodeTwoItemUseSelfTest
         "d5108b13d73d06a6dcb2ac0fe22de2cb44a035b64fd94237381249905a50403d", "ecd90edbea6bbec82ee2abedf4ee520c632e2d76946266ac2578b5a3afd79c7d",
         "c8499c58c0bf9fc2d71ef74590ede1099168a7fb28722b70ade59a2ac7c6e0f8", "30afcf19efbb59383d7c8a6969c54c82a08f06ba2d48a573c5eee773280e8ece",
     ];
+    static readonly string[] GeneratedFloorActorfulLevitationRepeatFixtureHashes =
+    [
+        "028ab3a4d402f37e6e613d25eaf6abd1dcca84739090aa8959727c18191f5b14", "65ef59da7261d0b989640f05086b2a0499d82df28691cf57aa623053232add82",
+        "d64ecad635c940fba6a881f20892852a14968df0a5ff4bad29f8f56a55daed81", "abaefae4a02d8b0c3387c529b447a74db7d0f8b008f9e4abbac9fc78c0089730",
+        "5978d3bf2cfa5e69170d699342c099b44d62bf01519999ddd6ef649eddf0ee53", "e01773d32f4c034847094ebc4c3ffea98a1ce8b2ac2da9cb32cf16acf348356c",
+    ];
     static readonly string[] GeneratedFloorBlindnessFixtureHashes =
     [
         "03193ee8ccd220f3a72d712299cc4c061434ae229160b8029a463fe6c10ab235", "b53fadd2368d75b05df9836fe04913ffc4ce63971393d38506e1676d721e8555",
@@ -1480,6 +1486,10 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-speed-potion-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulSpeedFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulSpeedFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-levitation-potion-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulLevitationRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulLevitationRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-actorful-speed-potion-level{floor}-repeat-active-oracle.json.gz",
                 GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex],
@@ -4285,6 +4295,8 @@ public static class EpisodeTwoItemUseSelfTest
         string itemKind = setup.GetProperty("item").GetString()!;
         int itemKindId = setup.GetProperty("factoryKind").GetInt32();
         int subtype = setup.GetProperty("factorySubtype").GetInt32();
+        bool repeatedActive = setup.TryGetProperty("repeatActive", out JsonElement repeatActiveValue) &&
+            repeatActiveValue.GetBoolean();
         bool restoreAttributeActiveLoss = setup.TryGetProperty("preparedModifierLoss", out JsonElement preparedLoss) &&
             preparedLoss.ValueKind == JsonValueKind.Object;
         if (restoreAttributeActiveLoss)
@@ -4352,8 +4364,6 @@ public static class EpisodeTwoItemUseSelfTest
         bool invisibilityRecord = itemKind == "invisibility-potion" && (itemKindId, subtype) == (1, 13);
         bool speedRecord = itemKind == "speed-potion" && (itemKindId, subtype) == (1, 15);
         bool resistanceRecord = (itemKind is "resist-fire-potion" or "resistance-potion") && itemKindId == 1 && subtype is >= 18 and <= 22;
-        bool repeatedActive = setup.TryGetProperty("repeatActive", out JsonElement repeatActiveValue) &&
-            repeatActiveValue.GetBoolean();
         int repeatCount = setup.TryGetProperty("repeatCount", out JsonElement repeatCountValue)
             ? repeatCountValue.GetInt32() : repeatedActive ? 1 : 0;
         if (speedRecord && repeatedActive)
@@ -4382,6 +4392,23 @@ public static class EpisodeTwoItemUseSelfTest
                     outputQueue &&
                     ItemStore.Word(afterData, 0x3D0A) - ItemStore.Word(beforeData, 0x3D0A) == 10000 / ItemStore.Word(afterData, 0x4E1A),
                 "C2 repeated Speed potion native timer queue, divisor, or scaled action cost changed.");
+        }
+        if (levitationRecord && repeatedActive)
+        {
+            byte[] beforeData = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
+            byte[] afterData = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+            ushort queueHandle = ItemStore.Word(afterData, 0x4DEC);
+            byte[] queue = trace.GetProperty("after").GetProperty("allocations").EnumerateArray()
+                .Single(row => row.GetProperty("handle").GetUInt16() == queueHandle)
+                .GetProperty("hex").GetString() is string queueHex ? Convert.FromHexString(queueHex) : [];
+            Require(repeatCount == 1 && ItemStore.Word(beforeData, 0x4F1E) == 30 &&
+                    ItemStore.Word(beforeData, 0x4F20) == 62 && ItemStore.Word(beforeData, 0x4F22) == 0xFFFF &&
+                    ItemStore.Word(beforeData, 0x4A34) == 1 && ItemStore.Word(beforeData, 0x4DEC) == 0 &&
+                    ItemStore.Word(afterData, 0x4F1E) == 29 && ItemStore.Word(afterData, 0x4F20) == 62 &&
+                    ItemStore.Word(afterData, 0x4A34) == 2 && queueHandle != 0 && queue.AsSpan().SequenceEqual(
+                        Convert.FromHexString("0100010000003e00ffff00000000")) &&
+                    ItemStore.Word(afterData, 0x3D0A) - ItemStore.Word(beforeData, 0x3D0A) == 100,
+                "C2 repeated actorful Levitation potion native timer, counter, queue or time changed.");
         }
         if (resistanceRecord && repeatedActive)
         {
@@ -4419,7 +4446,7 @@ public static class EpisodeTwoItemUseSelfTest
         int expectedStatusCount = restoreAttributeActiveLoss
             ? (preparedLoss.TryGetProperty("modifier4", out JsonElement restoreModifier4) && restoreModifier4.GetInt32() < 0 ? 1 : 0) +
               (preparedLoss.TryGetProperty("modifier2", out JsonElement restoreModifier2) && restoreModifier2.GetInt32() < 0 ? 1 : 0)
-            : expectedMessage.Length == 0 ? 0 : 1;
+            : repeatedActive && itemKind == "levitation-potion" || expectedMessage.Length == 0 ? 0 : 1;
         bool expectedStatus = statusCalls.GetArrayLength() == expectedStatusCount &&
             (expectedStatusCount == 0 || statusCalls.EnumerateArray().All(call =>
                 call[0].GetInt32() == (itemKind is "object-potion" or "object-scroll" or "trap-potion" or "trap-scroll" or "levitation-scroll" or "shield-scroll" ? 0 : 1) &&
@@ -4508,7 +4535,8 @@ public static class EpisodeTwoItemUseSelfTest
         int firstDataDifference = -1;
         for (int index = 0; index < 0x6000; index++)
             if (after.Player.Data[index] != expectedData[index]) { firstDataDifference = index; break; }
-            Require(result.Messages.SequenceEqual(itemKind == "restore-attribute" && expectedStatusCount > 1
+        Require(result.Messages.SequenceEqual(repeatedActive && itemKind == "levitation-potion" ? [] :
+                    itemKind == "restore-attribute" && expectedStatusCount > 1
                         ? Enumerable.Repeat(expectedMessage, expectedStatusCount) : expectedMessage.Length == 0 ? [] : [expectedMessage]) &&
                 result.State.Bag.All(item => item.Handle != handle) &&
                 firstDataDifference < 0,
@@ -4532,6 +4560,26 @@ public static class EpisodeTwoItemUseSelfTest
                     expiryMessages.SequenceEqual(Enumerable.Repeat("You feel slower", repeatCount + 1)) &&
                     expiring.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expiryData.AsSpan(0, 0x6000)),
                 "C2 Elixir of Speed native expiry differs from divisor, callback, message or gameplay data.");
+            CompareRecords(expiryItems.Records, expiry.GetProperty("allocations"));
+        }
+        if (levitationRecord && repeatedActive)
+        {
+            JsonElement expiry = trace.GetProperty("levitationExpiry");
+            RecoveredEpisodeTwoStartWorld expiring = RestoreWorld(trace.GetProperty("after"));
+            ItemStore expiryItems = new(expiring, image);
+            string[] expiryMessages = PlayerExpiryQueue.AdvanceEpisodeTwo(expiring.Player.Data, expiryItems, 29);
+            byte[] expiryData = Convert.FromHexString(expiry.GetProperty("dataSegment").GetString()!);
+            Require(expiry.GetProperty("nativeReturn").GetUInt16() == 0xFFFF &&
+                    expiry.GetProperty("currentBefore").GetString() == Convert.ToHexStringLower(expectedData.AsSpan(0x4F1E, 10)) &&
+                    expiry.GetProperty("currentAfter").GetString() == Convert.ToHexStringLower(expiryData.AsSpan(0x4F1E, 10)) &&
+                    expiry.GetProperty("currentAfter").GetString() == "00003e00ffff00000000" &&
+                    expiry.GetProperty("queueHandleBefore").GetUInt16() != 0 &&
+                    expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
+                    expiry.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
+                        .SequenceEqual([(1, (string?)"You float gently to the ground")]) &&
+                    expiryMessages.SequenceEqual(["You float gently to the ground"]) &&
+                    expiring.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expiryData.AsSpan(0, 0x6000)),
+                "C2 repeated Levitation potion native expiry differs from timer, callback, message or gameplay data.");
             CompareRecords(expiryItems.Records, expiry.GetProperty("allocations"));
         }
         if (actorfulItemUseFixture)
@@ -4641,6 +4689,7 @@ public static class EpisodeTwoItemUseSelfTest
             ItemStore unsupportedItems = new(unsupported, image);
             if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
             else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
+            else if (itemKind == "levitation-potion") ItemStore.Put(unsupported.Player.Data, 0x4A34, 3);
             else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F1E,
                 ItemStore.Word(unsupported.Player.Data, 0x4F1E) == 9 ? (ushort)8 : (ushort)9);
             else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);

@@ -32,7 +32,7 @@ A second native Invisibility potion use now replays on the same populated level3
 
 ### Fresh Release verification — 2026-11-04
 
-A clean `dotnet build -c Release` succeeds with zero warnings and errors. A fresh project-directory `--self-test` run exits0 with916 PASS lines and no failure output, including the 47-trace custom-name Get fixture, four fixed-item Get traces, six free-hand pickup traces, actorful Blindness/True Sight/Invisibility first and captured repeat uses, and Speed use/expiry on levels3–5. The public HTTP checks are separately recorded sampled routes; this run did not recheck browser rendering or broader route/seed coverage.
+A clean `dotnet build -c Release` succeeds with zero warnings and errors. A fresh project-directory `--self-test` run exits0 with916 PASS lines and no failure output, including the 47-trace custom-name Get fixture, the captured three-potion Get, four fixed-item Get traces, six free-hand pickup traces, actorful Blindness/True Sight/Invisibility first and captured repeat uses, Speed use/expiry, and Levitation repeat/expiry on levels3–5. The public HTTP checks are separately recorded sampled routes; this run did not recheck browser rendering or broader route/seed coverage.
 
 ### Episode II parchment floor Get — 2026-11-04
 
@@ -57,6 +57,10 @@ The native `1050:07c0`/`1050:1538` path now replays first-use Detect Monsters po
 ### Episode II actorful generated-floor Levitation potion — 2026-11-04
 
 The native `1050:07c0`/`1050:1538` path now replays a Levitation potion on exact populated sources on levels3–5: `alternateActorfulTraces[0]` (four scheduled actors), `alternateActorfulTraces[3]` (eleven), and `actorfulLevel5Trace` (nine). Each native use sets current effect `(30,62,0xffff,0,0)`, advances the clock by100, consumes and identifies the potion, emits “You float into the air!”, and completes the scheduled actor pass. Release replay matches gameplay data, RNG, ordered status and every logical heap record. Runtime admission requires each source's exact data and heap hashes; altered calendar states refuse before mutation. Fixture compressed/result SHA256: level3 `210b8a07065d54f67872fc1494550bd34eee594de4b4f503f34f7e1af81e20c5` / `53e9618574c3adb6ae871b6e336ec163f8212b84142df20cea02468ae07848e7`; level4 `cc00159d53c5cc6da0158de23dbd1067fde7f1dcd8f5b28e34a7686c7921efb0` / `2d32a9a7ae142f334de71eb09a36e81d1f5a0c5ea17a62af16e36f1dac582ee5`; level5 `2a77f2da6d1c09e8c4ba2df352718ba5b92651fa3c36373c942e11ed2550d2ba` / `c87a4ac0649b347a3d99280adfc768dd21170b5edf9934b3842d05b984657010`. Other actorful Levitation states remain guarded.
+
+### Episode II actorful generated-floor Levitation potion repeat use — 2026-11-04
+
+The second native potion use is now replayed for the same level3–5 actorful rosters. Original `1050:1538` returns1 without a status message, advances100 ticks across the captured day boundary, changes the current Levitation timer30→29 and counter1→2, and inserts one zero-delay type62 callback. Native `1080:02e4` then clears that queue and counter and emits “You float gently to the ground”; C# matches use and expiry gameplay data and every retained heap record. Admission requires each exact per-level data/heap fingerprint and the captured active Levitation shape; other repeated states remain guarded. Fixtures `episode-2-generated-floor-actorful-levitation-potion-level{3,4,5}-repeat-active-oracle.json.gz` compressed/result SHA256: L3 `028ab3a4d402f37e6e613d25eaf6abd1dcca84739090aa8959727c18191f5b14` / `65ef59da7261d0b989640f05086b2a0499d82df28691cf57aa623053232add82`; L4 `d64ecad635c940fba6a881f20892852a14968df0a5ff4bad29f8f56a55daed81` / `abaefae4a02d8b0c3387c529b447a74db7d0f8b008f9e4abbac9fc78c0089730`; L5 `5978d3bf2cfa5e69170d699342c099b44d62bf01519999ddd6ef649eddf0ee53` / `e01773d32f4c034847094ebc4c3ffea98a1ce8b2ac2da9cb32cf16acf348356c`.
 
 ### Episode II actorful generated-floor Restore Attribute potions — 2026-11-04
 

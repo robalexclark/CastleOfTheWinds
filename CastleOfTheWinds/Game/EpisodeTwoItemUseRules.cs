@@ -333,9 +333,10 @@ public static class EpisodeTwoItemUseRules
         _ => throw new ArgumentOutOfRangeException(nameof(attribute))
     }} is critically low!";
 
-    internal static bool ApplyLevitation(byte[] data, ItemStore items, bool scroll)
+    internal static bool ApplyLevitation(byte[] data, ItemStore items, bool scroll, bool allowCapturedPotionStack = false)
     {
-        bool announce = ApplyLevitationEffect(data, items, scroll ? (ushort)15 : (ushort)30, !scroll);
+        bool announce = ApplyLevitationEffect(data, items, scroll ? (ushort)15 : (ushort)30, !scroll,
+            allowCapturedPotionStack);
         data[scroll ? 0x3D8D : 0x3D7C] |= scroll ? (byte)0x08 : (byte)0x02;
         return announce;
     }
@@ -458,15 +459,25 @@ public static class EpisodeTwoItemUseRules
         TimedDamageQueue.RemoveType(data, items, 0x40E, TimedDamageQueue.Damage32);
     }
 
-    static bool ApplyLevitationEffect(byte[] data, ItemStore? items, ushort duration, bool allowPotionStack)
+    static bool ApplyLevitationEffect(byte[] data, ItemStore? items, ushort duration, bool allowPotionStack,
+        bool allowCapturedPotionStack = false)
     {
         if (data.Length != 65536)
             throw new ArgumentException("C2 Levitation requires a complete data segment.", nameof(data));
-        if (allowPotionStack && BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A34)) == 1 &&
+        bool capturedActorfulStack = allowCapturedPotionStack &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A34)) == 1 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) == 30 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F20)) == 62 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F22)) == 0xFFFF &&
+            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4F24)) == 0 &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4DEC)) == 0;
+        bool capturedLevelTwoStack = allowPotionStack &&
+            BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A34)) == 1 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F1E)) == 7 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F20)) == 62 &&
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4F22)) == 0xFFFF &&
-            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4F24)) == 0)
+            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4F24)) == 0;
+        if (capturedActorfulStack || capturedLevelTwoStack)
         {
             PlayerExpiryQueue.InsertEpisodeTwoLevitation(data, items ?? throw new InvalidOperationException("Missing C2 item store."), duration);
             return false;
