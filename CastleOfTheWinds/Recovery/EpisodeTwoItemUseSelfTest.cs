@@ -367,6 +367,12 @@ public static class EpisodeTwoItemUseSelfTest
         "ffb7bc13cb9d3f85b4cb66e72457287481f1c8c1065cc55cb0be22cd352710d5", "91be796e433efab8046c89fba8a8ded1d628f703e12804de300c326743662056",
         "5865d6a1f4ffc36985f8ec4b7afa37084971722f9b97f079895f35008531fadc", "9bf4d340559a74924fdd2bc6688207148817c20919fb50bed3b71460fe8bf191"
     ];
+    static readonly string[] GeneratedFloorActorfulSpellBookFixtureHashes =
+    [
+        "ae498d473bdec0695ee89693a370de070aff116e563a9d818c207732be64063d", "315cb621205d458e9dc153c0cfb6c5f1e73ab4b4f12413e5427d2a827e3e8338",
+        "6a52e290c32f3225a13f829c969585efb0ca36a98fc311769acb45022030d265", "fb0e8af134aff207df3a028a703b50faa7bdaf25ccaf1c9ad8cba49f74345983",
+        "d1f93209d2626ebc1fc0d41d1036a44b991c0ff5f6d3d758ccfade925967b2d2", "8c7c1c4a58cc296fa0d83406bd9de23eddb8e06d1d46073ec3900f8b43c4c646"
+    ];
     static readonly string[] GeneratedFloorObjectDetectionFixtureHashes =
     [
         "686e402a8d5a748902265d3478272b35b60d28950bde5ecdc075a1cce2da5c8e", "34c0d65316feb4990c79cdcdec353d4dc1de77df7cf9f9248574fd79938a1818",
@@ -1373,6 +1379,10 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-map-level-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulMapLevelFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulMapLevelFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-spell-learning-book-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulSpellBookFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulSpellBookFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
 
         for (int floor = 3; floor <= 5; floor++)
@@ -4318,11 +4328,12 @@ public static class EpisodeTwoItemUseSelfTest
         if (actorfulItemUseFixture)
         {
             bool poisonCureActorful = setup.GetProperty("item").GetString() == "neutralize-poison";
+            bool spellBookActorful = setup.GetProperty("item").GetString() == "spell-learning-book";
             Require(setup.GetProperty("actorfulSourceFixtureSha256").GetString() ==
-                    (poisonCureActorful ? "1ac94b60e90f4d5f9f04a55c645a1642526216e3808113e9155682328630c199" :
+                    (spellBookActorful ? level == 5 ? "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7" : "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a" : poisonCureActorful ? "1ac94b60e90f4d5f9f04a55c645a1642526216e3808113e9155682328630c199" :
                      level == 5 ? "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7" : TimeEffectTrapFixtureHash) &&
                     setup.GetProperty("actorfulSourceTrace").GetString() ==
-                        (poisonCureActorful ? level == 3 ? "actorfulTrace:after" : level == 4 ? "actorfulLevel4Trace:after" : "actorfulLevel5Trace:after" :
+                        (spellBookActorful ? level == 3 ? "alternateActorfulTraces[0]" : level == 4 ? "alternateActorfulTraces[3]" : "actorfulLevel5Trace" : poisonCureActorful ? level == 3 ? "actorfulTrace:after" : level == 4 ? "actorfulLevel4Trace:after" : "actorfulLevel5Trace:after" :
                          level == 3 ? "alternateActorfulTraces[0]" : level == 4 ? "alternateActorfulTraces[3]" : "actorfulLevel5Trace"),
                 "C2 actorful item-use trace is detached from its native generated-floor source.");
         }
@@ -4355,6 +4366,7 @@ public static class EpisodeTwoItemUseSelfTest
             },
             "restore-attribute" => "",
             "map-quadrant" or "map-level" => "You feel knowledgable!",
+            "spell-learning-book" => "You learn the spell of Magic Arrow",
             "object-potion" or "object-scroll" => "You sense objects",
             "trap-potion" or "trap-scroll" => "You sense traps",
             "monsters-potion" or "monsters-scroll" => "You sense monsters",
@@ -4385,6 +4397,7 @@ public static class EpisodeTwoItemUseSelfTest
         bool attributeChangeRecord = itemKindId == 1 && subtype is >= 34 and <= 41;
         bool restoreAttributeRecord = itemKindId == 1 && subtype is >= 23 and <= 26;
         bool mapScrollRecord = itemKindId == 2 && (itemKind == "map-quadrant" && subtype == 18 || itemKind == "map-level" && subtype == 38);
+        bool spellLearningBookRecord = itemKind == "spell-learning-book" && itemKindId == 2 && subtype == 1;
         bool objectDetectionRecord = itemKind == "object-potion" && (itemKindId, subtype) == (1, 5) ||
             itemKind == "object-scroll" && (itemKindId, subtype) == (2, 7);
         bool trapDetectionRecord = itemKind == "trap-potion" && (itemKindId, subtype) == (1, 8) ||
@@ -4490,7 +4503,7 @@ public static class EpisodeTwoItemUseSelfTest
                 setup.GetProperty("dimensions")[0].GetInt32() == dimension && setup.GetProperty("dimensions")[1].GetInt32() == dimension &&
                 trace.GetProperty("nativeReturn").GetInt32() ==
                     (actorfulItemUseFixture && itemKind == "neutralize-poison" && level == 5 ? 0 : 1) && expectedStatus &&
-                (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "shield-scroll" ? shieldScrollRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind == "speed-potion" ? speedRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
+                (itemKind == "water" ? itemKindId == 1 && subtype == 0 : itemKind == "neutralize-poison" ? neutralizePoisonRecord : itemKind == "attribute-change" ? attributeChangeRecord : itemKind == "restore-attribute" ? restoreAttributeRecord : itemKind is "map-quadrant" or "map-level" ? mapScrollRecord : itemKind == "spell-learning-book" ? spellLearningBookRecord : itemKind is "object-potion" or "object-scroll" ? objectDetectionRecord : itemKind is "trap-potion" or "trap-scroll" ? trapDetectionRecord : itemKind is "monsters-potion" or "monsters-scroll" ? monsterDetectionRecord : itemKind is "levitation-potion" or "levitation-scroll" ? levitationRecord : itemKind == "shield-scroll" ? shieldScrollRecord : itemKind == "blindness-potion" ? blindnessRecord : itemKind == "true-sight-potion" ? trueSightRecord : itemKind == "invisibility-potion" ? invisibilityRecord : itemKind == "speed-potion" ? speedRecord : itemKind is "resist-fire-potion" or "resistance-potion" ? resistanceRecord : itemKind == "mana" ? manaRecord &&
                     setup.GetProperty("initialMana").GetInt32() < setup.GetProperty("expectedMana").GetInt32() &&
                     setup.GetProperty("expectedMana").GetInt32() <= setup.GetProperty("maximumMana").GetInt32() : healingRecord &&
                     setup.GetProperty("initialHealth").GetInt32() < setup.GetProperty("expectedHealth").GetInt32() &&

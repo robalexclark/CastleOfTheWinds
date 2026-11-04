@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 parser = argparse.ArgumentParser()
 parser.add_argument("--level", type=int, choices=(3, 4, 5), default=3)
-parser.add_argument("--item", choices=("water", "minor-healing", "healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion"), default="water")
+parser.add_argument("--item", choices=("water", "minor-healing", "healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "spell-learning-book", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion"), default="water")
 parser.add_argument("--kind", type=int, choices=(1, 2))
 parser.add_argument("--subtype", type=int)
 parser.add_argument("--health", type=int, default=8)
@@ -45,7 +45,7 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "levitation-potion", "levitation-scroll", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("levitation-potion", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion") or args.repeat_active_thrice and args.item != "shield-scroll" or args.repeat_active_four_times and args.item != "shield-scroll" or args.repeat_active_five_times and args.item != "shield-scroll"):
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "spell-learning-book", "levitation-potion", "levitation-scroll", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("levitation-potion", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion") or args.repeat_active_thrice and args.item != "shield-scroll" or args.repeat_active_four_times and args.item != "shield-scroll" or args.repeat_active_five_times and args.item != "shield-scroll"):
     parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, map scroll, Shield scroll, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
@@ -81,6 +81,8 @@ if args.item == "map-quadrant" and (args.kind, args.subtype) != (2, 18):
     parser.error("map-quadrant requires scroll kind2 subtype18")
 if args.item == "map-level" and (args.kind, args.subtype) != (2, 38):
     parser.error("map-level requires scroll kind2 subtype38")
+if args.item == "spell-learning-book" and (args.kind, args.subtype) != (2, 1):
+    parser.error("spell-learning-book requires book kind2 subtype1")
 if args.item == "object-potion" and (args.kind, args.subtype) != (1, 5):
     parser.error("object-potion requires potion kind1 subtype5")
 if args.item == "object-scroll" and (args.kind, args.subtype) != (2, 7):
@@ -131,6 +133,8 @@ elif args.actorful and args.item == "restore-attribute":
     output_name = f"episode-2-generated-floor-actorful-restore-attribute{suffix}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
 elif args.actorful and args.item in ("map-quadrant", "map-level"):
     output_name = f"episode-2-generated-floor-actorful-{args.item}-level{args.level}-oracle.json.gz"
+elif args.actorful and args.item == "spell-learning-book":
+    output_name = f"episode-2-generated-floor-actorful-spell-learning-book-level{args.level}-oracle.json.gz"
 elif args.actorful and args.item == "levitation-potion":
     suffix = "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-levitation-potion-level{args.level}{suffix}-oracle.json.gz"
@@ -305,8 +309,8 @@ if args.calendar_hour is not None:
     cpu.mem_write(data_base + 0x4D5C, bytes([args.calendar_hour]))
     before_data = bytes(cpu.mem_read(data_base, 0x10000))
 before_handles = set(heap)
-subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 2
-kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 1
+subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "spell-learning-book", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 2
+kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "spell-learning-book", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 1
 if args.active_loss:
     attribute = args.subtype - 23
     call(13, 0x1094, [0, 4, 0xFFFB, attribute + 4])
@@ -566,6 +570,11 @@ restore_loss = args.active_loss or args.modifier2_loss or args.combined_loss
 expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "You feel faster" if args.item == "speed-potion" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
 restore_message_count = 2 if args.combined_loss else 1 if restore_loss else 0
 expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") or args.item == "levitation-potion" and args.repeat_active else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
+if args.item == "spell-learning-book":
+    expected_message = native["status_calls"][0][1] if native["status_calls"] else ""
+    assert native_return == 1 and len(native["status_calls"]) == 1 and native["status_calls"][0][0] == 1 and (
+        expected_message.startswith("You learn the spell of ") or expected_message == "You already know the spell")
+    expected_status_calls = native["status_calls"].copy()
 if args.repeat_active_five_times:
     assert native_return in (0, 1) and native["status_calls"] and native["status_calls"][0] == [1, "Nothing happens..."] and \
         all(mode == 1 and message for mode, message in native["status_calls"][1:]), \
