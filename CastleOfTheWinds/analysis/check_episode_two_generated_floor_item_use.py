@@ -31,10 +31,10 @@ parser.add_argument("--repeat-active-twice", action="store_true",
 parser.add_argument("--calendar-hour", type=int, choices=range(10),
                     help="controlled C2 calendar hour for a Shield-scroll repeat trace")
 parser.add_argument("--actorful", action="store_true",
-                    help="use the captured level-three actorful generated-floor source; currently healing only")
+                    help="use the captured level-three four-actor source for a healing item")
 args = parser.parse_args()
-if args.actorful and (args.level != 3 or args.item != "healing" or (args.kind, args.subtype) != (1, 2) or args.repeat_active):
-    parser.error("--actorful currently captures the level-three Heal Minor Wounds potion case")
+if args.actorful and (args.level != 3 or args.item != "healing" or args.repeat_active):
+    parser.error("--actorful currently uses the captured level-three generated-floor roster for healing items")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -98,7 +98,9 @@ if not 0 <= args.health <= args.maximum_health <= 32767:
     parser.error("healing health must be a valid nonnegative signed C2 health pair")
 health_suffix = "" if (args.health, args.maximum_health) == (8, 10) else f"-health{args.health}-max{args.maximum_health}"
 if args.actorful:
-    output_name = "episode-2-generated-floor-actorful-healing-level3-oracle.json.gz"
+    output_name = ("episode-2-generated-floor-actorful-healing-level3-oracle.json.gz"
+                   if (args.kind, args.subtype) == (1, 2) else
+                   f"episode-2-generated-floor-actorful-healing-level3-kind{args.kind}-subtype{args.subtype}-oracle.json.gz")
 elif args.item == "water":
     output_name = "episode-2-generated-floor-item-use-oracle.json.gz" if args.level == 3 else f"episode-2-generated-floor-item-use-level{args.level}-oracle.json.gz"
 elif args.repeat_active_twice:
