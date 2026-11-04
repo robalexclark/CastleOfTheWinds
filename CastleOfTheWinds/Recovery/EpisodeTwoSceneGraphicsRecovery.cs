@@ -225,7 +225,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
                 assets.Add(new(1, brush.Id, ResourceIndex(image, "bitmap", bitmap)));
         foreach (var key in operations.Where(draw => draw.Kind is 2 or 3).Select(draw => (draw.Kind, draw.ResourceId)).Distinct())
             assets.Add(new(key.Kind, key.ResourceId, key.Kind == 2
-                ? Images.GroupIconIndex(image, key.ResourceId)
+                ? IconResourceIndex(image, key.ResourceId)
                 : ResourceIndex(image, "bitmap", key.ResourceId)));
 
         string[] limitations = level switch
@@ -502,6 +502,14 @@ public static class EpisodeTwoSceneGraphicsRecovery
             resource.Name == id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (index < 0) throw new InvalidDataException($"Missing original {type} resource {id}.");
         return index;
+    }
+
+    internal static int IconResourceIndex(NeImage image, ushort id)
+    {
+        if (id == 0) throw new ArgumentOutOfRangeException(nameof(id));
+        return image.Resources.Any(resource => resource.Type == "group-icon" && resource.Name == id.ToString())
+            ? Images.GroupIconIndex(image, id)
+            : ResourceIndex(image, "icon", id);
     }
 
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);

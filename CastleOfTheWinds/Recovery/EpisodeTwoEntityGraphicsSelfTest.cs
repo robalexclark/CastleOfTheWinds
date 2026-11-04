@@ -9,7 +9,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoEntityGraphicsSelfTest
 {
     const string FixtureHash = "ecf40131cdc1f60556853a445ecc23dfdc04d97c04884b9587e81e9fcd7c2ba4";
-    const string DrawFixtureHash = "4f340f9c6074d055ccf88a6b8fe307d1c4b826faa80cb6cf9f2ad75896423c1f";
+    const string DrawFixtureHash = "121c9e52b473dc96826a1bd76fa599881fda704877d1e6042ef4c6213852de24";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage image)
@@ -95,7 +95,7 @@ public static class EpisodeTwoEntityGraphicsSelfTest
         if (root.GetProperty("sourceSha256").GetString() != SourceHash ||
             root.GetProperty("creatureDefinitionsSha256").GetString() !=
                 Convert.ToHexStringLower(SHA256.HashData(definitions.AsSpan(0xc2, 256 * 0x12))) ||
-            root.GetProperty("cases").GetArrayLength() != 2048)
+            root.GetProperty("cases").GetArrayLength() != 2048 || root.GetProperty("speciesIcons").GetArrayLength() != 256)
             throw new InvalidDataException("C2 actor-draw fixture source data or case count changed.");
         foreach (JsonProperty property in root.GetProperty("instructionSlices").EnumerateObject())
         {
@@ -119,6 +119,22 @@ public static class EpisodeTwoEntityGraphicsSelfTest
             if (actual != native.GetProperty("draw").GetBoolean())
                 throw new InvalidDataException($"C2 native actor-draw decision differs for species {actor[1]}.");
         }
-        Console.WriteLine("PASS C2 actor draw gate: all 2048 randomized native species, activity, heading and position cases match.");
+        foreach (JsonElement native in root.GetProperty("speciesIcons").EnumerateArray())
+            if (EpisodeTwoEntityGraphicsRules.ReadIconResourceId(definitions, native.GetProperty("species").GetByte()) !=
+                native.GetProperty("resourceId").GetUInt16())
+                throw new InvalidDataException($"C2 native icon resource differs for species {native.GetProperty("species").GetByte()}.");
+        foreach (JsonElement native in root.GetProperty("speciesIcons").EnumerateArray().Where(item => item.GetProperty("species").GetByte() <= 136))
+        {
+            ushort id = native.GetProperty("resourceId").GetUInt16();
+            if (id != 0 && !image.Resources.Any(resource => resource.Name == id.ToString() && resource.Type is "icon" or "group-icon"))
+                throw new InvalidDataException($"C2 species {native.GetProperty("species").GetByte()} refers to missing icon resource {id}.");
+            if (id != 0)
+            {
+                int index = EpisodeTwoSceneGraphicsRecovery.IconResourceIndex(image, id);
+                if (image.Resources[index].Type != "icon")
+                    throw new InvalidDataException($"C2 species {native.GetProperty("species").GetByte()} icon group {id} did not resolve to an icon resource.");
+            }
+        }
+        Console.WriteLine("PASS C2 actor graphics: 2048 native draw gates and all 256 species icon-table entries match; playable templates resolve to original icon resources.");
     }
 }

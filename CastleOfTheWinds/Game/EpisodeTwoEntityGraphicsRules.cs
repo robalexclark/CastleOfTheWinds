@@ -4,6 +4,13 @@ namespace CastleOfTheWinds.Game;
 
 public static class EpisodeTwoEntityGraphicsRules
 {
+    public static ushort ReadIconResourceId(ReadOnlySpan<byte> creatureCode, byte species)
+    {
+        if (creatureCode.Length < 0x0af0 + 256 * 2)
+            throw new ArgumentException("Expected the original C2 species icon table.", nameof(creatureCode));
+        return BinaryPrimitives.ReadUInt16LittleEndian(creatureCode.Slice(0x0af0 + species * 2, 2));
+    }
+
     public static bool ShouldDraw(byte[] data, ReadOnlySpan<byte> actor, byte[] creatureDefinitions)
     {
         if (data.Length != 65536 || actor.Length < 24 || creatureDefinitions.Length < 0xc9 + 256 * 0x12)

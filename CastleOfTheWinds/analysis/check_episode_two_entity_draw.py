@@ -53,11 +53,20 @@ for index in range(2048):
                   "actorX": actor[23], "playerX": data[0x4e23],
                   "draw": bool(cpu.reg_read(UC_X86_REG_AX))})
 
+icons = []
+for species in range(256):
+    painter["invoke"](15, 0x3e0c, (species,))
+    handle = cpu.reg_read(UC_X86_REG_AX)
+    icons.append({"species": species, "resourceId": painter["icon_by_handle"][handle]})
+
 result = {
     "sourceSha256": source_hash,
     "creatureDefinitionsSha256": hashlib.sha256(definitions).hexdigest(),
     "cases": cases,
+    "speciesIcons": icons,
     "instructionSlices": {
+        "iconResourceResolver": {"segmentIndex": 15, "offset": 0x3e0c, "length": 0x2e,
+                                 "sha256": hashlib.sha256(code[0x3e0c:0x3e3a]).hexdigest()},
         "actorDrawGate": {"segmentIndex": 15, "offset": 0x5210, "length": 0x4f,
                           "sha256": hashlib.sha256(code[0x5210:0x525f]).hexdigest()},
         "traitPredicate": {"segmentIndex": 15, "offset": 0x50d6, "length": 0x3a,
