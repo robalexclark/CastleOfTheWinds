@@ -351,6 +351,24 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorActorfulMonsterScrollLevelFourResultHash = "de7593ed7531453f914416207d9f30a59482e9825c93aa73b62e04093fe559f2";
     const string GeneratedFloorActorfulMonsterScrollLevelFiveFixtureHash = "7d6589d1a94cc4e2ba51cec27b4ba63266dd04ef08d0e5925e1bd72682ea76cc";
     const string GeneratedFloorActorfulMonsterScrollLevelFiveResultHash = "a3c1a119c941bff2a5ba7ce11816fe3c009665ec20f1cef3f3a888dc6336b380";
+    static readonly string[] GeneratedFloorActorfulResistanceFixtureHashes =
+    [
+        "87c6c598cc5536811acae68c0d2aa22301f64dbff4eb3bbd3082b49010f2b58a", "f351ab570b7f546c54da57b0487d294c79623d514c2f559498f768d9de4618b7",
+        "500ea1d949687ac0bb9d916e473afaca9317452459eda401265f45be05ebcc86", "3a70bb7b54cc247bdff82aa0eb64ac7b0284779cdfcbcfa536c6f23dd9637c19",
+        "6fcea5617ac70af41727e6b792c1efa5593886462907608e3181321cb0f1b988", "0f6b684080b9dff66abb7f4799ba4bc6f65a8725c97f44222c59f35607743266",
+        "21c5dacd400d6f74b2f52e2416bc85f29c0df3d7b2cc30ec9e214e80132b88d0", "cd38a33ea4299ad2a2228dc7b94369008e1fc8b3ba41b5e341478dd0960dc617",
+        "f0fc893adbb3b0b2a77e8501fec07a8ceb16334cbf02410016e61ea853a143f1", "3b8cebb69df4e922264833bb28705db497b92f2041c3d5319348491047cd8705",
+        "5134ff48761a01f16d41a92811d515ac00cc451cb0ab306ee366f386f810594f", "febe29820dabc3e8f152d00d93865903ff0550f59a1c46fb04d108b00a4e7233",
+        "add5cbdbab74bc0cdb56a9d162151e57a9c1778b881bae4832f018c29dc8cdc5", "a243861970813a81a7655ca4cd3b2d78c648c4e8d95e979cf01696e36aef73e5",
+        "9775760d62456d04ada7a60c05a85354ca80b78114cdbdbb3f3c9e7acd13d25f", "1586ae21978d8ee6c5f9088ad09e10845043ffc7ef57f5b26e9faa9e2bfe64cd",
+        "05e9bb9d8e8f9ac6aac8197540adb286d2c32b184a7663a025baac0f6ed96c83", "762b2f0044c203f9f73dba2ecfbf9bcdceac7968fb00dd406b7d646b155f4490",
+        "734c96b5415b03b8cf8d54074cc570c2600745733364901c25afcf54165c9618", "514adb052d1e702e4a133e41806281f77f6facd17df04e6f6b0d109d3557a25d",
+        "e531fb6b72be7e35a7269142c186aae758042145447fd348255682c4967eeb22", "ced6852021d5c6c48cad6643762b121a8034af0970977102fa72a1881ef0b0b5",
+        "9dbbc9850a2aefb1916e7197683c5424d93d9126cea8ab59a752dbe605a71836", "5a599b6d7f1757f8ab5aa58837515ee5dc09dfc2fe003b28e60c029b879fdd88",
+        "875c634a1f407ca9fe490586f529cbc80433a0fa43cefb9ce049fa2efa8a3ba1", "df1bfb3af43afa277da86b87c77d4e4463a77f276ce8496d879fc7212c2e175e",
+        "da9b114507ccd5bdcf63d1bc9f14c321364874a8dbad27c7f24afa983ffee36b", "0360d34ed8e9cf8bf65d6d1f202969b7385f038af49e03726361eb26dff73570",
+        "33ef2312c95db2ed28fb73edaf071e8cc396e35722360d2e78a3be7e81cba0c8", "e6ba22db4c1aaeec369aa5144340355dff831930986be4c9ba43c042c2812afa"
+    ];
     static readonly string[] GeneratedFloorTrapDetectionFixtureHashes =
     [
         "23f3f8e4c8088f5d6da26147745e47254b3d7e5c4cbbbcc7c2838ebae50778e3", "abb43090da7eafb94cb4b98b9f2b3523f840c702958585aa3d3cc8d9d2184e46",
@@ -1237,6 +1255,15 @@ public static class EpisodeTwoItemUseSelfTest
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-trap-scroll-level5-oracle.json.gz",
             GeneratedFloorActorfulTrapScrollLevelFiveFixtureHash, GeneratedFloorActorfulTrapScrollLevelFiveResultHash, 5);
+        for (int level = 3; level <= 5; level++)
+            for (int subtype = 18; subtype <= 22; subtype++)
+            {
+                int fixtureIndex = (level - 3) * 10 + (subtype - 18) * 2;
+                CheckGeneratedFloorItemUseFixture(image,
+                    $"episode-2-generated-floor-actorful-resistance-potion-level{level}-subtype{subtype}-oracle.json.gz",
+                    GeneratedFloorActorfulResistanceFixtureHashes[fixtureIndex],
+                    GeneratedFloorActorfulResistanceFixtureHashes[fixtureIndex + 1], checked((ushort)level));
+            }
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-monsters-scroll-level3-oracle.json.gz",
             GeneratedFloorActorfulMonsterScrollLevelThreeFixtureHash, GeneratedFloorActorfulMonsterScrollLevelThreeResultHash, 3);

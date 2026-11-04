@@ -39,8 +39,8 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll") or args.repeat_active):
-    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion") or args.repeat_active):
+    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
@@ -119,6 +119,8 @@ elif args.actorful and args.item == "monsters-potion":
     output_name = f"episode-2-generated-floor-actorful-monsters-potion-level{args.level}-oracle.json.gz"
 elif args.actorful and args.item == "monsters-scroll":
     output_name = f"episode-2-generated-floor-actorful-monsters-scroll-level{args.level}-oracle.json.gz"
+elif args.actorful and args.item == "resistance-potion":
+    output_name = f"episode-2-generated-floor-actorful-resistance-potion-level{args.level}-subtype{args.subtype}-oracle.json.gz"
 elif args.actorful and args.item == "object-potion":
     output_name = f"episode-2-generated-floor-actorful-object-potion-level{args.level}-oracle.json.gz"
 elif args.actorful and args.item == "object-scroll":
