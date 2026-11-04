@@ -7134,7 +7134,13 @@ public sealed class EpisodeTwoStartSession
                     (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "bd7b2c0abcfadf6955b671b63c3d92130c98070710d0e196f6ee5dc1257a3a1e") or
                     (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "ef275185bcec0aceda58138c4be96228319abce09326c76181d83fef87ac5aa3") or
                     (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "a4f7854def40d663214a8b4a15b8f0b90692daf30ae38c9cb9c81cd8224676bc") or
-                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "40ed22f7304d7a3acf478a9a28d8b6fbe0d2dba4142b90baf49aa63760a86c16");
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "40ed22f7304d7a3acf478a9a28d8b6fbe0d2dba4142b90baf49aa63760a86c16") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "c6de1d175ed1bd671dae53a2c48b1c368956a86a62707c9af2662b8c79c3956a") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "0733d785f1c95fde9712076a47c7033227fffbc1dc3957cd5ee30cb3e0b84cd2") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "c639f5112f11d05fe9b65343cee64d9326e3732b9b8714e8d54cd5dcc21d7f60") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "8703fd7b4761b3681c1fd2b0a1cbea13ecf510c96943d2232d301104d91496ed") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "60c1f80f4d0bd66c69e91bd1e63097fe2a5a245e41ddb248fd20df0048649b46") or
+                    (5, "b6bdc91fa2b8e1be3e69e86166e262d86db4719000891756b1a4c7004c04879d", "e0f709cf287287a1cda77d3562c50e0c46c01daf3484d28e092cee3b489cf2ea");
             bool generatedFloorHealing = healingItem && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorShield = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&

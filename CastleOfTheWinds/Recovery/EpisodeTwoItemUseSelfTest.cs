@@ -102,6 +102,18 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorActorfulLevelFourMinorScrollResultHash = "8d2e85cdf43b86457ae9a890ab40333bb9c318b82d56a37d8d7b8a189bc0776d";
     const string GeneratedFloorActorfulLevelFourMediumScrollFixtureHash = "f8072d2e8ba0fc8fd94d979d95a7ea0f922fa81cd7155bc844c62135498b4763";
     const string GeneratedFloorActorfulLevelFourMediumScrollResultHash = "54d7789c72cd7742c5b13e14bb91d92f95bd1bd8dede92c1e7bb54a12d398489";
+    const string GeneratedFloorActorfulLevelFiveHealingFixtureHash = "eb2d01c9fe34d6be39fdc413e1cf0ac9ce56ea30bcde42fb4a717bcab85f311f";
+    const string GeneratedFloorActorfulLevelFiveHealingResultHash = "cfd5895dfd73b81def453621824d9d2233b3346e7dd29cbfae3d973dacf2f860";
+    const string GeneratedFloorActorfulLevelFiveMediumHealingFixtureHash = "f7ab01b9e97f61af8eaa8d107de769ae85ffc7392e01cdb95ff5f4b7c0076e5b";
+    const string GeneratedFloorActorfulLevelFiveMediumHealingResultHash = "242d4ac087d6f2c35972c7bc7354a47b32f9e53af5c86b819ac7fbec2000f76a";
+    const string GeneratedFloorActorfulLevelFiveMajorHealingFixtureHash = "493c9e7da7402e7b3e33778537282809f6c303ea4cd9ba89b488c37ea5920c42";
+    const string GeneratedFloorActorfulLevelFiveMajorHealingResultHash = "1a6d5968b584e75fe9554d681daf1b684eabafb0d2cb98053787089e86399768";
+    const string GeneratedFloorActorfulLevelFiveHealingPotionFixtureHash = "f2d19c3cf3e0be2110a67baea77c5116af06c76c4a3fffa9e1a6ae49012f27df";
+    const string GeneratedFloorActorfulLevelFiveHealingPotionResultHash = "950878f04b25c9d1ac1ec981d64ee3ad7341444daa160a0d9963f419450029e4";
+    const string GeneratedFloorActorfulLevelFiveMinorScrollFixtureHash = "27226dabafea79da0ff8744f2bf0ab1ceacbf7e686f31c8fc226e43ea1f938f0";
+    const string GeneratedFloorActorfulLevelFiveMinorScrollResultHash = "cbaf387844f0234f8a6fc6b519f7dc239f74a21e077d716c1aa4260f7b59e978";
+    const string GeneratedFloorActorfulLevelFiveMediumScrollFixtureHash = "85ec5a312c6485d257a39902aab0b68a1da9fce4ba406b6f0663611bf0e783c3";
+    const string GeneratedFloorActorfulLevelFiveMediumScrollResultHash = "4d6dee5a4ffd60617612058cac034ff0a92f509570cd775cbe1618cbc7accd6e";
     static readonly string[] GeneratedFloorHealingFixtureHashes =
     [
         "7dac7ddb667fd8ea9c1c9ef537b1b0f4d40037641bdad4955b71c8ecd8660fbd", "cfc2b11c5384ad27fbf5bce9196bbc2e8625600ac6650a32a622bbc1700145b4",
@@ -800,6 +812,18 @@ public static class EpisodeTwoItemUseSelfTest
             GeneratedFloorActorfulLevelFourMinorScrollFixtureHash, GeneratedFloorActorfulLevelFourMinorScrollResultHash, 4);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level4-kind2-subtype31-oracle.json.gz",
             GeneratedFloorActorfulLevelFourMediumScrollFixtureHash, GeneratedFloorActorfulLevelFourMediumScrollResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveHealingFixtureHash, GeneratedFloorActorfulLevelFiveHealingResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-kind1-subtype10-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveMediumHealingFixtureHash, GeneratedFloorActorfulLevelFiveMediumHealingResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-kind1-subtype16-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveMajorHealingFixtureHash, GeneratedFloorActorfulLevelFiveMajorHealingResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-kind1-subtype27-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveHealingPotionFixtureHash, GeneratedFloorActorfulLevelFiveHealingPotionResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-kind2-subtype5-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveMinorScrollFixtureHash, GeneratedFloorActorfulLevelFiveMinorScrollResultHash, 5);
+        CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level5-kind2-subtype31-oracle.json.gz",
+            GeneratedFloorActorfulLevelFiveMediumScrollFixtureHash, GeneratedFloorActorfulLevelFiveMediumScrollResultHash, 5);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level4-oracle.json.gz",
             GeneratedFloorHealingLevelFourFixtureHash, GeneratedFloorHealingLevelFourResultHash, 4);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-minor-healing-level5-oracle.json.gz",
@@ -1238,7 +1262,7 @@ public static class EpisodeTwoItemUseSelfTest
         Require(refused && refusedBag != 0 && refusedWorld.Player.Data.AsSpan().SequenceEqual(refusedData) &&
                 unchanged.Count == refusedRecords.Count && refusedRecords.All(pair => unchanged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
             "Unsupported C2 item use did not refuse without changing the world.");
-        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two casts and two native level-two type-three no-trap casts; other descriptors and synthetic no-floor paths remain guarded; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. All six C2 healing potion and scroll variants replay on the captured four-actor level-three and eleven-actor level-four sources; other actorful consumable states remain guarded.");
+        Console.WriteLine("PASS C2 Identify, Remove Curse, Heal Minor Wounds, Heal Medium Wounds, Heal Major Wounds, Healing, Shield, Resist Fire/Cold/Lightning/Acid/Fear, Levitation and Teleport spell casts match native (48 seed/view traces each); Create Traps replays four native type-two casts and two native level-two type-three no-trap casts; other descriptors and synthetic no-floor paths remain guarded; Phase Door matches384 casts across seeds1–128. Also covers overdraw cancel/debit/Constitution-loss branches, Detect Objects, Detect Monsters, Detect Traps, Neutralize Poison and the Scroll of Teleport selector-6 target/cancel path; pending save/restore remains gated. All six C2 healing potion and scroll variants replay on captured actorful level-three, level-four and level-five sources; other actorful consumable states remain guarded.");
     }
 
     static void CheckClairvoyanceTargetFixture(NeImage image, JsonElement root)
@@ -3538,9 +3562,10 @@ public static class EpisodeTwoItemUseSelfTest
         JsonElement trace = root.GetProperty("trace"), setup = trace.GetProperty("setup");
         bool actorfulHealingFixture = fixtureName.StartsWith("episode-2-generated-floor-actorful-healing-level", StringComparison.Ordinal);
         if (actorfulHealingFixture)
-            Require(setup.GetProperty("actorfulSourceFixtureSha256").GetString() == TimeEffectTrapFixtureHash &&
+            Require(setup.GetProperty("actorfulSourceFixtureSha256").GetString() ==
+                    (level == 5 ? "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7" : TimeEffectTrapFixtureHash) &&
                     setup.GetProperty("actorfulSourceTrace").GetString() ==
-                        (level == 3 ? "alternateActorfulTraces[0]" : "alternateActorfulTraces[3]"),
+                        (level == 3 ? "alternateActorfulTraces[0]" : level == 4 ? "alternateActorfulTraces[3]" : "actorfulLevel5Trace"),
                 "C2 actorful healing trace is detached from its native generated-floor source.");
         int dimension = 24 + level * 8;
         string itemKind = setup.GetProperty("item").GetString()!;
@@ -3700,7 +3725,7 @@ public static class EpisodeTwoItemUseSelfTest
         {
             ushort actorList = ItemStore.Word(before.Player.Data, 0x4FD2);
             Require(actorList != 0 && ItemStore.Word(new ItemStore(before, image).Record(actorList), 0) ==
-                    (level == 3 ? 4 : 11),
+                    (level == 3 ? 4 : level == 4 ? 11 : 9),
                 "C2 actorful healing source no longer contains its captured scheduled actors.");
         }
         ushort handle = setup.GetProperty("itemHandle").GetUInt16();

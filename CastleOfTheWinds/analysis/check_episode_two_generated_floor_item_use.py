@@ -31,10 +31,10 @@ parser.add_argument("--repeat-active-twice", action="store_true",
 parser.add_argument("--calendar-hour", type=int, choices=range(10),
                     help="controlled C2 calendar hour for a Shield-scroll repeat trace")
 parser.add_argument("--actorful", action="store_true",
-                    help="use a captured level-three or level-four actorful source for a healing item")
+                    help="use a captured level-three, four or five actorful source for a healing item")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4) or args.item != "healing" or args.repeat_active):
-    parser.error("--actorful currently uses captured level-three or level-four generated-floor healing sources")
+if args.actorful and (args.level not in (3, 4, 5) or args.item != "healing" or args.repeat_active):
+    parser.error("--actorful currently uses captured level-three through level-five generated-floor healing sources")
 if args.repeat_active_twice and (args.item != "resistance-potion" or not args.subtype):
     parser.error("--repeat-active-twice is currently captured only for a resistance potion")
 if args.repeat_active_twice:
@@ -142,13 +142,24 @@ cpu, heap, data_base, segments = (generated[key] for key in ("cpu", "heap", "bas
 native = generated["native"]
 native_globals = generated["native_globals"]
 actorful_source = None
+actorful_source_trace = None
 if args.actorful:
-    actorful_path = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
+    if args.level == 5:
+        actorful_path = EVIDENCE / "episode-2-generated-kind12-trap-oracle.json.gz"
+        actorful_key = "actorfulLevel5Trace"
+    else:
+        actorful_path = EVIDENCE / "episode-2-generated-time-effect-traps-oracle.json.gz"
     with gzip.open(actorful_path, "rt") as source:
-        actorful_traces = json.load(source)["alternateActorfulTraces"]
-    actorful_source_index = next(index for index, trace in enumerate(actorful_traces)
-                                 if trace["level"] == args.level)
-    actorful_source = actorful_traces[actorful_source_index]
+        actorful_root = json.load(source)
+    if args.level == 5:
+        actorful_source = actorful_root[actorful_key]
+        actorful_source_trace = actorful_key
+    else:
+        actorful_traces = actorful_root["alternateActorfulTraces"]
+        actorful_source_index = next(index for index, trace in enumerate(actorful_traces)
+                                     if trace["level"] == args.level)
+        actorful_source = actorful_traces[actorful_source_index]
+        actorful_source_trace = f"alternateActorfulTraces[{actorful_source_index}]"
     raw = bytes.fromhex(actorful_source["sourceDataSegment"])
     cpu.mem_write(data_base, raw)
     heap.clear()
@@ -398,7 +409,7 @@ trace = dict(
     setup=dict(level=args.level, dimensions=[24 + args.level * 8] * 2,
                generatedLevelResultSha256=actorful_source["generatedLevelSha256"] if actorful_source else generated["result"]["resultSha256"],
                actorfulSourceFixtureSha256=hashlib.sha256(actorful_path.read_bytes()).hexdigest() if actorful_source else None,
-               actorfulSourceTrace=f"alternateActorfulTraces[{actorful_source_index}]" if actorful_source else None,
+               actorfulSourceTrace=actorful_source_trace,
                item=args.item, factoryMode=64, factorySubtype=subtype, factoryKind=kind, factoryLevel=0,
                calendarHour=args.calendar_hour,
                initialMana=struct.unpack_from("<h", before_data, 0x4E06)[0],
