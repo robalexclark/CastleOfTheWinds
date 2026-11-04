@@ -182,7 +182,7 @@ internal static class PlayerExpiryQueue
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
              effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
-             effect.Type is 62 or 71 or 73 or 93 && effect.Parameter == 0xffff || Type102(effect) || Fastness(effect) || RuneOfReturn(effect));
+             effect.Type is 62 or 71 or 73 or 93 && effect.Parameter == 0xffff || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect));
         if (ItemStore.Word(data, 0x0096) != 2 &&
             (current.Remaining != 0 && RuneOfReturn(current) || pending.Any(RuneOfReturn)))
             throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two.");
@@ -204,6 +204,12 @@ internal static class PlayerExpiryQueue
                 return;
             }
             if (Type102(effect)) return;
+            if (Speed(effect))
+            {
+                ItemStore.Put(data, 0x4E1A, unchecked((ushort)(ItemStore.Word(data, 0x4E1A) + unchecked((short)effect.Parameter))));
+                messages.Add("You feel slower");
+                return;
+            }
             if (Fastness(effect))
             {
                 ItemStore.Put(data, 0x4E1C, unchecked((ushort)(ItemStore.Word(data, 0x4E1C) + effect.Parameter)));

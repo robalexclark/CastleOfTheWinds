@@ -40,6 +40,8 @@ public static class EpisodeTwoItemUseRules
         "01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000");
     static readonly byte[] TrueSightPotion = Convert.FromHexString(
         "0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000");
+    static readonly byte[] SpeedPotion = Convert.FromHexString(
+        "010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000");
     static readonly byte[][] ResistancePotions =
     [
         Convert.FromHexString("0112dc05000000005402320023907800ffff000000002310000001000000000000000000000000000000"),
@@ -107,6 +109,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationScroll);
     public static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Type102Potion);
     public static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(TrueSightPotion);
+    public static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(SpeedPotion);
     public static bool TryReadResistancePotion(ReadOnlySpan<byte> item, out int resistance)
     {
         for (resistance = 0; resistance < ResistancePotions.Length; resistance++)
@@ -143,7 +146,7 @@ public static class EpisodeTwoItemUseRules
     public static bool IsHealingScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && HealingItemRules.TryRead(item, out _, out _);
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsDetectMonstersPotion(item) || IsDetectMonstersScroll(item) ||
         IsDistillationOfWater(item) || IsDetectObjectsPotion(item) || IsDetectObjectsScroll(item) || IsDetectTrapsScroll(item) || IsDetectTrapsPotion(item) || IsMapQuadrantScroll(item) || IsMapLevelScroll(item) || IsSpellLearningBook(item) || IsLevitationPotion(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsHealMinorWoundsPotion(item) || IsHealMediumWoundsPotion(item) ||
-        IsType102Potion(item) || IsTrueSightPotion(item) || IsInvisibilityPotion(item) || TryReadResistancePotion(item, out _) ||
+        IsType102Potion(item) || IsTrueSightPotion(item) || IsInvisibilityPotion(item) || IsSpeedPotion(item) || TryReadResistancePotion(item, out _) ||
         IsTeleportScroll(item) || IsShieldScroll(item) || IsHealingPotion(item) || IsHealingScroll(item) || ManaRestorationItemRules.TryRead(item, out _, out _) ||
         IsNeutralizePoisonPotion(item) || IsNeutralizePoisonScroll(item) || TryReadRestoreAttributePotion(item, out _) ||
         TryReadAttributeChangePotion(item, out _, out _) || item.SequenceEqual(NoEffectHealMinorPotion);
@@ -361,6 +364,15 @@ public static class EpisodeTwoItemUseRules
         PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 71, 0xffff, 0, 0));
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x4A42),
             unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(0x4A42)) + 1)));
+    }
+
+    internal static void ApplySpeedPotion(byte[] data, ItemStore items)
+    {
+        if (ItemStore.Word(data, 0x4E1A) != 100 || data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) >= 0 ||
+            ItemStore.Word(data, 0x4DEC) != 0)
+            throw new NotSupportedException("C2 Elixir of Speed requires the captured base divisor and empty timed-effect slots.");
+        ItemStore.Put(data, 0x4E1A, 150);
+        PlayerExpiryQueue.InsertEpisodeTwoEffect(data, items, new TimedEffect(30, 60, 0xFFCE, 0, 0));
     }
 
     internal static void ApplyResistancePotion(byte[] data, ItemStore items, int resistance)

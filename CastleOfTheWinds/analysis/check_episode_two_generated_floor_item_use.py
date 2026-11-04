@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "CastleOfTheWinds/evidence/ghidra"
 parser = argparse.ArgumentParser()
 parser.add_argument("--level", type=int, choices=(3, 4, 5), default=3)
-parser.add_argument("--item", choices=("water", "minor-healing", "healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion"), default="water")
+parser.add_argument("--item", choices=("water", "minor-healing", "healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion"), default="water")
 parser.add_argument("--kind", type=int, choices=(1, 2))
 parser.add_argument("--subtype", type=int)
 parser.add_argument("--health", type=int, default=8)
@@ -39,8 +39,8 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active_twice):
-    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Blindness, True Sight, Invisibility, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active_twice):
+    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
@@ -91,6 +91,8 @@ if args.item == "true-sight-potion" and (args.kind, args.subtype) != (1, 9):
     parser.error("true-sight-potion requires potion kind1 subtype9")
 if args.item == "invisibility-potion" and (args.kind, args.subtype) != (1, 13):
     parser.error("invisibility-potion requires potion kind1 subtype13")
+if args.item == "speed-potion" and (args.kind, args.subtype) != (1, 15):
+    parser.error("speed-potion requires potion kind1 subtype15")
 if args.item == "resist-fire-potion" and (args.kind, args.subtype) != (1, 18):
     parser.error("resist-fire-potion requires potion kind1 subtype18")
 if args.item == "resistance-potion" and (args.kind != 1 or args.subtype not in range(18, 23)):
@@ -139,6 +141,8 @@ elif args.actorful and args.item == "true-sight-potion":
 elif args.actorful and args.item == "blindness-potion":
     suffix = "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-blindness-potion-level{args.level}{suffix}-oracle.json.gz"
+elif args.actorful and args.item == "speed-potion":
+    output_name = f"episode-2-generated-floor-actorful-speed-potion-level{args.level}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
@@ -278,8 +282,8 @@ if args.calendar_hour is not None:
     cpu.mem_write(data_base + 0x4D5C, bytes([args.calendar_hour]))
     before_data = bytes(cpu.mem_read(data_base, 0x10000))
 before_handles = set(heap)
-subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 2
-kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "resist-fire-potion", "resistance-potion") else 1
+subtype = 0 if args.item == "water" else args.subtype if args.item in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 2
+kind = args.kind if args.item in ("healing", "neutralize-poison", "attribute-change", "restore-attribute", "map-quadrant", "map-level", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "monsters-potion", "monsters-scroll", "levitation-potion", "levitation-scroll", "shield-scroll", "blindness-potion", "true-sight-potion", "invisibility-potion", "speed-potion", "resist-fire-potion", "resistance-potion") else 1
 if args.active_loss:
     attribute = args.subtype - 23
     call(13, 0x1094, [0, 4, 0xFFFB, attribute + 4])
@@ -461,12 +465,31 @@ if args.item == "blindness-potion" and args.repeat_active:
 attribute_messages = {34: "You feel weaker!", 35: "You feel stupider!", 36: "You feel frailer!", 37: "You feel clumsier!",
                       38: "You feel stronger!", 39: "You feel smarter!", 40: "You feel hardier!", 41: "You feel nimbler!"}
 restore_loss = args.active_loss or args.modifier2_loss or args.combined_loss
-expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
+expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "You feel faster" if args.item == "speed-potion" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
 restore_message_count = 2 if args.combined_loss else 1 if restore_loss else 0
 expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
 assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
     f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
-assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + 100
+use_status_calls = native["status_calls"].copy()
+expected_time_delta = 66 if args.item == "speed-potion" else 100
+assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + expected_time_delta
+speed_expiry = None
+if args.item == "speed-potion" and args.actorful:
+    current_before = after_data[0x4F1E:0x4F28].hex()
+    divisor_before = struct.unpack_from("<H", after_data, 0x4E1A)[0]
+    message_count = len(native["status_calls"])
+    expiry_return = call(13, 0x02E4, [30, 0x4DEC, 0x4F1E])
+    expiry_data = bytes(cpu.mem_read(data_base, 0x10000))
+    speed_expiry = dict(duration=30, nativeReturn=expiry_return, currentBefore=current_before,
+                        currentAfter=expiry_data[0x4F1E:0x4F28].hex(), divisorBefore=divisor_before,
+                        divisorAfter=struct.unpack_from("<H", expiry_data, 0x4E1A)[0],
+                        queueHandleBefore=struct.unpack_from("<H", after_data, 0x4DEC)[0],
+                        queueHandleAfter=struct.unpack_from("<H", expiry_data, 0x4DEC)[0],
+                        dataSegment=expiry_data.hex(),
+                        allocations=[dict(handle=handle, length=length,
+                                          hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                                     for handle, (pointer, length) in sorted(heap.items())],
+                        statusCalls=native["status_calls"][message_count:])
 if args.item == "neutralize-poison" and args.actorful:
     assert struct.unpack_from("<H", before_data, 0x40C)[0] != 0 and \
         struct.unpack_from("<HH", after_data, 0x40C) == (0, 0)
@@ -518,7 +541,8 @@ trace = dict(
                expectedHealth=struct.unpack_from("<H", after_data, 0x4E02)[0]),
     before=dict(dataSegment=before_data.hex(), allocations=before_allocations),
     after=dict(dataSegment=after_data.hex(), allocations=after_allocations),
-    nativeReturn=native_return, statusCalls=native["status_calls"].copy(), trueSightExpiry=true_sight_expiry,
+    nativeReturn=native_return, statusCalls=use_status_calls, trueSightExpiry=true_sight_expiry,
+    speedExpiry=speed_expiry,
     invisibilityExpiry=invisibility_expiry,
     userCalls=native["user_calls"].copy())
 if args.repeat_active:
