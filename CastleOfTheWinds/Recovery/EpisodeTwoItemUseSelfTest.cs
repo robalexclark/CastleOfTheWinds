@@ -74,6 +74,12 @@ public static class EpisodeTwoItemUseSelfTest
         "dd8bba4b2e025b02efbea435284778c4e7f94ac84433c084a4b40a9a6f446c2f", "a5e95c1150857ca15fbb40d87848b923f2179dffd124ff2ca25d296011d6daa0",
         "cf550ffa1f1be3be39189d3ea16ac0dfad553624dea18a82898fb1155d3b80aa", "8f474630c148c8a8e9f8d159d9739d4ff0368fde9a9737c0d6c2c1a2dffadd0c"
     ];
+    static readonly string[] GeneratedFloorActorfulShieldScrollRepeatFixtureHashes =
+    [
+        "ccff162b7385db4e85293d3c1e6c7ef5577921346011979bf881ee0e4e81e550", "02c9cfe0be7a13435febdce7ee55ba5856a2961428526aa56061b80ba21655f3",
+        "08e5ffd1a0bc1d50f40e10e87df811ddce2a1a36ead49913c50e5556229e7fa0", "01a9607529c41ba0afb3a2d042ef48ba8f0a1a52cee1459ab163d40f1c72c0cb",
+        "f069969e39bfd719bf3df86c55e29f82a9725329f9418373a297864a82474d38", "a3c5fd556d1fbd9a237786fa2847e1937274c4e48955c95685eba16e67cb95d9"
+    ];
     const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
     const string GeneratedFloorShieldScrollRepeatHourFiveResultHash = "2e09780274352c33a177ba09c6e28fd49f882defe39a587f07963ec750a9477f";
     const string GeneratedFloorShieldScrollRepeatDayFixtureHash = "6a9cc1fcb3e292a5ee974c8af8e0fb1d064ba7038007ae3357002c403079a132";
@@ -1028,6 +1034,14 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-shield-scroll-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulShieldScrollFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulShieldScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+        }
+        for (int floor = 3; floor <= 5; floor++)
+        {
+            int fixtureIndex = (floor - 3) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-shield-scroll-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulShieldScrollRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulShieldScrollRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
