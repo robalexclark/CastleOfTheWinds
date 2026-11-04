@@ -7119,16 +7119,22 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4A42) == 1;
             byte[] itemRecord = source.Record(handle);
             ushort currentHp = Word(world.Player.Data, 0x4E02), maxHp = Word(world.Player.Data, 0x4E04);
-            bool generatedFloorActorfulHealing = healingItem && generatedFloorShape && level == 3 &&
-                Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000))) ==
-                    "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2" &&
-                HashWorldHeap(world) is
-                    "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0" or
-                    "51d0663c94e01dba60563aad399713c77519517b99f665e0319acb0b4c21bcb3" or
-                    "5f8d3e75ca04c9db8b9a6da37184ef9edbd3f22691ae414e8db6d8cf6efaf2a3" or
-                    "ea4c7730708fb166577c3f01a745afd5792c00e77c0c662adaf2ef0369e64afc" or
-                    "941ec0e48de9dfc688ddb153d4c9f181c559da88bf7a97f6fa4951006004c2cb" or
-                    "645ba10b53ea3fe0a7aaf1d7d765f2363279e327d498ecc99f5b9c8cd6eea28f";
+            string healingDataHash = Convert.ToHexStringLower(SHA256.HashData(world.Player.Data.AsSpan(0, 0x6000)));
+            string healingHeapHash = HashWorldHeap(world);
+            bool generatedFloorActorfulHealing = healingItem && generatedFloorShape &&
+                (level, healingDataHash, healingHeapHash) is
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "52ff65a996c12da04e47b59d052455464aa7b88f607ebfb1805d819a2c21f5b0") or
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "51d0663c94e01dba60563aad399713c77519517b99f665e0319acb0b4c21bcb3") or
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "5f8d3e75ca04c9db8b9a6da37184ef9edbd3f22691ae414e8db6d8cf6efaf2a3") or
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "ea4c7730708fb166577c3f01a745afd5792c00e77c0c662adaf2ef0369e64afc") or
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "941ec0e48de9dfc688ddb153d4c9f181c559da88bf7a97f6fa4951006004c2cb") or
+                    (3, "93d08caa84af65ce0fd142c08b5957d20be6bc88e9c00dd5c90312c5b7b07ba2", "645ba10b53ea3fe0a7aaf1d7d765f2363279e327d498ecc99f5b9c8cd6eea28f") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "b0be599a295236053f8388e3fa01f4c2ae5b8c4faf66a01c55764e8020d2b9f5") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "b0f4d2648a9d605c83f3a0ea6da507e60b06856b581bda9ca07f1cf268f8df43") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "bd7b2c0abcfadf6955b671b63c3d92130c98070710d0e196f6ee5dc1257a3a1e") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "ef275185bcec0aceda58138c4be96228319abce09326c76181d83fef87ac5aa3") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "a4f7854def40d663214a8b4a15b8f0b90692daf30ae38c9cb9c81cd8224676bc") or
+                    (4, "851b7eee32d9f0e5cee943ed0d1486a0a4c1f6dfd5ef59dbd61090e72f5181d5", "40ed22f7304d7a3acf478a9a28d8b6fbe0d2dba4142b90baf49aa63760a86c16");
             bool generatedFloorHealing = healingItem && generatedFloorShape && (generatedFloorEmptyActorList || generatedFloorActorfulHealing) &&
                 maxHp != 0 && currentHp <= maxHp;
             bool generatedFloorShield = shieldScroll && generatedFloorShape && generatedFloorEmptyActorList &&
