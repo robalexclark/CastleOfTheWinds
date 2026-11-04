@@ -456,6 +456,12 @@ public static class EpisodeTwoItemUseSelfTest
         "e9a55dfe76391d9472710691c44ea18227dad007925a26dbdddfc4be551ccc36", "2f70a3c44bc09adb994741bf24b117d1efc205efb7d9deb20d70f4ad51c7271c",
         "4cb65b4fa0f79be27bcfb246cb7fe3bb3e4273c740c40242d31283459322ce1d", "940d9d5f0352ba3806ce081ff402b02aa4e043dad5943bed9d2b0d8fba3fca4f",
     ];
+    static readonly string[] GeneratedFloorActorfulSpeedRepeatTwiceFixtureHashes =
+    [
+        "2645ed9c55455f857eb6d2bef9596244f7f948126057bfcbd0920195355a4c80", "0cc1d79a1e439b0216ede520e9c39c733f61db01b45171ad50fdbb1930292f2c",
+        "5aba798adf3d2691df9c84ed8c7ddb890cd69d3d32b9b1c26e01b791de9c463a", "19881c9e295f4294f735dd4cb26cb67fef741e6b66ed89fc76abbc6dd3b375a3",
+        "76572cf8a838e4891dc8b7d0fea43c6915caa9a5ed1b30265ada71b0ae8553d5", "1fb5b30584c1ea3013d1107f98682b573c1b0ef9190c14b1a1da4bc3729add08",
+    ];
     static readonly string[] GeneratedFloorActorfulTrueSightFixtureHashes =
     [
         "8dd8bd41e857c6d6c215286b41acaacc1bdefe618692a01ec196fbcb5a89440e", "1ba2dcffcdf6082c39dea6428009a8b4d8b3918daecc31699c5d8e06ca799809",
@@ -1390,6 +1396,10 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-speed-potion-level{floor}-repeat-active-oracle.json.gz",
                 GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulSpeedRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-speed-potion-level{floor}-repeat-active-twice-oracle.json.gz",
+                GeneratedFloorActorfulSpeedRepeatTwiceFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulSpeedRepeatTwiceFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-actorful-true-sight-potion-level{floor}-oracle.json.gz",
                 GeneratedFloorActorfulTrueSightFixtureHashes[fixtureIndex],
@@ -4086,15 +4096,23 @@ public static class EpisodeTwoItemUseSelfTest
             byte[] queue = trace.GetProperty("after").GetProperty("allocations").EnumerateArray()
                 .Single(row => row.GetProperty("handle").GetUInt16() == queueHandle)
                 .GetProperty("hex").GetString() is string queueHex ? Convert.FromHexString(queueHex) : [];
-            Require(ItemStore.Word(beforeData, 0x4E1A) == 150 &&
+            bool sourceQueue = repeatCount == 1 && ItemStore.Word(beforeData, 0x4DEC) == 0 ||
+                repeatCount == 2 && ItemStore.Word(beforeData, 0x4DEC) != 0 &&
+                trace.GetProperty("before").GetProperty("allocations").EnumerateArray().Any(row =>
+                    row.GetProperty("handle").GetUInt16() == ItemStore.Word(beforeData, 0x4DEC) &&
+                    row.GetProperty("hex").GetString() == "0100010000003c00ceff00000000");
+            bool outputQueue = queueHandle != 0 && queue.Length == (repeatCount == 1 ? 14 : 54) &&
+                ItemStore.Word(queue, 0) == repeatCount && ItemStore.Word(queue, 2) == (repeatCount == 1 ? 1 : 5) &&
+                Enumerable.Range(0, repeatCount).All(index => ItemStore.Word(queue, 4 + index * 10) == 0 &&
+                    ItemStore.Word(queue, 6 + index * 10) == 60 && ItemStore.Word(queue, 8 + index * 10) == 0xFFCE &&
+                    ItemStore.Word(queue, 10 + index * 10) == 0 && ItemStore.Word(queue, 12 + index * 10) == 0);
+            Require(repeatCount is 1 or 2 && ItemStore.Word(beforeData, 0x4E1A) == (repeatCount == 1 ? 150 : 200) &&
                     ItemStore.Word(beforeData, 0x4F1E) == 30 && ItemStore.Word(beforeData, 0x4F20) == 60 &&
-                    ItemStore.Word(beforeData, 0x4F22) == 0xFFCE && ItemStore.Word(beforeData, 0x4DEC) == 0 &&
-                    ItemStore.Word(afterData, 0x4E1A) == 200 && ItemStore.Word(afterData, 0x4F1E) == 30 &&
+                    ItemStore.Word(beforeData, 0x4F22) == 0xFFCE && sourceQueue &&
+                    ItemStore.Word(afterData, 0x4E1A) == (repeatCount == 1 ? 200 : 250) && ItemStore.Word(afterData, 0x4F1E) == 30 &&
                     ItemStore.Word(afterData, 0x4F20) == 60 && ItemStore.Word(afterData, 0x4F22) == 0xFFCE &&
-                    queueHandle != 0 && queue.Length == 14 && ItemStore.Word(queue, 0) == 1 &&
-                    ItemStore.Word(queue, 2) == 1 && ItemStore.Word(queue, 4) == 0 &&
-                    ItemStore.Word(queue, 6) == 60 && ItemStore.Word(queue, 8) == 0xFFCE &&
-                    ItemStore.Word(afterData, 0x3D0A) - ItemStore.Word(beforeData, 0x3D0A) == 50,
+                    outputQueue &&
+                    ItemStore.Word(afterData, 0x3D0A) - ItemStore.Word(beforeData, 0x3D0A) == 10000 / ItemStore.Word(afterData, 0x4E1A),
                 "C2 repeated Speed potion native timer queue, divisor, or scaled action cost changed.");
         }
         if (resistanceRecord && repeatedActive)
@@ -4239,11 +4257,11 @@ public static class EpisodeTwoItemUseSelfTest
             Require(expiry.GetProperty("nativeReturn").GetInt32() == 0xD000 &&
                     expiry.GetProperty("currentBefore").GetString() == Convert.ToHexStringLower(expectedData.AsSpan(0x4F1E, 10)) &&
                     expiry.GetProperty("currentAfter").GetString() == Convert.ToHexStringLower(expiryData.AsSpan(0x4F1E, 10)) &&
-                    expiry.GetProperty("divisorBefore").GetUInt16() == (repeatedActive ? 200 : 150) && expiry.GetProperty("divisorAfter").GetUInt16() == 100 &&
+                    expiry.GetProperty("divisorBefore").GetUInt16() == ItemStore.Word(expectedData, 0x4E1A) && expiry.GetProperty("divisorAfter").GetUInt16() == 100 &&
                     expiry.GetProperty("queueHandleAfter").GetUInt16() == 0 &&
                     expiry.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
-                        .SequenceEqual(repeatedActive ? [(1, "You feel slower"), (1, "You feel slower")] : [(1, "You feel slower")]) &&
-                    expiryMessages.SequenceEqual(repeatedActive ? ["You feel slower", "You feel slower"] : ["You feel slower"]) &&
+                        .SequenceEqual(Enumerable.Repeat((1, (string?)"You feel slower"), repeatCount + 1)) &&
+                    expiryMessages.SequenceEqual(Enumerable.Repeat("You feel slower", repeatCount + 1)) &&
                     expiring.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expiryData.AsSpan(0, 0x6000)),
                 "C2 Elixir of Speed native expiry differs from divisor, callback, message or gameplay data.");
             CompareRecords(expiryItems.Records, expiry.GetProperty("allocations"));
