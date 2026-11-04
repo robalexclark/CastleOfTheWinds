@@ -39,8 +39,8 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item != "speed-potion"):
-    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item != "speed-potion"):
+    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Shield scroll, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
@@ -144,6 +144,8 @@ elif args.actorful and args.item == "blindness-potion":
 elif args.actorful and args.item == "speed-potion":
     suffix = "-repeat-active-twice" if args.repeat_active_twice else "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-speed-potion-level{args.level}{suffix}-oracle.json.gz"
+elif args.actorful and args.item == "shield-scroll":
+    output_name = f"episode-2-generated-floor-actorful-shield-scroll-level{args.level}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
