@@ -34,13 +34,13 @@ public static class MapMappingRules
             int cell = (y * 64 + x) * 3;
             byte terrain = map[cell];
             map[cell + 1] |= 2;
-            if (episodeTwo ? terrainDefinitions[0xf5 + terrain * 4] != 0 : terrainDefinitions[0x10f + terrain * 4] == 11)
+            if (episodeTwo ? terrainDefinitions[0xf7 + terrain * 4] == 11 : terrainDefinitions[0x10f + terrain * 4] == 11)
                 map[cell + 1] &= 0xef;
             if (terrain == 0x19) map[cell] = terrain = 0x10;
             if ((map[cell + 1] & 8) != 0)
             {
                 if (terrain == 1) terrain = 2;
-                else if ((terrainDefinitions[0x10d + terrain * 4] & 0x7f) == 2) terrain = unchecked((byte)(terrain + 0x1b));
+                else if (((terrainDefinitions[(episodeTwo ? 0xf5 : 0x10d) + terrain * 4]) & 0x7f) == 2) terrain = unchecked((byte)(terrain + 0x1b));
                 map[cell] = terrain;
                 map[cell + 1] |= 4;
             }

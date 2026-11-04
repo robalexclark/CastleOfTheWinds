@@ -355,6 +355,18 @@ public static class EpisodeTwoItemUseSelfTest
         "c8e8d68d6a18c4728bfe9e172fa299c6f12636e2cf4334b2094ff585f3887951", "f62feb41020ed52bd8a7bb4970cd97d7625b10c6798b13e34f34fe07e38ffe79",
         "9ec4732ff29749ae80dc3e4655d8760ecca2206d3e838e08cac2fd3da04cf030", "3a60a9d713bde561319da49088f1c34c3c43fc02a5373250756fdfa5158d9098"
     ];
+    static readonly string[] GeneratedFloorActorfulMapQuadrantFixtureHashes =
+    [
+        "178c693ce6be3b028252c36b9671f16e2acb028a64cde81a97168a22ba8f36c2", "3cfb48e0ce3ef17dbb2a42b74bc7dcf0e88cc949e86464419fe724d494aa7f8c",
+        "8eaf318279c9fd848185d14e8d62dda65291934f34680ed6f63b9003fb77efa2", "c95f571664ae1ce31f104c3191d4cfcb6fd9cf0e97eebae8282092f1f6695df6",
+        "b475b060cdb87fb5d7094070cbb55b514df30915c017612931d18c586f37a9f6", "fded262759fa00f660472cee3fd920241b82b89d0c225a372157a7811536cd04"
+    ];
+    static readonly string[] GeneratedFloorActorfulMapLevelFixtureHashes =
+    [
+        "5cc2b63535ddad3cb6ef5880dab578e9c35b5bde59e61c65a27c3e1da9405890", "3a9a8e2f6fddacd9b99d26c3b8bfd4f2177d1a2f000b4f5cca3aef46f3bd6068",
+        "ffb7bc13cb9d3f85b4cb66e72457287481f1c8c1065cc55cb0be22cd352710d5", "91be796e433efab8046c89fba8a8ded1d628f703e12804de300c326743662056",
+        "5865d6a1f4ffc36985f8ec4b7afa37084971722f9b97f079895f35008531fadc", "9bf4d340559a74924fdd2bc6688207148817c20919fb50bed3b71460fe8bf191"
+    ];
     static readonly string[] GeneratedFloorObjectDetectionFixtureHashes =
     [
         "686e402a8d5a748902265d3478272b35b60d28950bde5ecdc075a1cce2da5c8e", "34c0d65316feb4990c79cdcdec353d4dc1de77df7cf9f9248574fd79938a1818",
@@ -1349,6 +1361,19 @@ public static class EpisodeTwoItemUseSelfTest
                     GeneratedFloorMapScrollFixtureHashes[fixtureIndex],
                     GeneratedFloorMapScrollFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
             }
+
+        for (int floor = 3; floor <= 5; floor++)
+        {
+            int fixtureIndex = (floor - 3) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-map-quadrant-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulMapQuadrantFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulMapQuadrantFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-map-level-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulMapLevelFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulMapLevelFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+        }
 
         for (int floor = 3; floor <= 5; floor++)
             for (int kindIndex = 0; kindIndex < 2; kindIndex++)
