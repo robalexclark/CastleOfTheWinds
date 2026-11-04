@@ -93,6 +93,20 @@ for kind, count in ((12, 8), (16, 14)):
             cases.append(case)
             digest.update(struct.pack("<BBB", kind, subtype, flags) + bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
 
+# Snapshot naming calls 1060:0808 in table mode (param_2=1), which ignores the
+# custom-name handle at item+6. Floor Get uses param_2=0 and still refuses it.
+reset()
+handle = call(FACTORY_SEGMENT, 0x07C0, [64, 2, 12, 0])
+pointer, length = heap[handle]
+custom_named = bytearray(cpu.mem_read(data_base + pointer, length))
+struct.pack_into("<H", custom_named, 6, 0xA000)
+text = base_name(custom_named)
+case = dict(kind=12, subtype=2, flags=custom_named[9], itemHex=bytes(custom_named).hex(),
+            text=text, tableNameMode=True)
+cases.append(case)
+digest.update(struct.pack("<BBB", case["kind"], case["subtype"], case["flags"]) +
+              bytes.fromhex(case["itemHex"]) + text.encode("latin1"))
+
 result = dict(sourceSha256=SOURCE_HASH, cases=len(cases), resultsSha256=digest.hexdigest(),
               factorySlice=instruction_slice(FACTORY_SEGMENT, 0x07C0, 615),
               namingSlice=instruction_slice(NAMING_SEGMENT, 0x808, 320),

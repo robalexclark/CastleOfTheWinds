@@ -64,8 +64,12 @@ internal static class EpisodeTwoTableItemNameRecovery
 
     public static bool IsSupported(ReadOnlySpan<byte> item) => IsSupported(item, ReadOnlySpan<byte>.Empty);
 
-    public static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
-        item.Length >= 12 && ItemStore.Word(item, 6) == 0 && (item[0] switch
+    public static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) => IsSupported(item, data, false);
+
+    public static bool IsTableNameSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) => IsSupported(item, data, true);
+
+    static bool IsSupported(ReadOnlySpan<byte> item, ReadOnlySpan<byte> data, bool tableNameMode) =>
+        item.Length >= 12 && (tableNameMode || ItemStore.Word(item, 6) == 0) && (item[0] switch
         {
             1 => item.Length >= 22 && item[1] < PotionNames.Length,
             2 => item.Length >= 22 && (item[1] == 1 ? IsSupportedSpellbook(item, data) : item[1] < 39),
@@ -102,7 +106,13 @@ internal static class EpisodeTwoTableItemNameRecovery
     public static string ReadName(NeImage image, ReadOnlySpan<byte> item)
         => ReadName(image, item, ReadOnlySpan<byte>.Empty);
 
-    public static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data)
+    public static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
+        ReadName(image, item, data, false);
+
+    public static string ReadTableName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data) =>
+        ReadName(image, item, data, true);
+
+    static string ReadName(NeImage image, ReadOnlySpan<byte> item, ReadOnlySpan<byte> data, bool tableNameMode)
     {
         if (image.Sha256 != SourceHash) throw new InvalidDataException("C2 item names require the supplied Episode Two executable.");
         if (item.Length >= 10 && item[0] is 17 or 19 or 20)
@@ -125,7 +135,7 @@ internal static class EpisodeTwoTableItemNameRecovery
             return qualityPrefix + fixedName;
         }
         if (EquipmentNameRecovery.IsSupported(image, item)) return EquipmentNameRecovery.ReadBaseName(image, item);
-        if (!IsSupported(item, data)) throw new ArgumentException("Expected an unnamed C2 potion, scroll or spellbook, or kind3, 4, 5, 12, 13, 14, 15 or 16 item with a captured subtype.", nameof(item));
+        if (!IsSupported(item, data, tableNameMode)) throw new ArgumentException("Expected a supported C2 item name and subtype.", nameof(item));
         if (item[0] == 1)
         {
             if ((item[9] & 1) == 0 && !EpisodeTwoItemKnowledgeRules.IsKnown(data, 1, item[1])) return "A Potion";

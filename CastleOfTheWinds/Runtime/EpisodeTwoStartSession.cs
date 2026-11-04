@@ -8302,9 +8302,9 @@ public sealed class EpisodeTwoStartSession
             {
                 7 when item[1] == 5 && item[9] == 0 => "Suit of Chain Mail",
                 >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
-                3 or 4 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
-                1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
-                12 or 16 when EpisodeTwoTableItemNameRecovery.IsSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
+                3 or 4 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
+                1 or 2 or 5 or 13 or 14 or 15 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
+                12 or 16 when EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, data) => EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, data),
                 5 or 1 or 2 or 3 or 4 or (>= 12 and <= 16) => throw new NotSupportedException($"C2 item naming for kind {item[0]} is unrecovered."),
                 17 or 19 or 20 => EpisodeTwoTableItemNameRecovery.ReadName(image, item, data),
                 18 => EpisodeTwoQuantityNameRecovery.ReadBaseName(image, item),
@@ -8430,7 +8430,7 @@ public sealed class EpisodeTwoStartSession
             {
                 byte[] identified = item.ToArray();
                 EpisodeTwoItemKnowledgeRules.Apply(3, currentData, identified);
-                if (EpisodeTwoTableItemNameRecovery.IsSupported(identified, currentData)) result.Add(handle);
+                if (EpisodeTwoTableItemNameRecovery.IsTableNameSupported(identified, currentData)) result.Add(handle);
             }
         }
         return result.ToArray();

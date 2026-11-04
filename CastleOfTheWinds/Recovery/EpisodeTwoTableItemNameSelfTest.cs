@@ -8,7 +8,7 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoTableItemNameSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string ContainerHash = "80d08592da3be24344a3b1ee7add9f659465ed1732fd9e2e4a5b757737fca165";
+    const string ContainerHash = "0ce7c494cf1662a9d0ad3d5e48a775e2eabe0beb1b06f64ba58205d1659bd918";
     const string ChargedHash = "d8c9d99c17b0954dc16801a3ea367cae13e377056b83cf6557effa38f1cf2535";
 
     public static void Run(NeImage[] games)
@@ -18,7 +18,7 @@ public static class EpisodeTwoTableItemNameSelfTest
         using JsonDocument container = Load("episode-2-container-item-names.json.gz");
         using JsonDocument charged = Load("episode-2-charged-item-names.json.gz");
         using JsonDocument fixedNames = Load("episode-2-fixed-item-names.json.gz");
-        int containerCases = Replay(image, container.RootElement, ContainerHash, 212, "cloak/container");
+        int containerCases = Replay(image, container.RootElement, ContainerHash, 213, "cloak/container");
         int chargedCases = Replay(image, charged.RootElement, ChargedHash, 404, "wand/staff");
         int fixedNameCases = Replay(image, fixedNames.RootElement,
             "cff1dde1291072ab938b9a7ed8cfe26e53a69653a8e973901fa4a8f143f166ef", 32, "fixed item");
@@ -74,10 +74,16 @@ public static class EpisodeTwoTableItemNameSelfTest
             byte flags = row.GetProperty("flags").GetByte();
             byte[] item = Convert.FromHexString(row.GetProperty("itemHex").GetString()!);
             string expected = row.GetProperty("text").GetString()!;
+            bool tableNameMode = row.TryGetProperty("tableNameMode", out JsonElement mode) && mode.GetBoolean();
             bool fixedNameItem = item.Length >= 10 && item[0] is 17 or 19 or 20;
-            bool supported = fixedNameItem || EpisodeTwoTableItemNameRecovery.IsSupported(item);
+            bool supported = fixedNameItem || (tableNameMode
+                ? EpisodeTwoTableItemNameRecovery.IsTableNameSupported(item, [])
+                : EpisodeTwoTableItemNameRecovery.IsSupported(item));
+            string actual = tableNameMode
+                ? EpisodeTwoTableItemNameRecovery.ReadTableName(image, item, [])
+                : EpisodeTwoTableItemNameRecovery.ReadName(image, item);
             Require(item[0] == kind && item[1] == subtype && item[9] == flags && supported &&
-                    EpisodeTwoTableItemNameRecovery.ReadName(image, item) == expected,
+                    actual == expected,
                 $"C2 native kind{kind} subtype{subtype} flags{flags} name changed.");
             cases++;
         }
@@ -101,6 +107,19 @@ public static class EpisodeTwoTableItemNameSelfTest
         Require(state.Bag.Any(item => item.Handle == handle && item.Name == "A Cloak") &&
                 state.IdentifyTargets is not null && state.IdentifyTargets.Any(item => item.Handle == handle && item.Name == "A Cloak"),
             "C2 unidentified cloak is not exposed in the bag and identification targets.");
+
+        JsonElement customCloak = containers.EnumerateArray().Single(row =>
+            row.TryGetProperty("tableNameMode", out JsonElement mode) && mode.GetBoolean());
+        byte[] customCloakRecord = Convert.FromHexString(customCloak.GetProperty("itemHex").GetString()!);
+        Require(!EpisodeTwoTableItemNameRecovery.IsSupported(customCloakRecord) &&
+                EpisodeTwoTableItemNameRecovery.IsTableNameSupported(customCloakRecord, []) &&
+                EpisodeTwoTableItemNameRecovery.ReadTableName(image, customCloakRecord, []) == customCloak.GetProperty("text").GetString(),
+            "C2 custom-name handle was not kept distinct between table-name mode and floor-name mode.");
+        world = AddBagItem(RestoreWorld(before), customCloakRecord);
+        handle = OnlyBagItem(world);
+        state = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false).Snapshot();
+        Require(state.Bag.Any(item => item.Handle == handle && item.Name == customCloak.GetProperty("text").GetString()),
+            "C2 table-name snapshot did not ignore the native custom-name handle.");
 
         JsonElement container = containers.EnumerateArray().First(row => row.GetProperty("kind").GetByte() == 16 &&
             row.GetProperty("subtype").GetByte() == 10 && row.GetProperty("flags").GetByte() == 0xB3);
