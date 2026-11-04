@@ -111,6 +111,9 @@ internal static class EpisodeTwoFloorPickupActions
             if (contents.Length > 1)
             {
                 byte[] first = items.Record(contents[0]), second = items.Record(contents[1]);
+                bool capturedThreePotionPile = level == 2 && contents.Length == 3 &&
+                    items.LogicalStateSha256() == "2d4234b5d5f509ef9621d14cb662903f6c5723e890d1a38a1ca5ed87df98c9d7" &&
+                    contents.All(handle => EpisodeTwoTableItemNameRecovery.IsGetNameSupported(items.Record(handle), data));
                 bool capturedWandOrStaff = first.Length >= 10 &&
                     (first[0] == 3 && first[1] == 5 || first[0] == 4 && first[1] is >= 7 and <= 16);
                 bool capturedPotion = first.Length >= 22 && first[0] == 1 && first[1] == 2 && first[9] == 1;
@@ -130,9 +133,9 @@ internal static class EpisodeTwoFloorPickupActions
                     first[0] == 2 && first[1] != 1 && second[0] == 1 &&
                     EpisodeTwoTableItemNameRecovery.IsGetNameSupported(first, data) &&
                     EpisodeTwoTableItemNameRecovery.IsGetNameSupported(second, data);
-                if (contents.Length != 2 || first.Length < 10 || second.Length < 10 || !bagSupported || ItemStore.Word(items.Record(bag), 36) != 0 ||
-                    !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair) ||
-                    !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair))
+                if (contents.Length != 2 && !capturedThreePotionPile || first.Length < 10 || second.Length < 10 || !bagSupported || ItemStore.Word(items.Record(bag), 36) != 0 ||
+                    !(capturedWandOrStaff || capturedPotion || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair || capturedThreePotionPile) ||
+                    !(EpisodeTwoTableItemNameRecovery.IsCapturedAmulet(second) || capturedPotionPair || capturedScrollPair || capturedPotionScrollPair || capturedScrollPotionPair || capturedThreePotionPile))
                     throw new NotSupportedException("C2 multi-item Get is recovered only for captured wand, staff or potion with Amulet of Kings piles, and supported potion, scroll or mixed potion/scroll pairs.");
                 string[] names = contents.Select(handle => CapturedName(items.Record(handle), data, image, items)).ToArray();
                 foreach (int i in Enumerable.Range(0, contents.Length).Reverse())

@@ -36,6 +36,14 @@ public static class EpisodeTwoFloorPickupSelfTest
         using var twoPotionsGzip = new GZipStream(twoPotionsFile, CompressionMode.Decompress);
         using JsonDocument twoPotionsFixture = JsonDocument.Parse(twoPotionsGzip);
         JsonElement twoPotionsRoot = twoPotionsFixture.RootElement;
+        string threePotionsPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-three-potions-get-oracle.json.gz");
+        Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(threePotionsPath))) ==
+            "7ba3271f63214116942e9f0294697daa133d1e4624d5e49e3284c5ce24a81064",
+            "C2 three-potion Get fixture bytes changed.");
+        using var threePotionsFile = File.OpenRead(threePotionsPath);
+        using var threePotionsGzip = new GZipStream(threePotionsFile, CompressionMode.Decompress);
+        using JsonDocument threePotionsFixture = JsonDocument.Parse(threePotionsGzip);
+        JsonElement threePotionsRoot = threePotionsFixture.RootElement;
         string twoScrollsPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-two-scrolls-get-oracle.json.gz");
         Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(twoScrollsPath))) ==
             "bf62b6480b11f000a6b2598742437e516f4697fc1cd33e5081065de37a8a18d8",
@@ -61,6 +69,10 @@ public static class EpisodeTwoFloorPickupSelfTest
                 twoPotionsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 twoPotionsRoot.GetProperty("resultSha256").GetString() == "0b3377093dfaf320100b4ed67bddbe80859ee4e2db95f02140c8ea13cc6f85c7" &&
                 twoPotionsRoot.GetProperty("cases").GetArrayLength() == 3699 &&
+                threePotionsRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
+                threePotionsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
+                threePotionsRoot.GetProperty("resultSha256").GetString() == "ca2c66f21bd6857fd507c8858a7e5e7c4f3aff9058fae7d73d9069f04f2f45a9" &&
+                threePotionsRoot.GetProperty("trace").GetProperty("name").GetString() == "three-potion-pile" &&
                 twoScrollsRoot.GetProperty("sourceSha256").GetString() == SourceHash &&
                 twoScrollsRoot.GetProperty("baseFixtureSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) &&
                 twoScrollsRoot.GetProperty("resultSha256").GetString() == "ffcb38970403a5e450bb753b4dde9fb4a56327f5183ff36bd10f5e36f69db45a" &&
@@ -72,7 +84,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             "C2 native floor pickup fixture identity or case count changed.");
 
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray().Concat(
-                     [potionAmuletRoot.GetProperty("trace"), twoPotionsRoot.GetProperty("trace")])
+                     [potionAmuletRoot.GetProperty("trace"), twoPotionsRoot.GetProperty("trace"), threePotionsRoot.GetProperty("trace")])
                      .Concat(twoPotionsRoot.GetProperty("cases").EnumerateArray())
                      .Concat(twoScrollsRoot.GetProperty("cases").EnumerateArray())
                      .Concat(ReadMixedPairCases(Path.GetDirectoryName(path)!, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)))))
@@ -88,7 +100,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                 caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                 caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                 caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
-                caseName == "two-potion-mixed-knowledge-pair")
+                caseName == "two-potion-mixed-knowledge-pair" || caseName == "three-potion-pile")
             {
                 JsonElement factorySlice = setup.GetProperty("factoryInstructionSlice");
                 byte[] factoryCode = image.Data(image.Segments[factorySlice.GetProperty("segmentIndex").GetInt32()]);
@@ -99,7 +111,8 @@ public static class EpisodeTwoFloorPickupSelfTest
                 JsonElement[] floorItems = setup.GetProperty("floorContents").EnumerateArray().ToArray();
                 JsonElement[] factoryCalls = setup.GetProperty("factoryCalls").EnumerateArray().ToArray();
                 JsonElement[] beforeItems = trace.GetProperty("before").GetProperty("allocations").EnumerateArray().ToArray();
-                Require(factoryCalls.Length == 2 && floorItems.Length == 2 &&
+                int expectedFactoryCount = caseName == "three-potion-pile" ? 3 : 2;
+                Require(factoryCalls.Length == expectedFactoryCount && floorItems.Length == expectedFactoryCount &&
                         factoryCalls.Select((call, index) =>
                         {
                             byte expectedKind = floorItems[index].GetProperty("kind").GetByte();
@@ -230,7 +243,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             int expectedStatusMode = caseName is "coin-player-capacity" or "coin-purse-capacity" ? 1 : 0;
             Require(trace.GetProperty("statusCalls").EnumerateArray().All(call => call[0].GetInt32() == expectedStatusMode),
                 "C2 native Get status mode changed.");
-            string[] expectedMessages = caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
+            string[] expectedMessages = caseName == "three-potion-pile" || caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
                                         caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                                         caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                                         caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
@@ -360,7 +373,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             bool itemInBag = caseName is "two-item-pile" or "two-staff-amulet-pile" or "two-potion-amulet-pile"
                 ? pickup.State.Bag.Select(item => item.Name).SequenceEqual(["Enchanted Amulet of Kings", caseName switch
                     { "two-item-pile" => "Wand", "two-staff-amulet-pile" => "Staff", _ => "Elixir of Heal Minor Wounds" }])
-                : caseName == "two-potion-pile" || caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
+                : caseName == "two-potion-pile" || caseName == "three-potion-pile" || caseName.StartsWith("two-scroll-pair-", StringComparison.Ordinal) ||
                   caseName.StartsWith("two-mixed-pair-", StringComparison.Ordinal) ||
                   caseName.StartsWith("two-potion-pair-", StringComparison.Ordinal) ||
                   caseName.StartsWith("two-potion-unknown-pair-", StringComparison.Ordinal) ||
