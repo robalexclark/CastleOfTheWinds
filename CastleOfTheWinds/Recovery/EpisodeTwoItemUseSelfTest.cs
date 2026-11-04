@@ -82,6 +82,10 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorActorfulHealingResultHash = "344553b38c69033f59b2149d8ce7a266e7f80f4cffa979cc6dfc535e5eabec9b";
     const string GeneratedFloorActorfulLevitationFixtureHash = "210b8a07065d54f67872fc1494550bd34eee594de4b4f503f34f7e1af81e20c5";
     const string GeneratedFloorActorfulLevitationResultHash = "53e9618574c3adb6ae871b6e336ec163f8212b84142df20cea02468ae07848e7";
+    const string GeneratedFloorActorfulLevitationLevelFourFixtureHash = "cc00159d53c5cc6da0158de23dbd1067fde7f1dcd8f5b28e34a7686c7921efb0";
+    const string GeneratedFloorActorfulLevitationLevelFourResultHash = "2d32a9a7ae142f334de71eb09a36e81d1f5a0c5ea17a62af16e36f1dac582ee5";
+    const string GeneratedFloorActorfulLevitationLevelFiveFixtureHash = "2a77f2da6d1c09e8c4ba2df352718ba5b92651fa3c36373c942e11ed2550d2ba";
+    const string GeneratedFloorActorfulLevitationLevelFiveResultHash = "c87a4ac0649b347a3d99280adfc768dd21170b5edf9934b3842d05b984657010";
     const string GeneratedFloorActorfulMediumHealingFixtureHash = "66aad2b4d98b54bd9277a09ad3cdbcf2acff9e04b31284fc35bb7a0e848bd35f";
     const string GeneratedFloorActorfulMediumHealingResultHash = "992945221a33246263f0354a4d066037050c0823f99348cf8f594cec55452ba8";
     const string GeneratedFloorActorfulMajorHealingFixtureHash = "f26420d50acd6562e9da1361bb305eec165158fda7577f734084e1f3d59f6782";
@@ -898,6 +902,12 @@ public static class EpisodeTwoItemUseSelfTest
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-levitation-potion-level3-oracle.json.gz",
             GeneratedFloorActorfulLevitationFixtureHash, GeneratedFloorActorfulLevitationResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-levitation-potion-level4-oracle.json.gz",
+            GeneratedFloorActorfulLevitationLevelFourFixtureHash, GeneratedFloorActorfulLevitationLevelFourResultHash, 4);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-levitation-potion-level5-oracle.json.gz",
+            GeneratedFloorActorfulLevitationLevelFiveFixtureHash, GeneratedFloorActorfulLevitationLevelFiveResultHash, 5);
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-healing-level3-kind1-subtype10-oracle.json.gz",
             GeneratedFloorActorfulMediumHealingFixtureHash, GeneratedFloorActorfulMediumHealingResultHash, 3);

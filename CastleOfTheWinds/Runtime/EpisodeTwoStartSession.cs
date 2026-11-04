@@ -7177,7 +7177,9 @@ public sealed class EpisodeTwoStartSession
             bool generatedFloorMonsterDetection = (detectMonsters || detectMonstersScroll) && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorActorfulLevitation = levitationPotion && generatedFloorShape &&
                 (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
-                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec");
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "392bb14eb35c801ab43105331d0ee7f4d235d98375e7eaabd4a88cb9c3a11edc") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "21ff4d255050818afe3d4ea10489053156255470fe089f6dcb2ce74862578832");
             bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulLevitation);
             int resistanceCounterOffset = resistancePotion ? 0x4A1E + resistancePotionIndex * 2 : -1;
