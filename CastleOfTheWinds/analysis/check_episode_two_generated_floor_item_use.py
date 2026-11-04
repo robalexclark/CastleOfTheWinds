@@ -28,6 +28,8 @@ parser.add_argument("--repeat-active", action="store_true",
                     help="use a second supported status potion while its native timed effect is active")
 parser.add_argument("--repeat-active-twice", action="store_true",
                     help="capture a third use after the first two status potions")
+parser.add_argument("--repeat-active-thrice", action="store_true",
+                    help="capture a fourth Shield scroll use after the first three")
 parser.add_argument("--calendar-hour", type=int, choices=range(10),
                     help="controlled C2 calendar hour for a Shield-scroll repeat trace")
 parser.add_argument("--actorful", action="store_true",
@@ -39,13 +41,17 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion")):
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active and args.item not in ("shield-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion", "speed-potion") or args.repeat_active_twice and args.item not in ("shield-scroll", "speed-potion") or args.repeat_active_thrice and args.item != "shield-scroll"):
     parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Shield scroll, Levitation, Blindness, True Sight, Invisibility, Speed, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
 if args.repeat_active_twice and (args.item not in ("resistance-potion", "speed-potion", "shield-scroll") or args.item == "resistance-potion" and not args.subtype):
     parser.error("--repeat-active-twice is captured only for resistance, Speed or Shield scrolls")
+if args.repeat_active_thrice and args.item != "shield-scroll":
+    parser.error("--repeat-active-thrice is captured only for Shield scrolls")
+if args.repeat_active_thrice:
+    args.repeat_active_twice = True
 if args.repeat_active_twice:
     args.repeat_active = True
 if args.calendar_hour is not None and not (args.item == "shield-scroll" and args.repeat_active):
@@ -145,7 +151,7 @@ elif args.actorful and args.item == "speed-potion":
     suffix = "-repeat-active-twice" if args.repeat_active_twice else "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-speed-potion-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful and args.item == "shield-scroll":
-    suffix = "-repeat-active-twice" if args.repeat_active_twice else "-repeat-active" if args.repeat_active else ""
+    suffix = "-repeat-active-thrice" if args.repeat_active_thrice else "-repeat-active-twice" if args.repeat_active_twice else "-repeat-active" if args.repeat_active else ""
     output_name = f"episode-2-generated-floor-actorful-shield-scroll-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
@@ -382,6 +388,31 @@ if args.repeat_active:
         after_allocations = [dict(handle=handle, length=length,
                                   hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
                              for handle, (pointer, length) in sorted(heap.items())]
+        if args.repeat_active_thrice:
+            fourth_handle = call(10, 0x07C0, [64, subtype, kind, 0])
+            player_handle = struct.unpack_from("<H", cpu.mem_read(data_base + 0x4EF0, 2))[0]
+            player_pointer, player_length = heap[player_handle]
+            player = bytearray(cpu.mem_read(data_base + player_pointer, player_length))
+            bag_handle = struct.unpack_from("<H", player, 43 + 13 * 5)[0]
+            bag_pointer, bag_length = heap[bag_handle]
+            bag = bytearray(cpu.mem_read(data_base + bag_pointer, bag_length))
+            assert struct.unpack_from("<HH", bag, 36) == (0, 1)
+            struct.pack_into("<HH", bag, 36, 1, 1)
+            struct.pack_into("<H", bag, 43, fourth_handle)
+            cpu.mem_write(data_base + bag_pointer, bytes(bag))
+            cpu.mem_write(data_base + player_pointer, bytes(player))
+            item_handle = fourth_handle
+            before_data = bytes(cpu.mem_read(data_base, 0x10000))
+            before_allocations = [dict(handle=handle, length=length,
+                                       hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                                  for handle, (pointer, length) in sorted(heap.items())]
+            native["status_calls"].clear()
+            native["user_calls"].clear()
+            native_return = call(10, 0x1538, [15])
+            after_data = bytes(cpu.mem_read(data_base, 0x10000))
+            after_allocations = [dict(handle=handle, length=length,
+                                      hex=bytes(cpu.mem_read(data_base + pointer, length)).hex())
+                                 for handle, (pointer, length) in sorted(heap.items())]
 true_sight_expiry = None
 if args.item == "true-sight-potion" and not args.repeat_active:
     current_before = bytes(cpu.mem_read(data_base + 0x4F1E, 10)).hex()
@@ -472,8 +503,13 @@ restore_loss = args.active_loss or args.modifier2_loss or args.combined_loss
 expected_message = {23: "You feel stronger!", 24: "You feel smarter!", 25: "You feel hardier!", 26: "You feel nimbler!"}[args.subtype] if args.item == "restore-attribute" and restore_loss else "" if args.item in ("restore-attribute", "blindness-potion", "true-sight-potion", "invisibility-potion") else "Nothing happens..." if args.item == "water" else "You feel full of mystic power!" if args.item == "mana" else "You feel faster" if args.item == "speed-potion" else "Your body feels purged of toxins" if args.item == "neutralize-poison" else {18: "You feel more resistant to Fire!", 19: "You feel more resistant to Cold!", 20: "You feel more resistant to Lightning!", 21: "You feel more resistant to Acid!", 22: "You feel more resistant to Fear!"}[args.subtype] if args.item in ("resist-fire-potion", "resistance-potion") else attribute_messages[args.subtype] if args.item == "attribute-change" else "You feel knowledgable!" if args.item in ("map-quadrant", "map-level") else "You sense objects" if args.item in ("object-potion", "object-scroll") else "You sense traps" if args.item in ("trap-potion", "trap-scroll") else "You sense monsters" if args.item in ("monsters-potion", "monsters-scroll") else "You float into the air!" if args.item in ("levitation-potion", "levitation-scroll") else "You feel protected!" if args.item == "shield-scroll" else "You feel healthier!"
 restore_message_count = 2 if args.combined_loss else 1 if restore_loss else 0
 expected_status_calls = [[1, expected_message]] * restore_message_count if args.item == "restore-attribute" else [] if args.item in ("blindness-potion", "true-sight-potion", "invisibility-potion") else [[0 if args.item in ("object-potion", "object-scroll", "trap-potion", "trap-scroll", "levitation-scroll", "shield-scroll") else 1, expected_message]]
-assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
-    f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
+if args.repeat_active_thrice:
+    assert native_return in (0, 1) and native["status_calls"] and native["status_calls"][0] == [0, expected_message] and \
+        all(mode == 1 and message for mode, message in native["status_calls"][1:]), \
+        f"native fourth Shield use returned {native_return}; status calls were {native['status_calls']!r}"
+else:
+    assert native_return in ((0, 1) if args.item == "neutralize-poison" and args.actorful else (1,)) and native["status_calls"] == expected_status_calls, \
+        f"native item-use returned {native_return}; status calls were {native['status_calls']!r}"
 use_status_calls = native["status_calls"].copy()
 expected_time_delta = (100 * struct.unpack_from("<H", after_data, 0x4E1C)[0]) // struct.unpack_from("<H", after_data, 0x4E1A)[0] if args.item == "speed-potion" else 100
 assert struct.unpack_from("<I", after_data, 0x3D0A)[0] == struct.unpack_from("<I", before_data, 0x3D0A)[0] + expected_time_delta
@@ -551,7 +587,7 @@ trace = dict(
     userCalls=native["user_calls"].copy())
 if args.repeat_active:
     trace["setup"]["repeatActive"] = True
-    trace["setup"]["repeatCount"] = 2 if args.repeat_active_twice else 1
+    trace["setup"]["repeatCount"] = 3 if args.repeat_active_thrice else 2 if args.repeat_active_twice else 1
 if blindness_expiry is not None:
     trace["blindnessExpiry"] = blindness_expiry
 trace["resultSha256"] = hashlib.sha256(json.dumps(trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

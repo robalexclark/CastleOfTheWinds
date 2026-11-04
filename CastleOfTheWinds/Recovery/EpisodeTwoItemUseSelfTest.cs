@@ -86,6 +86,8 @@ public static class EpisodeTwoItemUseSelfTest
         "fd812831ccce7acd00f308304792bf7d706bcbbe69fb8b09a8f094d9fc233e8f", "b4b9d4d121dc830dd01199e943b272a02874e889c202c08fbb04bcc932a84f44",
         "df90c1aa2ed395d87dc5c2edec070d8745c58b1ad91e72953233bf4b2d078d42", "04acda52e5d122040de176245051f24276dfb9cc53148b39d1834891e37b137a"
     ];
+    const string GeneratedFloorActorfulShieldFourthUseFixtureHash = "198e52cbcc5885a14e5abf3675009876509babff18ded7867e47068c925a60d9";
+    const string GeneratedFloorActorfulShieldFourthUseResultHash = "5be613ef579618bd5eb8719ceb64109d1cda16b306f83009867b2933e9fab203";
     const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
     const string GeneratedFloorShieldScrollRepeatHourFiveResultHash = "2e09780274352c33a177ba09c6e28fd49f882defe39a587f07963ec750a9477f";
     const string GeneratedFloorShieldScrollRepeatDayFixtureHash = "6a9cc1fcb3e292a5ee974c8af8e0fb1d064ba7038007ae3357002c403079a132";
@@ -1057,6 +1059,7 @@ public static class EpisodeTwoItemUseSelfTest
                 GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
+        CheckActorfulShieldFourthUseGuard(image);
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
             GeneratedFloorShieldScrollRepeatHourFiveFixtureHash, GeneratedFloorShieldScrollRepeatHourFiveResultHash, 3);
@@ -4028,6 +4031,54 @@ public static class EpisodeTwoItemUseSelfTest
             Require(actual.TryGetValue(handle, out byte[]? raw) && raw.AsSpan().SequenceEqual(wanted),
                 $"C2 item-use record {handle:x4} differs from native.");
         }
+    }
+
+    static void CheckActorfulShieldFourthUseGuard(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra",
+            "episode-2-generated-floor-actorful-shield-scroll-level3-repeat-active-thrice-oracle.json.gz"));
+        byte[] fixtureBytes = File.ReadAllBytes(path);
+        Require(Convert.ToHexStringLower(SHA256.HashData(fixtureBytes)) == GeneratedFloorActorfulShieldFourthUseFixtureHash,
+            "C2 fourth actorful Shield-use fixture bytes changed.");
+        using var stream = new MemoryStream(fixtureBytes); using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        JsonElement root = fixture.RootElement, trace = root.GetProperty("trace");
+        Require(root.GetProperty("sourceSha256").GetString() == SourceHash &&
+                root.GetProperty("resultSha256").GetString() == GeneratedFloorActorfulShieldFourthUseResultHash &&
+                trace.GetProperty("resultSha256").GetString() == "1a743da160f5581c871b9f97d7820770901a45db9ef82fb74c2ef3ffc86422e5" &&
+                trace.GetProperty("setup").GetProperty("repeatCount").GetInt32() == 3 &&
+                trace.GetProperty("nativeReturn").GetInt32() == 0 &&
+                trace.GetProperty("statusCalls").EnumerateArray().Select(call => (call[0].GetInt32(), call[1].GetString()))
+                    .SequenceEqual([(0, (string?)"You feel protected!"), (1, "The Gray Wolf missed you!")]),
+            "C2 fourth actorful Shield-use native identity changed.");
+        byte[] nativeBefore = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
+        byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("after").GetProperty("dataSegment").GetString()!);
+        JsonElement beforeRecords = trace.GetProperty("before").GetProperty("allocations");
+        JsonElement afterRecords = trace.GetProperty("after").GetProperty("allocations");
+        JsonElement wolfBefore = beforeRecords.EnumerateArray().Single(row =>
+            Convert.FromHexString(row.GetProperty("hex").GetString()!)[1] == 98);
+        ushort wolfHandle = wolfBefore.GetProperty("handle").GetUInt16();
+        byte[] wolfAfter = Convert.FromHexString(afterRecords.EnumerateArray().Single(row =>
+            row.GetProperty("handle").GetUInt16() == wolfHandle).GetProperty("hex").GetString()!);
+        int sourceCell = 0x0CF2 + (12 * 64 + 9) * 3;
+        Require(nativeBefore[sourceCell + 2] == 0x15 && nativeAfter[sourceCell + 2] == 0 &&
+                wolfAfter[23] == 8 && wolfAfter[22] == 11,
+            "C2 fourth Shield-use capture no longer records the native Gray Wolf relocation.");
+
+        RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        byte[] unchangedData = before.Player.Data.ToArray();
+        Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(before, image).Records
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ushort handle = trace.GetProperty("setup").GetProperty("itemHandle").GetUInt16();
+        var session = new EpisodeTwoStartSession(image, before, importedPartOne: false, showPartOneStory: false);
+        bool refused = false;
+        try { _ = session.Use(handle); }
+        catch (NotSupportedException error) { refused = error.Message.Contains("recovered only", StringComparison.OrdinalIgnoreCase); }
+        IReadOnlyDictionary<ushort, byte[]> afterManaged = new ItemStore(session.World, image).Records;
+        Require(refused && session.World.Player.Data.AsSpan().SequenceEqual(unchangedData) &&
+                afterManaged.Count == unchangedRecords.Count && unchangedRecords.All(pair =>
+                    afterManaged.TryGetValue(pair.Key, out byte[]? raw) && raw.AsSpan().SequenceEqual(pair.Value)),
+            "C2 fourth actorful Shield use must refuse its unrecovered Gray Wolf movement before mutation.");
     }
 
     static void CheckGeneratedFloorItemUseFixture(NeImage image, string fixtureName, string fixtureHash,
