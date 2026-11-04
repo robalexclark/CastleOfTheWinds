@@ -80,6 +80,12 @@ public static class EpisodeTwoItemUseSelfTest
         "08e5ffd1a0bc1d50f40e10e87df811ddce2a1a36ead49913c50e5556229e7fa0", "01a9607529c41ba0afb3a2d042ef48ba8f0a1a52cee1459ab163d40f1c72c0cb",
         "f069969e39bfd719bf3df86c55e29f82a9725329f9418373a297864a82474d38", "a3c5fd556d1fbd9a237786fa2847e1937274c4e48955c95685eba16e67cb95d9"
     ];
+    static readonly string[] GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes =
+    [
+        "c94646522e458eeb5cdfedaf6f0743b4eb4072b916289736ac754f1d5d448228", "510c6c0ea18aabfe3536313a08315f78a1f9036fd90032ebc3d638af9421f803",
+        "fd812831ccce7acd00f308304792bf7d706bcbbe69fb8b09a8f094d9fc233e8f", "b4b9d4d121dc830dd01199e943b272a02874e889c202c08fbb04bcc932a84f44",
+        "df90c1aa2ed395d87dc5c2edec070d8745c58b1ad91e72953233bf4b2d078d42", "04acda52e5d122040de176245051f24276dfb9cc53148b39d1834891e37b137a"
+    ];
     const string GeneratedFloorShieldScrollRepeatHourFiveFixtureHash = "0849c11846f54ce4a0fcc1ed92e00acd3fb9f8ccd815553a45d1fbfdeee6c9f0";
     const string GeneratedFloorShieldScrollRepeatHourFiveResultHash = "2e09780274352c33a177ba09c6e28fd49f882defe39a587f07963ec750a9477f";
     const string GeneratedFloorShieldScrollRepeatDayFixtureHash = "6a9cc1fcb3e292a5ee974c8af8e0fb1d064ba7038007ae3357002c403079a132";
@@ -1042,6 +1048,14 @@ public static class EpisodeTwoItemUseSelfTest
                 $"episode-2-generated-floor-actorful-shield-scroll-level{floor}-repeat-active-oracle.json.gz",
                 GeneratedFloorActorfulShieldScrollRepeatFixtureHashes[fixtureIndex],
                 GeneratedFloorActorfulShieldScrollRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+        }
+        for (int floor = 3; floor <= 5; floor++)
+        {
+            int fixtureIndex = (floor - 3) * 2;
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-shield-scroll-level{floor}-repeat-active-twice-oracle.json.gz",
+                GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulShieldScrollThirdUseFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
         }
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-shield-scroll-level3-repeat-active-hour5-oracle.json.gz",
@@ -4401,7 +4415,8 @@ public static class EpisodeTwoItemUseSelfTest
             ItemStore unsupportedItems = new(unsupported, image);
             if (itemKind == "blindness-potion") ItemStore.Put(unsupported.Player.Data, 0x4F1E, 29);
             else if (resistanceRecord) ItemStore.Put(unsupported.Player.Data, 0x4A1E + (subtype - 18) * 2, repeatCount == 1 ? (ushort)2 : (ushort)3);
-            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F1E, 9);
+            else if (shieldScrollRecord) ItemStore.Put(unsupported.Player.Data, 0x4F1E,
+                ItemStore.Word(unsupported.Player.Data, 0x4F1E) == 9 ? (ushort)8 : (ushort)9);
             else ItemStore.Put(unsupported.Player.Data, itemKind == "true-sight-potion" ? 0x4A46 : 0x4A42, 2);
             byte[] unchangedData = unsupported.Player.Data.ToArray();
             var unchangedRecords = unsupportedItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
