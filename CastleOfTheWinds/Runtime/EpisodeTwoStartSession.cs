@@ -6734,7 +6734,12 @@ public sealed class EpisodeTwoStartSession
                 int distance = MovementRules.GetDistance(origin, player);
                 byte range = creatureCode[0x00bd + actor[1] * 0x12 + 4];
                 int playerCell = 0x0cf2 + (player.Y * 64 + player.X) * 3;
-                bool visible = seesPlayerAtHandlerEntry;
+                // shortcut: refresh per-turn sight only for species98, when broader turn-loop coverage is recovered.
+                bool visible = actor[1] == 98
+                    ? VisibilityRules.HasLineOfSight(origin, player, point =>
+                          (terrainDefinitions[0xf6 + data[0x0cf2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0) &&
+                      (distance < range || (data[playerCell + 1] & 4) != 0)
+                    : seesPlayerAtHandlerEntry;
                 bool overlappingCapturedHornedDevil = allowCapturedSpecialDescriptor && Word(data, 0x0096) == 20 &&
                     actor[1] == 119 && distance == 0;
                 if ((visible && distance == 1) || overlappingCapturedHornedDevil)

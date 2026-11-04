@@ -4066,6 +4066,37 @@ public static class EpisodeTwoItemUseSelfTest
             "C2 fourth Shield-use capture no longer records the native Gray Wolf relocation.");
 
         RecoveredEpisodeTwoStartWorld before = RestoreWorld(trace.GetProperty("before"));
+        {
+            byte[] probeData = before.Player.Data.ToArray();
+            BinaryPrimitives.WriteUInt32LittleEndian(probeData.AsSpan(0x3d0a),
+                BinaryPrimitives.ReadUInt32LittleEndian(nativeAfter.AsSpan(0x3d0a)));
+            var probeWorld = before with
+            {
+                Player = before.Player with
+                {
+                    Data = probeData,
+                    Items = before.Player.Items.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray())
+                },
+                MapObjects = before.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+                ObjectHandles = before.ObjectHandles.ToDictionary()
+            };
+            var probeItems = new ItemStore(probeWorld, image);
+            ushort probeWolfHandle = trace.GetProperty("before").GetProperty("allocations").EnumerateArray()
+                .Single(row => Convert.FromHexString(row.GetProperty("hex").GetString()!)[1] == 98)
+                .GetProperty("handle").GetUInt16();
+            var probeMessages = new List<string>();
+            bool probeResult = new EpisodeTwoStartSession(image, probeWorld, importedPartOne: false, showPartOneStory: false)
+                .RunGeneratedFloorActors(probeData, probeWorld,
+                probeItems, [probeItems.Record(probeWolfHandle)],
+                new(probeData[0x4e23], probeData[0x4e22]), probeMessages, out bool probeActive,
+                allowCapturedRandomMoves: true);
+            byte[] probeWolf = probeItems.Record(probeWolfHandle);
+            Require(probeResult && !probeActive && probeWolf[21] == wolfAfter[21] &&
+                    probeWolf[22] == wolfAfter[22] && probeWolf[23] == wolfAfter[23] &&
+                    probeWolf.AsSpan(14, 4).SequenceEqual(wolfAfter.AsSpan(14, 4)) &&
+                    probeData[sourceCell + 2] == 0 && probeMessages.SequenceEqual(["The Gray Wolf missed you!"]),
+                "C2 isolated generated Gray Wolf turn no longer matches the native post-scroll movement and attack.");
+        }
         byte[] unchangedData = before.Player.Data.ToArray();
         Dictionary<ushort, byte[]> unchangedRecords = new ItemStore(before, image).Records
             .ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
