@@ -80,6 +80,8 @@ public static class EpisodeTwoItemUseSelfTest
     const string GeneratedFloorHealingLevelFiveResultHash = "0bc853e6d1315b63c30a4fd0c79af3e4270a01ebbeb003a92c316fe63d07ab12";
     const string GeneratedFloorActorfulHealingFixtureHash = "9964053530a404fb560a13d6d0a44261f902ba1ee06ad29c04ae17ad3627ee6b";
     const string GeneratedFloorActorfulHealingResultHash = "344553b38c69033f59b2149d8ce7a266e7f80f4cffa979cc6dfc535e5eabec9b";
+    const string GeneratedFloorActorfulLevitationFixtureHash = "210b8a07065d54f67872fc1494550bd34eee594de4b4f503f34f7e1af81e20c5";
+    const string GeneratedFloorActorfulLevitationResultHash = "53e9618574c3adb6ae871b6e336ec163f8212b84142df20cea02468ae07848e7";
     const string GeneratedFloorActorfulMediumHealingFixtureHash = "66aad2b4d98b54bd9277a09ad3cdbcf2acff9e04b31284fc35bb7a0e848bd35f";
     const string GeneratedFloorActorfulMediumHealingResultHash = "992945221a33246263f0354a4d066037050c0823f99348cf8f594cec55452ba8";
     const string GeneratedFloorActorfulMajorHealingFixtureHash = "f26420d50acd6562e9da1361bb305eec165158fda7577f734084e1f3d59f6782";
@@ -893,6 +895,9 @@ public static class EpisodeTwoItemUseSelfTest
             GeneratedFloorHealingLevelThreeFixtureHash, GeneratedFloorHealingLevelThreeResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image, "episode-2-generated-floor-actorful-healing-level3-oracle.json.gz",
             GeneratedFloorActorfulHealingFixtureHash, GeneratedFloorActorfulHealingResultHash, 3);
+        CheckGeneratedFloorItemUseFixture(image,
+            "episode-2-generated-floor-actorful-levitation-potion-level3-oracle.json.gz",
+            GeneratedFloorActorfulLevitationFixtureHash, GeneratedFloorActorfulLevitationResultHash, 3);
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-actorful-healing-level3-kind1-subtype10-oracle.json.gz",
             GeneratedFloorActorfulMediumHealingFixtureHash, GeneratedFloorActorfulMediumHealingResultHash, 3);

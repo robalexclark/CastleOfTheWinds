@@ -7175,7 +7175,11 @@ public sealed class EpisodeTwoStartSession
             bool generatedFloorObjectDetection = (detectObjects || detectObjectsScroll) && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorTrapDetection = (detectTrapsScroll || detectTrapsPotion) && generatedFloorShape && generatedFloorEmptyActorList;
             bool generatedFloorMonsterDetection = (detectMonsters || detectMonstersScroll) && generatedFloorShape && generatedFloorEmptyActorList;
-            bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape && generatedFloorEmptyActorList;
+            bool generatedFloorActorfulLevitation = levitationPotion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec");
+            bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulLevitation);
             int resistanceCounterOffset = resistancePotion ? 0x4A1E + resistancePotionIndex * 2 : -1;
             bool generatedFloorResistance = resistancePotion && generatedFloorShape && generatedFloorEmptyActorList &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
@@ -7395,7 +7399,7 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulLevitation;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

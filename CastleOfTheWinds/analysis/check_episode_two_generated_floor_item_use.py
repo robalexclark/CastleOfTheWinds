@@ -39,8 +39,8 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute") or args.repeat_active):
-    parser.error("--actorful currently uses captured level-three through level-five healing, mana, poison-cure or attribute potions")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion") or args.repeat_active):
+    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute or Levitation item case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
@@ -113,6 +113,8 @@ elif args.actorful and args.item == "attribute-change":
 elif args.actorful and args.item == "restore-attribute":
     suffix = "-active-loss" if args.active_loss else "-active-modifier2-loss" if args.modifier2_loss else "-active-combined-loss" if args.combined_loss else ""
     output_name = f"episode-2-generated-floor-actorful-restore-attribute{suffix}-level{args.level}-subtype{args.subtype}-oracle.json.gz"
+elif args.actorful and args.item == "levitation-potion":
+    output_name = f"episode-2-generated-floor-actorful-levitation-potion-level{args.level}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
