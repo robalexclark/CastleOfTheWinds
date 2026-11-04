@@ -39,8 +39,8 @@ parser.add_argument("--modifier2-loss", action="store_true",
 parser.add_argument("--combined-loss", action="store_true",
                     help="apply native Modifier4 -3 and Modifier2 -2 before an actorful Restore Attribute potion")
 args = parser.parse_args()
-if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion") or args.repeat_active and args.item != "resistance-potion" or args.repeat_active_twice):
-    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
+if args.actorful and (args.level not in (3, 4, 5) or args.item not in ("healing", "mana", "neutralize-poison", "attribute-change", "restore-attribute", "levitation-potion", "monsters-potion", "monsters-scroll", "object-potion", "object-scroll", "trap-potion", "trap-scroll", "resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active and args.item not in ("resistance-potion", "invisibility-potion", "true-sight-potion", "blindness-potion") or args.repeat_active_twice):
+    parser.error("--actorful requires a captured level-three through level-five healing, mana, poison-cure, attribute-change, Restore Attribute, Levitation, Blindness, True Sight, Invisibility, resistance, Detect Objects/Detect Traps potion or scroll, or Detect Monsters potion/scroll case")
 loss_modes = sum((args.active_loss, args.modifier2_loss, args.combined_loss))
 if loss_modes > 1 or loss_modes and (not args.actorful or args.item != "restore-attribute"):
     parser.error("attribute-loss preparation is supported once per actorful Restore Attribute potion")
@@ -130,6 +130,15 @@ elif args.actorful and args.item == "trap-potion":
     output_name = f"episode-2-generated-floor-actorful-trap-potion-level{args.level}-oracle.json.gz"
 elif args.actorful and args.item == "trap-scroll":
     output_name = f"episode-2-generated-floor-actorful-trap-scroll-level{args.level}-oracle.json.gz"
+elif args.actorful and args.item == "invisibility-potion":
+    suffix = "-repeat-active" if args.repeat_active else ""
+    output_name = f"episode-2-generated-floor-actorful-invisibility-potion-level{args.level}{suffix}-oracle.json.gz"
+elif args.actorful and args.item == "true-sight-potion":
+    suffix = "-repeat-active" if args.repeat_active else ""
+    output_name = f"episode-2-generated-floor-actorful-true-sight-potion-level{args.level}{suffix}-oracle.json.gz"
+elif args.actorful and args.item == "blindness-potion":
+    suffix = "-repeat-active" if args.repeat_active else ""
+    output_name = f"episode-2-generated-floor-actorful-blindness-potion-level{args.level}{suffix}-oracle.json.gz"
 elif args.actorful:
     output_name = (f"episode-2-generated-floor-actorful-healing-level{args.level}-oracle.json.gz"
                    if args.item == "healing" and (args.kind, args.subtype) == (1, 2) else
@@ -444,7 +453,8 @@ if args.item == "blindness-potion" and args.repeat_active:
     expected_expiry_data = bytearray(after_data)
     struct.pack_into("<H", expected_expiry_data, 0x4DEC, 0)
     struct.pack_into("<H", expected_expiry_data, 0x4F1E, 0)
-    assert expiry_return == 0xFEC0 and expiry_data[:0x6000] == expected_expiry_data[:0x6000] and \
+    expected_expiry_return = {3: 0xFD30, 4: 0xFDF0, 5: 0xFE90}[args.level] if args.actorful else 0xFEC0
+    assert expiry_return == expected_expiry_return and expiry_data[:0x6000] == expected_expiry_data[:0x6000] and \
         expiry_data[0x4F1E:0x4F28] == bytes.fromhex("00006600ffff00000000") and \
         struct.unpack_from("<H", expiry_data, 0x4DEC)[0] == 0 and \
         native["status_calls"][message_count:] == []

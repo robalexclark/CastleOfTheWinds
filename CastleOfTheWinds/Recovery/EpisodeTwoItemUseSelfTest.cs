@@ -432,6 +432,42 @@ public static class EpisodeTwoItemUseSelfTest
         "bc121a0368d92213a85de6dccff7b3abf52f1bcd046f1a7a55d211267bf27782", "a83b2d0245d0752764b7287aa0bc68afa0074361f72ce3da5d2f6798f9d2fcb4",
         "ab9dcf8659da4e704dea09d282148e2abf10affbd7082189c3ddf28d5362830b", "fe26184100ba529837090221b1e9f6ae9e5d2eaa27a4ec648e91cc3ccb16b422",
     ];
+    static readonly string[] GeneratedFloorActorfulInvisibilityFixtureHashes =
+    [
+        "b0c922819458aabdf8e5078fb0fc0f104c9ff16287aea8c768e577e4de342683", "cc44e801fcde15ab0cb8c9c25391d9dd060f7b5f36a7df6b7ca2b3875df2e5c7",
+        "f106b55534d0e40355eefd052b630394dca31589c038e7de4c0c3e39306f910e", "e472836254d25d9101fc4a19f0d73d34c985c3aa9ac957a8b629f314bf1f8441",
+        "77296e9e6152828e6deef2a4ff83b1a376f835d4a3b09b75bc8bd7c0fe1dab10", "e972f6e62ffea6b23dd2fef2a3bae94da8c03bf3071d76813438fa3b99d87ee8",
+    ];
+    static readonly string[] GeneratedFloorActorfulInvisibilityRepeatFixtureHashes =
+    [
+        "a190da0ce80f601489540aaf6956b716c8d0b6945812000b0bfb914425f44a8f", "21a6971f021582d61dae2815ab78be962e0b629c7cf64c81bec8be6ed006c6b7",
+        "b6912757b4510025172cdeefb603846b9d2d9e505e45471c1cfcf2a0554dd15e", "ceec238a1265167188610439b1e6d8f60dfe69e8ff94f1f646c0685cd2c2ab25",
+        "ee9812ff53d620b5854530bab979e0eda2501673e0ec39db2e762c333dd96b24", "45c6988af22da82689134852e31ec220d9a0111054ffdd2bbfaf2c068545acde",
+    ];
+    static readonly string[] GeneratedFloorActorfulTrueSightFixtureHashes =
+    [
+        "8dd8bd41e857c6d6c215286b41acaacc1bdefe618692a01ec196fbcb5a89440e", "1ba2dcffcdf6082c39dea6428009a8b4d8b3918daecc31699c5d8e06ca799809",
+        "36d6dee15ddc20cb3ff39788a142d6e6875386ef5feb2be092a2e3405a019d7c", "7418f6c344cde17d281227d17d5eef07b00f596ec5600fbd48676f4b85c73cb9",
+        "a81b8ca9ae0fb0725fc9b97c2e0b945a3fb9f26c0e47c0045caf96341fd837c7", "862679efeb06a85dfce227c2e08663848824949c2dc9fe02254100c86dd7a504",
+    ];
+    static readonly string[] GeneratedFloorActorfulBlindnessFixtureHashes =
+    [
+        "aef0f37889bf716c340f57003b4e07cad461cef5a511c8705b4b076f5b9b14bc", "fe095f506035a2552596b973c49ae432938109e5e4be0dac3d4ca368ea0ee12c",
+        "5a7861e8bd5aaa2163c9c4d697d275f73b33f6a3cc4425fdac7f02d238cf78a3", "35ee85e37a28b6a6f0a9d39d259bb276663a5fa355d066ea5a4529e04099a9a6",
+        "2228b4e24817d6d067be114a5af2d07136915c1a2269cf689038eb471cdf55e7", "4a05229b2029c129f906522254a06931265025b129c2831f573169094276e7d6",
+    ];
+    static readonly string[] GeneratedFloorActorfulBlindnessRepeatFixtureHashes =
+    [
+        "f3bad6aa6ea857c1d40c920fd78354efb91e4dbb96d7021631d2fff7b7bad59f", "1eacfca162f487c29dac993bee0713979f852dbf34687968221a93798785bccf",
+        "ad7a3827a9c90698b64b6b3031161fecbc2422cc1d7cc323cd1acb68d59a45a3", "5d9fc12b4eb0d9e5aba8a1c71096d6b4b9254156ac014c167e5d9e4079bf337f",
+        "68fe412f27ab10db13493dc4021cce09a9208a2633c5892b51f95018ac3f9b49", "135633cc2524075221b097b5df0b3cd6a6f521d9c0e63a524a1e6a5dca35e6e1",
+    ];
+    static readonly string[] GeneratedFloorActorfulTrueSightRepeatFixtureHashes =
+    [
+        "740711bfff39578b1a1461537303fa6f78f984f23f0213720faaa8e499cb72a1", "2466a3032cab1f5a15efcd6dfbd3f8a35141d086af43ffccf277a5197e7c0b6f",
+        "99008dc24890f2538225242b89ab861f36f6ee96f12a2267eb37f2af7e861af3", "631c92e5c3b5115b0a2d069801b6b725c1899c4c90ebf2c0a6f725d8c54642ae",
+        "3a65fc1175e4de495e2a969dff001e773a7b1a5999e1a9f2f6ed8169684441cc", "44ce6eb4aab189aa998c76f493cb0ee4bfff9e0d3f2c54094da6425471525976",
+    ];
     const string GeneratedFloorResistFireFixtureHash = "101dde3692f408e12a5a5bdf92b484498d996c74c66d2c30f5a8325c9513768a";
     const string GeneratedFloorResistFireResultHash = "c89b1ec8a6a395a7872cafa3fa79e04985321bb9c5d594939f13fc7e8e9c8eef";
     static readonly string[] GeneratedFloorResistanceFixtureHashes =
@@ -1320,10 +1356,37 @@ public static class EpisodeTwoItemUseSelfTest
                 GeneratedFloorTrueSightFixtureHashes[(floor - 3) * 2 + 1], checked((ushort)floor));
 
         for (int floor = 3; floor <= 5; floor++)
+        {
+            int fixtureIndex = (floor - 3) * 2;
             CheckGeneratedFloorItemUseFixture(image,
                 $"episode-2-generated-floor-invisibility-potion-level{floor}-oracle.json.gz",
                 GeneratedFloorInvisibilityFixtureHashes[(floor - 3) * 2],
                 GeneratedFloorInvisibilityFixtureHashes[(floor - 3) * 2 + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-invisibility-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulInvisibilityFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulInvisibilityFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-invisibility-potion-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulInvisibilityRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulInvisibilityRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-true-sight-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulTrueSightFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulTrueSightFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-blindness-potion-level{floor}-oracle.json.gz",
+                GeneratedFloorActorfulBlindnessFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulBlindnessFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-blindness-potion-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulBlindnessRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulBlindnessRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+            CheckGeneratedFloorItemUseFixture(image,
+                $"episode-2-generated-floor-actorful-true-sight-potion-level{floor}-repeat-active-oracle.json.gz",
+                GeneratedFloorActorfulTrueSightRepeatFixtureHashes[fixtureIndex],
+                GeneratedFloorActorfulTrueSightRepeatFixtureHashes[fixtureIndex + 1], checked((ushort)floor));
+        }
 
         CheckGeneratedFloorItemUseFixture(image,
             "episode-2-generated-floor-invisibility-potion-level5-repeat-active-oracle.json.gz",
@@ -4202,7 +4265,12 @@ public static class EpisodeTwoItemUseSelfTest
         if (repeatedActive && itemKind == "blindness-potion")
         {
             JsonElement expiry = trace.GetProperty("blindnessExpiry");
-            Require(expiry.GetProperty("nativeReturn").GetInt32() == 0xFEC0 &&
+            int expectedExpiryReturn = actorfulItemUseFixture ? level switch
+            {
+                3 => 0xFD30, 4 => 0xFDF0, 5 => 0xFE90,
+                _ => throw new InvalidDataException("Unexpected actorful Blindness floor.")
+            } : 0xFEC0;
+            Require(expiry.GetProperty("nativeReturn").GetInt32() == expectedExpiryReturn &&
                     expiry.GetProperty("duration").GetUInt16() == 29 &&
                     expiry.GetProperty("currentBefore").GetString() == "1d006600ffff00000000" &&
                     expiry.GetProperty("currentAfter").GetString() == "00006600ffff00000000" &&

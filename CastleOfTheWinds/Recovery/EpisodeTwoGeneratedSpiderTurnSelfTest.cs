@@ -15,8 +15,8 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
     const string RouteResultHash = "e93302b62e6a2276e3f8c53469de233d6ebcb32cd96e6d1212bd53fe9a70a552";
     const string Tile18RouteFixtureHash = "ddd5c77b22c213ffcce688e3ff746c14f7132a51dc82d1025345468ae74ede4a";
     const string Tile18RouteResultHash = "ae73ea7981ee3963eac4ce6ce495543e4e1f68c4e7b599d4bb458df14b24b9ec";
-    const string LevelFourDownStairFixtureHash = "1e867d6db1f03ce2ad8f15d7d33a0951f39dfe82541d832f468bfbaea5a776b3";
-    const string LevelFourDownStairResultHash = "fd625a797ea88e53b9c344383dc79fdb4f48801f89e18af83197acef842dcdf3";
+    const string LevelFourDownStairFixtureHash = "a6d4c09ce0411217f95aa61c7ee8f76fc6a5b70fcd7a557a150dab90eaec4ed4";
+    const string LevelFourDownStairResultHash = "c6b0d38e8e113ee0057c8466b564530717b282f96d2d748af9f03cf6b06d3b15";
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
 
     public static void Run(NeImage[] games)
@@ -1256,47 +1256,86 @@ public static class EpisodeTwoGeneratedSpiderTurnSelfTest
                 $"C2 level-five second frontier action {frontier.GetProperty("action").GetUInt16()} differs from native; allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}, records {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}].");
         }
         JsonElement[] fifthActionThreeFrontier = root.GetProperty("fifthActionThreeFrontier").EnumerateArray().ToArray();
-        Require(fifthActionThreeFrontier.Length == 8 && fifthActionThreeFrontier.Select(value => value.GetProperty("action").GetUInt16())
-                .SequenceEqual(Enumerable.Range(1, 8).Select(value => (ushort)value)),
-            "C2 native live level-five action-three continuation must cover every direction.");
         JsonElement fifthActionThreeSource = fifthFrontier.Single(value => value.GetProperty("action").GetUInt16() == 3);
-        byte[] continuationData = Convert.FromHexString(fifthActionThreeSource.GetProperty("dataSegment").GetString()!);
-        Dictionary<ushort, byte[]> continuationRecords = ReadAllocations(fifthActionThreeSource.GetProperty("allocations"));
-        Require(continuationData[0x4fce] != 4, "C2 level-five action-three continuation must start before player death.");
-        foreach (JsonElement frontier in fifthActionThreeFrontier)
+        ReplayLevelFiveFrontier(fifthActionThreeSource, fifthActionThreeFrontier, "action-three");
+        JsonElement[] fifthActionOneFrontier = root.GetProperty("fifthActionOneFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneSource = fifthFrontier.Single(value => value.GetProperty("action").GetUInt16() == 1);
+        byte[] actionOneData = Convert.FromHexString(fifthActionOneSource.GetProperty("dataSegment").GetString()!);
+        Dictionary<ushort, byte[]> actionOneRecords = ReadAllocations(fifthActionOneSource.GetProperty("allocations"));
+        byte[] actionOneRat = actionOneRecords.Values.Single(record => record.Length == 38 && record[1] == 93);
+        Require(actionOneRat[10] == 0x87 &&
+                EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(5, actionOneRat) &&
+                !EpisodeTwoGeneratedPlayerMeleeActions.SupportsLevelFiveCapturedMeleeRecords(4, actionOneRat),
+            "C2 native level-five action-one Rat record no longer matches the captured descriptor and flags.");
+        ReplayLevelFiveFrontier(fifthActionOneSource, fifthActionOneFrontier, "action-one");
+        JsonElement[] fifthActionOneThreeFrontier = root.GetProperty("fifthActionOneThreeFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneThreeSource = fifthActionOneFrontier.Single(value => value.GetProperty("action").GetUInt16() == 3);
+        ReplayLevelFiveFrontier(fifthActionOneThreeSource, fifthActionOneThreeFrontier, "action-one/action-three");
+        JsonElement[] fifthActionOneFourFrontier = root.GetProperty("fifthActionOneFourFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourSource = fifthActionOneFrontier.Single(value => value.GetProperty("action").GetUInt16() == 4);
+        ReplayLevelFiveFrontier(fifthActionOneFourSource, fifthActionOneFourFrontier, "action-one/action-four");
+        JsonElement[] fifthActionOneFourThreeFrontier = root.GetProperty("fifthActionOneFourThreeFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourThreeSource = fifthActionOneFourFrontier.Single(value => value.GetProperty("action").GetUInt16() == 3);
+        ReplayLevelFiveFrontier(fifthActionOneFourThreeSource, fifthActionOneFourThreeFrontier, "action-one/action-four/action-three");
+        JsonElement[] fifthActionOneFourSevenFrontier = root.GetProperty("fifthActionOneFourSevenFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourSevenSource = fifthActionOneFourFrontier.Single(value => value.GetProperty("action").GetUInt16() == 7);
+        ReplayLevelFiveFrontier(fifthActionOneFourSevenSource, fifthActionOneFourSevenFrontier, "action-one/action-four/action-seven");
+        JsonElement[] fifthActionOneFourEightFrontier = root.GetProperty("fifthActionOneFourEightFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourEightSource = fifthActionOneFourFrontier.Single(value => value.GetProperty("action").GetUInt16() == 8);
+        ReplayLevelFiveFrontier(fifthActionOneFourEightSource, fifthActionOneFourEightFrontier, "action-one/action-four/action-eight");
+        JsonElement[] fifthActionOneFourEightEightFrontier = root.GetProperty("fifthActionOneFourEightEightFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourEightEightSource = fifthActionOneFourEightFrontier.Single(value => value.GetProperty("action").GetUInt16() == 8);
+        ReplayLevelFiveFrontier(fifthActionOneFourEightEightSource, fifthActionOneFourEightEightFrontier, "action-one/action-four/action-eight/action-eight");
+        JsonElement[] fifthActionOneFourEightOneFrontier = root.GetProperty("fifthActionOneFourEightOneFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourEightOneSource = fifthActionOneFourEightEightFrontier.Single(value => value.GetProperty("action").GetUInt16() == 1);
+        ReplayLevelFiveFrontier(fifthActionOneFourEightOneSource, fifthActionOneFourEightOneFrontier, "action-one/action-four/action-eight/action-eight/action-one");
+        JsonElement[] fifthActionOneFourEightEightSevenFrontier = root.GetProperty("fifthActionOneFourEightEightSevenFrontier").EnumerateArray().ToArray();
+        JsonElement fifthActionOneFourEightEightSevenSource = fifthActionOneFourEightEightFrontier.Single(value => value.GetProperty("action").GetUInt16() == 7);
+        ReplayLevelFiveFrontier(fifthActionOneFourEightEightSevenSource, fifthActionOneFourEightEightSevenFrontier, "action-one/action-four/action-eight/action-eight/action-seven");
+        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, arrival turn, twelve movement frontiers, lethal branches and the Bandit arrow miss.");
+
+        void ReplayLevelFiveFrontier(JsonElement source, JsonElement[] branches, string label)
         {
-            byte[] branchData = continuationData.ToArray();
-            Dictionary<ushort, byte[]> branchRecords = continuationRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-            var branchObjects = new Dictionary<byte, byte[]>();
-            var branchHandles = new Dictionary<byte, ushort>();
-            for (int index = 1; index <= byte.MaxValue; index++)
+            Require(branches.Length == 8 && branches.Select(value => value.GetProperty("action").GetUInt16())
+                    .SequenceEqual(Enumerable.Range(1, 8).Select(value => (ushort)value)),
+                $"C2 native live level-five {label} continuation must cover every direction.");
+            byte[] sourceData = Convert.FromHexString(source.GetProperty("dataSegment").GetString()!);
+            Require(sourceData[0x4fce] != 4, $"C2 level-five {label} continuation must start before player death.");
+            Dictionary<ushort, byte[]> sourceRecords = ReadAllocations(source.GetProperty("allocations"));
+            foreach (JsonElement frontier in branches)
             {
-                ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
-                if (handle == 0) continue;
-                branchObjects.Add((byte)index, branchRecords[handle]);
-                branchHandles.Add((byte)index, handle);
+                byte[] branchData = sourceData.ToArray();
+                Dictionary<ushort, byte[]> branchRecords = sourceRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                var branchObjects = new Dictionary<byte, byte[]>();
+                var branchHandles = new Dictionary<byte, ushort>();
+                for (int index = 1; index <= byte.MaxValue; index++)
+                {
+                    ushort handle = ItemStore.Word(branchData, 0x4a66 + index * 2);
+                    if (handle == 0) continue;
+                    branchObjects.Add((byte)index, branchRecords[handle]);
+                    branchHandles.Add((byte)index, handle);
+                }
+                var branchWorld = new RecoveredEpisodeTwoStartWorld(
+                    new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
+                    (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
+                    new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
+                var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
+                    showPartOneStory: false, movementAllowed: true,
+                    generatedFloorNextHandle: source.GetProperty("nextHandle").GetUInt16());
+                EpisodeTwoMoveResult branchMove = branchSession.Move(frontier.GetProperty("action").GetUInt16());
+                byte[] expectedData = Convert.FromHexString(frontier.GetProperty("dataSegment").GetString()!);
+                Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(frontier.GetProperty("allocations"));
+                Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
+                string expectedMessage = string.Join("\n", frontier.GetProperty("statusCalls").EnumerateArray()
+                    .Select(call => call[1].GetString()!));
+                Require(branchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) &&
+                        branchSession.GeneratedFloorNextHandle == frontier.GetProperty("nextHandle").GetUInt16() &&
+                        actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
+                            actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
+                        branchMove.Message == (expectedMessage.Length == 0 ? null : expectedMessage),
+                    $"C2 live level-five {label} continuation action {frontier.GetProperty("action").GetUInt16()} differs from native; allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}, records {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}].");
             }
-            var branchWorld = new RecoveredEpisodeTwoStartWorld(
-                new RecoveredEpisodeTwoNewPlayer(branchData, ItemStore.Word(branchData, 0x4ef0), branchRecords),
-                (short)ItemStore.Word(branchData, 0x0388), (short)ItemStore.Word(branchData, 0x038a),
-                new(branchData[0x4e23], branchData[0x4e22]), branchObjects, branchHandles);
-            var branchSession = new EpisodeTwoStartSession(image, branchWorld, importedPartOne: false,
-                showPartOneStory: false, movementAllowed: true,
-                generatedFloorNextHandle: fifthActionThreeSource.GetProperty("nextHandle").GetUInt16());
-            EpisodeTwoMoveResult branchMove = branchSession.Move(frontier.GetProperty("action").GetUInt16());
-            byte[] expectedData = Convert.FromHexString(frontier.GetProperty("dataSegment").GetString()!);
-            Dictionary<ushort, byte[]> expectedRecords = ReadAllocations(frontier.GetProperty("allocations"));
-            Dictionary<ushort, byte[]> actualRecords = SessionRecords(branchSession);
-            string expectedMessage = string.Join("\n", frontier.GetProperty("statusCalls").EnumerateArray()
-                .Select(call => call[1].GetString()!));
-            Require(branchSession.World.Player.Data.AsSpan(0, 0x6000).SequenceEqual(expectedData.AsSpan(0, 0x6000)) &&
-                    branchSession.GeneratedFloorNextHandle == frontier.GetProperty("nextHandle").GetUInt16() &&
-                    actualRecords.Count == expectedRecords.Count && expectedRecords.All(pair =>
-                        actualRecords.TryGetValue(pair.Key, out byte[]? actual) && actual.AsSpan().SequenceEqual(pair.Value)) &&
-                    branchMove.Message == (expectedMessage.Length == 0 ? null : expectedMessage),
-                $"C2 live level-five continuation action {frontier.GetProperty("action").GetUInt16()} differs from native; allocator {branchSession.GeneratedFloorNextHandle:x4}/{frontier.GetProperty("nextHandle").GetUInt16():x4}, records {actualRecords.Count}/{expectedRecords.Count}, message [{branchMove.Message}] / [{expectedMessage}].");
         }
-        Console.WriteLine("PASS C2 generated level-four down stair matches native level-five construction, arrival turn, three movement frontiers and the Bandit arrow miss.");
     }
 
     static bool LevelFourRouteDataMatches(byte[] managed, byte[] native, ushort heapEnd) =>

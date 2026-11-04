@@ -3952,6 +3952,10 @@ public sealed class EpisodeTwoStartSession
         byte[] data = stagedWorld.Player.Data;
         byte[]? mapObject = objectIndex == 0 ? null : stagedWorld.MapObjects[objectIndex];
         byte[] actor = items.Record(actorHandle);
+        // Native releases a lethal target's empty map object after the scheduled actor pass.
+        byte[]? killedMapObjectToRelease = null;
+        ushort killedMapObjectHandle = 0;
+        MapPosition killedPosition = default;
         if (killed)
         {
             if (mapObject is null)
@@ -3971,15 +3975,12 @@ public sealed class EpisodeTwoStartSession
             var mapObjects = stagedWorld.MapObjects.ToDictionary();
             if (loot == 0 && floorList == 0)
             {
-                var objectHandles = stagedWorld.ObjectHandles.ToDictionary();
-                mapObjects.Remove(objectIndex);
-                objectHandles.Remove(objectIndex);
-                ItemStore.Put(data, 0x4a66 + objectIndex * 2, (ushort)0);
-                int targetCell = 0x0cf2 + (actor[22] * 64 + actor[23]) * 3;
-                data[targetCell + 2] = 0;
-                ItemStore.Put(nativeMapObject, 0, Word(data, 0x4a66));
-                ItemStore.Put(data, 0x4a66, mapHandle);
-                stagedWorld = stagedWorld with { MapObjects = mapObjects, ObjectHandles = objectHandles };
+                ItemStore.Put(nativeMapObject, 0, (ushort)0);
+                mapObjects[objectIndex] = nativeMapObject;
+                stagedWorld = stagedWorld with { MapObjects = mapObjects };
+                killedMapObjectToRelease = nativeMapObject;
+                killedMapObjectHandle = mapHandle;
+                killedPosition = new(actor[23], actor[22]);
             }
             else
             {
@@ -4012,6 +4013,26 @@ public sealed class EpisodeTwoStartSession
                     allowCapturedLevelFourteenFrontier: allowCapturedLevelFourteenFrontier,
                     allowCapturedLevelFiveArrivalCaveBearClock: allowCapturedLevelFiveArrivalCaveBearClock))
                 throw new NotSupportedException("C2 generated-floor melee reached an unrecovered scheduled actor turn.");
+            if (killedMapObjectToRelease is not null && ItemStore.Word(killedMapObjectToRelease, 0) == 0 &&
+                ItemStore.Word(killedMapObjectToRelease, 2) == 0 &&
+                new MapObjectRecord(0, 0, killedMapObjectToRelease[4], killedMapObjectToRelease[5],
+                    ItemStore.Word(killedMapObjectToRelease, 6)).IsDiscardable)
+            {
+                int cell = 0x0cf2 + (killedPosition.Y * 64 + killedPosition.X) * 3;
+                if (data[cell + 2] == objectIndex && stagedWorld.ObjectHandles is Dictionary<byte, ushort> handles &&
+                    stagedWorld.MapObjects is Dictionary<byte, byte[]> mapObjects &&
+                    handles.TryGetValue(objectIndex, out ushort handle) && handle == killedMapObjectHandle &&
+                    mapObjects.TryGetValue(objectIndex, out byte[]? objectRecord) &&
+                    ReferenceEquals(objectRecord, killedMapObjectToRelease))
+                {
+                    handles.Remove(objectIndex);
+                    mapObjects.Remove(objectIndex);
+                    ItemStore.Put(data, 0x4a66 + objectIndex * 2, (ushort)0);
+                    data[cell + 2] = 0;
+                    ItemStore.Put(killedMapObjectToRelease, 0, Word(data, 0x4a66));
+                    ItemStore.Put(data, 0x4a66, killedMapObjectHandle);
+                }
+            }
             actorsAdvanced = true;
         }
         // Native runs the due actor turns before the day-rollover poison tick, so the scorpion's inserted
@@ -7216,6 +7237,21 @@ public sealed class EpisodeTwoStartSession
                     (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "6dc9d9a9de3df88228282dfdd1d95df68a31946983495848f093c08e16c13eec") or
                     (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "392bb14eb35c801ab43105331d0ee7f4d235d98375e7eaabd4a88cb9c3a11edc") or
                     (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "21ff4d255050818afe3d4ea10489053156255470fe089f6dcb2ce74862578832");
+            bool generatedFloorActorfulInvisibility = invisibilityPotion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "437d68a27dad0af51af5014ff80f13722c6755c5c387210a87f10d643bb7079f") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "4e399db944559e87260c5de213c3629a861cd95c3c24d0063b74fdc976f168f4") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "db0fbb174091d0e4c3c2317a982fd73e13b0a1105e8bd9212124a6a7a9468564");
+            bool generatedFloorActorfulTrueSight = trueSightPotion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "4aa874a4edc5db6d6ad74608fff29a873be6f9296d86b137fa449a9182534feb") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "537b0c9fe129339a7ec4a5a502f8239bde6b10ebf3e1b852df261b4487d4328f") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "54c5b5c64673b8597c93b9cb3daed2adf9b9692b248454b5b393a8235e61e943");
+            bool generatedFloorActorfulBlindness = type102Potion && generatedFloorShape &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5d3210d1d4084c9250b1fadb6da77b855c98b1ceef57b507cf74d2b214238787", "c8a256897d1b2b8672747073d2b5e4aa24be0072f57c628cbd233e195cb0ba0f") or
+                    (4, "21db963c7d7745d66550374dafbd63a1867497703744601096da6ceae7cd8349", "81d8d062c8f9e82b925689a6c5f4d2037db5583a1304fae0162ee5d5f17cadb1") or
+                    (5, "5188955c06fea2e35173c171fa251109acc2598cb27b9437f4f3b66d43ffecf1", "5234589cc3880bbd5ddf5203e05a48157312f13298dc81f48f51af69c64f879c");
             bool generatedFloorLevitation = (levitationPotion || levitationScroll) && generatedFloorShape &&
                 (generatedFloorEmptyActorList || generatedFloorActorfulLevitation);
             int resistanceCounterOffset = resistancePotion ? 0x4A1E + resistancePotionIndex * 2 : -1;
@@ -7283,24 +7319,56 @@ public sealed class EpisodeTwoStartSession
                 Word(world.Player.Data, 0x4F22) == 0xFFFF && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && onePendingResistance &&
                 Word(world.Player.Data, resistanceCounterOffset) == 2;
-            bool generatedFloorBlindness = type102Potion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorBlindness = type102Potion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulBlindness) &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0;
-            bool generatedFloorBlindnessStack = type102Potion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorActorfulBlindnessStack = type102Potion && generatedFloorShape &&
+                Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 102 &&
+                Word(world.Player.Data, 0x4F22) == 0xFFFF && Word(world.Player.Data, 0x4F24) == 0 &&
+                Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "5fe3077457c676717cf4f34f11fcab99c99a2d8c16db2a20096f87a0f749df62", "9dee12682642f3000e85ceb8c3996ed97a4a35173453b145d5bc442d5d5b0ab7") or
+                    (4, "8878e0b40d593c1433e66a15cca335244aef1f9274ddb98e16294cbe9ae11abe", "1edf89d5376be81f926151b486eba2db2330a4521c91b00817950f743bdb5dd3") or
+                    (5, "cffbcd61ab3f9a3829f7d113093f76d4a06474f967d824f18313ace660de360d", "c6237dbb8b17f08e9a4bed79428f6bb73122f6b1d34918b8daa908e659540bed");
+            bool generatedFloorBlindnessStack = type102Potion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulBlindnessStack) &&
                 Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 102 &&
                 Word(world.Player.Data, 0x4F22) == 0xffff && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0;
-            bool generatedFloorTrueSight = trueSightPotion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorTrueSight = trueSightPotion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulTrueSight) &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
                 Word(world.Player.Data, 0x4A46) == 0;
-            bool generatedFloorTrueSightStack = trueSightPotion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorActorfulTrueSightStack = trueSightPotion && generatedFloorShape &&
+                Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 73 &&
+                Word(world.Player.Data, 0x4F22) == 0xFFFF && Word(world.Player.Data, 0x4F24) == 0 &&
+                Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
+                Word(world.Player.Data, 0x4A46) == 1 &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "66a7f49d3ee62dce9815c9f2f93eadabe15e3b4f50bdb3fb789a57875be989f4", "f0263a02a38a4fffd5c8ab0321e4399447150bd3a399f443214b75612265c666") or
+                    (4, "4ce6a6ae4008594a3766e073b9e0b8e85c8a74330aaf69c95f26ec7838fa07b9", "0fb121a6dac914c433ef8589ac41fff6115a0790a1c0ba742db419b338ada458") or
+                    (5, "b887b6a021dbb3e1b86a6a8ad55d12879a03dc1514bc8b07e77065564b86f4bf", "22982688f22c95182ecd5abc19f221479cc086577f54a28c96ac71a34b11fd25");
+            bool generatedFloorTrueSightStack = trueSightPotion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulTrueSightStack) &&
                 Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 73 &&
                 Word(world.Player.Data, 0x4F22) == 0xffff && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
                 Word(world.Player.Data, 0x4A46) == 1;
-            bool generatedFloorInvisibility = invisibilityPotion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorInvisibility = invisibilityPotion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulInvisibility) &&
                 world.Player.Data.AsSpan(0x4F1E, 10).IndexOfAnyExcept((byte)0) < 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
                 Word(world.Player.Data, 0x4A42) == 0;
-            bool generatedFloorInvisibilityStack = invisibilityPotion && generatedFloorShape && generatedFloorEmptyActorList &&
+            bool generatedFloorActorfulInvisibilityStack = invisibilityPotion && generatedFloorShape &&
+                Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 71 &&
+                Word(world.Player.Data, 0x4F22) == 0xFFFF && Word(world.Player.Data, 0x4F24) == 0 &&
+                Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
+                Word(world.Player.Data, 0x4A42) == 1 &&
+                (level, generatedFloorItemUseDataHash, generatedFloorItemUseHeapHash) is
+                    (3, "246980d65de145ecac176c36441c64be556c797607a9f51e4a9fd4f62a693f11", "20cd766ca3a9fcf6b2bd62052f8f6729522edb2e99ead95b5e30d4f7fc274fc8") or
+                    (4, "5a674bd16f54b1c578f4b200fb01acdf0431897e8e373450514af8754ca2dc60", "2d1b8761bc6068e3d3281b3426c5476c7db5145f5243e7da7b40c354001479d5") or
+                    (5, "a648463711e69cec867fcabd907e559b19e3ede02199efb46758676ad10964df", "aca2597642c2695c6a443d2a10f8793bfa9dcee561f23ae91eafa3e6f5848f19");
+            bool generatedFloorInvisibilityStack = invisibilityPotion && generatedFloorShape &&
+                (generatedFloorEmptyActorList || generatedFloorActorfulInvisibilityStack) &&
                 Word(world.Player.Data, 0x4F1E) == 30 && Word(world.Player.Data, 0x4F20) == 71 &&
                 Word(world.Player.Data, 0x4F22) == 0xffff && Word(world.Player.Data, 0x4F24) == 0 &&
                 Word(world.Player.Data, 0x4F26) == 0 && Word(world.Player.Data, 0x4DEC) == 0 &&
@@ -7479,7 +7547,7 @@ public sealed class EpisodeTwoStartSession
             if (generatedFloorWater || generatedFloorHealing || generatedFloorMana || generatedFloorPoison || generatedFloorAttributeChange || generatedFloorRestoreAttribute || generatedFloorMapScroll || generatedFloorObjectDetection || generatedFloorTrapDetection || generatedFloorMonsterDetection || generatedFloorLevitation || generatedFloorResistance || generatedFloorResistanceStack || generatedFloorResistanceThirdStack || generatedFloorBlindness || generatedFloorBlindnessStack || generatedFloorTrueSight || generatedFloorInvisibility || generatedFloorTrueSightStack || generatedFloorInvisibilityStack || generatedFloorShield || generatedFloorShieldRepeat)
             {
                 var actorMessages = new List<string>();
-                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulLevitation || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
+                bool actorfulItemUse = generatedFloorActorfulHealing || generatedFloorActorfulMana || generatedFloorActorfulPoison || generatedFloorActorfulAttributeChange || generatedFloorActorfulRestoreAttribute || generatedFloorActorfulLevitation || generatedFloorActorfulBlindness || generatedFloorActorfulBlindnessStack || generatedFloorActorfulTrueSight || generatedFloorActorfulTrueSightStack || generatedFloorActorfulInvisibility || generatedFloorActorfulInvisibilityStack || generatedFloorActorfulResistance || generatedFloorActorfulResistanceStack || generatedFloorActorfulMonsterDetection || generatedFloorActorfulMonsterScroll || generatedFloorActorfulObjectDetection || generatedFloorActorfulObjectScroll || generatedFloorActorfulTrapDetection || generatedFloorActorfulTrapScroll;
                 byte[][] actors = actorfulItemUse ? ReadScheduledActors(data, items) : [];
                 if (!actorfulItemUse && Word(data, 0x4FD2) != 0 ||
                     !RunGeneratedFloorActors(data, stagedWorld, items, actors,

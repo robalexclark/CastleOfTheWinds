@@ -18,8 +18,17 @@ SOURCE = EVIDENCE / "episode-2-generated-level-generator-level3-alt-seed-2026102
 OUTPUT = EVIDENCE / "episode-2-species-96-dormant-turn-oracle.json.gz"
 source_bytes = SOURCE.read_bytes()
 source = json.loads(gzip.decompress(source_bytes))
-with contextlib.redirect_stdout(io.StringIO()):
-    harness = runpy.run_path(str(ROOT / "CastleOfTheWinds/analysis/check_episode_two_generated_level_transition.py"))
+protected = [EVIDENCE / name for name in (
+    "episode-2-floor-object-movement-oracle.json.gz",
+    "episode-2-generated-kind22-trapdoor-oracle.json.gz",
+    "episode-2-generated-level-transition-oracle.json.gz",
+    "episode-2-generated-teleport-scroll-oracle.json.gz")]
+saved = {path: path.read_bytes() for path in protected if path.exists()}
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        harness = runpy.run_path(str(ROOT / "CastleOfTheWinds/analysis/check_episode_two_generated_level_transition.py"))
+finally:
+    for path, raw in saved.items(): path.write_bytes(raw)
 native = harness["native"]
 runtime = native["hook"].__globals__
 cpu, base, segments = native["cpu"], native["DATA_BASE"], runtime["segments"]
@@ -274,6 +283,45 @@ payload["adjacentFlee"] = dict(
         helperCalls=helper_calls.copy(), statusCalls=runtime["status_calls"].copy()),
     handlerOffsets=handler_offsets.copy(), randomBounds=random_bounds.copy(),
     helperCalls=helper_calls.copy(), resultSha256=flee_digest.hexdigest())
+
+# Seed flee north onto the existing walkable floor list at (1,7).
+contents_flee_data = bytearray(attack_data)
+struct.pack_into("<I", contents_flee_data, 0x4FCA, 0x7978)
+contents_flee_allocations = {key: bytearray(value) for key, value in attack_allocations.items()}
+cpu.mem_write(base, bytes(contents_flee_data))
+heap.clear()
+for key, record in contents_flee_allocations.items():
+    pointer = struct.unpack_from("<H", contents_flee_data, key)[0]
+    heap[key] = pointer, len(record)
+    cpu.mem_write(base + pointer, bytes(record))
+runtime["next_handle"], runtime["next_pointer"] = input_state["nextHandle"], input_state["nextPointer"]
+runtime["status_calls"].clear(); handler_offsets.clear(); random_bounds.clear(); helper_calls.clear()
+cpu.mem_write(base + stack, struct.pack("<7H", 0xFFF0, 0xD000, 0, 0, 0, 1, handle))
+for register, value in ((UC_X86_REG_CS, segments[15]["address"] >> 4),
+                        (UC_X86_REG_DS, 0xD000), (UC_X86_REG_SS, 0xD000),
+                        (UC_X86_REG_BP, 0xB800), (UC_X86_REG_SP, stack)):
+    cpu.reg_write(register, value)
+cpu.emu_start(segments[15]["address"] + 0x0ED4, 0xDFFF0, count=2_000_000)
+if (cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)) != (0xD000, 0xFFF0):
+    raise AssertionError("native species96 floor-list flee did not return to its sentinel")
+contents_flee_result_data = bytes(cpu.mem_read(base, 0x10000))
+contents_flee_result_allocations = [dict(handle=key, length=length,
+    hex=bytes(cpu.mem_read(base + pointer, length)).hex())
+    for key, (pointer, length) in sorted(heap.items())]
+contents_flee_digest = hashlib.sha256(contents_flee_result_data[:0xB000])
+for item in contents_flee_result_allocations:
+    contents_flee_digest.update(struct.pack("<HH", item["handle"], item["length"]))
+    contents_flee_digest.update(bytes.fromhex(item["hex"]))
+payload["adjacentFleeOntoContents"] = dict(
+    input=dict(dataSegment=bytes(contents_flee_data).hex(), actorHandle=handle,
+               actor=bytes(contents_flee_allocations[handle]).hex(), worldClock=world_clock,
+               sourceFixtureSha256=hashlib.sha256(source_bytes).hexdigest()),
+    result=dict(dataSegment=contents_flee_result_data.hex(), allocations=contents_flee_result_allocations,
+        nextHandle=runtime["next_handle"], nextPointer=runtime["next_pointer"],
+        handlerOffsets=handler_offsets.copy(), randomBounds=random_bounds.copy(),
+        helperCalls=helper_calls.copy(), statusCalls=runtime["status_calls"].copy()),
+    handlerOffsets=handler_offsets.copy(), randomBounds=random_bounds.copy(),
+    helperCalls=helper_calls.copy(), resultSha256=contents_flee_digest.hexdigest())
 OUTPUT.write_bytes(gzip.compress(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(), mtime=0))
 dormant_result_actor = next(item["hex"] for item in result_allocations if item["handle"] == handle)
 active_result_actor = next(item["hex"] for item in active_result_allocations if item["handle"] == handle)
