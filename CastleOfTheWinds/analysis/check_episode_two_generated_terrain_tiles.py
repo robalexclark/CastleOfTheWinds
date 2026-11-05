@@ -22,6 +22,9 @@ SCENE_OUTPUTS = [EVIDENCE / name for name in (
     "episode-2-level1-return-oracle.json.gz", "episode-2-new-player-oracle.json.gz",
     "episode-2-new-game-world-oracle.json.gz", "episode-2-player-movement-oracle.json.gz",
     "episode-2-level-transition-oracle.json.gz", "episode-2-level-two-entry-oracle.json.gz")]
+SCENE_INPUTS = EVIDENCE / "episode-2-generated-scene-inputs-oracle.json.gz"
+SPIDER_ROUTE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
+SPIDER_ROUTE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
 
 saved = {path: path.read_bytes() for path in SCENE_OUTPUTS if path.exists()}
 try:
@@ -39,19 +42,51 @@ cpu, base = painter["cpu"], painter["DATA_BASE"]
 movement_bytes = MOVEMENT.read_bytes()
 with gzip.open(io.BytesIO(movement_bytes), "rt", encoding="utf-8") as stream:
     movement = json.load(stream)
-pairs = {(terrain, 0) for terrain in range(103)}
-for state in [movement["initial"], *movement["traces"], *movement["additionalLevelTraces"],
-              *movement["dueSequence"], *movement["levelFourSequence"],
-              *movement["additionalLevelStates"].values()]:
+scene_inputs_bytes = SCENE_INPUTS.read_bytes()
+assert hashlib.sha256(scene_inputs_bytes).hexdigest() == "212d31ebc95344a51a9f09cbcfbb3c87acd04cdb9553b109943cf1cf6c1c75da"
+with gzip.open(io.BytesIO(scene_inputs_bytes), "rt", encoding="utf-8") as stream:
+    scene_inputs = json.load(stream)
+assert scene_inputs["sceneFixtureSha256"] == "3814589a0337656f33c92f686c3b0ff77b4783ffab2720728a52eea226633e6b"
+pairs = {level: {(terrain, 0) for terrain in range(103)} for level in (3, 4, 5)}
+source_by_pair = {}
+capture_states = [("initial", movement["initial"])]
+capture_states += [(f"movement-{index + 1}", state) for index, state in enumerate(movement["traces"])]
+capture_states += [(f"additional-{index + 1}", state) for index, state in enumerate(movement["additionalLevelTraces"])]
+capture_states += [(f"due-{index + 1}", state) for index, state in enumerate(movement["dueSequence"])]
+capture_states += [(f"level-four-{index + 1}", state) for index, state in enumerate(movement["levelFourSequence"])]
+capture_states += [(f"level-{level}-source", state)
+                    for level, state in movement["additionalLevelStates"].items()]
+with gzip.open(SPIDER_ROUTE, "rt", encoding="utf-8") as stream:
+    route = json.load(stream)
+capture_states += [("level4-arrival-source", route["levelFourArrival"])]
+for source_label, state in capture_states:
     if "dataSegment" not in state:
         continue
     data = bytes.fromhex(state["dataSegment"])
     if struct.unpack_from("<H", data, 0x96)[0] not in (3, 4, 5):
         continue
     size = struct.unpack_from("<H", data, 0x388)[0]
-    pairs.update((data[offset], data[offset + 1])
-                 for y in range(size) for x in range(size)
-                 for offset in (0x0CF2 + (y * 64 + x) * 3,))
+    level = struct.unpack_from("<H", data, 0x96)[0]
+    for y in range(size):
+        for x in range(size):
+            offset = 0x0CF2 + (y * 64 + x) * 3
+            pair = (data[offset], data[offset + 1])
+            pairs[level].add(pair)
+            source_by_pair.setdefault((level, *pair), (source_label, state, x, y))
+
+# Scene capture clears the original visible bits before storing its input state; retain the source cell pairs too.
+for state in scene_inputs["frames"]:
+    data = bytes.fromhex(state["sourceDataSegment"])
+    level = struct.unpack_from("<H", data, 0x96)[0]
+    size = struct.unpack_from("<H", data, 0x0388)[0]
+    for cell in range(size * size):
+        offset = 0x0CF2 + cell * 3
+        pairs[level].add((data[offset], data[offset + 1]))
+
+# Probe each source-observed terrain/flag value with the native visible bit set.
+# 1088:03e0 only reaches 1088:0756 for these cells when bit 1 is present.
+for level in (3, 4, 5):
+    pairs[level].update((terrain, flags | 2) for terrain, flags in tuple(pairs[level]))
 
 cell = 0x0CF2 + (32 * 64 + 32) * 3
 cpu.mem_write(base + 0x0CF2, bytes(64 * 64 * 3))
@@ -62,72 +97,390 @@ cpu.mem_write(base + 0x4E6E, struct.pack("<H", 64))
 cpu.mem_write(base + 0x4EE4, struct.pack("<H", 64))
 cpu.mem_write(base + 0x3D06, struct.pack("<H", 64))
 tiles = []
-for terrain, flags in sorted(pairs):
-    cpu.mem_write(base + cell, bytes((terrain, flags, 0)))
+for level in (3, 4, 5):
+    cpu.mem_write(base + 0x96, struct.pack("<H", level))
+    for terrain, flags in sorted(pairs[level]):
+        cpu.mem_write(base + cell, bytes((terrain, flags, 0)))
+        painter["operations"].clear()
+        painter["calls"].clear()
+        painter["invoke"](17, 0x089E, (0, 0x2222, cell))
+        operations = painter["operations"].copy()
+        brushes = [painter["brush_specs"][key] for key in sorted(
+            {operation[1] for operation in operations if operation[0] in (1, 4) and operation[1] in painter["brush_specs"]})]
+        tiles.append({
+            "level": level,
+            "terrain": terrain,
+            "flags": flags,
+            "operations": operations,
+            "operationsSha256": hashlib.sha256(json.dumps(operations, separators=(",", ":")).encode("ascii")).hexdigest(),
+            "brushes": brushes,
+        })
+
+source_backed_tiles = []
+for (level, terrain, flags), (source_label, source, x, y) in sorted(source_by_pair.items()):
+    data = bytes.fromhex(source["dataSegment"])
+    cpu.mem_write(base, data)
+    painter["heap"].clear()
+    pointer = 0xC000
+    for allocation in source["allocations"]:
+        record = bytes.fromhex(allocation["hex"])
+        pointer = (pointer + 1) & ~1
+        assert pointer + len(record) < 0xE000
+        painter["heap"][allocation["handle"]] = (pointer, len(record))
+        cpu.mem_write(base + pointer, record)
+        pointer += len(record)
+    for name in ("brush_by_handle", "brush_info", "brush_specs", "bitmap_by_handle", "bitmap_dimensions",
+                 "icon_by_handle", "brush_origins", "selected", "current_points"):
+        painter[name].clear()
     painter["operations"].clear()
     painter["calls"].clear()
-    painter["invoke"](17, 0x089E, (2, 0x2222, cell))
+    painter["next_handles"].update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
+    size = struct.unpack_from("<H", data, 0x0388)[0]
+    painter["api_hook"].__globals__["PAINT_WIDTH"] = painter["api_hook"].__globals__["PAINT_HEIGHT"] = size * 32
+    painter["invoke"](1, 0x04CA)
+    for index in range(1, 20):
+        handle = struct.unpack("<H", cpu.mem_read(base + 0x3D0E + index * 2, 2))[0]
+        if handle in painter["brush_info"]:
+            painter["brush_by_handle"].setdefault(handle, index)
+            painter["brush_specs"][index] = painter["describe_brush"](handle, index)
+    cell_offset = 0x0CF2 + (y * 64 + x) * 3
+    painter["invoke"](17, 0x089E, (0, 0x2222, cell_offset))
     operations = painter["operations"].copy()
-    brushes = [painter["brush_specs"][key] for key in sorted(
-        {operation[1] for operation in operations if operation[0] in (1, 4) and operation[1] in painter["brush_specs"]})]
-    tiles.append({
+    object_index = data[cell_offset + 2]
+    object_handle = struct.unpack_from("<H", data, 0x4A66 + object_index * 2)[0] if object_index else 0
+    object_record = next((bytes.fromhex(item["hex"]) for item in source["allocations"]
+                          if item["handle"] == object_handle), b"")
+    source_backed_tiles.append({
+        "level": level,
         "terrain": terrain,
         "flags": flags,
+        "objectIndex": object_index,
+        "mapObjectFlags": object_record[4] & 0x7f if len(object_record) >= 5 else None,
+        "sourceLabel": source_label,
+        "position": [x, y],
+        "viewportOrigin": [struct.unpack_from("<H", data, 0x4CEE)[0],
+                           struct.unpack_from("<H", data, 0x3D92)[0]],
+        "sourceDataSha256": hashlib.sha256(data).hexdigest(),
+        "sourceAllocationsSha256": hashlib.sha256(json.dumps(
+            source["allocations"], separators=(",", ":")).encode("ascii")).hexdigest(),
         "operations": operations,
         "operationsSha256": hashlib.sha256(json.dumps(operations, separators=(",", ":")).encode("ascii")).hexdigest(),
-        "brushes": brushes,
+        "brushes": [painter["brush_specs"][key] for key in sorted(
+            {operation[1] for operation in operations if operation[0] in (1, 4) and operation[1] in painter["brush_specs"]})],
+    })
+assert len(source_backed_tiles) == 75
+synthetic_by_pair = {(tile["level"], tile["terrain"], tile["flags"]): tile["operations"] for tile in tiles}
+objectless_pairs = map_object_pairs = overlay_icons = 0
+for tile in source_backed_tiles:
+    x, y = tile["position"]
+    viewport_x, viewport_y = tile["viewportOrigin"]
+    dx, dy = (x - viewport_x) * 32, (y - viewport_y) * 32
+    normalized = [operation.copy() for operation in tile["operations"]]
+    for operation in normalized:
+        operation[2] -= dx
+        operation[3] -= dy
+    synthetic = synthetic_by_pair[(tile["level"], tile["terrain"], tile["flags"])]
+    if tile["sourceLabel"] == "level4-arrival-source" and tile["position"] == [11, 17]:
+        if normalized != [[1, 37376, 0, 0, 32, 32, 0, 0], [2, 14, 0, 0, 32, 32],
+                          [2, 93, 0, 0, 32, 32]] or tile["mapObjectFlags"] != 3:
+            raise AssertionError(("level-four container terrain selector differs", tile))
+    elif normalized[:len(synthetic)] != synthetic:
+        raise AssertionError(("captured tile prefix differs from synthetic probe", tile["level"],
+                              tile["terrain"], tile["flags"], tile["sourceLabel"], tile["position"], normalized, synthetic))
+    overlays = normalized[len(synthetic):]
+    if tile["objectIndex"] == 0:
+        objectless_pairs += 1
+        if overlays:
+            raise AssertionError(("objectless captured tile has unexpected overlays", tile))
+    else:
+        map_object_pairs += 1
+        if any(operation[0] != 2 for operation in overlays):
+            raise AssertionError(("captured map-object overlay is not an icon", tile))
+        overlay_icons += len(overlays)
+assert (objectless_pairs, map_object_pairs, overlay_icons) == (61, 14, 6)
+map_object_overrides = []
+for tile in source_backed_tiles:
+    if tile["sourceLabel"] != "level4-arrival-source" or tile["position"] != [11, 17]:
+        continue
+    x, y = tile["position"]
+    operations = [op.copy() for op in tile["operations"][:2]]
+    for op in operations:
+        op[2] -= x * 32
+        op[3] -= y * 32
+    map_object_overrides.append({"level": tile["level"], "terrain": tile["terrain"], "flags": tile["flags"],
+                                 "mapObjectFlags": tile["mapObjectFlags"], "operations": operations,
+                                 "brushes": tile["brushes"]})
+scene_fixture_path = EVIDENCE / "episode-2-generated-scenes-oracle.json.gz"
+with gzip.open(scene_fixture_path, "rt", encoding="utf-8") as stream:
+    scene_fixture = json.load(stream)
+scene = next(frame for frame in scene_fixture["frames"] if frame["label"] == "level4-spider-arrival-1")
+cell_ops = [op.copy() for op in scene["operations"] if op[2:4] == [11 * 32, 18 * 32]]
+assert [op[:2] for op in cell_ops] == [[1, 37376], [2, 20], [2, 149]]
+input_frame = next(frame for frame in scene_inputs["frames"] if frame["label"] == "level4-spider-arrival-1")
+data = bytes.fromhex(input_frame["sourceDataSegment"])
+cell_offset = 0x0CF2 + (18 * 64 + 11) * 3
+object_index = data[cell_offset + 2]
+object_handle = struct.unpack_from("<H", data, 0x4A66 + object_index * 2)[0]
+object_record = next(bytes.fromhex(item["hex"]) for item in input_frame["sourceAllocations"]
+                     if item["handle"] == object_handle)
+for op in cell_ops[:2]:
+    op[2] -= 11 * 32
+    op[3] -= 18 * 32
+map_object_overrides.append({"level": 4, "terrain": 34, "flags": 3,
+                             "mapObjectFlags": object_record[4] & 0x7f,
+                             "operations": cell_ops[:2],
+                             "brushes": [brush for brush in scene["brushes"] if brush["id"] == 37376]})
+map_object_overrides.sort(key=lambda item: item["mapObjectFlags"])
+assert len(map_object_overrides) == 2 and map_object_overrides[0]["level"] == 4 and \
+    (map_object_overrides[0]["terrain"], map_object_overrides[0]["flags"],
+     map_object_overrides[0]["mapObjectFlags"]) == (34, 3, 3) and \
+    map_object_overrides[0]["operations"][1][1] == 14 and map_object_overrides[0]["operations"][1][2:4] == [0, 0] and \
+    map_object_overrides[1]["mapObjectFlags"] == 9 and map_object_overrides[1]["operations"][1][1] == 20
+
+empty_scenes = []
+for level in (3, 4, 5):
+    empty = movement["additionalLevelStates"].get(str(level), movement["initial"])
+    data = bytearray.fromhex(empty["dataSegment"])
+    size = struct.unpack_from("<H", data, 0x0388)[0]
+    assert struct.unpack_from("<H", data, 0x0096)[0] == level and size in (48, 56, 64)
+    data[0x0CF2:0x0CF2 + 0x3000] = bytes(0x3000)
+    data[0x4FD2:0x4FD4] = bytes(2)
+    cpu.mem_write(base, bytes(data))
+    painter["heap"].clear()
+    pointer = 0xC000
+    for allocation in empty["allocations"]:
+        record = bytes.fromhex(allocation["hex"])
+        pointer = (pointer + 1) & ~1
+        assert pointer + len(record) < 0xE000
+        painter["heap"][allocation["handle"]] = (pointer, len(record))
+        cpu.mem_write(base + pointer, record)
+        pointer += len(record)
+    for name in ("brush_by_handle", "brush_info", "brush_specs", "bitmap_by_handle", "bitmap_dimensions",
+                 "icon_by_handle", "brush_origins", "selected", "current_points"):
+        painter[name].clear()
+    painter["operations"].clear()
+    painter["calls"].clear()
+    painter["next_handles"].update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
+    painter["api_hook"].__globals__["PAINT_WIDTH"] = painter["api_hook"].__globals__["PAINT_HEIGHT"] = size * 32
+    painter["invoke"](1, 0x04CA)
+    assert cpu.reg_read(UC_X86_REG_AX) == 1
+    cpu.mem_write(base + 0x4EF4, bytes(52))
+    painter["invoke"](17, 0x21AA)
+    gender = cpu.mem_read(base + 0x4E28, 1)[0]
+    player_icon = painter["new_handle"]("icon")
+    painter["icon_by_handle"][player_icon] = 0x144 - int(gender == 0)
+    cpu.mem_write(base + 0x4E2A, struct.pack("<H", player_icon))
+    for offset, value in ((0x4A64, size), (0x4E6E, size), (0x4EE4, size), (0x3D06, size)):
+        cpu.mem_write(base + offset, struct.pack("<H", value))
+    for index in range(1, 20):
+        handle = struct.unpack("<H", cpu.mem_read(base + 0x3D0E + index * 2, 2))[0]
+        if handle in painter["brush_info"]:
+            painter["brush_by_handle"].setdefault(handle, index)
+            painter["brush_specs"][index] = painter["describe_brush"](handle, index)
+    painter["invoke"](17, 0x03E0, (0, 1))
+    operations = painter["operations"].copy()
+    empty_scenes.append({
+        "level": level,
+        "dimensions": [size, size],
+        "mapSha256": hashlib.sha256(data[0x0CF2:0x0CF2 + size * 64 * 3]).hexdigest(),
+        "operations": operations,
+        "operationsSha256": hashlib.sha256(json.dumps(operations, separators=(",", ":")).encode("ascii")).hexdigest(),
+        "brushes": [painter["brush_specs"][key] for key in sorted(
+            {op[1] for op in operations if op[0] in (1, 4) and op[1] in painter["brush_specs"]})],
     })
 
-empty = movement["initial"]
-data = bytearray.fromhex(empty["dataSegment"])
-size = struct.unpack_from("<H", data, 0x0388)[0]
-assert struct.unpack_from("<H", data, 0x0096)[0] == 5 and size == 64
-for y in range(size):
-    for x in range(size):
-        data[0x0CF2 + (y * 64 + x) * 3 + 2] = 0
-cpu.mem_write(base, bytes(data))
-painter["heap"].clear()
-pointer = 0xC000
-for allocation in empty["allocations"]:
-    record = bytes.fromhex(allocation["hex"])
+mosaic_scenes = []
+for level in (3, 4, 5):
+    source = movement["additionalLevelStates"].get(str(level), movement["initial"])
+    data = bytearray.fromhex(source["dataSegment"])
+    size = struct.unpack_from("<H", data, 0x0388)[0]
+    assert struct.unpack_from("<H", data, 0x0096)[0] == level and size in (48, 56, 64)
+    data[0x0CF2:0x0CF2 + 0x3000] = bytes(0x3000)
+    data[0x4FD2:0x4FD4] = bytes(2)
+    data[0x4A66:0x4A66 + 512] = bytes(512)
+    visible_pairs = sorted((terrain, flags) for terrain, flags in pairs[level] if flags & 2)
+    assert len(visible_pairs) <= size * size
+    for cell_index, (terrain, flags) in enumerate(visible_pairs):
+        y, x = divmod(cell_index, size)
+        offset = 0x0CF2 + (y * 64 + x) * 3
+        data[offset:offset + 3] = bytes((terrain, flags, 1))
+    cpu.mem_write(base, bytes(data))
+    painter["heap"].clear()
+    pointer = 0xC000
+    for allocation in source["allocations"]:
+        record = bytes.fromhex(allocation["hex"])
+        pointer = (pointer + 1) & ~1
+        assert pointer + len(record) < 0xE000
+        painter["heap"][allocation["handle"]] = (pointer, len(record))
+        cpu.mem_write(base + pointer, record)
+        pointer += len(record)
+    map_object_handle = max(painter["heap"], default=0x6000) + 2
     pointer = (pointer + 1) & ~1
-    assert pointer + len(record) < 0xE000
-    painter["heap"][allocation["handle"]] = (pointer, len(record))
-    cpu.mem_write(base + pointer, record)
-    pointer += len(record)
-for name in ("brush_by_handle", "brush_info", "brush_specs", "bitmap_by_handle", "bitmap_dimensions",
-             "icon_by_handle", "brush_origins", "selected", "current_points"):
-    painter[name].clear()
-painter["operations"].clear()
-painter["calls"].clear()
-painter["next_handles"].update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
-painter["PAINT_WIDTH"] = painter["PAINT_HEIGHT"] = size * 32
-painter["invoke"](1, 0x04CA)
-assert cpu.reg_read(UC_X86_REG_AX) == 1
-cpu.mem_write(base + 0x4EF4, bytes(52))
-painter["invoke"](17, 0x21AA)
-gender = cpu.mem_read(base + 0x4E28, 1)[0]
-player_icon = painter["new_handle"]("icon")
-painter["icon_by_handle"][player_icon] = 0x144 - int(gender == 0)
-cpu.mem_write(base + 0x4E2A, struct.pack("<H", player_icon))
-for offset, value in ((0x4A64, size), (0x4E6E, size), (0x4EE4, size), (0x3D06, size)):
-    cpu.mem_write(base + offset, struct.pack("<H", value))
-for index in range(1, 20):
-    handle = struct.unpack("<H", cpu.mem_read(base + 0x3D0E + index * 2, 2))[0]
-    if handle in painter["brush_info"]:
-        painter["brush_by_handle"].setdefault(handle, index)
-        painter["brush_specs"][index] = painter["describe_brush"](handle, index)
-painter["invoke"](17, 0x03E0, (0, 1))
-empty_scene_operations = painter["operations"].copy()
-empty_scene = {
-    "level": 5,
-    "dimensions": [size, size],
-    "mapSha256": hashlib.sha256(data[0x0CF2:0x0CF2 + size * 64 * 3]).hexdigest(),
-    "operations": empty_scene_operations,
-    "operationsSha256": hashlib.sha256(json.dumps(empty_scene_operations, separators=(",", ":")).encode("ascii")).hexdigest(),
-    "brushes": [painter["brush_specs"][key] for key in sorted(
-        {op[1] for op in empty_scene_operations if op[0] in (1, 4) and op[1] in painter["brush_specs"]})],
-}
+    map_object = bytes.fromhex("0000000016000000")
+    assert pointer + len(map_object) < 0xE000 and map_object_handle not in painter["heap"]
+    painter["heap"][map_object_handle] = (pointer, len(map_object))
+    cpu.mem_write(base + pointer, map_object)
+    data[0x4A68:0x4A6A] = struct.pack("<H", map_object_handle)
+    cpu.mem_write(base + 0x4A68, struct.pack("<H", map_object_handle))
+    pointer += len(map_object)
+    for name in ("brush_by_handle", "brush_info", "brush_specs", "bitmap_by_handle", "bitmap_dimensions",
+                 "icon_by_handle", "brush_origins", "selected", "current_points"):
+        painter[name].clear()
+    painter["operations"].clear()
+    painter["calls"].clear()
+    painter["next_handles"].update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
+    painter["api_hook"].__globals__["PAINT_WIDTH"] = painter["api_hook"].__globals__["PAINT_HEIGHT"] = size * 32
+    painter["invoke"](1, 0x04CA)
+    assert cpu.reg_read(UC_X86_REG_AX) == 1
+    cpu.mem_write(base + 0x4EF4, bytes(52))
+    painter["invoke"](17, 0x21AA)
+    player_icon = painter["new_handle"]("icon")
+    gender = data[0x4E28]
+    painter["icon_by_handle"][player_icon] = 0x144 - int(gender == 0)
+    cpu.mem_write(base + 0x4E2A, struct.pack("<H", player_icon))
+    for offset, value in ((0x4A64, size), (0x4E6E, size), (0x4EE4, size), (0x3D06, size)):
+        cpu.mem_write(base + offset, struct.pack("<H", value))
+    for index in range(1, 20):
+        handle = struct.unpack("<H", cpu.mem_read(base + 0x3D0E + index * 2, 2))[0]
+        if handle in painter["brush_info"]:
+            painter["brush_by_handle"].setdefault(handle, index)
+            painter["brush_specs"][index] = painter["describe_brush"](handle, index)
+    painter["invoke"](17, 0x03E0, (0, 1))
+    operations = painter["operations"].copy()
+    mosaic_scenes.append({
+        "level": level,
+        "dimensions": [size, size],
+        "mapObjectIndex": 1,
+        "mapObjectHandle": map_object_handle,
+        "mapObjectRecordHex": map_object.hex(),
+        "visiblePairs": [{"terrain": terrain, "flags": flags} for terrain, flags in visible_pairs],
+        "dataSegment": bytes(data[:0x6000]).hex(),
+        "operations": operations,
+        "operationsSha256": hashlib.sha256(json.dumps(operations, separators=(",", ":")).encode("ascii")).hexdigest(),
+        "brushes": [painter["brush_specs"][key] for key in sorted(
+            {op[1] for op in operations if op[0] in (1, 4) and op[1] in painter["brush_specs"]})],
+    })
+
+actor_source = next(frame for frame in scene_inputs["frames"] if frame["label"] == "level3-spider-route-3")
+actor_data = bytearray.fromhex(actor_source["sourceDataSegment"])
+actor_allocations = {item["handle"]: bytearray.fromhex(item["hex"])
+                     for item in actor_source["sourceAllocations"]}
+actor_objects = []
+for index in range(1, 256):
+    handle = struct.unpack_from("<H", actor_data, 0x4A66 + index * 2)[0]
+    if handle == 0:
+        continue
+    record = actor_allocations[handle]
+    assert len(record) == 8
+    record[2:4] = bytes(2)
+    actor_objects.append({"index": index, "handle": handle, "recordHex": record.hex()})
+assert actor_objects and all(bytes.fromhex(item["recordHex"])[2:4] == bytes(2) for item in actor_objects)
+actor_list_handle = struct.unpack_from("<H", actor_data, 0x4FD2)[0]
+actor_list = actor_allocations[actor_list_handle]
+actor_handles = [struct.unpack_from("<H", actor_list, 4 + index * 2)[0]
+                 for index in range(struct.unpack_from("<H", actor_list)[0])]
+# Move the first roster actor and its existing map-object link next to the player
+# so this synthetic full-scene call exercises a visible creature draw.
+actor = actor_allocations[actor_handles[0]]
+actor_before = bytes(actor)
+actor[22:24] = bytes((22, 16))
+old_cell = 0x0CF2 + (21 * 64 + 40) * 3
+new_cell = 0x0CF2 + (22 * 64 + 16) * 3
+assert actor_data[old_cell + 2] == 21 and actor_data[new_cell + 2] == 0
+actor_data[old_cell + 2] = 0
+actor_data[new_cell + 2] = 21
+actor_data_bytes = bytes(actor_data)
+
+def capture_actor_overlay(label, records, data_segment, actor_handle, source_position, target_position, source_record):
+    cpu.mem_write(base, bytes(0x10000))
+    cpu.mem_write(base, data_segment)
+    painter["heap"].clear()
+    pointer = 0xC000
+    for handle, record in sorted(records.items()):
+        pointer = (pointer + 1) & ~1
+        assert pointer + len(record) < 0xE000
+        painter["heap"][handle] = (pointer, len(record))
+        cpu.mem_write(base + pointer, bytes(record))
+        pointer += len(record)
+    for handle, (record_pointer, _) in painter["heap"].items():
+        assert handle >= 0x6000
+        cpu.mem_write(base + handle, struct.pack("<H", record_pointer))
+    for name in ("brush_by_handle", "brush_info", "brush_specs", "bitmap_by_handle", "bitmap_dimensions",
+                 "icon_by_handle", "brush_origins", "selected", "current_points", "font_handles"):
+        painter[name].clear()
+    painter["operations"].clear()
+    painter["unresolved_bitmap_calls"].clear()
+    painter["calls"].clear()
+    width, height = struct.unpack_from("<HH", data_segment, 0x0388)
+    painter["api_hook"].__globals__["PAINT_WIDTH"] = width * 32
+    painter["api_hook"].__globals__["PAINT_HEIGHT"] = height * 32
+    painter["next_handles"].update({"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200})
+    painter["invoke"](1, 0x04CA)
+    assert cpu.reg_read(UC_X86_REG_AX) == 1
+    cpu.mem_write(base + 0x4EF4, bytes(52))
+    painter["invoke"](17, 0x21AA)
+    player_icon = painter["new_handle"]("icon")
+    painter["icon_by_handle"][player_icon] = 0x144 - int(data_segment[0x4E28] == 0)
+    cpu.mem_write(base + 0x4E2A, struct.pack("<H", player_icon))
+    for offset, value in ((0x4A64, width), (0x4E6E, width), (0x4EE4, width), (0x3D06, height)):
+        cpu.mem_write(base + offset, struct.pack("<H", value))
+    for index in range(1, 20):
+        handle = struct.unpack("<H", cpu.mem_read(base + 0x3D0E + index * 2, 2))[0]
+        if handle in painter["brush_info"]:
+            painter["brush_by_handle"].setdefault(handle, index)
+            painter["brush_specs"][index] = painter["describe_brush"](handle, index)
+    paint_data = bytes(cpu.mem_read(base, 0x6000))
+    actor_pointer = painter["heap"][actor_handle][0]
+    painter["invoke"](15, 0x5210, (actor_pointer,))
+    draw_gate = cpu.reg_read(UC_X86_REG_AX) != 0
+    painter["invoke"](17, 0x03E0, (0, 1))
+    operations = painter["operations"].copy()
+    icons = [operation[1] for operation in operations if operation[0] == 2]
+    assert operations and icons[-1] == 0x144 - int(data_segment[0x4E28] == 0)
+    if not draw_gate:
+        assert icons == [2, 0x170, 2, 0x170, 0x144 - int(data_segment[0x4E28] == 0)]
+    else:
+        assert any(operation[0] == 3 for operation in operations)
+    drawn_pointer, drawn_size = painter["heap"][actor_handle]
+    drawn_actor = bytes(cpu.mem_read(base + drawn_pointer, drawn_size))
+    return {
+        "label": label,
+        "sourceLabel": actor_source["label"],
+        "level": actor_source["level"],
+        "dimensions": [width, height],
+        "dataSegment": paint_data.hex(),
+        "allocations": [dict(handle=handle, hex=record.hex()) for handle, record in sorted(records.items())],
+        "mapObjects": actor_objects,
+        "actorDrawGate": draw_gate,
+        "syntheticActorMove": {"handle": actor_handle, "species": records[actor_handle][1],
+                                "from": source_position, "to": target_position, "heading": records[actor_handle][21],
+                                "sourceRecordHex": source_record.hex(), "inputRecordHex": bytes(records[actor_handle]).hex(),
+                                "recordAfterHex": drawn_actor.hex()},
+        "operations": operations,
+        "operationsSha256": hashlib.sha256(json.dumps(operations, separators=(",", ":")).encode("ascii")).hexdigest(),
+        "brushes": [painter["brush_specs"][key] for key in sorted(
+            {op[1] for op in operations if op[0] in (1, 4) and op[1] in painter["brush_specs"]})],
+        "unresolvedBitmapCalls": painter["unresolved_bitmap_calls"],
+    }
+
+actor_overlay_scene = capture_actor_overlay("native-visible-actor-overlay-probe-with-empty-floor-content",
+    actor_allocations, actor_data_bytes, actor_handles[0], [40, 21], [16, 22], actor_before)
+mirrored_allocations = {handle: bytearray(record) for handle, record in actor_allocations.items()}
+mirrored_data = bytearray(actor_data_bytes)
+mirrored_data[old_cell + 2] = 21
+mirrored_data[new_cell + 2] = 0
+mirrored_actor = mirrored_allocations[actor_handles[1]]
+mirrored_old_position = [mirrored_actor[23], mirrored_actor[22]]
+mirrored_old_cell = 0x0CF2 + (mirrored_actor[22] * 64 + mirrored_actor[23]) * 3
+assert mirrored_data[mirrored_old_cell + 2] == 22
+mirrored_data[mirrored_old_cell + 2] = 0
+mirrored_data[new_cell + 2] = 22
+mirrored_allocations[actor_handles[0]][22:24] = actor_before[22:24]
+mirrored_actor[22:24] = bytes((22, 16))
+mirrored_actor[21] = 4
+mirrored_actor_overlay_scene = capture_actor_overlay("native-mirrored-actor-overlay-probe-with-empty-floor-content",
+    mirrored_allocations, bytes(mirrored_data), actor_handles[1], mirrored_old_position, [16, 22],
+    bytes.fromhex(next(item["hex"] for item in actor_source["sourceAllocations"] if item["handle"] == actor_handles[1])))
 
 image = painter["segments"][17]["original"]
 data_segment = painter["segments"][27]["original"]
@@ -144,15 +497,25 @@ result = {
     "terrainDefinitionsSha256": hashlib.sha256(data_segment[0xF5:0x4F5]).hexdigest(),
     "tilePairs": len(tiles),
     "tiles": tiles,
-    "emptyGeneratedScene": empty_scene,
+    "sourceBackedTilePairs": len(source_backed_tiles),
+    "sourceBackedTiles": source_backed_tiles,
+    "mapObjectOverrides": map_object_overrides,
+    "sourceBackedTileChecks": {"viewportNormalizedPrefixPairs": len(source_backed_tiles),
+                                "objectlessPairs": objectless_pairs,
+                                "mapObjectPairs": map_object_pairs,
+                                "appendedIcons": overlay_icons},
+    "emptyGeneratedScenes": empty_scenes,
+    "visibleTerrainMosaicScenes": mosaic_scenes,
+    "actorOverlayScene": actor_overlay_scene,
+    "mirroredActorOverlayScene": mirrored_actor_overlay_scene,
     "instructionSlices": instruction_slices,
-    "emulator": "Unicorn invokes native CASTLE2 1088:089e with flag2 to skip floor objects and actor overlays, normal color mode, and a centered 64x64 map cell.",
-    "limitations": ["The catalog covers terrain IDs0..102 with zero flags and terrain/flag pairs observed on captured generated levels3..5; building anchors103..128, unobserved flag combinations, map symbols, color modes and overlays are not generalized."],
+    "emulator": "Unicorn invokes native CASTLE2 1088:089e for visible and hidden terrain/flag pairs and 59 representative cells with captured level3-5 data and logical heaps restored; complete normal-color 1088:03e0 passes also capture empty maps and mixed visible terrain mosaics from level3,4 and5 native inputs, including indexed map objects with no actor or floor-content handle. Two controlled actor probes clear floor-content handles, move a captured level-three actor next to the player, and invoke the complete scene painter with standard and mirrored facing states.",
+    "limitations": ["The synthetic tile probes change only level and tile/flag bytes; unrelated world globals remain harness state. The 59 source-backed probes restore captured data and heaps but call 1088:089e in isolation. The three full-painter mosaics execute original 1088:03e0 over maps containing every source-observed terrain/flag pair with the visible bit set and empty actor/floor-content handles; they establish terrain ordering for empty map-object slots only. The controlled actor probes remove all floor-content pointers from one captured level-three state and move one actor beside the player; they establish only the standard and mirrored paths for that actor state. Other floor piles, building anchors103..128, unobserved terrain/flag combinations, color modes and nonzero viewport remain uncaptured."],
 }
 encoded = json.dumps(result, separators=(",", ":")).encode("utf-8")
 result["resultSha256"] = hashlib.sha256(encoded).hexdigest()
 with OUTPUT.open("wb") as target:
     with gzip.GzipFile(filename="", mode="wb", fileobj=target, mtime=0) as stream:
         stream.write(json.dumps(result, separators=(",", ":")).encode("utf-8"))
-print(json.dumps({"output": str(OUTPUT), "tilePairs": len(tiles),
+print(json.dumps({"output": str(OUTPUT), "tilePairs": len(tiles), "mosaicScenes": len(mosaic_scenes),
                   "resultSha256": result["resultSha256"]}, indent=2))

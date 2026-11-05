@@ -42,6 +42,7 @@ brush_info = {}
 brush_specs = {}
 bitmap_by_handle = {}
 bitmap_dimensions = {}
+font_handles = set()
 icon_by_handle = {}
 brush_origins = {}
 next_handles = {"bitmap": 0x5000, "brush": 0x7000, "dc": 0x3100, "icon": 0x4100, "other": 0x4200}
@@ -115,6 +116,7 @@ pop_bytes = {
 selected = {}
 current_points = {}
 operations = []
+unresolved_bitmap_calls = []
 calls = []
 
 
@@ -228,6 +230,7 @@ def api_hook(cpu, address, size, unused):
         ax = destination
     elif name == "CREATEFONTINDIRECT":
         ax = new_handle("other")
+        font_handles.add(ax)
     elif name in ("ENDPAINT", "RELEASEDC", "LOCALUNLOCK", "OFFSETRECT", "UNREALIZEOBJECT", "DELETEOBJECT", "DELETEDC",
                   "DPTOLP", "LPTODP", "CLIENTTOSCREEN", "SETMAPMODE", "SETWINDOWEXT", "SETVIEWPORTEXT",
                   "SETSTRETCHBLTMODE"):
@@ -265,8 +268,11 @@ def api_hook(cpu, address, size, unused):
         ax = 14
     elif name == "SELECTOBJECT":
         handle, dc = args
-        ax = selected.get(dc, 0x7FFF)
-        selected[dc] = handle
+        if handle not in bitmap_by_handle and handle not in bitmap_dimensions and handle not in brush_by_handle and handle not in font_handles and handle != 0xA007:
+            ax = 0
+        else:
+            ax = selected.get(dc, 0x7FFF)
+            selected[dc] = handle
     elif name == "MOVETO":
         y, x, dc = args
         current_points[dc] = (x, y)
@@ -279,12 +285,18 @@ def api_hook(cpu, address, size, unused):
         ax = 1
     elif name == "BITBLT":
         rop_low, rop_high, _source_y, _source_x, source_dc, source_height, source_width, dest_y, dest_x, _dest_dc = args
-        resource = bitmap_by_handle.get(selected.get(source_dc, 0))
+        bitmap_handle = selected.get(source_dc, 0)
+        resource = bitmap_by_handle.get(bitmap_handle)
+        if resource is None:
+            unresolved_bitmap_calls.append([name, bitmap_handle, *args])
         operations.append([3, resource or 0, dest_x, dest_y, source_width, source_height])
         ax = 1
     elif name == "STRETCHBLT":
         rop_low, rop_high, source_height, source_width, source_y, source_x, source_dc, dest_height, dest_width, dest_y, dest_x, _dest_dc = args
-        resource = bitmap_by_handle.get(selected.get(source_dc, 0))
+        bitmap_handle = selected.get(source_dc, 0)
+        resource = bitmap_by_handle.get(bitmap_handle)
+        if resource is None:
+            unresolved_bitmap_calls.append([name, bitmap_handle, *args])
         operations.append([3, resource or 0, dest_x, dest_y, dest_width, dest_height,
                            source_x, source_y, source_width, source_height, rop_low, rop_high])
         ax = 1

@@ -16,13 +16,18 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
     const string TimeEffectTrapFixtureHash = "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a";
-    const string GeneratedSceneFixtureHash = "be6a56ec08b97aba65f40a68d6abfe6d976742233a76d9100c526a49c31ace85";
+    const string GeneratedSceneFixtureHash = "3814589a0337656f33c92f686c3b0ff77b4783ffab2720728a52eea226633e6b";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
     const int NativeLevelFourStackEnd = 0xB006;
 
     public static void Run(NeImage[] games)
     {
+        CheckGeneratedSceneInputs(games[1]);
+        CheckGeneratedTerrainMosaics(games[1]);
+        CheckGeneratedActorOverlay(games[1]);
+        CheckGeneratedFloorContents(games[1]);
+        CheckStoryPageTwelve(games[1]);
         MatchViewportScroll(games[1]);
         CheckLevelFiveSeedSearch(games[1]);
         CheckLevelFiveAlternateSeedStairRoute(games[1]);
@@ -5358,6 +5363,253 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         return Convert.ToHexStringLower(digest.GetHashAndReset());
     }
 
+    static void CheckStoryPageTwelve(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..",
+            "CastleOfTheWinds/evidence/ghidra/episode-2-story-page12-event-oracle.json.gz"));
+        byte[] bytes = File.ReadAllBytes(path);
+        if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(bytes)) !=
+            "68075b911e238d92393e6624063a4ffa42398d89903243c6ed1a1006a4aae5dc")
+            throw new InvalidDataException("C2 page-twelve native fixture bytes changed.");
+        using var file = new MemoryStream(bytes); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip); JsonElement root = fixture.RootElement;
+        if (root.GetProperty("resultSha256").GetString() != "d9d7fe899899992dfb954bf450ccba66701602aa99229be09134d152ac280584" ||
+            root.GetProperty("resource").GetProperty("sha256").GetString() != "c01b63a789bd1f57ffb3ab7b8705163c98b8f0839115c5860e155f10f61d0481" ||
+            root.GetProperty("traces").GetArrayLength() != 2)
+            throw new InvalidDataException("C2 page-twelve native fixture lineage changed.");
+        byte[] page = image.Data(image.Resources.Single(resource => resource.Type == "custom-260" && resource.Name == "12"));
+        int pageEnd = Array.IndexOf(page, (byte)'#', 1);
+        var pageText = new StringBuilder(pageEnd - 1);
+        for (int offset = 1; offset < pageEnd;)
+        {
+            if (page[offset] == '\r' && offset + 2 < pageEnd && page[offset + 2] == '\r')
+            { pageText.Append("\r\n"); offset += 4; }
+            else if (page[offset] == '\r') { pageText.Append(' '); offset += 2; }
+            else pageText.Append((char)page[offset++]);
+        }
+        string expectedText = pageText.ToString();
+        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        {
+            byte[] data = Convert.FromHexString(trace.GetProperty("inputDataSegment").GetString()!);
+            Dictionary<ushort, byte[]> records = ReadAllocations(trace.GetProperty("inputAllocations"));
+            var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+            for (int index = 1; index <= byte.MaxValue; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4a66 + index * 2);
+                if (handle != 0 && records.TryGetValue(handle, out byte[]? record))
+                { mapObjects.Add((byte)index, record); objectHandles.Add((byte)index, handle); }
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(
+                new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records),
+                (short)ItemStore.Word(data, 0x0388), (short)ItemStore.Word(data, 0x038a),
+                new(data[0x4e23], data[0x4e22]), mapObjects, objectHandles);
+            var session = new EpisodeTwoStartSession(image, world, importedPartOne: false, showPartOneStory: false,
+                movementAllowed: true, generatedFloorNextHandle: trace.GetProperty("nextHandle").GetUInt16());
+            EpisodeTwoMoveResult move = session.Move(trace.GetProperty("action").GetUInt16());
+            byte[] expectedData = Convert.FromHexString(trace.GetProperty("outputDataSegment").GetString()!);
+            bool shouldOpen = !trace.GetProperty("alreadySeen").GetBoolean();
+            JsonElement[] presentationCalls = trace.GetProperty("storyPageCalls").EnumerateArray().ToArray();
+            bool pageWindowCreated = presentationCalls.Any(call => call.GetProperty("name").GetString() == "CREATEWINDOW");
+            EpisodeTwoStoryView? story = session.Snapshot().Story;
+            int difference = FirstDifference(session.World.Player.Data, expectedData, 0x6000);
+            if (!move.Moved || move.Message is not null || difference >= 0 ||
+                pageWindowCreated != shouldOpen ||
+                (shouldOpen ? story is null || story.Page != 12 || story.HasNext || story.Text != expectedText : story is not null) ||
+                session.World.Player.Data[0x4e40] != 1)
+                throw new InvalidDataException($"C2 page-twelve {trace.GetProperty("label").GetString()} differs: moved={move.Moved}, message='{move.Message}', data={difference:x4}:{(difference < 0 ? (byte)0 : session.World.Player.Data[difference]):x2}/{(difference < 0 ? (byte)0 : expectedData[difference]):x2}, pageWindowCreated={pageWindowCreated}, story={story?.Page}/{story?.HasNext}/textMatch={story?.Text == expectedText}, flag={session.World.Player.Data[0x4e40]}/{expectedData[0x4e40]}.");
+            if (shouldOpen)
+            {
+                byte[] before = session.World.Player.Data.ToArray();
+                try { session.Move(7); throw new InvalidDataException("C2 page-twelve story allowed movement before dismissal."); }
+                catch (NotSupportedException exception) when (exception.Message == "Continue the story before moving.") { }
+                if (!session.World.Player.Data.AsSpan().SequenceEqual(before) || session.AdvanceStory().Story is not null)
+                    throw new InvalidDataException("C2 page-twelve dismissal did not close without changing movement state.");
+            }
+        }
+        Console.WriteLine("PASS C2 level-five page-twelve event: native first-entry/repeat movement, event flag, story text and dismissal match; allocator snapshots are not compared across the native UI boundary.");
+    }
+
+    static void CheckGeneratedSceneInputs(NeImage image)
+    {
+        using Stream inputResource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedSceneInputsOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-scene source inputs are missing.");
+        using MemoryStream inputBytes = new(); inputResource.CopyTo(inputBytes);
+        byte[] compressedInputs = inputBytes.ToArray();
+        if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(compressedInputs)) !=
+            "212d31ebc95344a51a9f09cbcfbb3c87acd04cdb9553b109943cf1cf6c1c75da")
+            throw new InvalidDataException("C2 generated-scene source input fixture changed.");
+        using var inputFile = new MemoryStream(compressedInputs); using var inputGzip = new GZipStream(inputFile, CompressionMode.Decompress);
+        using JsonDocument inputFixture = JsonDocument.Parse(inputGzip); JsonElement root = inputFixture.RootElement;
+        if (root.GetProperty("sceneFixtureSha256").GetString() != GeneratedSceneFixtureHash ||
+            root.GetProperty("frames").GetArrayLength() != 466)
+            throw new InvalidDataException("C2 generated-scene source inputs no longer match the native painter fixture.");
+
+        using Stream sceneResource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-scene painter fixture is missing.");
+        using GZipStream sceneGzip = new(sceneResource, CompressionMode.Decompress);
+        using JsonDocument sceneFixture = JsonDocument.Parse(sceneGzip);
+        foreach (string label in new[] { "level3-shade-story-arrival", "level4-spider-arrival-1", "level5-independent-1" })
+        {
+            JsonElement input = root.GetProperty("frames").EnumerateArray()
+                .Single(frame => frame.GetProperty("label").GetString() == label);
+            JsonElement expected = sceneFixture.RootElement.GetProperty("frames").EnumerateArray()
+                .Single(frame => frame.GetProperty("label").GetString() == label);
+            byte[] data = new byte[0x10000];
+            Convert.FromHexString(input.GetProperty("sourceDataSegment").GetString()!).CopyTo(data, 0);
+            Dictionary<ushort, byte[]> records = ReadAllocations(input.GetProperty("sourceAllocations"));
+            var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0), records);
+            var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+            foreach (JsonElement item in input.GetProperty("sourceObjects").EnumerateArray())
+            {
+                byte index = item.GetProperty("index").GetByte();
+                mapObjects.Add(index, Convert.FromHexString(item.GetProperty("recordHex").GetString()!));
+                objectHandles.Add(index, item.GetProperty("handle").GetUInt16());
+            }
+            var world = new RecoveredEpisodeTwoStartWorld(player, (short)ItemStore.Word(data, 0x0388),
+                (short)ItemStore.Word(data, 0x038a), new(data[0x4e23], data[0x4e22]), mapObjects, objectHandles);
+            string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0cf2, 0x3000)));
+            string actorHash = EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world);
+            string objectHash = EpisodeTwoSceneGraphicsRecovery.GeneratedMapObjectsHash(world);
+            string inputHash = EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data);
+            if (mapHash != input.GetProperty("mapSha256").GetString() ||
+                actorHash != input.GetProperty("creatureRecordsSha256").GetString() ||
+                objectHash != input.GetProperty("sourceObjectsSha256").GetString() ||
+                inputHash != input.GetProperty("sceneInputSha256").GetString())
+                throw new InvalidDataException($"C2 generated-scene source reconstruction {label} differs: map={mapHash}, actors={actorHash}, objects={objectHash}, scene={inputHash}.");
+            bool frameExists = sceneFixture.RootElement.GetProperty("frames").EnumerateArray().Any(frame =>
+                frame.GetProperty("level").GetInt32() == ItemStore.Word(data, 0x0096) &&
+                frame.GetProperty("mapSha256").GetString() == mapHash &&
+                frame.GetProperty("creatureRecordsSha256").GetString() == actorHash &&
+                frame.GetProperty("sourceObjectsSha256").GetString() == objectHash &&
+                frame.GetProperty("sceneInputSha256").GetString() == inputHash &&
+                frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
+                frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
+            if (!frameExists) throw new InvalidDataException($"C2 generated-scene source reconstruction {label} has no painter frame: level={ItemStore.Word(data, 0x0096)}, position=({data[0x4E23]},{data[0x4E22]}), map={mapHash}, actors={actorHash}, objects={objectHash}, scene={inputHash}.");
+            RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+            CompareGeneratedScene(actual, expected, world);
+            if (label == "level4-spider-arrival-1")
+            {
+                data[0x5FFF] ^= 1;
+                RecoveredSceneGraphics composed = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+                CompareGeneratedScene(composed, expected, world);
+            }
+        }
+        Console.WriteLine("PASS C2 generated-scene native inputs: captured level3/4/5 frames match; level-four actorful scene with five floor items also matches generated composition.");
+    }
+
+    static void CheckGeneratedTerrainMosaics(NeImage image)
+    {
+        using Stream resource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedTerrainTilesOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-terrain fixture is missing.");
+        using GZipStream gzip = new(resource, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        foreach (JsonElement native in fixture.RootElement.GetProperty("visibleTerrainMosaicScenes").EnumerateArray())
+        {
+            byte[] data = new byte[0x10000];
+            Convert.FromHexString(native.GetProperty("dataSegment").GetString()!).CopyTo(data, 0);
+            byte objectIndex = native.GetProperty("mapObjectIndex").GetByte();
+            byte[] mapObject = Convert.FromHexString(native.GetProperty("mapObjectRecordHex").GetString()!);
+            ushort mapObjectHandle = native.GetProperty("mapObjectHandle").GetUInt16();
+            var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0),
+                new Dictionary<ushort, byte[]> { [mapObjectHandle] = mapObject.ToArray() });
+            var world = new RecoveredEpisodeTwoStartWorld(player, (short)native.GetProperty("dimensions")[0].GetInt32(),
+                (short)native.GetProperty("dimensions")[1].GetInt32(), new(data[0x4e23], data[0x4e22]),
+                new Dictionary<byte, byte[]> { [objectIndex] = mapObject }, new Dictionary<byte, ushort> { [objectIndex] = mapObjectHandle });
+            RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+            CompareGeneratedScene(actual, native, world);
+        }
+        Console.WriteLine("PASS C2 generated terrain painter: zero-scroll levels3–5 with indexed empty overlay records match three original mixed-map 1088:03e0 streams.");
+    }
+
+    static void CheckGeneratedActorOverlay(NeImage image)
+    {
+        using Stream resource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedTerrainTilesOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-terrain fixture is missing.");
+        using GZipStream gzip = new(resource, CompressionMode.Decompress);
+        using JsonDocument fixture = JsonDocument.Parse(gzip);
+        byte[] creatureDefinitions = image.Data(image.Segments[15]);
+        foreach (string name in new[] { "actorOverlayScene", "mirroredActorOverlayScene" })
+        {
+            JsonElement frame = fixture.RootElement.GetProperty(name);
+            byte[] data = new byte[65536];
+            Convert.FromHexString(frame.GetProperty("dataSegment").GetString()!).CopyTo(data, 0);
+            Dictionary<ushort, byte[]> items = ReadAllocations(frame.GetProperty("allocations"));
+            Dictionary<byte, byte[]> mapObjects = frame.GetProperty("mapObjects").EnumerateArray().ToDictionary(
+                item => item.GetProperty("index").GetByte(), item => Convert.FromHexString(item.GetProperty("recordHex").GetString()!));
+            Dictionary<byte, ushort> objectHandles = frame.GetProperty("mapObjects").EnumerateArray().ToDictionary(
+                item => item.GetProperty("index").GetByte(), item => item.GetProperty("handle").GetUInt16());
+            var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), items);
+            var world = new RecoveredEpisodeTwoStartWorld(player,
+                (short)frame.GetProperty("dimensions")[0].GetInt32(), (short)frame.GetProperty("dimensions")[1].GetInt32(),
+                new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+            JsonElement actorMove = frame.GetProperty("syntheticActorMove");
+            ushort actorHandle = actorMove.GetProperty("handle").GetUInt16();
+            byte[] expectedBefore = Convert.FromHexString(actorMove.GetProperty("inputRecordHex").GetString()!);
+            byte[] expectedAfter = Convert.FromHexString(actorMove.GetProperty("recordAfterHex").GetString()!);
+            byte[] actor = items[actorHandle];
+            bool nativeGate = frame.GetProperty("actorDrawGate").GetBoolean();
+            if (!actor.AsSpan().SequenceEqual(expectedBefore) ||
+                EpisodeTwoEntityGraphicsRules.ShouldDraw(data, actor, creatureDefinitions) != nativeGate)
+                throw new InvalidDataException($"C2 {name} actor fixture input or facing gate differs from native.");
+            RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+            CompareGeneratedScene(actual, frame, world);
+            if (!actor.AsSpan().SequenceEqual(expectedAfter))
+                throw new InvalidDataException($"C2 {name} actor draw did not set the native seen bit in record byte 0x0b.");
+        }
+        Console.WriteLine("PASS C2 generated actor overlays: native standard and mirrored icons appear in initial and actor-list passes; facing gates and seen-bit changes match 1088:08fa.");
+    }
+
+    static void CheckGeneratedFloorContents(NeImage image)
+    {
+        using Stream inputsResource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedSceneInputsOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-scene inputs are missing.");
+        using GZipStream inputsGzip = new(inputsResource, CompressionMode.Decompress);
+        using JsonDocument inputs = JsonDocument.Parse(inputsGzip);
+        JsonElement frame = inputs.RootElement.GetProperty("frames").EnumerateArray()
+            .Single(item => item.GetProperty("label").GetString() == "level3-spider-route-20");
+        using Stream scenesResource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
+            .GetManifestResourceStream("CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz")
+            ?? throw new InvalidDataException("C2 generated-scene painter fixture is missing.");
+        using GZipStream scenesGzip = new(scenesResource, CompressionMode.Decompress);
+        using JsonDocument scenes = JsonDocument.Parse(scenesGzip);
+        JsonElement expected = scenes.RootElement.GetProperty("frames").EnumerateArray()
+            .Single(item => item.GetProperty("label").GetString() == "level3-spider-route-20");
+        byte[] data = new byte[0x10000];
+        Convert.FromHexString(frame.GetProperty("sourceDataSegment").GetString()!).CopyTo(data, 0);
+        Dictionary<ushort, byte[]> records = ReadAllocations(frame.GetProperty("sourceAllocations"));
+        var mapObjects = new Dictionary<byte, byte[]>(); var objectHandles = new Dictionary<byte, ushort>();
+        foreach (JsonElement item in frame.GetProperty("sourceObjects").EnumerateArray())
+        {
+            byte index = item.GetProperty("index").GetByte();
+            mapObjects.Add(index, Convert.FromHexString(item.GetProperty("recordHex").GetString()!));
+            objectHandles.Add(index, item.GetProperty("handle").GetUInt16());
+        }
+        int cellOffset = 0x0CF2 + (19 * 64 + 15) * 3;
+        byte mapIndex = data[cellOffset + 2];
+        byte[] mapObject = mapObjects[mapIndex];
+        ushort containerHandle = ItemStore.Word(mapObject, 2);
+        byte[] container = records[containerHandle];
+        ushort itemHandle = ItemStore.Word(container, 43);
+        byte[] floorItem = records[itemHandle];
+        if (mapIndex != 17 || data[cellOffset + 1] != 2 || ItemStore.Word(container, 36) != 1 ||
+            floorItem[0] != 1 || floorItem[1] != 27 || (floorItem[9] & 1) != 0)
+            throw new InvalidDataException("C2 native floor-item source no longer contains its recorded visible unidentified item.");
+        List<SceneDraw> native = EpisodeTwoSceneGraphicsRecovery.ReadOperations(expected.GetProperty("operations"));
+        if (!native.Contains(new(2, 70, 480, 608, 32, 32)))
+            throw new InvalidDataException("C2 native scene no longer draws floor-item icon70 at the recorded cell.");
+        var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4EF0), records);
+        var world = new RecoveredEpisodeTwoStartWorld(player, 48, 48, new(data[0x4E23], data[0x4E22]), mapObjects, objectHandles);
+        data[0x5FFF] ^= 1;
+        RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+        CompareGeneratedScene(actual, expected, world);
+        Console.WriteLine("PASS C2 generated floor-item overlay: single visible unidentified kind1/subtype27 container draws native icon70 after terrain and before actor/player overlays.");
+    }
+
     static Dictionary<ushort, byte[]> ReadAllocations(JsonElement allocations) => allocations.EnumerateArray()
         .ToDictionary(item => item.GetProperty("handle").GetUInt16(),
             item => Convert.FromHexString(item.GetProperty("hex").GetString()!));
@@ -5366,14 +5618,16 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
     {
         byte[] data = world.Player.Data;
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
-        return fixture.GetProperty("frames").EnumerateArray().Single(frame =>
+        JsonElement[] matches = fixture.GetProperty("frames").EnumerateArray().Where(frame =>
             frame.GetProperty("level").GetInt32() == ItemStore.Word(data, 0x0096) &&
             frame.GetProperty("mapSha256").GetString() == mapHash &&
             frame.GetProperty("creatureRecordsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world) &&
-            frame.GetProperty("sourceObjectsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedMapObjectsHash(world) &&
-            frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) &&
+            frame.GetProperty("sceneInputSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data) &&
             frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
-            frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
+            frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]).ToArray();
+        if (matches.Length != 1)
+            throw new InvalidDataException($"C2 generated-scene frame selection is ambiguous or missing: matches={matches.Length}, level={ItemStore.Word(data, 0x0096)}, map={mapHash}, actors={EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world)}, input={EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data)}, position=({data[0x4E23]},{data[0x4E22]}).");
+        return matches[0];
     }
 
     static void CompareGeneratedScene(RecoveredSceneGraphics actual, JsonElement frame,
@@ -5386,18 +5640,17 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 actual.Scene.Start.X != data[0x4E23] || actual.Scene.Start.Y != data[0x4E22] ||
                 actual.Scene.Cells.Count != width * height)
             throw new InvalidDataException("C2 generated-floor scene dimensions or position differ from native.");
-        List<SceneDraw> expected = [];
-        foreach (JsonElement entry in frame.GetProperty("operations").EnumerateArray())
-        {
-            SceneDraw draw = EpisodeTwoSceneGraphicsRecovery.ReadOperation(entry);
-            if (draw.Kind == 2 && draw.ResourceId is 0x143 or 0x144) continue;
-            expected.Add(draw);
-        }
+        List<SceneDraw> expected = EpisodeTwoSceneGraphicsRecovery.ReadOperations(frame.GetProperty("operations"))
+            .Where(draw => draw.Kind != 2 || draw.ResourceId is not (0x143 or 0x144)).ToList();
         if ((data[0x4E20] & 1) == 0)
             expected.Add(new(2, checked((ushort)(0x144 - (data[0x4E28] == 0 ? 1 : 0))),
                 checked((short)(data[0x4E23] * 32)), checked((short)(data[0x4E22] * 32)), 32, 32));
         if (!actual.Operations.SequenceEqual(expected))
-            throw new InvalidDataException("C2 generated-floor native paint operations changed.");
+        {
+            int mismatch = Enumerable.Range(0, Math.Min(actual.Operations.Count, expected.Count))
+                .FirstOrDefault(index => actual.Operations[index] != expected[index], -1);
+            throw new InvalidDataException($"C2 generated-floor native paint operations changed: counts={actual.Operations.Count}/{expected.Count}, firstDifference={mismatch}, actual={(mismatch >= 0 ? actual.Operations[mismatch] : null)}, expected={(mismatch >= 0 ? expected[mismatch] : null)}, actualWindow={string.Join(";", actual.Operations.Skip(Math.Max(0, mismatch - 2)).Take(5))}, expectedWindow={string.Join(";", expected.Skip(Math.Max(0, mismatch - 2)).Take(5))}.");
+        }
     }
 
     static bool IsViewBuffer(byte[] data, ushort handle)

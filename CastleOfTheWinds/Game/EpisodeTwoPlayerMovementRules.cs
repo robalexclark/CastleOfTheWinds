@@ -6,7 +6,8 @@ public static class EpisodeTwoPlayerMovementRules
 {
     internal static bool MoveGeneratedDungeonFloorStep(Span<byte> data, ReadOnlySpan<byte> tileDefinitions,
         ReadOnlySpan<byte> tileRevealMarkers, ushort action,
-        bool allowSpikeTrap = false, bool allowFloorObject = false, bool allowCapturedRouteDoor = false,
+        bool allowSpikeTrap = false, bool allowFloorObject = false, bool allowStoryPageTwelve = false,
+        bool allowCapturedRouteDoor = false,
         bool allowCapturedLevelThirteenMove = false, bool allowCapturedLevelNineteenMove = false,
         bool allowCapturedLevelTwentyMove = false, bool allowCapturedLevelFourteenMove = false,
         bool advanceCalendar = true,
@@ -41,7 +42,8 @@ public static class EpisodeTwoPlayerMovementRules
             (tile == 1 || allowCapturedLevelNineteenMove && level == 19 && tile == 31) &&
             flags == 0x2e && data[cell + 2] == 0;
         if ((!allowSpikeTrap && !capturedRouteDoor && (data[cell + 2] != 0 && !allowFloorObject || (flags & 0x09) != 0 && flags != 0x2c)) ||
-            (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) || tile == 0x0D)
+            (allowSpikeTrap && (tile != 0x22 || data[cell + 2] == 0 || (flags & 1) == 0)) ||
+            (tile == 0x0D && !allowStoryPageTwelve))
             throw new NotSupportedException("C2 generated-floor movement through objects, events or traps is not recovered.");
         if (tile != 0x10 && !TerrainRules.CanEnter(2, tile, tileDefinitions[tile], data[0x411F + tile], 0)) return false;
         ushort actionTime = tile == 0x10 ? (ushort)100 : (ushort)50;

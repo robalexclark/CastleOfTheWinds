@@ -12,6 +12,8 @@ public static class EpisodeTwoSceneGraphicsRecovery
     const string LevelOneFixtureName = "CastleOfTheWinds.EpisodeTwoLevelOneSceneOracle.gz";
     const string LevelTwoFixtureName = "CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz";
     const string GeneratedFixtureName = "CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz";
+    const string GeneratedTerrainFixtureName = "CastleOfTheWinds.EpisodeTwoGeneratedTerrainTilesOracle.gz";
+    const string GeneratedTerrainFixtureHash = "c8a99d057d064ff95748fe139a0bf67cd33ef58cf395fd6cc294c50c103e0a69";
     const string PostApplicationSaveMapHash = "ddd60b9804138761e60c667b0e987019c848915a3f6319c51a91f653db936bf9";
     const string PostApplicationSaveOperationsHash = "3299477f8e643ac36d7788b768ac8e8e91a194b2e6e4a458ff695dbcfdfdb025";
     const string ColdApplicationSaveMapHash = "e1ab12123e614abee4e4959755e692b40c12d6c93b4c2b19db4900582216487d";
@@ -43,7 +45,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
         byte[] data = world.Player.Data;
         ushort level = Word(data, 0x96);
         if (level > 5)
-            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 479 captured generated-floor states.");
+            throw new NotSupportedException("Episode Two scene rendering is recovered only for fixed levels zero and one, captured level-two states, and 466 captured generated-floor states.");
         bool generated = level is >= 3 and <= 5;
         using JsonDocument fixture = generated ? ReadGeneratedFixture(image) : ReadFixture(image, level);
         JsonElement root = fixture.RootElement;
@@ -52,24 +54,58 @@ public static class EpisodeTwoSceneGraphicsRecovery
         string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0CF2, 0x3000)));
         JsonElement paint = root;
         JsonElement expectedObjects = generated ? default : root.GetProperty("objects");
+        List<SceneDraw>? composedGeneratedTerrain = null;
+        Dictionary<ushort, SceneBrush>? composedTerrainBrushes = null;
+        List<byte[]> composedActorsToMarkSeen = [];
         if (generated)
         {
+            paint = default;
             string creatureHash = GeneratedCreatureRecordsHash(world);
-            paint = root.GetProperty("frames").EnumerateArray().FirstOrDefault(frame =>
+            string gameDataHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000)));
+            JsonElement[] exactFrames = root.GetProperty("frames").EnumerateArray().Where(frame =>
                 frame.GetProperty("level").GetInt32() == level &&
                 frame.GetProperty("mapSha256").GetString() == mapHash &&
                 frame.GetProperty("creatureRecordsSha256").GetString() == creatureHash &&
                 frame.GetProperty("sourceObjectsSha256").GetString() == GeneratedMapObjectsHash(world) &&
-                frame.GetProperty("gameDataSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0, 0x6000))) &&
+                frame.GetProperty("gameDataSha256").GetString() == gameDataHash &&
+                frame.GetProperty("sceneInputSha256").GetString() == GeneratedSceneInputHash(data) &&
                 frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
-                frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
+                frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]).ToArray();
+            JsonElement[] matchingFrames = root.GetProperty("frames").EnumerateArray().Where(frame =>
+                frame.GetProperty("level").GetInt32() == level &&
+                frame.GetProperty("mapSha256").GetString() == mapHash &&
+                frame.GetProperty("creatureRecordsSha256").GetString() == creatureHash &&
+                frame.GetProperty("sceneInputSha256").GetString() == GeneratedSceneInputHash(data) &&
+                frame.GetProperty("nativeSelectObjectTrace").ValueKind == JsonValueKind.Null &&
+                frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
+                frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]).ToArray();
+            if (exactFrames.Length == 1) paint = exactFrames[0];
+            else if (exactFrames.Length > 1)
+                throw new NotSupportedException("Episode Two generated-floor scene has multiple exact native painter frames.");
+            else if (matchingFrames.Length == 1) paint = matchingFrames[0];
+            else if (matchingFrames.Length > 1)
+                throw new NotSupportedException("Episode Two generated-floor scene frame is ambiguous without its native map-object and floor-buffer state.");
             if (paint.ValueKind == JsonValueKind.Undefined)
-                throw new NotSupportedException("Episode Two generated-floor scene rendering is recovered only for the 479 captured level-three, level-four, and level-five states.");
-            ValidateGeneratedOperations(paint);
-            JsonElement dimensions = paint.GetProperty("dimensions");
-            width = dimensions[0].GetInt32();
-            height = dimensions[1].GetInt32();
-            expectedObjects = paint.GetProperty("objects");
+            {
+                if (!CanComposeGeneratedTerrain(image, world))
+                    throw new NotSupportedException("C2 generated-floor scenes require an exact native painter frame or zero-scroll normal-color terrain with recovered actors and no visible floor contents.");
+                using JsonDocument terrainFixture = ReadGeneratedTerrainFixture(image);
+                (composedGeneratedTerrain, composedTerrainBrushes, composedActorsToMarkSeen) =
+                    ComposeGeneratedTerrain(image, world, terrainFixture.RootElement);
+                width = world.Width;
+                height = world.Height;
+            }
+            else
+            {
+                if (paint.TryGetProperty("nativeSelectObjectTrace", out JsonElement selection) &&
+                    selection.ValueKind != JsonValueKind.Null)
+                    throw new NotSupportedException($"Episode Two scene {paint.GetProperty("label").GetString()} depends on an unresolved Win16 GDI selection handle.");
+                ValidateGeneratedOperations(paint);
+                JsonElement dimensions = paint.GetProperty("dimensions");
+                width = dimensions[0].GetInt32();
+                height = dimensions[1].GetInt32();
+                expectedObjects = paint.GetProperty("objects");
+            }
         }
         else if (level == 2)
         {
@@ -172,7 +208,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             throw new NotSupportedException($"Episode Two level{level} scene dimensions differ from the captured native map.");
         SceneCell[] cells = new SceneCell[world.Width * world.Height];
         List<SceneObject> objects = [];
-        Dictionary<byte, byte[]> generatedObjects = generated
+        Dictionary<byte, byte[]> generatedObjects = generated && paint.ValueKind != JsonValueKind.Undefined
             ? expectedObjects.EnumerateArray().ToDictionary(item => item.GetProperty("index").GetByte(),
                 item => Convert.FromHexString(item.GetProperty("recordHex").GetString()!))
             : [];
@@ -193,9 +229,10 @@ public static class EpisodeTwoSceneGraphicsRecovery
 
         List<SceneDraw> operations = [];
         ushort playerIcon = checked((ushort)(0x144 - (data[0x4E28] == 0 ? 1 : 0)));
-        foreach (JsonElement entry in paint.GetProperty("operations").EnumerateArray())
+        if (composedGeneratedTerrain is not null)
+            operations.AddRange(composedGeneratedTerrain);
+        else foreach (SceneDraw draw in ReadOperations(paint.GetProperty("operations")))
         {
-            SceneDraw draw = ReadOperation(entry);
             if (draw.Kind == 2 && draw.ResourceId is 0x143 or 0x144) continue;
             operations.Add(draw);
         }
@@ -207,7 +244,9 @@ public static class EpisodeTwoSceneGraphicsRecovery
         }
 
         Dictionary<ushort, SceneBrush> brushes = [];
-        foreach (JsonElement item in paint.GetProperty("brushes").EnumerateArray())
+        if (composedTerrainBrushes is not null)
+            brushes = composedTerrainBrushes;
+        else foreach (JsonElement item in paint.GetProperty("brushes").EnumerateArray())
         {
             ushort id = checked((ushort)item.GetProperty("id").GetInt32());
             string kind = item.GetProperty("kind").GetString()!;
@@ -224,9 +263,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             if (brush.BitmapResourceId is ushort bitmap)
                 assets.Add(new(1, brush.Id, ResourceIndex(image, "bitmap", bitmap)));
         foreach (var key in operations.Where(draw => draw.Kind is 2 or 3).Select(draw => (draw.Kind, draw.ResourceId)).Distinct())
+        {
+            if (key.Kind == 3 && key.ResourceId == 0)
+                throw new NotSupportedException("Episode Two scene rendering cannot resolve the native bitmap handle used by this blit.");
             assets.Add(new(key.Kind, key.ResourceId, key.Kind == 2
                 ? IconResourceIndex(image, key.ResourceId)
                 : ResourceIndex(image, "bitmap", key.ResourceId)));
+        }
 
         string[] limitations = level switch
         {
@@ -237,10 +280,13 @@ public static class EpisodeTwoSceneGraphicsRecovery
             2 => ["Native C2 level-two paint operations cover captured corridor, hallway, Huge Ogre routes and the seeded east-room route through Carrion Creeper's wake, first due attack, cooldown, six due pursuit moves, captured west/south/east continuation, three northward steps, north-wall stop, east-room return, south exit, 20 westward moves, species19's wake, and three north/east west-room steps at zero scroll and normal color; the player icon uses live session position.",
                   "The west-facing Carrion Creeper's compatible-bitmap sequences are normalized from the captured 1088:08fa SRCCOPY parameters as horizontal reflections, preserving whether terrain icon33 is drawn; original Windows bitmap pixels remain unverified.",
                   "The 25 by 25 full-map viewport is synthetic. Other level-two maps, original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."],
+            _ when composedGeneratedTerrain is not null => ["Native C2 1088:03e0 terrain row fills and visible tile dispatch are composed from original 1088:0756/08fa instruction paths for zero-scroll, normal-color generated maps; visible actors use the recovered standard icon path and native actor-list repaint order.",
+                  "Actor-compatible-bitmap composites are reduced only for the captured fill/tile-icon/mirrored-creature-icon pattern. Floor-content overlays, other composites, unobserved terrain/flag combinations, scrolling, partial invalidation and Windows GDI/browser pixel equivalence remain unrecovered."],
             _ => ["Native C2 1088:03e0 paint operations cover only exact captured generated-floor states for this level. Other seeds, maps, actor states and positions remain explicitly unsupported.",
                   "The full-map viewport is synthetic; original window sizing, scrolling, Windows GDI pixels and browser equivalence remain unrecovered."]
         };
         var scene = new RecoveredOpeningScene(world.Width, world.Height, new(data[0x4E23], data[0x4E22]), cells, objects, limitations);
+        foreach (byte[] actor in composedActorsToMarkSeen) actor[11] |= 1;
         return new(scene, operations, assets, brushes.Values.OrderBy(brush => brush.Id).ToArray(), limitations);
     }
 
@@ -348,9 +394,11 @@ public static class EpisodeTwoSceneGraphicsRecovery
         using GZipStream gzip = new(resource, CompressionMode.Decompress);
         JsonDocument fixture = JsonDocument.Parse(gzip);
         JsonElement root = fixture.RootElement;
+        JsonElement excluded = root.GetProperty("sceneInputExcludedRanges");
         if (root.GetProperty("sourceSha256").GetString() != image.Sha256 ||
-            root.GetProperty("frames").GetArrayLength() != 479 ||
-            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 479 ||
+            root.GetProperty("frames").GetArrayLength() != 466 ||
+            root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("label").GetString()).Distinct().Count() != 466 ||
+            excluded.GetArrayLength() != 1 || excluded[0][0].GetInt32() != 0x4E02 || excluded[0][1].GetInt32() != 8 ||
             !root.GetProperty("frames").EnumerateArray().Select(frame => frame.GetProperty("level").GetInt32())
                 .All(level => level is 3 or 4 or 5))
         {
@@ -372,6 +420,284 @@ public static class EpisodeTwoSceneGraphicsRecovery
             }
         }
         return fixture;
+    }
+
+    static bool CanComposeGeneratedTerrain(NeImage image, RecoveredEpisodeTwoStartWorld world)
+    {
+        byte[] data = world.Player.Data;
+        ushort level = Word(data, 0x96);
+        if (level is < 3 or > 5 || Word(data, 0x3D92) != 0 || Word(data, 0x4CEE) != 0 ||
+            data[0x04D6] != 0 || data[0x04D8] != 0 || Word(data, 0x0388) != world.Width ||
+            Word(data, 0x038A) != world.Height || world.Width != world.Height ||
+            world.Width != (level == 3 ? 48 : level == 4 ? 56 : 64) ||
+            Word(data, 0x3D96 + level * 36) != 2) return false;
+        ushort actorListHandle = Word(data, 0x4FD2);
+        byte[]? actorList = null;
+        ushort actorCount = 0;
+        if (actorListHandle != 0)
+        {
+            if (!world.Player.Items.TryGetValue(actorListHandle, out actorList) || actorList.Length < 4) return false;
+            actorCount = Word(actorList, 0);
+            if (actorList.Length < 4 + actorCount * 2) return false;
+        }
+        Dictionary<ushort, MapPosition> actorPositions = [];
+        for (int index = 0; index < actorCount; index++)
+        {
+            ushort handle = Word(actorList!, 4 + index * 2);
+            if (!world.Player.Items.TryGetValue(handle, out byte[]? actor) || actor.Length < 24 ||
+                !actorPositions.TryAdd(handle, new(actor[23], actor[22]))) return false;
+        }
+        HashSet<ushort> linkedActors = [];
+        for (int y = 0; y < world.Height; y++)
+            for (int x = 0; x < world.Width; x++)
+            {
+                byte index = data[0x0CF2 + (y * 64 + x) * 3 + 2];
+                if (index == 0) continue;
+                if (!world.MapObjects.TryGetValue(index, out byte[]? mapObject) || mapObject.Length != 8) return false;
+                if ((data[0x0CF2 + (y * 64 + x) * 3 + 1] & 2) != 0 &&
+                    !TryReadFloorIcon(image, world.Player.Items, data, Word(mapObject, 2), out _)) return false;
+                ushort actorHandle = Word(mapObject, 0);
+                if (actorHandle == 0) continue;
+                if (!actorPositions.TryGetValue(actorHandle, out MapPosition position) ||
+                    position.X != x || position.Y != y || !linkedActors.Add(actorHandle)) return false;
+            }
+        return linkedActors.SetEquals(actorPositions.Keys);
+    }
+
+    static bool TryReadFloorIcon(NeImage image, IReadOnlyDictionary<ushort, byte[]> items, byte[] data,
+        ushort containerHandle, out ushort icon)
+    {
+        icon = 0;
+        if (containerHandle == 0) return true;
+        if (!items.TryGetValue(containerHandle, out byte[]? container) || container.Length < 40 ||
+            (container[9] & 128) == 0) return false;
+        ushort count = Word(container, 36), capacity = Word(container, 38);
+        if (count > capacity || container.Length < 40 + capacity * 5) return false;
+        if (count == 0) return true;
+        ReadOnlySpan<byte> item = [];
+        if (count == 1)
+        {
+            ushort itemHandle = Word(container, 43);
+            if (itemHandle != 0 && (!items.TryGetValue(itemHandle, out byte[]? record) || record.Length < 10)) return false;
+            if (itemHandle != 0) item = items[itemHandle];
+        }
+        icon = EpisodeTwoItemGraphicsRules.ReadIcon(image, item, data);
+        try { _ = IconResourceIndex(image, icon); }
+        catch (NotSupportedException) { return false; }
+        return true;
+    }
+
+    static JsonDocument ReadGeneratedTerrainFixture(NeImage image)
+    {
+        using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedTerrainFixtureName)
+            ?? throw new InvalidDataException("The recovered Episode Two generated-terrain fixture is missing.");
+        using MemoryStream compressed = new(); resource.CopyTo(compressed);
+        byte[] bytes = compressed.ToArray();
+        if (image.Sha256 != "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e" ||
+            Convert.ToHexStringLower(SHA256.HashData(bytes)) != GeneratedTerrainFixtureHash)
+            throw new InvalidDataException("Episode Two generated-terrain fixture identity changed.");
+        using MemoryStream input = new(bytes); using GZipStream gzip = new(input, CompressionMode.Decompress);
+        JsonDocument fixture = JsonDocument.Parse(gzip);
+        if (fixture.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256 ||
+            fixture.RootElement.GetProperty("visibleTerrainMosaicScenes").GetArrayLength() != 3)
+        {
+            fixture.Dispose();
+            throw new InvalidDataException("Episode Two generated-terrain fixture contents changed.");
+        }
+        return fixture;
+    }
+
+    static (List<SceneDraw> Operations, Dictionary<ushort, SceneBrush> Brushes, List<byte[]> ActorsToMarkSeen) ComposeGeneratedTerrain(
+        NeImage image, RecoveredEpisodeTwoStartWorld world, JsonElement fixture)
+    {
+        byte[] data = world.Player.Data;
+        ushort level = Word(data, 0x96);
+        byte[] creatureDefinitions = image.Data(image.Segments[15]);
+        byte[] terrainDefinitions = image.Data(image.Segments[17]);
+        Dictionary<int, (byte[] Record, ushort Icon, bool Mirrored)> visibleActorsByCell = [];
+        List<(int Cell, byte[] Record, ushort Icon, bool Mirrored)> visibleActorsInRosterOrder = [];
+        Dictionary<int, ushort> visibleFloorIcons = [];
+        List<byte[]> actorsToMarkSeen = [];
+        ushort actorListHandle = Word(data, 0x4FD2);
+        if (actorListHandle != 0)
+        {
+            byte[] actorList = world.Player.Items[actorListHandle];
+            ushort actorCount = Word(actorList, 0);
+            Dictionary<ushort, int> actorCells = [];
+            for (int y = 0; y < world.Height; y++)
+                for (int x = 0; x < world.Width; x++)
+                {
+                    byte index = data[0x0CF2 + (y * 64 + x) * 3 + 2];
+                    if (index == 0) continue;
+                    byte[] mapObject = world.MapObjects[index];
+                    ushort handle = Word(mapObject, 0);
+                    if (handle != 0) actorCells.Add(handle, y * 64 + x);
+                }
+            for (int index = 0; index < actorCount; index++)
+            {
+                ushort handle = Word(actorList, 4 + index * 2);
+                byte[] actor = world.Player.Items[handle];
+                int cell = actorCells[handle], x = cell % 64, y = cell / 64;
+                if (!EpisodeTwoEntityGraphicsRules.IsVisible(data, new((short)x, (short)y), actor[1],
+                        creatureDefinitions, terrainDefinitions, mapMode: true)) continue;
+                bool mirrored = EpisodeTwoEntityGraphicsRules.ShouldDraw(data, actor, creatureDefinitions);
+                ushort icon = EpisodeTwoEntityGraphicsRules.ReadIconResourceId(creatureDefinitions, actor[1]);
+                visibleActorsByCell.Add(cell, (actor, icon, mirrored));
+                visibleActorsInRosterOrder.Add((cell, actor, icon, mirrored));
+                actorsToMarkSeen.Add(actor);
+            }
+        }
+        for (int y = 0; y < world.Height; y++)
+            for (int x = 0; x < world.Width; x++)
+            {
+                int cell = y * 64 + x, offset = 0x0CF2 + cell * 3;
+                byte objectIndex = data[offset + 2];
+                if ((data[offset + 1] & 2) == 0 || objectIndex == 0) continue;
+                if (!TryReadFloorIcon(image, world.Player.Items, data,
+                        Word(world.MapObjects[objectIndex], 2), out ushort icon))
+                    throw new NotSupportedException("C2 visible floor contents have an unrecovered item record or icon.");
+                if (icon != 0) visibleFloorIcons.Add(cell, icon);
+            }
+        var recipes = fixture.GetProperty("tiles").EnumerateArray()
+            .Where(tile => tile.GetProperty("level").GetUInt16() == level)
+            .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte()));
+        var objectRecipes = fixture.GetProperty("mapObjectOverrides").EnumerateArray()
+            .Where(tile => tile.GetProperty("level").GetUInt16() == level)
+            .ToDictionary(tile => (tile.GetProperty("terrain").GetByte(), tile.GetProperty("flags").GetByte(),
+                tile.GetProperty("mapObjectFlags").GetByte()));
+        JsonElement blank = fixture.GetProperty("emptyGeneratedScenes").EnumerateArray()
+            .Single(scene => scene.GetProperty("level").GetUInt16() == level);
+        ushort background = checked((ushort)blank.GetProperty("operations")[0][1].GetInt32());
+        Dictionary<ushort, SceneBrush> brushes = [];
+        List<SceneDraw> operations = [];
+        void AddBrushes(JsonElement recipe)
+        {
+            foreach (JsonElement item in recipe.GetProperty("brushes").EnumerateArray())
+            {
+                string kind = item.GetProperty("kind").GetString()!;
+                ushort id = checked((ushort)item.GetProperty("id").GetInt32());
+                if (kind == "pen") continue;
+                SceneBrush brush = kind switch
+                {
+                    "color" => new(id, Color(item.GetProperty("value").GetInt32()), null),
+                    "bitmap" => new(id, null, checked((ushort)item.GetProperty("value").GetInt32())),
+                    _ => throw new InvalidDataException($"Unknown Episode Two terrain brush kind {kind}.")
+                };
+                if (brushes.TryGetValue(id, out SceneBrush? existing) && existing != brush)
+                    throw new InvalidDataException($"Conflicting Episode Two terrain brush {id}.");
+                brushes[id] = brush;
+            }
+        }
+        void AddRecipe(JsonElement recipe, int x, int y)
+        {
+            foreach (SceneDraw draw in recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation))
+                operations.Add(draw with { X = checked((short)(draw.X + x * 32)), Y = checked((short)(draw.Y + y * 32)) });
+            AddBrushes(recipe);
+        }
+        void AddActorIcon(ushort icon, int x, int y, bool mirrored)
+        {
+            if (icon != 0) operations.Add(new(2, icon, checked((short)(x * 32)), checked((short)(y * 32)), 32, 32, mirrored));
+        }
+        void AddActorTile(JsonElement recipe, int x, int y, ushort icon, bool mirrored, ushort floorIcon = 0)
+        {
+            if (mirrored)
+            {
+                if (floorIcon != 0)
+                    throw new NotSupportedException("C2 floor contents on a mirrored actor tile require an uncaptured native composite.");
+                SceneDraw[] draws = recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation).ToArray();
+                if (draws.Length != 2 || draws[0].Kind != 1 || draws[0].Width != 32 || draws[0].Height != 32 ||
+                    draws[1].Kind != 2 || draws[1].Width != 32 || draws[1].Height != 32)
+                    throw new NotSupportedException("C2 generated-floor mirrored actor composite requires an uncaptured tile pattern.");
+            }
+            AddRecipe(recipe, x, y);
+            if (floorIcon != 0) AddActorIcon(floorIcon, x, y, false);
+            AddActorIcon(icon, x, y, mirrored);
+        }
+        for (int y = 0; y < world.Height; y++)
+        {
+            int x = 0;
+            while (x < world.Width)
+            {
+                int offset = 0x0CF2 + (y * 64 + x) * 3;
+                byte terrain = data[offset], flags = data[offset + 1];
+                if ((flags & 2) == 0)
+                {
+                    int start = x++;
+                    while (x < world.Width && (data[0x0CF2 + (y * 64 + x) * 3 + 1] & 2) == 0) x++;
+                    operations.Add(new(1, background, checked((short)(start * 32)), checked((short)(y * 32)),
+                        checked((short)((x - start) * 32)), 32));
+                    continue;
+                }
+                if (terrain <= 15 && data[offset + 2] == 0)
+                {
+                    int start = x++;
+                    while (x < world.Width)
+                    {
+                        int next = 0x0CF2 + (y * 64 + x) * 3;
+                        if ((data[next + 1] & 2) == 0 || data[next] != terrain || data[next + 2] != 0) break;
+                        x++;
+                    }
+                    if (!recipes.TryGetValue((terrain, (byte)2), out JsonElement recipe))
+                        throw new NotSupportedException($"C2 terrain tile {terrain}/2 has no native base-fill recipe.");
+                    SceneDraw[] draws = recipe.GetProperty("operations").EnumerateArray().Select(ReadOperation).ToArray();
+                    if (draws.Length != 1 || draws[0].Kind != 1 || draws[0].Width != 32 || draws[0].Height != 32)
+                        throw new InvalidDataException($"C2 ordinary terrain tile {terrain} no longer has its native single-fill operation.");
+                    SceneDraw draw = draws[0] with { X = checked((short)(start * 32)), Y = checked((short)(y * 32)),
+                        Width = checked((short)((x - start) * 32)) };
+                    operations.Add(draw);
+                    AddBrushes(recipe);
+                    continue;
+                }
+                if (!recipes.TryGetValue((terrain, flags), out JsonElement special))
+                    throw new NotSupportedException($"C2 visible terrain tile {terrain}/{flags} has no native painter recipe.");
+                JsonElement tileRecipe = special;
+                byte objectIndex = data[offset + 2];
+                if (objectIndex != 0)
+                {
+                    byte[] mapObject = world.MapObjects[objectIndex];
+                    if (mapObject.Length != 8) throw new NotSupportedException("C2 map-object terrain selector has an unrecovered record shape.");
+                    if (objectRecipes.TryGetValue((terrain, flags, (byte)(mapObject[4] & 0x7f)), out JsonElement objectRecipe))
+                        tileRecipe = objectRecipe;
+                    else if (level == 4 && terrain == 34 && flags == 3 && Word(mapObject, 2) != 0)
+                        throw new NotSupportedException("C2 level-four terrain 34/3 map-object selector flags are unrecovered.");
+                }
+                int cell = y * 64 + x;
+                visibleFloorIcons.TryGetValue(cell, out ushort floorIcon);
+                if (visibleActorsByCell.TryGetValue(cell, out var actorAtCell))
+                    AddActorTile(tileRecipe, x, y, actorAtCell.Icon, actorAtCell.Mirrored, floorIcon);
+                else
+                {
+                    AddRecipe(tileRecipe, x, y);
+                    if (floorIcon != 0) AddActorIcon(floorIcon, x, y, false);
+                }
+                x++;
+            }
+        }
+        foreach ((int cell, _, ushort icon, bool mirrored) in visibleActorsInRosterOrder)
+        {
+            int x = cell % 64, y = cell / 64;
+            int offset = 0x0CF2 + cell * 3;
+            if ((data[offset + 1] & 2) == 0 || !recipes.TryGetValue((data[offset], data[offset + 1]), out JsonElement recipe))
+                throw new NotSupportedException("C2 visible actor repaint requires an uncaptured terrain tile recipe.");
+            AddActorTile(recipe, x, y, icon, mirrored);
+        }
+        if (!brushes.ContainsKey(background))
+        {
+            JsonElement brush = blank.GetProperty("brushes").EnumerateArray()
+                .Single(item => item.GetProperty("id").GetUInt16() == background);
+            brushes.Add(background, new(background, Color(brush.GetProperty("value").GetInt32()), null));
+        }
+        if (operations.Any(draw => draw.Kind == 1 && !brushes.ContainsKey(draw.ResourceId)))
+            throw new NotSupportedException("C2 terrain composition uses a background brush outside the captured native brush catalog.");
+        return (operations, brushes, actorsToMarkSeen);
+    }
+
+    internal static string GeneratedSceneInputHash(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 0x6000) throw new ArgumentException("Expected C2 scene data.", nameof(data));
+        byte[] input = data[..0x6000].ToArray();
+        input.AsSpan(0x4E02, 8).Clear();
+        return Convert.ToHexStringLower(SHA256.HashData(input));
     }
 
     static void ValidateGeneratedOperations(JsonElement record)
@@ -397,6 +723,16 @@ public static class EpisodeTwoSceneGraphicsRecovery
     internal static SceneDraw ReadOperation(JsonElement entry)
     {
         int length = entry.GetArrayLength();
+        if (length == 12)
+        {
+            if (entry[0].GetInt32() != 3)
+                throw new InvalidDataException("Episode Two scene fixture contains an unsupported native GDI operation.");
+            bool mirroredNativeBitmap = entry[6].GetInt32() == 31 && entry[7].GetInt32() == 0 &&
+                entry[8].GetInt32() == 0xffe0 && entry[9].GetInt32() == 32;
+            return new(3, checked((ushort)entry[1].GetInt32()), checked((short)entry[2].GetInt32()),
+                checked((short)entry[3].GetInt32()), checked((short)entry[4].GetInt32()),
+                checked((short)entry[5].GetInt32()), mirroredNativeBitmap);
+        }
         if (length is not (6 or 7 or 8 or 9))
             throw new InvalidDataException("Episode Two scene fixture contains an unsupported drawing operation.");
         bool mirrored = false;
@@ -423,6 +759,57 @@ public static class EpisodeTwoSceneGraphicsRecovery
         return new(checked((byte)entry[0].GetInt32()), checked((ushort)entry[1].GetInt32()),
             checked((short)entry[2].GetInt32()), checked((short)entry[3].GetInt32()),
             checked((short)entry[4].GetInt32()), checked((short)entry[5].GetInt32()), mirrored, patternX, patternY);
+    }
+
+    internal static List<SceneDraw> ReadOperations(JsonElement entries)
+    {
+        JsonElement.ArrayEnumerator operations = entries.EnumerateArray();
+        JsonElement[] rows = operations.ToArray();
+        List<SceneDraw> result = [];
+        for (int i = 0; i < rows.Length;)
+        {
+            if (i + 4 < rows.Length && TryReadCompatibleIconComposite(rows, i, out SceneDraw[] composite))
+            {
+                result.AddRange(composite);
+                i += 5;
+                continue;
+            }
+            SceneDraw draw = ReadOperation(rows[i++]);
+            if (draw.Kind == 3 && draw.ResourceId == 0)
+                throw new NotSupportedException("Episode Two scene rendering cannot resolve this native compatible-bitmap sequence.");
+            result.Add(draw);
+        }
+        return result;
+    }
+
+    static bool TryReadCompatibleIconComposite(JsonElement[] rows, int index, out SceneDraw[] composite)
+    {
+        composite = [];
+        SceneDraw fill = ReadOperation(rows[index]);
+        SceneDraw baseIcon = ReadOperation(rows[index + 1]);
+        SceneDraw firstCopy = ReadOperation(rows[index + 2]);
+        SceneDraw overlay = ReadOperation(rows[index + 3]);
+        SceneDraw finalCopy = ReadOperation(rows[index + 4]);
+        if (fill.Kind != 1 || fill.X != 0 || fill.Y != 0 || fill.Width != 32 || fill.Height != 32 ||
+            baseIcon.Kind != 2 || baseIcon.X != 0 || baseIcon.Y != 0 || baseIcon.Width != 32 || baseIcon.Height != 32 ||
+            firstCopy.Kind != 3 || firstCopy.ResourceId != 0 || firstCopy.X != 0 || firstCopy.Y != 0 ||
+            !firstCopy.Mirrored || overlay.Kind != 2 || overlay.X != 0 || overlay.Y != 0 ||
+            overlay.Width != 32 || overlay.Height != 32 || finalCopy.Kind != 3 || finalCopy.ResourceId != 0 ||
+            !finalCopy.Mirrored || firstCopy.Width != finalCopy.Width || firstCopy.Height != finalCopy.Height ||
+            rows[index + 2][6].GetInt32() != rows[index + 4][6].GetInt32() ||
+            rows[index + 2][7].GetInt32() != rows[index + 4][7].GetInt32() ||
+            rows[index + 2][8].GetInt32() != rows[index + 4][8].GetInt32() ||
+            rows[index + 2][9].GetInt32() != rows[index + 4][9].GetInt32() ||
+            rows[index + 2][10].GetInt32() != 32 || rows[index + 2][11].GetInt32() != 204 ||
+            rows[index + 4][10].GetInt32() != 32 || rows[index + 4][11].GetInt32() != 204)
+            return false;
+        composite =
+        [
+            fill with { X = finalCopy.X, Y = finalCopy.Y },
+            baseIcon with { X = finalCopy.X, Y = finalCopy.Y },
+            overlay with { X = finalCopy.X, Y = finalCopy.Y, Mirrored = true }
+        ];
+        return true;
     }
 
     internal static string CreatureRecordsHash(RecoveredEpisodeTwoStartWorld world, ReadOnlySpan<byte> data)
@@ -500,7 +887,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
     {
         int index = image.Resources.FindIndex(resource => resource.Type == type &&
             resource.Name == id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (index < 0) throw new InvalidDataException($"Missing original {type} resource {id}.");
+        if (index < 0) throw new NotSupportedException($"Episode Two scene rendering cannot map native {type} value {id} to an original resource.");
         return index;
     }
 

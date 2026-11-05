@@ -3391,6 +3391,7 @@ public sealed class EpisodeTwoStartSession
         bool supportedSpikeTrap = false;
         bool randomTrapdoor = false;
         bool capturedFallingTrapdoor = false;
+        bool storyPageTwelve = false;
         bool capturedLevelSixPoisonGas = capturedLevelSixFreshEntry &&
             CapturedLevelSixPoisonGasInputs.Contains($"{levelSixDataHash}:{levelSixHeapHash}");
         bool allowFloorObject = false;
@@ -3405,6 +3406,14 @@ public sealed class EpisodeTwoStartSession
         {
             int cell = 0x0cf2 + (target.Y * 64 + target.X) * 3;
             byte objectIndex = data[cell + 2];
+            if (data[cell] == 0x0d)
+            {
+                if (Word(data, 0x0096) != 5 || data[cell + 1] != 6 || objectIndex != 0)
+                    throw new NotSupportedException("C2 generated-floor page-twelve event tile variant is not recovered.");
+                storyPageTwelve = data[0x4e40] == 0;
+                if (storyPageTwelve) _ = ReadStoryPage(image, 12);
+                data[0x4e40] = 1;
+            }
             if ((capturedLevelTwentyTenthFrontier || capturedLevelTwentyEleventhFrontier) &&
                 Word(data, 0x0096) == 20 && Word(data, 0x4FD2) != 0)
             {
@@ -3559,7 +3568,9 @@ public sealed class EpisodeTwoStartSession
             queuedActionFromActorTurn |= queuedActionBefore == 0 && Word(data, 0x023a) == 0x39;
         }
         if (!EpisodeTwoPlayerMovementRules.MoveGeneratedDungeonFloorStep(data, tileDefinitions, tileRevealMarkers, action,
-                supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject, allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
+                supportedSpikeTrap || randomTrapdoor || capturedFallingTrapdoor, allowFloorObject,
+                allowStoryPageTwelve: destination is { } eventTarget && data[0x0cf2 + (eventTarget.Y * 64 + eventTarget.X) * 3] == 0x0d,
+                allowCapturedRouteDoor: capturedLevelTwelveRouteTurn,
                 allowCapturedLevelThirteenMove: Word(data, 0x0096) == 13,
                 allowCapturedLevelNineteenMove: capturedLevelNineteenFirstMove,
                 allowCapturedLevelFourteenMove: capturedLevelFourteenFrontier,
@@ -3686,6 +3697,12 @@ public sealed class EpisodeTwoStartSession
         };
         world = stagedWorld;
         generatedFloorNextHandle = items.NextHandle;
+        if (storyPageTwelve)
+        {
+            storyPage = 12;
+            storyText = ReadStoryPage(image, 12);
+            storyTitle = null;
+        }
         if (freshLevelSixMove) AdvanceFreshLevelSixMovement(freshLevelSixInitial, freshLevelSixFollowup,
             freshLevelSixThird, freshLevelSixFourth, freshLevelSixFifth, freshLevelSixSixth,
             freshLevelSixSeventh, freshLevelSixEighth, freshLevelSixNinth, freshLevelSixTenth,
@@ -8446,6 +8463,11 @@ public sealed class EpisodeTwoStartSession
                 storyPage = 3;
             }
             else if (storyPage == 3)
+            {
+                storyPage = 0;
+                storyText = storyTitle = null;
+            }
+            else if (storyPage == 12)
             {
                 storyPage = 0;
                 storyText = storyTitle = null;

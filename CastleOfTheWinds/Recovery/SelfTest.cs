@@ -197,6 +197,7 @@ public static class SelfTest
         EntityActivationSelfTest.Run(games);
         EntityGraphicsSelfTest.Run(games);
         ItemGraphicsSelfTest.Run(games);
+        EpisodeTwoItemGraphicsSelfTest.Run(games);
         LiveTileGraphicsSelfTest.Run(games);
         LineOfSightSelfTest.Run(games);
         EntityTurnSelfTest.Run(games);

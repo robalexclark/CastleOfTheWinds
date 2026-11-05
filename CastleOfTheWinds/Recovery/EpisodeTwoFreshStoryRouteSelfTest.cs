@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -115,6 +116,8 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
                 MatchesNativeData(session.World.Player.Data, nativeDescent, managedEntry, nativeEntry) &&
                 MatchesRecords(session.World, ReadAllocations(descent.GetProperty("allocations"))),
             $"C2 fresh level-three descent differs from native at 0x{FirstDifference(session.World.Player.Data, nativeDescent, managedEntry, nativeEntry):X4} or its retained heap.");
+        RequireGeneratedScene(session, "natural level-three arrival");
+        RequireSceneStatVariants(session);
         RequireCapturedMove(session, root.GetProperty("levelThreeMove"), managedEntry, nativeEntry,
             "first naturally reached level-three movement");
         RequireCapturedMove(session, root.GetProperty("levelThreeFollowup"), managedEntry, nativeEntry,
@@ -131,13 +134,16 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
                     Convert.FromHexString(pickup.GetProperty("dataSegment").GetString()!), managedEntry, nativeEntry) &&
                 MatchesRecords(session.World, ReadAllocations(pickup.GetProperty("allocations"))),
             "C2 floor-item pickup on the naturally reached level-three floor differs from native.");
-        foreach (JsonElement step in root.GetProperty("levelThreePostPickupMoves").EnumerateArray())
-            RequireCapturedMove(session, step, managedEntry, nativeEntry, "naturally reached level-three post-pickup movement");
+        RequireGeneratedScene(session, "natural level-three pickup");
+        JsonElement postPickupMoves = root.GetProperty("levelThreePostPickupMoves");
+        for (int i = 0; i < postPickupMoves.GetArrayLength(); i++)
+            RequireCapturedMove(session, postPickupMoves[i], managedEntry, nativeEntry,
+                "naturally reached level-three post-pickup movement", requireScene: i != postPickupMoves.GetArrayLength() - 1);
         Console.WriteLine("PASS C2 fresh level-one to level-three route: native stair entry, shade story, return, generated floor, five continued moves, Staff pickup and three post-pickup moves match gameplay data and complete logical heap outside instruction-unaccessed bytes.");
     }
 
     static void RequireCapturedMove(EpisodeTwoStartSession session, JsonElement expected,
-        ReadOnlySpan<byte> managedEntry, ReadOnlySpan<byte> nativeEntry, string label)
+        ReadOnlySpan<byte> managedEntry, ReadOnlySpan<byte> nativeEntry, string label, bool requireScene = true)
     {
         EpisodeTwoSessionSnapshot before = session.Snapshot();
         EpisodeTwoMoveResult moved = session.Move(expected.GetProperty("action").GetUInt16());
@@ -154,6 +160,43 @@ public static class EpisodeTwoFreshStoryRouteSelfTest
         Require(movementMatches && messageMatches && dataDifference < 0 && recordDifference == 0,
             $"C2 {label} differs from native: player movement={movementMatches}, message={messageMatches} " +
             $"(actual {moved.Message ?? "<none>"}; native {expectedMessage ?? "<none>"}), data=0x{dataDifference:X4}, record=0x{recordDifference:X4}.");
+        if (session.Snapshot().Level is >= 3 and <= 5)
+        {
+            if (requireScene) RequireGeneratedScene(session, label);
+            else
+            {
+                try
+                {
+                    session.Scene();
+                    throw new InvalidDataException($"C2 {label} scene unexpectedly rendered with an unresolved Win16 GDI selection handle.");
+                }
+                catch (NotSupportedException ex) when (ex.Message.Contains("unresolved Win16 GDI selection handle", StringComparison.Ordinal)) { }
+            }
+        }
+    }
+
+    static void RequireGeneratedScene(EpisodeTwoStartSession session, string label)
+    {
+        RecoveredSceneGraphics scene = session.Scene();
+        Require(scene.Operations.Count != 0 && scene.Scene.Width == 48 && scene.Scene.Height == 48,
+            $"C2 {label} generated-floor scene was empty or had unexpected dimensions.");
+    }
+
+    static void RequireSceneStatVariants(EpisodeTwoStartSession session)
+    {
+        byte[] data = session.World.Player.Data;
+        SceneDraw[] baseline = session.Scene().Operations.ToArray();
+        foreach ((int offset, int delta) in new[] { (0x4E02, -1), (0x4E04, 1), (0x4E06, -1), (0x4E08, 1) })
+        {
+            ushort original = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset));
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(offset), unchecked((ushort)(original + delta)));
+            try
+            {
+                Require(session.Scene().Operations.SequenceEqual(baseline),
+                    $"C2 generated-floor scene changed when player stat DS:{offset:X4} changed.");
+            }
+            finally { BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(offset), original); }
+        }
     }
 
     static Dictionary<ushort, byte[]> ReadAllocations(JsonElement allocations) => allocations.EnumerateArray()

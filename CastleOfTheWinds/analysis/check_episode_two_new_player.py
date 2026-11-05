@@ -296,7 +296,7 @@ def hook(cpu, address, size, user):
         return
     if story_page_mode and ordinal == 60:
         arguments = list(struct.unpack("<5H", cpu.mem_read(args, 10)))
-        assert arguments in ([260, 0, 2, 0, 0], [260, 0, 3, 0, 0]), arguments
+        assert arguments in ([260, 0, page, 0, 0] for page in story_page_data), arguments
         story_page_calls.append(dict(name="FINDRESOURCE", arguments=arguments, result=0x7777))
         cpu.mem_write(0xE0000, story_page_data[arguments[2]] + b"\0")
         ret(10, 0x7777)
