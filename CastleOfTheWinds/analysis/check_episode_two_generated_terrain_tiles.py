@@ -43,10 +43,10 @@ movement_bytes = MOVEMENT.read_bytes()
 with gzip.open(io.BytesIO(movement_bytes), "rt", encoding="utf-8") as stream:
     movement = json.load(stream)
 scene_inputs_bytes = SCENE_INPUTS.read_bytes()
-assert hashlib.sha256(scene_inputs_bytes).hexdigest() == "212d31ebc95344a51a9f09cbcfbb3c87acd04cdb9553b109943cf1cf6c1c75da"
+assert hashlib.sha256(scene_inputs_bytes).hexdigest() == "b702779163f485a19ff0cc3616d4040aa9799de5c6f07aeaf4a7fe4bf37a4b52"
 with gzip.open(io.BytesIO(scene_inputs_bytes), "rt", encoding="utf-8") as stream:
     scene_inputs = json.load(stream)
-assert scene_inputs["sceneFixtureSha256"] == "3814589a0337656f33c92f686c3b0ff77b4783ffab2720728a52eea226633e6b"
+assert scene_inputs["sceneFixtureSha256"] == "ee9c2d6ba84cf92ef543d11e386c39beb24fb15801dbe2ece56af029ea2df32c"
 pairs = {level: {(terrain, 0) for terrain in range(103)} for level in (3, 4, 5)}
 source_by_pair = {}
 capture_states = [("initial", movement["initial"])]
@@ -237,6 +237,7 @@ assert len(map_object_overrides) == 2 and map_object_overrides[0]["level"] == 4 
     map_object_overrides[0]["operations"][1][1] == 14 and map_object_overrides[0]["operations"][1][2:4] == [0, 0] and \
     map_object_overrides[1]["mapObjectFlags"] == 9 and map_object_overrides[1]["operations"][1][1] == 20
 
+
 empty_scenes = []
 for level in (3, 4, 5):
     empty = movement["additionalLevelStates"].get(str(level), movement["initial"])
@@ -290,6 +291,7 @@ for level in (3, 4, 5):
     })
 
 mosaic_scenes = []
+result_selector_probes = []
 for level in (3, 4, 5):
     source = movement["additionalLevelStates"].get(str(level), movement["initial"])
     data = bytearray.fromhex(source["dataSegment"])
@@ -314,12 +316,15 @@ for level in (3, 4, 5):
         painter["heap"][allocation["handle"]] = (pointer, len(record))
         cpu.mem_write(base + pointer, record)
         pointer += len(record)
-    map_object_handle = max(painter["heap"], default=0x6000) + 2
+    map_object_handle = 0x5F00
+    assert map_object_handle not in painter["heap"]
     pointer = (pointer + 1) & ~1
-    map_object = bytes.fromhex("0000000016000000")
+    map_object = bytearray.fromhex("0000000016000000")
     assert pointer + len(map_object) < 0xE000 and map_object_handle not in painter["heap"]
     painter["heap"][map_object_handle] = (pointer, len(map_object))
-    cpu.mem_write(base + pointer, map_object)
+    cpu.mem_write(base + pointer, bytes(map_object))
+    data[map_object_handle:map_object_handle + 2] = struct.pack("<H", pointer)
+    cpu.mem_write(base + map_object_handle, struct.pack("<H", pointer))
     data[0x4A68:0x4A6A] = struct.pack("<H", map_object_handle)
     cpu.mem_write(base + 0x4A68, struct.pack("<H", map_object_handle))
     pointer += len(map_object)
@@ -360,6 +365,23 @@ for level in (3, 4, 5):
         "brushes": [painter["brush_specs"][key] for key in sorted(
             {op[1] for op in operations if op[0] in (1, 4) and op[1] in painter["brush_specs"]})],
     })
+    if level == 4:
+        selector_probes = []
+        target_index = visible_pairs.index((34, 3))
+        target_y, target_x = divmod(target_index, size)
+        target_offset = 0x0CF2 + (target_y * 64 + target_x) * 3
+        for selector in (0, 3, 4, 9, 22):
+            map_object[4] = selector
+            cpu.mem_write(base + pointer - len(map_object) + 4, bytes([selector]))
+            painter["operations"].clear()
+            painter["calls"].clear()
+            painter["invoke"](17, 0x089E, (0, 0x2222, target_offset))
+            selected_operations = [op for op in painter["operations"] if op[2:4] == [target_x * 32, target_y * 32]]
+            selector_probes.append({"selector": selector, "expectedIcon": data[0x0516 + selector],
+                                    "operations": selected_operations,
+                                    "operationsSha256": hashlib.sha256(json.dumps(
+                                        selected_operations, separators=(",", ":")).encode("ascii")).hexdigest()})
+        result_selector_probes = selector_probes
 
 actor_source = next(frame for frame in scene_inputs["frames"] if frame["label"] == "level3-spider-route-3")
 actor_data = bytearray.fromhex(actor_source["sourceDataSegment"])
@@ -482,6 +504,45 @@ mirrored_actor_overlay_scene = capture_actor_overlay("native-mirrored-actor-over
     mirrored_allocations, bytes(mirrored_data), actor_handles[1], mirrored_old_position, [16, 22],
     bytes.fromhex(next(item["hex"] for item in actor_source["sourceAllocations"] if item["handle"] == actor_handles[1])))
 
+# Put a valid single-item floor list on the mirrored actor's map object. Native
+# 1088:08fa captures the bitmap composite and returns before its floor-list draw.
+mirror_floor_allocations = {handle: bytearray(record) for handle, record in mirrored_allocations.items()}
+mirror_floor_data = bytearray(mirrored_data)
+mirror_object_index = mirror_floor_data[new_cell + 2]
+mirror_object_handle = struct.unpack_from("<H", mirror_floor_data, 0x4A66 + mirror_object_index * 2)[0]
+mirror_object = mirror_floor_allocations[mirror_object_handle]
+assert struct.unpack_from("<H", mirror_object)[0] == actor_handles[1]
+floor_records = floor_container = floor_item = None
+for candidate in scene_inputs["frames"]:
+    candidate_records = {item["handle"]: bytes.fromhex(item["hex"]) for item in candidate["sourceAllocations"]}
+    for source_object in candidate["sourceObjects"]:
+        source_record = bytes.fromhex(source_object["recordHex"])
+        root_handle = struct.unpack_from("<H", source_record, 2)[0]
+        root = candidate_records.get(root_handle)
+        if root is None or len(root) < 45 or (root[9] & 0x80) == 0:
+            continue
+        count, capacity = struct.unpack_from("<HH", root, 36)
+        if count != 1 or capacity < 1 or len(root) < 45:
+            continue
+        item_handle = struct.unpack_from("<H", root, 43)[0]
+        if item_handle in candidate_records:
+            floor_records, floor_container, floor_item = candidate_records, root, candidate_records[item_handle]
+            break
+    if floor_item is not None:
+        break
+assert floor_records is not None and floor_container is not None and floor_item is not None
+new_container_handle, new_item_handle = max(mirror_floor_allocations) + 1, max(mirror_floor_allocations) + 2
+copied_container = bytearray(floor_container)
+struct.pack_into("<H", copied_container, 43, new_item_handle)
+struct.pack_into("<H", mirror_object, 2, new_container_handle)
+mirror_floor_allocations[new_container_handle] = copied_container
+mirror_floor_allocations[new_item_handle] = bytearray(floor_item)
+mirrored_actor_floor_item_scene = capture_actor_overlay("native-mirrored-actor-floor-item-overlay",
+    mirror_floor_allocations, bytes(mirror_floor_data), actor_handles[1], mirrored_old_position, [16, 22],
+    bytes.fromhex(next(item["hex"] for item in actor_source["sourceAllocations"] if item["handle"] == actor_handles[1])))
+mirrored_actor_floor_item_scene["mapObjects"] = [dict(item) for item in actor_objects]
+next(item for item in mirrored_actor_floor_item_scene["mapObjects"] if item["index"] == mirror_object_index)["recordHex"] = mirror_object.hex()
+
 image = painter["segments"][17]["original"]
 data_segment = painter["segments"][27]["original"]
 instruction_slices = {
@@ -500,6 +561,7 @@ result = {
     "sourceBackedTilePairs": len(source_backed_tiles),
     "sourceBackedTiles": source_backed_tiles,
     "mapObjectOverrides": map_object_overrides,
+    "mapObjectSelectorProbes": result_selector_probes,
     "sourceBackedTileChecks": {"viewportNormalizedPrefixPairs": len(source_backed_tiles),
                                 "objectlessPairs": objectless_pairs,
                                 "mapObjectPairs": map_object_pairs,
@@ -508,9 +570,10 @@ result = {
     "visibleTerrainMosaicScenes": mosaic_scenes,
     "actorOverlayScene": actor_overlay_scene,
     "mirroredActorOverlayScene": mirrored_actor_overlay_scene,
+    "mirroredActorFloorItemScene": mirrored_actor_floor_item_scene,
     "instructionSlices": instruction_slices,
-    "emulator": "Unicorn invokes native CASTLE2 1088:089e for visible and hidden terrain/flag pairs and 59 representative cells with captured level3-5 data and logical heaps restored; complete normal-color 1088:03e0 passes also capture empty maps and mixed visible terrain mosaics from level3,4 and5 native inputs, including indexed map objects with no actor or floor-content handle. Two controlled actor probes clear floor-content handles, move a captured level-three actor next to the player, and invoke the complete scene painter with standard and mirrored facing states.",
-    "limitations": ["The synthetic tile probes change only level and tile/flag bytes; unrelated world globals remain harness state. The 59 source-backed probes restore captured data and heaps but call 1088:089e in isolation. The three full-painter mosaics execute original 1088:03e0 over maps containing every source-observed terrain/flag pair with the visible bit set and empty actor/floor-content handles; they establish terrain ordering for empty map-object slots only. The controlled actor probes remove all floor-content pointers from one captured level-three state and move one actor beside the player; they establish only the standard and mirrored paths for that actor state. Other floor piles, building anchors103..128, unobserved terrain/flag combinations, color modes and nonzero viewport remain uncaptured."],
+    "emulator": "Unicorn invokes native CASTLE2 1088:089e for visible and hidden terrain/flag pairs and 59 representative cells with captured level3-5 data and logical heaps restored; complete normal-color 1088:03e0 passes also capture empty maps and mixed visible terrain mosaics from level3,4 and5 native inputs, including indexed map objects with no actor or floor-content handle. Two controlled actor probes clear floor-content handles, move a captured level-three actor next to the player, and invoke the complete scene painter with standard and mirrored facing states; a third adds a valid single-item floor list to the mirrored actor's map object.",
+    "limitations": ["The synthetic tile probes change only level and tile/flag bytes; unrelated world globals remain harness state. The 59 source-backed probes restore captured data and heaps but call 1088:089e in isolation. The three full-painter mosaics execute original 1088:03e0 over maps containing every source-observed terrain/flag pair with the visible bit set and empty actor/floor-content handles; they establish terrain ordering for empty map-object slots only. The first two controlled actor probes clear floor-content handles and move one actor beside the player; the third links a copied captured item list to the mirrored actor and shows no item icon before the native bitmap branch returns, although four STRETCHBLT calls remain unresolved by the harness. Other actor/floor shapes, floor piles, building anchors103..128, unobserved terrain/flag combinations, color modes and nonzero viewport remain uncaptured."],
 }
 encoded = json.dumps(result, separators=(",", ":")).encode("utf-8")
 result["resultSha256"] = hashlib.sha256(encoded).hexdigest()

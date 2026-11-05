@@ -11,12 +11,12 @@ namespace CastleOfTheWinds.Recovery;
 public static class EpisodeTwoGeneratedLevelMovementSelfTest
 {
     const string SourceHash = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e";
-    const string FixtureHash = "72b790fba420863c42334dca450720c667bebdf16946bc2fc2f1feca6a581d6f";
+    const string FixtureHash = "304bca3c5d8dc48e98d70bdd510fd48ee0e7f6680622e0dfeeef464b44492d78";
     const string BaseFixtureHash = "0bcfc541387075b39b541c0de70ffa8c49e608f34818d314b0d9e2ac64573f42";
     const string Kind15FixtureHash = "975bb1b9b6d003d10e7a4277025e298eeceee5b76fd1ce94e6520aaa600f138a";
     const string Kind12FixtureHash = "5136b9fb68de0dc8e59c34a3f23d41c5ebfc91caae77acf7b728eb8a1a39cca7";
     const string TimeEffectTrapFixtureHash = "6c8bd90b4dc0d3cad7a5c58c12eff1941497f0f2fc9188fc49d4a7924b80846a";
-    const string GeneratedSceneFixtureHash = "3814589a0337656f33c92f686c3b0ff77b4783ffab2720728a52eea226633e6b";
+    const string GeneratedSceneFixtureHash = "ee9c2d6ba84cf92ef543d11e386c39beb24fb15801dbe2ece56af029ea2df32c";
     const string ViewportFixtureHash = "fb78b48c599b25d780c500608ab0922dd227f4e6502149befe0329de9f5ef28e";
     const int NativeLevelFourStackStart = 0xABAE;
     const int NativeLevelFourStackEnd = 0xB006;
@@ -982,7 +982,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         using var sceneOracle = JsonDocument.Parse(sceneGzip);
         if (games[1].Sha256 != SourceHash || root.GetProperty("sourceSha256").GetString() != SourceHash)
             throw new InvalidDataException("C2 generated-level movement fixture targets a different executable.");
-        if (root.GetProperty("resultSha256").GetString() != "77cf8e85933a274e17f7c814a0a5dbc3c03cb1dc5570dccf1e148d5cdc11d141")
+        if (root.GetProperty("resultSha256").GetString() != "f1394f8c910b57beaf321a126cf43d0c27c1785b53f35dab394dfc645beac1c5")
             throw new InvalidDataException("C2 generated-level movement fixture result digest changed.");
         JsonElement handlerSlice = root.GetProperty("instructionSlices").GetProperty("commonCreatureHandler");
         byte[] handlerCode = games[1].Data(games[1].Segments[handlerSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2240,7 +2240,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         }
         string floorObjectPath = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-floor-object-movement-oracle.json.gz");
         string floorObjectHash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(floorObjectPath)));
-        if (floorObjectHash != "6170adf3186164915b205665fad4b6ae96153b709edbd16120dba098d4f78252")
+        if (floorObjectHash != "2b9c89952cc7def5f61b30cd57f0224265e191d814ac15c37ef6bdb1eb0ec1a4")
             throw new InvalidDataException($"C2 floor-object movement fixture bytes changed: {floorObjectHash} at {floorObjectPath}.");
         using var floorObjectFile = File.OpenRead(floorObjectPath);
         using var floorObjectGzip = new GZipStream(floorObjectFile, CompressionMode.Decompress);
@@ -2248,7 +2248,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         JsonElement floorObjectRoot = floorObjectDocument.RootElement;
         if (floorObjectRoot.GetProperty("sourceSha256").GetString() != SourceHash ||
             floorObjectRoot.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
-            floorObjectRoot.GetProperty("resultSha256").GetString() != "d15706af9cad3653b5342b77fb4133ceaf02e707b41a3ca7c999cfec66a7832c")
+            floorObjectRoot.GetProperty("resultSha256").GetString() != "b7d2cc6009b36355419b4dd7ad386348caebfc43c3ba41bb620f6d3c7c4ecbcc")
             throw new InvalidDataException("C2 floor-object movement fixture lineage changed.");
         JsonElement floorMovementSlice = floorObjectRoot.GetProperty("instructionSlice");
         byte[] floorMovementCode = games[1].Data(games[1].Segments[floorMovementSlice.GetProperty("segmentIndex").GetInt32()]);
@@ -2680,7 +2680,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         string kind22Path = Path.Combine(Path.GetDirectoryName(path)!, "episode-2-generated-kind22-trapdoor-oracle.json.gz");
         byte[] kind22Bytes = File.ReadAllBytes(kind22Path);
         if (Convert.ToHexStringLower(SHA256.HashData(kind22Bytes)) !=
-            "279c412e5a2c2460fd42a684c565ef45e9358d0755a93669856ad0fb2766b41f")
+            "4380b6736e52ae35335f26677680543963b200ad3f91a0d6eb61f73ba9297e53")
             throw new InvalidDataException("C2 natural kind-22 trapdoor fixture bytes changed.");
         using (var kind22Gzip = new GZipStream(new MemoryStream(kind22Bytes), CompressionMode.Decompress))
         using (var kind22Document = JsonDocument.Parse(kind22Gzip))
@@ -2689,7 +2689,7 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (kind22Root.GetProperty("sourceSha256").GetString() != SourceHash ||
                 kind22Root.GetProperty("baseFixtureSha256").GetString() != FixtureHash ||
                 kind22Root.GetProperty("resultSha256").GetString() !=
-                    "670c26d593a5f266972ddcebd322a12e03f5ded51c83d009fd186a885fa00692")
+                    "f38cb5e50ce0f934bc4406d21216aa467de2202853a8e59c8dc88d98e0d75817")
                 throw new InvalidDataException("C2 natural kind-22 trapdoor fixture lineage changed.");
             CompareGeneratedFallingTrapdoor(games[1], kind22Root.GetProperty("trace"));
         }
@@ -5437,12 +5437,12 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         using MemoryStream inputBytes = new(); inputResource.CopyTo(inputBytes);
         byte[] compressedInputs = inputBytes.ToArray();
         if (image.Sha256 != SourceHash || Convert.ToHexStringLower(SHA256.HashData(compressedInputs)) !=
-            "212d31ebc95344a51a9f09cbcfbb3c87acd04cdb9553b109943cf1cf6c1c75da")
+            "b702779163f485a19ff0cc3616d4040aa9799de5c6f07aeaf4a7fe4bf37a4b52")
             throw new InvalidDataException("C2 generated-scene source input fixture changed.");
         using var inputFile = new MemoryStream(compressedInputs); using var inputGzip = new GZipStream(inputFile, CompressionMode.Decompress);
         using JsonDocument inputFixture = JsonDocument.Parse(inputGzip); JsonElement root = inputFixture.RootElement;
         if (root.GetProperty("sceneFixtureSha256").GetString() != GeneratedSceneFixtureHash ||
-            root.GetProperty("frames").GetArrayLength() != 466)
+            root.GetProperty("frames").GetArrayLength() != 486)
             throw new InvalidDataException("C2 generated-scene source inputs no longer match the native painter fixture.");
 
         using Stream sceneResource = typeof(EpisodeTwoGeneratedLevelMovementSelfTest).Assembly
@@ -5450,7 +5450,8 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             ?? throw new InvalidDataException("C2 generated-scene painter fixture is missing.");
         using GZipStream sceneGzip = new(sceneResource, CompressionMode.Decompress);
         using JsonDocument sceneFixture = JsonDocument.Parse(sceneGzip);
-        foreach (string label in new[] { "level3-shade-story-arrival", "level4-spider-arrival-1", "level5-independent-1" })
+        foreach (string label in new[] { "level3-additional-source", "level3-shade-story-arrival",
+            "level4-additional-source", "level4-spider-arrival-1", "levelFourStairRoute-4", "level5-independent-1" })
         {
             JsonElement input = root.GetProperty("frames").EnumerateArray()
                 .Single(frame => frame.GetProperty("label").GetString() == label);
@@ -5472,31 +5473,34 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             string mapHash = Convert.ToHexStringLower(SHA256.HashData(data.AsSpan(0x0cf2, 0x3000)));
             string actorHash = EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world);
             string objectHash = EpisodeTwoSceneGraphicsRecovery.GeneratedMapObjectsHash(world);
+            string floorContentsHash = EpisodeTwoSceneGraphicsRecovery.GeneratedFloorContentsHash(world);
             string inputHash = EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data);
             if (mapHash != input.GetProperty("mapSha256").GetString() ||
                 actorHash != input.GetProperty("creatureRecordsSha256").GetString() ||
                 objectHash != input.GetProperty("sourceObjectsSha256").GetString() ||
+                floorContentsHash != input.GetProperty("floorContentsSha256").GetString() ||
                 inputHash != input.GetProperty("sceneInputSha256").GetString())
-                throw new InvalidDataException($"C2 generated-scene source reconstruction {label} differs: map={mapHash}, actors={actorHash}, objects={objectHash}, scene={inputHash}.");
+                throw new InvalidDataException($"C2 generated-scene source reconstruction {label} differs: map={mapHash}, actors={actorHash}, objects={objectHash}, floor={floorContentsHash}, scene={inputHash}.");
             bool frameExists = sceneFixture.RootElement.GetProperty("frames").EnumerateArray().Any(frame =>
                 frame.GetProperty("level").GetInt32() == ItemStore.Word(data, 0x0096) &&
                 frame.GetProperty("mapSha256").GetString() == mapHash &&
                 frame.GetProperty("creatureRecordsSha256").GetString() == actorHash &&
                 frame.GetProperty("sourceObjectsSha256").GetString() == objectHash &&
+                frame.GetProperty("floorContentsSha256").GetString() == floorContentsHash &&
                 frame.GetProperty("sceneInputSha256").GetString() == inputHash &&
                 frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
                 frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]);
             if (!frameExists) throw new InvalidDataException($"C2 generated-scene source reconstruction {label} has no painter frame: level={ItemStore.Word(data, 0x0096)}, position=({data[0x4E23]},{data[0x4E22]}), map={mapHash}, actors={actorHash}, objects={objectHash}, scene={inputHash}.");
             RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
             CompareGeneratedScene(actual, expected, world);
-            if (label == "level4-spider-arrival-1")
+            if (label is "level3-additional-source" or "level4-additional-source" or "level4-spider-arrival-1")
             {
                 data[0x5FFF] ^= 1;
                 RecoveredSceneGraphics composed = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
                 CompareGeneratedScene(composed, expected, world);
             }
         }
-        Console.WriteLine("PASS C2 generated-scene native inputs: captured level3/4/5 frames match; level-four actorful scene with five floor items also matches generated composition.");
+        Console.WriteLine("PASS C2 generated-scene native inputs: captured level3/4/5 frames match; the native level3/4 movement sources match generated composition, and the level-four stair-route compatible-bitmap frame replays.");
     }
 
     static void CheckGeneratedTerrainMosaics(NeImage image)
@@ -5520,6 +5524,34 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
                 new Dictionary<byte, byte[]> { [objectIndex] = mapObject }, new Dictionary<byte, ushort> { [objectIndex] = mapObjectHandle });
             RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
             CompareGeneratedScene(actual, native, world);
+        }
+        JsonElement levelFour = fixture.RootElement.GetProperty("visibleTerrainMosaicScenes").EnumerateArray()
+            .Single(scene => scene.GetProperty("level").GetInt32() == 4);
+        JsonElement[] visiblePairs = levelFour.GetProperty("visiblePairs").EnumerateArray().ToArray();
+        int targetIndex = Array.FindIndex(visiblePairs, pair => pair.GetProperty("terrain").GetByte() == 34 &&
+            pair.GetProperty("flags").GetByte() == 3);
+        int size = levelFour.GetProperty("dimensions")[0].GetInt32();
+        int targetY = targetIndex / size, targetX = targetIndex % size;
+        byte selectorObjectIndex = levelFour.GetProperty("mapObjectIndex").GetByte();
+        ushort objectHandle = levelFour.GetProperty("mapObjectHandle").GetUInt16();
+        foreach (JsonElement probe in fixture.RootElement.GetProperty("mapObjectSelectorProbes").EnumerateArray())
+        {
+            byte[] data = new byte[0x10000];
+            Convert.FromHexString(levelFour.GetProperty("dataSegment").GetString()!).CopyTo(data, 0);
+            byte[] mapObject = Convert.FromHexString(levelFour.GetProperty("mapObjectRecordHex").GetString()!);
+            mapObject[4] = probe.GetProperty("selector").GetByte();
+            var player = new RecoveredEpisodeTwoNewPlayer(data, ItemStore.Word(data, 0x4ef0),
+                new Dictionary<ushort, byte[]> { [objectHandle] = mapObject.ToArray() });
+            var world = new RecoveredEpisodeTwoStartWorld(player, (short)size, (short)size,
+                new(data[0x4e23], data[0x4e22]), new Dictionary<byte, byte[]> { [selectorObjectIndex] = mapObject },
+                new Dictionary<byte, ushort> { [selectorObjectIndex] = objectHandle });
+            RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+            ushort expectedIcon = probe.GetProperty("expectedIcon").GetUInt16();
+            ushort[] icons = actual.Operations.Where(draw => draw.Kind == 2 && draw.X == targetX * 32 &&
+                draw.Y == targetY * 32 && draw.ResourceId != 0x143 && draw.ResourceId != 0x144)
+                .Select(draw => draw.ResourceId).ToArray();
+            if (expectedIcon == 0 ? icons.Length != 0 : !icons.AsSpan().SequenceEqual([expectedIcon]))
+                throw new InvalidDataException($"C2 class-11 selector {probe.GetProperty("selector").GetByte()} does not use native icon {expectedIcon}.");
         }
         Console.WriteLine("PASS C2 generated terrain painter: zero-scroll levels3–5 with indexed empty overlay records match three original mixed-map 1088:03e0 streams.");
     }
@@ -5560,6 +5592,31 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             if (!actor.AsSpan().SequenceEqual(expectedAfter))
                 throw new InvalidDataException($"C2 {name} actor draw did not set the native seen bit in record byte 0x0b.");
         }
+        JsonElement overlap = fixture.RootElement.GetProperty("mirroredActorFloorItemScene");
+        byte[] overlapData = new byte[65536];
+        Convert.FromHexString(overlap.GetProperty("dataSegment").GetString()!).CopyTo(overlapData, 0);
+        overlapData[0x5FFF] ^= 1;
+        Dictionary<ushort, byte[]> overlapItems = ReadAllocations(overlap.GetProperty("allocations"));
+        Dictionary<byte, byte[]> overlapObjects = overlap.GetProperty("mapObjects").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("index").GetByte(),
+                item => Convert.FromHexString(item.GetProperty("recordHex").GetString()!));
+        Dictionary<byte, ushort> overlapHandles = overlap.GetProperty("mapObjects").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("index").GetByte(), item => item.GetProperty("handle").GetUInt16());
+        byte overlapIndex = overlapData[0x0CF2 + (22 * 64 + 16) * 3 + 2];
+        byte[] overlapObject = overlapObjects[overlapIndex];
+        byte[] overlapContainer = overlapItems[ItemStore.Word(overlapObject, 2)];
+        byte[] overlapItem = overlapItems[ItemStore.Word(overlapContainer, 43)];
+        ushort overlapIcon = EpisodeTwoItemGraphicsRules.ReadIcon(image, overlapItem, overlapData);
+        var overlapPlayer = new RecoveredEpisodeTwoNewPlayer(overlapData, ItemStore.Word(overlapData, 0x4EF0), overlapItems);
+        var overlapWorld = new RecoveredEpisodeTwoStartWorld(overlapPlayer, 48, 48,
+            new(overlapData[0x4E23], overlapData[0x4E22]), overlapObjects, overlapHandles);
+        RecoveredSceneGraphics overlapScene = EpisodeTwoSceneGraphicsRecovery.Read(image, overlapWorld);
+        if (overlapScene.Operations.Any(draw => draw.Kind == 2 && draw.ResourceId == overlapIcon &&
+                draw.X == 16 * 32 && draw.Y == 22 * 32) ||
+            overlap.GetProperty("operations").EnumerateArray().Any(operation => operation[0].GetInt32() == 2 &&
+                operation[1].GetInt32() == overlapIcon && operation[2].GetInt32() == 16 * 32 &&
+                operation[3].GetInt32() == 22 * 32))
+            throw new InvalidDataException("C2 mirrored actor floor-item composition differs from native 1088:08fa, which returns before drawing its linked floor contents.");
         Console.WriteLine("PASS C2 generated actor overlays: native standard and mirrored icons appear in initial and actor-list passes; facing gates and seen-bit changes match 1088:08fa.");
     }
 
@@ -5607,7 +5664,53 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
         data[0x5FFF] ^= 1;
         RecoveredSceneGraphics actual = EpisodeTwoSceneGraphicsRecovery.Read(image, world);
         CompareGeneratedScene(actual, expected, world);
-        Console.WriteLine("PASS C2 generated floor-item overlay: single visible unidentified kind1/subtype27 container draws native icon70 after terrain and before actor/player overlays.");
+        JsonElement pileInput = inputs.RootElement.GetProperty("frames").EnumerateArray()
+            .Single(item => item.GetProperty("label").GetString() == "level3-native-generic-pile-overlay");
+        JsonElement pileExpected = scenes.RootElement.GetProperty("frames").EnumerateArray()
+            .Single(item => item.GetProperty("label").GetString() == "level3-native-generic-pile-overlay");
+        byte[] pileData = new byte[0x10000];
+        Convert.FromHexString(pileInput.GetProperty("sourceDataSegment").GetString()!).CopyTo(pileData, 0);
+        Dictionary<ushort, byte[]> pileRecords = ReadAllocations(pileInput.GetProperty("sourceAllocations"));
+        Dictionary<byte, byte[]> pileObjects = pileInput.GetProperty("sourceObjects").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("index").GetByte(),
+                item => Convert.FromHexString(item.GetProperty("recordHex").GetString()!));
+        Dictionary<byte, ushort> pileObjectHandles = pileInput.GetProperty("sourceObjects").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("index").GetByte(), item => item.GetProperty("handle").GetUInt16());
+        int pileCellOffset = 0x0CF2 + (19 * 64 + 15) * 3;
+        byte pileObjectIndex = pileData[pileCellOffset + 2];
+        byte[] pileContainer = pileRecords[ItemStore.Word(pileObjects[pileObjectIndex], 2)];
+        if (pileObjectIndex != 17 || ItemStore.Word(pileContainer, 36) != 2 || ItemStore.Word(pileContainer, 38) != 2 ||
+            !EpisodeTwoSceneGraphicsRecovery.ReadOperations(pileExpected.GetProperty("operations"))
+                .Contains(new(2, 0x5F, 480, 608, 32, 32)))
+            throw new InvalidDataException("C2 native multi-item floor scene no longer selects pile icon0x5f at the recorded cell.");
+        var pilePlayer = new RecoveredEpisodeTwoNewPlayer(pileData, ItemStore.Word(pileData, 0x4EF0), pileRecords);
+        var pileWorld = new RecoveredEpisodeTwoStartWorld(pilePlayer, 48, 48,
+            new(pileData[0x4E23], pileData[0x4E22]), pileObjects, pileObjectHandles);
+        Dictionary<ushort, byte[]> compositionRecords = pileRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        Dictionary<byte, byte[]> compositionObjects = pileObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        byte[] compositionData = pileData.ToArray();
+        RecoveredSceneGraphics exactPileScene = EpisodeTwoSceneGraphicsRecovery.Read(image, pileWorld);
+        CompareGeneratedScene(exactPileScene, pileExpected, pileWorld);
+        var compositionPlayer = new RecoveredEpisodeTwoNewPlayer(compositionData,
+            ItemStore.Word(compositionData, 0x4EF0), compositionRecords);
+        var compositionWorld = new RecoveredEpisodeTwoStartWorld(compositionPlayer, 48, 48,
+            new(compositionData[0x4E23], compositionData[0x4E22]), compositionObjects, pileObjectHandles);
+        compositionData[0x5FFF] ^= 1;
+        RecoveredSceneGraphics pileScene = EpisodeTwoSceneGraphicsRecovery.Read(image, compositionWorld);
+        CompareGeneratedScene(pileScene, pileExpected, compositionWorld);
+        data[0x5FFF] ^= 1;
+        ItemStore.Put(container, 43, 0);
+        RequireGeneratedSceneRefusal(image, world, "missing floor-item handle");
+        Console.WriteLine("PASS C2 generated floor-item overlays: single items draw selected icons, multi-item piles draw native icon0x5f, and missing item handles refuse.");
+    }
+
+    static void RequireGeneratedSceneRefusal(NeImage image, RecoveredEpisodeTwoStartWorld world, string caseName)
+    {
+        try { _ = EpisodeTwoSceneGraphicsRecovery.Read(image, world); }
+        catch (NotSupportedException ex) when (ex.Message ==
+            "C2 generated-floor scenes require an exact native painter frame or zero-scroll normal-color terrain with supported floor lists and actor links.")
+        { return; }
+        throw new InvalidDataException($"C2 generated scene accepted unrecovered {caseName} state.");
     }
 
     static Dictionary<ushort, byte[]> ReadAllocations(JsonElement allocations) => allocations.EnumerateArray()
@@ -5622,11 +5725,12 @@ public static class EpisodeTwoGeneratedLevelMovementSelfTest
             frame.GetProperty("level").GetInt32() == ItemStore.Word(data, 0x0096) &&
             frame.GetProperty("mapSha256").GetString() == mapHash &&
             frame.GetProperty("creatureRecordsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world) &&
+            frame.GetProperty("floorContentsSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedFloorContentsHash(world) &&
             frame.GetProperty("sceneInputSha256").GetString() == EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data) &&
             frame.GetProperty("playerPosition")[0].GetByte() == data[0x4E23] &&
             frame.GetProperty("playerPosition")[1].GetByte() == data[0x4E22]).ToArray();
         if (matches.Length != 1)
-            throw new InvalidDataException($"C2 generated-scene frame selection is ambiguous or missing: matches={matches.Length}, level={ItemStore.Word(data, 0x0096)}, map={mapHash}, actors={EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world)}, input={EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data)}, position=({data[0x4E23]},{data[0x4E22]}).");
+            throw new InvalidDataException($"C2 generated-scene frame selection is ambiguous or missing: matches={matches.Length}, level={ItemStore.Word(data, 0x0096)}, map={mapHash}, actors={EpisodeTwoSceneGraphicsRecovery.GeneratedCreatureRecordsHash(world)}, floor={EpisodeTwoSceneGraphicsRecovery.GeneratedFloorContentsHash(world)}, input={EpisodeTwoSceneGraphicsRecovery.GeneratedSceneInputHash(data)}, position=({data[0x4E23]},{data[0x4E22]}).");
         return matches[0];
     }
 

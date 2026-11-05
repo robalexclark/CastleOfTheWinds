@@ -12,7 +12,7 @@ internal static class EpisodeTwoGeneratedExpiryMovementSelfTest
         string directory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
         string path = Path.Combine(directory, "episode-2-generated-expiry-movement-oracle.json.gz");
         Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) ==
-            "21d8f08da46e724fb16113af4b4a6a12253b9282643a79cce551eb506cbff695", "C2 expiry movement fixture changed.");
+            "4e1d9ba9c040cb7e8561d28f877b7bf1a22d37d2c8964814f02c61add52938d1", "C2 expiry movement fixture changed.");
         using var file = File.OpenRead(path);
         using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using JsonDocument fixture = JsonDocument.Parse(gzip);

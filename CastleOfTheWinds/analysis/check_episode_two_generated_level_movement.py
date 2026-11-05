@@ -80,6 +80,7 @@ try:
         sp = uc.reg_read(UC_X86_REG_SP)
         words = struct.unpack("<7H", uc.mem_read(base + sp, 14))
         handle = words[6]
+        assert handle in heap, ("unknown dispatched actor handle", hex(handle), hex(sp), words)
         pointer, length = heap[handle]
         record = bytes(uc.mem_read(base + pointer, length))
         if name == "dispatch":
@@ -222,7 +223,15 @@ try:
                                        end=world_segment["address"] + offset)
                           for offset in (0x0810, 0x09D0, 0x0C6C)]
 
-    def invoke_with_handler_trace(action, stack=0xE000):
+    def invoke_with_handler_trace(action, stack=None):
+        if stack is None:
+            stack = 0xE000
+            lower_heap_end = max((pointer + length for pointer, length in heap.values() if pointer < stack), default=0)
+            if lower_heap_end > stack or stack - lower_heap_end < 0x100:
+                stack = 0xF700
+        lower_heap_end = max((pointer + length for pointer, length in heap.values() if pointer < stack), default=0)
+        assert lower_heap_end <= stack and stack - lower_heap_end >= 0x100, (
+            "native stack can descend into the logical heap", hex(stack), hex(lower_heap_end))
         handler_calls.clear()
         branch_calls.clear()
         random_calls.clear()

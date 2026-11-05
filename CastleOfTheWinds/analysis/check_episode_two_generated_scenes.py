@@ -1,5 +1,6 @@
 """Capture native C2 scene operations on generated floors 3, 4 and 5."""
 import contextlib
+import copy
 import gzip
 import hashlib
 import io
@@ -23,6 +24,69 @@ SOURCE = ROOT / "castwind/castle2/CASTLE2.EXE"
 SOURCE_SHA256 = "a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e"
 MOVEMENT = EVIDENCE / "episode-2-generated-level-movement-oracle.json.gz"
 SPIDER_ROUTE = EVIDENCE / "episode-2-generated-spider-route-oracle.json.gz"
+GENERATED_TERRAIN = EVIDENCE / "episode-2-generated-terrain-tiles-oracle.json.gz"
+
+
+def floor_contents_hash(data, objects, records):
+    digest = hashlib.sha256()
+    objects_by_index = {obj["index"]: bytes.fromhex(obj["recordHex"]) for obj in objects}
+    width, height = struct.unpack_from("<HH", data, 0x388)
+    object_indexes, floor_indexes = set(), set()
+    for y in range(height):
+        for x in range(width):
+            offset = 0x0CF2 + (y * 64 + x) * 3
+            index = data[offset + 2]
+            if index == 0:
+                continue
+            object_indexes.add(index)
+            if data[offset + 1] & 2:
+                floor_indexes.add(index)
+    for index in sorted(object_indexes):
+        digest.update(bytes([index]))
+        map_object = objects_by_index.get(index)
+        if map_object is None:
+            digest.update(b"\0")
+            continue
+        normalized_map_object = bytearray(map_object)
+        if len(normalized_map_object) >= 2:
+            normalized_map_object[:2] = bytes(2)
+        if len(normalized_map_object) >= 4:
+            normalized_map_object[2:4] = bytes(2)
+        digest.update(b"\1" + struct.pack("<I", len(normalized_map_object)) + normalized_map_object)
+        if len(map_object) < 4:
+            continue
+        if index not in floor_indexes:
+            continue
+        root_handle = struct.unpack_from("<H", map_object, 2)[0]
+        if root_handle == 0:
+            digest.update(b"\0")
+            continue
+        digest.update(b"\1")
+        root = records.get(root_handle)
+        if root is None:
+            digest.update(b"\2")
+            continue
+        if len(root) < 40 or (root[9] & 0x80) == 0:
+            digest.update(b"\1" + struct.pack("<I", len(root)) + root)
+            continue
+        count, capacity = struct.unpack_from("<HH", root, 36)
+        if count > capacity or len(root) < 40 + capacity * 5:
+            digest.update(b"\1" + struct.pack("<I", len(root)) + root)
+            continue
+        normalized = bytearray(root)
+        for slot in range(capacity):
+            normalized[43 + slot * 5:45 + slot * 5] = bytes(2)
+        digest.update(b"\1" + struct.pack("<I", len(normalized)) + normalized)
+        for slot in range(count):
+            item_handle = struct.unpack_from("<H", root, 43 + slot * 5)[0]
+            item = records.get(item_handle) if item_handle else None
+            if item is None:
+                digest.update(b"\0")
+            elif len(item) < 10:
+                digest.update(b"\2\1" + struct.pack("<I", len(item)) + item)
+            else:
+                digest.update(b"\1" + struct.pack("<I", len(item)) + item[:2] + item[9:10])
+    return digest.hexdigest()
 
 saved = {path: path.read_bytes() for path in SCENE_OUTPUTS if path.exists()}
 try:
@@ -41,6 +105,8 @@ with gzip.open(MOVEMENT, "rt", encoding="utf-8") as stream:
 
 cases = []
 additional_states = movement["additionalLevelStates"]
+for level, state in additional_states.items():
+    cases.append((f"level{level}-additional-source", state, {**state, "action": 0}))
 for index, capture in enumerate(movement["additionalLevelTraces"]):
     level = capture["level"]
     source = (dict(dataSegment=capture["sourceDataSegment"], allocations=capture["sourceAllocations"])
@@ -53,6 +119,9 @@ for field, label, initial in [("dueSequence", "level5-due", movement["initial"])
     for index, capture in enumerate(movement[field]):
         cases.append((f"{label}-{index + 1}", source, capture))
         source = capture
+for field in ("levelFourSequence", "levelFourStairRoute"):
+    for index, capture in enumerate(movement[field]):
+        cases.append((f"{field}-{index + 1}", capture, capture))
 with gzip.open(SPIDER_ROUTE, "rt", encoding="utf-8") as stream:
     route = json.load(stream)
 source = route["input"]
@@ -105,7 +174,30 @@ for label, capture in states:
             cases.append((f"{label}-managed-memory-player-stat-{offset:04x}",
                           {**state, "dataSegment": variant.hex()},
                           {**managed_state, "dataSegment": variant.hex()}))
-assert len(cases) == 671
+pile_source = copy.deepcopy(next(capture for label, _, capture in cases if label == "level3-spider-route-20"))
+pile_data = bytes.fromhex(pile_source["dataSegment"])
+pile_records = {item["handle"]: bytearray.fromhex(item["hex"]) for item in pile_source["allocations"]}
+pile_cell = (15, 19)
+cell_offset = 0x0CF2 + (pile_cell[1] * 64 + pile_cell[0]) * 3
+object_index = pile_data[cell_offset + 2]
+assert pile_data[cell_offset + 1] == 2 and object_index == 17
+object_handle = struct.unpack_from("<H", pile_data, 0x4A66 + object_index * 2)[0]
+container_handle = struct.unpack_from("<H", pile_records[object_handle], 2)[0]
+container = pile_records[container_handle]
+count, capacity = struct.unpack_from("<HH", container, 36)
+assert count == 1 and capacity == 1
+item_handle = struct.unpack_from("<H", container, 43)[0]
+second_item_handle = max(pile_records) + 1
+second_item = pile_records[item_handle].copy()
+if capacity < 2:
+    container.extend(bytes(50 - len(container)))
+    struct.pack_into("<H", container, 38, 2)
+struct.pack_into("<H", container, 36, 2)
+struct.pack_into("<H", container, 48, second_item_handle)
+pile_source["allocations"].append({"handle": second_item_handle, "hex": second_item.hex()})
+next(item for item in pile_source["allocations"] if item["handle"] == container_handle)["hex"] = container.hex()
+cases.append(("level3-native-generic-pile-overlay", pile_source, pile_source))
+assert len(cases) == 694
 cpu, base, heap = painter["cpu"], painter["DATA_BASE"], painter["heap"]
 frames = []
 native_select_trace = None
@@ -213,6 +305,8 @@ for label, source, capture in cases:
         if handle in records:
             source_objects.append((index, records[handle]))
     source_object_digest = hashlib.sha256(b"".join(bytes([index]) + record for index, record in source_objects)).hexdigest()
+    source_object_records = [{"index": index, "recordHex": record.hex()} for index, record in source_objects]
+    floor_digest = floor_contents_hash(data, source_object_records, records)
     objects = []
     for index in range(1, 256):
         handle = struct.unpack_from("<H", data, 0x4A66 + index * 2)[0]
@@ -232,6 +326,7 @@ for label, source, capture in cases:
         "mapSha256": hashlib.sha256(data[0x0CF2:0x0CF2 + 0x3000]).hexdigest(),
         "creatureRecordsSha256": actor_digest,
         "sourceObjectsSha256": source_object_digest,
+        "floorContentsSha256": floor_digest,
         "playerPosition": [data[0x4E23], data[0x4E22]],
         "objects": objects,
         "operationCount": len(operations),
@@ -248,7 +343,7 @@ for label, source, capture in cases:
 unique_frames = {}
 for frame in frames:
     key = tuple(frame[name] for name in ("level", "mapSha256", "creatureRecordsSha256",
-                                         "sourceObjectsSha256", "sceneInputSha256")) + tuple(frame["playerPosition"])
+                                         "sourceObjectsSha256", "floorContentsSha256", "sceneInputSha256")) + tuple(frame["playerPosition"])
     if key in unique_frames:
         assert all(unique_frames[key][name] == frame[name]
                    for name in ("operationsSha256", "brushes", "nativeCalls", "objects"))
@@ -268,6 +363,7 @@ for frame in frames:
             source_objects.append({"index": index, "handle": handle, "recordHex": source_records[handle].hex()})
     scene_inputs.append({**{name: frame[name] for name in ("label", "level", "sceneInputSha256", "mapSha256",
                                                               "creatureRecordsSha256", "sourceObjectsSha256",
+                                                              "floorContentsSha256",
                                                               "playerPosition", "sourceDataSegment", "sourceAllocations")},
                          "sourceObjects": source_objects})
 for frame in frames:
@@ -295,7 +391,7 @@ result = {
     "emulator": "Unicorn executes CASTLE2 1088:03e0 over captured generated-floor states: independent moves, sequential level-three/four/five routes, species97 wake outcomes and the level-two story descent into level three; Win16 paint bounds and GDI/resource handles use the existing bounded scene harness.",
     "sceneInputExcludedRanges": [[0x4e02, 8]],
     "limitations": ["The native scene-input digest excludes only player HP, maximum HP, mana and maximum mana (DS:4e02..4e09); four native variants at the managed level-three story arrival reproduce the same paint operations. Other game data remains part of the exact scene-input key.",
-                    "The captures establish painter outputs only for these 46 generated-floor map/actor states; they do not generalize tile, item or actor composition to other seeds or movement states.",
+                    "The captures establish painter outputs only for these 48 generated-floor map/actor states; they do not generalize tile, item or actor composition to other seeds or movement states.",
                     "For level3-shade-story-step-9-managed-memory, native 1088:0cbb indexes DS:4ef4 with wrapped index 0xffd0, resolving SelectObject handle 0x694b from DS:4e94. The bounded SelectObject shim accepts this unresolved handle; subsequent GetObject/BitBlt calls are shim-contingent and are not native evidence. Scene runtime refuses this state.",
                     "Full-map paint bounds and original Windows/browser pixel equivalence remain synthetic or unverified."],
 }
