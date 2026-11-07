@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
 from check_recovery_ledger import ROOT, validate
-from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards, check_migrations
+from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
@@ -71,6 +71,19 @@ class RecoveryGatesTest(unittest.TestCase):
             else: m['expiresAt'] = 'never'
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_migrations([m], entries)
+
+    def test_reviewed_record_admissions_expire_and_reject_stale_rows(self):
+        row = {'path': 'Item.cs', 'statement': 'item.SequenceEqual(record)',
+               'ledgerId': 'e1-item', 'expiresAt': 'episode-1-items'}
+        expansion = {'kind': 'short-record-byte-comparisons', 'added': {'Item.cs': 1},
+                     'reviewedRecordAdmissions': [row]}
+        entry = {'status': 'captured-only', 'owner': 'maintainer', 'missingOperations': ['1068:1522 dispatch']}
+        check_record_admissions(expansion, {'e1-item': entry}, {'Item.cs': row['statement']})
+        for bad_entries, bad_sources in [({}, {'Item.cs': row['statement']}),
+                                         ({'e1-item': dict(entry, status='general')}, {'Item.cs': row['statement']}),
+                                         ({'e1-item': entry}, {'Item.cs': ''})]:
+            with self.assertRaises(ValueError):
+                check_record_admissions(expansion, bad_entries, bad_sources)
 
     def test_new_refusal_outside_initial_scope_requires_ledger(self):
         old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}

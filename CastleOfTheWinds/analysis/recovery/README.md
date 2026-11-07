@@ -124,3 +124,11 @@ checked file/resource APIs. Hard-coded captured-state tables and indirect or
 reflective access still require semantic review; zero observed reads alone does
 not establish general gameplay. No fixture lookup is allowed in a milestone
 turn trace, even when its legacy scene site is registered for ongoing recovery.
+
+The short-record detection expansion now has a reviewed row for each of its
+previously missed comparisons. Each row links the exact source statement to an
+owned captured-only operation and milestone expiry. The build check rejects
+missing owners, general-status entries with remaining rows, invalid expiry,
+and stale statements. When removing an admission, remove its reviewed row and
+update that expansion's count in the same commit. The initial broader inventory
+is still unreviewed; this review does not establish full guard coverage.

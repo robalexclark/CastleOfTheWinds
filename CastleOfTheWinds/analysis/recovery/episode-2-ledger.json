@@ -35,6 +35,100 @@
         "Existing scene paths select captured operations using world-state hashes and player position.",
         "Embedded resource reads are now observable debt; no Episode II gameplay recovery is claimed."
       ]
+    },
+    {
+      "id": "e2-player-melee",
+      "nativeSegment": "1028",
+      "nativeAddress": "0000",
+      "routine": "Episode Two player melee and attack narration",
+      "entryPoints": [
+        "1028:0000",
+        "1028:14c2",
+        "1028:1608"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession player melee",
+        "EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
+        "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
+        "evidence/ghidra/episode-2-map-interaction/1028_0000-FUN_1028_0000.asm"
+      ],
+      "owningTests": [
+        "EpisodeTwoGeneratedPlayerMeleeSelfTest"
+      ],
+      "missingOperations": [
+        "1028:0000 player melee dispatch, 1028:14c2 hit resolution and 1028:1608 lethal handling for arbitrary valid actor records and native text templates."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Admission compares actor records and attack descriptors, and one branch also compares a whole-world hash.",
+        "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+      ]
+    },
+    {
+      "id": "e2-thief-turn",
+      "nativeSegment": "1078",
+      "nativeAddress": "5262",
+      "routine": "Episode Two thief action",
+      "entryPoints": [
+        "1078:5262"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession.RunGeneratedSneakThief"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "Runtime/EpisodeTwoStartSession.cs",
+        "evidence/ghidra/episode-2-thief-due-handler/1078_5262-FUN_1078_5262.c"
+      ],
+      "owningTests": [
+        "EpisodeTwoLevelFourteenFirstMovementSelfTest"
+      ],
+      "missingOperations": [
+        "1078:5262 theft dispatch and its native creature turn/movement dependencies for valid thief records on any floor."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "The generated-floor thief path admits specific levels and an exact attack descriptor; the complete turn dispatcher remains unaccounted for.",
+        "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+      ]
+    },
+    {
+      "id": "e2-actor-scheduler",
+      "nativeSegment": "1040",
+      "nativeAddress": "0bb6",
+      "routine": "Episode Two actor scheduler",
+      "entryPoints": [
+        "1040:0bb6"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession generated-floor turn"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "Runtime/EpisodeTwoStartSession.cs",
+        "evidence/ghidra/episode-2-map-interaction/1040_0bb6-FUN_1040_0bb6.asm"
+      ],
+      "owningTests": [
+        "EpisodeTwoCustomCreatureClockSelfTest"
+      ],
+      "missingOperations": [
+        "1040:0bb6 due-actor scheduling and native actor dispatch for all valid creature states and floor configurations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "One level-fourteen due actor is admitted by an exact captured record. Other scheduler restrictions require separate review.",
+        "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+      ]
     }
   ]
 }

@@ -18,8 +18,11 @@ general: 0, captured-only: 1, stub: 6, not-started: 0
 
 ## Episode 2
 
-general: 0, captured-only: 1, stub: 0, not-started: 0
+general: 0, captured-only: 4, stub: 0, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
 | e2-scene-composition | 1088:03e0 | EpisodeTwoSceneGraphicsRecovery | captured-only | 1088:03e0 scene ordering and 1088:089e terrain/entity/item composition for arbitrary valid world states.; 1088:0e74 compatible-bitmap selection and composition where it affects scene or gameplay state. |
+| e2-player-melee | 1028:0000 | Episode Two player melee and attack narration | captured-only | 1028:0000 player melee dispatch, 1028:14c2 hit resolution and 1028:1608 lethal handling for arbitrary valid actor records and native text templates. |
+| e2-thief-turn | 1078:5262 | Episode Two thief action | captured-only | 1078:5262 theft dispatch and its native creature turn/movement dependencies for valid thief records on any floor. |
+| e2-actor-scheduler | 1040:0bb6 | Episode Two actor scheduler | captured-only | 1040:0bb6 due-actor scheduling and native actor dispatch for all valid creature states and floor configurations. |

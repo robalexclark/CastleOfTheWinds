@@ -80,6 +80,26 @@ def check_migrations(migrations, entries):
         require(migration['changes'], 'Empty evidence migration')
 
 
+
+def check_record_admissions(expansion, entries, sources):
+    if expansion.get('kind') != 'short-record-byte-comparisons':
+        return
+    rows = expansion.get('reviewedRecordAdmissions', [])
+    expected = expansion['added']
+    counts = collections.Counter(row['path'] for row in rows)
+    require(counts == collections.Counter(expected), 'Short-record audit is incomplete')
+    seen = collections.defaultdict(collections.Counter)
+    for row in rows:
+        entry = entries.get(row['ledgerId'])
+        require(entry is not None and entry['status'] == 'captured-only' and entry['owner'] and
+                entry['missingOperations'], 'Record admission needs an owned captured-only operation')
+        expected_expiry = 'episode-1-items' if row['ledgerId'].startswith('e1-') else 'episode-2-complete'
+        require(row['expiresAt'] == expected_expiry, 'Invalid record-admission expiry')
+        seen[row['path']][row['statement']] += 1
+    for path, statements in seen.items():
+        require(not (statements - collections.Counter(line.strip() for line in sources[path].splitlines())),
+                f'Stale record admission in {path}')
+
 def main():
     folder = ROOT / 'analysis/recovery'
     baseline = json.loads((folder / 'admission-baseline.json').read_text())
@@ -90,6 +110,8 @@ def main():
     for path in folder.glob('episode-*-ledger.json'):
         entries.update((entry['id'], entry) for entry in json.loads(path.read_text())['entries'])
     check_migrations(baseline.get('reviewedMigrations', []), entries)
+    for expansion in baseline.get('detectionExpansions', []):
+        check_record_admissions(expansion, entries, {path: (ROOT / path).read_text() for path in expansion.get('added', {})})
     ids = set(entries)
     check_new_guards(guard_inventory(), baseline['guards'], ids)
     scope = json.loads((folder / 'guard-scope.json').read_text())
