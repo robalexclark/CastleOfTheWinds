@@ -4430,7 +4430,7 @@
       "callers": [
         "WorldEffectQueue.Advance"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4442,13 +4442,11 @@
         "ItemStoreSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x8c for every valid argument, mode and native producer context, including visibility and message behavior."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "7a565ea",
       "knownDivergences": [
-        "Development world-expiry comparisons include varied arguments, registered and absent actors and visible messages; other modes, producers and held-out coverage remain incomplete."
+        "Native callback behavior is general across registered and absent actors, signed and byte arithmetic limits, and visible/invisible message paths. Queue producers and their gameplay integration remain tracked under e1-world-expiry."
       ]
     },
     {
@@ -4462,7 +4460,7 @@
       "callers": [
         "WorldEffectQueue.Advance"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4474,13 +4472,11 @@
         "ItemStoreSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x8d for every valid argument, mode and native producer context, including visibility and message behavior."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "7a565ea",
       "knownDivergences": [
-        "Development world-expiry comparisons include signed and byte arithmetic boundaries, registered and absent actors and visible messages; other modes, producers and held-out coverage remain incomplete."
+        "Native callback behavior is general across registered and absent actors, signed and byte arithmetic limits, and visible/invisible message paths. Queue producers and their gameplay integration remain tracked under e1-world-expiry."
       ]
     },
     {
@@ -4494,7 +4490,7 @@
       "callers": [
         "WorldEffectQueue.Advance"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4506,13 +4502,11 @@
         "ItemStoreSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x8e for every valid argument, mode and native producer context, including visibility and message behavior."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "7a565ea",
       "knownDivergences": [
-        "Development world-expiry comparisons include signed and byte arithmetic boundaries, registered and absent actors and visible messages; other modes, producers and held-out coverage remain incomplete."
+        "Native callback behavior is general across registered and absent actors, signed and byte arithmetic limits, and visible/invisible message paths. Queue producers and their gameplay integration remain tracked under e1-world-expiry."
       ]
     },
     {
