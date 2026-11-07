@@ -1269,7 +1269,7 @@ internal sealed class LevelWorld
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
-    }));
+    }, RevealMap));
     internal void AdvanceWorldEffects(ushort elapsed) => combatMessages.AddRange(WorldEffectQueue.Advance(Data, items, image, elapsed));
     internal void RecoverNegativeAttributes()
     {

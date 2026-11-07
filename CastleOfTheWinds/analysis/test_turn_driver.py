@@ -349,6 +349,20 @@ class TurnDriverTest(unittest.TestCase):
                 actual = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4d0e)[0]
                 self.assertEqual(actual, (initial + parameter) & 0xffff)
 
+    def test_player_expiry_type3a_reveals_native_region(self):
+        for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),
+                                (1, 1, 0), (31, 14, 0xffff)):
+            with self.subTest(x=x, y=y, parameter=parameter):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                height, width = struct.unpack_from('<HH', data, 0x480)
+                x, y = min(x, width - 1), min(y, height - 1)
+                data[0x4d1c], data[0x4d1d] = x, y
+                struct.pack_into('<5H', data, 0x4e1e, 1, 0x3a, parameter, 0x4321, 0x8765)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertIn('You feel knowledgable!', native['messages'])
+
     def test_mixed_timed_queue_preserves_native_tick_order(self):
         for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
             state = dict(self.traces[0]['before'])
