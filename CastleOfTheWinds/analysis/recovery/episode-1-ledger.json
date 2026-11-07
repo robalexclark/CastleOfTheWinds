@@ -224,7 +224,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a mode-1 and level-transition expiry cases, and producers for remaining effect records.",
+        "1080:070a case 0x39 with nonzero second control argument, remaining effect producers, and level-transition expiry cases.",
         "1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state."
       ],
       "owner": "recovery-maintainer",
@@ -2006,12 +2006,12 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x39 -> 1080:09b2 mode-1 callback and producer combinations."
+        "1080:070a case 0x39 with nonzero second control argument (subtract 20000 weight and emit text 0x318), plus producer and caller combinations."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "7bec682",
       "knownDivergences": [
-        "Ordinary mode-0 expiry behavior is generalized and differentially verified; mode-1 dispatch behavior remains unrecovered."
+        "Ordinary expiry passes second control argument 0 and is generalized/differentially verified; the distinct nonzero-control branch and its producer/caller combinations remain unrecovered."
       ]
     },
     {
@@ -2025,7 +2025,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2037,13 +2037,11 @@
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x3a mode-1 callback and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "239c4e5",
       "knownDivergences": [
-        "Ordinary mode-0 expiry behavior is generalized and differentially verified; mode-1 dispatch behavior remains unrecovered."
+        "Ordinary callback behavior is generalized: parameter 1 reveals the player quadrant; every other parameter reveals the full map. Native map and message comparisons cover four quadrants and full-map values."
       ]
     },
     {

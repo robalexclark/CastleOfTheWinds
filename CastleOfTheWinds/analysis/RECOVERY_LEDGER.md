@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 103, captured-only: 3, stub: 9, not-started: 62
+general: 104, captured-only: 2, stub: 9, not-started: 62
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ general: 103, captured-only: 3, stub: 9, not-started: 62
 | e1-creatures | 1090:07a4 | EntityHandlerRules | stub | 1090:07a4 creature handler dispatch: account for every target and downstream action. |
 | e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits. |
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
-| e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | 1080:070a mode-1 and level-transition expiry cases, and producers for remaining effect records.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
+| e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | 1080:070a case 0x39 with nonzero second control argument, remaining effect producers, and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | not-started | 1080:070a case 0x01 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
@@ -71,8 +71,8 @@ general: 103, captured-only: 3, stub: 9, not-started: 62
 | e1-effect-54 | 1080:070a | Effect callback case 0x36 | general |  |
 | e1-effect-55 | 1080:070a | Effect callback case 0x37 | general |  |
 | e1-effect-56 | 1080:070a | Effect callback case 0x38 | not-started | 1080:070a case 0x38 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-57 | 1080:070a | Effect callback case 0x39 | captured-only | 1080:070a case 0x39 -> 1080:09b2 mode-1 callback and producer combinations. |
-| e1-effect-58 | 1080:070a | Effect callback case 0x3a | captured-only | 1080:070a case 0x3a mode-1 callback and producer combinations. |
+| e1-effect-57 | 1080:070a | Effect callback case 0x39 | captured-only | 1080:070a case 0x39 with nonzero second control argument (subtract 20000 weight and emit text 0x318), plus producer and caller combinations. |
+| e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
 | e1-effect-60 | 1080:070a | Effect callback case 0x3c | not-started | 1080:070a case 0x3c -> 1080:0a00: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-61 | 1080:070a | Effect callback case 0x3d | not-started | 1080:070a case 0x3d -> 1080:0a1a: recover callback behavior and valid argument, mode and producer combinations. |
