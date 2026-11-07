@@ -92,6 +92,7 @@ cases = [(1, 0, 45, 45, None, None), (1, 2, 1, 100, None, None), (1, 10, 1, 100,
          (1, 12, 45, 45, 5, 100), (1, 12, 45, 45, 0, 30), (1, 17, 45, 45, 90, 100),
          (1, 17, 45, 45, -1, 100), (1, 28, 45, 45, 0, 10), (1, 28, 45, 45, -1, -5)]
 cases.append((1, 0, 45, 45, None, None, dict(knowledgeByte=2)))
+cases.append((1, 4, 45, 45, None, None, dict(knowledgeByte=0)))
 for subtype in (3, 9, 14, 15, 29):
     variant = dict(knowledgeByte=0)
     if subtype == 14: variant['heroismInitial'] = 0
@@ -112,6 +113,12 @@ cases.append((2, 1, 45, 45, None, None, dict(spellFactorySeed=0x50f9)))
 cases.append((2, 11, 45, 45, None, None))
 cases.append((2, 6, 45, 45, None, None))
 cases.append((2, 6, 45, 45, None, None, dict(knowledgeByte=0)))
+for subtype in (4, 7, 8, 10, 11, 26):
+    variant = dict(knowledgeByte=0)
+    if subtype == 26: variant['resistance'] = -1
+    cases.append((2, subtype, 45, 45, None, None, variant))
+cases.append((2, 1, 45, 45, None, None, dict(knowledgeByte=0, spellFactorySeed=0x50f9)))
+cases.append((1, 42, 45, 45, None, None, dict(knowledgeByte=0, gainLevel=True, seed=0x6a09e667)))
 cases.append((2, 15, 45, 45, None, None))
 cases.append(((2, 15, 45, 45, None, None), [(1, 32, 6, 7, 8), (2, 32, 9, 10, 11)], [(1, 32, 12, 13, 14)]))
 cases.append((5, 10, 45, 45, None, None, dict(amulet=True)))
@@ -126,6 +133,7 @@ trap_cases = [
     dict(width=48, height=48, playerX=24, playerY=24, seed=0x12345678, traps=[])]
 cases.extend((1, 8, 45, 45, None, None, trap_case) for trap_case in trap_cases)
 cases.extend((2, 9, 45, 45, None, None, trap_case) for trap_case in trap_cases)
+cases.append((2, 9, 45, 45, None, None, dict(trap_cases[0], knowledgeByte=0)))
 cases.extend((1, subtype, 45, 45, None, None) for subtype in range(30, 34))
 cases.extend([(2, 4, 45, 45, None, None, 0), (2, 4, 45, 45, None, None, 5)])
 terrain = segments[20]['original']
@@ -142,6 +150,8 @@ map_cases = [
     dict(kind=38, width=64, height=64, playerX=39, playerY=39),
 ]
 cases.extend((2, map_case['kind'], 45, 45, None, None, map_case) for map_case in map_cases)
+for map_case in (map_cases[0], map_cases[-1]):
+    cases.append((2, map_case['kind'], 45, 45, None, None, dict(map_case, knowledgeByte=0)))
 attribute_cases = [
     dict(modifiers=[0, 0, 0, 0]),
     dict(modifiers=[-20, 0, 0, 0]),

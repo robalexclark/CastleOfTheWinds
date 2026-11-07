@@ -1028,7 +1028,7 @@ public sealed class OpeningGameSession
         item[2..8].IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~2) == 0 && item[10] == 0x10 && item[11..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
-        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x105c && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0 &&
         (item[0], item[1], BinaryPrimitives.ReadUInt16LittleEndian(item[16..])) is (1, 5, 1) or (2, 7, 0);
@@ -1036,18 +1036,18 @@ public sealed class OpeningGameSession
         ((item[0], item[1], BinaryPrimitives.ReadUInt16LittleEndian(item[12..]), BinaryPrimitives.ReadUInt16LittleEndian(item[16..])) is
             (1, 8, 0x105f, 1) or (2, 9, 0x1069, 9)) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
-        item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     static readonly byte[] DetectMonstersItem = [0x01,0x04,0xe8,0x03,0,0,0,0,0x54,0x02,0x32,0,0x5d,0x90,0x78,0,0xff,0xff,0,0,0,0,
         0x5d,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-    static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0208e803000000005402110069100000080000000000"));
-    static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersItem) || IsDetectMonstersScroll(item);
-    static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0212080700000000540211003a100000010000000000")) ||
-        item.SequenceEqual(Convert.FromHexString("0226c40900000000540211003a100000020000000000"));
+    static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("0208e803000000005402110069100000080000000000"));
+    static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, DetectMonstersItem) || IsDetectMonstersScroll(item);
+    static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("0212080700000000540211003a100000010000000000")) ||
+        MatchesExceptKnowledgeBit(item, Convert.FromHexString("0226c40900000000540211003a100000020000000000"));
     static bool IsSpellLearningScroll(ReadOnlySpan<byte> item, ReadOnlySpan<byte> spells)
     {
-        if (item.Length != 22 || item[0] != 2 || item[1] != 1 || item[6] != 0 || item[7] != 0 || item[8] != 0x54 || item[9] != 2 || item[10] != 0x11 || item[11] != 0 ||
+        if (item.Length != 22 || item[0] != 2 || item[1] != 1 || item[6] != 0 || item[7] != 0 || item[8] != 0x54 || (item[9] & ~2) != 0 || item[10] != 0x11 || item[11] != 0 ||
             BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) != 0x1068 || BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) != 0 ||
             BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) != 0 || BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) != 0) return false;
         ushort index = BinaryPrimitives.ReadUInt16LittleEndian(item[16..]);
@@ -1056,7 +1056,7 @@ public sealed class OpeningGameSession
         return BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == unchecked((ushort)(level * level * 400));
     }
     static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("011d8813000000005402110073100000010000000000"));
-    static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("012aa086010000005402110067100000010001000000"));
+    static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("012aa086010000005402110067100000010001000000"));
     static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
         "0109d007000000005402320049907800ffff0000" + "00004910000001000000000000000000000000000000"));
     static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
@@ -1083,13 +1083,13 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1004 + ((item[1] - 34) & 3) && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == (item[1] < 38 ? 0xfffcu : 4u) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == (item[1] < 38 ? 4u : 1u) && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02049001000000005402110069100000050000000000"));
+    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("02049001000000005402110069100000050000000000"));
     static readonly byte[] LevitationPotion = [0x01,0x01,0x90,0x01,0,0,0,0,0x54,0x02,0x32,0,0x3e,0x90,0x78,0,0xff,0xff,0,0,0,0,
         0x3e,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
     static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
-    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
+    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
     static bool IsLevitationItem(ReadOnlySpan<byte> item) => IsLevitationPotion(item) || IsLevitationScroll(item);
-    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
+    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
     // shortcut: only the captured level6 kind20/subtype1 record is recovered; add other effect145 items after their native arms are traced.
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));
     byte[] HrungnirAmuletRecord()

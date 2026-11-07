@@ -333,7 +333,8 @@
         "Ending confirmation now uses the command checkpoint. A deliberately unsupported kind-21 item tests rollback when response naming refuses after completion state changes; this is a refusal test, not native item-kind coverage.",
         "Water potion use now accepts the factory kind1/subtype0 payload when its original empty-effect fields match, independent of the item knowledge byte; remaining exact-record item-use branches remain captured-only.",
         "Water, Potion of True Sight, Potion of Wraith Form, Potion of Heroism, Potion of Speed and Potion of Restore Attributes now ignore only the native knowledge bit while retaining their factory payload checks; other item-use admissions remain captured-only.",
-        "Phase Door scroll use now ignores only item-record byte9 bit1; the native factory/use fixture and public session regression cover both values, including relocation, RNG, map, time and consumption."
+        "Phase Door scroll use now ignores only item-record byte9 bit1; the native factory/use fixture and public session regression cover both values, including relocation, RNG, map, time and consumption.",
+        "Native factory/use evidence and public-session admission checks now cover byte9 bit1 variants for Potion of Detect Monsters, Detect Monsters/Object/Traps/Shield/Phase Door/Rune of Return/Levitation/Map/Resistance/Spell Learning scrolls and Gain Level, in addition to the previously generalized potions. The item descriptor, time, messages, RNG and consumption were compared in the native traces; managed operation integration remains covered by the existing per-effect rules and session regressions."
       ]
     },
     {
