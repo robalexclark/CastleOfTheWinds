@@ -3139,7 +3139,7 @@
         "1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "8707b13",
       "knownDivergences": [
         "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered."
       ]
