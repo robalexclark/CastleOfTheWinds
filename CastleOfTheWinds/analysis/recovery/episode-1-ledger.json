@@ -133,7 +133,9 @@
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
+        "evidence/ghidra/episode-1-entity-actions/1090_2044-FUN_1090_2044.asm"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -141,14 +143,15 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "1090:224c special attack effect dispatch and 1090:21b4 attack narration cases."
+        "1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
-        "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories."
+        "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
+        "Native and managed scheduler turns now differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags; the other effect arms and held-out corpus remain incomplete."
       ]
     },
     {

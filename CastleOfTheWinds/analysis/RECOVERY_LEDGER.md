@@ -10,7 +10,7 @@ general: 0, captured-only: 1, stub: 13, not-started: 0
 | --- | --- | --- | --- | --- |
 | e1-calendar | 1058:0bb0 | WorldScheduler | stub | 1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.; 1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases. |
 | e1-creatures | 1090:07a4 | EntityHandlerRules | stub | 1090:07a4 creature handler dispatch: account for every target and downstream action. |
-| e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:224c special attack effect dispatch and 1090:21b4 attack narration cases. |
+| e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits. |
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | 1080:070a mode-1 player expiry callback cases and their producers, including level-transition expiry.; 1080:070a case 0x7f Rune of Return transition and atomic turn handling when its native destination is not yet supported. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |

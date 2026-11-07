@@ -5,7 +5,8 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EntityMeleeActions
 {
-    static bool IsRecoveredSpecial(byte kind) => kind >> 1 is 8 or 9 or 10 or 11 or 12 or 14 or (>= 15 and <= 19) or 23 or 24 or 26 or 27 or 33 or 35;
+    // Native1090:224c bounds its switch to indices5..35; every in-range default arm returns with no effect.
+    static bool IsRecoveredSpecial(byte kind) => kind >> 1 < 36;
     static bool IsNativeNoEffectSpecial(byte kind) => kind >> 1 is 10 or 11 or 12 or (>= 15 and <= 19);
 
     internal static void RequireSupported(byte[] data, byte[] entity, NeImage image)
