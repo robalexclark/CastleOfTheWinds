@@ -3104,7 +3104,7 @@
         "Direct PlayerExpiryQueue callers without a LevelWorld handler cannot execute type92 object detection expiry."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending",
+      "lastVerifiedCommit": "2c39640",
       "knownDivergences": [
         "The native expanding-circle animation is presentation-only; gameplay map flags and message are reproduced when a level handler is supplied."
       ]
