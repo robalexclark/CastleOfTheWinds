@@ -2017,7 +2017,7 @@
         "Native end-to-end differential from kind5 subtype1 factory output through public equip/remove session commands; factory generation, callback behavior and managed session flow are currently verified by separate tests."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "52bcd67",
+      "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
         "Factory table subtype1 produces the cursed Amulet with type57; the public Episode I slot10 equip path now applies +20000 weight and the reverse remove path applies -20000. Direct native callback differential covers both signs, while the complete factory-to-session sequence lacks a single native comparison."
       ]
@@ -5388,7 +5388,7 @@
         "Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
         "Kind5 subtype1 Amulet/type57 is connected to native player slot10, with a public equip/remove self-test; remaining equipment kinds and immediate/scheduled effect families are not fully integrated."
       ]
