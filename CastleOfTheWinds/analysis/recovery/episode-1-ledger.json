@@ -51,17 +51,15 @@
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
         "Native melee producer traces now assert type32 parameters, ordered durations, capacity growth, and allocation/release across attacker health variants; exhaustive attack descriptors and held-out producers remain open.",
-        "State-input turn drivers compare existing default-creature states with ordered native RNG draws; held-out multi-floor corpus and full presentation-shim audit remain pending.",
+        "State-input turn drivers compare existing states and32 reserved trajectories across781 actions and32 floor/difficulty/build strata with1,854 ordered native RNG draws; all observed turns matched, but the starts use a prepared second-area setup and the full presentation-shim audit remains pending.",
         "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory.",
         "Queued action 0x39 now performs scheduler preflight before clearing the queued action; later callback refusals still require a complete atomicity audit.",
         "Development turn comparisons execute 1048:057e status refresh and 1000:1e2e sound instructions, including reached calls; window APIs remain shimmed.",
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
         "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
         "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
-        "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
-        "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states.",
-        "The native development driver accepts procedural constructor seed, floor and difficulty and reproduces existing floor 3\u20135 constructor snapshots without evidence writes. It uses a prepared second-area journey and rejects reserved seeds; it does not construct held-out clean starts.",
+        "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; held-out validation now follows this prepared journey and is not a clean-start campaign test.",
         "Three newly seeded native procedural floors have managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts.",
         "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
         "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
@@ -71,7 +69,8 @@
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
         "Casting entry, confirmation, targeting, cancellation and animation completion, plus fountain, merchant close and identification, use the command checkpoint. Immediate and target casting and animation continuation have Rune-refusal regressions; arbitrary external callbacks still require review.",
         "Spell-choice commands now checkpoint mutable ExperienceProgress choices and completion state; a deferred Rune refusal restores the choice and supports retry. Broader external callbacks and other command failure modes remain unaudited.",
-        "The parameterized native constructor now has an explicit reserved-input validation mode; its prepared second-area setup is not a clean-start campaign state and does not by itself satisfy the clean-start held-out requirement."
+        "The reserved native/managed corpus passes all32 seeds over floors3-5, difficulties0-3 and three builds (781 turn comparisons, 1,854 RNG draws, 12 deaths); it derives from the prepared second-area setup, not clean-start characters, and does not prove the required effect, rollover and held-out operation combinations.",
+        "The native constructor accepts reserved seeds/builds only when explicitly marked held-out-validation; ordinary development construction still refuses all reserved inputs."
       ]
     },
     {
@@ -153,7 +152,7 @@
         "Full native branch and held-out validation pending.",
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
-        "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The non-default effect arms and held-out corpus remain incomplete.",
+        "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update."
       ]
     },
@@ -458,7 +457,7 @@
       "knownDivergences": [
         "The scheduler refuses a nonzero spawn setting unless the floor is procedural or the supported fixed level nine; other valid native floor contexts are not established.",
         "Existing population and scheduler tests do not prove all native spawn paths or held-out multi-floor behavior.",
-        "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations."
+        "Development spawning comparisons cover existing native-created floors3-5 at difficulties0-3; the reserved held-out turn corpus is prepared-start only and does not validate spawn-due branches or exhaust combinations."
       ]
     },
     {

@@ -545,6 +545,53 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreater(surviving_trajectories, 0, 'No generated trajectory remained live for 32 turns')
         self.assertGreater(combat_messages, 0, 'Generated trajectories did not exercise combat messages')
 
+    def test_reserved_held_out_turn_trajectories(self):
+        global DENY_EVIDENCE_WRITES
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+        passed = turns = draws = deaths = 0
+        coverage = set()
+        for index, seed in enumerate(reservation['seeds']):
+            floor = reservation['floors'][index % len(reservation['floors'])]
+            difficulty = reservation['difficulties'][(index // len(reservation['floors'])) % len(reservation['difficulties'])]
+            build = reservation['builds'][index // (len(reservation['floors']) * len(reservation['difficulties']))]
+            request = dict(operation='construct-dungeon', input=dict(seed=seed, floor=floor,
+                difficulty=difficulty, attributes=build['attributes'], purchases=0, purpose='held-out-validation'))
+            DENY_EVIDENCE_WRITES = True
+            try:
+                output = turn_driver.step(request)
+            finally:
+                DENY_EVIDENCE_WRITES = False
+            self.assertEqual(output['provenance'], 'reserved-held-out-prepared-setup')
+            state = output['state']
+            data = bytearray.fromhex(state['data'])
+            self.assertEqual(list(data[0x4cec:0x4cf0]), build['attributes'])
+            data[0x4d1c:0x4d1e] = data[0x3d92 + floor * 36:0x3d94 + floor * 36]
+            data[0x4eb6] = 1
+            data[0x4c52:0x4c59] = bytes(7)
+            for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e):
+                struct.pack_into('<H', data, offset, 0)
+            native_state = dict(state, data=data.hex())
+            managed_state = native_state
+            trajectory_draws = 0
+            for action in range(reservation['turnsPerTrajectory']):
+                turn = dict(elapsed=25, stop=False)
+                native, managed = self.compare(dict(state=native_state, input=turn),
+                                               dict(state=managed_state, input=turn))
+                turns += 1
+                trajectory_draws += len(native['randomDraws'])
+                native_state, managed_state = native['state'], managed['state']
+                if bytes.fromhex(native_state['data'])[0x4eb6] == 4:
+                    deaths += 1
+                    break
+            draws += trajectory_draws
+            passed += 1
+            coverage.add((floor, difficulty, build['name']))
+        self.assertEqual(passed, len(reservation['seeds']))
+        self.assertEqual(len(coverage), passed, 'Held-out floor/difficulty/build strata were repeated')
+        self.assertGreater(draws, 0, 'Held-out trajectories did not exercise RNG')
+        self.assertGreater(deaths, 0, 'Held-out trajectories did not exercise death')
+        print(f'PASS reserved held-out turns: {passed} seeds, {turns} actions, {len(coverage)} floor/difficulty/build strata, {draws} RNG draws, {deaths} deaths; prepared-start only.')
+
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:
             request = dict(operation='random', state=dict(data=bytes(65536).hex(), records=records,

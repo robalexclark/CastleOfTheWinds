@@ -3,11 +3,11 @@
     "default": 76.09,
     "contract": 76.09,
     "regression": 76.09,
-    "evidence": 254.08,
-    "all": 254.08
+    "evidence": 355.5,
+    "all": 355.5
   },
   "defaultBaselineSeconds": 60.87,
-  "fullBaselineSeconds": 203.26,
+  "fullBaselineSeconds": 284.394,
   "headroomPercent": 25,
-  "notes": "Default measured after classification on the recovery workstation. Full baseline is baseline-20261107. Contract/regression share the default ceiling; evidence shares the full ceiling. Increases require an explicit decision; validation never rewrites limits. Build time is excluded."
+  "notes": "Measured all-suite validation after adding the reserved Episode I turn corpus: 284.394 seconds (204.669 seconds managed suite plus 79.309 seconds native driver suite), with25% headroom. Default remains76.09 seconds."
 }
