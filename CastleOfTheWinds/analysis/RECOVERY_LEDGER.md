@@ -43,6 +43,25 @@ callback cases, map them to existing effect implementations, and close the first
 missing complete callback path with native branch comparisons. Do not replace
 the shared effect dispatcher with a second parallel implementation.
 
+The read-only Ghidra reference scan of CASTLE1.EXE found two direct callers of
+1080:03e0: 1090:23b1 (attack damage) and 1088:10a2 (trap dispatch). Their exported
+instructions pass effect type 0x20. Both direct calls to 1080:0618 originate in
+1058:0bb0 at 0dbf and 0e17. This supports retaining the existing type32 timed
+queue path; it does not rule out unresolved indirect calls or establish every
+effect-dispatch branch. Next audit the attack descriptor dispatcher and its
+special-effect cases before choosing an implementation change.
+
+The native 1090:224c switch handles effect indices 23, 24 and 26 by
+using the attacking record's health word as damage before resistance scaling;
+index 27 inserts a type32 fast-list entry whose duration is that health word.
+These arms now run in EntityMeleeActions when descriptor byte0 selects the
+special route. `check_entity_melee.py --health-routes` captures 48 native turns
+varying index, resistance, player health and hit count; Release replay matches
+state, messages and heap records, including fast-list allocation. The actor
+health is fixed at 17 in this fixture, so other actor health values and broader
+sequences still need independent coverage. Fixture SHA256:
+`e5f52e492a8ef38a27d92083d85af18861b5ee2f7ff2f7f02d7a82c795053e50`.
+
 Milestone validation uses valid native states from several generated floors and
 different seeds, including asleep/due actors, attacks, overlapping effects,
 expiry, death and clock rollover. Keep separate seeds for validation after

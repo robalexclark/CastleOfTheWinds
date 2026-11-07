@@ -1,6 +1,6 @@
 """Native default adjacent turns, actual hit/damage and timing; UI presentation is logged."""
 import contextlib,io,runpy,struct,hashlib,json,copy,gzip,argparse
-parser=argparse.ArgumentParser();parser.add_argument("--lethal",action="store_true");parser.add_argument("--messages",action="store_true");parser.add_argument("--life-drain",action="store_true");parser.add_argument("--type9",action="store_true");parser.add_argument("--type14",action="store_true");parser.add_argument("--type35",action="store_true");options=parser.parse_args();lethal=options.lethal;life_drain=options.life_drain;type9=options.type9;type14=options.type14;type35=options.type35;messages=options.messages or life_drain or type9 or type14 or type35
+parser=argparse.ArgumentParser();parser.add_argument("--lethal",action="store_true");parser.add_argument("--messages",action="store_true");parser.add_argument("--life-drain",action="store_true");parser.add_argument("--type9",action="store_true");parser.add_argument("--type14",action="store_true");parser.add_argument("--type35",action="store_true");parser.add_argument("--health-routes",action="store_true");options=parser.parse_args();lethal=options.lethal;life_drain=options.life_drain;type9=options.type9;type14=options.type14;type35=options.type35;health_routes=options.health_routes;messages=options.messages or life_drain or type9 or type14 or type35 or health_routes
 from pathlib import Path
 with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_second_area.py')))
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
@@ -27,7 +27,8 @@ type9_cases=[(subcode,flags,resistance,1,1,1000,1000) for subcode in range(4) fo
 type9_cases += [(4,0,0,1,1,1000,1000),(5,0,0,1,1,1000,1000),(6,0,0,1,1,1000,1000),(6,1,0,1,1,1000,1000),(6,4,0,1,1,1000,1000),(6,0,1,1,2,1000,1000),(6,0,-1,2,2,1000,1000),(6,1,0,2,1,1,10),(7,0,0,1,1,1000,1000),(8,0,0,1,1,1000,1000),(8,1,0,1,1,1000,1000),(8,4,0,1,1,1000,1000),(8,0,3,1,1,1000,1000),(8,0,-14,1,1,1000,1000,41457),(15,0,0,1,1,1000,1000)]
 type14_cases=[(0,0,1,4,1),(1,0,1,4,1),(4,0,1,4,1),(0,1,1,4,1),(0,-1,1,4,1),(1,1,1,4,1),(4,-1,1,4,1),(0,0,2,6,2),(1,0,2,6,2),(0,0,1,1,1),(0,1,1,1,1),(0,0,0,4,1),(1,0,0,4,1),(0,0,1,0,1),(0,-14,1,4,1,41457)]
 type35_cases=[(0,0,1,4,1,1000),(1,0,1,4,1,1000),(4,0,1,4,1,1000),(5,0,1,4,1,1000),(2,0,1,4,1,1000),(8,0,1,4,1,1000),(0,1,1,4,1,1000),(0,-1,1,4,1,1000),(1,1,2,6,2,1000),(4,-1,2,6,2,1000),(0,0,0,4,1,1000),(1,0,1,0,1,1000),(0,0,1,1,1,1000),(0,0,1,15,1,1000),(1,0,2,6,2,1),(4,0,1,4,1,1000,41457)]
-schedule=[(actors[i%3],8,1) for i in range(len(life_cases))] if life_drain else [(actors[i%3],9,1) for i in range(len(type9_cases))] if type9 else [(actors[i%3],14,1) for i in range(len(type14_cases))] if type14 else [(actors[i%3],35,1) for i in range(len(type35_cases))] if type35 else [(actor,index,repeats) for index in range(0x24) for repeats in (1,2,3) for actor in actors] if messages else [(actors[i%3],None,None) for i in range(192)]
+health_cases=[(index,resistance,hp,repeats) for index in (23,24,26,27) for resistance in (-1,0,1) for hp in (1,1000) for repeats in (1,2)]
+schedule=[(actors[i%3],index,repeats) for i,(index,_,_,repeats) in enumerate(health_cases)] if health_routes else [(actors[i%3],8,1) for i in range(len(life_cases))] if life_drain else [(actors[i%3],9,1) for i in range(len(type9_cases))] if type9 else [(actors[i%3],14,1) for i in range(len(type14_cases))] if type14 else [(actors[i%3],35,1) for i in range(len(type35_cases))] if type35 else [(actor,index,repeats) for index in range(0x24) for repeats in (1,2,3) for actor in actors] if messages else [(actors[i%3],None,None) for i in range(192)]
 # A trace stays in the recovered fixture only when the runtime reproduces every attack entry of its record: the
 # 1048:0f08 dispatch narrates the index, including its separate1048:1016 own-breath branch,
 # and the actual1090:2710/2764 predicates choose the ordinary/immunity route, case0/1/2 slow-list arm for indices5..7,
@@ -80,20 +81,27 @@ for i,(actor,index,repeats) in enumerate(schedule):
   raw[18]=1;raw[19]=0;raw[20]=1;raw[34:38]=bytes((dice*2,70,0xf0|component_flags,(sides<<4)|repeats))
   cpu.mem_write(0xd0000+pointer,bytes(raw));cpu.mem_write(0xd4cfc,struct.pack('<H',health));cpu.mem_write(0xd4cfe,struct.pack('<H',1000));cpu.mem_write(0xd4d2a,struct.pack('<H',50))
   for r in range(11):cpu.mem_write(0xd4918+r*2,struct.pack('<h',resistance))
+ if health_routes:
+  index,resistance,hp,repeats=health_cases[i]
+  raw[18]=1;raw[19]=0;raw[20]=1;raw[34:38]=bytes((1,index*2,0xf0,0x40|repeats))
+  struct.pack_into('<HH',raw,2,17,17)
+  cpu.mem_write(0xd4cfc,struct.pack('<H',hp));cpu.mem_write(0xd4cfe,struct.pack('<H',1000));cpu.mem_write(0xd4eb6,b'\x01')
+  for r in range(11):cpu.mem_write(0xd4918+r*2,struct.pack('<h',resistance))
  clock=struct.unpack_from('<I',raw,14)[0];cost=50*raw[7]//raw[6];cpu.mem_write(0xd0000+pointer,bytes(raw));cpu.mem_write(0xd3cfa,struct.pack('<I',clock+cost));cpu.mem_write(0xd4d1c,bytes((raw[22],raw[23]+1)))
- if not life_drain and not type9 and not type14 and not type35:cpu.mem_write(0xd4cfc,struct.pack('<H',1+i%3 if lethal else 1000))
+ if not life_drain and not type9 and not type14 and not type35 and not health_routes:cpu.mem_write(0xd4cfc,struct.pack('<H',1+i%3 if lethal else 1000))
  seed=type9_seed if type9_seed is not None else type14_seed if type14_seed is not None else type35_seed if type35_seed is not None else 0x12345678+i*1234567
  cpu.mem_write(0xd4eb2,struct.pack('<I',seed));cpu.mem_write(0xd4d28,bytes((i%31,)));cpu.mem_write(0xd0098,bytes(2))
- if not life_drain and not type9 and not type14 and not type35:
+ if not life_drain and not type9 and not type14 and not type35 and not health_routes:
   for r in range(11):cpu.mem_write(0xd4918+r*2,struct.pack('<h',(-1,0,1)[i%3]))
- if messages and not type9 and not type14 and not type35:reproduced.append(runtime_reproduces(raw))
+ if messages and not type9 and not type14 and not type35 and not health_routes:reproduced.append(runtime_reproduces(raw))
  before=snapshot();events=[];texts=[];call(19,0x874,[0,0,0,1,actor]);activity=cpu.reg_read(UC_X86_REG_AX);traces.append(dict(actor=actor,before=before,after=snapshot(),activity=activity,events=events,**(dict(texts=texts,descriptorIndex=index,repeats=repeats) if messages else {})))
 folder=root/'CastleOfTheWinds/evidence/ghidra'
 def write(name,subset,limits):
  with gzip.open(folder/name,'wt') as output:output.write(json.dumps(dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=subset,limits=limits),separators=(',',':'))+'\n')
 if messages:
  narrative=['Actual0874,1fd8,2044,21b4,224c,268a on constructed creatures; lethal fixture also runs original phase setter and death-reason formatter.' if lethal else 'Actual0874,1fd8,2044,21b4,224c,268a on constructed creatures. Health1000 avoids death.','Actual0f08/1016/1120/0298 and1060 text formatting execute with1..3 repetitions; final display strings are logged. Sound/status/map presentation shimmed;1628 returns0.']
- if type9:write('entity-type9-melee-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c,1080:118e on descriptor index9; attribute component flags, mapped resistance, health/level/mana subeffects, RNG, ordered native messages and heap state captured.','Status, sound and screen presentation are shimmed; both native 1060 text formatting and 1048 display execute, with final strings logged.'])
+ if health_routes:write('entity-health-routes-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c on odd descriptors23,24,26,27; actor health, resistance, player health and hit count vary.','Status, sound and screen presentation are shimmed; native text formatting and display execute.'])
+ elif type9:write('entity-type9-melee-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c,1080:118e on descriptor index9; attribute component flags, mapped resistance, health/level/mana subeffects, RNG, ordered native messages and heap state captured.','Status, sound and screen presentation are shimmed; both native 1060 text formatting and 1048 display execute, with final strings logged.'])
  elif type14:write('entity-type14-mana-drain-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c,1080:118e on descriptor index14; descriptor-sized dice, component flags, mapped resistance, current/maximum mana, RNG, ordered native messages and heap state captured.','Status, sound and screen presentation are shimmed; both native 1060 text formatting and 1048 display execute, with final strings logged.'])
  elif type35:write('entity-type35-health-drain-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c,1080:118e on descriptor index35; descriptor-sized dice, health/max-health/DS:4d2a flags, mapped resistance, RNG, ordered native messages and heap state captured.','Status, sound and screen presentation are shimmed; both native 1060 text formatting and 1048 display execute, with final strings logged.'])
  elif life_drain:write('entity-life-drain-melee-episode-1.json.gz',traces,['Actual0874,1fd8,2044,21b4,224c,268a with descriptor index8; player current and peak experience, level, health, mana, learned spell costs, RNG and native messages captured.','Status, sound and screen presentation are shimmed; native level-loss threshold, random stat reductions, phase4 transition and spell-cost update execute.'])

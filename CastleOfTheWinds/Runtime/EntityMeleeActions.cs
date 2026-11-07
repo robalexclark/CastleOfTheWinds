@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class EntityMeleeActions
 {
-    static bool IsRecoveredSpecial(byte kind) => kind >> 1 is 8 or 9 or 10 or 11 or 12 or 14 or (>= 15 and <= 19) or 33 or 35;
+    static bool IsRecoveredSpecial(byte kind) => kind >> 1 is 8 or 9 or 10 or 11 or 12 or 14 or (>= 15 and <= 19) or 23 or 24 or 26 or 27 or 33 or 35;
     static bool IsNativeNoEffectSpecial(byte kind) => kind >> 1 is 10 or 11 or 12 or (>= 15 and <= 19);
 
     internal static void RequireSupported(byte[] data, byte[] entity, NeImage image)
@@ -81,13 +81,30 @@ internal static class EntityMeleeActions
                         unchecked((ushort)((kind >> 1) - 4)), 0, 0));
                     warning = 0;
                 }
-                else if (classification.Route == AttackDamageRoute.Ordinary)
+                else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 27)
+                {
+                    TimedDamageQueue.Insert(data, items, TimedDamageQueue.FastPointer, new TimedEffect(
+                        ItemStore.Word(entity, 2), TimedDamageQueue.Damage32, 1, 0, 0));
+                }
+                else if (classification.Route == AttackDamageRoute.Ordinary ||
+                         classification.Route == AttackDamageRoute.Special && kind >> 1 is 23 or 24 or 26)
                 {
                     warning = classification.Resistance is < 0 ? (ushort)0x316 : classification.Resistance is > 0 ? (ushort)0x159 : (ushort)0;
-                    var damage = CombatRules.RollOrdinaryDamage((byte)(flags >> 1), (byte)(damageByte >> 4), classification.Resistance.HasValue,
-                        classification.Resistance ?? 0, ItemStore.Read32(data, 0x4eb2));
-                    ItemStore.Put32(data, 0x4eb2, damage.RandomState);
-                    var health = CombatRules.ApplyHealthDamage(unchecked((short)ItemStore.Word(data, 0x4cfc)), unchecked((short)damage.Amount));
+                    ushort amount;
+                    if (classification.Route == AttackDamageRoute.Ordinary)
+                    {
+                        var damage = CombatRules.RollOrdinaryDamage((byte)(flags >> 1), (byte)(damageByte >> 4), classification.Resistance.HasValue,
+                            classification.Resistance ?? 0, ItemStore.Read32(data, 0x4eb2));
+                        ItemStore.Put32(data, 0x4eb2, damage.RandomState); amount = damage.Amount;
+                    }
+                    else
+                    {
+                        amount = ItemStore.Word(entity, 2);
+                        if (classification.Resistance is short resistance && resistance != 0)
+                            amount = resistance > 0 ? unchecked((ushort)((short)amount >> (resistance & 31)))
+                                : unchecked((ushort)(amount << (-resistance & 31)));
+                    }
+                    var health = CombatRules.ApplyHealthDamage(unchecked((short)ItemStore.Word(data, 0x4cfc)), unchecked((short)amount));
                     ItemStore.Put(data, 0x4cfc, unchecked((ushort)health.Remaining));
                     if (health.DeathRequested)
                     {
