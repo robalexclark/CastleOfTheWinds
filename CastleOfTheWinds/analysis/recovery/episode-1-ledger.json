@@ -3102,7 +3102,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending",
+      "lastVerifiedCommit": "3cc76f6",
       "knownDivergences": [
         "The native expanding-circle animation is presentation-only; gameplay map flags and message match."
       ]
