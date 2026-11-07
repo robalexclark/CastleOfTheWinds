@@ -5408,21 +5408,24 @@
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-entity-handlers/1090_0cd6-FUN_1090_0cd6.asm",
-        "evidence/ghidra/episode-1-entity-hrungnir/1090_1e62-FUN_1090_1e62.c"
+        "evidence/ghidra/episode-1-entity-hrungnir/1090_1e62-FUN_1090_1e62.c",
+        "evidence/ghidra/entity-hrungnir-interactions-episode-1.json.gz",
+        "analysis/check_hrungnir_interactions.py",
+        "evidence/ghidra/episode-1-death-text/1060_4db6-FUN_1060_4db6.c"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest"
       ],
       "missingOperations": [
-        "1090:0cd6 mode 2 for a non-unique actor: recover the 1090:30a4 descriptor builder, 1060:4d72 item insertion, and 1048:00ca world-effect enqueue as one general drop operation."
+        "1090:0cd6 mode3 forwarding for non-unique actors and other default-handler interaction modes still need recovered mode-specific behavior."
       ],
       "knownDivergences": [
-        "Current interaction admits the observed unique-record modes and requires a connected story callback; general dispatch and held-out behavior remain unverified."
+        "Non-unique mode2 generalizes the native 0x73 species-name text; unique-record mode2/3 and mode3 page suppression match; other fallback modes remain guarded."
       ],
       "status": "stub",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null
+      "lastVerifiedCommit": "pending"
     },
     {
       "id": "e1-equipment",

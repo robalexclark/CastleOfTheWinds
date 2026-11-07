@@ -1443,7 +1443,7 @@ internal sealed class LevelWorld
         if (entity[1] == 74 && entity[0] == 0x10 && mode is 2 or 3 &&
             (mode == 2 || Data[0x4d35] == 0) && presentStory is null)
             throw new NotSupportedException("Hrungnir story presentation is not connected here."); // recovery-guard: e1-hrungnir
-        EntityHandlerRules.RunInteraction(Data, entity, mode,
+        EntityHandlerRules.RunInteraction(Data, entity, mode, image, combatMessages.Add,
             target => EntityHostilityActions.Alert(World, items, image, target),
             (_, page) => PresentHrungnirStoryPage(page));
     }

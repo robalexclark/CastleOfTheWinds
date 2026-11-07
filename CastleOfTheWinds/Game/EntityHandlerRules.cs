@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using CastleOfTheWinds.Runtime;
+using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Game;
 
@@ -34,16 +35,22 @@ public static class EntityHandlerRules
         };
     }
 
-    // Native1090:0cd6 unique-record interaction: mode2 opens page10; mode3 alerts linked actors, then opens page7 once.
-    internal static void RunInteraction(byte[] data, byte[] entity, ushort mode, Action<byte[]> alert,
-        Action<ushort, ushort> presentStory)
+    // Native1090:0cd6 mode2 prints the species-name death message for ordinary records; unique Hrungnir opens page10.
+    // Mode3 alerts linked actors, then opens page7 once for the unique record.
+    internal static void RunInteraction(byte[] data, byte[] entity, ushort mode, NeImage image,
+        Action<string> message, Action<byte[]> alert, Action<ushort, ushort> presentStory)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
         if (entity.Length < 32) throw new ArgumentException("Expected an original entity record.", nameof(entity));
-        ArgumentNullException.ThrowIfNull(alert);
-        if (entity[1] != 74 || entity[0] != 0x10 || mode is not (2 or 3))
+        ArgumentNullException.ThrowIfNull(message); ArgumentNullException.ThrowIfNull(alert);
+        if (entity[1] == 74 && entity[0] == 0x10 && mode == 2) { presentStory(2, 10); return; }
+        if (mode == 2 && entity[0] != 0x10)
+        {
+            message(PlayerAttackTextRecovery.Read(image, 0x73, entity[1]));
+            return;
+        }
+        if (entity[1] != 74 || entity[0] != 0x10 || mode != 3)
             throw new NotSupportedException($"Hrungnir dispatcher mode {mode} for this record is not recovered."); // recovery-guard: e1-hrungnir
-        if (mode == 2) { presentStory(2, 10); return; }
         alert(entity);
         if (data[0x4d35] == 0) presentStory(2, 7);
     }
