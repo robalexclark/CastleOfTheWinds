@@ -49,7 +49,7 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages = [], []
-    visibility_calls = 0
+    visibility_calls = refresh_calls = invalidation_calls = 0
     pending_random = []
     original_hook = env['hook']
     ret = env['ret']
@@ -62,9 +62,13 @@ def step(request):
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
     def hook(cpu, address, size, user):
-        nonlocal visibility_calls
+        nonlocal visibility_calls, refresh_calls, invalidation_calls
         if address == segments[11]['address'] + 0x1628:
             visibility_calls += 1
+        if address == segments[20]['address'] + 0x1418:
+            refresh_calls += 1
+        if address == segments[20]['address'] + 0x1326:
+            invalidation_calls += 1
         if pending_random and address == pending_random[-1][0]:
             _, before, bound = pending_random.pop()
             draws.append(dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX)))
@@ -78,8 +82,7 @@ def step(request):
             messages.append(bytes(cpu.mem_read(0xd0000 + pointer, min(4096, 65536-pointer))).split(b'\0')[0].decode('latin1'))
             ret(4)
             return
-        presentation = {(21, 0x1418): 6, (21, 0x1326): 6, (10, 0x57e): 2,
-                        (22, 0x1e5c): 0, (1, 0x1e2e): 2, (1, 0x1e46): 0}
+        presentation = {(10, 0x57e): 2, (22, 0x1e5c): 0, (1, 0x1e2e): 2, (1, 0x1e46): 0}
         for (segment, entry), purge in presentation.items():
             if address == segments[segment-1]['address'] + entry:
                 ret(purge)
@@ -144,7 +147,8 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
     return dict(state=output, result=cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
-                nativeVisibilityCalls=visibility_calls)
+                nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls,
+                nativeInvalidationCalls=invalidation_calls)
 
 
 if __name__ == '__main__':

@@ -62,7 +62,9 @@
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
         "evidence/ghidra/episode-1-entity-movement/1058_1628-FUN_1058_1628.asm",
         "analysis/turn_driver.py",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-entity-thief/10a0_1418-FUN_10a0_1418.c",
+        "evidence/ghidra/episode-1-entity-hrungnir/10a0_1326-FUN_10a0_1326.c"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -75,7 +77,8 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
-        "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited."
+        "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
+        "The development turn driver also executes original 10a0:1418 actor refresh and 10a0:1326 invalidation; native continuations reach both. Window API calls are still shimmed."
       ]
     },
     {

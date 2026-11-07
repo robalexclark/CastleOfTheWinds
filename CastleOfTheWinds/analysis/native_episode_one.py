@@ -33,19 +33,21 @@ for segment in segments:
    offset=following
 cpu=Uc(UC_ARCH_X86,UC_MODE_16);cpu.mem_map(0,0x200000)
 for segment in segments:cpu.mem_write(segment['address'],bytes(segment['data']))
-stubs={0xf0000+offset:key for key,offset in imports.items()};heap={};next_handle=0x6000;refresh=[]
+stubs={0xf0000+offset:key for key,offset in imports.items()};heap={};next_handle=0x6000;refresh=[];user_exports=None
 def ret(n,ax=0):
  sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4));cpu.reg_write(UC_X86_REG_AX,ax);cpu.reg_write(UC_X86_REG_SP,sp+4+n);cpu.reg_write(UC_X86_REG_CS,cs);cpu.reg_write(UC_X86_REG_IP,ip)
 def hook(cpu,address,size,user):
- global next_handle
+ global next_handle,user_exports
  if address==segments[9]['address']+0x57e:
   sp=cpu.reg_read(UC_X86_REG_SP);refresh.append(struct.unpack('<H',cpu.mem_read(0xd0000+sp+4,2))[0]);ret(2);return
  if address not in stubs:return
  module,ordinal=stubs[address];sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
  if module==3:
-  import xml.etree.ElementTree as ET
-  exports=ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
-  entry=next(e for e in exports if int(e.attrib['ORDINAL'])==ordinal);name=entry.attrib['NAME'];purge={'LOADBITMAP':6,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12}[name]
+  if user_exports is None:
+   import xml.etree.ElementTree as ET
+   exports=ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
+   user_exports={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in exports}
+  name=user_exports[ordinal];purge={'LOADBITMAP':6,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12}[name]
   assert name in ('LOADBITMAP','SETSCROLLRANGE','SETSCROLLPOS','INVALIDATERECT','SETRECT'), ('unexpected user call',name)
   if name=='SETRECT':
    bottom,right,top,left,offset,selector=struct.unpack('<6H',cpu.mem_read(args,12));cpu.mem_write((selector<<4)+offset,struct.pack('<4H',left,top,right,bottom))

@@ -145,7 +145,7 @@ class TurnDriverTest(unittest.TestCase):
                   self.assertNotEqual(before_actor[field], after_actor[field])
 
     def test_each_driver_continues_from_its_own_state_for_32_turns(self):
-        visibility_calls = 0
+        visibility_calls = refresh_calls = invalidation_calls = 0
         for index in (0, 1, 3):
             native_state = self.traces[index]['before']
             managed_state = native_state
@@ -155,8 +155,12 @@ class TurnDriverTest(unittest.TestCase):
                     native, managed = self.compare(dict(state=native_state, input=turn),
                                                    dict(state=managed_state, input=turn))
                     visibility_calls += native['nativeVisibilityCalls']
+                    refresh_calls += native['nativeActorRefreshCalls']
+                    invalidation_calls += native['nativeInvalidationCalls']
                     native_state, managed_state = native['state'], managed['state']
         self.assertGreater(visibility_calls, 0, 'Native creature visibility routine was not exercised')
+        self.assertGreater(refresh_calls, 0, 'Native actor refresh routine was not exercised')
+        self.assertGreater(invalidation_calls, 0, 'Native tile invalidation routine was not exercised')
 
     def test_legacy_opening_setup_matches_existing_oracle_without_writes(self):
         global DENY_EVIDENCE_WRITES
