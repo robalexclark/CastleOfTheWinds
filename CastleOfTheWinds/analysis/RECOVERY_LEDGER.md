@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 0, captured-only: 0, stub: 6, not-started: 0
+general: 0, captured-only: 1, stub: 6, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ general: 0, captured-only: 0, stub: 6, not-started: 0
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | 1080:070a mode-1 player expiry callback cases and their producers, including level-transition expiry. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |
+| e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants. |
 
 ## Episode 2
 

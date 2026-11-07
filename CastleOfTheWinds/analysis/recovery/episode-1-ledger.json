@@ -201,6 +201,42 @@
         "Full native branch, producer and held-out validation pending.",
         "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e for three registered actors at a native minute carry; other tuples and held-out states remain unverified."
       ]
+    },
+    {
+      "id": "e1-item-record-admission",
+      "nativeSegment": "1068",
+      "nativeAddress": "1522",
+      "routine": "Episode I item-use dispatch",
+      "entryPoints": [
+        "1068:1522",
+        "1080:070a",
+        "1080:118e"
+      ],
+      "callers": [
+        "OpeningGameSession.Use",
+        "OpeningGameSession.CanUseItem"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
+      "evidenceReferences": [
+        "analysis/check_healing_item_use.py",
+        "Runtime/OpeningGameSession.cs",
+        "Game/InvisibilityPotionRules.cs"
+      ],
+      "owningTests": [
+        "HealingItemUseSelfTest"
+      ],
+      "missingOperations": [
+        "1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
+        "This audit entry records stage C debt and does not promote any item-use branch to general."
+      ]
     }
   ]
 }

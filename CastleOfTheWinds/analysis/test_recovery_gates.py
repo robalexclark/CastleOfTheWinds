@@ -50,6 +50,8 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_hash_seed_oracle_and_captured_position_are_candidates(self):
         for line in ['if (seed == 3) return;', 'if (capturedPosition == position) return;',
                      'Load("evidence/ghidra/world.json");', 'GetManifestResourceStream(name);', 'RecoveryEvidenceAccess.Open(name);',
+                     'item.SequenceEqual(Convert.FromHexString("0206"))',
+                     'static readonly byte[] Record = Convert.FromHexString("010d");',
                      'const string key = "' + 'a' * 64 + '";']:
             with self.subTest(line=line):
                 self.assertEqual(candidates(line), [line])

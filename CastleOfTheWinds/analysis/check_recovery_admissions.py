@@ -10,6 +10,7 @@ from pathlib import Path
 from check_recovery_ledger import ROOT, require
 
 PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixture|'
+                     r'SequenceEqual\s*\(\s*Convert\.FromHexString\s*\(|\bRecord\s*=\s*Convert\.FromHexString\s*\(|'
                      r'GetManifestResourceStream|RecoveryEvidenceAccess\s*\.\s*Open\s*\(|evidence[/\\]|'
                      r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
 
