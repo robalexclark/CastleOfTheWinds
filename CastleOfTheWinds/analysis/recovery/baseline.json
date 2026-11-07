@@ -1,0 +1,13 @@
+{
+  "commit": "9ca357633264ecd67e28356230878d10adb1b345",
+  "tag": "baseline-20261107",
+  "configuration": "Release",
+  "warnings": 0,
+  "errors": 0,
+  "suiteExitCode": 0,
+  "passGroups": 925,
+  "wallClockSeconds": 203.26,
+  "suiteCommand": "dotnet run --project CastleOfTheWinds -c Release --no-build -- --self-test",
+  "defaultSuiteBudgetSeconds": null,
+  "note": "Default suite classification and timing remain pending; full-suite runtime is not its budget."
+}

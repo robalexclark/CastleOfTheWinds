@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "entries": [
+    {
+      "id": "e1-calendar",
+      "nativeSegment": "1058",
+      "nativeAddress": "0bb0",
+      "routine": "WorldScheduler",
+      "entryPoints": [
+        "1058:0bb0"
+      ],
+      "callers": [
+        "LevelWorld.AdvanceTurns"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/RECOVERY_LEDGER.md"
+      ],
+      "owningTests": [
+        "SchedulerCompleteSelfTest"
+      ],
+      "missingOperations": [
+        "Audit all calendar callbacks, mixed queues and rollover."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Full native branch and held-out validation pending."
+      ]
+    },
+    {
+      "id": "e1-creatures",
+      "nativeSegment": "1090",
+      "nativeAddress": "07a4",
+      "routine": "EntityHandlerRules",
+      "entryPoints": [
+        "1090:07a4"
+      ],
+      "callers": [
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/RECOVERY_LEDGER.md"
+      ],
+      "owningTests": [
+        "DefaultCreatureSchedulerSelfTest"
+      ],
+      "missingOperations": [
+        "Enumerate native custom-handler dispatch and downstream actions."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Full native branch and held-out validation pending."
+      ]
+    },
+    {
+      "id": "e1-melee",
+      "nativeSegment": "1090",
+      "nativeAddress": "224c",
+      "routine": "EntityMeleeActions",
+      "entryPoints": [
+        "1090:224c"
+      ],
+      "callers": [
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/RECOVERY_LEDGER.md"
+      ],
+      "owningTests": [
+        "EntityLiveMovementSelfTest"
+      ],
+      "missingOperations": [
+        "Recover remaining special attack and narration dispatch cases."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Full native branch and held-out validation pending."
+      ]
+    },
+    {
+      "id": "e1-timed-effects",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "TimedDamageQueue",
+      "entryPoints": [
+        "1080:070a"
+      ],
+      "callers": [
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/RECOVERY_LEDGER.md"
+      ],
+      "owningTests": [
+        "TimedEffectSelfTest"
+      ],
+      "missingOperations": [
+        "Enumerate effect callback cases and indirect queue producers."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Full native branch and held-out validation pending."
+      ]
+    }
+  ]
+}
