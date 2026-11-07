@@ -109,26 +109,27 @@ class TurnDriverTest(unittest.TestCase):
     def test_world_effect_expiry_during_scheduler_turn(self):
         trace = self.traces[0]
         for effect, delta in ((0x8c, 0), (0x8d, 0xffce), (0x8e, 0xffce)):
-            with self.subTest(effect=effect):
-                state = dict(trace['before'])
-                state['records'] = dict(state['records'])
-                data = bytearray.fromhex(state['data'])
-                registry = struct.unpack_from('<H', data, 0x4eba)[0]
-                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
-                raw = bytearray.fromhex(state['records'][str(actor)])
-                if effect == 0x8c:
-                    raw[11] |= 2
-                before_actor = bytes(raw)
-                state['records'][str(actor)] = raw.hex()
-                data[0x4c57], data[0x4c58] = 4, 9
-                struct.pack_into('<5H', data, 0x4de0, 1, effect, actor, delta, 0)
-                state['data'] = data.hex()
-                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
-                after_data = bytes.fromhex(native['state']['data'])
-                self.assertEqual(struct.unpack_from('<H', after_data, 0x4de0)[0], 0)
-                after_actor = bytes.fromhex(native['state']['records'][str(actor)])
-                field = {0x8c: 11, 0x8d: 7, 0x8e: 6}[effect]
-                self.assertNotEqual(before_actor[field], after_actor[field])
+            for actor_index in (0, 1, 2):
+              with self.subTest(effect=effect, actor_index=actor_index):
+                  state = dict(trace['before'])
+                  state['records'] = dict(state['records'])
+                  data = bytearray.fromhex(state['data'])
+                  registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                  actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4 + actor_index * 2)[0]
+                  raw = bytearray.fromhex(state['records'][str(actor)])
+                  if effect == 0x8c:
+                      raw[11] |= 2
+                  before_actor = bytes(raw)
+                  state['records'][str(actor)] = raw.hex()
+                  data[0x4c57], data[0x4c58] = 4, 9
+                  struct.pack_into('<5H', data, 0x4de0, 1, effect, actor, delta, 0)
+                  state['data'] = data.hex()
+                  native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                  after_data = bytes.fromhex(native['state']['data'])
+                  self.assertEqual(struct.unpack_from('<H', after_data, 0x4de0)[0], 0)
+                  after_actor = bytes.fromhex(native['state']['records'][str(actor)])
+                  field = {0x8c: 11, 0x8d: 7, 0x8e: 6}[effect]
+                  self.assertNotEqual(before_actor[field], after_actor[field])
 
     def test_each_driver_continues_from_its_own_state_for_32_turns(self):
         for index in (0, 1, 3):
