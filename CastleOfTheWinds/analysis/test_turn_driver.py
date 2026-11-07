@@ -146,7 +146,10 @@ class TurnDriverTest(unittest.TestCase):
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
         allocated = resized = released = False
         observed_durations = set()
+        descriptors, repeats = set(), set()
         for index, trace in enumerate(traces):
+            descriptors.add(trace['descriptorIndex'])
+            repeats.add(trace['repeats'])
             for health in (1, 2, 17, 255, 32767):
                 with self.subTest(index=index, health=health):
                     state = dict(trace['before'])
@@ -174,6 +177,8 @@ class TurnDriverTest(unittest.TestCase):
         self.assertTrue(resized, 'Timed queue resize branch was not exercised')
         self.assertTrue(released, 'Timed queue release branch was not exercised')
         self.assertGreater(len(observed_durations), 1, 'Native poison durations did not vary')
+        self.assertEqual(descriptors, {23, 24, 26, 27})
+        self.assertEqual(repeats, {1, 2})
 
     def test_world_effect_expiry_during_scheduler_turn(self):
         trace = self.traces[0]
