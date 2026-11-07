@@ -189,6 +189,27 @@ class TurnDriverTest(unittest.TestCase):
                   field = {0x8c: 11, 0x8d: 7, 0x8e: 6}[effect]
                   self.assertNotEqual(before_actor[field], after_actor[field])
 
+    def test_creature_cleanup_queue_positions_match_native(self):
+        for actors in ((0x5678,), (0x5678, 0x1234), (0x1234, 0x5678),
+                       (0x1234, 0x5678, 0x1234), (0x5678, 0x5678, 0x1234)):
+            with self.subTest(actors=actors):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                handle = state['nextHandle']
+                state['nextHandle'] += 2
+                struct.pack_into('<H', data, 0x4154, handle)
+                struct.pack_into('<H', data, 0x4de0, 0)
+                state['data'] = data.hex()
+                queue = struct.pack('<HH', len(actors), len(actors))
+                queue += b''.join(struct.pack('<5H', index + 1, 0x8c, actor, 0, 0)
+                                  for index, actor in enumerate(actors))
+                state['records'][str(handle)] = queue.hex()
+                native, _ = self.compare(dict(operation='creature-effect-cleanup', state=state,
+                                              input=dict(actor=0x5678)))
+                if actors[-1] == 0x5678:
+                    self.assertNotIn(str(handle), native['state']['records'])
+
     def test_each_driver_continues_from_its_own_state_for_32_turns(self):
         visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = 0
         for index in (0, 1, 3):

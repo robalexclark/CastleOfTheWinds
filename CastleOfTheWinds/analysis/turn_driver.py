@@ -193,6 +193,11 @@ def step(request):
         if type(bound) is not int or not 0 <= bound <= 65535:
             raise ValueError('Invalid random bound')
         env['call'](12, 0x314, [bound])
+    elif operation == 'creature-effect-cleanup':
+        actor = request['input']['actor']
+        if type(actor) is not int or not 0 <= actor <= 65535:
+            raise ValueError('Invalid actor handle')
+        env['call'](19, 0x2a66, [actor])
     else:
         raise ValueError('Unknown step operation')
     # The sentinel stops emulation before its hook can observe the final RNG return.
@@ -205,7 +210,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    return dict(state=output, result=cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
+    return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls)

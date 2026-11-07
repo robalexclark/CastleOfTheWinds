@@ -462,13 +462,15 @@
         "Runtime/EntityEffectCleanup.cs"
       ],
       "owningTests": [
-        "EntityLiveMovementSelfTest"
+        "EntityLiveMovementSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability."
       ],
       "knownDivergences": [
-        "The current guard explicitly refuses an actor-associated pending type 0x90, where the observed native loop does not advance; valid-state reachability and safe faithful handling remain unresolved."
+        "The current guard explicitly refuses an actor-associated pending type 0x90, where the observed native loop does not advance; valid-state reachability and safe faithful handling remain unresolved.",
+        "Native and managed queue cleanup agree on development cases including removal of the final matching entry, which releases the whole queue; other queue and active-effect combinations remain unverified."
       ],
       "status": "stub",
       "dependencies": [],

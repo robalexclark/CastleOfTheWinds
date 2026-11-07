@@ -52,7 +52,7 @@ internal static class TurnStepDriver
                 ItemStore.Put32(data, 0x4eb2, result.State);
                 return Result(data, records, next, result.Value, [], draws, evidenceReads);
             }
-            if (operation != "turn") throw new ArgumentException("Unknown step operation.");
+            if (operation != "turn" && operation != "creature-effect-cleanup") throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -75,8 +75,13 @@ internal static class TurnStepDriver
             ushort nativeResult = 0;
             try
             {
-                var result = levels.AdvanceTurns(input.GetProperty("elapsed").GetUInt16(), input.GetProperty("stop").GetBoolean());
-                nativeResult = result.NativeResult ? (ushort)1 : (ushort)0;
+                if (operation == "creature-effect-cleanup")
+                    EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
+                else
+                {
+                    var result = levels.AdvanceTurns(input.GetProperty("elapsed").GetUInt16(), input.GetProperty("stop").GetBoolean());
+                    nativeResult = result.NativeResult ? (ushort)1 : (ushort)0;
+                }
             }
             catch (NotSupportedException error)
             {

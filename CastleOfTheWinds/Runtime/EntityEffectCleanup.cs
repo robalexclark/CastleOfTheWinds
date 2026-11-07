@@ -39,6 +39,11 @@ internal static class EntityEffectCleanup
                 {
                     items.Free(handle); ItemStore.Put(data, QueuePointer, 0); handle = 0; break;
                 }
+                // Native leaves its end pointer unchanged for the last entry and repeatedly removes it.
+                if (index == count)
+                {
+                    items.Free(handle); ItemStore.Put(data, QueuePointer, 0); handle = 0; break;
+                }
                 if (index < count)
                 {
                     ItemStore.Put(queue, offset + EntryBytes, unchecked((ushort)(ItemStore.Word(queue, offset + EntryBytes) + remaining)));
