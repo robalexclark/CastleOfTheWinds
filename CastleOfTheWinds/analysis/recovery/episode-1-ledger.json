@@ -183,7 +183,8 @@
       "dependencies": [],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
-        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c"
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "ExpiringEffectSelfTest",
@@ -197,7 +198,8 @@
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
-        "Full native branch, producer and held-out validation pending."
+        "Full native branch, producer and held-out validation pending.",
+        "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e on one registered actor at a native minute carry; other tuples, actors and held-out states remain unverified."
       ]
     }
   ]
