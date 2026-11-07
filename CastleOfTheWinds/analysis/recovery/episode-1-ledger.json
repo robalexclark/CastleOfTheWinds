@@ -3197,7 +3197,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending",
+      "lastVerifiedCommit": "8a60e2d",
       "knownDivergences": [
         "The native expanding-circle animation is presentation-only; gameplay trap flags, RNG state and message are reproduced."
       ]
