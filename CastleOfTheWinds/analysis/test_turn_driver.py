@@ -118,6 +118,25 @@ class TurnDriverTest(unittest.TestCase):
                         covered.add((floor, difficulty))
         self.assertEqual(covered, {(floor, difficulty) for floor in (3, 4, 5) for difficulty in range(4)})
 
+    def test_dungeon_turn_continuations_keep_independent_driver_states(self):
+        path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
+        traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
+        covered = set()
+        for index in (1, 37, 73):
+            native_state = managed_state = traces[index]['before']
+            floor = struct.unpack_from('<H', bytes.fromhex(native_state['data']), 0x96)[0]
+            draws = 0
+            for action in range(32):
+                with self.subTest(floor=floor, action=action):
+                    turn = dict(elapsed=25, stop=False)
+                    native, managed = self.compare(dict(state=native_state, input=turn),
+                                                   dict(state=managed_state, input=turn))
+                    draws += len(native['randomDraws'])
+                    native_state, managed_state = native['state'], managed['state']
+            self.assertGreater(draws, 0)
+            covered.add(floor)
+        self.assertEqual(covered, {3, 4, 5})
+
     def test_health_based_attacks_reach_timed_queue_allocation_during_turns(self):
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
         allocated = resized = released = False

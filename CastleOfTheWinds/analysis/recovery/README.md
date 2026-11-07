@@ -85,7 +85,8 @@ after a Release build. It compares existing default-creature inputs, independent
 32-turn continuations, RNG arithmetic boundaries, health-based attack turns with
 attacker health from 1 through 32767 (including queue allocation/growth/release),
 varied RNG states across two existing creature scenarios, existing native-created
-floor 3–5 scheduler states at difficulties 0–3, and legacy opening setup.
+floor 3–5 scheduler states at difficulties 0–3, independent 32-turn
+continuations on those floors, and legacy opening setup.
 An audit hook rejects native evidence writes during these checks. These inputs
 are development regressions, not the reserved held-out corpus.
 
