@@ -106,6 +106,9 @@ public static class OpeningSessionSelfTest
                     resumed.Health == entered.Health && resumed.Mana == entered.Mana &&
                     resumed.Bag.Select(item => item.Name).SequenceEqual(entered.Bag.Select(item => item.Name)),
                 "A fresh-process save round trip did not preserve the clean-start dungeon state.");
+            restored.MovePlayerInput(1);
+            OpeningSnapshot returned = restored.MovePlayerInput(5);
+            Require(returned is { Area: 1, X: 24, Y: 0 }, "Normal movement did not return from the first dungeon to town after reload.");
         }
     }
     static void CheckAmuletWeightEquipment(NeImage image)
