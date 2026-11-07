@@ -371,6 +371,25 @@ class TurnDriverTest(unittest.TestCase):
         actual = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4d0e)[0]
         self.assertEqual(actual, (0xfffe + parameter) & 0xffff)
 
+    def test_player_expiry_speed_callbacks_use_parameter(self):
+        for effect_type, offset, parameter in (
+            (60, 0x4d14, 0), (60, 0x4d14, 1), (60, 0x4d14, 0x7fff),
+            (60, 0x4d14, 0x8000), (60, 0x4d14, 0xffff),
+            (64, 0x4d16, 0), (64, 0x4d16, 1), (64, 0x4d16, 0x7fff),
+            (64, 0x4d16, 0x8000), (64, 0x4d16, 0xffff)):
+            with self.subTest(effect_type=effect_type, parameter=parameter):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                initial = 0x7ffe
+                struct.pack_into('<H', data, offset, initial)
+                struct.pack_into('<5H', data, 0x4e1e, 1, effect_type, parameter, 0x4321, 0x8765)
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                actual = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), offset)[0]
+                delta = parameter if parameter < 0x8000 else parameter - 0x10000
+                self.assertEqual(actual, (initial + delta) & 0xffff)
+                self.assertIsNone(managed['unsupported'])
+
     def test_player_expiry_type3a_reveals_native_region(self):
         for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),
                                 (1, 1, 0), (31, 14, 0xffff)):
