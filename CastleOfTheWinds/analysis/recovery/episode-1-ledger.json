@@ -5312,7 +5312,7 @@
       "status": "stub",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null
+      "lastVerifiedCommit": "8b59ff4"
     },
     {
       "id": "e1-hrungnir",
