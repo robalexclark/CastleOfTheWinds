@@ -4632,23 +4632,22 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x90 -> 1080:102c: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "20e79ad",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "The type0x90 expiry callback is a native no-op; differential coverage matches current and queued entries across varied parameters. The producers and other world-effect dispatch cases remain under e1-world-expiry."
       ]
     },
     {
