@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_reservation
+from check_recovery_ledger import ROOT, validate, validate_reservation, validate_reserved_literals
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -58,6 +58,13 @@ class RecoveryGatesTest(unittest.TestCase):
             else: bad['status'] = 'passed'
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_reservation(bad)
+
+    def test_reserved_seed_literals_are_rejected_in_development_sources(self):
+        seed = 0x1234abcd
+        for literal in ('0x1234abcd', '0X1234_ABCD', '305441741', '305_441_741'):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                validate_reserved_literals([seed], {'probe.py': 'seed = ' + literal})
+        validate_reserved_literals([seed], {'probe.py': 'seed = 0x1234abce'})
 
     def test_admission_growth_and_duplicates_fail_but_removal_passes(self):
         line = 'if (seed == 123) throw new NotSupportedException();'

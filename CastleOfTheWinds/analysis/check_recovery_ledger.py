@@ -1,6 +1,7 @@
 """Validate recovery metadata and its generated summary; never execute native captures."""
 import json
 import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,26 @@ def validate_reservation(reservation):
                 and sum(build['attributes']) == 230 for build in builds), 'Invalid held-out character builds')
     require(reservation.get('reservedAfterCommit') and reservation.get('policy') and reservation.get('limitations'),
             'Held-out reservation lacks provenance or limitations')
+
+
+def validate_reserved_literals(seeds, sources):
+    reserved = set(seeds)
+    number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
+    for path, source in sources.items():
+        for match in number.finditer(source):
+            literal = match.group().replace('_', '')
+            value = int(literal, 16) if literal.lower().startswith('0x') else int(literal)
+            require(value not in reserved, f'Reserved seed literal in {path}')
+
+
+def source_paths():
+    paths = [ROOT / 'Program.cs']
+    for folder in ('Game', 'Runtime', 'Recovery'):
+        paths.extend((ROOT / folder).rglob('*.cs'))
+    paths.extend((ROOT / 'analysis').glob('*.py'))
+    paths.extend((ROOT / 'analysis/scripts').rglob('*.cs'))
+    paths.extend((ROOT / 'analysis/scripts').rglob('*.py'))
+    return paths
 
 
 def validate(document):
@@ -102,7 +123,9 @@ def summary(documents):
 
 
 def main(write=False):
-    validate_reservation(json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text()))
+    reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+    validate_reservation(reservation)
+    validate_reserved_literals(reservation['seeds'], {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()})
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

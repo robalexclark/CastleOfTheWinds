@@ -96,6 +96,9 @@ The reservation was made after existing recovery work; its prior provenance
 still needs auditing, and no native states have been generated for it. Do not
 use these combinations for rule development. A case inspected after a failure
 must be retired and replaced before further rule changes.
+Release validation rejects reserved seed values appearing as numeric literals
+in current C# sources and development Python scripts. This bounded check does
+not inspect old commits, computed values, captures, or other source formats.
 
 ### Initial comparison ranges and limitations
 
