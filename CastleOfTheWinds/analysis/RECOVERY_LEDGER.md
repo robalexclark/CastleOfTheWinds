@@ -21,7 +21,7 @@ general: 0, captured-only: 1, stub: 13, not-started: 0
 | e1-spawn | 1098:133a | Turn-driven creature spawning | stub | 1098:133a placement and 1098:12a6 creation with scheduler-driven 1058:0eb6 spawn conditions across every valid floor type. |
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:1140 theft, purse and cooldown ownership branches and 1090:27de escape placement for every reachable valid thief and player inventory state. |
-| e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode dispatch and story/alert callbacks for all valid Hrungnir records and reachable interaction modes. |
+| e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode 2 for a non-unique actor: recover the 1090:30a4 descriptor builder, 1060:4d72 item insertion, and 1048:00ca world-effect enqueue as one general drop operation. |
 
 ## Episode 2
 

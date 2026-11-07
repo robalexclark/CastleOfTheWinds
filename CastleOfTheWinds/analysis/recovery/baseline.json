@@ -1,13 +1,13 @@
 {
-  "commit": "9ca357633264ecd67e28356230878d10adb1b345",
+  "commit": "4e6f933bcf2cb3903dd20ea8c0d9cc842aef1586",
   "tag": "baseline-20261107",
   "configuration": "Release",
   "warnings": 0,
   "errors": 0,
   "suiteExitCode": 0,
-  "passGroups": 925,
-  "wallClockSeconds": 203.26,
-  "suiteCommand": "dotnet run --project CastleOfTheWinds -c Release --no-build -- --self-test",
+  "passGroups": 231,
+  "wallClockSeconds": 240.029,
+  "suiteCommand": "python3 CastleOfTheWinds/analysis/validate_recovery.py --suite all",
   "defaultSuiteBudgetSeconds": 76.09,
-  "note": "Full-suite baseline unchanged. Classified default suite measured separately at 60.87 seconds; budget is baseline plus 25 percent."
+  "note": "The 28 native Unicorn driver tests also passed in 33.196 seconds. Default-suite baseline remains 60.87 seconds; budget is baseline plus 25 percent."
 }

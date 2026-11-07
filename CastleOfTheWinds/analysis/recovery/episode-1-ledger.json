@@ -537,7 +537,7 @@
         "EntityLiveMovementSelfTest"
       ],
       "missingOperations": [
-        "1090:0cd6 mode dispatch and story/alert callbacks for all valid Hrungnir records and reachable interaction modes."
+        "1090:0cd6 mode 2 for a non-unique actor: recover the 1090:30a4 descriptor builder, 1060:4d72 item insertion, and 1048:00ca world-effect enqueue as one general drop operation."
       ],
       "knownDivergences": [
         "Current interaction admits the observed unique-record modes and requires a connected story callback; general dispatch and held-out behavior remain unverified."
