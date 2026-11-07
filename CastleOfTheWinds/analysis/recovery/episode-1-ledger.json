@@ -5296,7 +5296,9 @@
       "evidenceReferences": [
         "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.asm",
         "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c",
-        "analysis/check_thief_handler.py"
+        "evidence/ghidra/episode-1-entity-thief/1090_2d98-FUN_1090_2d98.c",
+        "analysis/check_thief_handler.py",
+        "evidence/ghidra/entity-thief-handler-episode-1.json.gz"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest"
@@ -5305,7 +5307,7 @@
         "1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state."
       ],
       "knownDivergences": [
-        "Cooldown expiry now preserves native inventory slot one without requiring a purse; the new native differential covers a non-purse first slot. Theft selection, purse formatting and escape fallback across all valid states remain incomplete."
+        "Cooldown expiry now preserves native inventory slot one without requiring a purse; the native differential covers a non-purse first slot. Currency theft now has native comparisons for denomination balances around the 10-percent floor and 200-unit cap, across low and high ordinary player attributes; item selection, purse formatting and escape fallback across all valid states remain incomplete."
       ],
       "status": "stub",
       "dependencies": [],

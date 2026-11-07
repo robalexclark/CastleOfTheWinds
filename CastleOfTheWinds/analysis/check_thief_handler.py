@@ -169,6 +169,8 @@ schedule = [
     dict(name='wake-and-steal-item', flags=0, state=0, due=True, distance=1, wake=1, branch='item'),
     dict(name='steal-nested-item', flags=1, state=0, due=True, distance=1, branch='nested'),
     dict(name='steal-coins', flags=1, state=0, due=True, distance=1, branch='coins', coins=[1000, 50, 1, 0]),
+    dict(name='steal-small-coin-balances', flags=1, state=0, due=True, distance=1, branch='coins', coins=[1, 9, 10, 199], charisma=0),
+    dict(name='steal-capped-coin-balances', flags=1, state=0, due=True, distance=1, branch='coins', coins=[1999, 2000, 2001, 2010], charisma=100),
     dict(name='failed-item-theft', flags=1, state=0, due=True, distance=1, branch='empty'),
     dict(name='escape-and-arm-cooldown', flags=1, state=1, due=True, distance=1, branch='escape'),
     dict(name='escape-fallback-to-origin', flags=1, state=1, due=True, distance=1, branch='escape-origin'),
@@ -241,7 +243,7 @@ for index, case in enumerate(schedule):
         set_player_slot(13, 0); set_player_slot(4, bag)
     elif case['branch'] == 'coins':
         add_player_coins(case['coins'])
-        cpu.mem_write(0xd4cef, bytes((0,)))
+        cpu.mem_write(0xd4cef, bytes((case.get('charisma', 0),)))
         put_word(0x4d04, 20)
     elif case['branch'] == 'empty':
         assert player_slot(4) == 0
@@ -297,7 +299,7 @@ for index, case in enumerate(schedule):
                        scenario=dict(case, playerX=player_x, playerY=player_y, clock=clock, seed=seed,
                                      randomDraws=sequence, originX=origin[0], originY=origin[1])))
 
-assert len(traces) == 14
+assert len(traces) == 16
 path = root / 'CastleOfTheWinds/evidence/ghidra/entity-thief-handler-episode-1.json.gz'
 temporary = path.with_name(path.name + '.tmp')
 with gzip.open(temporary, 'wt') as output:
