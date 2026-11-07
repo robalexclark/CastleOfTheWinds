@@ -363,6 +363,23 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertIn('You feel knowledgable!', native['messages'])
 
+    def test_player_expiry_type39_adds_inventory_weight_with_dword_wrapping(self):
+        for weight, parameter, arg0, arg1 in ((0, 0, 0, 0), (1, 0xffff, 0x1234, 0xabcd),
+                                               (0xfffffff0, 7, 9, 10), (0xffffffff, 0x8000, 1, 2)):
+            with self.subTest(weight=weight, parameter=parameter):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                player = struct.unpack_from('<H', data, 0x4dea)[0]
+                inventory = bytearray.fromhex(state['records'][str(player)])
+                struct.pack_into('<I', inventory, 12, weight)
+                state['records'][str(player)] = inventory.hex()
+                struct.pack_into('<5H', data, 0x4e1e, 1, 0x39, parameter, arg0, arg1)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                actual = bytes.fromhex(native['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + 20_000) & 0xffffffff)
+
     def test_mixed_timed_queue_preserves_native_tick_order(self):
         for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
             state = dict(self.traces[0]['before'])

@@ -39,7 +39,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect) => effect.Type == 60 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Fastness(TimedEffect effect) => effect.Type == 64 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -164,6 +164,13 @@ internal static class PlayerExpiryQueue
             }
             else if (effect.Type == 56)
                 ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
+            else if (effect.Type == 57)
+            {
+                ushort player = ItemStore.Word(data, 0x4dea);
+                byte[] inventory = items.Record(player);
+                ItemStore.Put32(inventory, 12, unchecked(ItemStore.Read32(inventory, 12) + 20_000));
+                messages.Add(OriginalTextRecovery.Read(image, 0x317));
+            }
             else if (effect.Type == 58)
             {
                 if (revealMap is null) throw new NotSupportedException("Map reveal expiry requires a level handler."); // recovery-guard: e1-player-expiry
