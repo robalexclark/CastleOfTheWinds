@@ -280,10 +280,9 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_generated_development_floors_continue_through_both_drivers(self):
         global DENY_EVIDENCE_WRITES
-        total_draws = 0
-        cases = ((3, 0x31415926, 0, [58, 58, 57, 57]),
-                 (4, 0x31415927, 1, [72, 63, 50, 45]),
-                 (5, 0x31415928, 2, [45, 45, 68, 72]))
+        builds = ([58, 58, 57, 57], [72, 63, 50, 45], [45, 45, 68, 72])
+        cases = ((floor, 0x23450000 + floor * 16 + difficulty, difficulty, builds[difficulty % 3])
+                 for floor in (3, 4, 5) for difficulty in range(4))
         for floor, seed, difficulty, attributes in cases:
             request = dict(operation='construct-dungeon', input=dict(seed=seed, floor=floor,
                            difficulty=difficulty, attributes=attributes, purchases=0))
@@ -304,14 +303,15 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<H', data, offset, 0)
             state['data'] = data.hex()
             native_state = managed_state = state
+            draws = 0
             for action in range(32):
                 with self.subTest(floor=floor, action=action):
                     turn = dict(elapsed=25, stop=False)
                     native, managed = self.compare(dict(state=native_state, input=turn),
                                                    dict(state=managed_state, input=turn))
-                    total_draws += len(native['randomDraws'])
+                    draws += len(native['randomDraws'])
                     native_state, managed_state = native['state'], managed['state']
-        self.assertGreater(total_draws, 0, 'Generated dungeon turns did not exercise RNG')
+            self.assertGreater(draws, 0, f'Generated floor {floor}, difficulty {difficulty} did not exercise RNG')
 
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:

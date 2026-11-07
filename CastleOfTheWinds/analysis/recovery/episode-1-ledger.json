@@ -58,7 +58,8 @@
         "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states.",
         "The native development driver accepts procedural constructor seed, floor and difficulty and reproduces existing floor 3\u20135 constructor snapshots without evidence writes. It uses a prepared second-area journey and rejects reserved seeds; it does not construct held-out clean starts.",
         "Three newly seeded native procedural floors have 32-turn managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts.",
-        "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used."
+        "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
+        "Development differential runs independent 32-turn continuations for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds. The prepared, adjusted starting states are not held-out clean starts."
       ]
     },
     {

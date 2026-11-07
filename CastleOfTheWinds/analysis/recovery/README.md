@@ -89,9 +89,9 @@ and zero to four scripted shop purchases (defaults preserve the old setup).
 It rejects reserved seeds and builds, as well as fixed-area floors. This does not create fixtures,
 construct a fresh character, or establish a held-out trajectory; the setup's
 existing presentation and allocator shims still apply.
-The development differential also advances three generated floors with three
-non-reserved builds and no scripted purchases for 32 turns each after setting
-player position, phase, calendar and effect queues.
+The development differential also advances generated floors 3–5 at all four
+difficulties, using non-reserved seeds and builds and no scripted purchases,
+for 32 turns each after setting player position, phase, calendar and effect queues.
 Those adjustments and the prepared journey mean these are not clean starts.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
