@@ -70,7 +70,8 @@
         "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
         "Casting entry, confirmation, targeting, cancellation and animation completion, plus fountain, merchant close and identification, use the command checkpoint. Immediate and target casting and animation continuation have Rune-refusal regressions; arbitrary external callbacks still require review.",
-        "Spell-choice commands now checkpoint mutable ExperienceProgress choices and completion state; a deferred Rune refusal restores the choice and supports retry. Broader external callbacks and other command failure modes remain unaudited."
+        "Spell-choice commands now checkpoint mutable ExperienceProgress choices and completion state; a deferred Rune refusal restores the choice and supports retry. Broader external callbacks and other command failure modes remain unaudited.",
+        "The parameterized native constructor now has an explicit reserved-input validation mode; its prepared second-area setup is not a clean-start campaign state and does not by itself satisfy the clean-start held-out requirement."
       ]
     },
     {

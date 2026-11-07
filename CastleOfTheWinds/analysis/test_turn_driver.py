@@ -487,6 +487,18 @@ class TurnDriverTest(unittest.TestCase):
                        dict(seed=-1, floor=3, difficulty=0), dict(seed=0, floor=3, difficulty=4)):
             with self.subTest(inputs=inputs), self.assertRaises(ValueError):
                 step(dict(operation='construct-dungeon', input=inputs))
+        held_out = step(dict(operation='construct-dungeon', input=dict(
+            seed=reservation['seeds'][0], floor=3, difficulty=0,
+            attributes=reservation['builds'][0]['attributes'], purchases=0,
+            purpose='held-out-validation')))
+        self.assertEqual(held_out['provenance'], 'reserved-held-out-prepared-setup')
+        self.assertTrue(held_out['state']['records'])
+        for inputs in (dict(seed=0, floor=3, difficulty=0, attributes=reservation['builds'][0]['attributes'],
+                            purpose='held-out-validation'),
+                       dict(seed=reservation['seeds'][0], floor=6, difficulty=0,
+                            attributes=reservation['builds'][0]['attributes'], purpose='held-out-validation')):
+            with self.subTest(held_out_inputs=inputs), self.assertRaises(ValueError):
+                step(dict(operation='construct-dungeon', input=inputs))
 
     def test_generated_development_floors_continue_through_both_drivers(self):
         global DENY_EVIDENCE_WRITES

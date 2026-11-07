@@ -16,7 +16,7 @@ from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X8
 
 
 def construct_development_dungeon(request):
-    """Run the existing native constructor from its prepared, non-held-out setup."""
+    """Run the native constructor from prepared setup, with reserved inputs validation-only."""
     inputs = request['input']
     seed, floor, difficulty = inputs['seed'], inputs['floor'], inputs['difficulty']
     attributes = inputs.get('attributes', [45, 45, 45, 45])
@@ -31,10 +31,17 @@ def construct_development_dungeon(request):
         raise ValueError('Invalid dungeon seed, floor, difficulty, attributes or purchase count')
     folder = Path(__file__).parent
     reservation = json.loads((folder / 'recovery/episode-1-held-out-reservation.json').read_text())
-    if seed in reservation['seeds']:
-        raise ValueError('Reserved seeds cannot be used with the prepared development setup')
-    if any(attributes == build['attributes'] for build in reservation['builds']):
-        raise ValueError('Reserved builds cannot be used with the prepared development setup')
+    purpose = inputs.get('purpose')
+    if purpose not in (None, 'held-out-validation'):
+        raise ValueError('Unknown dungeon-construction purpose')
+    held_out = purpose == 'held-out-validation'
+    reserved_build = any(attributes == build['attributes'] for build in reservation['builds'])
+    if held_out:
+        if (seed not in reservation['seeds'] or not reserved_build or floor not in reservation['floors'] or
+                difficulty not in reservation['difficulties']):
+            raise ValueError('Held-out validation requires reserved seed, build, floor and difficulty')
+    elif seed in reservation['seeds'] or reserved_build:
+        raise ValueError('Reserved seeds and builds are validation-only')
     script = folder / 'check_dungeon_item_population.py'
     scope = {'__file__': str(script), '__name__': 'dungeon_development_setup',
              'DEVELOPMENT_SETUP': {'attributes': attributes, 'purchases': purchases}}
@@ -62,7 +69,7 @@ def construct_development_dungeon(request):
 
     scope['store_hook'].__globals__['hook'] = full_constructor_hook
     scope['call'](11, 0xa3a, [])
-    return {'state': scope['snapshot'](), 'provenance': 'prepared-development-setup'}
+    return {'state': scope['snapshot'](), 'provenance': 'reserved-held-out-prepared-setup' if held_out else 'prepared-development-setup'}
 
 
 def step(request):
