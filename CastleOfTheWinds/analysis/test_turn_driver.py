@@ -292,6 +292,22 @@ class TurnDriverTest(unittest.TestCase):
             state['data'] = data.hex()
             native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
+    def test_mixed_timed_queue_preserves_native_tick_order(self):
+        for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
+            state = dict(self.traces[0]['before'])
+            state['records'] = dict(state['records'])
+            data = bytearray.fromhex(state['data'])
+            handle = state['nextHandle']
+            state['nextHandle'] += 2
+            struct.pack_into('<H', data, pointer, handle)
+            struct.pack_into('<h', data, 0x4cfc, 17)
+            state['records'][str(handle)] = (struct.pack('<HH', 3, 3) +
+                struct.pack('<5H', 1, 0x90, 0xffff, 0x1234, 0xabcd) +
+                struct.pack('<5H', 2, 0x20, 1, 0, 0) +
+                struct.pack('<5H', 4, 0x20, 3, 0, 0)).hex()
+            state['data'] = data.hex()
+            self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):

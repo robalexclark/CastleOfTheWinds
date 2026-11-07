@@ -49,6 +49,7 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
+        "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
         "State-input turn drivers compare existing default-creature states with ordered native RNG draws; held-out multi-floor corpus and full presentation-shim audit remain pending.",
         "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory.",
         "Queued action 0x39 now performs scheduler preflight before clearing the queued action; later callback refusals still require a complete atomicity audit.",
