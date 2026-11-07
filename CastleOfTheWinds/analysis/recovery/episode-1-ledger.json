@@ -30,7 +30,8 @@
         "evidence/ghidra/episode-1-startup-time/10a8_1e5c-FUN_10a8_1e5c.asm",
         "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz",
         "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
-        "analysis/recovery/episode-1-held-out-reservation.json"
+        "analysis/recovery/episode-1-held-out-reservation.json",
+        "evidence/ghidra/dungeon-constructor-episode-1.json.gz"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -54,7 +55,8 @@
         "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early.",
         "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
-        "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states."
+        "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states.",
+        "The native development driver accepts procedural constructor seed, floor and difficulty and reproduces existing floor 3\u20135 constructor snapshots without evidence writes. It uses a prepared second-area journey and rejects reserved seeds; it does not construct held-out clean starts."
       ]
     },
     {

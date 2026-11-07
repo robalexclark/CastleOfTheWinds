@@ -80,6 +80,14 @@ write to DS:081a. `1000:1e46` input draining is still skipped because the step
 interface models no pending native window messages; this assumption does not
 cover interactive Windows input.
 
+The native driver also accepts `operation: "construct-dungeon"` with `input`
+containing unsigned `seed`, procedural `floor` and `difficulty` 0–3. It runs
+the native constructor from the existing prepared second-area setup and returns
+the full local and global snapshot with `provenance: "prepared-development-setup"`.
+It rejects reserved seeds and fixed-area floors. This does not create fixtures,
+construct a fresh character, or establish a held-out trajectory; the setup's
+existing presentation and allocator shims still apply.
+
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
 after a Release build. It compares existing default-creature inputs, independent
 32-turn continuations, RNG arithmetic boundaries, health-based attack turns with

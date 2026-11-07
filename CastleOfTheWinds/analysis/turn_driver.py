@@ -4,6 +4,8 @@ Reuses the existing successful logical heap and presentation boundaries. Unknown
 imports/routines fail explicitly. This is a development harness, not a runtime
 engine or a claim that the inherited presentation shims are gameplay-independent.
 """
+import contextlib
+import io
 import json
 import runpy
 import struct
@@ -13,7 +15,50 @@ from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
 
 
+def construct_development_dungeon(request):
+    """Run the existing native constructor from its prepared, non-held-out setup."""
+    inputs = request['input']
+    seed, floor, difficulty = inputs['seed'], inputs['floor'], inputs['difficulty']
+    if (type(seed) is not int or not 0 <= seed <= 0xffffffff or
+            type(floor) is not int or not 3 <= floor <= 20 or
+            type(difficulty) is not int or not 0 <= difficulty <= 3):
+        raise ValueError('Invalid dungeon seed, floor or difficulty')
+    folder = Path(__file__).parent
+    reservation = json.loads((folder / 'recovery/episode-1-held-out-reservation.json').read_text())
+    if seed in reservation['seeds']:
+        raise ValueError('Reserved seeds cannot be used with the prepared development setup')
+    script = folder / 'check_dungeon_item_population.py'
+    scope = {'__file__': str(script), '__name__': 'dungeon_development_setup'}
+    setup = script.read_text().split('memory=bytes', 1)[0]
+    with contextlib.redirect_stdout(io.StringIO()):
+        exec(compile(setup, str(script), 'exec'), scope)
+    cpu, segments = scope['cpu'], scope['segments']
+    metadata = bytes(cpu.mem_read(0xd3d86 + floor * 36, 36))
+    if struct.unpack_from('<H', metadata)[0] != 2:
+        raise ValueError('Floor does not use the native procedural constructor')
+    height, width = metadata[10:12]
+    cpu.mem_write(0xd0ce2, bytes(0x3000))
+    cpu.mem_write(0xd4960, bytes(512))
+    cpu.mem_write(0xd4eba, bytes(2))
+    cpu.mem_write(0xd4c60, struct.pack('<H', difficulty))
+    cpu.mem_write(0xd0096, struct.pack('<H', floor))
+    cpu.mem_write(0xd0480, struct.pack('<HH', height, width))
+    scope['seed'] = seed
+    prior_hook = scope['dungeon_hook']
+
+    def full_constructor_hook(cpu, address, size, user):
+        if address in (segments[10]['address'] + 0x1dbc, segments[10]['address'] + 0x1e02):
+            return
+        prior_hook(cpu, address, size, user)
+
+    scope['store_hook'].__globals__['hook'] = full_constructor_hook
+    scope['call'](11, 0xa3a, [])
+    return {'state': scope['snapshot'](), 'provenance': 'prepared-development-setup'}
+
+
 def step(request):
+    if request.get('operation') == 'construct-dungeon':
+        return construct_development_dungeon(request)
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__

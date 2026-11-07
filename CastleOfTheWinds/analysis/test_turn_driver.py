@@ -252,6 +252,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(bytes.fromhex(state['data'])), 65536)
         self.assertTrue(state['records'])
 
+    def test_parameterized_native_dungeon_constructor_matches_existing_states(self):
+        global DENY_EVIDENCE_WRITES
+        path = ROOT / 'evidence/ghidra/dungeon-constructor-episode-1.json.gz'
+        traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
+        for index in (0, 9, 18):
+            trace = traces[index]
+            data = bytes.fromhex(trace['before']['data'])
+            request = dict(operation='construct-dungeon', input=dict(
+                seed=trace['seed'], floor=trace['level'], difficulty=struct.unpack_from('<H', data, 0x4c60)[0]))
+            with self.subTest(floor=trace['level']):
+                DENY_EVIDENCE_WRITES = True
+                try:
+                    output = step(request)
+                finally:
+                    DENY_EVIDENCE_WRITES = False
+                self.assertEqual(output['provenance'], 'prepared-development-setup')
+                self.assertEqual(output['state'], trace['after'])
+
+    def test_prepared_constructor_rejects_reserved_and_invalid_inputs(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+        for inputs in (dict(seed=reservation['seeds'][0], floor=3, difficulty=0),
+                       dict(seed=-1, floor=3, difficulty=0), dict(seed=0, floor=3, difficulty=4)):
+            with self.subTest(inputs=inputs), self.assertRaises(ValueError):
+                step(dict(operation='construct-dungeon', input=inputs))
+
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:
             request = dict(operation='random', state=dict(data=bytes(65536).hex(), records=records,
