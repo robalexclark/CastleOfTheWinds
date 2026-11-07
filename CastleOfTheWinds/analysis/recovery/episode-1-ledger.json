@@ -1983,12 +1983,12 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x38 ordinary-expiry callback: add parameter to player defense with word wrapping for valid current and pending queue records."
+        "1080:070a case 0x38 producer reachability outside the ordinary player-expiry queue is not yet inventoried."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Native ordinary-expiry semantics are implemented as wrapping word addition and ignore Arg0/Arg1. Current-entry differential coverage passes across carry/wrap and varied words; valid pending-queue promotion is not yet covered."
+        "Native ordinary expiry adds the callback parameter to DS:4d0e as a wrapping word and ignores Arg0/Arg1. Differential tests cover current and zero-relative-delay pending queue records, carry/wrap boundaries, varied ignored words, and the ordinary turn path. Other producer reachability is not yet inventoried."
       ]
     },
     {

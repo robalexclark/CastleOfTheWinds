@@ -70,7 +70,7 @@ general: 105, captured-only: 3, stub: 9, not-started: 61
 | e1-effect-53 | 1080:070a | Effect callback case 0x35 | general |  |
 | e1-effect-54 | 1080:070a | Effect callback case 0x36 | general |  |
 | e1-effect-55 | 1080:070a | Effect callback case 0x37 | general |  |
-| e1-effect-56 | 1080:070a | Effect callback case 0x38 | captured-only | 1080:070a case 0x38 ordinary-expiry callback: add parameter to player defense with word wrapping for valid current and pending queue records. |
+| e1-effect-56 | 1080:070a | Effect callback case 0x38 | captured-only | 1080:070a case 0x38 producer reachability outside the ordinary player-expiry queue is not yet inventoried. |
 | e1-effect-57 | 1080:070a | Effect callback case 0x39 | general |  |
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |

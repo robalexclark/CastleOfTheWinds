@@ -355,6 +355,22 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(actual, (initial + parameter) & 0xffff)
                 self.assertIsNone(managed['unsupported'])
 
+    def test_player_expiry_type38_pending_record(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        handle, parameter = state['nextHandle'], 0x8001
+        state['nextHandle'] += 2
+        struct.pack_into('<H', data, 0x4ce6, handle)
+        struct.pack_into('<5H', data, 0x4e1e, 1, 71, 0xffff, 0, 0)
+        state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 0, 0x38, parameter, 0x4321, 0x8765).hex()
+        struct.pack_into('<H', data, 0x4d0e, 0xfffe)
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertIsNone(managed['unsupported'])
+        actual = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4d0e)[0]
+        self.assertEqual(actual, (0xfffe + parameter) & 0xffff)
+
     def test_player_expiry_type3a_reveals_native_region(self):
         for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),
                                 (1, 1, 0), (31, 14, 0xffff)):
