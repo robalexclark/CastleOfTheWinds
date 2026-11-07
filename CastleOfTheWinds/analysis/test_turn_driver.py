@@ -145,6 +145,7 @@ class TurnDriverTest(unittest.TestCase):
     def test_health_based_attacks_reach_timed_queue_allocation_during_turns(self):
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
         allocated = resized = released = False
+        observed_durations = set()
         for index, trace in enumerate(traces):
             for health in (1, 2, 17, 255, 32767):
                 with self.subTest(index=index, health=health):
@@ -158,11 +159,21 @@ class TurnDriverTest(unittest.TestCase):
                     created = native['state']['nextHandle'] > trace['before']['nextHandle']
                     allocated |= created
                     queue = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x506)[0]
-                    resized |= queue != 0 and len(bytes.fromhex(native['state']['records'][str(queue)])) > 14
+                    if queue != 0:
+                        record = bytes.fromhex(native['state']['records'][str(queue)])
+                        resized |= len(record) > 14
+                        count, capacity = struct.unpack_from('<2H', record)
+                        self.assertLessEqual(count, capacity)
+                        entries = [struct.unpack_from('<5H', record, 4 + slot * 10) for slot in range(count)]
+                        self.assertTrue(all(entry[1] == 0x20 for entry in entries))
+                        self.assertTrue(all(entry[2] == 1 for entry in entries))
+                        self.assertEqual([entry[0] for entry in entries], sorted(entry[0] for entry in entries))
+                        observed_durations.update(entry[0] for entry in entries)
                     released |= created and queue == 0
         self.assertTrue(allocated, 'Timed queue allocation branch was not exercised')
         self.assertTrue(resized, 'Timed queue resize branch was not exercised')
         self.assertTrue(released, 'Timed queue release branch was not exercised')
+        self.assertGreater(len(observed_durations), 1, 'Native poison durations did not vary')
 
     def test_world_effect_expiry_during_scheduler_turn(self):
         trace = self.traces[0]
