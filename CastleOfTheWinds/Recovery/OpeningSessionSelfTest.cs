@@ -17,6 +17,7 @@ public static class OpeningSessionSelfTest
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
+        CheckCleanStartDungeonRoundTrip(games[0]);
         CheckKnownWaterPotion(games[0]);
         EndingRefusalRestoresState(games[0]);
         RuneRefusalRestoresPlayerInput(games[0]);
@@ -74,7 +75,38 @@ public static class OpeningSessionSelfTest
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon by normal movement and survive a save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+
+    static void CheckCleanStartDungeonRoundTrip(NeImage image)
+    {
+        foreach (uint seed in new uint[] { 0x10203040, 0x87654321, 0xdeadbeef })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+            OpeningSnapshot Move(ushort action) => session.MovePlayerInput(action);
+            for (int step = 0; step < 17; step++) Move(1);
+            Require(session.Snapshot() is { Area: 1, X: 10, Y: 39 }, "A clean character did not reach town through the cabin connection.");
+
+            // Cardinal action codes 1, 3, 5, 7 walk from town spawn to the original level-two connector.
+            foreach (ushort action in Enumerable.Repeat((ushort)1, 32)
+                         .Concat(new ushort[] { 3, 3, 1 })
+                         .Concat(Enumerable.Repeat((ushort)3, 6))
+                         .Concat(new ushort[] { 1 })
+                         .Concat(Enumerable.Repeat((ushort)3, 4))
+                         .Concat(new ushort[] { 1, 3, 3 })
+                         .Concat(Enumerable.Repeat((ushort)1, 4)))
+                Move(action);
+
+            OpeningSnapshot entered = session.Snapshot();
+            Require(entered is { Area: 2, X: 24, Y: 39 }, "Normal town movement did not enter the first dungeon floor.");
+            byte[] save = session.EncodeApplicationSave();
+            var restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+            OpeningSnapshot resumed = restored.Snapshot();
+            Require(resumed is { Area: 2, X: 24, Y: 39 } && resumed.Clock == entered.Clock &&
+                    resumed.Health == entered.Health && resumed.Mana == entered.Mana &&
+                    resumed.Bag.Select(item => item.Name).SequenceEqual(entered.Bag.Select(item => item.Name)),
+                "A fresh-process save round trip did not preserve the clean-start dungeon state.");
+        }
     }
     static void CheckAmuletWeightEquipment(NeImage image)
     {
