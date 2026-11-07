@@ -44,4 +44,5 @@ for level,entry,width,height in [(1,0,48,40),(0,2,27,28),(1,0,48,40)]:
   b=bytes(cpu.mem_read(0xd0000+pointer,n));records[str(handle)]=b.hex();digest.update(struct.pack('<HH',handle,n)+b)
  traces.append(dict(level=level,entry=entry,sha256=digest.hexdigest(),positions=bytes(cpu.mem_read(0xd4d1c,4)).hex(),records=records))
 result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual0494 loader, native memory save/restore, ownership transfer, world/container release, both fixed constructors, position/visibility and0714 story execute.','Successful logical local/globalheap and resource/UI imports. Calls are loader-boundary transitions, not walking event/dispatcher or Windows rendering. Initial stock fixture has three bag purchases and no entity/effect queue.'])
-(root/'CastleOfTheWinds/evidence/ghidra/fixed-area-transition-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({**result,'traces':[{k:v for k,v in t.items() if k!='records'} for t in traces]},indent=2))
+if __name__ == '__main__':
+ (root/'CastleOfTheWinds/evidence/ghidra/fixed-area-transition-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({**result,'traces':[{k:v for k,v in t.items() if k!='records'} for t in traces]},indent=2))

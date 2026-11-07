@@ -30,6 +30,8 @@ records={}
 for handle,(pointer,n) in sorted(native['heap'].items()):
  raw=bytes(cpu.mem_read(0xd0000+pointer,n));records[str(handle)]=raw.hex();digest.update(struct.pack('<HH',handle,n)+raw)
 list_handle=struct.unpack('<H',cpu.mem_read(0xd4eba,2))[0]
-(root/'CastleOfTheWinds/evidence/ghidra/second-area-constructor-state.json').write_text(json.dumps(constructor_snapshot,indent=2)+'\n')
+if __name__ == '__main__':
+ (root/'CastleOfTheWinds/evidence/ghidra/second-area-constructor-state.json').write_text(json.dumps(constructor_snapshot,indent=2)+'\n')
 result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),resultsSha256=digest.hexdigest(),constructorStageSha256=constructor_hash,width=48,height=40,positions=bytes(cpu.mem_read(0xd4d1c,4)).hex(),random=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],objects=objects,actors=actors,entityListHandle=list_handle,entityList=record(list_handle).hex(),records=records,limits=['Actual0494 entry2/type3,10d8 constructor, fixed armor factory/container insertion, four0e20/12a6 spawns,18fe placement, entity-list registration, position/visibility and story execute.','Successful logical local/globalheap and resource/UI shims; initial RNG12345678. Existing town-stock/player records retained from documented setup.','No scheduler AI turns, combat, loot pickup, dynamic rendering, return from an occupied level or Windows execution is claimed.'])
-(root/'CastleOfTheWinds/evidence/ghidra/second-area-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');(root/'CastleOfTheWinds/evidence/ghidra/second-area-map.bin').write_bytes(cpu.mem_read(0xd0ce2,0x3000));print(json.dumps({k:v for k,v in result.items() if k not in ('objects','records')},indent=2))
+if __name__ == '__main__':
+ (root/'CastleOfTheWinds/evidence/ghidra/second-area-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');(root/'CastleOfTheWinds/evidence/ghidra/second-area-map.bin').write_bytes(cpu.mem_read(0xd0ce2,0x3000));print(json.dumps({k:v for k,v in result.items() if k not in ('objects','records')},indent=2))

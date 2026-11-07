@@ -2,6 +2,9 @@
 import gzip
 import json
 import os
+import contextlib
+import io
+import runpy
 import struct
 import subprocess
 import sys
@@ -210,16 +213,44 @@ class TurnDriverTest(unittest.TestCase):
         global DENY_EVIDENCE_WRITES
         script = ROOT / 'analysis/check_opening_world.py'
         # Preserve the legacy setup API while stopping before its explicit output block.
-        scope = {'__file__': str(script)}
-        prefix = script.read_text().split('out=root/', 1)[0]
+        scope = {'__file__': str(script), '__name__': 'opening_setup'}
         DENY_EVIDENCE_WRITES = True
         try:
-            exec(compile(prefix, str(script), 'exec'), scope)
+            exec(compile(script.read_text(), str(script), 'exec'), scope)
         finally:
             DENY_EVIDENCE_WRITES = False
         expected = json.loads((ROOT / 'evidence/ghidra/opening-world-oracle-episode-1.json').read_text())
         self.assertEqual(scope['result'], expected)
         self.assertIs(scope['hook'].__globals__, scope)
+
+    def test_second_area_setup_runs_without_writing_evidence(self):
+        global DENY_EVIDENCE_WRITES
+        script = ROOT / 'analysis/check_second_area.py'
+        DENY_EVIDENCE_WRITES = True
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                scope = runpy.run_path(str(script))
+        finally:
+            DENY_EVIDENCE_WRITES = False
+        expected = json.loads((ROOT / 'evidence/ghidra/second-area-oracle-episode-1.json').read_text())
+        self.assertEqual(scope['result']['sourceSha256'], expected['sourceSha256'])
+        self.assertEqual(scope['result']['resultsSha256'], expected['resultsSha256'])
+        self.assertEqual(scope['result']['constructorStageSha256'], expected['constructorStageSha256'])
+
+    def test_dungeon_setup_runs_without_writing_evidence(self):
+        global DENY_EVIDENCE_WRITES
+        script = ROOT / 'analysis/check_dungeon_item_population.py'
+        scope = {'__file__': str(script), '__name__': 'dungeon_setup'}
+        setup = script.read_text().split('memory=bytes', 1)[0]
+        DENY_EVIDENCE_WRITES = True
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(compile(setup, str(script), 'exec'), scope)
+        finally:
+            DENY_EVIDENCE_WRITES = False
+        state = scope['snapshot']()
+        self.assertEqual(len(bytes.fromhex(state['data'])), 65536)
+        self.assertTrue(state['records'])
 
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:

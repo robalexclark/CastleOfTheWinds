@@ -32,4 +32,5 @@ for level,entry,width,height in [(0,2,27,28),(1,0,48,40)]:
  for offset,value in ((0x495e,width),(0x4d68,height),(0x3d84,0),(0x4be8,0),(0x4dde,width),(0x3cf6,height)):cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
  call(11,0x494,[0,entry,level]);capture('return' if level==0 else 'revisit')
 result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual dispatcher story9,1aee history/resource/text setup, one-shot event clearing/empty-object removal and subsequent0494 cache return/revisit execute.','Successful resource/CreateWindow/EnableWindow boundaries (actualCreateWindow30-byte purge from callsite, overriding erroneous34-byte XML) with GetDC0 fallback. No native child-window message pump, story close procedure, original drawing or browser UI equivalence is claimed.'])
-(root/'CastleOfTheWinds/evidence/ghidra/farm-story-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
+if __name__ == '__main__':
+ (root/'CastleOfTheWinds/evidence/ghidra/farm-story-oracle-episode-1.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

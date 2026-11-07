@@ -31,4 +31,5 @@ for handle,raw in records.items():
     raw=bytes.fromhex(raw);digest.update(struct.pack('<HH',int(handle),len(raw))+raw)
 digest.update(cpu.mem_read(0xd4d18,2)+cpu.mem_read(0xd4c62,4)+cpu.mem_read(0xd4eb2,4))
 result=dict(resultsSha256=digest.hexdigest(),sourceSha256=hashlib.sha256(source).hexdigest(),stockHandle=stock_handle,trades=trades,load=struct.unpack('<H',cpu.mem_read(0xd4d18,2))[0],random=struct.unpack('<I',cpu.mem_read(0xd4eb2,4))[0],records=records,limitations=['Actual initial coin credit, shop-zero stock/item factory, source removal, checked bag append, currency debit, nested totals and load bodies execute. Logical successful heap and bounded UI/status shims.','This driver calls the verified transaction boundaries in observed order, bypassing drag/drop coordinates, confirmation dialogs and final scheduling. It does not establish full UI dispatcher equivalence. Explicit replay seed12345678.'])
-out=root/'CastleOfTheWinds/evidence/ghidra/item-store-oracle-episode-1.json';out.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='records'},indent=2))
+if __name__ == '__main__':
+ out=root/'CastleOfTheWinds/evidence/ghidra/item-store-oracle-episode-1.json';out.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='records'},indent=2))

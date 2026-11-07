@@ -53,7 +53,8 @@
         "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
         "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early.",
         "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out.",
-        "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check."
+        "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
+        "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states."
       ]
     },
     {

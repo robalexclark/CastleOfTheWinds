@@ -89,6 +89,11 @@ floor 3–5 scheduler states at difficulties 0–3, independent 32-turn
 continuations on those floors, and legacy opening setup.
 An audit hook rejects native evidence writes during these checks. These inputs
 are development regressions, not the reserved held-out corpus.
+The opening, item-store, fixed-area, farm-story and second-area setup scripts
+no longer write their captures when imported with `runpy`; direct execution
+still writes and remains frozen. Tests run the second-area and dungeon setup
+under the write guard. This setup follows an existing prepared journey and is
+not yet the clean-start state generator needed for the reserved matrix.
 
 `episode-1-held-out-reservation.json` reserves the 32 seeds, three floors,
 three builds and four difficulty values for the planned 1,152 trajectories.
