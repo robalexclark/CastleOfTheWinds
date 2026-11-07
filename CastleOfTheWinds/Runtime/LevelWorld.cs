@@ -1268,7 +1268,7 @@ internal sealed class LevelWorld
         }
         ushort destination = RuneReturnDestination();
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
-        Enter(destination, 0);
+        EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
     }));
     internal void AdvanceWorldEffects(ushort elapsed) => combatMessages.AddRange(WorldEffectQueue.Advance(Data, items, image, elapsed));
@@ -1769,8 +1769,24 @@ internal sealed class LevelWorld
         }
         else if (current < 21) destination = 9;
         else throw new NotSupportedException("Rune of Return is outside the recovered level range."); // recovery-guard: e1-player-expiry
-        if (!CanEnter((ushort)destination, 0)) throw new NotSupportedException("Rune of Return destination is outside the connected level route."); // recovery-guard: e1-player-expiry
         return (ushort)destination;
+    }
+
+    internal void EnterRuneReturn(ushort destination)
+    {
+        if (destination != RuneReturnDestination()) throw new InvalidDataException("Rune of Return destination changed before transition.");
+        ushort current = Word(0x96);
+        bool cachedDungeonReturn = current <= 2 && destination is >= 3 and <= 6 ||
+            current is >= 7 and <= 9 && destination is >= 10 and <= 20 ||
+            current is >= 10 and <= 20 && destination == 9;
+        if (cachedDungeonReturn)
+        {
+            if (!HasCachedLevel(destination)) throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
+            if (!CanEnter(destination, 0, runeReturn: true))
+                throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
+            Enter(destination, 0, 0, runeReturn: true);
+        }
+        else Enter(destination, 0);
     }
 
     internal bool CanEnterPlayerRoute(ushort level, ushort entry) =>
@@ -1821,11 +1837,15 @@ internal sealed class LevelWorld
         RequireCanEnter(level, entry);
     }
 
-    public bool CanEnter(ushort level, ushort entry)
+    public bool CanEnter(ushort level, ushort entry) => CanEnter(level, entry, runeReturn: false);
+    bool CanEnter(ushort level, ushort entry, bool runeReturn)
     {
         ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
         bool fromFixedDungeon = currentLevel is >= 7 and <= 9 && IsFixedCampaignDungeon(currentLevel);
         bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 6;
+        bool runeReturnRoute = runeReturn && entry == 0 && HasCachedLevel(level) &&
+            (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
+             currentLevel is >= 10 and <= 20 && level == 9);
         bool randomEntry = entry == ushort.MaxValue && level is >= 3 and <= 6 && fromDungeon;
         byte storyFlags = Data[0x4eb7];
         bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
@@ -1862,7 +1882,7 @@ internal sealed class LevelWorld
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
-        (dungeonRoute || currentLevel <= 2 && level <= 5 || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
+        (dungeonRoute || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
         (fromDungeon || fromFixedDungeon || World.MapObjects.Values.All(obj =>
         {
             ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
@@ -1911,9 +1931,14 @@ internal sealed class LevelWorld
         if (!CanEnter(level, entry)) throw new NotSupportedException("This transition requires additional story, entity or effect state.");
     }
 
-    public void Enter(ushort level, ushort entry, ushort companion = 0)
+    public void Enter(ushort level, ushort entry, ushort companion = 0) => Enter(level, entry, companion, runeReturn: false);
+    void Enter(ushort level, ushort entry, ushort companion, bool runeReturn)
     {
-        RequireCanEnter(level, entry);
+        if (runeReturn)
+        {
+            if (!CanEnter(level, entry, runeReturn: true)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
+        }
+        else RequireCanEnter(level, entry);
         LevelTransitionRules.Enter(Data, level, entry, request =>
         {
             switch (request.Kind)

@@ -36,8 +36,7 @@ public static class RuneOfReturnSelfTest
                 bool refused = false; ushort selected = 0;
                 try { selected = levels.RuneReturnDestination(); }
                 catch (NotSupportedException) { refused = true; }
-                bool shouldRefuse = expected == 6;
-                if (refused != shouldRefuse || !refused && selected != expected)
+                if (refused || selected != expected)
                     throw new InvalidDataException($"Rune of Return destination mismatch for native trace {name}: refused={refused}, selected={selected}, native={expected}.");
             }
         }
@@ -46,7 +45,7 @@ public static class RuneOfReturnSelfTest
         CheckCarriedHelmUse(games[0], definitions, rune);
         CheckUnsupportedUseRefuses(games[0], rune);
         CheckExpiryTransitions(games[0], definitions);
-        Console.WriteLine("PASS Rune of Return: native use/expiry cases, cached-floor selection, Helm guards, unsupported-route refusal and live cached-dungeon returns.");
+        Console.WriteLine("PASS Rune of Return: native use/expiry cases, cached-floor selection, Helm guards, unresolved-cache refusal and live cached-floor returns.");
     }
 
     static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)
@@ -137,6 +136,19 @@ public static class RuneOfReturnSelfTest
         if (ItemStore.Word(world.Player.Data, 0x96) != 3 || ItemStore.Word(world.Player.Data, 0x508) != 0 ||
             !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x402)))
             throw new InvalidDataException("Carried Helm of Absorption expiry guard differs from native.");
+
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
+        levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0); levels.Enter(4, 0); levels.Enter(5, 0);
+        byte level5Down = world.Player.Data[0x3d86 + 5 * 36 + 12 + 2 * 4 + 3];
+        levels.Enter(6, level5Down); byte[] cachedLevel6 = world.Player.Data.AsSpan(0xce2, 0x3000).ToArray();
+        levels.Enter(2, 0);
+        PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
+        levels.AdvancePlayerExpiry(1);
+        if (ItemStore.Word(world.Player.Data, 0x96) != 6 || ItemStore.Word(world.Player.Data, 0x508) != 0 ||
+            !cachedLevel6.AsSpan().SequenceEqual(world.Player.Data.AsSpan(0xce2, 0x3000)) ||
+            !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
+            throw new InvalidDataException("Rune expiry did not return from area2 to its highest cached floor6.");
     }
 
     static JsonElement FixtureTrace(NeImage image, string name)

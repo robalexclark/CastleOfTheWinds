@@ -221,7 +221,7 @@
       ],
       "missingOperations": [
         "1080:070a mode-1 player expiry callback cases and their producers, including level-transition expiry.",
-        "1048:0494 transition to a Rune-selected destination that is not connected by the recovered player-route graph, including native-selected floor6 from area2."
+        "1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -229,7 +229,7 @@
         "DS:4ce6 pending list and DS:4e1e current entry",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
         "Full native branch, producer and held-out validation pending.",
-        "Native Rune selector can choose cached floor6 from area2, but 1048:0494's transition semantics for this disconnected destination remain unrecovered; current code refuses atomically.",
+        "The native Rune trace selects floor6 from area2; managed now returns to a live generated and cached floor6 through a Rune-only route. The native fixture intercepts 1050:0494 and does not compare the cache loader's resulting map bytes.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
         "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
