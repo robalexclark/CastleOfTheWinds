@@ -38,6 +38,18 @@ public static class ObjectDetectionSelfTest
         string[] expiry = PlayerExpiryQueue.Advance(data, items, games[0], 1);
         if (expiry.Length != 1 || expiry[0] != expectedMessage || (data[0xce2 + 1] & 2) == 0 || ItemStore.Word(data, 0x4e1e) != 0)
             throw new InvalidDataException("Object-detection timer expiry did not reveal floor contents and emit the native message.");
+        byte[] definitions = games[0].Data(games[0].Segments[20]);
+        int trapTile = Enumerable.Range(0, 256).First(tile => definitions[0x10f + tile * 4] == 11);
+        ItemStore.Put(data, 0x0480, 12); data[0xce2 + 11 * 3] = (byte)trapTile;
+        ItemStore.Put(data, 0x4d1c, 0); ItemStore.Put(data, 0x4d1d, 0); ItemStore.Put32(data, 0x4eb2, 0x12345678);
+        ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 95);
+        ItemStore.Put(data, 0x4e22, 0x9876); ItemStore.Put(data, 0x4e24, 0xabcd); ItemStore.Put(data, 0x4e26, 0x5678);
+        byte[] expectedMap = data.AsSpan(0xce2, 64 * 3).ToArray(); uint expectedRandom = ObjectDetectionRules.RevealTraps(expectedMap,
+            12, 1, definitions, new(0, 0), 0x12345678);
+        string[] trapExpiry = PlayerExpiryQueue.Advance(data, items, games[0], 1);
+        if (trapExpiry.Length != 1 || trapExpiry[0] != OriginalTextRecovery.Read(games[0], 0x37a) ||
+            !data.AsSpan(0xce2, 64 * 3).SequenceEqual(expectedMap) || ItemStore.Read32(data, 0x4eb2) != expectedRandom || ItemStore.Word(data, 0x4e1e) != 0)
+            throw new InvalidDataException("Trap-detection timer expiry did not reveal traps, advance native RNG and emit the native message.");
         if (count != 64) throw new InvalidDataException("Object detection cases missing.");
         Console.WriteLine($"PASS object detection: {count} native bounded/empty-map cases, floor-presence flags, untouched terrain/padding and original text; invalid bounds reject before mutation.");
     }

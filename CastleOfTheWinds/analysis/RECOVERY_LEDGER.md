@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 106, captured-only: 18, stub: 9, not-started: 45
+general: 107, captured-only: 18, stub: 9, not-started: 44
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ general: 106, captured-only: 18, stub: 9, not-started: 45
 | e1-effect-92 | 1080:070a | Effect callback case 0x5c | general |  |
 | e1-effect-93 | 1080:070a | Effect callback case 0x5d | captured-only | 1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path. |
 | e1-effect-94 | 1080:070a | Effect callback case 0x5e | general |  |
-| e1-effect-95 | 1080:070a | Effect callback case 0x5f | not-started | 1080:070a case 0x5f -> 1080:0ab6: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-95 | 1080:070a | Effect callback case 0x5f | general |  |
 | e1-effect-96 | 1080:070a | Effect callback case 0x60 | general |  |
 | e1-effect-97 | 1080:070a | Effect callback case 0x61 | general |  |
 | e1-effect-98 | 1080:070a | Effect callback case 0x62 | general |  |

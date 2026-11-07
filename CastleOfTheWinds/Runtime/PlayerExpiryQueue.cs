@@ -28,6 +28,7 @@ internal static class PlayerExpiryQueue
     }
     static bool Shield(TimedEffect effect) => effect.Type == 3 && effect.Parameter == 0xfffa && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool DetectObjects(TimedEffect effect) => effect.Type == 92;
+    static bool DetectTraps(TimedEffect effect) => effect.Type == 95;
     static bool DetectMonsters(TimedEffect effect, bool episodeTwo = false) => effect.Type == 93 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Levitation(TimedEffect effect, bool episodeTwo = false) => effect.Type == 62 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Resistance(TimedEffect effect, bool episodeTwo) => episodeTwo
@@ -39,7 +40,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -150,6 +151,7 @@ internal static class PlayerExpiryQueue
                 expireRuneOfReturn();
             }
             else if (DetectObjects(effect)) messages.Add(RevealObjects(data, items, image));
+            else if (DetectTraps(effect)) messages.Add(RevealTraps(data, image));
             else if (Type102(effect)) { } // Native1080:070a has no 0x66 case.
             else if (Speed(effect))
             {
@@ -276,6 +278,15 @@ internal static class PlayerExpiryQueue
         int width = ItemStore.Word(data, 0x0480), height = ItemStore.Word(data, 0x0482);
         ObjectDetectionRules.Reveal(data.AsSpan(0x0ce2, checked(height * 64 * 3)), width, height, floorContents);
         return OriginalTextRecovery.Read(image, 0x379);
+    }
+
+    static string RevealTraps(byte[] data, NeImage image)
+    {
+        uint random = ObjectDetectionRules.RevealTraps(data.AsSpan(0x0ce2, checked(ItemStore.Word(data, 0x0482) * 64 * 3)),
+            ItemStore.Word(data, 0x0480), ItemStore.Word(data, 0x0482), image.Data(image.Segments[20]),
+            new(data[0x4d1d], data[0x4d1c]), ItemStore.Read32(data, 0x4eb2));
+        ItemStore.Put32(data, 0x4eb2, random);
+        return OriginalTextRecovery.Read(image, 0x37a);
     }
 
     internal static string FormatNotice(NeImage image, ResistanceNotice notice)
