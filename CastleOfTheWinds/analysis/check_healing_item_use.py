@@ -93,6 +93,8 @@ cases = [(1, 0, 45, 45, None, None), (1, 2, 1, 100, None, None), (1, 10, 1, 100,
          (1, 17, 45, 45, -1, 100), (1, 28, 45, 45, 0, 10), (1, 28, 45, 45, -1, -5)]
 cases.append((1, 0, 45, 45, None, None, dict(knowledgeByte=2)))
 cases.append((1, 4, 45, 45, None, None, dict(knowledgeByte=0)))
+cases.append((1, 11, 45, 45, None, None, dict(knowledgeByte=0)))
+cases.append((2, 15, 45, 45, None, None, dict(knowledgeByte=0)))
 for subtype in (3, 9, 14, 15, 29):
     variant = dict(knowledgeByte=0)
     if subtype == 14: variant['heroismInitial'] = 0

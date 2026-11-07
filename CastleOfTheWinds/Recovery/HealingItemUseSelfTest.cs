@@ -307,7 +307,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 157) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
+        if (count != 159) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -508,6 +508,7 @@ public static class HealingItemUseSelfTest
         }
         var poisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint poisonRandom = 0;
         byte[] poisonItem = ConsumableItemFactoryRules.Create(new(64, 11, 1, 0), definitions, spells, ref poisonRandom);
+        poisonItem[9] = 0;
         ushort poisonHandle = AttachItem(poisonSession, games[0], poisonItem), poisonDuplicate = AttachItem(poisonSession, games[0], poisonItem.ToArray()); var poisonBefore = poisonSession.Snapshot();
         byte poisonKnowledgeBefore = poisonSession.Data[0x3d6c + (11 >> 3)];
         var curedPoison = poisonSession.Use(poisonHandle);
@@ -1445,6 +1446,7 @@ public static class HealingItemUseSelfTest
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 15, 2, 0), definitions, spells, ref random);
+        item[9] = 0;
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
         int knowledgeOffset = 0x3d7c + (15 >> 3); byte knowledge = session.Data[knowledgeOffset];
         var used = session.Use(handle);
