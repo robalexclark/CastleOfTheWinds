@@ -2013,7 +2013,7 @@
         "Original item-table producers and valid equipment records that select effect 0x39 for activation/removal."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "52bcd67",
       "knownDivergences": [
         "Callback behavior for control arguments 0 and 1 is general and differential-tested through direct native dispatch; generated-item producer coverage remains the named missing operation."
       ]
