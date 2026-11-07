@@ -52,7 +52,6 @@
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
         "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
         "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
-        "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early.",
         "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
         "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states.",
@@ -60,7 +59,8 @@
         "Three newly seeded native procedural floors have managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts.",
         "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
         "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
-        "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns."
+        "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns.",
+        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Mutations before AdvanceTurns and external presentation callbacks are not yet staged; overall command atomicity remains incomplete."
       ]
     },
     {
@@ -204,7 +204,7 @@
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
         "Full native branch, producer and held-out validation pending.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
-        "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early."
+        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Mutations before AdvanceTurns and external presentation callbacks are not yet staged; overall command atomicity remains incomplete."
       ]
     },
     {

@@ -350,6 +350,22 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['messages'], [])
         self.assertEqual(response['evidenceReads'], [])
 
+    def test_rune_transition_refusal_restores_turn_state(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', data, 0x96, 0)
+        for floor in range(3, 7):
+            struct.pack_into('<HH', data, 0x3d8c + floor * 36, 0, 0)
+        data[0x4c57], data[0x4c58] = 4, 9
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+        state['data'] = data.hex()
+        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertIn('Rune of Return has no cached dungeon destination', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+        self.assertEqual(response['messages'], [])
+        self.assertEqual(response['evidenceReads'], [])
+
     def test_bad_batch_row_does_not_terminate_managed_driver(self):
         self.managed.stdin.write('{}\n')
         self.managed.stdin.flush()

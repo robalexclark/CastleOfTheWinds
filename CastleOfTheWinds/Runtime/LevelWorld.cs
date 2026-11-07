@@ -1302,12 +1302,46 @@ internal sealed class LevelWorld
         });
         return health;
     }
+    // shortcut: caller mutations and presentation callbacks are outside this checkpoint; stage the full command to include them.
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false)
     {
-        DispatchQueuedTime();
-        var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
-        DispatchQueuedTime();
-        return result;
+        var previousWorld = World;
+        byte[] data = Data.ToArray();
+        var savedItems = items.Checkpoint();
+        var savedObjects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var savedHandles = handles.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var savedCache = cache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var savedDiskCache = diskCache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
+        var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
+        var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
+        var trace = OriginalRandomRules.Trace;
+        List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
+        if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
+        try
+        {
+            DispatchQueuedTime();
+            var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
+            DispatchQueuedTime();
+            OriginalRandomRules.Trace = trace;
+            if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
+            return result;
+        }
+        catch (NotSupportedException)
+        {
+            data.CopyTo(previousWorld.Player.Data, 0);
+            items.Restore(savedItems);
+            foreach (var (index, contents) in savedObjects) contents.CopyTo(previousWorld.MapObjects[index], 0);
+            World = previousWorld;
+            handles = savedHandles;
+            cache.Clear(); foreach (var (key, value) in savedCache) cache.Add(key, value);
+            diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);
+            nextCacheHandle = savedNextCache; nextDiskCacheToken = savedNextDiskCache;
+            experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
+            previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
+            throw;
+        }
+        finally { OriginalRandomRules.Trace = trace; }
     }
 
     internal void RestUntilHealed()

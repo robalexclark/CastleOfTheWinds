@@ -75,6 +75,19 @@ internal sealed class ItemStore
     }
     // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.
     internal ushort NextHandle => next;
+    internal (Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next) Checkpoint() =>
+        (records.ToDictionary(pair => pair.Key, pair => (pair.Value, pair.Value.ToArray())), next);
+
+    internal void Restore((Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next) checkpoint)
+    {
+        records.Clear();
+        foreach (var (handle, saved) in checkpoint.Records)
+        {
+            saved.Contents.CopyTo(saved.Original, 0);
+            records.Add(handle, saved.Original);
+        }
+        next = checkpoint.Next;
+    }
     public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
     public ushort ReserveHandle()
     {
