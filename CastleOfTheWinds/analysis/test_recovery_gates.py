@@ -106,6 +106,12 @@ class RecoveryGatesTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_guards(line + suffix, {'e1-calendar'})
         check_guards(line + ' // recovery-guard: e1-calendar', {'e1-calendar'})
+        shared = line + ' // recovery-guard: e1-calendar, e2-calendar'
+        check_guards(shared, {'e1-calendar', 'e2-calendar'})
+        with self.assertRaises(ValueError):
+            check_guards(shared, {'e1-calendar'})
+        with self.assertRaises(ValueError):
+            check_guards(line + ' // recovery-guard: e1-calendar, e1-calendar', {'e1-calendar'})
 
 
 class ValidationBudgetTest(unittest.TestCase):

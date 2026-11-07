@@ -48,8 +48,10 @@ def check_guards(text, ids):
     for line in text.splitlines():
         if 'throw new NotSupportedException' not in line or line.lstrip().startswith('//'):
             continue
-        match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+)\s*$', line)
-        require(match and match[1] in ids, 'Guard needs an existing recovery ledger ID: ' + line.strip())
+        match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+(?:, e[12]-[a-z0-9-]+)*)\s*$', line)
+        referenced = match[1].split(', ') if match else []
+        require(referenced and set(referenced) <= ids and len(referenced) == len(set(referenced)),
+                'Guard needs existing recovery ledger IDs: ' + line.strip())
 
 
 def guard_inventory():

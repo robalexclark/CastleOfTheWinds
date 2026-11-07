@@ -129,6 +129,40 @@
         "One level-fourteen due actor is admitted by an exact captured record. Other scheduler restrictions require separate review.",
         "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
       ]
+    },
+    {
+      "id": "e2-player-expiry",
+      "nativeSegment": "1068",
+      "nativeAddress": "02e4",
+      "routine": "Episode Two player expiry queue and callbacks",
+      "entryPoints": [
+        "1068:02e4",
+        "1068:0332",
+        "1068:070a"
+      ],
+      "callers": [
+        "PlayerExpiryQueue",
+        "EpisodeTwoStartSession"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-2-item-use-time/1068_02e4-FUN_1068_02e4.asm",
+        "evidence/ghidra/episode-2-item-use-time/1068_0332-FUN_1068_0332.asm",
+        "evidence/ghidra/episode-2-item-use-time/1068_070a-FUN_1068_070a.asm"
+      ],
+      "owningTests": [
+        "EpisodeTwoEquipmentEffectSelfTest"
+      ],
+      "missingOperations": [
+        "1068:070a player expiry callbacks and their valid producers, including Rune of Return level transitions and queued rollover on arbitrary floors."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Shared queue preflight admits only selected callback types and parameter tuples; Episode II Rune of Return expiry is restricted to level two.",
+        "The existing tests use recorded states and do not establish generality or exhaustive dispatch coverage."
+      ]
     }
   ]
 }

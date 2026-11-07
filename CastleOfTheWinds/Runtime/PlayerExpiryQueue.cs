@@ -23,7 +23,7 @@ internal static class PlayerExpiryQueue
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
         if ((current.Remaining != 0 && !Supported(current, episodeTwo)) || pending.Any(effect => !Supported(effect, episodeTwo)))
-            throw new NotSupportedException("This expiry callback needs additional effect integration.");
+            throw new NotSupportedException("This expiry callback needs additional effect integration."); // recovery-guard: e1-player-expiry, e2-player-expiry
         return (current, pending);
     }
     static bool Shield(TimedEffect effect) => effect.Type == 3 && effect.Parameter == 0xfffa && effect.Arg0 == 0 && effect.Arg1 == 0;
@@ -42,7 +42,7 @@ internal static class PlayerExpiryQueue
     static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect);
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
-        if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered.");
+        if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
     }
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -145,7 +145,7 @@ internal static class PlayerExpiryQueue
             }
             else if (RuneOfReturn(effect))
             {
-                if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler.");
+                if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry
                 expireRuneOfReturn();
             }
             else if (Type102(effect)) { } // Native1080:070a has no 0x66 case.
@@ -185,10 +185,10 @@ internal static class PlayerExpiryQueue
              effect.Type is 62 or 71 or 73 or 93 && effect.Parameter == 0xffff || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect));
         if (ItemStore.Word(data, 0x0096) != 2 &&
             (current.Remaining != 0 && RuneOfReturn(current) || pending.Any(RuneOfReturn)))
-            throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two.");
+            throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two."); // recovery-guard: e2-player-expiry
         if (current.Remaining != 0 && !Recovered(current) || pending.Any(effect => !Recovered(effect)) ||
             ItemStore.Word(data, 0x4dec) != 0 && pending.Count == 0)
-            throw new NotSupportedException("C2 pending expiry rollover contains an unrecovered callback.");
+            throw new NotSupportedException("C2 pending expiry rollover contains an unrecovered callback."); // recovery-guard: e2-player-expiry
         int previousCount = pending.Count;
         List<string> messages = [];
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>

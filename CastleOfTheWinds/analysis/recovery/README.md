@@ -37,9 +37,10 @@ and runtime resource observation below; semantic admission review remains requir
 
 Every new explicit NotSupportedException refusal must reference a ledger ID,
 including files outside the initial slice. Existing guard migration currently
-covers the files in `guard-scope.json`. Player and world expiry are now distinct
-Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls;
-the shared player-expiry class still needs its remaining guard migration.
+covers the files in `guard-scope.json`. Player and world expiry are distinct
+Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls.
+The shared player-expiry queue's guards cite Episode I and Episode II entries
+as appropriate; its shared preflight cites both.
 Full production guard accounting and operation-specific exception review remain
 Phase 0/milestone work. The current controls must not be described as satisfying
 those requirements already.
