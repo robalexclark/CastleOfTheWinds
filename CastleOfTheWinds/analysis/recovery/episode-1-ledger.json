@@ -3189,14 +3189,15 @@
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "ObjectDetectionSelfTest"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "e95c19a",
+      "lastVerifiedCommit": "pending",
       "knownDivergences": [
         "The native expanding-circle animation is presentation-only; gameplay trap flags, RNG state and message are reproduced."
       ]

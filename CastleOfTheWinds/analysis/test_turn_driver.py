@@ -411,6 +411,16 @@ class TurnDriverTest(unittest.TestCase):
                     if effect_type == 93 and parameter == 1:
                         self.assertEqual(native['nativeDrawingCalls'], 1)
 
+    def test_player_expiry_type95_reveals_traps_and_matches_rng(self):
+        for parameter, arg0, arg1 in ((0, 0, 0), (1, 0x4321, 0x8765), (0xffff, 0xabcd, 0xef01)):
+            with self.subTest(parameter=parameter, arg0=arg0, arg1=arg1):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<5H', data, 0x4e1e, 1, 95, parameter, arg0, arg1)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertIn('you sense traps', ' '.join(native['messages']).lower())
+
     def test_player_expiry_type3a_reveals_native_region(self):
         for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),
                                 (1, 1, 0), (31, 14, 0xffff)):
