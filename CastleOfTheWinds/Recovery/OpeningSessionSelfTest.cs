@@ -16,6 +16,8 @@ public static class OpeningSessionSelfTest
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
+        RuneRefusalRestoresPlayerInput(games[0]);
+        RefusedInputRestoresStoryQueue(games[0]);
         uint seed = 0x12345678; int steps = 0, filtered = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         while (steps < 4096)
@@ -196,6 +198,58 @@ public static class OpeningSessionSelfTest
             beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
             "Unsupported floor item changed movement, time, map objects or retained records.");
     }
+    static void RefusedInputRestoresStoryQueue(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        session.PresentStoryPage(7); session.PresentStoryPage(10);
+        var atomicInput = typeof(OpeningGameSession).GetMethod("AtomicPlayerInput", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Func<OpeningSnapshot> operation = () =>
+        {
+            session.PresentStoryPage(11);
+            throw new NotSupportedException("Test refusal after presentation.");
+        };
+        try { atomicInput.Invoke(session, [operation]); throw new InvalidDataException("Expected input refusal."); }
+        catch (TargetInvocationException error) when (error.InnerException is NotSupportedException) { }
+        Require(session.Snapshot().Story?.Id == 7 && session.CloseStory().Story?.Id == 10 && session.CloseStory().Story is null,
+            "Refused input changed the existing story queue.");
+    }
+
+    static void RuneRefusalRestoresPlayerInput(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        byte[] data = levels.World.Player.Data;
+        byte[] graphics = image.Data(image.Segments[20]);
+        var origin = new MapPosition(data[0x4d1d], data[0x4d1c]);
+        ushort action = 0;
+        for (ushort candidate = 1; candidate <= 8; candidate++)
+        {
+            var target = MovementRules.GetBoundedDestination(candidate, origin, levels.World.Width, levels.World.Height, 0);
+            if (target is null) continue;
+            int cell = 0xce2 + (target.Value.Position.Y * 64 + target.Value.Position.X) * 3;
+            if ((data[cell + 1] & 1) == 0 && data[cell + 2] == 0 &&
+                (graphics[0x10e + data[cell] * 4] & 128) != 0 && session.Supports(candidate))
+            { action = candidate; break; }
+        }
+        Require(action != 0, "No plain movement tile for the Rune refusal test.");
+        data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
+        for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        byte[] beforeData = data.ToArray();
+        var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        NotSupportedException? refusal = null;
+        try { session.MovePlayerInput(action); } catch (NotSupportedException error) { refusal = error; }
+        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
+            "Movement did not reach the unsupported Rune transition.");
+        Require(session.Data.SequenceEqual(beforeData) && beforeItems.Count == items.Records.Count &&
+                beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                beforeObjects.Count == levels.World.MapObjects.Count &&
+                beforeObjects.All(pair => levels.World.MapObjects.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                session.Snapshot().Story is null, "Refused player input changed state, records, map objects or story.");
+    }
+
     sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

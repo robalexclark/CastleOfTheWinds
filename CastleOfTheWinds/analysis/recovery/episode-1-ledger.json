@@ -36,7 +36,8 @@
       "owningTests": [
         "SchedulerCompleteSelfTest",
         "TurnDriverSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering."
@@ -60,7 +61,8 @@
         "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
         "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
         "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns.",
-        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Mutations before AdvanceTurns and external presentation callbacks are not yet staged; overall command atomicity remains incomplete."
+        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
+        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered."
       ]
     },
     {
@@ -191,7 +193,8 @@
       ],
       "owningTests": [
         "ShieldQueueSelfTest",
-        "RuneOfReturnSelfTest"
+        "RuneOfReturnSelfTest",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "1080:070a mode-1 player expiry callback cases and their producers, including level-transition expiry.",
@@ -204,7 +207,8 @@
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
         "Full native branch, producer and held-out validation pending.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
-        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Mutations before AdvanceTurns and external presentation callbacks are not yet staged; overall command atomicity remains incomplete."
+        "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
+        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered."
       ]
     },
     {

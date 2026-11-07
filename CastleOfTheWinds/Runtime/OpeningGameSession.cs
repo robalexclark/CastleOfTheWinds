@@ -181,10 +181,26 @@ public sealed class OpeningGameSession
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
     }
 
+    OpeningSnapshot AtomicPlayerInput(Func<OpeningSnapshot> operation)
+    {
+        StoryView? previousStory = story;
+        StoryView[] previousPending = pendingStories.ToArray();
+        try { return levels.RunAtomically(operation); }
+        catch (NotSupportedException)
+        {
+            story = previousStory;
+            pendingStories.Clear();
+            foreach (var pending in previousPending) pendingStories.Enqueue(pending);
+            throw;
+        }
+    }
+
     internal OpeningSnapshot MovePlayerInput(ushort action)
     {
         lock (gate)
         {
+            return AtomicPlayerInput(() =>
+            {
             RequireInput();
             if (action == 59)
             {
@@ -211,6 +227,7 @@ public sealed class OpeningGameSession
             }
             if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10) RequirePlayerInputRoute(action);
             return Move(action);
+            });
         }
     }
     void RequirePlayerInputRoute(ushort action)
@@ -241,6 +258,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicPlayerInput(() =>
+            {
             RequireInput();
             if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
@@ -338,6 +357,7 @@ public sealed class OpeningGameSession
             }
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
+            });
         }
     }
 

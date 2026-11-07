@@ -17,6 +17,7 @@ internal sealed class LevelWorld
     ExperienceProgress? experience;
     Action? finishExperience;
     Action? finishEncounter;
+    int atomicDepth;
     List<string> combatMessages = new();
     internal IReadOnlyList<string> Messages => combatMessages;
     internal void ClearMessages() => combatMessages.Clear();
@@ -1302,9 +1303,10 @@ internal sealed class LevelWorld
         });
         return health;
     }
-    // shortcut: caller mutations and presentation callbacks are outside this checkpoint; stage the full command to include them.
-    internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false)
+    // shortcut: callers must include their own external presentation state until all command paths use this checkpoint.
+    internal T RunAtomically<T>(Func<T> operation)
     {
+        if (atomicDepth != 0) return operation();
         var previousWorld = World;
         byte[] data = Data.ToArray();
         var savedItems = items.Checkpoint();
@@ -1318,11 +1320,10 @@ internal sealed class LevelWorld
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
+        atomicDepth++;
         try
         {
-            DispatchQueuedTime();
-            var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
-            DispatchQueuedTime();
+            var result = operation();
             OriginalRandomRules.Trace = trace;
             if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
             return result;
@@ -1341,8 +1342,16 @@ internal sealed class LevelWorld
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             throw;
         }
-        finally { OriginalRandomRules.Trace = trace; }
+        finally { OriginalRandomRules.Trace = trace; atomicDepth--; }
     }
+
+    internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => RunAtomically(() =>
+    {
+        DispatchQueuedTime();
+        var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity);
+        DispatchQueuedTime();
+        return result;
+    });
 
     internal void RestUntilHealed()
     {
