@@ -17,6 +17,7 @@ public static class OpeningSessionSelfTest
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
+        CheckKnownWaterPotion(games[0]);
         EndingRefusalRestoresState(games[0]);
         RuneRefusalRestoresPlayerInput(games[0]);
         RefusedInputRestoresStoryQueue(games[0]);
@@ -105,6 +106,24 @@ public static class OpeningSessionSelfTest
                 ItemStore.Read32(items.Record(items.PlayerHandle), 12) == originalWeight &&
                 removed.Bag.Any(item => item.Handle == handle) && removed.Message.Contains("You feel lighter", StringComparison.Ordinal),
             "Amulet removal did not reverse its native weight effect.");
+    }
+    static void CheckKnownWaterPotion(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        uint random = 0;
+        byte[] water = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref random);
+        water[9] = 2;
+        ushort handle = items.Allocate(water);
+        Require(items.Append(items.PlayerSlot(13), handle) && session.Snapshot().Bag.Single(item => item.Handle == handle).CanUse,
+            "A factory-produced known Water potion is not admitted for use.");
+        uint clock = ItemStore.Read32(session.Data, 0x3cfa), rng = ItemStore.Read32(session.Data, 0x4eb2);
+        OpeningSnapshot used = session.Use(handle);
+        Require(used.Message == OriginalTextRecovery.Read(image, 0x13c) && !used.Bag.Any(item => item.Handle == handle) &&
+                ItemStore.Read32(session.Data, 0x3cfa) == unchecked(clock + 100) && ItemStore.Read32(session.Data, 0x4eb2) == rng &&
+                (session.Data[0x3d6c] & 1) != 0,
+            "Using a factory-produced known Water potion differs from the native dispatch result.");
     }
     static void CheckPartOneEnding(NeImage image)
     {

@@ -5413,7 +5413,6 @@
       "static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000\"));",
       "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");",
       "static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02065802000000005402110069100000040000000000\"));",
-      "static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01000000000000005000100000000000000000000000\"));",
       "static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0208e803000000005402110069100000080000000000\"));",
       "static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0212080700000000540211003a100000010000000000\")) ||",
       "item.SequenceEqual(Convert.FromHexString(\"0226c40900000000540211003a100000020000000000\"));",
@@ -6665,7 +6664,7 @@
         "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs": 5,
         "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs": 97,
         "Runtime/EpisodeTwoStartSession.cs": 3,
-        "Runtime/OpeningGameSession.cs": 10
+        "Runtime/OpeningGameSession.cs": 9
       },
       "reviewedRecordAdmissions": [
         {
@@ -7301,12 +7300,6 @@
         {
           "path": "Runtime/OpeningGameSession.cs",
           "statement": "static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02065802000000005402110069100000040000000000\"));",
-          "ledgerId": "e1-item-record-admission",
-          "expiresAt": "episode-1-items"
-        },
-        {
-          "path": "Runtime/OpeningGameSession.cs",
-          "statement": "static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01000000000000005000100000000000000000000000\"));",
           "ledgerId": "e1-item-record-admission",
           "expiresAt": "episode-1-items"
         },
