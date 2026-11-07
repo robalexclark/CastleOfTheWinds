@@ -5411,16 +5411,19 @@
         "evidence/ghidra/episode-1-entity-hrungnir/1090_1e62-FUN_1090_1e62.c",
         "evidence/ghidra/entity-hrungnir-interactions-episode-1.json.gz",
         "analysis/check_hrungnir_interactions.py",
-        "evidence/ghidra/episode-1-death-text/1060_4db6-FUN_1060_4db6.c"
+        "evidence/ghidra/episode-1-death-text/1060_4db6-FUN_1060_4db6.c",
+        "evidence/ghidra/episode-1-entity-handlers/1090_0874-FUN_1090_0874.c",
+        "evidence/ghidra/episode-1-player-melee-hostility/1090_0b14-FUN_1090_0b14.c",
+        "evidence/ghidra/episode-1-player-melee-hostility/1090_2fbe-FUN_1090_2fbe.c"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest"
       ],
       "missingOperations": [
-        "1090:0cd6 mode3 forwarding for non-unique actors and other default-handler interaction modes still need recovered mode-specific behavior."
+        "1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter."
       ],
       "knownDivergences": [
-        "Non-unique mode2 generalizes the native 0x73 species-name text; unique-record mode2/3 and mode3 page suppression match; other fallback modes remain guarded."
+        "Modes1,2 and3 and the default-handler no-op modes are implemented from native branches; unique mode3 page7 is history-gated, while ordinary mode3 uses the default level20 visibility check. Isolated worlds without a story presenter still refuse atomically."
       ],
       "status": "stub",
       "dependencies": [],

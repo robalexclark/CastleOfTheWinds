@@ -62,25 +62,19 @@ public static class EntityLiveMovementSelfTest
     static void RunHrungnirInteractionGate(NeImage image)
     {
         var data = new byte[65536]; var entity = new byte[34]; entity[0] = 0x10; entity[1] = 74;
-        foreach (ushort mode in new ushort[] { 1, 4 })
-        {
-            byte[] savedUniqueData = data.ToArray(), savedUniqueEntity = entity.ToArray(); bool refused = false;
-            try { EntityHandlerRules.RunInteraction(data, entity, mode, image, static _ => { }, static _ => { }, static (_, _) => { }); }
-            catch (NotSupportedException ex) when (ex.Message.Contains("not recovered", StringComparison.Ordinal)) { refused = true; }
-            if (!refused || !data.SequenceEqual(savedUniqueData) || !entity.SequenceEqual(savedUniqueEntity))
-                throw new InvalidDataException($"Hrungnir dispatcher mode{mode} did not refuse before mutation.");
-        }
-        entity[0] = 0;
-        byte[] savedData = data.ToArray(), savedEntity = entity.ToArray(); bool refusedMode3 = false;
-        try { EntityHandlerRules.RunInteraction(data, entity, 3, image, static _ => { }, static _ => { }, static (_, _) => { }); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("not recovered", StringComparison.Ordinal)) { refusedMode3 = true; }
-        if (!refusedMode3 || !data.SequenceEqual(savedData) || !entity.SequenceEqual(savedEntity))
-            throw new InvalidDataException("Hrungnir dispatcher mode3 on a non-unique record did not refuse before mutation.");
+        int turns = 0, alerts = 0, defaultPageChecks = 0; var pages = new List<(ushort Count, ushort Page)>();
+        EntityHandlerRules.RunInteraction(data, entity, 1, image, static _ => { }, () => turns++, static _ => { }, (count, page) => pages.Add((count, page)), static () => { });
+        EntityHandlerRules.RunInteraction(data, entity, 4, image, static _ => { }, () => turns++, static _ => { }, (count, page) => pages.Add((count, page)), static () => { });
+        if (turns != 1 || pages.Count != 0) throw new InvalidDataException("Hrungnir dispatcher mode1/4 behavior differs from native fallback.");
+        entity[0] = 0; byte[] savedData = data.ToArray(), savedEntity = entity.ToArray();
+        EntityHandlerRules.RunInteraction(data, entity, 3, image, static _ => { }, () => turns++, _ => alerts++, (count, page) => pages.Add((count, page)), () => defaultPageChecks++);
+        if (turns != 1 || alerts != 1 || defaultPageChecks != 1 || pages.Count != 0 || !data.SequenceEqual(savedData) || !entity.SequenceEqual(savedEntity))
+            throw new InvalidDataException("Non-unique mode3 did not alert and run the native default page check without mutating state.");
         string? message = null;
-        EntityHandlerRules.RunInteraction(data, entity, 2, image, text => message = text, static _ => { }, static (_, _) => { });
+        EntityHandlerRules.RunInteraction(data, entity, 2, image, text => message = text, static () => { }, static _ => { }, static (_, _) => { }, static () => { });
         if (message != PlayerAttackTextRecovery.Read(image, 0x73, entity[1]) || !data.SequenceEqual(savedData) || !entity.SequenceEqual(savedEntity))
             throw new InvalidDataException("Ordinary species interaction mode2 did not return the original formatted message without mutating state.");
-        Console.WriteLine("PASS Hrungnir dispatcher: ordinary mode2 text formatting is general; unresolved modes refuse before mutation.");
+        Console.WriteLine("PASS Hrungnir dispatcher: default turn, no-op, alert/page check and ordinary mode2 text use general rules.");
     }
     static void RunFixture(NeImage[] games, string filename, string label)
     {

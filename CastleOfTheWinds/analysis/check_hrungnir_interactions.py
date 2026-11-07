@@ -66,6 +66,15 @@ if not entered0cd6 or page_calls or len(text_calls)!=1:raise AssertionError(('no
 traces.append(dict(name='ordinary species mode2 formatted message',actor=actor,mode=2,dispatchEntered=len(entered0cd6),before=before,after=after,
                    pages=[],pageCalls=[],alertCalls=len(alert_calls),texts=[x['text'] for x in text_calls]))
 
+# Mode3 on an ordinary species forwards to 0874 mode3: alert linked/visible actors and test for a visible Hrungnir page.
+reset(actor);slot,_=native['heap'][actor];raw=bytearray(record(actor));raw[0]=0
+cpu.mem_write(0xd0000+slot,bytes(raw));native['heap'][actor]=(slot,len(raw))
+page_calls.clear();alert_calls.clear();entered0cd6.clear();text_calls.clear();before=snapshot()
+call(19,0x7a4,[0,0,0,3,actor]);after=snapshot()
+if not entered0cd6 or len(alert_calls)!=1:raise AssertionError(('non-unique mode3 forwarding differs',page_calls,alert_calls))
+traces.append(dict(name='ordinary species mode3 default forwarding',actor=actor,mode=3,dispatchEntered=len(entered0cd6),before=before,after=after,
+                   pages=[x['page'] for x in page_calls],pageCalls=[dict(x) for x in page_calls],alertCalls=len(alert_calls),texts=[]))
+
 visible_changes=[h for h in traces[1]['after']['records'] if traces[1]['after']['records'][h]!=traces[1]['before']['records'][h]]
 if not any(h!=str(actor) for h in visible_changes):raise AssertionError('mode3 did not alert a visible entity other than Hrungnir')
 target=root/'CastleOfTheWinds/evidence/ghidra/entity-hrungnir-interactions-episode-1.json.gz'

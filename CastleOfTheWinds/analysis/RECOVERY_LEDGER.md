@@ -184,7 +184,7 @@ general: 107, captured-only: 18, stub: 9, not-started: 44
 | e1-dungeon-spawn | 1098:133a | Shared scheduler creature spawning | general |  |
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
-| e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode3 forwarding for non-unique actors and other default-handler interaction modes still need recovered mode-specific behavior. |
+| e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter. |
 | e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path. |
 
 ## Episode 2

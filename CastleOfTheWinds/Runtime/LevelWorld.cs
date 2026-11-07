@@ -1444,8 +1444,9 @@ internal sealed class LevelWorld
             (mode == 2 || Data[0x4d35] == 0) && presentStory is null)
             throw new NotSupportedException("Hrungnir story presentation is not connected here."); // recovery-guard: e1-hrungnir
         EntityHandlerRules.RunInteraction(Data, entity, mode, image, combatMessages.Add,
+            () => _ = RunEntityTurn(actor),
             target => EntityHostilityActions.Alert(World, items, image, target),
-            (_, page) => PresentHrungnirStoryPage(page));
+            (_, page) => PresentHrungnirStoryPage(page), PresentLevel20HrungnirPage7);
     }
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
