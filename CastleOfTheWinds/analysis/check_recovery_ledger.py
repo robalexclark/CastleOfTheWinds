@@ -109,6 +109,10 @@ def validate(document):
                 'Invalid native effect dispatch inventory')
         raw = b''.join(int(case['target'], 16).to_bytes(2, 'little') for case in cases)
         require(hashlib.sha256(raw).hexdigest() == dispatch['tableSha256'], 'Effect dispatch table checksum changed')
+        effect_entries = {int(entry['id'].removeprefix('e1-effect-')): entry for entry in document['entries']
+                          if entry['id'].startswith('e1-effect-')}
+        require(set(effect_entries) == set(range(1, 167)),
+                'Every native effect dispatch case must have a recovery ledger status')
         for entry in document['entries']:
             if not entry['id'].startswith('e1-effect-'):
                 continue

@@ -47,6 +47,12 @@ class RecoveryGatesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'target changed'):
             validate(bad)
 
+    def test_effect_ledger_must_account_for_all_native_dispatch_slots(self):
+        bad = copy.deepcopy(self.ledger)
+        bad['entries'] = [entry for entry in bad['entries'] if entry['id'] != 'e1-effect-1']
+        with self.assertRaisesRegex(ValueError, 'Every native effect dispatch case'):
+            validate(bad)
+
     def test_held_out_reservation_rejects_duplicates_and_invalid_builds(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
         validate_reservation(reservation)

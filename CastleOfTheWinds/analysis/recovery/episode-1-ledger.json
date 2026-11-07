@@ -326,6 +326,4176 @@
       ]
     },
     {
+      "id": "e1-effect-1",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x01",
+      "entryPoints": [
+        "1080:070a case 0x01 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x01 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-2",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x02",
+      "entryPoints": [
+        "1080:070a case 0x02 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x02 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-3",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x03",
+      "entryPoints": [
+        "1080:070a case 0x03 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x03 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-4",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x04",
+      "entryPoints": [
+        "1080:070a case 0x04 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x04 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-5",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x05",
+      "entryPoints": [
+        "1080:070a case 0x05 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x05 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-6",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x06",
+      "entryPoints": [
+        "1080:070a case 0x06 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x06 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-7",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x07",
+      "entryPoints": [
+        "1080:070a case 0x07 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x07 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-8",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x08",
+      "entryPoints": [
+        "1080:070a case 0x08 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x08 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-9",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x09",
+      "entryPoints": [
+        "1080:070a case 0x09 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x09 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-10",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0a",
+      "entryPoints": [
+        "1080:070a case 0x0a -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0a -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-11",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0b",
+      "entryPoints": [
+        "1080:070a case 0x0b -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0b -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-12",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0c",
+      "entryPoints": [
+        "1080:070a case 0x0c -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0c -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-13",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0d",
+      "entryPoints": [
+        "1080:070a case 0x0d -> 08a2"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0d -> 1080:08a2: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-14",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0e",
+      "entryPoints": [
+        "1080:070a case 0x0e -> 08d4"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0e -> 1080:08d4: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-15",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x0f",
+      "entryPoints": [
+        "1080:070a case 0x0f -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x0f -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-16",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x10",
+      "entryPoints": [
+        "1080:070a case 0x10 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x10 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-17",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x11",
+      "entryPoints": [
+        "1080:070a case 0x11 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x11 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-18",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x12",
+      "entryPoints": [
+        "1080:070a case 0x12 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x12 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-19",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x13",
+      "entryPoints": [
+        "1080:070a case 0x13 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x13 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-20",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x14",
+      "entryPoints": [
+        "1080:070a case 0x14 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x14 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-21",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x15",
+      "entryPoints": [
+        "1080:070a case 0x15 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x15 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-22",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x16",
+      "entryPoints": [
+        "1080:070a case 0x16 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x16 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-23",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x17",
+      "entryPoints": [
+        "1080:070a case 0x17 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x17 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-24",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x18",
+      "entryPoints": [
+        "1080:070a case 0x18 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x18 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-25",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x19",
+      "entryPoints": [
+        "1080:070a case 0x19 -> 08f4"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x19 -> 1080:08f4: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-26",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1a",
+      "entryPoints": [
+        "1080:070a case 0x1a -> 093a"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1a -> 1080:093a: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-27",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1b",
+      "entryPoints": [
+        "1080:070a case 0x1b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-28",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1c",
+      "entryPoints": [
+        "1080:070a case 0x1c -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1c -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-29",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1d",
+      "entryPoints": [
+        "1080:070a case 0x1d -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1d -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-30",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1e",
+      "entryPoints": [
+        "1080:070a case 0x1e -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1e -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-31",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x1f",
+      "entryPoints": [
+        "1080:070a case 0x1f -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x1f -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-32",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x20",
+      "entryPoints": [
+        "1080:070a case 0x20 -> 0950"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x20 -> 1080:0950: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-33",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x21",
+      "entryPoints": [
+        "1080:070a case 0x21 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x21 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-34",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x22",
+      "entryPoints": [
+        "1080:070a case 0x22 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x22 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-35",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x23",
+      "entryPoints": [
+        "1080:070a case 0x23 -> 0970"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x23 -> 1080:0970: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-36",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x24",
+      "entryPoints": [
+        "1080:070a case 0x24 -> 0976"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x24 -> 1080:0976: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-37",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x25",
+      "entryPoints": [
+        "1080:070a case 0x25 -> 097c"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x25 -> 1080:097c: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-38",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x26",
+      "entryPoints": [
+        "1080:070a case 0x26 -> 0982"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x26 -> 1080:0982: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-39",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x27",
+      "entryPoints": [
+        "1080:070a case 0x27 -> 0988"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x27 -> 1080:0988: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-40",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x28",
+      "entryPoints": [
+        "1080:070a case 0x28 -> 098e"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x28 -> 1080:098e: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-41",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x29",
+      "entryPoints": [
+        "1080:070a case 0x29 -> 0994"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x29 -> 1080:0994: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-42",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2a",
+      "entryPoints": [
+        "1080:070a case 0x2a -> 099a"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2a -> 1080:099a: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-43",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2b",
+      "entryPoints": [
+        "1080:070a case 0x2b -> 09a0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2b -> 1080:09a0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-44",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2c",
+      "entryPoints": [
+        "1080:070a case 0x2c -> 09a6"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2c -> 1080:09a6: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-45",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2d",
+      "entryPoints": [
+        "1080:070a case 0x2d -> 09ac"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2d -> 1080:09ac: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-46",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2e",
+      "entryPoints": [
+        "1080:070a case 0x2e -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2e -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-47",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x2f",
+      "entryPoints": [
+        "1080:070a case 0x2f -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x2f -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-48",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x30",
+      "entryPoints": [
+        "1080:070a case 0x30 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x30 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-49",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x31",
+      "entryPoints": [
+        "1080:070a case 0x31 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x31 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-50",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x32",
+      "entryPoints": [
+        "1080:070a case 0x32 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x32 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-51",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x33",
+      "entryPoints": [
+        "1080:070a case 0x33 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x33 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-52",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x34",
+      "entryPoints": [
+        "1080:070a case 0x34 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x34 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-53",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x35",
+      "entryPoints": [
+        "1080:070a case 0x35 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x35 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-54",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x36",
+      "entryPoints": [
+        "1080:070a case 0x36 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x36 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-55",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x37",
+      "entryPoints": [
+        "1080:070a case 0x37 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x37 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-56",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x38",
+      "entryPoints": [
+        "1080:070a case 0x38 -> 0882"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x38 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-57",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x39",
+      "entryPoints": [
+        "1080:070a case 0x39 -> 09b2"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x39 -> 1080:09b2: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-58",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3a",
+      "entryPoints": [
+        "1080:070a case 0x3a -> 09f4"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3a -> 1080:09f4: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-59",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3b",
+      "entryPoints": [
+        "1080:070a case 0x3b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-60",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3c",
+      "entryPoints": [
+        "1080:070a case 0x3c -> 0a00"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3c -> 1080:0a00: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-61",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3d",
+      "entryPoints": [
+        "1080:070a case 0x3d -> 0a1a"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3d -> 1080:0a1a: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-62",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3e",
+      "entryPoints": [
+        "1080:070a case 0x3e -> 0a20"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3e -> 1080:0a20: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-63",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x3f",
+      "entryPoints": [
+        "1080:070a case 0x3f -> 0a26"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x3f -> 1080:0a26: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-64",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x40",
+      "entryPoints": [
+        "1080:070a case 0x40 -> 0a00"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x40 -> 1080:0a00: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-65",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x41",
+      "entryPoints": [
+        "1080:070a case 0x41 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x41 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-66",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x42",
+      "entryPoints": [
+        "1080:070a case 0x42 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x42 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-67",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x43",
+      "entryPoints": [
+        "1080:070a case 0x43 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x43 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-68",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x44",
+      "entryPoints": [
+        "1080:070a case 0x44 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x44 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-69",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x45",
+      "entryPoints": [
+        "1080:070a case 0x45 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x45 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-70",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x46",
+      "entryPoints": [
+        "1080:070a case 0x46 -> 0a2c"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x46 -> 1080:0a2c: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-71",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x47",
+      "entryPoints": [
+        "1080:070a case 0x47 -> 0a32"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x47 -> 1080:0a32: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-72",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x48",
+      "entryPoints": [
+        "1080:070a case 0x48 -> 0a38"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x48 -> 1080:0a38: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-73",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x49",
+      "entryPoints": [
+        "1080:070a case 0x49 -> 0a3e"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x49 -> 1080:0a3e: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-74",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4a",
+      "entryPoints": [
+        "1080:070a case 0x4a -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4a -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-75",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4b",
+      "entryPoints": [
+        "1080:070a case 0x4b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-76",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4c",
+      "entryPoints": [
+        "1080:070a case 0x4c -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4c -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-77",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4d",
+      "entryPoints": [
+        "1080:070a case 0x4d -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4d -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-78",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4e",
+      "entryPoints": [
+        "1080:070a case 0x4e -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4e -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-79",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x4f",
+      "entryPoints": [
+        "1080:070a case 0x4f -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x4f -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-80",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x50",
+      "entryPoints": [
+        "1080:070a case 0x50 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x50 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-81",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x51",
+      "entryPoints": [
+        "1080:070a case 0x51 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x51 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-82",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x52",
+      "entryPoints": [
+        "1080:070a case 0x52 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x52 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-83",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x53",
+      "entryPoints": [
+        "1080:070a case 0x53 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x53 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-84",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x54",
+      "entryPoints": [
+        "1080:070a case 0x54 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x54 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-85",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x55",
+      "entryPoints": [
+        "1080:070a case 0x55 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x55 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-86",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x56",
+      "entryPoints": [
+        "1080:070a case 0x56 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x56 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-87",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x57",
+      "entryPoints": [
+        "1080:070a case 0x57 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x57 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-88",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x58",
+      "entryPoints": [
+        "1080:070a case 0x58 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x58 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-89",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x59",
+      "entryPoints": [
+        "1080:070a case 0x59 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x59 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-90",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5a",
+      "entryPoints": [
+        "1080:070a case 0x5a -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5a -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-91",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5b",
+      "entryPoints": [
+        "1080:070a case 0x5b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-92",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5c",
+      "entryPoints": [
+        "1080:070a case 0x5c -> 0a4a"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5c -> 1080:0a4a: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-93",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5d",
+      "entryPoints": [
+        "1080:070a case 0x5d -> 0a52"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5d -> 1080:0a52: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-94",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5e",
+      "entryPoints": [
+        "1080:070a case 0x5e -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5e -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-95",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x5f",
+      "entryPoints": [
+        "1080:070a case 0x5f -> 0ab6"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x5f -> 1080:0ab6: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-96",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x60",
+      "entryPoints": [
+        "1080:070a case 0x60 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x60 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-97",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x61",
+      "entryPoints": [
+        "1080:070a case 0x61 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x61 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-98",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x62",
+      "entryPoints": [
+        "1080:070a case 0x62 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x62 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-99",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x63",
+      "entryPoints": [
+        "1080:070a case 0x63 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x63 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-100",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x64",
+      "entryPoints": [
+        "1080:070a case 0x64 -> 0abe"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x64 -> 1080:0abe: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-101",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x65",
+      "entryPoints": [
+        "1080:070a case 0x65 -> 0b30"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x65 -> 1080:0b30: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-102",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x66",
+      "entryPoints": [
+        "1080:070a case 0x66 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x66 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-103",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x67",
+      "entryPoints": [
+        "1080:070a case 0x67 -> 0b5a"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x67 -> 1080:0b5a: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-104",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x68",
+      "entryPoints": [
+        "1080:070a case 0x68 -> 0b72"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x68 -> 1080:0b72: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-105",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x69",
+      "entryPoints": [
+        "1080:070a case 0x69 -> 0b7e"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x69 -> 1080:0b7e: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-106",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6a",
+      "entryPoints": [
+        "1080:070a case 0x6a -> 0b8c"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6a -> 1080:0b8c: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-107",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6b",
+      "entryPoints": [
+        "1080:070a case 0x6b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-108",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6c",
+      "entryPoints": [
+        "1080:070a case 0x6c -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6c -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-109",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6d",
+      "entryPoints": [
+        "1080:070a case 0x6d -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6d -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-110",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6e",
+      "entryPoints": [
+        "1080:070a case 0x6e -> 0bae"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6e -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-111",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x6f",
+      "entryPoints": [
+        "1080:070a case 0x6f -> 0bae"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x6f -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-112",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x70",
+      "entryPoints": [
+        "1080:070a case 0x70 -> 0bae"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x70 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-113",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x71",
+      "entryPoints": [
+        "1080:070a case 0x71 -> 0bae"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x71 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-114",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x72",
+      "entryPoints": [
+        "1080:070a case 0x72 -> 0bee"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x72 -> 1080:0bee: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-115",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x73",
+      "entryPoints": [
+        "1080:070a case 0x73 -> 0c82"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x73 -> 1080:0c82: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-116",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x74",
+      "entryPoints": [
+        "1080:070a case 0x74 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x74 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-117",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x75",
+      "entryPoints": [
+        "1080:070a case 0x75 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x75 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-118",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x76",
+      "entryPoints": [
+        "1080:070a case 0x76 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x76 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-119",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x77",
+      "entryPoints": [
+        "1080:070a case 0x77 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x77 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-120",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x78",
+      "entryPoints": [
+        "1080:070a case 0x78 -> 0cb2"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x78 -> 1080:0cb2: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-121",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x79",
+      "entryPoints": [
+        "1080:070a case 0x79 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x79 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-122",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7a",
+      "entryPoints": [
+        "1080:070a case 0x7a -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7a -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-123",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7b",
+      "entryPoints": [
+        "1080:070a case 0x7b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-124",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7c",
+      "entryPoints": [
+        "1080:070a case 0x7c -> 0cfa"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7c -> 1080:0cfa: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-125",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7d",
+      "entryPoints": [
+        "1080:070a case 0x7d -> 0d08"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7d -> 1080:0d08: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-126",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7e",
+      "entryPoints": [
+        "1080:070a case 0x7e -> 0d12"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7e -> 1080:0d12: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-127",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x7f",
+      "entryPoints": [
+        "1080:070a case 0x7f -> 0d62"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x7f -> 1080:0d62: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-128",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x80",
+      "entryPoints": [
+        "1080:070a case 0x80 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x80 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-129",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x81",
+      "entryPoints": [
+        "1080:070a case 0x81 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x81 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-130",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x82",
+      "entryPoints": [
+        "1080:070a case 0x82 -> 0e72"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x82 -> 1080:0e72: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-131",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x83",
+      "entryPoints": [
+        "1080:070a case 0x83 -> 0e84"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x83 -> 1080:0e84: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-132",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x84",
+      "entryPoints": [
+        "1080:070a case 0x84 -> 0e96"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x84 -> 1080:0e96: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-133",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x85",
+      "entryPoints": [
+        "1080:070a case 0x85 -> 0ea8"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x85 -> 1080:0ea8: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-134",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x86",
+      "entryPoints": [
+        "1080:070a case 0x86 -> 0eba"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x86 -> 1080:0eba: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-135",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x87",
+      "entryPoints": [
+        "1080:070a case 0x87 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x87 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-136",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x88",
+      "entryPoints": [
+        "1080:070a case 0x88 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x88 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-137",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x89",
+      "entryPoints": [
+        "1080:070a case 0x89 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x89 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-138",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8a",
+      "entryPoints": [
+        "1080:070a case 0x8a -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8a -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-139",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8b",
+      "entryPoints": [
+        "1080:070a case 0x8b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
       "id": "e1-effect-140",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
@@ -419,6 +4589,726 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Development world-expiry comparisons include signed and byte arithmetic boundaries, registered and absent actors and visible messages; other modes, producers and held-out coverage remain incomplete."
+      ]
+    },
+    {
+      "id": "e1-effect-143",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8f",
+      "entryPoints": [
+        "1080:070a case 0x8f -> 1010"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8f -> 1080:1010: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-144",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x90",
+      "entryPoints": [
+        "1080:070a case 0x90 -> 102c"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x90 -> 1080:102c: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-145",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x91",
+      "entryPoints": [
+        "1080:070a case 0x91 -> 103e"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x91 -> 1080:103e: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-146",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x92",
+      "entryPoints": [
+        "1080:070a case 0x92 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x92 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-147",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x93",
+      "entryPoints": [
+        "1080:070a case 0x93 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x93 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-148",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x94",
+      "entryPoints": [
+        "1080:070a case 0x94 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x94 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-149",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x95",
+      "entryPoints": [
+        "1080:070a case 0x95 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x95 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-150",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x96",
+      "entryPoints": [
+        "1080:070a case 0x96 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x96 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-151",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x97",
+      "entryPoints": [
+        "1080:070a case 0x97 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x97 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-152",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x98",
+      "entryPoints": [
+        "1080:070a case 0x98 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x98 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-153",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x99",
+      "entryPoints": [
+        "1080:070a case 0x99 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x99 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-154",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9a",
+      "entryPoints": [
+        "1080:070a case 0x9a -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9a -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-155",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9b",
+      "entryPoints": [
+        "1080:070a case 0x9b -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9b -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-156",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9c",
+      "entryPoints": [
+        "1080:070a case 0x9c -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9c -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-157",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9d",
+      "entryPoints": [
+        "1080:070a case 0x9d -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9d -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-158",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9e",
+      "entryPoints": [
+        "1080:070a case 0x9e -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9e -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-159",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x9f",
+      "entryPoints": [
+        "1080:070a case 0x9f -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x9f -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-160",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa0",
+      "entryPoints": [
+        "1080:070a case 0xa0 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa0 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-161",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa1",
+      "entryPoints": [
+        "1080:070a case 0xa1 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa1 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-162",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa2",
+      "entryPoints": [
+        "1080:070a case 0xa2 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa2 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-163",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa3",
+      "entryPoints": [
+        "1080:070a case 0xa3 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa3 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-164",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa4",
+      "entryPoints": [
+        "1080:070a case 0xa4 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa4 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-165",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa5",
+      "entryPoints": [
+        "1080:070a case 0xa5 -> 10e0"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa5 -> 1080:10e0: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+      ]
+    },
+    {
+      "id": "e1-effect-166",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0xa6",
+      "entryPoints": [
+        "1080:070a case 0xa6 -> 10a8"
+      ],
+      "callers": [
+        "1080:070a"
+      ],
+      "status": "not-started",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+      ],
+      "owningTests": [
+        "analysis/test_effect_dispatch.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0xa6 -> 1080:10a8: recover callback behavior and valid argument, mode and producer combinations."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
       ]
     },
     {
