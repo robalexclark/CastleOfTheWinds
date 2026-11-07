@@ -380,6 +380,25 @@ class TurnDriverTest(unittest.TestCase):
                 actual = bytes.fromhex(native['state']['records'][str(player)])
                 self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + 20_000) & 0xffffffff)
 
+    def test_equipment_type39_adds_and_removes_inventory_weight(self):
+        for weight, subtract, parameter in ((0, False, 0), (0xffffffff, False, 0xffff),
+                                             (1, True, 0x1234), (0, True, 0x8000)):
+            with self.subTest(weight=weight, subtract=subtract, parameter=parameter):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                player = struct.unpack_from('<H', data, 0x4dea)[0]
+                inventory = bytearray.fromhex(state['records'][str(player)])
+                struct.pack_into('<I', inventory, 12, weight)
+                state['records'][str(player)] = inventory.hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                    input=dict(subtract=subtract, parameter=parameter, arg0=0x4321, arg1=0xabcd)))
+                actual = bytes.fromhex(native['state']['records'][str(player)])
+                delta = -20_000 if subtract else 20_000
+                self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + delta) & 0xffffffff)
+                self.assertIn('You feel burdened' if not subtract else 'You feel lighter', native['messages'][0])
+
     def test_mixed_timed_queue_preserves_native_tick_order(self):
         for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
             state = dict(self.traces[0]['before'])

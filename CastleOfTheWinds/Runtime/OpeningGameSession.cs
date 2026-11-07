@@ -608,10 +608,11 @@ public sealed class OpeningGameSession
             if (items.PlayerSlot(slot) != 0) throw new ArgumentException("Remove the equipped item from that slot first.");
             if (!EquipmentRules.SupportsPlain(slot, item, true)) throw new NotSupportedException("This item's additional effects are still being reconstructed.");
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
-            if (equipped) EquipmentRules.ApplyPlain(slot, item, world.Player.Data, true);
+            ushort[] effects = [];
+            if (equipped) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), true);
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore(equipped ? "Equipped." : "That equipment cannot be placed in the slot.");
+            return SnapshotCore((equipped ? "Equipped." : "That equipment cannot be placed in the slot.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))));
             });
         }
     }
@@ -629,10 +630,11 @@ public sealed class OpeningGameSession
             if (EquipmentRules.CannotRemove(slot, item)) throw new NotSupportedException("The equipped item cannot be removed.");
             if (!EquipmentRules.SupportsPlain(slot, item, false)) throw new NotSupportedException("This item's removal effects are still being reconstructed.");
             items.Remove(items.PlayerHandle, handle); bool removed = items.Append(items.PlayerSlot(13), handle);
-            if (removed) EquipmentRules.ApplyPlain(slot, item, world.Player.Data, false);
+            ushort[] effects = [];
+            if (removed) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), false);
             else if (!items.InsertPlayer(slot, handle)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore(removed ? "Moved to your bag." : "Your bag cannot hold that equipment.");
+            return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))));
             });
         }
     }

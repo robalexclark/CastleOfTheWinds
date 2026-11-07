@@ -224,7 +224,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x39 with nonzero second control argument, remaining effect producers, and level-transition expiry cases.",
+        "Producers for remaining player-effect records and level-transition expiry cases.",
         "1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state."
       ],
       "owner": "recovery-maintainer",
@@ -1993,7 +1993,10 @@
         "1080:070a case 0x39 -> 09b2"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1068:134c equipment activation",
+        "1068:1422 equipment removal",
+        "10a8:01e0 immediate item effect"
       ],
       "status": "captured-only",
       "dependencies": [],
@@ -2003,15 +2006,16 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "EquipmentSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x39 with nonzero second control argument (subtract 20000 weight and emit text 0x318), plus producer and caller combinations."
+        "Original item-table producers and valid equipment records that select effect 0x39 for activation/removal."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "7bec682",
+      "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Ordinary expiry passes second control argument 0 and is generalized/differentially verified; the distinct nonzero-control branch and its producer/caller combinations remain unrecovered."
+        "Callback behavior for control arguments 0 and 1 is general and differential-tested through direct native dispatch; generated-item producer coverage remains the named missing operation."
       ]
     },
     {

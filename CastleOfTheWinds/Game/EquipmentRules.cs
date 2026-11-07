@@ -46,7 +46,7 @@ public static class EquipmentRules
     }
 
     // Immediate ordinary weapon/defense effects; reject unsupported selected effects before identifying or changing state.
-    public static void ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, bool activate)
+    public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate)
     {
         Validate(item);
         if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
@@ -55,6 +55,9 @@ public static class EquipmentRules
         // Span cannot be captured by a callback; the native bounded effect list is collected before application.
         var effects = new List<EquipmentEffect>();
         Process(slot, item, activate, effect => { effects.Add(effect); return true; });
+        if (effects.Any(effect => effect.Kind == 57) && inventory.Length < 16)
+            throw new ArgumentException("Expected the original player inventory weight fields.", nameof(inventory));
+        List<ushort> messages = [];
         foreach (var effect in effects)
         {
             if (effect.Kind == 14)
@@ -86,9 +89,15 @@ public static class EquipmentRules
                 Put(player, 0x92, effect.Reverse == 0 ? effect.Arg0 : (ushort)1);
                 Put(player, 0x94, effect.Reverse == 0 ? effect.Parameter : (ushort)0);
             }
+            else if (effect.Kind == 57)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(inventory[12..], unchecked(BinaryPrimitives.ReadUInt32LittleEndian(inventory[12..]) + (uint)(effect.Reverse == 0 ? 20_000 : -20_000)));
+                messages.Add(effect.Reverse == 0 ? (ushort)0x317 : (ushort)0x318);
+            }
             else Put(player, 0x4d0e, unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d0e..]) +
                 (effect.Reverse == 0 ? effect.Parameter : -effect.Parameter))));
         }
+        return messages.ToArray();
     }
 
     public static bool SupportsPlain(ushort slot, ReadOnlySpan<byte> item, bool activate)
@@ -98,7 +107,7 @@ public static class EquipmentRules
         for (int index = 0; index < (item[10] & 15); index++)
         {
             ushort word = BinaryPrimitives.ReadUInt16LittleEndian(item[(12 + index * 10)..]);
-            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 56)))
+            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 56 or 57)))
                 return false;
         }
         return true;

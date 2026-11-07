@@ -205,6 +205,15 @@ def step(request):
         if type(actor) is not int or not 0 <= actor <= 65535:
             raise ValueError('Invalid actor handle')
         env['call'](19, 0x2a66, [actor])
+    elif operation == 'equipment-weight-effect':
+        inputs = request['input']
+        if not isinstance(inputs.get('subtract'), bool):
+            raise ValueError('Invalid equipment weight direction')
+        args = [inputs.get(name) for name in ('parameter', 'arg0', 'arg1')]
+        if any(type(value) is not int or not 0 <= value <= 65535 for value in args):
+            raise ValueError('Invalid equipment effect words')
+        parameter, arg0, arg1 = args
+        env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, 57])
     else:
         raise ValueError('Unknown step operation')
     # The sentinel stops emulation before its hook can observe the final RNG return.

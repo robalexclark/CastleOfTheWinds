@@ -52,6 +52,17 @@ internal static class TurnStepDriver
                 ItemStore.Put32(data, 0x4eb2, result.State);
                 return Result(data, records, next, result.Value, [], draws, evidenceReads);
             }
+            if (operation == "equipment-weight-effect")
+            {
+                ushort playerHandle = ItemStore.Word(data, 0x4dea);
+                if (!records.TryGetValue(playerHandle, out byte[]? inventory)) throw new InvalidDataException("Unresolved player inventory record.");
+                bool subtract = input.GetProperty("subtract").GetBoolean();
+                byte[] item = new byte[22]; item[0] = 6; item[8] = 3; item[10] = 1;
+                ItemStore.Put(item, 12, 0x0c39); ItemStore.Put(item, 16, input.GetProperty("parameter").GetUInt16());
+                ItemStore.Put(item, 18, input.GetProperty("arg0").GetUInt16()); ItemStore.Put(item, 20, input.GetProperty("arg1").GetUInt16());
+                ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract);
+                return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).ToArray(), draws, evidenceReads);
+            }
             if (operation != "turn" && operation != "creature-effect-cleanup") throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
