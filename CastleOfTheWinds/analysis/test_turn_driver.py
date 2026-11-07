@@ -84,6 +84,19 @@ class TurnDriverTest(unittest.TestCase):
             with self.subTest(index=index, species=trace['species']):
                 self.compare(dict(state=trace['before'], input=dict(elapsed=trace['elapsed'], stop=trace['stop'])))
 
+    def test_creature_turns_with_varied_rng_states(self):
+        draw_counts = set()
+        for index in (0, 3):
+            for seed in (1, 0x12345678, 0xffffffff):
+                with self.subTest(index=index, seed=seed):
+                    state = dict(self.traces[index]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<I', data, 0x4eb2, seed)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(state=state, input=dict(elapsed=25, stop=False)))
+                    draw_counts.add(len(native['randomDraws']))
+        self.assertGreater(len(draw_counts), 1, 'RNG variants did not exercise different draw paths')
+
     def test_health_based_attacks_reach_timed_queue_allocation_during_turns(self):
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
         allocated = resized = released = False

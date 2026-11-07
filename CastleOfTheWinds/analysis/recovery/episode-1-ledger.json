@@ -18,7 +18,8 @@
         "e1-creatures",
         "e1-timed-effects",
         "e1-player-expiry",
-        "e1-world-expiry"
+        "e1-world-expiry",
+        "e1-spawn"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
@@ -350,6 +351,42 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Only bounded world-expiry tuples have been compared; case classification and held-out coverage are incomplete."
+      ]
+    },
+    {
+      "id": "e1-spawn",
+      "nativeSegment": "1098",
+      "nativeAddress": "133a",
+      "routine": "Turn-driven creature spawning",
+      "entryPoints": [
+        "1058:0eb6",
+        "1098:133a",
+        "1098:12a6"
+      ],
+      "callers": [
+        "WorldScheduler.Advance"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-creatures"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
+        "evidence/ghidra/episode-1-world/1098_133a-FUN_1098_133a.c",
+        "Runtime/DungeonCreaturePopulationBuilder.cs"
+      ],
+      "owningTests": [
+        "SchedulerCompleteSelfTest",
+        "DungeonCreaturePopulationSelfTest"
+      ],
+      "missingOperations": [
+        "1098:133a placement and 1098:12a6 creation with scheduler-driven 1058:0eb6 spawn conditions across every valid floor type."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "The scheduler refuses a nonzero spawn setting unless the floor is procedural or the supported fixed level nine; other valid native floor contexts are not established.",
+        "Existing population and scheduler tests do not prove all native spawn paths or held-out multi-floor behavior."
       ]
     }
   ]

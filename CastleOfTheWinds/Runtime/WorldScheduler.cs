@@ -10,7 +10,7 @@ internal static class WorldScheduler
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
         bool dungeon = world.SupportsDungeonSpawning(Word(0x96));
-        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration."); // recovery-guard: e1-calendar
+        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration."); // recovery-guard: e1-spawn
         WorldEffectQueue.RequireSupported(data, items);
         PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);

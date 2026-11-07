@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 0, captured-only: 1, stub: 9, not-started: 0
+general: 0, captured-only: 1, stub: 10, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ general: 0, captured-only: 1, stub: 9, not-started: 0
 | e1-effect-140 | 1080:070a | Effect callback case 0x8c | stub | 1080:070a case 0x8c for every valid argument, mode and native producer context, including visibility and message behavior. |
 | e1-effect-141 | 1080:070a | Effect callback case 0x8d | stub | 1080:070a case 0x8d for every valid argument, mode and native producer context, including visibility and message behavior. |
 | e1-effect-142 | 1080:070a | Effect callback case 0x8e | stub | 1080:070a case 0x8e for every valid argument, mode and native producer context, including visibility and message behavior. |
+| e1-spawn | 1098:133a | Turn-driven creature spawning | stub | 1098:133a placement and 1098:12a6 creation with scheduler-driven 1058:0eb6 spawn conditions across every valid floor type. |
 
 ## Episode 2
 
