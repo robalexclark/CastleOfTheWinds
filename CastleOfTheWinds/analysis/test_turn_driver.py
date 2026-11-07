@@ -210,6 +210,25 @@ class TurnDriverTest(unittest.TestCase):
                 if actors[-1] == 0x5678:
                     self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_creature_world_effect_varied_arguments_match_native(self):
+        initial = self.traces[0]['before']
+        data = bytes.fromhex(initial['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(initial['records'][str(registry)]), 4)[0]
+        messages = set()
+        for effect in (0x8c, 0x8d, 0x8e):
+            for delta in (0, 1, 0xff, 0x100, 0x7fff, 0x8000, 0xffff):
+                for target in (actor, 0):
+                    with self.subTest(effect=effect, delta=delta, target=target):
+                        state = dict(initial)
+                        data = bytearray.fromhex(state['data'])
+                        data[0x4c57], data[0x4c58] = 4, 9
+                        struct.pack_into('<5H', data, 0x4de0, 1, effect, target, delta, 0x4321)
+                        state['data'] = data.hex()
+                        native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                        messages.update(native['messages'])
+        self.assertGreaterEqual(len(messages), 3, 'Visible native callback messages were not exercised')
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):

@@ -26,8 +26,7 @@ internal static class WorldEffectQueue
         return (current, pending);
     }
 
-    static bool Supported(TimedEffect effect) => effect.Type == 0x90 || effect.Parameter != 0 && effect.Arg1 == 0 &&
-        (effect.Type == 0x8c && effect.Arg0 == 0 || effect.Type is 0x8d or 0x8e && effect.Arg0 == 0xffce);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x8c or 0x8d or 0x8e or 0x90;
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -64,7 +63,13 @@ internal static class WorldEffectQueue
                 point => (definitions[0x10e + data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 64) == 0);
             if (visible)
             {
-                ushort text = effect.Type switch { 0x8c => 0x387, 0x8d => 0x389, _ => 0x388 };
+                short delta = unchecked((short)effect.Arg0);
+                ushort text = effect.Type switch
+                {
+                    0x8c => 0x387,
+                    0x8d => delta > 0 ? (ushort)0x388 : (ushort)0x389,
+                    _ => delta < 0 ? (ushort)0x388 : (ushort)0x389
+                };
                 string narrative = PlayerAttackTextRecovery.Read(image, 0x71, entity[1], allowRemainingTokens: true);
                 int token = narrative.IndexOf("%i", StringComparison.Ordinal);
                 if (token < 0 || narrative.IndexOf("%i", token + 2, StringComparison.Ordinal) >= 0)
