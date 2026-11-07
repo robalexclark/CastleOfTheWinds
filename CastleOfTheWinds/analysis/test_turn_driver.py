@@ -136,6 +136,8 @@ class TurnDriverTest(unittest.TestCase):
                                                    dict(state=managed_state, input=turn))
                     draws += len(native['randomDraws'])
                     native_state, managed_state = native['state'], managed['state']
+                    self.assertNotEqual(bytes.fromhex(native_state['data'])[0x4eb6], 4,
+                                        'Existing dungeon continuation ended in player death')
             self.assertGreater(draws, 0)
             covered.add(floor)
         self.assertEqual(covered, {3, 4, 5})
@@ -203,6 +205,8 @@ class TurnDriverTest(unittest.TestCase):
                     status_calls += native['nativeStatusCalls']
                     sound_calls += native['nativeSoundCalls']
                     native_state, managed_state = native['state'], managed['state']
+                    self.assertNotEqual(bytes.fromhex(native_state['data'])[0x4eb6], 4,
+                                        'Existing creature continuation ended in player death')
         self.assertGreater(visibility_calls, 0, 'Native creature visibility routine was not exercised')
         self.assertGreater(refresh_calls, 0, 'Native actor refresh routine was not exercised')
         self.assertGreater(invalidation_calls, 0, 'Native tile invalidation routine was not exercised')
@@ -280,6 +284,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_generated_development_floors_continue_through_both_drivers(self):
         global DENY_EVIDENCE_WRITES
+        deaths = surviving_trajectories = combat_messages = 0
         builds = ([58, 58, 57, 57], [72, 63, 50, 45], [45, 45, 68, 72])
         cases = ((floor, 0x23450000 + floor * 16 + difficulty, difficulty, builds[difficulty % 3])
                  for floor in (3, 4, 5) for difficulty in range(4))
@@ -310,8 +315,17 @@ class TurnDriverTest(unittest.TestCase):
                     native, managed = self.compare(dict(state=native_state, input=turn),
                                                    dict(state=managed_state, input=turn))
                     draws += len(native['randomDraws'])
+                    combat_messages += len(native['messages'])
                     native_state, managed_state = native['state'], managed['state']
+                    if bytes.fromhex(native_state['data'])[0x4eb6] == 4:
+                        deaths += 1
+                        break
+            else:
+                surviving_trajectories += 1
             self.assertGreater(draws, 0, f'Generated floor {floor}, difficulty {difficulty} did not exercise RNG')
+        self.assertGreater(deaths, 0, 'Generated trajectories did not exercise player death')
+        self.assertGreater(surviving_trajectories, 0, 'No generated trajectory remained live for 32 turns')
+        self.assertGreater(combat_messages, 0, 'Generated trajectories did not exercise combat messages')
 
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:

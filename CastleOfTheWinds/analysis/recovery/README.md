@@ -91,7 +91,8 @@ construct a fresh character, or establish a held-out trajectory; the setup's
 existing presentation and allocator shims still apply.
 The development differential also advances generated floors 3–5 at all four
 difficulties, using non-reserved seeds and builds and no scripted purchases,
-for 32 turns each after setting player position, phase, calendar and effect queues.
+for up to 32 turns each after setting player position, phase, calendar and
+effect queues. A trajectory stops when the player dies.
 Those adjustments and the prepared journey mean these are not clean starts.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
