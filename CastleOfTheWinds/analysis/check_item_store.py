@@ -1,7 +1,7 @@
 """Original initialized opening + starting money + stock creation and bounded bag purchases."""
 import contextlib,io,runpy,struct,hashlib,json
 from pathlib import Path
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_opening_world.py')))
+with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_opening_world.py')), init_globals={'DEVELOPMENT_SETUP': globals().get('DEVELOPMENT_SETUP')})
 globals().update({key:value for key,value in env.items() if not key.startswith('__')})
 # Currency refresh is a UI boundary; item admission, quantity, totals and load bodies execute.
 cpu.hook_del(hook_handle)
@@ -18,7 +18,7 @@ def record(handle):
 def handle_at(container,index):return struct.unpack_from('<H',record(container),43+index*5)[0]
 player=struct.unpack('<H',cpu.mem_read(0xd4dea,2))[0];bag=handle_at(player,13)
 trades=[]
-for _ in range(4):
+for _ in range((globals().get('DEVELOPMENT_SETUP') or {}).get('purchases',4)):
     item=handle_at(stock_handle,0);raw=record(item);value=struct.unpack_from('<I',raw,2)[0]
     cpu.mem_write(0xd05ae,struct.pack('<H',0));call(18,0x1a74,[value&65535,value>>16]);price=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     call(12,0x16b6,[]);wallet=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)

@@ -1,7 +1,7 @@
 """Original dungeon item population with complete factories and inventory/container placement."""
 import contextlib,io,runpy,struct,json,gzip,hashlib,copy
 from pathlib import Path
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_second_area.py')))
+with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_second_area.py')), init_globals={'DEVELOPMENT_SETUP': globals().get('DEVELOPMENT_SETUP')})
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
 seed=0;calls=[];population_before=None;population_after=None;population_return=None;factory_calls=[];factory_stack=[];factory_serial=0
 def space(n,exclude=None):

@@ -1,7 +1,7 @@
 """Execute farm story dispatch/window setup, object cleanup and level-cache return/revisit."""
 import contextlib,io,runpy,struct,hashlib,json
 from pathlib import Path
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_fixed_area_transition.py')))
+with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_fixed_area_transition.py')), init_globals={'DEVELOPMENT_SETUP': globals().get('DEVELOPMENT_SETUP')})
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
 resource=next(r for r in json.loads((root/'CastleOfTheWinds/recovered/episode-1/manifest.json').read_text())['Resources'] if r['Type']=='custom-260' and r['Name']=='1');storyraw=source[resource['Offset']:resource['Offset']+resource['Length']];cpu.mem_write(0xe0000,storyraw+b'\0');enabled=[]
 def story_hook(cpu,address,size,user):

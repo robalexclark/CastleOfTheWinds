@@ -273,6 +273,7 @@ class TurnDriverTest(unittest.TestCase):
     def test_prepared_constructor_rejects_reserved_and_invalid_inputs(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
         for inputs in (dict(seed=reservation['seeds'][0], floor=3, difficulty=0),
+                       dict(seed=0, floor=3, difficulty=0, attributes=reservation['builds'][0]['attributes']),
                        dict(seed=-1, floor=3, difficulty=0), dict(seed=0, floor=3, difficulty=4)):
             with self.subTest(inputs=inputs), self.assertRaises(ValueError):
                 step(dict(operation='construct-dungeon', input=inputs))
@@ -280,14 +281,22 @@ class TurnDriverTest(unittest.TestCase):
     def test_generated_development_floors_continue_through_both_drivers(self):
         global DENY_EVIDENCE_WRITES
         total_draws = 0
-        for floor, seed, difficulty in ((3, 0x31415926, 0), (4, 0x31415927, 1), (5, 0x31415928, 2)):
-            request = dict(operation='construct-dungeon', input=dict(seed=seed, floor=floor, difficulty=difficulty))
+        cases = ((3, 0x31415926, 0, [58, 58, 57, 57]),
+                 (4, 0x31415927, 1, [72, 63, 50, 45]),
+                 (5, 0x31415928, 2, [45, 45, 68, 72]))
+        for floor, seed, difficulty, attributes in cases:
+            request = dict(operation='construct-dungeon', input=dict(seed=seed, floor=floor,
+                           difficulty=difficulty, attributes=attributes, purchases=0))
             DENY_EVIDENCE_WRITES = True
             try:
                 state = step(request)['state']
             finally:
                 DENY_EVIDENCE_WRITES = False
             data = bytearray.fromhex(state['data'])
+            self.assertEqual(list(data[0x4cec:0x4cf0]), attributes)
+            player = struct.unpack_from('<H', data, 0x4dea)[0]
+            bag = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 43 + 13 * 5)[0]
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(state['records'][str(bag)]), 36)[0], 0)
             data[0x4d1c:0x4d1e] = data[0x3d92 + floor * 36:0x3d94 + floor * 36]
             data[0x4eb6] = 1
             data[0x4c52:0x4c59] = bytes(7)

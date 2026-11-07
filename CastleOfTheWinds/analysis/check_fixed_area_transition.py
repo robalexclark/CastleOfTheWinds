@@ -2,7 +2,7 @@
 import contextlib,io,runpy,struct,hashlib,json
 from pathlib import Path
 from unicorn.x86_const import *
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_item_store.py')))
+with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_item_store.py')), init_globals={'DEVELOPMENT_SETUP': globals().get('DEVELOPMENT_SETUP')})
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
 globals_heap={};free_buffers=[0x90000,0xa0000];global_next=0x4000
 # The existing native loader uses logical successful local heap imports; reuse free pointer slots while handles advance.

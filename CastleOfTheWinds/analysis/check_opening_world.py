@@ -1,7 +1,7 @@
 """Execute original New Game and opening world; imports use the reusable native machine."""
 from pathlib import Path
 exec(compile(Path(__file__).with_name('native_episode_one.py').read_text(), 'native_episode_one.py', 'exec'))
-initial=bytes(segments[31]['data']);cpu.mem_write(0xd0000+0x4cec,bytes((45,45,45,45)));cpu.mem_write(0xd0000+0x4dea,b'\0\0')
+initial=bytes(segments[31]['data']);cpu.mem_write(0xd0000+0x4cec,bytes((globals().get('DEVELOPMENT_SETUP') or {}).get('attributes',(45,45,45,45))));cpu.mem_write(0xd0000+0x4dea,b'\0\0')
 for reg,value in [(UC_X86_REG_CS,segments[1]['address']>>4),(UC_X86_REG_DS,0xd000),(UC_X86_REG_SS,0xd000),(UC_X86_REG_BP,0xf800),(UC_X86_REG_SP,0xf000)]:cpu.reg_write(reg,value)
 cpu.emu_start(segments[1]['address']+0x3194,segments[1]['address']+0x32f7,count=100000)
 assert cpu.reg_read(UC_X86_REG_IP)==0x32f7

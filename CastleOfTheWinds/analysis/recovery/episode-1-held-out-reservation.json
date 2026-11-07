@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "episode": 1,
-  "reservedAfterCommit": "17f8114",
+  "reservedAfterCommit": "8fddf2b",
   "status": "reserved-not-generated",
   "seeds": [
     184425505,
@@ -46,28 +46,28 @@
     {
       "name": "balanced",
       "attributes": [
-        58,
-        58,
-        57,
-        57
+        56,
+        60,
+        56,
+        58
       ]
     },
     {
       "name": "physical",
       "attributes": [
-        72,
-        63,
-        50,
-        45
+        71,
+        60,
+        53,
+        46
       ]
     },
     {
       "name": "mental",
       "attributes": [
-        45,
-        45,
-        68,
-        72
+        44,
+        46,
+        69,
+        71
       ]
     }
   ],
@@ -81,6 +81,7 @@
   "policy": "Do not use these combinations to develop or tune gameplay rules. A failed case inspected during development must be retired and replaced before subsequent rule changes.",
   "limitations": [
     "Seeds were reserved after existing rules and fixtures; prior provenance has not yet been audited.",
-    "No native states or trajectories have been generated; this is not a held-out corpus or pass result."
+    "No native states or trajectories have been generated; this is not a held-out corpus or pass result.",
+    "The initial reserved build vectors were used in development exploration and replaced before subsequent rule changes; none of the originally reserved seeds was used."
   ]
 }

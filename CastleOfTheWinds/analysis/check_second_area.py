@@ -1,7 +1,7 @@
 """Execute actual level2 loader/constructor, fixed armor, four entity spawns and list registration."""
 import contextlib,io,runpy,struct,hashlib,json
 from pathlib import Path
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_farm_story.py')))
+with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__file__).with_name('check_farm_story.py')), init_globals={'DEVELOPMENT_SETUP': globals().get('DEVELOPMENT_SETUP')})
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
 free_buffers.append(0xb0000)
 for offset,value in ((0x495e,48),(0x4d68,40),(0x3d84,0),(0x4be8,0),(0x4dde,48),(0x3cf6,40)):cpu.mem_write(0xd0000+offset,struct.pack('<H',value))

@@ -19,16 +19,25 @@ def construct_development_dungeon(request):
     """Run the existing native constructor from its prepared, non-held-out setup."""
     inputs = request['input']
     seed, floor, difficulty = inputs['seed'], inputs['floor'], inputs['difficulty']
+    attributes = inputs.get('attributes', [45, 45, 45, 45])
+    purchases = inputs.get('purchases', 4)
     if (type(seed) is not int or not 0 <= seed <= 0xffffffff or
             type(floor) is not int or not 3 <= floor <= 20 or
-            type(difficulty) is not int or not 0 <= difficulty <= 3):
-        raise ValueError('Invalid dungeon seed, floor or difficulty')
+            type(difficulty) is not int or not 0 <= difficulty <= 3 or
+            not isinstance(attributes, list) or len(attributes) != 4 or
+            any(type(value) is not int or not 20 <= value <= 72 for value in attributes) or
+            not 130 <= sum(attributes) <= 230 or
+            type(purchases) is not int or not 0 <= purchases <= 4):
+        raise ValueError('Invalid dungeon seed, floor, difficulty, attributes or purchase count')
     folder = Path(__file__).parent
     reservation = json.loads((folder / 'recovery/episode-1-held-out-reservation.json').read_text())
     if seed in reservation['seeds']:
         raise ValueError('Reserved seeds cannot be used with the prepared development setup')
+    if any(attributes == build['attributes'] for build in reservation['builds']):
+        raise ValueError('Reserved builds cannot be used with the prepared development setup')
     script = folder / 'check_dungeon_item_population.py'
-    scope = {'__file__': str(script), '__name__': 'dungeon_development_setup'}
+    scope = {'__file__': str(script), '__name__': 'dungeon_development_setup',
+             'DEVELOPMENT_SETUP': {'attributes': attributes, 'purchases': purchases}}
     setup = script.read_text().split('memory=bytes', 1)[0]
     with contextlib.redirect_stdout(io.StringIO()):
         exec(compile(setup, str(script), 'exec'), scope)
