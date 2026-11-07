@@ -30,7 +30,21 @@ public static class WorldSchedulerBoundarySelfTest
         CheckCreatureAdmission(games[0], 1, true);
         CheckCreatureAdmission(games[0], 44, true);
         CheckCreatureAdmission(games[0], 74, true);
-        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; species1/44/74 odd-kind actions are admitted; zero time is a no-op.");
+        CheckAllCreatureAttackDescriptors(games[0]);
+        Console.WriteLine($"PASS world scheduler boundaries: {checks} unsupported effect/invalid expiry storage/spawn/debuff/calendar rejections preserve data/ownership; all51 original creature templates and their attack descriptors are enumerated; zero time is a no-op.");
+    }
+
+    static void CheckAllCreatureAttackDescriptors(NeImage image)
+    {
+        byte[] data = OpeningGameRecovery.Create(image, [45, 45, 45, 45]).Player.Data;
+        var templates = EntityDataRecovery.ReadTemplates(image);
+        if (templates.Count != 51) throw new InvalidDataException("Expected all51 original creature templates.");
+        foreach (var (species, entity) in templates)
+            try { EntityMeleeActions.RequireSupported(data, entity, image); }
+            catch (NotSupportedException error)
+            {
+                throw new InvalidDataException($"Original species{species} attack descriptor is not generally admitted: {error.Message}", error);
+            }
     }
 
     static void CheckCreatureAdmission(NeImage image, byte species, bool expected)

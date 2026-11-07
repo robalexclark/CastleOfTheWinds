@@ -100,7 +100,8 @@
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
         "1090:07a4 creature handler dispatch: account for every target and downstream action."
@@ -110,7 +111,8 @@
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
-        "The development turn driver also executes original 10a0:1418 actor refresh and 10a0:1326 invalidation; native continuations reach both. Window API calls are still shimmed."
+        "The development turn driver also executes original 10a0:1418 actor refresh and 10a0:1326 invalidation; native continuations reach both. Window API calls are still shimmed.",
+        "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories."
       ]
     },
     {
@@ -135,7 +137,8 @@
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
         "1090:224c special attack effect dispatch and 1090:21b4 attack narration cases."
@@ -144,7 +147,8 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
-        "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete."
+        "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
+        "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories."
       ]
     },
     {
