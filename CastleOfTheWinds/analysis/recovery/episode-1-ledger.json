@@ -154,7 +154,8 @@
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
         "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
-        "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update."
+        "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
+        "The state-input differential validates index9 selectors4-7,10-13 and15 across two hit-flag configurations per selector, including native no-op selectors and full state/RNG/message comparison. Selectors8-9,14 and arithmetic boundaries remain unverified in the general driver; the retained native type9 suite covers shipped descriptors."
       ]
     },
     {

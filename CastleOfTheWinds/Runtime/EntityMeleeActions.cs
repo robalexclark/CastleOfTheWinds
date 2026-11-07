@@ -144,15 +144,23 @@ internal static class EntityMeleeActions
                         scaled = resistance > 0 ? unchecked((short)(scaled >> shifts)) : unchecked((short)(scaled << shifts));
                     }
                     short delta = unchecked((short)-scaled);
-                    int effect = 4 + (damageByte >> 4);
                     ushort effectFlags = unchecked((ushort)(hitByte & 15));
-                    if (effect is >= 4 and <= 7)
-                        messages.AddRange(PlayerAttributeEffects.Apply(data, image, effect - 4, delta, effectFlags, items));
-                    else if (effect == 10) ChangeHealth(delta, effectFlags);
-                    else if (effect == 11)
-                        ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + delta)));
-                    else if (effect == 12)
-                        ChangeMana(delta, effectFlags);
+                    ushort effect = unchecked((ushort)(4 + (damageByte >> 4)));
+                    switch (effect)
+                    {
+                        case 4: case 5: case 6: case 7:
+                            messages.AddRange(PlayerAttributeEffects.Apply(data, image, effect - 4, delta, effectFlags, items));
+                            break;
+                        case 10:
+                            ChangeHealth(delta, effectFlags);
+                            break;
+                        case 11:
+                            ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + delta)));
+                            break;
+                        case 12:
+                            ChangeMana(delta, effectFlags);
+                            break;
+                    }
                 }
                 else if (classification.Route == AttackDamageRoute.Special && kind >> 1 == 14)
                 {

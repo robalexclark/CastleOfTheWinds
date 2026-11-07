@@ -131,6 +131,49 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(outcomes, {False, True}, 'Special default arm did not cover both hit and miss outcomes')
         self.assertGreater(random_draws, 0, 'Special default arm did not consume hit-check RNG')
 
+    def test_special_attack_index_nine_matches_selector_and_flag_dispatch(self):
+        trace = self.traces[0]
+        original = trace['before']
+        registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        exercised = set()
+        for selector, hit_flags, seed in ((selector, flags, selector * 17 + flags)
+                                          for selector in (*range(4, 8), 10, 11, 12, 13, 15)
+                                          for flags in (0, 1)):
+            with self.subTest(selector=selector, hit_flags=hit_flags, seed=seed):
+                state = dict(original)
+                state['records'] = dict(original['records'])
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                entity[10], entity[11], entity[19], entity[20] = 0x0f, 0, 0, 1
+                entity[34:38] = bytes((3, 18, hit_flags, (selector - 4) << 4 | 1))
+                state['records'][str(actor)] = entity.hex()
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, seed)
+                struct.pack_into('<hh', data, 0x4d00, 30, 40)
+                struct.pack_into('<h', data, 0x4d04, 10)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=False)))
+                self.assertEqual(len(native['randomDraws']), 2, 'One hit roll and one d3 roll are required')
+                after = bytes.fromhex(native['state']['data'])
+                messages = native['messages']
+                resisted = any('resist the attack' in message or 'vulnerable to the attack' in message
+                               for message in messages)
+                if selector == 10:
+                    self.assertEqual(after[0x4d04:0x4d08], bytes.fromhex(state['data'])[0x4d04:0x4d08])
+                if selector in (13, 15):
+                    self.assertEqual(after[0x4ce8:0x4d08], bytes.fromhex(state['data'])[0x4ce8:0x4d08])
+                if selector in (4, 5, 6, 7) and not resisted and any('You feel' in message for message in messages):
+                    exercised.add(selector)
+                elif selector == 10 and not resisted:
+                    exercised.add(selector)
+                elif selector == 11 and not resisted:
+                    exercised.add(selector)
+                elif selector == 12 and any(message.startswith(('You lose', 'You gain')) for message in messages):
+                    exercised.add(selector)
+                elif selector in (13, 15) and not resisted:
+                    exercised.add(selector)
+        self.assertEqual(exercised, {4, 5, 6, 7, 10, 11, 12, 13, 15})
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
