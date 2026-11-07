@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate
+from check_recovery_ledger import ROOT, validate, validate_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -46,6 +46,18 @@ class RecoveryGatesTest(unittest.TestCase):
         entry['entryPoints'] = ['1080:070a case 0x8c -> 0000']
         with self.assertRaisesRegex(ValueError, 'target changed'):
             validate(bad)
+
+    def test_held_out_reservation_rejects_duplicates_and_invalid_builds(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+        validate_reservation(reservation)
+        for change in ('duplicate', 'build', 'floor', 'status'):
+            bad = copy.deepcopy(reservation)
+            if change == 'duplicate': bad['seeds'][1] = bad['seeds'][0]
+            elif change == 'build': bad['builds'][0]['attributes'][0] = 73
+            elif change == 'floor': bad['floors'].pop()
+            else: bad['status'] = 'passed'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_reservation(bad)
 
     def test_admission_growth_and_duplicates_fail_but_removal_passes(self):
         line = 'if (seed == 123) throw new NotSupportedException();'

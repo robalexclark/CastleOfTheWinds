@@ -29,7 +29,8 @@
         "evidence/ghidra/episode-1-starter-targeting/1000_1e2e-FUN_1000_1e2e.asm",
         "evidence/ghidra/episode-1-startup-time/10a8_1e5c-FUN_10a8_1e5c.asm",
         "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz",
-        "evidence/ghidra/default-creature-scheduler-episode-1.json.gz"
+        "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+        "analysis/recovery/episode-1-held-out-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -50,7 +51,8 @@
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
         "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
         "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
-        "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early."
+        "Atomicity defect reproduced from default-creature trace 0: set level 0 with no level 3\u20136 caches, put type 127/duration 1 in DS:4e1e, set DS:4c57=4 and DS:4c58=9, then advance 600. Rune destination refusal follows actor actions and changes clock, health, RNG and heap. The driver reports the actual partially changed state. A staged turn or equivalent exact preflight is required; elapsed-only preflight may wrongly refuse a turn that stops early.",
+        "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out."
       ]
     },
     {

@@ -15,6 +15,22 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def validate_reservation(reservation):
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('status') == 'reserved-not-generated', 'Invalid held-out reservation')
+    seeds = reservation.get('seeds', [])
+    require(len(seeds) == 32 and all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and
+            seeds == sorted(set(seeds)), 'Held-out reservation needs 32 distinct unsigned seeds')
+    require(reservation.get('floors') == [3, 4, 5] and reservation.get('difficulties') == [0, 1, 2, 3] and
+            reservation.get('turnsPerTrajectory') == 32, 'Held-out matrix changed')
+    builds = reservation.get('builds', [])
+    require(len(builds) == 3 and len({build['name'] for build in builds}) == 3 and
+            all(len(build['attributes']) == 4 and all(type(v) is int and 20 <= v <= 72 for v in build['attributes'])
+                and sum(build['attributes']) == 230 for build in builds), 'Invalid held-out character builds')
+    require(reservation.get('reservedAfterCommit') and reservation.get('policy') and reservation.get('limitations'),
+            'Held-out reservation lacks provenance or limitations')
+
+
 def validate(document):
     require(document.get('schemaVersion') == 1, 'Unknown ledger schema')
     require(document.get('episode') in (1, 2), 'Unknown episode')
@@ -86,6 +102,7 @@ def summary(documents):
 
 
 def main(write=False):
+    validate_reservation(json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text()))
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

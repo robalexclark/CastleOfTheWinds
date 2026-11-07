@@ -90,6 +90,13 @@ continuations on those floors, and legacy opening setup.
 An audit hook rejects native evidence writes during these checks. These inputs
 are development regressions, not the reserved held-out corpus.
 
+`episode-1-held-out-reservation.json` reserves the 32 seeds, three floors,
+three builds and four difficulty values for the planned 1,152 trajectories.
+The reservation was made after existing recovery work; its prior provenance
+still needs auditing, and no native states have been generated for it. Do not
+use these combinations for rule development. A case inspected after a failure
+must be retired and replaced before further rule changes.
+
 ### Initial comparison ranges and limitations
 
 - Gameplay: compare every byte in DS `[0x0000, 0x6000)`, the native result,

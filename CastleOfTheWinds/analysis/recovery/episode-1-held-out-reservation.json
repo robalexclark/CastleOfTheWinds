@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "reservedAfterCommit": "17f8114",
+  "status": "reserved-not-generated",
+  "seeds": [
+    184425505,
+    358996358,
+    698621433,
+    1025312231,
+    1216083040,
+    1294934297,
+    1322800432,
+    1497439731,
+    1552902710,
+    1666817815,
+    1755649263,
+    1779996513,
+    1830558609,
+    1866855146,
+    1925337789,
+    2199708811,
+    2393270624,
+    2463267760,
+    2678824389,
+    2686363503,
+    2696574659,
+    2712721185,
+    2947697228,
+    3368676052,
+    3412138415,
+    3643991796,
+    3707531964,
+    3735866618,
+    3834897762,
+    3881187161,
+    3914554405,
+    4084887045
+  ],
+  "floors": [
+    3,
+    4,
+    5
+  ],
+  "builds": [
+    {
+      "name": "balanced",
+      "attributes": [
+        58,
+        58,
+        57,
+        57
+      ]
+    },
+    {
+      "name": "physical",
+      "attributes": [
+        72,
+        63,
+        50,
+        45
+      ]
+    },
+    {
+      "name": "mental",
+      "attributes": [
+        45,
+        45,
+        68,
+        72
+      ]
+    }
+  ],
+  "difficulties": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "turnsPerTrajectory": 32,
+  "policy": "Do not use these combinations to develop or tune gameplay rules. A failed case inspected during development must be retired and replaced before subsequent rule changes.",
+  "limitations": [
+    "Seeds were reserved after existing rules and fixtures; prior provenance has not yet been audited.",
+    "No native states or trajectories have been generated; this is not a held-out corpus or pass result."
+  ]
+}
