@@ -305,9 +305,10 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 144) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
+        if (count != 145) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
+        CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
         CheckGeneratedPhaseDoorScrollSessions(games[0], definitions, spells);
         CheckAttributeRestoreSession(games[0], definitions, spells, root);
         CheckSingleAttributeRestoreSession(games[0], definitions, spells, root);
@@ -860,7 +861,7 @@ public static class HealingItemUseSelfTest
     static void CheckPhaseDoorScrollSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 2 &&
-            candidate.GetProperty("subtype").GetUInt16() == 6);
+            candidate.GetProperty("subtype").GetUInt16() == 6 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 6, 2, 0), definitions, spells, ref factoryRandom);
         JsonElement phaseDoor = trace.GetProperty("phaseDoor");
@@ -905,6 +906,39 @@ public static class HealingItemUseSelfTest
         if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Count != guarded.ItemRecords.Count ||
             recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified Phase Door scroll did not refuse before mutation.");
+    }
+
+    static void CheckPhaseDoorScrollKnowledgeVariant(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
+    {
+        JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 2 &&
+            candidate.GetProperty("subtype").GetUInt16() == 6 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Number &&
+            candidate.GetProperty("knowledgeByte").GetByte() == 0);
+        uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+        byte[] item = ConsumableItemFactoryRules.Create(new(64, 6, 2, 0), definitions, spells, ref factoryRandom);
+        item[9] = 0;
+        JsonElement phaseDoor = trace.GetProperty("phaseDoor");
+        byte[] nativeBefore = Convert.FromHexString(phaseDoor.GetProperty("before").GetProperty("data").GetString()!);
+        byte[] nativeAfter = Convert.FromHexString(phaseDoor.GetProperty("after").GetProperty("data").GetString()!);
+        int mapLength = ItemStore.Word(nativeBefore, 0x480) * 192;
+        if (!item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
+            factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
+            throw new InvalidDataException("Phase Door knowledge-flag factory record differs from native trace.");
+
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        ushort handle = AttachItem(session, image, item);
+        if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+            throw new InvalidDataException("Phase Door knowledge-flag variant was not admitted.");
+        uint clockBefore = session.Snapshot().Clock;
+        var used = session.Use(handle);
+        bool stateMatches = new[] { 0x3d84, 0x4be8, 0x4dde, 0x3cf6, 0x4d1c, 0x4d1e, 0x4c56 }
+            .All(offset => ItemStore.Word(session.Data, offset) == ItemStore.Word(nativeAfter, offset)) &&
+            ItemStore.Read32(session.Data, 0x4eb2) == ItemStore.Read32(nativeAfter, 0x4eb2) &&
+            ItemStore.Read32(session.Data, 0x3cfa) == ItemStore.Read32(nativeAfter, 0x3cfa) &&
+            session.Data.Slice(0xce2, mapLength).SequenceEqual(nativeAfter.AsSpan(0xce2, mapLength));
+        if (!stateMatches || used.Message.Length != 0 || used.Bag.Any(entry => entry.Handle == handle) ||
+            session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32() ||
+            used.Clock - clockBefore != trace.GetProperty("clockAfter").GetUInt32() - trace.GetProperty("clockBefore").GetUInt32())
+            throw new InvalidDataException("Phase Door knowledge-flag variant differs from native relocation, RNG, time or consumption.");
     }
 
     static void CheckGeneratedPhaseDoorScrollSessions(NeImage image, byte[] definitions, byte[] spells)
@@ -1612,7 +1646,7 @@ public static class HealingItemUseSelfTest
         return handle;
     }
 
-    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02065802000000005402110069100000040000000000"));
+    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("02065802000000005402110069100000040000000000"));
 
     static bool IsBanishingFearPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 7 &&
         (item[8] & 0x14) == 0x14 && (item[8] & 0xc0) == 0x40 && item[10] == 0x11 && item[11] == 0 &&

@@ -9,12 +9,6 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02065802000000005402110069100000040000000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
       "statement": "static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0208e803000000005402110069100000080000000000\"));",
       "ledgerId": "e1-item-record-admission",
       "expiresAt": "episode-1-items"

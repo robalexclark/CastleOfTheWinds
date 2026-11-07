@@ -1023,7 +1023,7 @@ public sealed class OpeningGameSession
         }
     }
     bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
-    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02065802000000005402110069100000040000000000"));
+    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("02065802000000005402110069100000040000000000"));
     static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 0 &&
         item[2..8].IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~2) == 0 && item[10] == 0x10 && item[11..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
