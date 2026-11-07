@@ -151,7 +151,7 @@
         "Full native branch and held-out validation pending.",
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
-        "Native and managed scheduler turns now differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags; the other effect arms and held-out corpus remain incomplete."
+        "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The non-default effect arms and held-out corpus remain incomplete."
       ]
     },
     {

@@ -108,16 +108,28 @@ class TurnDriverTest(unittest.TestCase):
         data = bytes.fromhex(original['data'])
         registry = struct.unpack_from('<H', data, 0x4eba)[0]
         actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        outcomes, random_draws = set(), 0
         # These indices take native1090:224c's default/no-effect arm when descriptor byte0 bit0 is set.
         for index in (0, 1, 2, 3, 4, 13, 20, 21, 22, 25, 28, 29, 30, 31, 32, 34):
-            with self.subTest(attack_index=index):
-                state = dict(original)
-                state['records'] = dict(original['records'])
-                entity = bytearray.fromhex(state['records'][str(actor)])
-                entity[10], entity[11], entity[19], entity[20] = 0x0f, 0, 0, 1
-                entity[34:38] = bytes((1, index * 2, 0xf0, 0x21))
-                state['records'][str(actor)] = entity.hex()
-                self.compare(dict(state=state, input=dict(elapsed=50, stop=False)))
+            for seed in (0, 1, 0xffffffff):
+                for hit_byte, resistance in ((0, -1), (0, 0), (0, 1), (0x80, 1)):
+                    with self.subTest(attack_index=index, seed=seed, hit_byte=hit_byte, resistance=resistance):
+                        state = dict(original)
+                        state['records'] = dict(original['records'])
+                        entity = bytearray.fromhex(state['records'][str(actor)])
+                        entity[10], entity[11], entity[19], entity[20] = 0x0f, 0, 0, 1
+                        entity[34:38] = bytes((1, index * 2, hit_byte, 0x21))
+                        state['records'][str(actor)] = entity.hex()
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<I', data, 0x4eb2, seed)
+                        for slot in range(11):
+                            struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                        state['data'] = data.hex()
+                        native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=False)))
+                        outcomes.add(any('missed you!' in message for message in native['messages']))
+                        random_draws += len(native['randomDraws'])
+        self.assertEqual(outcomes, {False, True}, 'Special default arm did not cover both hit and miss outcomes')
+        self.assertGreater(random_draws, 0, 'Special default arm did not consume hit-check RNG')
 
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
