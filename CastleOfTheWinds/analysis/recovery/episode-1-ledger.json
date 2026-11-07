@@ -5425,7 +5425,7 @@
       "status": "stub",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending"
+      "lastVerifiedCommit": "e7e2afa"
     },
     {
       "id": "e1-equipment",
