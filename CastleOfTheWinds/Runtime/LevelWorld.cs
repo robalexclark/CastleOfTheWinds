@@ -1292,6 +1292,7 @@ internal sealed class LevelWorld
         short resistance = AttackClassificationRules.MappedResistance(5, mapping, resistances) ?? 0;
         TimedDamageQueue.Advance(Data, items, pointer, steps, effect =>
         {
+            if (effect.Type == 0x90) return;
             var result = CombatRules.ApplyTimedDamage32(health, effect.Parameter, resistance);
             health = result.Remaining; ItemStore.Put(Data, 0x4cfc, unchecked((ushort)health));
             if (!result.DeathRequested) return;

@@ -52,14 +52,14 @@ internal static class TimedDamageQueue
             if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
                 throw new InvalidDataException("Truncated timed effect record.");
             foreach (var effect in TimedEffectRules.Read(record))
-                if (effect.Type != Damage32) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
+                if (effect.Type is not (Damage32 or 0x90)) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
         }
     }
 
     // Native1080:03e0: the list is created on first insertion and the same logical record keeps its handle.
     internal static void Insert(byte[] data, ItemStore items, ushort pointer, TimedEffect effect)
     {
-        if (effect.Type != Damage32) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
+        if (effect.Type is not (Damage32 or 0x90)) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
         ushort handle = ItemStore.Word(data, pointer);
         if (handle == 0)
         {

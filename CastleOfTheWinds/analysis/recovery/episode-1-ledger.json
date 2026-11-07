@@ -167,7 +167,8 @@
         "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm"
       ],
       "owningTests": [
-        "TimedEffectSelfTest"
+        "TimedEffectSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns."
@@ -176,6 +177,7 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
+        "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. General queue production and remaining callback branches are unresolved.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },

@@ -259,6 +259,39 @@ class TurnDriverTest(unittest.TestCase):
                                       struct.unpack_from('<H', after, 0x4154)[0] != 0))
         self.assertEqual(expiry_states, [(0x8d, True), (0x8e, True), (0x8d, False), (0x8d, False)])
 
+    def test_type32_damage_matches_native_health_resistance_and_queue_limits(self):
+        for pointer, elapsed in ((0x506, 5), (0x504, 600)):
+            for health, damage, resistance in ((1, 1, 0), (2, 7, 0), (32767, 65535, 0),
+                                               (-1, 3, 0), (1, 99, 1), (1, 99, -1)):
+                with self.subTest(pointer=pointer, health=health, damage=damage, resistance=resistance):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    handle = state['nextHandle']
+                    state['nextHandle'] += 2
+                    struct.pack_into('<H', data, pointer, handle)
+                    struct.pack_into('<h', data, 0x4cfc, health)
+                    # All resistance slots receive the same value; native class-5 lookup selects one slot.
+                    for offset in range(0x4918, 0x492e, 2):
+                        struct.pack_into('<h', data, offset, resistance)
+                    state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x20,
+                                                               damage, 0, 0).hex()
+                    state['data'] = data.hex()
+                    self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
+
+    def test_timed_type90_is_native_noop(self):
+        for pointer, elapsed in ((0x506, 5), (0x504, 600)):
+            state = dict(self.traces[0]['before'])
+            state['records'] = dict(state['records'])
+            data = bytearray.fromhex(state['data'])
+            handle = state['nextHandle']
+            state['nextHandle'] += 2
+            struct.pack_into('<H', data, pointer, handle)
+            struct.pack_into('<h', data, 0x4cfc, 17)
+            state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x90, 0xffff, 0x4321, 0x8765).hex()
+            state['data'] = data.hex()
+            native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):
