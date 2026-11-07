@@ -3089,7 +3089,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -3100,13 +3100,11 @@
       "owningTests": [
         "ObjectDetectionSelfTest"
       ],
-      "missingOperations": [
-        "Direct PlayerExpiryQueue callers without a LevelWorld handler cannot execute type92 object detection expiry."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2c39640",
+      "lastVerifiedCommit": "pending",
       "knownDivergences": [
-        "The native expanding-circle animation is presentation-only; gameplay map flags and message are reproduced when a level handler is supplied."
+        "The native expanding-circle animation is presentation-only; gameplay map flags and message match."
       ]
     },
     {

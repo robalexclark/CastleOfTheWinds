@@ -29,17 +29,13 @@ public static class ObjectDetectionSelfTest
         }
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
         var items = new ItemStore(world, games[0]); byte[] data = world.Player.Data;
+        ItemStore.Put(data, 0x0480, 1); ItemStore.Put(data, 0x0482, 1);
         data[0xce2 + 2] = 1; var floorObject = new byte[8]; ItemStore.Put(floorObject, 2, 0x1234);
         ushort objectHandle = items.Allocate(floorObject); ItemStore.Put(data, 0x4962, objectHandle);
         ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 92);
         ItemStore.Put(data, 0x4e22, 0x1234); ItemStore.Put(data, 0x4e24, 0xabcd); ItemStore.Put(data, 0x4e26, 0x5678);
         string expectedMessage = OriginalTextRecovery.Read(games[0], 0x379);
-        string[] expiry = PlayerExpiryQueue.Advance(data, items, games[0], 1, revealObjects: () =>
-        {
-            ushort[] floorContents = new ushort[256]; floorContents[1] = ItemStore.Word(items.Record(objectHandle), 2);
-            ObjectDetectionRules.Reveal(data.AsSpan(0xce2, 64 * 3), 1, 1, floorContents);
-            return expectedMessage;
-        });
+        string[] expiry = PlayerExpiryQueue.Advance(data, items, games[0], 1);
         if (expiry.Length != 1 || expiry[0] != expectedMessage || (data[0xce2 + 1] & 2) == 0 || ItemStore.Word(data, 0x4e1e) != 0)
             throw new InvalidDataException("Object-detection timer expiry did not reveal floor contents and emit the native message.");
         if (count != 64) throw new InvalidDataException("Object detection cases missing.");

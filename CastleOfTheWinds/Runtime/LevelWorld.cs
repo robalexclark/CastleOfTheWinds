@@ -824,12 +824,11 @@ internal sealed class LevelWorld
         if (index is < 18 or > 20) throw new NotSupportedException("This resistance spell is not available to learned-spell casting.");
         return BeginImmediateSpell(index, continueOverdraw, animate);
     }
-    internal string RevealObjects()
+    internal void RevealObjects()
     {
         ushort[] floorContents = new ushort[256];
         foreach (var pair in World.MapObjects) floorContents[pair.Key] = ItemStore.Word(pair.Value, 2);
         ObjectDetectionRules.Reveal(Data.AsSpan(0xce2, World.Height * 64 * 3), World.Width, World.Height, floorContents);
-        return OriginalTextRecovery.Read(image, 0x379);
     }
     internal void RevealTraps()
     {
@@ -1270,7 +1269,7 @@ internal sealed class LevelWorld
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
-    }, RevealMap, RevealObjects));
+    }, RevealMap));
     internal void AdvanceWorldEffects(ushort elapsed) => combatMessages.AddRange(WorldEffectQueue.Advance(Data, items, image, elapsed));
     internal void RecoverNegativeAttributes()
     {

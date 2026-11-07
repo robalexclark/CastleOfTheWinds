@@ -127,7 +127,7 @@ internal static class PlayerExpiryQueue
         }
         Put(data, currentOffset, current);
     }
-    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null, Func<string>? revealObjects = null)
+    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         string? shieldText = null; ushort[]? resistanceMessages = null; List<string> messages = [];
@@ -149,11 +149,7 @@ internal static class PlayerExpiryQueue
                 if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry
                 expireRuneOfReturn();
             }
-            else if (DetectObjects(effect))
-            {
-                if (revealObjects is null) throw new NotSupportedException("Object detection expiry requires a level handler."); // recovery-guard: e1-effect-92
-                messages.Add(revealObjects());
-            }
+            else if (DetectObjects(effect)) messages.Add(RevealObjects(data, items, image));
             else if (Type102(effect)) { } // Native1080:070a has no 0x66 case.
             else if (Speed(effect))
             {
@@ -267,6 +263,19 @@ internal static class PlayerExpiryQueue
             }
         }
         Put(data, currentOffset, current);
+    }
+
+    static string RevealObjects(byte[] data, ItemStore items, NeImage image)
+    {
+        ushort[] floorContents = new ushort[256];
+        for (int index = 1; index < floorContents.Length; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4960 + index * 2);
+            if (handle != 0) floorContents[index] = ItemStore.Word(items.Record(handle), 2);
+        }
+        int width = ItemStore.Word(data, 0x0480), height = ItemStore.Word(data, 0x0482);
+        ObjectDetectionRules.Reveal(data.AsSpan(0x0ce2, checked(height * 64 * 3)), width, height, floorContents);
+        return OriginalTextRecovery.Read(image, 0x379);
     }
 
     internal static string FormatNotice(NeImage image, ResistanceNotice notice)
