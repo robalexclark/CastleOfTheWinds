@@ -16,6 +16,7 @@ public static class OpeningSessionSelfTest
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
+        EndingRefusalRestoresState(games[0]);
         RuneRefusalRestoresPlayerInput(games[0]);
         RefusedInputRestoresStoryQueue(games[0]);
         RuneRefusalRestoresInventoryCommands(games[0]);
@@ -202,6 +203,33 @@ public static class OpeningSessionSelfTest
             beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
             "Unsupported floor item changed movement, time, map objects or retained records.");
     }
+    static void EndingRefusalRestoresState(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        session.PresentStoryPage(15); session.CloseStory();
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        ushort bagHandle = items.PlayerSlot(13); byte[] bag = items.Record(bagHandle);
+        ushort count = ItemStore.Word(bag, 36), capacity = ItemStore.Word(bag, 38);
+        if (count == capacity)
+        {
+            items.Resize(bagHandle, 40 + (capacity + 1) * 5); bag = items.Record(bagHandle);
+            ItemStore.Put(bag, 38, (ushort)(capacity + 1));
+        }
+        byte[] unknown = new byte[12]; unknown[0] = 21;
+        ushort handle = items.Allocate(unknown);
+        ItemStore.Put(bag, 43 + count * 5, handle); ItemStore.Put(bag, 36, (ushort)(count + 1));
+        byte[] beforeData = session.Data.ToArray();
+        var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        NotSupportedException? refusal = null;
+        try { session.ResolvePartOneEnding(1); } catch (NotSupportedException error) { refusal = error; }
+        string? phase = (string?)typeof(OpeningGameSession).GetField("partOneEndingPhase", privateInstance)!.GetValue(session);
+        Require(refusal?.Message == "Item naming is not recovered for kind 21." && phase == "save" &&
+                session.Data.SequenceEqual(beforeData) && beforeItems.Count == items.Records.Count &&
+                beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)),
+            "Refused ending snapshot changed the completion phase, game or heap state.");
+    }
+
     static void RuneRefusalRestoresSpellChoice(NeImage image)
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]);

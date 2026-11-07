@@ -1176,6 +1176,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if (partOneEndingPhase is null)
             {
                 if (Data[0x4eb6] == 4 && (Data[0x4eb7] & 1) != 0) return SnapshotCore("");
@@ -1190,6 +1192,7 @@ public sealed class OpeningGameSession
             else if (result == 6) CompletePartOne();
             else partOneEndingPhase = "save";
             return SnapshotCore("");
+            });
         }
     }
     void CompletePartOne()
