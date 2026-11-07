@@ -1370,7 +1370,7 @@
         "1080:070a case 0x23 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -1404,7 +1404,7 @@
         "1080:070a case 0x24 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -1438,7 +1438,7 @@
         "1080:070a case 0x25 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -1472,7 +1472,7 @@
         "1080:070a case 0x26 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -1506,7 +1506,7 @@
         "1080:070a case 0x27 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2169,7 +2169,7 @@
         "1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2203,7 +2203,7 @@
         "1080:070a case 0x3e non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2237,7 +2237,7 @@
         "1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2449,7 +2449,7 @@
         "1080:070a case 0x46 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2483,7 +2483,7 @@
         "1080:070a case 0x47 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2517,7 +2517,7 @@
         "1080:070a case 0x48 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
@@ -2551,7 +2551,7 @@
         "1080:070a case 0x49 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
