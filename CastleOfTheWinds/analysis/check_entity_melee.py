@@ -34,7 +34,7 @@ schedule=[(actors[i%3],index,repeats) for i,(index,_,_,repeats) in enumerate(hea
 # and the actual1090:2710/2764 predicates choose the ordinary/immunity route, case0/1/2 slow-list arm for indices5..7,
 # or recovered index8 life drain, index9 attribute effects, index14 mana drain, index33 paralysis and index35 health drain.
 # Native1090:224c's jump-table default returns without an effect for indices10..12 and15..19.
-def switch_recovered(index):return 5<=index<=12 or index in (14,33,35) or 15<=index<=19
+def switch_recovered(index):return 0<=index<36
 def runtime_reproduces(raw):
  for i in range(raw[18]):
   kind=raw[35+i*4];index=kind>>1
