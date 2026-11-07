@@ -324,7 +324,7 @@
         "1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5639eba",
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
