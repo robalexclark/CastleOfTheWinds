@@ -546,7 +546,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -557,13 +557,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x08 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -577,7 +575,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -588,13 +586,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x09 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -758,7 +754,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -769,13 +765,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x0f -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -789,7 +783,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -800,13 +794,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x10 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -820,7 +812,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -831,13 +823,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x11 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -851,7 +841,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -862,13 +852,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x12 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -882,7 +870,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -893,13 +881,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x13 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -913,7 +899,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -924,13 +910,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x14 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -944,7 +928,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -955,13 +939,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x15 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -975,7 +957,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -986,13 +968,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x16 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1006,7 +986,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1017,13 +997,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x17 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1037,7 +1015,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1048,13 +1026,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x18 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1128,7 +1104,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1139,13 +1115,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x1b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1159,7 +1133,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1170,13 +1144,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x1c -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1190,7 +1162,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1201,13 +1173,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x1d -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1221,7 +1191,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1232,13 +1202,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x1e -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1252,7 +1220,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1263,13 +1231,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x1f -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1313,7 +1279,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1324,13 +1290,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x21 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1344,7 +1308,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1355,13 +1319,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x22 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1705,7 +1667,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1716,13 +1678,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2e -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1736,7 +1696,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1747,13 +1707,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2f -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1767,7 +1725,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1778,13 +1736,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x30 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1798,7 +1754,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1809,13 +1765,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x31 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1829,7 +1783,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1840,13 +1794,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x32 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1860,7 +1812,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1871,13 +1823,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x33 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1891,7 +1841,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1902,13 +1852,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x34 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1922,7 +1870,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1933,13 +1881,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x35 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1953,7 +1899,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1964,13 +1910,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x36 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -1984,7 +1928,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -1995,13 +1939,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x37 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2105,7 +2047,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2116,13 +2058,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x3b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2286,7 +2226,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2297,13 +2237,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x41 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2317,7 +2255,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2328,13 +2266,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x42 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2348,7 +2284,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2359,13 +2295,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x43 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2379,7 +2313,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2390,13 +2324,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x44 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2410,7 +2342,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2421,13 +2353,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x45 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2561,7 +2491,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2572,13 +2502,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4a -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2592,7 +2520,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2603,13 +2531,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2623,7 +2549,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2634,13 +2560,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4c -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2654,7 +2578,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2665,13 +2589,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4d -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2685,7 +2607,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2696,13 +2618,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4e -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2716,7 +2636,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2727,13 +2647,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x4f -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2747,7 +2665,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2758,13 +2676,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x50 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2778,7 +2694,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2789,13 +2705,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x51 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2809,7 +2723,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2820,13 +2734,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x52 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2840,7 +2752,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2851,13 +2763,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x53 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2871,7 +2781,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2882,13 +2792,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x54 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2902,7 +2810,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2913,13 +2821,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x55 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2933,7 +2839,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2944,13 +2850,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x56 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2964,7 +2868,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -2975,13 +2879,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x57 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -2995,7 +2897,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3006,13 +2908,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x58 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3026,7 +2926,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3037,13 +2937,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x59 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3057,7 +2955,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3068,13 +2966,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x5a -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3088,7 +2984,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3099,13 +2995,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x5b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3179,7 +3073,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3190,13 +3084,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x5e -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3240,7 +3132,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3251,13 +3143,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x60 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3271,7 +3161,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3282,13 +3172,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x61 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3302,7 +3190,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3313,13 +3201,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x62 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3333,7 +3219,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3344,13 +3230,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x63 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3424,7 +3308,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3435,13 +3319,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x66 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3575,7 +3457,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3586,13 +3468,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3606,7 +3486,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3617,13 +3497,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6c -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3637,7 +3515,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3648,13 +3526,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6d -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3848,7 +3724,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3859,13 +3735,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x74 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3879,7 +3753,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3890,13 +3764,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x75 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3910,7 +3782,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3921,13 +3793,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x76 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -3941,7 +3811,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3952,13 +3822,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x77 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4002,7 +3870,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4013,13 +3881,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x79 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4033,7 +3899,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4044,13 +3910,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x7a -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4064,7 +3928,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4075,13 +3939,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x7b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4215,7 +4077,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4226,13 +4088,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x80 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4246,7 +4106,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4257,13 +4117,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x81 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4427,7 +4285,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4438,13 +4296,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x87 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4458,7 +4314,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4469,13 +4325,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x88 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4489,7 +4343,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4500,13 +4354,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x89 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4520,7 +4372,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4531,13 +4383,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x8a -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4551,7 +4401,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4562,13 +4412,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x8b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4767,7 +4615,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4778,13 +4626,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x92 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4798,7 +4644,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4809,13 +4655,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x93 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4829,7 +4673,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4840,13 +4684,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x94 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4860,7 +4702,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4871,13 +4713,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x95 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4891,7 +4731,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4902,13 +4742,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x96 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4922,7 +4760,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4933,13 +4771,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x97 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4953,7 +4789,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4964,13 +4800,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x98 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -4984,7 +4818,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4995,13 +4829,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x99 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5015,7 +4847,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5026,13 +4858,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9a -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5046,7 +4876,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5057,13 +4887,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9b -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5077,7 +4905,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5088,13 +4916,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9c -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5108,7 +4934,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5119,13 +4945,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9d -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5139,7 +4963,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5150,13 +4974,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9e -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5170,7 +4992,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5181,13 +5003,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x9f -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5201,7 +5021,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5212,13 +5032,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa0 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5232,7 +5050,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5243,13 +5061,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa1 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5263,7 +5079,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5274,13 +5090,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa2 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5294,7 +5108,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5305,13 +5119,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa3 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5325,7 +5137,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5336,13 +5148,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa4 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
@@ -5356,7 +5166,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -5367,13 +5177,11 @@
         "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0xa5 -> 10e0: commit the Episode I no-op implementation with its native differential tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3c57c5b",
       "knownDivergences": [
-        "Native cases share the 1080:10e0 dispatcher epilogue; implementation and varied current/pending differential coverage are present but not yet committed."
+        "Native cases share the 1080:10e0 dispatcher epilogue; current and pending Episode I expiry records with varied arguments preserve native zero no-op callback behavior. Producers and Episode Two dispatch remain governed by their own ledger entries."
       ]
     },
     {
