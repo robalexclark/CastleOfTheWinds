@@ -1,0 +1,163 @@
+"""Differential checks over existing evidence; no evidence is generated or updated."""
+import gzip
+import json
+import os
+import struct
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from turn_driver import step
+
+ROOT = Path(__file__).resolve().parents[1]
+DENY_EVIDENCE_WRITES = False
+
+
+def evidence_write_guard(event, args):
+    if DENY_EVIDENCE_WRITES and event == 'open' and isinstance(args[0], (str, bytes, os.PathLike)):
+        path = Path(os.fsdecode(args[0])).resolve()
+        if path.is_relative_to(ROOT / 'evidence') and args[2] & (os.O_WRONLY | os.O_RDWR):
+            raise RuntimeError('Native step attempted to write evidence: ' + str(path))
+
+
+sys.addaudithook(evidence_write_guard)
+
+
+class TurnDriverTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.managed = subprocess.Popen(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
+                                        '--turn-driver'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, text=True, cwd=ROOT)
+        cls.traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/default-creature-scheduler-episode-1.json.gz').read_bytes()))['traces']
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.managed.stdin.close()
+        code = cls.managed.wait(timeout=10)
+        error = cls.managed.stderr.read()
+        cls.managed.stdout.close()
+        cls.managed.stderr.close()
+        if code:
+            raise RuntimeError(error)
+
+    def managed_step(self, request):
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+        self.managed.stdin.flush()
+        response = json.loads(self.managed.stdout.readline())
+        self.assertNotIn('error', response)
+        return response
+
+    def compare(self, request, managed_request=None):
+        global DENY_EVIDENCE_WRITES
+        DENY_EVIDENCE_WRITES = True
+        try:
+            native = step(request)
+        finally:
+            DENY_EVIDENCE_WRITES = False
+        managed = self.managed_step(managed_request or request)
+        self.assertIsNone(managed['unsupported'])
+        self.assertEqual(native['result'], managed['result'])
+        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        self.assertEqual(native['messages'], managed['messages'])
+        # Logical records are compared independently of native allocator/stack backing bytes.
+        self.assertEqual(bytes.fromhex(native['state']['data'])[:0x6000],
+                         bytes.fromhex(managed['state']['data'])[:0x6000])
+        self.assertEqual(native['state']['records'], managed['state']['records'])
+        self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
+        return native, managed
+
+    def test_rng_draw_sequence_including_zero_bound_and_unsigned_limits(self):
+        for seed in (0, 1, 12345678, 0x7fffffff, 0xffffffff):
+            for bound in (0, 1, 100, 65535):
+                with self.subTest(seed=seed, bound=bound):
+                    data = bytearray(65536)
+                    struct.pack_into('<I', data, 0x4eb2, seed)
+                    request = dict(operation='random', state=dict(data=data.hex(), records={}, nextHandle=0x6000),
+                                   input=dict(bound=bound))
+                    result, _ = self.compare(request)
+                    self.assertEqual(len(result['randomDraws']), 1)
+
+    def test_existing_default_creature_turns_compare_messages_heap_and_every_rng_draw(self):
+        for index, trace in enumerate(self.traces):
+            with self.subTest(index=index, species=trace['species']):
+                self.compare(dict(state=trace['before'], input=dict(elapsed=trace['elapsed'], stop=trace['stop'])))
+
+    def test_health_based_attacks_reach_timed_queue_allocation_during_turns(self):
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
+        allocated = resized = released = False
+        for index, trace in enumerate(traces):
+            for health in (1, 2, 17, 255, 32767):
+                with self.subTest(index=index, health=health):
+                    state = dict(trace['before'])
+                    state['records'] = dict(state['records'])
+                    actor = str(trace['actor'])
+                    raw = bytearray.fromhex(state['records'][actor])
+                    struct.pack_into('<2H', raw, 2, health, health)
+                    state['records'][actor] = raw.hex()
+                    native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=False)))
+                    created = native['state']['nextHandle'] > trace['before']['nextHandle']
+                    allocated |= created
+                    queue = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x506)[0]
+                    resized |= queue != 0 and len(bytes.fromhex(native['state']['records'][str(queue)])) > 14
+                    released |= created and queue == 0
+        self.assertTrue(allocated, 'Timed queue allocation branch was not exercised')
+        self.assertTrue(resized, 'Timed queue resize branch was not exercised')
+        self.assertTrue(released, 'Timed queue release branch was not exercised')
+
+    def test_each_driver_continues_from_its_own_state_for_32_turns(self):
+        for index in (0, 1, 3):
+            native_state = self.traces[index]['before']
+            managed_state = native_state
+            for action in range(32):
+                with self.subTest(start=index, action=action):
+                    turn = dict(elapsed=25, stop=False)
+                    native, managed = self.compare(dict(state=native_state, input=turn),
+                                                   dict(state=managed_state, input=turn))
+                    native_state, managed_state = native['state'], managed['state']
+
+    def test_legacy_opening_setup_matches_existing_oracle_without_writes(self):
+        global DENY_EVIDENCE_WRITES
+        script = ROOT / 'analysis/check_opening_world.py'
+        # Preserve the legacy setup API while stopping before its explicit output block.
+        scope = {'__file__': str(script)}
+        prefix = script.read_text().split('out=root/', 1)[0]
+        DENY_EVIDENCE_WRITES = True
+        try:
+            exec(compile(prefix, str(script), 'exec'), scope)
+        finally:
+            DENY_EVIDENCE_WRITES = False
+        expected = json.loads((ROOT / 'evidence/ghidra/opening-world-oracle-episode-1.json').read_text())
+        self.assertEqual(scope['result'], expected)
+        self.assertIs(scope['hook'].__globals__, scope)
+
+    def test_invalid_handle_state_is_rejected_by_both_drivers(self):
+        for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:
+            request = dict(operation='random', state=dict(data=bytes(65536).hex(), records=records,
+                                                        nextHandle=next_handle), input=dict(bound=1))
+            with self.subTest(next_handle=next_handle), self.assertRaises(ValueError):
+                step(request)
+            self.managed.stdin.write(json.dumps(request) + '\n')
+            self.managed.stdin.flush()
+            self.assertIn('error', json.loads(self.managed.stdout.readline()))
+
+    def test_bad_batch_row_does_not_terminate_managed_driver(self):
+        self.managed.stdin.write('{}\n')
+        self.managed.stdin.flush()
+        response = json.loads(self.managed.stdout.readline())
+        self.assertIn('error', response)
+        self.assertIsNone(self.managed.poll())
+
+    def test_native_setup_has_no_evidence_writes(self):
+        global DENY_EVIDENCE_WRITES
+        DENY_EVIDENCE_WRITES = True
+        try:
+            with self.assertRaisesRegex(RuntimeError, 'attempted to write evidence'):
+                # Audit the attempted open without creating a file.
+                sys.audit('open', str(ROOT / 'evidence/forbidden-test-output'), 'w', os.O_WRONLY)
+        finally:
+            DENY_EVIDENCE_WRITES = False
+
+
+if __name__ == '__main__':
+    unittest.main()

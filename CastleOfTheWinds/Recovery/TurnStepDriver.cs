@@ -1,0 +1,98 @@
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+// Development-only JSON-lines boundary. It never reads native comparison evidence.
+internal static class TurnStepDriver
+{
+    internal static void Run(NeImage image)
+    {
+        string? line;
+        while ((line = Console.ReadLine()) is not null)
+        {
+            try
+            {
+                using var request = JsonDocument.Parse(line);
+                Console.WriteLine(JsonSerializer.Serialize(Step(image, request.RootElement)));
+            }
+            catch (Exception error)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new { error = error.Message, errorType = error.GetType().Name }));
+            }
+        }
+    }
+
+    internal static object Step(NeImage image, JsonElement request)
+    {
+        var state = request.GetProperty("state");
+        byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
+        if (data.Length != 65536) throw new InvalidDataException("Expected a complete 64K data segment.");
+        var records = state.GetProperty("records").EnumerateObject().ToDictionary(
+            pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+        if (records.Keys.Any(handle => handle < 0x6000 || (handle & 1) != 0))
+            throw new InvalidDataException("Expected aligned logical local handles.");
+        ushort next = state.GetProperty("nextHandle").GetUInt16();
+        if ((next & 1) != 0 || next < records.Keys.Select(h => (int)h + 2).DefaultIfEmpty(0x6000).Max())
+            throw new InvalidDataException("Next handle must be aligned and above retained records.");
+        var draws = new List<object>();
+        var previousTrace = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = (before, bound, result) => draws.Add(new { before, bound, after = result.State, value = result.Value });
+        try
+        {
+            string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
+            var input = request.GetProperty("input");
+            if (operation == "random")
+            {
+                var result = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), input.GetProperty("bound").GetUInt16());
+                ItemStore.Put32(data, 0x4eb2, result.State);
+                return Result(data, records, next, result.Value, [], draws);
+            }
+            if (operation != "turn") throw new ArgumentException("Unknown step operation.");
+            var objects = new Dictionary<byte, byte[]>();
+            var handles = new Dictionary<byte, ushort>();
+            for (int index = 1; index < 256; index++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4960 + index * 2);
+                if (handle == 0) continue;
+                if (!records.Remove(handle, out byte[]? record)) throw new InvalidDataException("Unresolved map-object handle.");
+                if (record.Length != 8) throw new InvalidDataException("Expected an eight-byte map-object record.");
+                objects.Add((byte)index, record); handles.Add((byte)index, handle);
+            }
+            ushort freeHandle = ItemStore.Word(data, 0x4960);
+            if (freeHandle != 0 && (!records.Remove(freeHandle, out byte[]? freeRecord) || freeRecord.Length != 8))
+                throw new InvalidDataException("Unresolved free map-object handle.");
+            var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+            var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            var items = new ItemStore(world, image, next);
+            var levels = new LevelWorld(world, items, image, handles);
+            ItemStore.Put(data, 0x4960, freeHandle);
+            string? unsupported = null;
+            ushort nativeResult = 0;
+            try
+            {
+                var result = levels.AdvanceTurns(input.GetProperty("elapsed").GetUInt16(), input.GetProperty("stop").GetBoolean());
+                nativeResult = result.NativeResult ? (ushort)1 : (ushort)0;
+            }
+            catch (NotSupportedException error)
+            {
+                // Return the actual state on refusal so differential checks can detect partial mutation.
+                unsupported = error.Message;
+            }
+            var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
+            if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, new byte[8]);
+            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages, draws, unsupported);
+        }
+        finally { OriginalRandomRules.Trace = previousTrace; }
+    }
+
+    static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
+        ushort result, IReadOnlyList<string> messages, List<object> draws, string? unsupported = null) => new
+        {
+            state = new { data = Convert.ToHexStringLower(data), records = records.ToDictionary(
+                pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)), nextHandle = next },
+            result, messages, randomDraws = draws, unsupported
+        };
+}

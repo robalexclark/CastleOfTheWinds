@@ -19,6 +19,7 @@ public static class SelfTest
             groups++;
             Console.WriteLine($"TIMING {category} {name}: {timer.Elapsed.TotalSeconds:F3}s");
         }
+        Run("contract", nameof(TurnDriverSelfTest), () => TurnDriverSelfTest.Run(games));
         Run("contract", "SourceAndResources", () =>
         {
             int[] expectedIcons = [457, 561], expectedBitmaps = [98, 123], expectedSegments = [32, 28];

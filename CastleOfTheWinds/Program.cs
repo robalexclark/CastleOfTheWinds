@@ -21,6 +21,11 @@ catch (Exception ex) when (ex is IOException or OverflowException or Unauthorize
     Console.Error.WriteLine($"Cannot recover game: {ex.Message}\nUse --source <directory containing castle1 and castle2>.");
     return 1;
 }
+if (args is ["--turn-driver"])
+{
+    TurnStepDriver.Run(games[0]);
+    return 0;
+}
 if (args is ["--self-test"] or ["--self-test", "--suite", _])
 {
     SelfTest.Run(games, paths, args.Length == 3 ? args[2] : "all");

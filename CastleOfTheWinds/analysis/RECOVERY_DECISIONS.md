@@ -30,3 +30,12 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - Use the local validation command for timing enforcement. Direct suite execution remains diagnostic; builds run the static recovery checks.
 - The admission baseline is an unreviewed no-growth inventory, not approved recovery coverage. Do not regenerate it to admit new behavior. Finish operation-specific review before Phase 0 exit.
 - Run the managed test process from the project directory, matching existing fixture-path conventions used by `dotnet run`.
+
+
+## Shared native/managed turn boundary
+
+- Extract only the reusable NE machine setup from the opening capture. Preserve the legacy setup namespace so existing harness hooks keep their contracts.
+- Development step drivers consume states over JSON lines and never generate fixtures. Native setup/turn checks reject attempted evidence writes.
+- Observe every native and managed RNG draw, including zero bounds. Keep managed observers thread-local and restore them after each request.
+- Preserve complete logical heap comparisons, including the native free map-object buffer. Return actual state on managed refusal so the harness can expose partial mutation.
+- Compare the initial gameplay/structural/incidental ranges documented in recovery/README.md. Do not promote current single-floor development regressions to held-out or general coverage.

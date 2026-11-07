@@ -6,11 +6,14 @@ public delegate RandomStep RandomStepProvider(uint state, ushort bound);
 
 public static class OriginalRandomRules
 {
+    [ThreadStatic] internal static Action<uint, ushort, RandomStep>? Trace;
     // Episode I 1058:0314: advance even when bound is zero.
     public static RandomStep Next(uint state, ushort bound)
     {
         uint next = unchecked(state * 69069 + 1);
-        return new(next, (ushort)(((next >> 16) * bound) >> 16));
+        var result = new RandomStep(next, (ushort)(((next >> 16) * bound) >> 16));
+        Trace?.Invoke(state, bound, result);
+        return result;
     }
 }
 

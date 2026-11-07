@@ -18,6 +18,12 @@ Phase 0 remains incomplete: semantic admission review, full guard accounting and
 runtime fixture-access detection remain pending. See
 [recovery controls](analysis/recovery/README.md) for suite commands and gate limits.
 
+State-input native/managed turn drivers now compare ordered RNG draws, messages,
+globals and logical heap state without generating captures. Existing default-handler
+regressions and independent 32-turn continuations pass. Held-out multi-floor
+validation, custom-handler completeness and presentation-shim independence remain
+unproven; no ledger entry is promoted to general.
+
 Historical evidence and limitations remain in
 [the status archive](INTEGRATION_STATUS_ARCHIVE.md) and
 [the earlier ledger](analysis/RECOVERY_LEDGER_ARCHIVE.md).
