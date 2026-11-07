@@ -470,7 +470,7 @@
       ],
       "knownDivergences": [
         "The current guard explicitly refuses an actor-associated pending type 0x90, where the observed native loop does not advance; valid-state reachability and safe faithful handling remain unresolved.",
-        "Native and managed queue cleanup agree on development cases including removal of the final matching entry, which releases the whole queue; other queue and active-effect combinations remain unverified."
+        "Native and managed cleanup agree on development cases covering removal at each pending position, removal of the final entry releasing the whole queue, and matching or nonmatching active effects with pending promotion and delay rollover; other combinations remain unverified."
       ],
       "status": "stub",
       "dependencies": [],

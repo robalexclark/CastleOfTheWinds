@@ -210,6 +210,31 @@ class TurnDriverTest(unittest.TestCase):
                 if actors[-1] == 0x5678:
                     self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_creature_cleanup_active_effect_matches_native(self):
+        initial = self.traces[0]['before']
+        registry = struct.unpack_from('<H', bytes.fromhex(initial['data']), 0x4eba)[0]
+        target, other = struct.unpack_from('<2H', bytes.fromhex(initial['records'][str(registry)]), 4)
+        for actors in ((), (other,), (other, other),
+                       (target, other), (other, target)):
+            for current_actor in (other, target):
+                with self.subTest(actors=actors, current_actor=current_actor):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x4154, 0)
+                    struct.pack_into('<5H', data, 0x4de0, 0xfffe, 0x8c, current_actor, 7, 9)
+                    if actors:
+                        handle = state['nextHandle']
+                        state['nextHandle'] += 2
+                        struct.pack_into('<H', data, 0x4154, handle)
+                        queue = struct.pack('<HH', len(actors), len(actors))
+                        queue += b''.join(struct.pack('<5H', index + 3, 0x8d, actor, 11, 13)
+                                          for index, actor in enumerate(actors))
+                        state['records'][str(handle)] = queue.hex()
+                    state['data'] = data.hex()
+                    self.compare(dict(operation='creature-effect-cleanup', state=state,
+                                      input=dict(actor=target)))
+
     def test_each_driver_continues_from_its_own_state_for_32_turns(self):
         visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = 0
         for index in (0, 1, 3):
