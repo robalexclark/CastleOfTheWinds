@@ -1,0 +1,23 @@
+name: Recovery checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  recovery-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test recovery gates
+        run: python3 CastleOfTheWinds/analysis/test_recovery_gates.py
+      - name: Test native effect dispatch inventory
+        run: python3 CastleOfTheWinds/analysis/test_effect_dispatch.py
+      - name: Build Release and check production boundary
+        run: dotnet build CastleOfTheWinds/CastleOfTheWinds.csproj -c Release --nologo
