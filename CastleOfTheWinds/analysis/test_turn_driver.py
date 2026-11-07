@@ -138,7 +138,7 @@ class TurnDriverTest(unittest.TestCase):
         actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
         exercised = set()
         for selector, hit_flags, seed in ((selector, flags, selector * 17 + flags)
-                                          for selector in (*range(4, 8), 10, 11, 12, 13, 15)
+                                          for selector in range(4, 20)
                                           for flags in (0, 1)):
             with self.subTest(selector=selector, hit_flags=hit_flags, seed=seed):
                 state = dict(original)
@@ -158,9 +158,10 @@ class TurnDriverTest(unittest.TestCase):
                 messages = native['messages']
                 resisted = any('resist the attack' in message or 'vulnerable to the attack' in message
                                for message in messages)
+                before = bytes.fromhex(state['data'])
                 if selector == 10:
-                    self.assertEqual(after[0x4d04:0x4d08], bytes.fromhex(state['data'])[0x4d04:0x4d08])
-                if selector in (13, 15):
+                    self.assertEqual(after[0x4d04:0x4d08], before[0x4d04:0x4d08])
+                if selector not in (4, 5, 6, 7, 10, 11, 12):
                     self.assertEqual(after[0x4ce8:0x4d08], bytes.fromhex(state['data'])[0x4ce8:0x4d08])
                 if selector in (4, 5, 6, 7) and not resisted and any('You feel' in message for message in messages):
                     exercised.add(selector)
@@ -170,9 +171,9 @@ class TurnDriverTest(unittest.TestCase):
                     exercised.add(selector)
                 elif selector == 12 and any(message.startswith(('You lose', 'You gain')) for message in messages):
                     exercised.add(selector)
-                elif selector in (13, 15) and not resisted:
+                elif selector not in (4, 5, 6, 7, 10, 11, 12) and not resisted:
                     exercised.add(selector)
-        self.assertEqual(exercised, {4, 5, 6, 7, 10, 11, 12, 13, 15})
+        self.assertEqual(exercised, set(range(4, 20)))
 
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
