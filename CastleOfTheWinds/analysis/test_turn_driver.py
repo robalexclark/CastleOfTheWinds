@@ -471,6 +471,24 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(scope['result']['resultsSha256'], expected['resultsSha256'])
         self.assertEqual(scope['result']['constructorStageSha256'], expected['constructorStageSha256'])
 
+    def test_non_dungeon_spawn_dispatch_is_general(self):
+        global DENY_EVIDENCE_WRITES
+        DENY_EVIDENCE_WRITES = True
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                scope = runpy.run_path(str(ROOT / 'analysis/check_second_area.py'))
+        finally:
+            DENY_EVIDENCE_WRITES = False
+        data = bytearray(scope['cpu'].mem_read(0xd0000, 65536))
+        struct.pack_into('<H', data, 0x3d88 + 2 * 36, 11)
+        struct.pack_into('<H', data, 0x4c60, 0)
+        struct.pack_into('<I', data, 0x4eb2, 0x12345678)
+        records = {str(handle): bytes(scope['cpu'].mem_read(0xd0000 + pointer, size)).hex()
+                   for handle, (pointer, size) in scope['heap'].items()}
+        state = dict(data=data.hex(), records=records, nextHandle=max(map(int, records)) + 2)
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=36000, stop=False)))
+        self.assertGreater(len(native['state']['records']), len(records))
+
     def test_dungeon_setup_runs_without_writing_evidence(self):
         global DENY_EVIDENCE_WRITES
         script = ROOT / 'analysis/check_dungeon_item_population.py'

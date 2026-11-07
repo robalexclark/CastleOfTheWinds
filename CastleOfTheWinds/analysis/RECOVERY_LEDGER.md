@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 103, captured-only: 1, stub: 10, not-started: 64
+general: 103, captured-only: 1, stub: 9, not-started: 64
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -181,11 +181,10 @@ general: 103, captured-only: 1, stub: 10, not-started: 64
 | e1-effect-164 | 1080:070a | Effect callback case 0xa4 | general |  |
 | e1-effect-165 | 1080:070a | Effect callback case 0xa5 | general |  |
 | e1-effect-166 | 1080:070a | Effect callback case 0xa6 | not-started | 1080:070a case 0xa6 -> 1080:10a8: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-dungeon-spawn | 1098:133a | Turn-driven dungeon creature spawning | general |  |
+| e1-dungeon-spawn | 1098:133a | Shared scheduler creature spawning | general |  |
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:1140 theft, purse and cooldown ownership branches and 1090:27de escape placement for every reachable valid thief and player inventory state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode 2 for a non-unique actor: recover the 1090:30a4 descriptor builder, 1060:4d72 item insertion, and 1048:00ca world-effect enqueue as one general drop operation. |
-| e1-spawn-guard | 1058:0eb6 | Non-dungeon scheduler spawn dispatch | stub | 1058:0eb6 spawn handling when a non-dungeon level has a nonzero spawn-table entry. |
 
 ## Episode 2
 

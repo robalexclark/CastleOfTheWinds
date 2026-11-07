@@ -5214,9 +5214,9 @@
       "id": "e1-dungeon-spawn",
       "nativeSegment": "1098",
       "nativeAddress": "133a",
-      "routine": "Turn-driven dungeon creature spawning",
+      "routine": "Shared scheduler creature spawning",
       "entryPoints": [
-        "1058:0eb6",
+        "1058:0bb0 spawn event",
         "1098:133a",
         "1098:12a6"
       ],
@@ -5231,7 +5231,8 @@
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
         "evidence/ghidra/episode-1-world/1098_133a-FUN_1098_133a.c",
         "Runtime/DungeonCreaturePopulationBuilder.cs",
-        "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz"
+        "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz",
+        "analysis/check_second_area.py"
       ],
       "owningTests": [
         "DungeonSchedulerSpawningSelfTest",
@@ -5242,7 +5243,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "61d0fd8",
       "knownDivergences": [
-        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters. Fixed levels 7\u20138 have zero spawn rate. The non-dungeon nonzero-spawn metadata refusal is tracked separately."
+        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7\u20138 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records."
       ]
     },
     {
@@ -5340,37 +5341,6 @@
       "dependencies": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null
-    },
-    {
-      "id": "e1-spawn-guard",
-      "nativeSegment": "1058",
-      "nativeAddress": "0eb6",
-      "routine": "Non-dungeon scheduler spawn dispatch",
-      "entryPoints": [
-        "1058:0bb0 spawn event with non-dungeon level metadata"
-      ],
-      "callers": [
-        "WorldScheduler.RequireSupported"
-      ],
-      "status": "stub",
-      "dependencies": [
-        "e1-calendar"
-      ],
-      "evidenceReferences": [
-        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
-        "Recovery/WorldSchedulerBoundarySelfTest.cs"
-      ],
-      "owningTests": [
-        "WorldSchedulerBoundarySelfTest"
-      ],
-      "missingOperations": [
-        "1058:0eb6 spawn handling when a non-dungeon level has a nonzero spawn-table entry."
-      ],
-      "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
-      "knownDivergences": [
-        "The shipped non-dungeon levels have no nonzero spawn rate; an altered or imported state with one is refused before scheduler mutation."
-      ]
     }
   ]
 }

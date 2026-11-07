@@ -143,7 +143,6 @@ internal sealed class LevelWorld
     internal bool IsFixedCampaignDungeon(ushort level) => level is >= 7 and <= 9 && Word(0x3d86 + level * 36) == level - 3;
     internal bool IsBurnedTown(ushort level) => level == 21 && Word(0x3d86 + level * 36) == 7;
     internal bool IsSupportedDungeon(ushort level) => IsProcedural(level);
-    internal bool SupportsDungeonSpawning(ushort level) => IsProcedural(level) || level == 9 && IsFixedCampaignDungeon(level);
     void WriteObjectTable()
     {
         Data.AsSpan(0x4960, 512).Clear();
@@ -184,7 +183,7 @@ internal sealed class LevelWorld
         }
         return 0;
     }
-    internal void SpawnDungeonCreature()
+    internal void SpawnCreature()
     {
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
         uint random = ItemStore.Read32(Data, 0x4eb2);

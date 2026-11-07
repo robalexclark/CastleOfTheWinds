@@ -8,9 +8,6 @@ internal static class WorldScheduler
     {
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
-        ushort spawn = Word(0x3d88 + Word(0x96) * 36);
-        bool dungeon = world.SupportsDungeonSpawning(Word(0x96));
-        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration."); // recovery-guard: e1-spawn-guard
         WorldEffectQueue.RequireSupported(data, items);
         PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);
@@ -104,7 +101,7 @@ internal static class WorldScheduler
             else if (kind == SchedulerEvent.Spawn)
             {
                 PublishClock(); data[0x4eb7] = calendar.Flags;
-                world.SpawnDungeonCreature();
+                world.SpawnCreature();
                 ushort registry = Word(0x4eba);
                 calendar.EntityCount = registry == 0 ? (ushort)0 : ItemStore.Word(items.Record(registry), 0);
             }
