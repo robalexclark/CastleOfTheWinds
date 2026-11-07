@@ -72,8 +72,9 @@ atomicity failures to be detected. Invalid batch rows return explicit errors;
 subsequent rows remain usable. RNG observation is thread-local and restored after
 each managed step. It is absent from ordinary gameplay unless explicitly enabled.
 The native response also counts original visibility (`1058:1628`), actor refresh
-(`10a0:1418`) and tile invalidation (`10a0:1326`) entries. These execute native
-instructions; their window rectangle and invalidation API calls remain shims.
+(`10a0:1418`), tile invalidation (`10a0:1326`), status refresh (`1048:057e`)
+and sound (`1000:1e2e`) entries. These execute native instructions; their
+window rectangle and invalidation API calls remain shims.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
 after a Release build. It compares existing default-creature inputs, independent
