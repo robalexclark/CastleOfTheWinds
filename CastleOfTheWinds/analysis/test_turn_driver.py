@@ -99,6 +99,25 @@ class TurnDriverTest(unittest.TestCase):
                     draw_counts.add(len(native['randomDraws']))
         self.assertGreater(len(draw_counts), 1, 'RNG variants did not exercise different draw paths')
 
+    def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
+        path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
+        traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
+        covered = set()
+        for floor_start in (0, 32, 64):
+            for difficulty in range(4):
+                for mode in (1, 2):
+                    trace = traces[floor_start + difficulty * 4 + mode]
+                    data = bytes.fromhex(trace['before']['data'])
+                    floor = struct.unpack_from('<H', data, 0x96)[0]
+                    actual_difficulty = struct.unpack_from('<H', data, 0x4c60)[0]
+                    with self.subTest(floor=floor, difficulty=actual_difficulty, mode=mode):
+                        self.assertEqual(actual_difficulty, difficulty)
+                        native, _ = self.compare(dict(state=trace['before'],
+                                                       input=dict(elapsed=trace['elapsed'], stop=False)))
+                        self.assertGreater(len(native['randomDraws']), 0)
+                        covered.add((floor, difficulty))
+        self.assertEqual(covered, {(floor, difficulty) for floor in (3, 4, 5) for difficulty in range(4)})
+
     def test_health_based_attacks_reach_timed_queue_allocation_during_turns(self):
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-health-routes-episode-1.json.gz').read_bytes()))['traces']
         allocated = resized = released = False
