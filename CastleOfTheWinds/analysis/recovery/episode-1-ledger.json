@@ -56,7 +56,8 @@
         "The 32-seed floor/build/difficulty matrix is reserved but has no generated native states; prior seed provenance still requires audit before it can be counted as held-out.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
         "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; it follows a prepared journey and does not generate clean-start held-out states.",
-        "The native development driver accepts procedural constructor seed, floor and difficulty and reproduces existing floor 3\u20135 constructor snapshots without evidence writes. It uses a prepared second-area journey and rejects reserved seeds; it does not construct held-out clean starts."
+        "The native development driver accepts procedural constructor seed, floor and difficulty and reproduces existing floor 3\u20135 constructor snapshots without evidence writes. It uses a prepared second-area journey and rejects reserved seeds; it does not construct held-out clean starts.",
+        "Three newly seeded native procedural floors have 32-turn managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts."
       ]
     },
     {

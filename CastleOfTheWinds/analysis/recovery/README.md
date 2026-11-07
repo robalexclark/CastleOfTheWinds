@@ -87,6 +87,9 @@ the full local and global snapshot with `provenance: "prepared-development-setup
 It rejects reserved seeds and fixed-area floors. This does not create fixtures,
 construct a fresh character, or establish a held-out trajectory; the setup's
 existing presentation and allocator shims still apply.
+The development differential also advances three generated floors for 32
+turns each after setting player position, phase, calendar and effect queues.
+Those adjustments and the prepared journey mean these are not clean starts.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
 after a Release build. It compares existing default-creature inputs, independent

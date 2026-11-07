@@ -277,6 +277,33 @@ class TurnDriverTest(unittest.TestCase):
             with self.subTest(inputs=inputs), self.assertRaises(ValueError):
                 step(dict(operation='construct-dungeon', input=inputs))
 
+    def test_generated_development_floors_continue_through_both_drivers(self):
+        global DENY_EVIDENCE_WRITES
+        total_draws = 0
+        for floor, seed, difficulty in ((3, 0x31415926, 0), (4, 0x31415927, 1), (5, 0x31415928, 2)):
+            request = dict(operation='construct-dungeon', input=dict(seed=seed, floor=floor, difficulty=difficulty))
+            DENY_EVIDENCE_WRITES = True
+            try:
+                state = step(request)['state']
+            finally:
+                DENY_EVIDENCE_WRITES = False
+            data = bytearray.fromhex(state['data'])
+            data[0x4d1c:0x4d1e] = data[0x3d92 + floor * 36:0x3d94 + floor * 36]
+            data[0x4eb6] = 1
+            data[0x4c52:0x4c59] = bytes(7)
+            for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e):
+                struct.pack_into('<H', data, offset, 0)
+            state['data'] = data.hex()
+            native_state = managed_state = state
+            for action in range(32):
+                with self.subTest(floor=floor, action=action):
+                    turn = dict(elapsed=25, stop=False)
+                    native, managed = self.compare(dict(state=native_state, input=turn),
+                                                   dict(state=managed_state, input=turn))
+                    total_draws += len(native['randomDraws'])
+                    native_state, managed_state = native['state'], managed['state']
+        self.assertGreater(total_draws, 0, 'Generated dungeon turns did not exercise RNG')
+
     def test_invalid_handle_state_is_rejected_by_both_drivers(self):
         for records, next_handle in [({}, 0x10000), ({}, 0x6001), ({'24577': '00'}, 0x6004)]:
             request = dict(operation='random', state=dict(data=bytes(65536).hex(), records=records,
