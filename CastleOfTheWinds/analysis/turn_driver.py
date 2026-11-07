@@ -110,7 +110,7 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages = [], []
-    visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = 0
+    visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     original_hook = env['hook']
     ret = env['ret']
@@ -123,7 +123,7 @@ def step(request):
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
     def hook(cpu, address, size, user):
-        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls
+        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls
         if address == segments[11]['address'] + 0x1628:
             visibility_calls += 1
         if address == segments[20]['address'] + 0x1418:
@@ -132,6 +132,10 @@ def step(request):
             invalidation_calls += 1
         if address == segments[0]['address'] + 0x1e2e:
             sound_calls += 1
+        if address == segments[21]['address'] + 0x2096:
+            drawing_calls += 1  # GDI-only animation; 10a8:2096 does not write gameplay state.
+            ret(6)
+            return
         if address == segments[9]['address'] + 0x57e:
             status_calls += 1
             return  # Do not invoke the legacy hook's status-update shortcut.
@@ -227,7 +231,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
     return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
-                nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls,
+                nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls)
 

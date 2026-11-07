@@ -3117,25 +3117,31 @@
         "1080:070a case 0x5d -> 0a52"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change",
+        "10a8:2096 GDI detection animation"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "evidence/ghidra/episode-1-timed-effects/10a8_2096-FUN_10a8_2096.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x5d -> 1080:0a52: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered."
       ]
     },
     {

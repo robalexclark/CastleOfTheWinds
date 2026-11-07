@@ -392,7 +392,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_player_expiry_resistance_callbacks_use_parameter(self):
         indexes = {**{effect_type: effect_type - 35 for effect_type in range(35, 40)},
-                   61: 16, 62: 11, 63: 19, 70: 15, 71: 18, 72: 17, 73: 20}
+                   61: 16, 62: 11, 63: 19, 70: 15, 71: 18, 72: 17, 73: 20, 93: 21}
         for effect_type, index in indexes.items():
             for parameter in (0, 1, 0x8000, 0xffff):
                 with self.subTest(effect_type=effect_type, parameter=parameter):
@@ -408,6 +408,8 @@ class TurnDriverTest(unittest.TestCase):
                     delta = parameter if parameter < 0x8000 else parameter - 0x10000
                     self.assertEqual(actual, ((initial + delta + 0x8000) & 0xffff) - 0x8000)
                     self.assertIsNone(managed['unsupported'])
+                    if effect_type == 93 and parameter == 1:
+                        self.assertEqual(native['nativeDrawingCalls'], 1)
 
     def test_player_expiry_type3a_reveals_native_region(self):
         for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),
