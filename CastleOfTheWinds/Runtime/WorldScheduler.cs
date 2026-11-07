@@ -87,7 +87,7 @@ internal static class WorldScheduler
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();
             else if (kind == SchedulerEvent.PlayerExpiry) world.AdvancePlayerExpiry(value);
-            else if (kind == SchedulerEvent.WorldExpiry) world.AdvanceWorldEffects(value);
+            else if (kind == SchedulerEvent.WorldExpiry) calendar.Health = world.AdvanceWorldEffects(value, calendar.Health);
             else if (kind == SchedulerEvent.RecoverAttributes) world.RecoverNegativeAttributes();
             // Native1058:0bb0 calls1080:0618 on DS:0506 at the five-second carry and on DS:0504 at the minute carry.
             else if (kind == SchedulerEvent.FastEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.FastPointer, value, calendar.Health);

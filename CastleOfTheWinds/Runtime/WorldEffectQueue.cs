@@ -31,7 +31,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x8c or 0x8d or 0x8e or 0x90 || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x8c or 0x8d or 0x8e or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -42,13 +42,18 @@ internal static class WorldEffectQueue
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
 
-    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed)
+    internal static (string[] Messages, short Health) Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, short health)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count; List<string> messages = [];
         byte[] definitions = image.Data(image.Segments[20]);
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
+            if (effect.Type == TimedDamageQueue.Damage32)
+            {
+                health = TimedPoisonDamage.Apply(data, image, effect.Parameter, health);
+                return;
+            }
             ushort registryHandle = ItemStore.Word(data, EntityList);
             if (registryHandle == 0) return;
             byte[] registry = items.Record(registryHandle); int count = ItemStore.Word(registry, 0), capacity = ItemStore.Word(registry, 2);
@@ -97,6 +102,6 @@ internal static class WorldEffectQueue
             }
         }
         Put(data, LocalEffect, current);
-        return messages.ToArray();
+        return (messages.ToArray(), health);
     }
 }

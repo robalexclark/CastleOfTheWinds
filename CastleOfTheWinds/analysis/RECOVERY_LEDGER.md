@@ -13,7 +13,7 @@ general: 107, captured-only: 18, stub: 9, not-started: 44
 | e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits. |
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
-| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |
+| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | not-started | 1080:070a case 0x01 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-2 | 1080:070a | Effect callback case 0x02 | not-started | 1080:070a case 0x02 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |

@@ -278,6 +278,20 @@ class TurnDriverTest(unittest.TestCase):
                   field = {0x8c: 11, 0x8d: 7, 0x8e: 6}[effect]
                   self.assertNotEqual(before_actor[field], after_actor[field])
 
+    def test_world_poison_expiry_matches_native_with_scheduler_health_sync(self):
+        for health, damage, resistance in ((1, 1, 0), (2, 7, 0), (1200, 99, 0),
+                                           (1, 99, 1), (1, 99, -1)):
+            with self.subTest(health=health, damage=damage, resistance=resistance):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                data[0x4c57], data[0x4c58] = 4, 9
+                struct.pack_into('<hh', data, 0x4cfc, health, health)
+                for slot in range(11):
+                    struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x20, damage, 0, 0)
+                state['data'] = data.hex()
+                self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_creature_cleanup_queue_positions_match_native(self):
         for actors in ((0x5678,), (0x5678, 0x1234), (0x1234, 0x5678),
                        (0x1234, 0x5678, 0x1234), (0x5678, 0x5678, 0x1234)):

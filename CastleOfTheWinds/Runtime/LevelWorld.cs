@@ -1270,7 +1270,6 @@ internal sealed class LevelWorld
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
     }, RevealMap));
-    internal void AdvanceWorldEffects(ushort elapsed) => combatMessages.AddRange(WorldEffectQueue.Advance(Data, items, image, elapsed));
     internal void RecoverNegativeAttributes()
     {
         for (int attribute = 0; attribute < 4; attribute++)
@@ -1286,22 +1285,18 @@ internal sealed class LevelWorld
     internal short AdvanceTimedDamage(ushort pointer, ushort steps, short health)
     {
         if (TimedDamageQueue.IsEmpty(Data, pointer)) return health;
-        short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
-        short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(Data, 0x4918 + i * 2))).ToArray();
-        short resistance = AttackClassificationRules.MappedResistance(5, mapping, resistances) ?? 0;
         TimedDamageQueue.Advance(Data, items, pointer, steps, effect =>
         {
             if (effect.Type == 0x90) return;
-            var result = CombatRules.ApplyTimedDamage32(health, effect.Parameter, resistance);
-            health = result.Remaining; ItemStore.Put(Data, 0x4cfc, unchecked((ushort)health));
-            if (!result.DeathRequested) return;
-            // Native1090:268a requests phase4 and formats the reason with the type32 subject "poison" (text27d).
-            string reason = DeathTextRecovery.ReadReason(image, 0x27d);
-            byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
-            if (reasonBytes.Length > 80) throw new InvalidDataException("Timed effect death reason exceeds the native buffer.");
-            Data[0x4eb6] = 4; reasonBytes.CopyTo(Data, 0x4d8e);
+            health = TimedPoisonDamage.Apply(Data, image, effect.Parameter, health);
         });
         return health;
+    }
+    internal short AdvanceWorldEffects(ushort elapsed, short health)
+    {
+        var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health);
+        combatMessages.AddRange(result.Messages);
+        return result.Health;
     }
     // shortcut: callers must include their own external presentation state until all command paths use this checkpoint.
     internal T RunAtomically<T>(Func<T> operation)
