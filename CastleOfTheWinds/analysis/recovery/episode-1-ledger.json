@@ -1996,26 +1996,30 @@
         "1080:0332 ordinary expiry",
         "1068:134c equipment activation",
         "1068:1422 equipment removal",
-        "10a8:01e0 immediate item effect"
+        "10a8:01e0 immediate item effect",
+        "1070:0900 kind5 subtype1 Amulet factory"
       ],
       "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-item-factory/1070_0900-FUN_1070_0900.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "EquipmentSelfTest"
+        "EquipmentSelfTest",
+        "OpeningSessionSelfTest",
+        "EffectItemFactorySelfTest"
       ],
       "missingOperations": [
-        "Original item-table producers and valid equipment records that select effect 0x39 for activation/removal."
+        "Native end-to-end differential from kind5 subtype1 factory output through public equip/remove session commands; factory generation, callback behavior and managed session flow are currently verified by separate tests."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "52bcd67",
       "knownDivergences": [
-        "Callback behavior for control arguments 0 and 1 is general and differential-tested through direct native dispatch; generated-item producer coverage remains the named missing operation."
+        "Factory table subtype1 produces the cursed Amulet with type57; the public Episode I slot10 equip path now applies +20000 weight and the reverse remove path applies -20000. Direct native callback differential covers both signs, while the complete factory-to-session sequence lacks a single native comparison."
       ]
     },
     {
@@ -5354,6 +5358,40 @@
       "dependencies": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null
+    },
+    {
+      "id": "e1-equipment",
+      "nativeSegment": "1068",
+      "nativeAddress": "134c",
+      "routine": "Episode I equipment transfer",
+      "entryPoints": [
+        "1068:134c",
+        "1068:1422"
+      ],
+      "callers": [
+        "OpeningGameSession.Equip",
+        "OpeningGameSession.Unequip"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-effect-57"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c"
+      ],
+      "owningTests": [
+        "EquipmentSelfTest",
+        "OpeningSessionSelfTest"
+      ],
+      "missingOperations": [
+        "Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Kind5 subtype1 Amulet/type57 is connected to native player slot10, with a public equip/remove self-test; remaining equipment kinds and immediate/scheduled effect families are not fully integrated."
+      ]
     }
   ]
 }

@@ -71,7 +71,32 @@ public static class OpeningSessionSelfTest
         SpentHighwayEventIsRepeatable(games[0]);
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
+        CheckAmuletWeightEquipment(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+    static void CheckAmuletWeightEquipment(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        uint random = 0;
+        byte[] amulet = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+        Require(amulet[0] == 5 && amulet[1] == 1 && (ItemStore.Word(amulet, 12) & 0x3ff) == 57,
+            "Original kind-five subtype-one amulet does not carry the type57 effect.");
+        ushort handle = items.Allocate(amulet);
+        Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare the amulet equipment test.");
+        uint originalWeight = ItemStore.Read32(items.Record(items.PlayerHandle), 12);
+        OpeningSnapshot equipped = session.Equip(handle);
+        Require(equipped.Equipment.Single(slot => slot.Slot == 10) is { Label: "Amulet", Handle: var amuletHandle, CanRemove: false } &&
+                amuletHandle == handle && ItemStore.Read32(items.Record(items.PlayerHandle), 12) == unchecked(originalWeight + 20_000) &&
+                equipped.Message.Contains("You feel burdened", StringComparison.Ordinal),
+            "Factory-produced cursed amulet did not equip and apply its native weight effect.");
+        items.Record(handle)[9] = (byte)((items.Record(handle)[9] & ~4) | 2);
+        OpeningSnapshot removed = session.Unequip(10);
+        Require(removed.Equipment.Single(slot => slot.Slot == 10).Handle == 0 &&
+                ItemStore.Read32(items.Record(items.PlayerHandle), 12) == originalWeight &&
+                removed.Bag.Any(item => item.Handle == handle) && removed.Message.Contains("You feel lighter", StringComparison.Ordinal),
+            "Amulet removal did not reverse its native weight effect.");
     }
     static void CheckPartOneEnding(NeImage image)
     {

@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 104, captured-only: 2, stub: 9, not-started: 62
+general: 104, captured-only: 3, stub: 9, not-started: 62
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ general: 104, captured-only: 2, stub: 9, not-started: 62
 | e1-effect-54 | 1080:070a | Effect callback case 0x36 | general |  |
 | e1-effect-55 | 1080:070a | Effect callback case 0x37 | general |  |
 | e1-effect-56 | 1080:070a | Effect callback case 0x38 | not-started | 1080:070a case 0x38 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-57 | 1080:070a | Effect callback case 0x39 | captured-only | Original item-table producers and valid equipment records that select effect 0x39 for activation/removal. |
+| e1-effect-57 | 1080:070a | Effect callback case 0x39 | captured-only | Native end-to-end differential from kind5 subtype1 factory output through public equip/remove session commands; factory generation, callback behavior and managed session flow are currently verified by separate tests. |
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
 | e1-effect-60 | 1080:070a | Effect callback case 0x3c | not-started | 1080:070a case 0x3c -> 1080:0a00: recover callback behavior and valid argument, mode and producer combinations. |
@@ -185,6 +185,7 @@ general: 104, captured-only: 2, stub: 9, not-started: 62
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode 2 for a non-unique actor: recover the 1090:30a4 descriptor builder, 1060:4d72 item insertion, and 1048:00ca world-effect enqueue as one general drop operation. |
+| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path. |
 
 ## Episode 2
 

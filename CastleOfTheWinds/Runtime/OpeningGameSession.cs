@@ -588,11 +588,11 @@ public sealed class OpeningGameSession
             });
         }
     }
-    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (5, "Shield"), (6, "Gauntlets"), (12, "Helmet")];
-    static ushort GearSlot(byte kind) => kind switch { 7 => 0, 10 => 1, 6 => 2, 8 => 5, 11 => 6, 9 => 12, _ => throw new NotSupportedException("This equipment kind is still being reconstructed.") };
+    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (5, "Shield"), (6, "Gauntlets"), (10, "Amulet"), (12, "Helmet")];
+    static ushort GearSlot(byte kind) => kind switch { 5 => 10, 7 => 0, 10 => 1, 6 => 2, 8 => 5, 11 => 6, 9 => 12, _ => throw new NotSupportedException("This equipment kind is still being reconstructed.") }; // recovery-guard: e1-equipment
     bool CanEquip(ushort handle)
     {
-        var item = items.Record(handle); if (item[0] is < 6 or > 11) return false; ushort slot = GearSlot(item[0]);
+        var item = items.Record(handle); if (item[0] is < 5 or > 11) return false; ushort slot = GearSlot(item[0]);
         return items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true);
     }
     public OpeningSnapshot Equip(ushort handle)
@@ -1495,7 +1495,7 @@ public sealed class OpeningGameSession
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
-                return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : EquipmentNameRecovery.ReadBaseName(image, items.Record(handle)),
+                return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
                     handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
