@@ -229,6 +229,36 @@ class TurnDriverTest(unittest.TestCase):
                         messages.update(native['messages'])
         self.assertGreaterEqual(len(messages), 3, 'Visible native callback messages were not exercised')
 
+    def test_overlapping_creature_effects_expire_in_native_order(self):
+        initial = self.traces[0]['before']
+        data = bytes.fromhex(initial['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(initial['records'][str(registry)]), 4)[0]
+        expiry_states = []
+        for elapsed in (600, 1200, 1800, 3000):
+            with self.subTest(elapsed=elapsed):
+                state = dict(initial)
+                state['records'] = dict(state['records'])
+                raw = bytearray.fromhex(state['records'][str(actor)])
+                raw[11] |= 2
+                state['records'][str(actor)] = raw.hex()
+                data = bytearray.fromhex(state['data'])
+                data[0x4c57], data[0x4c58] = 4, 9
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x8c, actor, 0, 0)
+                handle = state['nextHandle']
+                state['nextHandle'] += 2
+                struct.pack_into('<H', data, 0x4154, handle)
+                queue = struct.pack('<HH', 3, 3)
+                queue += b''.join(struct.pack('<5H', delay, effect, actor, delta, 0)
+                                  for delay, effect, delta in ((1, 0x8d, 1), (1, 0x8e, 0xffff), (2, 0x8d, 0xffce)))
+                state['records'][str(handle)] = queue.hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
+                after = bytes.fromhex(native['state']['data'])
+                expiry_states.append((struct.unpack_from('<H', after, 0x4de2)[0],
+                                      struct.unpack_from('<H', after, 0x4154)[0] != 0))
+        self.assertEqual(expiry_states, [(0x8d, True), (0x8e, True), (0x8d, False), (0x8d, False)])
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):
