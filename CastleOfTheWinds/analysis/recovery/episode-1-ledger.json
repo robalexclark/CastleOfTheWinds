@@ -62,7 +62,8 @@
         "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
         "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
-        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered."
+        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
+        "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review."
       ]
     },
     {
@@ -208,7 +209,8 @@
         "Full native branch, producer and held-out validation pending.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
-        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered."
+        "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
+        "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review."
       ]
     },
     {
@@ -280,7 +282,8 @@
         "analysis/recovery/episode-1-item-admissions.json"
       ],
       "owningTests": [
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants."
@@ -290,7 +293,8 @@
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
-        "The scoped item audit records direct, named-array and factory-record equality tests in OpeningGameSession and InvisibilityPotionRules; it does not cover other production paths or property-based admissions."
+        "The scoped item audit records direct, named-array and factory-record equality tests in OpeningGameSession and InvisibilityPotionRules; it does not cover other production paths or property-based admissions.",
+        "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review."
       ]
     },
     {

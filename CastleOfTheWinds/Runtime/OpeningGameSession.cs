@@ -181,16 +181,26 @@ public sealed class OpeningGameSession
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
     }
 
-    OpeningSnapshot AtomicPlayerInput(Func<OpeningSnapshot> operation)
+    OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
     {
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
+        var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
+        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase;
+        int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
+        var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
+        var previousCompletedTargetPosition = completedTargetPosition;
         try { return levels.RunAtomically(operation); }
         catch (NotSupportedException)
         {
             story = previousStory;
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
+            casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
+            merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
+            animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
+            completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
+            completedTargetPosition = previousCompletedTargetPosition;
             throw;
         }
     }
@@ -199,7 +209,7 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
-            return AtomicPlayerInput(() =>
+            return AtomicCommand(() =>
             {
             RequireInput();
             if (action == 59)
@@ -258,7 +268,7 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
-            return AtomicPlayerInput(() =>
+            return AtomicCommand(() =>
             {
             RequireInput();
             if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
@@ -429,6 +439,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             ushort shop = Word(0x5ae);
             if (shop > 7 || !items.Contents(Word(0x52e + shop * 14)).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
@@ -455,6 +467,7 @@ public sealed class OpeningGameSession
             }
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore(purchased ? "Added to your bag." : "Your bag cannot hold that item.");
+            });
         }
     }
     bool CanSell(ushort handle)
@@ -536,6 +549,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
@@ -564,6 +579,7 @@ public sealed class OpeningGameSession
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore(!sold ? "The merchant cannot hold that item." : creditMessages.Count == 0 ? "Sold to the merchant." :
                 "Sold to the merchant. " + string.Join(" ", creditMessages));
+            });
         }
     }
     static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (5, "Shield"), (6, "Gauntlets"), (12, "Helmet")];
@@ -577,6 +593,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select equipment currently in your bag.", nameof(handle));
@@ -588,12 +606,15 @@ public sealed class OpeningGameSession
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore(equipped ? "Equipped." : "That equipment cannot be placed in the slot.");
+            });
         }
     }
     public OpeningSnapshot Unequip(ushort slot)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (!GearSlots.Any(entry => entry.Slot == slot)) throw new ArgumentOutOfRangeException(nameof(slot));
             ushort handle = items.PlayerSlot(slot);
@@ -606,21 +627,27 @@ public sealed class OpeningGameSession
             else if (!items.InsertPlayer(slot, handle)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore(removed ? "Moved to your bag." : "Your bag cannot hold that equipment.");
+            });
         }
     }
     public OpeningSnapshot Pickup()
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before getting floor items.");
             levels.PickupFloor(); return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot Drop(ushort handle)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before dropping floor items.");
             ushort bag = items.PlayerSlot(13);
@@ -636,12 +663,15 @@ public sealed class OpeningGameSession
             }
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot Use(ushort handle)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
@@ -981,6 +1011,7 @@ public sealed class OpeningGameSession
             else throw new NotSupportedException("This item-use effect is still being reconstructed.");
             if (!deferItemFinish) FinishItemUse();
             return SnapshotCore(message);
+            });
         }
     }
     bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);

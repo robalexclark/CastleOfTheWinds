@@ -18,6 +18,7 @@ public static class OpeningSessionSelfTest
         CheckPartOneEnding(games[0]);
         RuneRefusalRestoresPlayerInput(games[0]);
         RefusedInputRestoresStoryQueue(games[0]);
+        RuneRefusalRestoresInventoryCommands(games[0]);
         uint seed = 0x12345678; int steps = 0, filtered = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         while (steps < 4096)
@@ -198,11 +199,50 @@ public static class OpeningSessionSelfTest
             beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
             "Unsupported floor item changed movement, time, map objects or retained records.");
     }
+    static void RuneRefusalRestoresInventoryCommands(NeImage image)
+    {
+        foreach (string command in new[] { "drop", "equip", "use" })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+            uint random = 0;
+            byte[] item = command == "use"
+                ? ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref random)
+                : PlainItemFactoryRules.Create(new(1, 0, 9, 0), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            ushort handle = items.Allocate(item);
+            Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare the inventory refusal test.");
+            byte[] data = levels.World.Player.Data;
+            data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
+            for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+            byte[] beforeData = data.ToArray();
+            ushort beforeNext = items.NextHandle;
+            var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            NotSupportedException? refusal = null;
+            try
+            {
+                if (command == "drop") session.Drop(handle);
+                else if (command == "equip") session.Equip(handle);
+                else session.Use(handle);
+            }
+            catch (NotSupportedException error) { refusal = error; }
+            Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
+                $"{command} did not reach the unsupported Rune transition.");
+            Require(session.Data.SequenceEqual(beforeData) && items.NextHandle == beforeNext &&
+                    beforeItems.Count == items.Records.Count && beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                    beforeObjects.Count == levels.World.MapObjects.Count && beforeObjects.All(pair => levels.World.MapObjects.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                    session.Snapshot().Casting is null && session.Snapshot().Story is null,
+                $"Refused {command} changed game, heap, map or presentation state.");
+        }
+    }
+
     static void RefusedInputRestoresStoryQueue(NeImage image)
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]);
         session.PresentStoryPage(7); session.PresentStoryPage(10);
-        var atomicInput = typeof(OpeningGameSession).GetMethod("AtomicPlayerInput", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var atomicInput = typeof(OpeningGameSession).GetMethod("AtomicCommand", BindingFlags.Instance | BindingFlags.NonPublic)!;
         Func<OpeningSnapshot> operation = () =>
         {
             session.PresentStoryPage(11);
