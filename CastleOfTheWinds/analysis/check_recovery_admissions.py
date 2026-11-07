@@ -112,6 +112,21 @@ def check_record_admissions(expansion, entries, sources):
         require(not (statements - collections.Counter(line.strip() for line in sources[path].splitlines())),
                 f'Stale record admission in {path}')
 
+
+def check_episode_one_item_admissions(rows, entries, sources):
+    actual = {path: collections.Counter(line.strip() for line in text.splitlines()
+              if 'SequenceEqual(' in line and not line.lstrip().startswith('//'))
+              for path, text in sources.items()}
+    recorded = {path: collections.Counter() for path in sources}
+    for row in rows:
+        entry = entries.get(row['ledgerId'])
+        require(row['path'] in sources and row['expiresAt'] == 'episode-1-items' and
+                entry is not None and entry['status'] == 'captured-only' and
+                entry['owner'] and entry['missingOperations'],
+                'Item admission needs an owned captured-only operation and expiry')
+        recorded[row['path']][row['statement']] += 1
+    require(recorded == actual, 'Episode I item comparison audit is stale or incomplete')
+
 def main():
     folder = ROOT / 'analysis/recovery'
     baseline = json.loads((folder / 'admission-baseline.json').read_text())
@@ -124,6 +139,10 @@ def main():
     check_migrations(baseline.get('reviewedMigrations', []), entries)
     for expansion in baseline.get('detectionExpansions', []):
         check_record_admissions(expansion, entries, {path: (ROOT / path).read_text() for path in expansion.get('added', {})})
+    item_audit = json.loads((folder / 'episode-1-item-admissions.json').read_text())
+    item_paths = ('Game/InvisibilityPotionRules.cs', 'Runtime/OpeningGameSession.cs')
+    check_episode_one_item_admissions(item_audit['rows'], entries,
+                                      {path: (ROOT / path).read_text() for path in item_paths})
     ids = set(entries)
     check_new_guards(guard_inventory(), baseline['guards'], entries)
     scope = json.loads((folder / 'guard-scope.json').read_text())

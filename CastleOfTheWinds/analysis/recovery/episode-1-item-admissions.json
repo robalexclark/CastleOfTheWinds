@@ -1,0 +1,125 @@
+{
+  "scope": "Episode I item record comparisons in the session and invisibility rule; not a full production admission audit.",
+  "rows": [
+    {
+      "path": "Game/InvisibilityPotionRules.cs",
+      "statement": "public static bool Matches(ReadOnlySpan<byte> item) => item.SequenceEqual(Record);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02065802000000005402110069100000040000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01000000000000005000100000000000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0208e803000000005402110069100000080000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => item.SequenceEqual(DetectMonstersItem) || IsDetectMonstersScroll(item);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0212080700000000540211003a100000010000000000\")) ||",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "item.SequenceEqual(Convert.FromHexString(\"0226c40900000000540211003a100000020000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"011d8813000000005402110073100000010000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"012aa086010000005402110067100000010001000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02049001000000005402110069100000050000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"020b90010000000054021100691000000b0000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"020ab00400000000540211007e100000000000000000\"));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "if (item.SequenceEqual(expected)) return true;",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "return item.SequenceEqual(expected);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items"
+    }
+  ]
+}

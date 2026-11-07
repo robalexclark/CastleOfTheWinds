@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
 from check_recovery_ledger import ROOT, validate
-from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions
+from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
@@ -93,6 +93,18 @@ class RecoveryGatesTest(unittest.TestCase):
                                          ({'e1-item': entry}, {'Item.cs': ''})]:
             with self.assertRaises(ValueError):
                 check_record_admissions(expansion, bad_entries, bad_sources)
+
+    def test_item_comparison_audit_rejects_missing_stale_and_expired_rows(self):
+        statement = 'return item.SequenceEqual(record);'
+        row = {'path': 'Item.cs', 'statement': statement, 'ledgerId': 'e1-item', 'expiresAt': 'episode-1-items'}
+        entry = {'status': 'captured-only', 'owner': 'maintainer', 'missingOperations': ['1068:1522 dispatch']}
+        check_episode_one_item_admissions([row], {'e1-item': entry}, {'Item.cs': statement})
+        for rows, entries, source in [([], {'e1-item': entry}, statement),
+                                      ([row], {'e1-item': entry}, ''),
+                                      ([row], {'e1-item': dict(entry, status='general')}, statement),
+                                      ([dict(row, expiresAt='never')], {'e1-item': entry}, statement)]:
+            with self.assertRaises(ValueError):
+                check_episode_one_item_admissions(rows, entries, {'Item.cs': source})
 
     def test_new_refusal_outside_initial_scope_requires_ledger(self):
         old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}

@@ -239,7 +239,8 @@
       "evidenceReferences": [
         "analysis/check_healing_item_use.py",
         "Runtime/OpeningGameSession.cs",
-        "Game/InvisibilityPotionRules.cs"
+        "Game/InvisibilityPotionRules.cs",
+        "analysis/recovery/episode-1-item-admissions.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest"
@@ -251,7 +252,8 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
-        "This audit entry records stage C debt and does not promote any item-use branch to general."
+        "This audit entry records stage C debt and does not promote any item-use branch to general.",
+        "The scoped item audit records direct, named-array and factory-record equality tests in OpeningGameSession and InvisibilityPotionRules; it does not cover other production paths or property-based admissions."
       ]
     },
     {

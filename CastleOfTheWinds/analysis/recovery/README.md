@@ -140,6 +140,13 @@ and stale statements. When removing an admission, remove its reviewed row and
 update that expansion's count in the same commit. The initial broader inventory
 is still unreviewed; this review does not establish full guard coverage.
 
+The separate `episode-1-item-admissions.json` records every existing
+`SequenceEqual` statement in the Episode I opening session and invisibility
+rule, including comparisons against named arrays and factory records. The
+build checks these statements against their owned, expiring ledger entry. This
+is a scoped syntactic audit; property-based restrictions, other files and
+alternative comparison forms still require review.
+
 
 ## Episode I effect dispatch inventory
 
