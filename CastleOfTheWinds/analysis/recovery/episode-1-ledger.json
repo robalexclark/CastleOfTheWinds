@@ -1999,13 +1999,14 @@
         "10a8:01e0 immediate item effect",
         "1070:0900 kind5 subtype1 Amulet factory"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
-        "evidence/ghidra/episode-1-item-factory/1070_0900-FUN_1070_0900.c"
+        "evidence/ghidra/episode-1-item-factory/1070_0900-FUN_1070_0900.c",
+        "evidence/ghidra/merchant-session-amulet-oracle-episode-1.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -2013,13 +2014,11 @@
         "OpeningSessionSelfTest",
         "EffectItemFactorySelfTest"
       ],
-      "missingOperations": [
-        "Native end-to-end differential from kind5 subtype1 factory output through public equip/remove session commands; factory generation, callback behavior and managed session flow are currently verified by separate tests."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "591a18a",
+      "lastVerifiedCommit": "acb1649",
       "knownDivergences": [
-        "Factory table subtype1 produces the cursed Amulet with type57; the public Episode I slot10 equip path now applies +20000 weight and the reverse remove path applies -20000. Direct native callback differential covers both signs, while the complete factory-to-session sequence lacks a single native comparison."
+        "Native oracle executes the original kind5/subtype1 factory, item-store transfers, slot10 activation/removal and type57 callback in a live merchant session. The managed test compares the factory record and inverse 20000 weight delta; it does not compare the complete merchant journey heap or messages byte-for-byte."
       ]
     },
     {

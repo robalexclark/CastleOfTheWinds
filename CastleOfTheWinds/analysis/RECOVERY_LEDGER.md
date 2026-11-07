@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 104, captured-only: 3, stub: 9, not-started: 62
+general: 105, captured-only: 2, stub: 9, not-started: 62
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ general: 104, captured-only: 3, stub: 9, not-started: 62
 | e1-effect-54 | 1080:070a | Effect callback case 0x36 | general |  |
 | e1-effect-55 | 1080:070a | Effect callback case 0x37 | general |  |
 | e1-effect-56 | 1080:070a | Effect callback case 0x38 | not-started | 1080:070a case 0x38 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-57 | 1080:070a | Effect callback case 0x39 | captured-only | Native end-to-end differential from kind5 subtype1 factory output through public equip/remove session commands; factory generation, callback behavior and managed session flow are currently verified by separate tests. |
+| e1-effect-57 | 1080:070a | Effect callback case 0x39 | general |  |
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
 | e1-effect-60 | 1080:070a | Effect callback case 0x3c | not-started | 1080:070a case 0x3c -> 1080:0a00: recover callback behavior and valid argument, mode and producer combinations. |

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Buffers.Binary;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
 
@@ -83,6 +84,13 @@ public static class OpeningSessionSelfTest
         byte[] amulet = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
         Require(amulet[0] == 5 && amulet[1] == 1 && (ItemStore.Word(amulet, 12) & 0x3ff) == 57,
             "Original kind-five subtype-one amulet does not carry the type57 effect.");
+        string oraclePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/merchant-session-amulet-oracle-episode-1.json"));
+        using JsonDocument oracle = JsonDocument.Parse(File.ReadAllText(oraclePath));
+        JsonElement states = oracle.RootElement.GetProperty("amuletStates");
+        Require(Convert.ToHexStringLower(amulet) == states[0].GetProperty("item").GetString() &&
+                states[0].GetProperty("weight").GetUInt32() - states[1].GetProperty("weight").GetUInt32() == 20_000 &&
+                states[1].GetProperty("bagContains").GetBoolean(),
+            "Managed factory record or equip/remove weight delta differs from the native end-to-end route.");
         ushort handle = items.Allocate(amulet);
         Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare the amulet equipment test.");
         uint originalWeight = ItemStore.Read32(items.Record(items.PlayerHandle), 12);
