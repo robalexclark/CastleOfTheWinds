@@ -49,6 +49,7 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages = [], []
+    visibility_calls = 0
     pending_random = []
     original_hook = env['hook']
     ret = env['ret']
@@ -61,6 +62,9 @@ def step(request):
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
     def hook(cpu, address, size, user):
+        nonlocal visibility_calls
+        if address == segments[11]['address'] + 0x1628:
+            visibility_calls += 1
         if pending_random and address == pending_random[-1][0]:
             _, before, bound = pending_random.pop()
             draws.append(dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX)))
@@ -80,9 +84,6 @@ def step(request):
             if address == segments[segment-1]['address'] + entry:
                 ret(purge)
                 return
-        if address == segments[11]['address'] + 0x1628:
-            ret(8, 0)
-            return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
             if module == 1 and ordinal in (5, 6, 7):
@@ -142,7 +143,8 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    return dict(state=output, result=cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws)
+    return dict(state=output, result=cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
+                nativeVisibilityCalls=visibility_calls)
 
 
 if __name__ == '__main__':

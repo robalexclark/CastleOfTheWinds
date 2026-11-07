@@ -71,6 +71,9 @@ operations return `unsupported` and the actual post-refusal state, allowing
 atomicity failures to be detected. Invalid batch rows return explicit errors;
 subsequent rows remain usable. RNG observation is thread-local and restored after
 each managed step. It is absent from ordinary gameplay unless explicitly enabled.
+The native response also reports `nativeVisibilityCalls`, counting actual entries
+to `1058:1628`; that routine executes its original instructions, rather than a
+fixed visibility result.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
 after a Release build. It compares existing default-creature inputs, independent
@@ -98,7 +101,7 @@ are development regressions, not the reserved held-out corpus.
 This exclusion does not prove address independence for unrecovered routines.
 Any operation whose raw addresses affect gameplay must extend the state contract
 or retain those bytes, rather than broaden this exclusion. The inherited native
-presentation shims and visibility/input predicate still need their own gameplay
+presentation shims and remaining input predicates still need their own gameplay
 independence audit; known branches outside the shims fail explicitly. The current
 checks establish agreement only for the inputs exercised.
 

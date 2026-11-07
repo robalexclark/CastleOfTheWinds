@@ -59,10 +59,14 @@
         "e1-melee"
       ],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md",
+        "evidence/ghidra/episode-1-entity-movement/1058_1628-FUN_1058_1628.asm",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "DefaultCreatureSchedulerSelfTest"
+        "DefaultCreatureSchedulerSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1090:07a4 creature handler dispatch: account for every target and downstream action."
@@ -70,7 +74,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Full native branch and held-out validation pending."
+        "Full native branch and held-out validation pending.",
+        "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited."
       ]
     },
     {
