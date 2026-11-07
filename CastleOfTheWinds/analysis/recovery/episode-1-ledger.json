@@ -19,7 +19,7 @@
         "e1-timed-effects",
         "e1-player-expiry",
         "e1-world-expiry",
-        "e1-spawn"
+        "e1-dungeon-spawn"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
@@ -5209,10 +5209,10 @@
       ]
     },
     {
-      "id": "e1-spawn",
+      "id": "e1-dungeon-spawn",
       "nativeSegment": "1098",
       "nativeAddress": "133a",
-      "routine": "Turn-driven creature spawning",
+      "routine": "Turn-driven dungeon creature spawning",
       "entryPoints": [
         "1058:0eb6",
         "1098:133a",
@@ -5221,7 +5221,7 @@
       "callers": [
         "WorldScheduler.Advance"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-creatures"
       ],
@@ -5232,19 +5232,15 @@
         "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz"
       ],
       "owningTests": [
-        "SchedulerCompleteSelfTest",
+        "DungeonSchedulerSpawningSelfTest",
         "DungeonCreaturePopulationSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1098:133a placement and 1098:12a6 creation with scheduler-driven 1058:0eb6 spawn conditions across every valid floor type."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "61d0fd8",
       "knownDivergences": [
-        "The scheduler refuses a nonzero spawn setting unless the floor is procedural or the supported fixed level nine; other valid native floor contexts are not established.",
-        "Existing population and scheduler tests do not prove all native spawn paths or held-out multi-floor behavior.",
-        "Development spawning comparisons cover existing native-created floors3-5 at difficulties0-3; the reserved held-out turn corpus is prepared-start only and does not validate spawn-due branches or exhaust combinations."
+        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters. Fixed levels 7\u20138 have zero spawn rate. The non-dungeon nonzero-spawn metadata refusal is tracked separately."
       ]
     },
     {
@@ -5342,6 +5338,37 @@
       "dependencies": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null
+    },
+    {
+      "id": "e1-spawn-guard",
+      "nativeSegment": "1058",
+      "nativeAddress": "0eb6",
+      "routine": "Non-dungeon scheduler spawn dispatch",
+      "entryPoints": [
+        "1058:0bb0 spawn event with non-dungeon level metadata"
+      ],
+      "callers": [
+        "WorldScheduler.RequireSupported"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-calendar"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
+        "Recovery/WorldSchedulerBoundarySelfTest.cs"
+      ],
+      "owningTests": [
+        "WorldSchedulerBoundarySelfTest"
+      ],
+      "missingOperations": [
+        "1058:0eb6 spawn handling when a non-dungeon level has a nonzero spawn-table entry."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "The shipped non-dungeon levels have no nonzero spawn rate; an altered or imported state with one is refused before scheduler mutation."
+      ]
     }
   ]
 }
