@@ -1,41 +1,41 @@
 {
   "schemaVersion": 1,
   "episode": 1,
-  "reservedAfterCommit": "8fddf2b",
+  "reservedAfterCommit": "8ed1d55",
   "status": "reserved-not-generated",
   "seeds": [
-    184425505,
-    358996358,
-    698621433,
-    1025312231,
-    1216083040,
-    1294934297,
-    1322800432,
-    1497439731,
-    1552902710,
-    1666817815,
-    1755649263,
-    1779996513,
-    1830558609,
-    1866855146,
-    1925337789,
-    2199708811,
-    2393270624,
-    2463267760,
-    2678824389,
-    2686363503,
-    2696574659,
-    2712721185,
-    2947697228,
-    3368676052,
-    3412138415,
-    3643991796,
-    3707531964,
-    3735866618,
-    3834897762,
-    3881187161,
-    3914554405,
-    4084887045
+    411263855,
+    425571565,
+    427754526,
+    557763815,
+    559317126,
+    965353521,
+    1057993227,
+    1785002850,
+    1837677314,
+    1885280787,
+    1915474652,
+    1980228949,
+    2190137074,
+    2208429708,
+    2277218313,
+    2318756622,
+    2519265191,
+    2774842958,
+    2873400939,
+    2931204677,
+    3092605965,
+    3214339080,
+    3274113521,
+    3453898266,
+    3454267768,
+    3582049275,
+    3671525837,
+    3769508585,
+    3984027864,
+    4026385659,
+    4173290107,
+    4212657515
   ],
   "floors": [
     3,
@@ -44,30 +44,30 @@
   ],
   "builds": [
     {
-      "name": "balanced",
+      "name": "balanced-fresh",
       "attributes": [
-        56,
-        60,
-        56,
+        57,
+        58,
+        57,
         58
       ]
     },
     {
-      "name": "physical",
+      "name": "physical-fresh",
       "attributes": [
-        71,
-        60,
-        53,
+        72,
+        61,
+        51,
         46
       ]
     },
     {
-      "name": "mental",
+      "name": "mental-fresh",
       "attributes": [
-        44,
-        46,
+        43,
+        48,
         69,
-        71
+        70
       ]
     }
   ],
@@ -80,8 +80,8 @@
   "turnsPerTrajectory": 32,
   "policy": "Do not use these combinations to develop or tune gameplay rules. A failed case inspected during development must be retired and replaced before subsequent rule changes.",
   "limitations": [
-    "Seeds were reserved after existing rules and fixtures; prior provenance has not yet been audited.",
-    "No native states or trajectories have been generated; this is not a held-out corpus or pass result.",
-    "The initial reserved build vectors were used in development exploration and replaced before subsequent rule changes; none of the originally reserved seeds was used."
+    "The prior reservation was retired because its initial character builds were used during development and its provenance could not establish a clean held-out boundary.",
+    "This reservation supersedes the prior seed and build matrix and must remain unused until a later commit establishes the reservation.",
+    "No native states or trajectories have been generated; this is not a corpus or pass result."
   ]
 }
