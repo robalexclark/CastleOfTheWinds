@@ -1025,7 +1025,7 @@ public sealed class OpeningGameSession
     bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("02065802000000005402110069100000040000000000"));
     static bool IsWaterPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 0 &&
-        item[2..8].IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && item[10] == 0x10 && item[11..].IndexOfAnyExcept((byte)0) < 0;
+        item[2..8].IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~2) == 0 && item[10] == 0x10 && item[11..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
         item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&
@@ -1055,12 +1055,23 @@ public sealed class OpeningGameSession
         byte level = spells[index * 12 + 2];
         return BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == unchecked((ushort)(level * level * 400));
     }
-    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("011d8813000000005402110073100000010000000000"));
+    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("011d8813000000005402110073100000010000000000"));
     static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("012aa086010000005402110067100000010001000000"));
-    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000"));
-    static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
-    static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000"));
-    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
+    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
+        "0109d007000000005402320049907800ffff0000" + "00004910000001000000000000000000000000000000"));
+    static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
+        "01039001000000005402320066907800ffff0000" + "00006610000001000000000000000000000000000000"));
+    static bool IsHeroismPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
+        "010e881300000000540232003d907800ffff0000" + "00003d10000001000000000000000000000000000000"));
+    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
+        "010fd00700000000540232003c907800ceff0000" + "00003c10000032000000000000000000000000000000"));
+    static bool MatchesExceptKnowledgeBit(ReadOnlySpan<byte> item, ReadOnlySpan<byte> expected)
+    {
+        if (item.Length != expected.Length || ((item[9] ^ expected[9]) & ~2) != 0) return false;
+        for (int index = 0; index < item.Length; index++)
+            if (index != 9 && item[index] != expected[index]) return false;
+        return true;
+    }
     static bool IsSingleAttributeRestorePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] is >= 23 and <= 26 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 4000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
         item[8] == 0x54 && item[9] == 2 && item[10] == 0x11 && item[11] == 0 &&

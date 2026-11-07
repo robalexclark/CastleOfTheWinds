@@ -39,37 +39,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"011d8813000000005402110073100000010000000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
       "statement": "static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"012aa086010000005402110067100000010001000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000\"));",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000\"));",
       "ledgerId": "e1-item-record-admission",
       "expiresAt": "episode-1-items"
     },

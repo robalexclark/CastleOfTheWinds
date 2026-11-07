@@ -5407,16 +5407,11 @@
       "throw new NotSupportedException(\"Application-save nonempty window lists are not covered by native fixtures.\");"
     ],
     "Runtime/OpeningGameSession.cs": [
-      "static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000\"));",
-      "static bool IsType102Potion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000\"));",
-      "static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000\"));",
-      "static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000\"));",
       "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");",
       "static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02065802000000005402110069100000040000000000\"));",
       "static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0208e803000000005402110069100000080000000000\"));",
       "static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"0212080700000000540211003a100000010000000000\")) ||",
       "item.SequenceEqual(Convert.FromHexString(\"0226c40900000000540211003a100000020000000000\"));",
-      "static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"011d8813000000005402110073100000010000000000\"));",
       "static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"012aa086010000005402110067100000010001000000\"));",
       "static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"02049001000000005402110069100000050000000000\"));",
       "static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"020b90010000000054021100691000000b0000000000\"));",
@@ -6664,7 +6659,7 @@
         "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs": 5,
         "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs": 97,
         "Runtime/EpisodeTwoStartSession.cs": 3,
-        "Runtime/OpeningGameSession.cs": 9
+        "Runtime/OpeningGameSession.cs": 8
       },
       "reviewedRecordAdmissions": [
         {
@@ -7318,12 +7313,6 @@
         {
           "path": "Runtime/OpeningGameSession.cs",
           "statement": "item.SequenceEqual(Convert.FromHexString(\"0226c40900000000540211003a100000020000000000\"));",
-          "ledgerId": "e1-item-record-admission",
-          "expiresAt": "episode-1-items"
-        },
-        {
-          "path": "Runtime/OpeningGameSession.cs",
-          "statement": "static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"011d8813000000005402110073100000010000000000\"));",
           "ledgerId": "e1-item-record-admission",
           "expiresAt": "episode-1-items"
         },

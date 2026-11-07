@@ -23,9 +23,16 @@ public static class HealingItemUseSelfTest
             bool hrungnirAmulet = kind == 5 && subtype == 10;
             byte[] item = hrungnirAmulet ? EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref random) :
                 kind == 20 ? Kind20ItemFactoryRules.Create((byte)subtype) : ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
-            if (trace.TryGetProperty("waterKnown", out JsonElement waterKnown) && waterKnown.ValueKind == JsonValueKind.True) item[9] = 2;
+            if (trace.TryGetProperty("knowledgeByte", out JsonElement knowledgeByte) && knowledgeByte.ValueKind == JsonValueKind.Number) item[9] = knowledgeByte.GetByte();
             if (!item.SequenceEqual(nativeItem) || random != trace.GetProperty("factoryRandomAfter").GetUInt32()) throw new InvalidDataException($"Healing item kind{kind} subtype{subtype} factory record/RNG differs from native: managed={Convert.ToHexStringLower(item)}, native={Convert.ToHexStringLower(nativeItem)}.");
-            bool restoreAttributes = kind == 1 && subtype == 29 && item.SequenceEqual(Convert.FromHexString("011d8813000000005402110073100000010000000000"));
+            if (knowledgeByte.ValueKind == JsonValueKind.Number)
+            {
+                var variantSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+                ushort variantHandle = AttachItem(variantSession, games[0], item.ToArray());
+                if (!variantSession.Snapshot().Bag.Single(entry => entry.Handle == variantHandle).CanUse)
+                    throw new InvalidDataException($"Factory kind{kind}/subtype{subtype} stopped being usable when only its knowledge bit changed.");
+            }
+            bool restoreAttributes = kind == 1 && subtype == 29 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("011d8813000000005402110073100000010000000000"));
             bool singleAttributeRestore = kind == 1 && subtype is >= 23 and <= 26;
             bool attributePotion = kind == 1 && subtype is >= 34 and <= 41;
             if (kind == 1 && subtype == 29 && !restoreAttributes) throw new InvalidDataException("Potion of Restore Attributes factory record changed.");
@@ -39,17 +46,17 @@ public static class HealingItemUseSelfTest
             string[] resistanceMixtureMessages = resistanceMixture ? ResistanceMixtureMessages(games[0], trace, strongerResistance, weakerResistance) : [];
             bool invisibilityPotion = InvisibilityPotionRules.Matches(item);
             if (invisibilityPotion) CheckInvisibilityPotionFixture(games[0], trace);
-            bool trueSightPotion = kind == 1 && subtype == 9 && item.SequenceEqual(Convert.FromHexString("0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000"));
+            bool trueSightPotion = kind == 1 && subtype == 9 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000"));
             if (trueSightPotion) CheckTrueSightPotionFixture(games[0], trace);
-            bool type102Potion = kind == 1 && subtype == 3 && item.SequenceEqual(Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
+            bool type102Potion = kind == 1 && subtype == 3 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
             if (type102Potion) CheckType102PotionFixture(games[0], trace);
-            bool heroismPotion = kind == 1 && subtype == 14 && item.SequenceEqual(Convert.FromHexString("010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000"));
+            bool heroismPotion = kind == 1 && subtype == 14 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000"));
             if (heroismPotion) CheckHeroismPotionFixture(games[0], trace);
-            bool speedPotion = kind == 1 && subtype == 15 && item.SequenceEqual(Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
+            bool speedPotion = kind == 1 && subtype == 15 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
             if (speedPotion) CheckSpeedPotionFixture(games[0], trace);
             bool gainLevelPotion = kind == 1 && subtype == 42 && item.SequenceEqual(Convert.FromHexString("012aa086010000005402110067100000010001000000"));
-            bool waterPotion = kind == 1 && subtype == 0 && item.Length == 22 && item[8] == 0x50 && item[10] == 0x10 &&
-                item[0] == 1 && item[1] == 0 && item.AsSpan(2, 6).IndexOfAnyExcept((byte)0) < 0 && item.AsSpan(11).IndexOfAnyExcept((byte)0) < 0;
+            bool waterPotion = kind == 1 && subtype == 0 && item.Length == 22 && item[0] == 1 && item[1] == 0 &&
+                item.AsSpan(2, 6).IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~2) == 0 && item[10] == 0x10 && item.AsSpan(11).IndexOfAnyExcept((byte)0) < 0;
             bool healing = HealingItemRules.TryRead(item, out _, out _), resistancePotion = kind == 1 && subtype == 7 && IsBanishingFearPotion(item);
             bool levitationScroll = kind == 2 && subtype == 11 && IsLevitationScroll(item), levitation = kind == 1 && subtype == 1 && IsLevitationPotion(item) || levitationScroll;
             bool manaPotion = ManaRestorationItemRules.TryRead(item, out _, out _), curePoison = CurePoisonItemRules.Matches(item);
@@ -298,7 +305,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 139) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, water knowledge variant and resistance-mixture item-use cases missing.");
+        if (count != 144) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckGeneratedPhaseDoorScrollSessions(games[0], definitions, spells);
@@ -925,7 +932,7 @@ public static class HealingItemUseSelfTest
     static void CheckWaterPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("waterKnown").ValueKind == JsonValueKind.False);
+            candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
@@ -945,7 +952,7 @@ public static class HealingItemUseSelfTest
         if (!sessionMatches) throw new InvalidDataException("Opening session Distillation of Water differs from native text, identification, consumption, time or unchanged effect/RNG state.");
 
         JsonElement knownTrace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("waterKnown").GetBoolean());
+            candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Number && candidate.GetProperty("knowledgeByte").GetByte() == 2);
         var knownSession = new OpeningGameSession(image, [45, 45, 45, 45]); uint knownRandom = 0;
         byte[] knownItem = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), definitions, spells, ref knownRandom); knownItem[9] = 2;
         ushort knownHandle = AttachItem(knownSession, image, knownItem); var knownBefore = knownSession.Snapshot(); uint knownRng = ItemStore.Read32(knownSession.Data, 0x4eb2);
@@ -1040,7 +1047,7 @@ public static class HealingItemUseSelfTest
     static void CheckTrueSightPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 9);
+            candidate.GetProperty("subtype").GetUInt16() == 9 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 9, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
@@ -1087,7 +1094,8 @@ public static class HealingItemUseSelfTest
     static void CheckHeroismPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 14 && candidate.GetProperty("heroismInitial").GetInt32() == 0);
+            candidate.GetProperty("subtype").GetUInt16() == 14 && candidate.GetProperty("heroismInitial").GetInt32() == 0 &&
+            candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 14, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
@@ -1116,7 +1124,7 @@ public static class HealingItemUseSelfTest
     static void CheckSpeedPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 15);
+            candidate.GetProperty("subtype").GetUInt16() == 15 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 15, 1, 0), definitions, spells, ref factoryRandom);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
@@ -1613,6 +1621,13 @@ public static class HealingItemUseSelfTest
         System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 &&
         System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
         System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    static bool MatchesExceptKnowledgeBit(ReadOnlySpan<byte> item, ReadOnlySpan<byte> expected)
+    {
+        if (item.Length != expected.Length || ((item[9] ^ expected[9]) & ~2) != 0) return false;
+        for (int index = 0; index < item.Length; index++)
+            if (index != 9 && item[index] != expected[index]) return false;
+        return true;
+    }
     static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000"));
     static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
 }

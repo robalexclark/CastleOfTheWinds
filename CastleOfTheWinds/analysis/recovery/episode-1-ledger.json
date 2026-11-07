@@ -331,7 +331,8 @@
         "The scoped item audit records direct, named-array and factory-record equality tests in OpeningGameSession and InvisibilityPotionRules; it does not cover other production paths or property-based admissions.",
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
         "Ending confirmation now uses the command checkpoint. A deliberately unsupported kind-21 item tests rollback when response naming refuses after completion state changes; this is a refusal test, not native item-kind coverage.",
-        "Water potion use now accepts the factory kind1/subtype0 payload when its original empty-effect fields match, independent of the item knowledge byte; remaining exact-record item-use branches remain captured-only."
+        "Water potion use now accepts the factory kind1/subtype0 payload when its original empty-effect fields match, independent of the item knowledge byte; remaining exact-record item-use branches remain captured-only.",
+        "Water, Potion of True Sight, Potion of Wraith Form, Potion of Heroism, Potion of Speed and Potion of Restore Attributes now ignore only the native knowledge bit while retaining their factory payload checks; other item-use admissions remain captured-only."
       ]
     },
     {

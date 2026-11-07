@@ -91,7 +91,13 @@ cases = [(1, 0, 45, 45, None, None), (1, 2, 1, 100, None, None), (1, 10, 1, 100,
          (2, 5, 1, 100, None, None), (2, 31, 1, 100, None, None), (2, 5, 1, 20, None, None), (2, 31, 1, 20, None, None), (2, 31, 100, 100, None, None),
          (1, 12, 45, 45, 5, 100), (1, 12, 45, 45, 0, 30), (1, 17, 45, 45, 90, 100),
          (1, 17, 45, 45, -1, 100), (1, 28, 45, 45, 0, 10), (1, 28, 45, 45, -1, -5)]
-cases.append((1, 0, 45, 45, None, None, dict(waterKnown=True)))
+cases.append((1, 0, 45, 45, None, None, dict(knowledgeByte=2)))
+for subtype in (3, 9, 14, 15, 29):
+    variant = dict(knowledgeByte=0)
+    if subtype == 14: variant['heroismInitial'] = 0
+    if subtype == 15: variant['speedInitial'] = 100
+    if subtype == 29: variant['modifiers'] = [0, 0, 0, 0]
+    cases.append((1, subtype, 45, 45, None, None, variant))
 cases.extend([
     ((1, 11, 45, 45, None, None), [], []),
     ((1, 11, 45, 45, None, None), [(1, 32, 6, 7, 8), (2, 32, 9, 10, 11), (3, 32, 12, 13, 14)], [(1, 32, 15, 16, 17), (2, 32, 18, 19, 20)]),
@@ -177,7 +183,7 @@ for case in cases:
     heroism_case = extra if isinstance(extra, dict) and 'heroismInitial' in extra else None
     speed_case = extra if isinstance(extra, dict) and 'speedInitial' in extra else None
     gain_level_case = extra if isinstance(extra, dict) and extra.get('gainLevel') else None
-    water_known_case = bool(isinstance(extra, dict) and extra.get('waterKnown'))
+    knowledge_byte = extra.get('knowledgeByte') if isinstance(extra, dict) else None
     amulet_case = isinstance(extra, dict) and extra.get('amulet')
     shield_layers = extra if isinstance(extra, int) else 0
     cpu.mem_write(0, memory); native['heap'].clear(); native['heap'].update(copy.deepcopy(heap)); native['next_handle'] = next_handle
@@ -192,7 +198,7 @@ for case in cases:
     factory_mode = 6 if amulet_case else 32 if kind == 20 else 64
     factory_level = 8 if amulet_case else 6 if kind == 20 else 0
     call(14, 0x07c2, [factory_mode, subtype, kind, factory_level]); item = cpu.reg_read(UC_X86_REG_AX)
-    if water_known_case: cpu.mem_write(0xd0000 + native['heap'][item][0] + 9, b'\x02')
+    if knowledge_byte is not None: cpu.mem_write(0xd0000 + native['heap'][item][0] + 9, bytes((knowledge_byte,)))
     factory_random_after = dword(0x4eb2)
     call(14, 0x0162, [1, 0xffff, bag, item]); assert cpu.reg_read(UC_X86_REG_AX) == 1
     cpu.mem_write(0xd0000 + player_pointer + 0x3f, struct.pack('<H', bag))
@@ -424,7 +430,7 @@ for case in cases:
     slow_after_handle, fast_after_handle = word(0x504), word(0x506)
     slow_after_hex = record(slow_after_handle).hex() if slow_after_handle else None
     fast_after_hex = record(fast_after_handle).hex() if fast_after_handle else None
-    traces.append(dict(kind=kind, subtype=subtype, waterKnown=water_known_case, factoryRandomBefore=factory_random_before, factoryRandomAfter=factory_random_after,
+    traces.append(dict(kind=kind, subtype=subtype, knowledgeByte=knowledge_byte, factoryRandomBefore=factory_random_before, factoryRandomAfter=factory_random_after,
                        playerLevelBefore=level_before_use, playerLevelAfter=word(0x4d04),
                        experienceBefore=experience_before_use, experienceAfter=dword(0x4d06),
                        bestExperienceBefore=best_experience_before_use, bestExperienceAfter=dword(0x4d0a),
