@@ -9,12 +9,14 @@ from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
 from check_recovery_ledger import ROOT, validate
-from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions
+from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
     def setUp(self):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
+        self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},
+                        'e2-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1040:0bb6']}}
 
     def test_ledger_rejects_invalid_status_missing_operation_and_missing_test(self):
         for field, value in [('status', 'finished'), ('missingOperations', []),
@@ -94,24 +96,32 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_new_refusal_outside_initial_scope_requires_ledger(self):
         old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}
-        check_new_guards(old, old, {'e1-calendar'})
+        check_new_guards(old, old, self.entries)
         line = 'throw new NotSupportedException("New callback");'
         with self.assertRaises(ValueError):
-            check_new_guards({'New.cs': [line]}, old, {'e1-calendar'})
-        check_new_guards({'New.cs': [line + ' // recovery-guard: e1-calendar']}, old, {'e1-calendar'})
+            check_new_guards({'New.cs': [line]}, old, self.entries)
+        check_new_guards({'New.cs': [line + ' // recovery-guard: e1-calendar']}, old, self.entries)
+        split = list(guards('throw\n  new\n  NotSupportedException("New callback");'))
+        with self.assertRaises(ValueError):
+            check_new_guards({'New.cs': split}, old, self.entries)
 
     def test_guard_must_reference_existing_entry(self):
         line = 'throw new NotSupportedException("Missing callback");'
         for suffix in ('', ' // recovery-guard: e1-absent'):
             with self.assertRaises(ValueError):
-                check_guards(line + suffix, {'e1-calendar'})
-        check_guards(line + ' // recovery-guard: e1-calendar', {'e1-calendar'})
+                check_guards(line + suffix, self.entries)
+        check_guards(line + ' // recovery-guard: e1-calendar', self.entries)
         shared = line + ' // recovery-guard: e1-calendar, e2-calendar'
-        check_guards(shared, {'e1-calendar', 'e2-calendar'})
+        check_guards(shared, self.entries)
         with self.assertRaises(ValueError):
-            check_guards(shared, {'e1-calendar'})
+            check_guards(shared, {'e1-calendar': self.entries['e1-calendar']})
         with self.assertRaises(ValueError):
-            check_guards(line + ' // recovery-guard: e1-calendar, e1-calendar', {'e1-calendar'})
+            check_guards(line + ' // recovery-guard: e1-calendar, e1-calendar', self.entries)
+        for change in ({'status': 'general'}, {'missingOperations': []}, {'owner': ''}):
+            entries = copy.deepcopy(self.entries)
+            entries['e1-calendar'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_guards(line + ' // recovery-guard: e1-calendar', entries)
 
 
 class ValidationBudgetTest(unittest.TestCase):

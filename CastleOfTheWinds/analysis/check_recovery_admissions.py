@@ -13,6 +13,7 @@ PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixt
                      r'SequenceEqual\s*\(\s*Convert\.FromHexString\s*\(|\bRecord\s*=\s*Convert\.FromHexString\s*\(|'
                      r'GetManifestResourceStream|RecoveryEvidenceAccess\s*\.\s*Open\s*\(|evidence[/\\]|'
                      r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
+GUARD = re.compile(r'\bthrow\s+new\s+NotSupportedException\b')
 
 
 def candidates(text):
@@ -44,30 +45,39 @@ def check_admissions(actual, allowed):
         require(not extra, f'New production admission/evidence candidates in {path}: {list(extra)}')
 
 
-def check_guards(text, ids):
-    for line in text.splitlines():
-        if 'throw new NotSupportedException' not in line or line.lstrip().startswith('//'):
-            continue
+def guards(text):
+    # A newline between C# tokens must not hide a new refusal from the ratchet.
+    for match in GUARD.finditer(text):
+        start = text.rfind('\n', 0, match.start()) + 1
+        end = text.find('\n', match.end())
+        line = text[start:end if end != -1 else len(text)].strip()
+        if not line.startswith('//'):
+            yield GUARD.sub('throw new NotSupportedException', line)
+
+
+def check_guards(text, entries):
+    for line in guards(text):
         match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+(?:, e[12]-[a-z0-9-]+)*)\s*$', line)
         referenced = match[1].split(', ') if match else []
-        require(referenced and set(referenced) <= ids and len(referenced) == len(set(referenced)),
-                'Guard needs existing recovery ledger IDs: ' + line.strip())
+        require(referenced and set(referenced) <= entries.keys() and len(referenced) == len(set(referenced)) and
+                all(entries[id]['status'] != 'general' and entries[id]['missingOperations'] and entries[id]['owner']
+                    for id in referenced),
+                'Guard needs owned, unresolved recovery ledger operations: ' + line.strip())
 
 
 def guard_inventory():
     result = {}
     for path in production_paths():
-        lines = [line.strip() for line in path.read_text().splitlines()
-                 if 'throw new NotSupportedException' in line and not line.lstrip().startswith('//')]
+        lines = list(guards(path.read_text()))
         if lines:
             result[str(path.relative_to(ROOT))] = lines
     return result
 
 
-def check_new_guards(actual, previous, ids):
+def check_new_guards(actual, previous, entries):
     for path, lines in actual.items():
         for line in (collections.Counter(lines) - collections.Counter(previous.get(path, []))):
-            check_guards(line, ids)
+            check_guards(line, entries)
 
 
 
@@ -115,12 +125,12 @@ def main():
     for expansion in baseline.get('detectionExpansions', []):
         check_record_admissions(expansion, entries, {path: (ROOT / path).read_text() for path in expansion.get('added', {})})
     ids = set(entries)
-    check_new_guards(guard_inventory(), baseline['guards'], ids)
+    check_new_guards(guard_inventory(), baseline['guards'], entries)
     scope = json.loads((folder / 'guard-scope.json').read_text())
     require(scope['files'], 'Empty guard scope')
     for path, entry in scope['files'].items():
         require(entry in ids, f'Unknown scope entry: {entry}')
-        check_guards((ROOT / path).read_text(), ids)
+        check_guards((ROOT / path).read_text(), entries)
     print('PASS admission ratchet, new refusal guards and scoped references (full audit pending)')
 
 

@@ -41,6 +41,10 @@ covers the files in `guard-scope.json`. Player and world expiry are distinct
 Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls.
 The shared player-expiry queue's guards cite Episode I and Episode II entries
 as appropriate; its shared preflight cites both.
+For enforced guards, each referenced entry must have an owner and a named
+missing operation and must not be marked general. The check recognizes
+whitespace and line breaks between `throw`, `new` and `NotSupportedException`;
+other refusal forms still require semantic audit.
 Full production guard accounting and operation-specific exception review remain
 Phase 0/milestone work. The current controls must not be described as satisfying
 those requirements already.
