@@ -19,6 +19,8 @@ public static class OpeningSessionSelfTest
         RuneRefusalRestoresPlayerInput(games[0]);
         RefusedInputRestoresStoryQueue(games[0]);
         RuneRefusalRestoresInventoryCommands(games[0]);
+        RuneRefusalRestoresCastingCommands(games[0]);
+        RuneRefusalRestoresAnimationContinuation(games[0]);
         uint seed = 0x12345678; int steps = 0, filtered = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         while (steps < 4096)
@@ -199,6 +201,68 @@ public static class OpeningSessionSelfTest
             beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
             "Unsupported floor item changed movement, time, map objects or retained records.");
     }
+    static void RuneRefusalRestoresAnimationContinuation(NeImage image)
+    {
+        var clock = new MutableClock(new DateTimeOffset(2020, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: clock);
+        ItemStore.Put(session.Data, 0xb6, 1);
+        var casting = session.CastSpell(0).Casting ?? throw new InvalidDataException("Healing animation did not start.");
+        session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
+        for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        byte[] beforeData = session.Data.ToArray();
+        var beforeItems = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        clock.Advance(TimeSpan.FromSeconds(2));
+        NotSupportedException? refusal = null;
+        try { session.AdvanceCast(casting.Id, casting.Sequence); } catch (NotSupportedException error) { refusal = error; }
+        var pending = session.Snapshot().Casting;
+        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+                session.Data.SequenceEqual(beforeData) && beforeItems.Count == session.ItemRecords.Count &&
+                beforeItems.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                pending?.Id == casting.Id && pending.Sequence == casting.Sequence,
+            "Refused animation completion changed casting, game or heap state.");
+        ItemStore.Put(session.Data, 0x4e1e, 0);
+        Require(session.AdvanceCast(casting.Id, casting.Sequence).Casting is null,
+            "Animation continuation was not restored after refusal.");
+    }
+
+    static void RuneRefusalRestoresCastingCommands(NeImage image)
+    {
+        foreach (bool targetSpell in new[] { false, true })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: targetSpell ? 2 : 0);
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+            byte[] data = levels.World.Player.Data;
+            ItemStore.Put(data, 0x4d00, 100); ItemStore.Put(data, 0x4d02, 100);
+            Guid targetId = default;
+            if (targetSpell)
+                targetId = session.CastSpell(2).Casting?.Id ?? throw new InvalidDataException("Light did not request a target.");
+            else data[0x63e + 11 * 12] = 1;
+            data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
+            for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+            byte[] beforeData = data.ToArray(); ushort beforeNext = items.NextHandle;
+            var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var beforeCasting = session.Snapshot().Casting;
+            NotSupportedException? refusal = null;
+            try
+            {
+                if (targetSpell) session.TargetSpell(targetId, data[0x4d1d], data[0x4d1c]);
+                else session.CastSpell(11);
+            }
+            catch (NotSupportedException error) { refusal = error; }
+            Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
+                "Casting did not reach the unsupported Rune transition.");
+            var afterCasting = session.Snapshot().Casting;
+            Require(session.Data.SequenceEqual(beforeData) && items.NextHandle == beforeNext &&
+                    beforeItems.Count == items.Records.Count && beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                    beforeObjects.Count == levels.World.MapObjects.Count && beforeObjects.All(pair => levels.World.MapObjects.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                    (beforeCasting is null ? afterCasting is null : afterCasting?.Id == beforeCasting.Id && afterCasting.Phase == beforeCasting.Phase),
+                "Refused casting changed game, heap, map or casting state.");
+        }
+    }
+
     static void RuneRefusalRestoresInventoryCommands(NeImage image)
     {
         foreach (string command in new[] { "drop", "equip", "use" })
@@ -294,6 +358,13 @@ public static class OpeningSessionSelfTest
     {
         public override DateTimeOffset GetUtcNow() => now;
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+    sealed class MutableClock(DateTimeOffset now) : TimeProvider
+    {
+        DateTimeOffset current = now;
+        public override DateTimeOffset GetUtcNow() => current;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+        public void Advance(TimeSpan elapsed) => current += elapsed;
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

@@ -517,6 +517,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (Word(0x5ae) != 2 || !items.Contents(items.PlayerSlot(13)).Contains(handle))
                 throw new ArgumentException("Select an item in your bag at the identification service.", nameof(handle));
@@ -526,12 +528,15 @@ public sealed class OpeningGameSession
             uint fee = merchantIdentification.Value.Fee;
             string prompt = string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", fee, " ", OriginalTextRecovery.Read(image, 0x250));
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot ResolveIdentification(bool proceed)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             var pending = merchantIdentification ?? throw new ArgumentException("No merchant identification prompt is open.");
             merchantIdentification = null;
             if (!proceed) return SnapshotCore("");
@@ -543,6 +548,7 @@ public sealed class OpeningGameSession
             if (MerchantIdentificationRules.Apply(item, Data) != (item[0] <= 4 ? 1 : 0))
                 throw new InvalidDataException("Native identification return differs from the recovered item kind.");
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot Sell(ushort handle)
@@ -1105,18 +1111,23 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before drinking from a fountain.");
             levels.ClearMessages(); var messages = levels.DrinkFromFountain();
             if (levels.HasClairvoyanceTarget)
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: 6);
             return SnapshotCore(string.Join("\r\n", messages));
+            });
         }
     }
     public OpeningSnapshot CloseMerchant()
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if (Word(0x5ae) > 7) throw new ArgumentException("No supported merchant is open.");
             byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
@@ -1124,6 +1135,7 @@ public sealed class OpeningGameSession
             world.Player.Data[0x4eb6] = 1;
             ushort action = Word(0x32c); ItemStore.Put(world.Player.Data, 0x32c, 0);
             return action is >= 1 and <= 8 ? Move(action) : SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot CloseStory()
@@ -1217,6 +1229,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             RequireInput();
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
@@ -1233,12 +1247,15 @@ public sealed class OpeningGameSession
             }
             else return SnapshotCore(BeginCasting(castId, index, false, itemHandle) ?? "");
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot ConfirmCast(Guid castId, bool proceed)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if (casting is not { Phase: "confirmation" } pending || pending.Id != castId)
                 throw new ArgumentException("No matching casting confirmation is pending.");
             casting = null;
@@ -1246,6 +1263,7 @@ public sealed class OpeningGameSession
             try { message = BeginCasting(castId, pending.SpellIndex, proceed, pending.ItemHandle); }
             catch { casting = pending; throw; }
             return SnapshotCore(message ?? "");
+            });
         }
     }
     string? BeginCasting(Guid castId, int index, bool proceed, ushort? itemHandle = null)
@@ -1324,6 +1342,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x), "Choose a tile inside the map.");
             var target = new MapPosition((short)x, (short)y);
             if ((casting is null || casting is { Phase: "animation", SpellIndex: 3 or 7 or 13 or 15 or 16 } active && active.Id == castId) && completedTargetCast == castId && completedTargetPosition == target) return SnapshotCore("");
@@ -1351,17 +1371,21 @@ public sealed class OpeningGameSession
             }
             completedTargetCast = castId; completedTargetPosition = target;
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot CancelTarget(Guid castId)
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if (casting is null && completedTargetCast == castId && completedTargetPosition is null) return SnapshotCore("");
             if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
             if (pending.SpellIndex == 2) levels.CancelLightTarget(); else if (pending.SpellIndex == 6) levels.CancelClairvoyanceTarget(); else if (pending.SpellIndex == 7) levels.CancelColdBoltTarget(); else if (pending.SpellIndex == 13) levels.CancelColdBallTarget(); else if (pending.SpellIndex == 15) levels.CancelFireBoltTarget(); else if (pending.SpellIndex == 16) levels.CancelLightningBoltTarget(); else levels.CancelMagicArrowTarget(); casting = null; completedTargetCast = castId; completedTargetPosition = null;
             return SnapshotCore("");
+            });
         }
     }
     public async Task<OpeningSnapshot> AdvanceCastAsync(Guid castId, int sequence)
@@ -1385,6 +1409,8 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if (casting is null && completedCast == castId && completedSequence == sequence) return SnapshotCore("");
             if (casting is not { Phase: "animation" } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell animation is pending.");
@@ -1400,6 +1426,7 @@ public sealed class OpeningGameSession
                 if (casting is null) { completedCast = castId; completedSequence = sequence; }
             }
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot Snapshot() { lock (gate) return SnapshotCore(""); }
