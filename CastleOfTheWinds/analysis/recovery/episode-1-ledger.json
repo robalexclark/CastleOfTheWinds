@@ -39,7 +39,8 @@
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "State-input turn drivers compare existing default-creature states with ordered native RNG draws; held-out multi-floor corpus and full presentation-shim audit remain pending.",
-        "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory."
+        "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory.",
+        "Queued action 0x39 now performs scheduler preflight before clearing the queued action; later callback refusals still require a complete atomicity audit."
       ]
     },
     {

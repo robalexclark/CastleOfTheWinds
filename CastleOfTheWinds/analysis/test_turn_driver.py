@@ -180,6 +180,19 @@ class TurnDriverTest(unittest.TestCase):
             self.managed.stdin.flush()
             self.assertIn('error', json.loads(self.managed.stdout.readline()))
 
+    def test_queued_turn_preflight_refusal_preserves_state(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<HH', data, 0x32c, 0x39, 25)
+        struct.pack_into('<5H', data, 0x4de0, 1, 1, 1, 0, 0)
+        state['data'] = data.hex()
+        response = self.managed_step(dict(state=state, input=dict(elapsed=25, stop=False)))
+        self.assertIn('world-effect callback', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+        self.assertEqual(response['messages'], [])
+        self.assertEqual(response['evidenceReads'], [])
+
     def test_bad_batch_row_does_not_terminate_managed_driver(self):
         self.managed.stdin.write('{}\n')
         self.managed.stdin.flush()
