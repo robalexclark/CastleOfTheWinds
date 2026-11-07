@@ -338,16 +338,22 @@ class TurnDriverTest(unittest.TestCase):
             native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
     def test_player_expiry_type38_adds_parameter_with_word_wrapping(self):
-        for initial, parameter in ((0, 0), (1, 1), (0x7fff, 1), (0xfffe, 3), (0xffff, 0x8000)):
-            with self.subTest(initial=initial, parameter=parameter):
+        for initial, parameter, arg0, arg1, elapsed in (
+            (0, 0, 0, 0, 600), (1, 1, 0, 0, 600),
+            (0x7fff, 1, 0x4321, 0x8765, 600),
+            (0xfffe, 3, 0x1234, 0x5678, 600),
+            (0xffff, 0x8000, 0xabcd, 0xef01, 600),
+            (0x1000, 0x7fff, 0xffff, 1, 1200)):
+            with self.subTest(initial=initial, parameter=parameter, arg0=arg0, arg1=arg1, elapsed=elapsed):
                 state = dict(self.traces[0]['before'])
                 data = bytearray.fromhex(state['data'])
                 struct.pack_into('<H', data, 0x4d0e, initial)
-                struct.pack_into('<5H', data, 0x4e1e, 1, 0x38, parameter, 0x4321, 0x8765)
+                struct.pack_into('<5H', data, 0x4e1e, 1, 0x38, parameter, arg0, arg1)
                 state['data'] = data.hex()
-                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                native, managed = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
                 actual = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4d0e)[0]
                 self.assertEqual(actual, (initial + parameter) & 0xffff)
+                self.assertIsNone(managed['unsupported'])
 
     def test_player_expiry_type3a_reveals_native_region(self):
         for x, y, parameter in ((1, 1, 1), (1, 14, 1), (31, 1, 1), (31, 14, 1),

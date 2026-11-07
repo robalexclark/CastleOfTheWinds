@@ -1972,23 +1972,23 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.asm"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x38 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x38 ordinary-expiry callback: add parameter to player defense with word wrapping for valid current and pending queue records."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native ordinary-expiry semantics are implemented as wrapping word addition and ignore Arg0/Arg1. Current-entry differential coverage passes across carry/wrap and varied words; valid pending-queue promotion is not yet covered."
       ]
     },
     {
