@@ -21,6 +21,7 @@ public static class OpeningSessionSelfTest
         RuneRefusalRestoresInventoryCommands(games[0]);
         RuneRefusalRestoresCastingCommands(games[0]);
         RuneRefusalRestoresAnimationContinuation(games[0]);
+        RuneRefusalRestoresSpellChoice(games[0]);
         uint seed = 0x12345678; int steps = 0, filtered = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         while (steps < 4096)
@@ -201,6 +202,31 @@ public static class OpeningSessionSelfTest
             beforeObjects.Count == objects.Count && beforeObjects.All(pair => objects.TryGetValue(pair.Key, out var record) && record.SequenceEqual(pair.Value)),
             "Unsupported floor item changed movement, time, map objects or retained records.");
     }
+    static void RuneRefusalRestoresSpellChoice(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", privateInstance)!.GetValue(session)!;
+        levels.AwardExperienceToNextLevel(() => { levels.AdvanceTurns(100); });
+        var choice = session.Snapshot().SpellChoice ?? throw new InvalidDataException("Level-up did not offer a spell choice.");
+        int selected = choice.Choices[0].Index;
+        session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
+        for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        byte[] beforeData = session.Data.ToArray();
+        var beforeItems = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        NotSupportedException? refusal = null;
+        try { session.ChooseSpell(selected); } catch (NotSupportedException error) { refusal = error; }
+        var pending = session.Snapshot().SpellChoice;
+        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+                session.Data.SequenceEqual(beforeData) && beforeItems.Count == session.ItemRecords.Count &&
+                beforeItems.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
+                pending is not null && pending.Choices.Select(value => value.Index).SequenceEqual(choice.Choices.Select(value => value.Index)),
+            "Refused spell choice changed game, heap or pending choices.");
+        ItemStore.Put(session.Data, 0x4e1e, 0);
+        Require(session.ChooseSpell(selected).SpellChoice is null,
+            "Spell choice continuation was not restored after refusal.");
+    }
+
     static void RuneRefusalRestoresAnimationContinuation(NeImage image)
     {
         var clock = new MutableClock(new DateTimeOffset(2020, 1, 1, 12, 0, 0, TimeSpan.Zero));

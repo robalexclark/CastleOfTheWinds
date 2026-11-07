@@ -1218,11 +1218,14 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
+            return AtomicCommand(() =>
+            {
             if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
             if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);
             return SnapshotCore("");
+            });
         }
     }
     public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)

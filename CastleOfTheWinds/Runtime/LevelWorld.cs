@@ -1316,6 +1316,7 @@ internal sealed class LevelWorld
         var savedDiskCache = diskCache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
+        var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
@@ -1339,6 +1340,7 @@ internal sealed class LevelWorld
             diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);
             nextCacheHandle = savedNextCache; nextDiskCacheToken = savedNextDiskCache;
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
+            if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             throw;
         }

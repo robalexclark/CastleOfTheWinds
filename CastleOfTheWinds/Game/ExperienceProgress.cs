@@ -13,6 +13,13 @@ public sealed class ExperienceProgress
     public ushort Level => Word(0x4d04);
     public IReadOnlyList<int> Choices => Array.AsReadOnly(choices);
 
+    internal (int[] Choices, bool Complete) Checkpoint() => (choices.ToArray(), IsComplete);
+    internal void Restore((int[] Choices, bool Complete) checkpoint)
+    {
+        choices = checkpoint.Choices;
+        IsComplete = checkpoint.Complete;
+    }
+
     public ExperienceProgress(byte[] data, uint award, Action<ExperienceRequest> notify)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
