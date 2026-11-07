@@ -1,0 +1,97 @@
+"""Small regressions for the recovery gates; no game captures are generated."""
+import copy
+import io
+import json
+import unittest
+import subprocess
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+import validate_recovery
+from check_recovery_ledger import ROOT, validate
+from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards
+
+
+class RecoveryGatesTest(unittest.TestCase):
+    def setUp(self):
+        self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
+
+    def test_ledger_rejects_invalid_status_missing_operation_and_missing_test(self):
+        for field, value in [('status', 'finished'), ('missingOperations', []),
+                             ('owningTests', ['MissingSelfTest']), ('nativeAddress', 'unknown')]:
+            with self.subTest(field=field):
+                bad = copy.deepcopy(self.ledger)
+                bad['entries'][0][field] = value
+                with self.assertRaises(ValueError):
+                    validate(bad)
+
+    def test_ledger_rejects_missing_fields_duplicate_ids_and_unverified_generality(self):
+        for change in ('field', 'duplicate', 'general'):
+            bad = copy.deepcopy(self.ledger)
+            if change == 'field':
+                del bad['entries'][0]['owner']
+            elif change == 'duplicate':
+                bad['entries'].append(bad['entries'][0])
+            else:
+                bad['entries'][0]['status'] = 'general'
+                bad['entries'][0]['missingOperations'] = []
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(bad)
+
+    def test_admission_growth_and_duplicates_fail_but_removal_passes(self):
+        line = 'if (seed == 123) throw new NotSupportedException();'
+        allowed = {'Game.cs': [line]}
+        check_admissions({}, allowed)
+        check_admissions(allowed, allowed)
+        for actual in ({'New.cs': [line]}, {'Game.cs': [line, line]}):
+            with self.assertRaises(ValueError):
+                check_admissions(actual, allowed)
+
+    def test_hash_seed_oracle_and_captured_position_are_candidates(self):
+        for line in ['if (seed == 3) return;', 'if (capturedPosition == position) return;',
+                     'Load("evidence/ghidra/world.json");', 'GetManifestResourceStream(name);',
+                     'const string key = "' + 'a' * 64 + '";']:
+            with self.subTest(line=line):
+                self.assertEqual(candidates(line), [line])
+        self.assertEqual(candidates('// Native evidence/ghidra reference'), [])
+
+    def test_new_refusal_outside_initial_scope_requires_ledger(self):
+        old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}
+        check_new_guards(old, old, {'e1-calendar'})
+        line = 'throw new NotSupportedException("New callback");'
+        with self.assertRaises(ValueError):
+            check_new_guards({'New.cs': [line]}, old, {'e1-calendar'})
+        check_new_guards({'New.cs': [line + ' // recovery-guard: e1-calendar']}, old, {'e1-calendar'})
+
+    def test_guard_must_reference_existing_entry(self):
+        line = 'throw new NotSupportedException("Missing callback");'
+        for suffix in ('', ' // recovery-guard: e1-absent'):
+            with self.assertRaises(ValueError):
+                check_guards(line + suffix, {'e1-calendar'})
+        check_guards(line + ' // recovery-guard: e1-calendar', {'e1-calendar'})
+
+
+class ValidationBudgetTest(unittest.TestCase):
+    def test_timeout_is_failure_and_writes_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'analysis/recovery').mkdir(parents=True)
+            (root / 'bin/Release').mkdir(parents=True)
+            (root / 'analysis/recovery/suite-budgets.json').write_text(
+                json.dumps({'limitsSeconds': {'default': 0.01}}))
+            outcomes = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 0),
+                        subprocess.TimeoutExpired(['dotnet'], 0.01)]
+            with patch.object(validate_recovery, 'ROOT', root), \
+                 patch('sys.argv', ['validate_recovery.py']), \
+                 patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
+                 patch('sys.stdout', new_callable=io.StringIO), \
+                 patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(validate_recovery.main(), 1)
+                self.assertEqual(run.call_args.kwargs['cwd'], root)
+            report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
+            self.assertEqual(report['exitCode'], 1)
+            self.assertFalse(report['withinBudget'])
+
+
+if __name__ == '__main__':
+    unittest.main()

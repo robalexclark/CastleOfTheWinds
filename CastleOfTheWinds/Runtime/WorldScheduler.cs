@@ -10,7 +10,7 @@ internal static class WorldScheduler
         ushort Word(int offset) => ItemStore.Word(data, offset);
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
         bool dungeon = world.SupportsDungeonSpawning(Word(0x96));
-        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration.");
+        if (spawn != 0 && !dungeon) throw new NotSupportedException("This turn requires dungeon-spawning integration."); // recovery-guard: e1-calendar
         WorldEffectQueue.RequireSupported(data, items);
         PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);
@@ -21,7 +21,7 @@ internal static class WorldScheduler
         {
             byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
             if (!world.UsesSupportedEntityHandler(entity[1]))
-                throw new NotSupportedException("This creature needs additional turn handlers.");
+                throw new NotSupportedException("This creature needs additional turn handlers."); // recovery-guard: e1-calendar
             world.RequireEntityMeleeSupported(entity);
         }
     }
@@ -29,7 +29,7 @@ internal static class WorldScheduler
     // shortcut: only recovered handlers and effect tuples run; add remaining AI/effects after their native traces.
     public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity)
     {
-        if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time.");
+        if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
         if (elapsed == 0) return new(0, 0, true);

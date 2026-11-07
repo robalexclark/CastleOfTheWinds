@@ -1,0 +1,89 @@
+"""Reject growth of known production admission patterns and check scoped guard references.
+
+This syntactic ratchet supplements native differential tests and source review;
+it is not a proof that arbitrary code contains no captured-state admission.
+"""
+import collections
+import json
+import re
+from pathlib import Path
+from check_recovery_ledger import ROOT, require
+
+PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixture|'
+                     r'GetManifestResourceStream|evidence[/\\]|'
+                     r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
+
+
+def candidates(text):
+    # Ignore source attribution comments; they do not load evidence or restrict admission.
+    return [line.strip() for line in text.splitlines()
+            if not line.lstrip().startswith('//') and PATTERN.search(line)]
+
+
+def production_paths():
+    paths = [ROOT / 'Program.cs', ROOT / 'CastleOfTheWinds.csproj']
+    for folder in ('Game', 'Runtime', 'Recovery'):
+        paths.extend((ROOT / folder).rglob('*.cs'))
+    return sorted(path for path in paths
+                  if not (path.parent == ROOT / 'Recovery' and 'SelfTest' in path.name))
+
+
+def inventory():
+    result = {}
+    for path in production_paths():
+        lines = candidates(path.read_text())
+        if lines:
+            result[str(path.relative_to(ROOT))] = lines
+    return result
+
+
+def check_admissions(actual, allowed):
+    for path, lines in actual.items():
+        extra = collections.Counter(lines) - collections.Counter(allowed.get(path, []))
+        require(not extra, f'New production admission/evidence candidates in {path}: {list(extra)}')
+
+
+def check_guards(text, ids):
+    for line in text.splitlines():
+        if 'throw new NotSupportedException' not in line or line.lstrip().startswith('//'):
+            continue
+        match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+)\s*$', line)
+        require(match and match[1] in ids, 'Guard needs an existing recovery ledger ID: ' + line.strip())
+
+
+def guard_inventory():
+    result = {}
+    for path in production_paths():
+        lines = [line.strip() for line in path.read_text().splitlines()
+                 if 'throw new NotSupportedException' in line and not line.lstrip().startswith('//')]
+        if lines:
+            result[str(path.relative_to(ROOT))] = lines
+    return result
+
+
+def check_new_guards(actual, previous, ids):
+    for path, lines in actual.items():
+        for line in (collections.Counter(lines) - collections.Counter(previous.get(path, []))):
+            check_guards(line, ids)
+
+
+def main():
+    folder = ROOT / 'analysis/recovery'
+    baseline = json.loads((folder / 'admission-baseline.json').read_text())
+    require(baseline['expiresAt'] == 'episode-1-turns', 'Admission baseline expiry changed')
+    require(not baseline['reviewComplete'], 'Replace candidate inventory with reviewed operation exceptions before marking complete')
+    check_admissions(inventory(), baseline['candidates'])
+    ids = set()
+    for path in folder.glob('episode-*-ledger.json'):
+        ids.update(entry['id'] for entry in json.loads(path.read_text())['entries'])
+    check_new_guards(guard_inventory(), baseline['guards'], ids)
+    scope = json.loads((folder / 'guard-scope.json').read_text())
+    require(scope['files'], 'Empty guard scope')
+    for path, entry in scope['files'].items():
+        require(entry in ids, f'Unknown scope entry: {entry}')
+        check_guards((ROOT / path).read_text(), ids)
+    print('PASS admission ratchet, new refusal guards and scoped references (full audit pending)')
+
+
+if __name__ == '__main__':
+    main()

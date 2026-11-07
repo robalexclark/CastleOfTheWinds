@@ -1,0 +1,8 @@
+{
+  "note": "Initial enforced slice; whole-production guard accounting remains incomplete.",
+  "files": {
+    "Runtime/WorldScheduler.cs": "e1-calendar",
+    "Runtime/EntityMeleeActions.cs": "e1-melee",
+    "Runtime/TimedDamageQueue.cs": "e1-timed-effects"
+  }
+}

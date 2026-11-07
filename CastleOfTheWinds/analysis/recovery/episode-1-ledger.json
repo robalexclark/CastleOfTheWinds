@@ -14,15 +14,18 @@
         "LevelWorld.AdvanceTurns"
       ],
       "status": "stub",
-      "dependencies": [],
+      "dependencies": [
+        "e1-creatures",
+        "e1-timed-effects"
+      ],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest"
       ],
       "missingOperations": [
-        "Audit all calendar callbacks, mixed queues and rollover."
+        "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -42,15 +45,17 @@
         "WorldScheduler"
       ],
       "status": "stub",
-      "dependencies": [],
+      "dependencies": [
+        "e1-melee"
+      ],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest"
       ],
       "missingOperations": [
-        "Enumerate native custom-handler dispatch and downstream actions."
+        "1090:07a4 creature handler dispatch: account for every target and downstream action."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -72,13 +77,13 @@
       "status": "stub",
       "dependencies": [],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest"
       ],
       "missingOperations": [
-        "Recover remaining special attack and narration dispatch cases."
+        "1090:224c special attack effect dispatch and 1090:21b4 attack narration cases."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -100,13 +105,13 @@
       "status": "stub",
       "dependencies": [],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
       ],
       "owningTests": [
         "TimedEffectSelfTest"
       ],
       "missingOperations": [
-        "Enumerate effect callback cases and indirect queue producers."
+        "1080:070a timed-effect callback dispatch and indirect producers of 1080:03e0 queue entries."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,

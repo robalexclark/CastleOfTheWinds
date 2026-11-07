@@ -1,0 +1,13 @@
+{
+  "limitsSeconds": {
+    "default": 76.09,
+    "contract": 76.09,
+    "regression": 76.09,
+    "evidence": 254.08,
+    "all": 254.08
+  },
+  "defaultBaselineSeconds": 60.87,
+  "fullBaselineSeconds": 203.26,
+  "headroomPercent": 25,
+  "notes": "Default measured after classification on the recovery workstation. Full baseline is baseline-20261107. Contract/regression share the default ceiling; evidence shares the full ceiling. Increases require an explicit decision; validation never rewrites limits. Build time is excluded."
+}

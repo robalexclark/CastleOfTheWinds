@@ -16,10 +16,10 @@ internal static class EntityMeleeActions
         if (entries == 0 || entity.Length < 34 + entries * 4) throw new InvalidDataException("Creature has no complete attack descriptors.");
         for (int i = 0; i < entries; i++)
         {
-            if (!EntityAttackTextRecovery.IsNarrated(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery.");
+            if (!EntityAttackTextRecovery.IsNarrated(entity[35 + i * 4])) throw new NotSupportedException("This creature attack needs additional message recovery."); // recovery-guard: e1-melee
             var classification = AttackClassificationRules.Classify(entity[34 + i * 4], entity[35 + i * 4], mapping, resistances);
             if (classification.Route == AttackDamageRoute.Special && !IsRecoveredSpecial(entity[35 + i * 4]))
-                throw new NotSupportedException("This creature requires special attack or immunity integration.");
+                throw new NotSupportedException("This creature requires special attack or immunity integration."); // recovery-guard: e1-melee
         }
     }
     // shortcut: status refresh and screen/audio presentation remain shims; Ghidra and native fixtures cover all36 attack indices.
@@ -36,9 +36,9 @@ internal static class EntityMeleeActions
         byte flags = descriptor[0], kind = descriptor[1], hitByte = descriptor[2], damageByte = descriptor[3];
         byte[] code = image.Data(image.Segments[18]); short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
         short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)ItemStore.Word(data, 0x4918 + i * 2))).ToArray();
-        if (!EntityAttackTextRecovery.IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery.");
+        if (!EntityAttackTextRecovery.IsNarrated(kind)) throw new NotSupportedException("This creature attack needs additional message recovery."); // recovery-guard: e1-melee
         var classification = AttackClassificationRules.Classify(flags, kind, mapping, resistances);
-        if (classification.Route == AttackDamageRoute.Special && !IsRecoveredSpecial(kind)) throw new NotSupportedException("This creature requires special attack or immunity integration.");
+        if (classification.Route == AttackDamageRoute.Special && !IsRecoveredSpecial(kind)) throw new NotSupportedException("This creature requires special attack or immunity integration."); // recovery-guard: e1-melee
         int repeats = damageByte & 15;
         ItemStore.Put(data, 0x330, 0);
         // Native1090:2764: a zero style sends1048:0f08 once per round instead of one summary per action.
@@ -243,6 +243,6 @@ internal static class EntityMeleeActions
                 return;
             }
         }
-        throw new NotSupportedException("This creature has no recovered special attack descriptor.");
+        throw new NotSupportedException("This creature has no recovered special attack descriptor."); // recovery-guard: e1-melee
     }
 }

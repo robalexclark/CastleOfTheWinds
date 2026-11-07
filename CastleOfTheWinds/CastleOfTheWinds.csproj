@@ -20,4 +20,8 @@
     <EmbeddedResource Include="evidence/ghidra/episode-2-entity-visibility-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoEntityVisibilityOracle.gz" />
     <EmbeddedResource Include="evidence/ghidra/episode-2-entity-draw-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoEntityDrawOracle.gz" />
   </ItemGroup>
+  <Target Name="CheckRecoveryMetadata" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_ledger.py&quot;" />
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_admissions.py&quot;" />
+  </Target>
 </Project>

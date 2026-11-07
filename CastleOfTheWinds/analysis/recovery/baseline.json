@@ -8,6 +8,6 @@
   "passGroups": 925,
   "wallClockSeconds": 203.26,
   "suiteCommand": "dotnet run --project CastleOfTheWinds -c Release --no-build -- --self-test",
-  "defaultSuiteBudgetSeconds": null,
-  "note": "Default suite classification and timing remain pending; full-suite runtime is not its budget."
+  "defaultSuiteBudgetSeconds": 76.09,
+  "note": "Full-suite baseline unchanged. Classified default suite measured separately at 60.87 seconds; budget is baseline plus 25 percent."
 }

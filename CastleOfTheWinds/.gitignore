@@ -3,3 +3,4 @@ obj/
 recovered/
 analysis/venv/
 analysis/projects/
+__pycache__/

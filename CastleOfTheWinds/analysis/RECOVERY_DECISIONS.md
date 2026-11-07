@@ -19,4 +19,14 @@ Ghidra and Unicorn remain development tools only.
 
 ## Current phase
 
-Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10adb1b345 is tagged baseline-20261107: Release build has zero warnings/errors; full suite exited 0 with 925 PASS groups in 203.26 seconds. Suite classification, admission review and build-gate integration remain pending. No new native evidence was generated.
+Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10adb1b345 is tagged baseline-20261107: Release build has zero warnings/errors; full suite exited 0 with 925 PASS groups in 203.26 seconds. Suite classification is implemented, with the default suite measured at 60.87 seconds and a fixed 76.09-second ceiling. The default and evidence selections together preserve all 925 original PASS groups. Release builds enforce ledger validity/summary freshness, admission-candidate growth and new explicit refusal references. Existing guard migration covers three turn-path files. The semantic admission audit, complete guard inventory and runtime fixture-access detector remain pending. No new native evidence was generated.
+
+
+## Suite and gate implementation
+
+- Keep legacy `--self-test` as the full ordered run. Add `--suite default|contract|regression|evidence|all`.
+- Default contains contract and regression groups. The two exhaustive captured Episode II generated-room/movement explorations are evidence groups and remain required at milestones.
+- Preserve the fresh Episode II movement/story tests as one dependent group.
+- Use the local validation command for timing enforcement. Direct suite execution remains diagnostic; builds run the static recovery checks.
+- The admission baseline is an unreviewed no-growth inventory, not approved recovery coverage. Do not regenerate it to admit new behavior. Finish operation-specific review before Phase 0 exit.
+- Run the managed test process from the project directory, matching existing fixture-path conventions used by `dotnet run`.

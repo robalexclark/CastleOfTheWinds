@@ -21,9 +21,9 @@ catch (Exception ex) when (ex is IOException or OverflowException or Unauthorize
     Console.Error.WriteLine($"Cannot recover game: {ex.Message}\nUse --source <directory containing castle1 and castle2>.");
     return 1;
 }
-if (args is ["--self-test"])
+if (args is ["--self-test"] or ["--self-test", "--suite", _])
 {
-    SelfTest.Run(games, paths);
+    SelfTest.Run(games, paths, args.Length == 3 ? args[2] : "all");
     return 0;
 }
 if (args is ["--export", var directory])
@@ -63,7 +63,7 @@ if (args is ["--export", var directory])
 }
 if (args.Length != 0 && args[0] != "--source")
 {
-    Console.Error.WriteLine("Usage: dotnet run [-- --self-test | --export NEW_DIRECTORY | --source CASTWIND_DIRECTORY]");
+    Console.Error.WriteLine("Usage: dotnet run [-- --self-test [--suite all|default|contract|regression|evidence] | --export NEW_DIRECTORY | --source CASTWIND_DIRECTORY]");
     return 1;
 }
 var startupTimeZone = StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));

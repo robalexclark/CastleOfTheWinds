@@ -1,0 +1,37 @@
+"""Local recovery validation entry point, also usable by a future CI runner."""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from check_recovery_ledger import ROOT
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--suite', choices=('default', 'contract', 'regression', 'evidence', 'all'), default='default')
+    args = parser.parse_args()
+    subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
+    subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
+    settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
+    budget = settings['limitsSeconds'][args.suite]
+    started = time.monotonic()
+    timed_out = False
+    try:
+        result = subprocess.run(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
+                                 '--self-test', '--suite', args.suite], timeout=budget, cwd=ROOT)
+        code = result.returncode
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)
+        code = 1
+    elapsed = time.monotonic() - started
+    report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
+                  exitCode=code, withinBudget=not timed_out and elapsed <= budget)
+    (ROOT / 'bin/Release/recovery-validation.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report))
+    return code if code else (0 if elapsed <= budget else 1)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
