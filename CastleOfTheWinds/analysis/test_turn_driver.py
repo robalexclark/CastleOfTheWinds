@@ -210,6 +210,23 @@ class TurnDriverTest(unittest.TestCase):
                 if actors[-1] == 0x5678:
                     self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
+        for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
+          for queued in (False, True):
+            with self.subTest(args=args, queued=queued):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x90, *args)
+                if queued:
+                    handle = state['nextHandle']
+                    state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4154, handle)
+                    state['records'][str(handle)] = (struct.pack('<HH5H', 1, 1, 1, 0x90, *args)).hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4de0)[0], int(queued))
+
     def test_creature_cleanup_active_effect_matches_native(self):
         initial = self.traces[0]['before']
         registry = struct.unpack_from('<H', bytes.fromhex(initial['data']), 0x4eba)[0]

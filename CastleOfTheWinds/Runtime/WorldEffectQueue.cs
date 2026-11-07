@@ -26,7 +26,7 @@ internal static class WorldEffectQueue
         return (current, pending);
     }
 
-    static bool Supported(TimedEffect effect) => effect.Parameter != 0 && effect.Arg1 == 0 &&
+    static bool Supported(TimedEffect effect) => effect.Type == 0x90 || effect.Parameter != 0 && effect.Arg1 == 0 &&
         (effect.Type == 0x8c && effect.Arg0 == 0 || effect.Type is 0x8d or 0x8e && effect.Arg0 == 0xffce);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
@@ -44,6 +44,7 @@ internal static class WorldEffectQueue
         byte[] definitions = image.Data(image.Segments[20]);
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
+            if (effect.Type == 0x90) return;
             ushort registryHandle = ItemStore.Word(data, EntityList);
             if (registryHandle == 0) return;
             byte[] registry = items.Record(registryHandle); int count = ItemStore.Word(registry, 0), capacity = ItemStore.Word(registry, 2);

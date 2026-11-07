@@ -163,7 +163,8 @@
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm"
       ],
       "owningTests": [
         "TimedEffectSelfTest"
@@ -264,6 +265,7 @@
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
         "Full native branch, producer and held-out validation pending.",
         "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e for three registered actors at a native minute carry; other tuples and held-out states remain unverified.",
+        "Effect 0x90 calls the native no-op 1088:24f8; development scheduler comparisons cover current expiry and pending promotion with varied arguments. Producer reachability and death cleanup remain unresolved.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },
