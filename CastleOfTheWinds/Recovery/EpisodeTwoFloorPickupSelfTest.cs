@@ -83,6 +83,15 @@ public static class EpisodeTwoFloorPickupSelfTest
                 fixedItemGetRoot.GetProperty("cases").GetArrayLength() == 4,
             "C2 native floor pickup fixture identity or case count changed.");
 
+        var instructionSegments = new Dictionary<int, byte[]>();
+        byte[] InstructionSegment(JsonElement slice)
+        {
+            int index = slice.GetProperty("segmentIndex").GetInt32();
+            if (!instructionSegments.TryGetValue(index, out byte[]? code))
+                instructionSegments.Add(index, code = image.Data(image.Segments[index]));
+            return code;
+        }
+
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray().Concat(
                      [potionAmuletRoot.GetProperty("trace"), twoPotionsRoot.GetProperty("trace"), threePotionsRoot.GetProperty("trace")])
                      .Concat(twoPotionsRoot.GetProperty("cases").EnumerateArray())
@@ -91,7 +100,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                      .Concat(fixedItemGetRoot.GetProperty("cases").EnumerateArray()))
         {
             JsonElement setup = trace.GetProperty("setup"), instructions = setup.GetProperty("instructionSlice");
-            byte[] code = image.Data(image.Segments[instructions.GetProperty("segmentIndex").GetInt32()]);
+            byte[] code = InstructionSegment(instructions);
             int offset = instructions.GetProperty("offset").GetInt32(), length = instructions.GetProperty("length").GetInt32();
             Require(Convert.ToHexStringLower(SHA256.HashData(code.AsSpan(offset, length))) == instructions.GetProperty("sha256").GetString(),
                 "C2 native Get instruction slice changed.");
@@ -103,7 +112,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                 caseName == "two-potion-mixed-knowledge-pair" || caseName == "three-potion-pile")
             {
                 JsonElement factorySlice = setup.GetProperty("factoryInstructionSlice");
-                byte[] factoryCode = image.Data(image.Segments[factorySlice.GetProperty("segmentIndex").GetInt32()]);
+                byte[] factoryCode = InstructionSegment(factorySlice);
                 int factoryOffset = factorySlice.GetProperty("offset").GetInt32();
                 int factoryLength = factorySlice.GetProperty("length").GetInt32();
                 Require(Convert.ToHexStringLower(SHA256.HashData(factoryCode.AsSpan(factoryOffset, factoryLength))) == factorySlice.GetProperty("sha256").GetString(),
@@ -133,7 +142,7 @@ public static class EpisodeTwoFloorPickupSelfTest
             if (caseName == "custom-cloak-get")
             {
                 JsonElement factorySlice = setup.GetProperty("factoryInstructionSlice");
-                byte[] factoryCode = image.Data(image.Segments[factorySlice.GetProperty("segmentIndex").GetInt32()]);
+                byte[] factoryCode = InstructionSegment(factorySlice);
                 int factoryOffset = factorySlice.GetProperty("offset").GetInt32();
                 int factoryLength = factorySlice.GetProperty("length").GetInt32();
                 JsonElement[] allocations = trace.GetProperty("before").GetProperty("allocations").EnumerateArray().ToArray();
@@ -152,7 +161,7 @@ public static class EpisodeTwoFloorPickupSelfTest
                 caseName.StartsWith("kind-19-fixed-get-", StringComparison.Ordinal))
             {
                 JsonElement factorySlice = setup.GetProperty("factoryInstructionSlice");
-                byte[] factoryCode = image.Data(image.Segments[factorySlice.GetProperty("segmentIndex").GetInt32()]);
+                byte[] factoryCode = InstructionSegment(factorySlice);
                 int factoryOffset = factorySlice.GetProperty("offset").GetInt32();
                 int factoryLength = factorySlice.GetProperty("length").GetInt32();
                 JsonElement factoryRecord = trace.GetProperty("before").GetProperty("allocations").EnumerateArray()
@@ -184,14 +193,14 @@ public static class EpisodeTwoFloorPickupSelfTest
             {
                 Require(itemNameCases.GetArrayLength() == 756, "C2 native item-name matrix case count changed.");
                 JsonElement discoverySlice = trace.GetProperty("discoveryInstructionSlice");
-                byte[] discoveryCode = image.Data(image.Segments[discoverySlice.GetProperty("segmentIndex").GetInt32()]);
+                byte[] discoveryCode = InstructionSegment(discoverySlice);
                 int discoveryOffset = discoverySlice.GetProperty("offset").GetInt32(), discoveryLength = discoverySlice.GetProperty("length").GetInt32();
                 Require(Convert.ToHexStringLower(SHA256.HashData(discoveryCode.AsSpan(discoveryOffset, discoveryLength))) == discoverySlice.GetProperty("sha256").GetString(),
                     "C2 native item-discovery instruction slice changed.");
                 byte[] discoveryData = Convert.FromHexString(trace.GetProperty("before").GetProperty("dataSegment").GetString()!);
                 foreach (JsonElement itemNameCase in itemNameCases.EnumerateArray())
                 {
-                    byte[] nameCode = image.Data(image.Segments[itemNameCase.GetProperty("segmentIndex").GetInt32()]);
+                    byte[] nameCode = InstructionSegment(itemNameCase);
                     int nameOffset = itemNameCase.GetProperty("offset").GetInt32(), nameLength = itemNameCase.GetProperty("length").GetInt32();
                     byte[] item = Convert.FromHexString(itemNameCase.GetProperty("itemHex").GetString()!);
                     bool supported = itemNameCase.GetProperty("managedSupported").GetBoolean();
