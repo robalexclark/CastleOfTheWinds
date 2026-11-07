@@ -2016,7 +2016,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "acb1649",
+      "lastVerifiedCommit": "443e11f",
       "knownDivergences": [
         "Native oracle executes the original kind5/subtype1 factory, item-store transfers, slot10 activation/removal and type57 callback in a live merchant session. The managed test compares the factory record and inverse 20000 weight delta; it does not compare the complete merchant journey heap or messages byte-for-byte."
       ]
