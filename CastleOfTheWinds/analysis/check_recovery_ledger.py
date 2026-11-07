@@ -1,5 +1,6 @@
 """Validate recovery metadata and its generated summary; never execute native captures."""
 import json
+import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,12 +44,32 @@ def validate(document):
             require(not entry['missingOperations'] and entry['lastVerifiedCommit'],
                     'General entry needs committed verification and no missing operations')
         for test in entry['owningTests']:
-            require((ROOT / 'Recovery' / (test + '.cs')).is_file(), f'Missing test: {test}')
-            require(test + '.Run(' in runner, f'Unregistered owning test: {test}')
+            if test.startswith('analysis/'):
+                path = (ROOT / test).resolve()
+                require(path.is_relative_to((ROOT / 'analysis').resolve()) and path.is_file(), f'Missing test: {test}')
+                require(test in (ROOT / 'analysis/validate_recovery.py').read_text(), f'Unregistered owning test: {test}')
+            else:
+                require((ROOT / 'Recovery' / (test + '.cs')).is_file(), f'Missing test: {test}')
+                require(test + '.Run(' in runner, f'Unregistered owning test: {test}')
         for reference in entry['evidenceReferences']:
             require((ROOT / reference).is_file(), f'Missing evidence: {reference}')
     for entry in document['entries']:
         require(all(dep in ids for dep in entry['dependencies']), 'Unresolved ledger dependency')
+    if document['episode'] == 1 and any(entry['id'].startswith('e1-effect-') for entry in document['entries']):
+        dispatch = json.loads((ROOT / 'analysis/recovery/episode-1-effect-dispatch.json').read_text())
+        cases = dispatch['cases']
+        require(dispatch['nativeSegment'] == '1080' and dispatch['entry'] == '070a' and
+                dispatch['slotCount'] == 166 and [case['effect'] for case in cases] == list(range(1, 167)),
+                'Invalid native effect dispatch inventory')
+        raw = b''.join(int(case['target'], 16).to_bytes(2, 'little') for case in cases)
+        require(hashlib.sha256(raw).hexdigest() == dispatch['tableSha256'], 'Effect dispatch table checksum changed')
+        for entry in document['entries']:
+            if not entry['id'].startswith('e1-effect-'):
+                continue
+            number = int(entry['id'].removeprefix('e1-effect-'))
+            require(1 <= number <= 166, 'Effect case outside the native table')
+            expected = f"1080:070a case 0x{number:02x} -> {cases[number - 1]['target']}"
+            require(expected in entry['entryPoints'], f'Effect case target changed: {entry["id"]}')
 
 
 def summary(documents):

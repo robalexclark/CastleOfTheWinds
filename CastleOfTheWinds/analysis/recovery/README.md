@@ -4,8 +4,9 @@ Run `python3 CastleOfTheWinds/analysis/validate_recovery.py` from the repository
 root for the default contract/regression suite. `--suite all` runs every group;
 `contract`, `regression` and `evidence` can run independently. Legacy
 `dotnet run --project CastleOfTheWinds -c Release -- --self-test` still runs all.
-Budget enforcement belongs to the validation entry point; direct self-tests
-remain useful for diagnosis. Reports go to ignored Release build output.
+The validation entry point also checks the effect inventory against the supplied
+Episode I executable. Budget enforcement belongs to that entry point and includes the native
+comparison for `evidence` and `all`; direct self-tests remain useful for diagnosis. Reports go to ignored Release build output.
 
 Categories are declared at each invocation in `Recovery/SelfTest.cs`:
 
@@ -13,9 +14,10 @@ Categories are declared at each invocation in `Recovery/SelfTest.cs`:
   inventory/time/input invariants.
 - Regression: recovered-rule comparisons and integrated session/save scenarios.
 - Evidence: the two large Episode II generated-room and generated-movement
-  explorations over captured route frontiers. These run at milestones; they
-  cannot establish general gameplay. Native fixture generation is never part
-  of any suite.
+  explorations over captured route frontiers, plus the Episode I native/managed
+  turn comparison. These run at milestones; they cannot establish general
+  gameplay. Native fixture generation is never part of any suite. The native
+  comparison requires the existing `analysis/venv` with Unicorn.
 
 The fresh Episode II movement/story sequence is one regression group because
 its second test consumes the first test's session. All original invocations
@@ -132,3 +134,19 @@ missing owners, general-status entries with remaining rows, invalid expiry,
 and stale statements. When removing an admission, remove its reviewed row and
 update that expansion's count in the same commit. The initial broader inventory
 is still unreviewed; this review does not establish full guard coverage.
+
+
+## Episode I effect dispatch inventory
+
+`python3 CastleOfTheWinds/analysis/audit_effect_dispatch.py` verifies the
+structural inventory against the supplied Episode I executable. The inventory
+is generated with `--write` from the original `1080:070a` jump table; it is
+not a gameplay capture. The original instructions dispatch effect values 1–166
+through 166 16-bit targets and send zero and values above 166 to `1080:10e0`.
+Source identity, instruction bytes, table checksum and target bounds are checked.
+
+The table reports raw targets only. It does not assert that a case is reachable,
+general, or even reviewed. Three creature-expiry cases are linked to incomplete
+ledger entries; all other case classifications and producer mappings remain open.
+`python3 CastleOfTheWinds/analysis/test_effect_dispatch.py` checks selected native
+targets, source identity rejection and stale-inventory detection.

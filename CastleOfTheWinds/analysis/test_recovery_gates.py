@@ -38,6 +38,13 @@ class RecoveryGatesTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(bad)
 
+    def test_effect_ledger_target_must_match_native_inventory(self):
+        bad = copy.deepcopy(self.ledger)
+        entry = next(entry for entry in bad['entries'] if entry['id'] == 'e1-effect-140')
+        entry['entryPoints'] = ['1080:070a case 0x8c -> 0000']
+        with self.assertRaisesRegex(ValueError, 'target changed'):
+            validate(bad)
+
     def test_admission_growth_and_duplicates_fail_but_removal_passes(self):
         line = 'if (seed == 123) throw new NotSupportedException();'
         allowed = {'Game.cs': [line]}
@@ -102,6 +109,30 @@ class RecoveryGatesTest(unittest.TestCase):
 
 
 class ValidationBudgetTest(unittest.TestCase):
+    def test_evidence_runs_native_comparison_and_propagates_failure(self):
+        for native_code in (0, 1):
+            with self.subTest(native_code=native_code), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / 'analysis/recovery').mkdir(parents=True)
+                (root / 'analysis/venv/bin').mkdir(parents=True)
+                (root / 'analysis/venv/bin/python').touch()
+                (root / 'bin/Release').mkdir(parents=True)
+                (root / 'analysis/recovery/suite-budgets.json').write_text(
+                    json.dumps({'limitsSeconds': {'evidence': 254.08}}))
+                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)]
+                outcomes.append(subprocess.CompletedProcess([], native_code))
+                with patch.object(validate_recovery, 'ROOT', root), \
+                     patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
+                     patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
+                     patch('sys.stdout', new_callable=io.StringIO), \
+                     patch('sys.stderr', new_callable=io.StringIO):
+                    self.assertEqual(validate_recovery.main(), native_code)
+                    self.assertEqual(run.call_count, 5)
+                    self.assertEqual(run.call_args.args[0][1], str(root / 'analysis/test_turn_driver.py'))
+                    self.assertLessEqual(run.call_args.kwargs['timeout'], 254.08)
+                report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
+                self.assertEqual(report['exitCode'], native_code)
+
     def test_timeout_is_failure_and_writes_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -110,7 +141,7 @@ class ValidationBudgetTest(unittest.TestCase):
             (root / 'analysis/recovery/suite-budgets.json').write_text(
                 json.dumps({'limitsSeconds': {'default': 0.01}}))
             outcomes = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 0),
-                        subprocess.TimeoutExpired(['dotnet'], 0.01)]
+                        subprocess.CompletedProcess([], 0), subprocess.TimeoutExpired(['dotnet'], 0.01)]
             with patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py']), \
                  patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \

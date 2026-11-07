@@ -1,0 +1,676 @@
+{
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "nativeSegment": "1080",
+  "entry": "070a",
+  "tableOffset": "0736",
+  "tableSha256": "1e78c4a7dd37cd0f0fb64314f88919bf7d13382491407c4bacef09d574e1d0fd",
+  "slotCount": 166,
+  "outOfRangeTarget": "10e0",
+  "note": "Raw native targets only; cases are not accounted for until linked to a reviewed ledger status.",
+  "cases": [
+    {
+      "effect": 1,
+      "target": "0882"
+    },
+    {
+      "effect": 2,
+      "target": "0882"
+    },
+    {
+      "effect": 3,
+      "target": "0882"
+    },
+    {
+      "effect": 4,
+      "target": "0882"
+    },
+    {
+      "effect": 5,
+      "target": "0882"
+    },
+    {
+      "effect": 6,
+      "target": "0882"
+    },
+    {
+      "effect": 7,
+      "target": "0882"
+    },
+    {
+      "effect": 8,
+      "target": "10e0"
+    },
+    {
+      "effect": 9,
+      "target": "10e0"
+    },
+    {
+      "effect": 10,
+      "target": "0882"
+    },
+    {
+      "effect": 11,
+      "target": "0882"
+    },
+    {
+      "effect": 12,
+      "target": "0882"
+    },
+    {
+      "effect": 13,
+      "target": "08a2"
+    },
+    {
+      "effect": 14,
+      "target": "08d4"
+    },
+    {
+      "effect": 15,
+      "target": "10e0"
+    },
+    {
+      "effect": 16,
+      "target": "10e0"
+    },
+    {
+      "effect": 17,
+      "target": "10e0"
+    },
+    {
+      "effect": 18,
+      "target": "10e0"
+    },
+    {
+      "effect": 19,
+      "target": "10e0"
+    },
+    {
+      "effect": 20,
+      "target": "10e0"
+    },
+    {
+      "effect": 21,
+      "target": "10e0"
+    },
+    {
+      "effect": 22,
+      "target": "10e0"
+    },
+    {
+      "effect": 23,
+      "target": "10e0"
+    },
+    {
+      "effect": 24,
+      "target": "10e0"
+    },
+    {
+      "effect": 25,
+      "target": "08f4"
+    },
+    {
+      "effect": 26,
+      "target": "093a"
+    },
+    {
+      "effect": 27,
+      "target": "10e0"
+    },
+    {
+      "effect": 28,
+      "target": "10e0"
+    },
+    {
+      "effect": 29,
+      "target": "10e0"
+    },
+    {
+      "effect": 30,
+      "target": "10e0"
+    },
+    {
+      "effect": 31,
+      "target": "10e0"
+    },
+    {
+      "effect": 32,
+      "target": "0950"
+    },
+    {
+      "effect": 33,
+      "target": "10e0"
+    },
+    {
+      "effect": 34,
+      "target": "10e0"
+    },
+    {
+      "effect": 35,
+      "target": "0970"
+    },
+    {
+      "effect": 36,
+      "target": "0976"
+    },
+    {
+      "effect": 37,
+      "target": "097c"
+    },
+    {
+      "effect": 38,
+      "target": "0982"
+    },
+    {
+      "effect": 39,
+      "target": "0988"
+    },
+    {
+      "effect": 40,
+      "target": "098e"
+    },
+    {
+      "effect": 41,
+      "target": "0994"
+    },
+    {
+      "effect": 42,
+      "target": "099a"
+    },
+    {
+      "effect": 43,
+      "target": "09a0"
+    },
+    {
+      "effect": 44,
+      "target": "09a6"
+    },
+    {
+      "effect": 45,
+      "target": "09ac"
+    },
+    {
+      "effect": 46,
+      "target": "10e0"
+    },
+    {
+      "effect": 47,
+      "target": "10e0"
+    },
+    {
+      "effect": 48,
+      "target": "10e0"
+    },
+    {
+      "effect": 49,
+      "target": "10e0"
+    },
+    {
+      "effect": 50,
+      "target": "10e0"
+    },
+    {
+      "effect": 51,
+      "target": "10e0"
+    },
+    {
+      "effect": 52,
+      "target": "10e0"
+    },
+    {
+      "effect": 53,
+      "target": "10e0"
+    },
+    {
+      "effect": 54,
+      "target": "10e0"
+    },
+    {
+      "effect": 55,
+      "target": "10e0"
+    },
+    {
+      "effect": 56,
+      "target": "0882"
+    },
+    {
+      "effect": 57,
+      "target": "09b2"
+    },
+    {
+      "effect": 58,
+      "target": "09f4"
+    },
+    {
+      "effect": 59,
+      "target": "10e0"
+    },
+    {
+      "effect": 60,
+      "target": "0a00"
+    },
+    {
+      "effect": 61,
+      "target": "0a1a"
+    },
+    {
+      "effect": 62,
+      "target": "0a20"
+    },
+    {
+      "effect": 63,
+      "target": "0a26"
+    },
+    {
+      "effect": 64,
+      "target": "0a00"
+    },
+    {
+      "effect": 65,
+      "target": "10e0"
+    },
+    {
+      "effect": 66,
+      "target": "10e0"
+    },
+    {
+      "effect": 67,
+      "target": "10e0"
+    },
+    {
+      "effect": 68,
+      "target": "10e0"
+    },
+    {
+      "effect": 69,
+      "target": "10e0"
+    },
+    {
+      "effect": 70,
+      "target": "0a2c"
+    },
+    {
+      "effect": 71,
+      "target": "0a32"
+    },
+    {
+      "effect": 72,
+      "target": "0a38"
+    },
+    {
+      "effect": 73,
+      "target": "0a3e"
+    },
+    {
+      "effect": 74,
+      "target": "10e0"
+    },
+    {
+      "effect": 75,
+      "target": "10e0"
+    },
+    {
+      "effect": 76,
+      "target": "10e0"
+    },
+    {
+      "effect": 77,
+      "target": "10e0"
+    },
+    {
+      "effect": 78,
+      "target": "10e0"
+    },
+    {
+      "effect": 79,
+      "target": "10e0"
+    },
+    {
+      "effect": 80,
+      "target": "10e0"
+    },
+    {
+      "effect": 81,
+      "target": "10e0"
+    },
+    {
+      "effect": 82,
+      "target": "10e0"
+    },
+    {
+      "effect": 83,
+      "target": "10e0"
+    },
+    {
+      "effect": 84,
+      "target": "10e0"
+    },
+    {
+      "effect": 85,
+      "target": "10e0"
+    },
+    {
+      "effect": 86,
+      "target": "10e0"
+    },
+    {
+      "effect": 87,
+      "target": "10e0"
+    },
+    {
+      "effect": 88,
+      "target": "10e0"
+    },
+    {
+      "effect": 89,
+      "target": "10e0"
+    },
+    {
+      "effect": 90,
+      "target": "10e0"
+    },
+    {
+      "effect": 91,
+      "target": "10e0"
+    },
+    {
+      "effect": 92,
+      "target": "0a4a"
+    },
+    {
+      "effect": 93,
+      "target": "0a52"
+    },
+    {
+      "effect": 94,
+      "target": "10e0"
+    },
+    {
+      "effect": 95,
+      "target": "0ab6"
+    },
+    {
+      "effect": 96,
+      "target": "10e0"
+    },
+    {
+      "effect": 97,
+      "target": "10e0"
+    },
+    {
+      "effect": 98,
+      "target": "10e0"
+    },
+    {
+      "effect": 99,
+      "target": "10e0"
+    },
+    {
+      "effect": 100,
+      "target": "0abe"
+    },
+    {
+      "effect": 101,
+      "target": "0b30"
+    },
+    {
+      "effect": 102,
+      "target": "10e0"
+    },
+    {
+      "effect": 103,
+      "target": "0b5a"
+    },
+    {
+      "effect": 104,
+      "target": "0b72"
+    },
+    {
+      "effect": 105,
+      "target": "0b7e"
+    },
+    {
+      "effect": 106,
+      "target": "0b8c"
+    },
+    {
+      "effect": 107,
+      "target": "10e0"
+    },
+    {
+      "effect": 108,
+      "target": "10e0"
+    },
+    {
+      "effect": 109,
+      "target": "10e0"
+    },
+    {
+      "effect": 110,
+      "target": "0bae"
+    },
+    {
+      "effect": 111,
+      "target": "0bae"
+    },
+    {
+      "effect": 112,
+      "target": "0bae"
+    },
+    {
+      "effect": 113,
+      "target": "0bae"
+    },
+    {
+      "effect": 114,
+      "target": "0bee"
+    },
+    {
+      "effect": 115,
+      "target": "0c82"
+    },
+    {
+      "effect": 116,
+      "target": "10e0"
+    },
+    {
+      "effect": 117,
+      "target": "10e0"
+    },
+    {
+      "effect": 118,
+      "target": "10e0"
+    },
+    {
+      "effect": 119,
+      "target": "10e0"
+    },
+    {
+      "effect": 120,
+      "target": "0cb2"
+    },
+    {
+      "effect": 121,
+      "target": "10e0"
+    },
+    {
+      "effect": 122,
+      "target": "10e0"
+    },
+    {
+      "effect": 123,
+      "target": "10e0"
+    },
+    {
+      "effect": 124,
+      "target": "0cfa"
+    },
+    {
+      "effect": 125,
+      "target": "0d08"
+    },
+    {
+      "effect": 126,
+      "target": "0d12"
+    },
+    {
+      "effect": 127,
+      "target": "0d62"
+    },
+    {
+      "effect": 128,
+      "target": "10e0"
+    },
+    {
+      "effect": 129,
+      "target": "10e0"
+    },
+    {
+      "effect": 130,
+      "target": "0e72"
+    },
+    {
+      "effect": 131,
+      "target": "0e84"
+    },
+    {
+      "effect": 132,
+      "target": "0e96"
+    },
+    {
+      "effect": 133,
+      "target": "0ea8"
+    },
+    {
+      "effect": 134,
+      "target": "0eba"
+    },
+    {
+      "effect": 135,
+      "target": "10e0"
+    },
+    {
+      "effect": 136,
+      "target": "10e0"
+    },
+    {
+      "effect": 137,
+      "target": "10e0"
+    },
+    {
+      "effect": 138,
+      "target": "10e0"
+    },
+    {
+      "effect": 139,
+      "target": "10e0"
+    },
+    {
+      "effect": 140,
+      "target": "0ecc"
+    },
+    {
+      "effect": 141,
+      "target": "0f36"
+    },
+    {
+      "effect": 142,
+      "target": "0fa2"
+    },
+    {
+      "effect": 143,
+      "target": "1010"
+    },
+    {
+      "effect": 144,
+      "target": "102c"
+    },
+    {
+      "effect": 145,
+      "target": "103e"
+    },
+    {
+      "effect": 146,
+      "target": "10e0"
+    },
+    {
+      "effect": 147,
+      "target": "10e0"
+    },
+    {
+      "effect": 148,
+      "target": "10e0"
+    },
+    {
+      "effect": 149,
+      "target": "10e0"
+    },
+    {
+      "effect": 150,
+      "target": "10e0"
+    },
+    {
+      "effect": 151,
+      "target": "10e0"
+    },
+    {
+      "effect": 152,
+      "target": "10e0"
+    },
+    {
+      "effect": 153,
+      "target": "10e0"
+    },
+    {
+      "effect": 154,
+      "target": "10e0"
+    },
+    {
+      "effect": 155,
+      "target": "10e0"
+    },
+    {
+      "effect": 156,
+      "target": "10e0"
+    },
+    {
+      "effect": 157,
+      "target": "10e0"
+    },
+    {
+      "effect": 158,
+      "target": "10e0"
+    },
+    {
+      "effect": 159,
+      "target": "10e0"
+    },
+    {
+      "effect": 160,
+      "target": "10e0"
+    },
+    {
+      "effect": 161,
+      "target": "10e0"
+    },
+    {
+      "effect": 162,
+      "target": "10e0"
+    },
+    {
+      "effect": 163,
+      "target": "10e0"
+    },
+    {
+      "effect": 164,
+      "target": "10e0"
+    },
+    {
+      "effect": 165,
+      "target": "10e0"
+    },
+    {
+      "effect": 166,
+      "target": "10a8"
+    }
+  ]
+}

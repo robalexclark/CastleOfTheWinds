@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--suite', choices=('default', 'contract', 'regression', 'evidence', 'all'), default='default')
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
+    subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
     subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
     budget = settings['limitsSeconds'][args.suite]
@@ -21,6 +22,17 @@ def main():
         result = subprocess.run(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
                                  '--self-test', '--suite', args.suite], timeout=budget, cwd=ROOT)
         code = result.returncode
+        if code == 0 and args.suite in ('evidence', 'all'):
+            native_python = ROOT / 'analysis/venv/bin/python'
+            if not native_python.is_file():
+                print('FAIL native comparison requires analysis/venv with Unicorn', file=sys.stderr)
+                code = 1
+            else:
+                remaining = budget - (time.monotonic() - started)
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired('native comparison', budget)
+                code = subprocess.run([str(native_python), str(ROOT / 'analysis/test_turn_driver.py')],
+                                      timeout=remaining, cwd=ROOT).returncode
     except subprocess.TimeoutExpired:
         timed_out = True
         print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)

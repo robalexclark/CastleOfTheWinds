@@ -27,7 +27,8 @@
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
-        "TurnDriverSelfTest"
+        "TurnDriverSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering."
@@ -90,7 +91,8 @@
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "EntityLiveMovementSelfTest"
+        "EntityLiveMovementSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1090:224c special attack effect dispatch and 1090:21b4 attack narration cases."
@@ -118,7 +120,9 @@
       "status": "stub",
       "dependencies": [],
       "evidenceReferences": [
-        "analysis/RECOVERY_LEDGER_ARCHIVE.md"
+        "analysis/RECOVERY_LEDGER_ARCHIVE.md",
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
         "TimedEffectSelfTest"
@@ -129,7 +133,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Full native branch and held-out validation pending."
+        "Full native branch and held-out validation pending.",
+        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },
     {
@@ -149,7 +154,9 @@
       "dependencies": [],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
-        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c"
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
         "ShieldQueueSelfTest",
@@ -163,7 +170,8 @@
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
-        "Full native branch, producer and held-out validation pending."
+        "Full native branch, producer and held-out validation pending.",
+        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },
     {
@@ -180,15 +188,22 @@
         "WorldScheduler"
       ],
       "status": "stub",
-      "dependencies": [],
+      "dependencies": [
+        "e1-effect-140",
+        "e1-effect-141",
+        "e1-effect-142"
+      ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
         "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
         "ExpiringEffectSelfTest",
-        "ItemStoreSelfTest"
+        "ItemStoreSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue."
@@ -199,7 +214,8 @@
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
         "Full native branch, producer and held-out validation pending.",
-        "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e for three registered actors at a native minute carry; other tuples and held-out states remain unverified."
+        "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e for three registered actors at a native minute carry; other tuples and held-out states remain unverified.",
+        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },
     {
@@ -236,6 +252,102 @@
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general."
+      ]
+    },
+    {
+      "id": "e1-effect-140",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8c",
+      "entryPoints": [
+        "1080:070a case 0x8c -> 0ecc"
+      ],
+      "callers": [
+        "WorldEffectQueue.Advance"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py",
+        "analysis/audit_effect_dispatch.py"
+      ],
+      "owningTests": [
+        "ItemStoreSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8c for every valid argument, mode and native producer context, including visibility and message behavior."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only bounded world-expiry tuples have been compared; case classification and held-out coverage are incomplete."
+      ]
+    },
+    {
+      "id": "e1-effect-141",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8d",
+      "entryPoints": [
+        "1080:070a case 0x8d -> 0f36"
+      ],
+      "callers": [
+        "WorldEffectQueue.Advance"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py",
+        "analysis/audit_effect_dispatch.py"
+      ],
+      "owningTests": [
+        "ItemStoreSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8d for every valid argument, mode and native producer context, including visibility and message behavior."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only bounded world-expiry tuples have been compared; case classification and held-out coverage are incomplete."
+      ]
+    },
+    {
+      "id": "e1-effect-142",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Effect callback case 0x8e",
+      "entryPoints": [
+        "1080:070a case 0x8e -> 0fa2"
+      ],
+      "callers": [
+        "WorldEffectQueue.Advance"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py",
+        "analysis/audit_effect_dispatch.py"
+      ],
+      "owningTests": [
+        "ItemStoreSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1080:070a case 0x8e for every valid argument, mode and native producer context, including visibility and message behavior."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Only bounded world-expiry tuples have been compared; case classification and held-out coverage are incomplete."
       ]
     }
   ]
