@@ -18,7 +18,8 @@ def require(condition, message):
 
 def validate_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
-            reservation.get('status') == 'reserved-not-generated', 'Invalid held-out reservation')
+            reservation.get('status') in ('reserved-not-generated', 'validated-prepared-start'),
+            'Invalid held-out reservation')
     seeds = reservation.get('seeds', [])
     require(len(seeds) == 32 and all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and
             seeds == sorted(set(seeds)), 'Held-out reservation needs 32 distinct unsigned seeds')
@@ -30,6 +31,14 @@ def validate_reservation(reservation):
                 and sum(build['attributes']) == 230 for build in builds), 'Invalid held-out character builds')
     require(reservation.get('reservedAfterCommit') and reservation.get('policy') and reservation.get('limitations'),
             'Held-out reservation lacks provenance or limitations')
+    if reservation['status'] == 'validated-prepared-start':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('seedsPassed') == len(seeds) and result.get('actionsCompared', 0) > 0 and
+                result.get('floorDifficultyBuildStrata', 0) >= 12 and result.get('randomDraws', 0) > 0 and
+                result.get('startingState') == 'prepared-second-area-journey' and
+                result.get('validatedByCommit') and result.get('limitations'),
+                'Held-out validation result is incomplete')
 
 
 def validate_reserved_literals(seeds, sources):

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "episode": 1,
   "reservedAfterCommit": "8ed1d55",
-  "status": "reserved-not-generated",
+  "status": "validated-prepared-start",
   "seeds": [
     411263855,
     425571565,
@@ -79,9 +79,23 @@
   ],
   "turnsPerTrajectory": 32,
   "policy": "Do not use these combinations to develop or tune gameplay rules. A failed case inspected during development must be retired and replaced before subsequent rule changes.",
+  "validation": {
+    "validatedByCommit": "67033d4",
+    "status": "all-gameplay-comparisons-match",
+    "seedsPassed": 32,
+    "actionsCompared": 781,
+    "floorDifficultyBuildStrata": 32,
+    "randomDraws": 1854,
+    "playerDeaths": 12,
+    "startingState": "prepared-second-area-journey",
+    "limitations": [
+      "States were generated in memory and were not saved as fixtures.",
+      "This does not validate clean-start campaigns or every turn-pipeline branch."
+    ]
+  },
   "limitations": [
     "The prior reservation was retired because its initial character builds were used during development and its provenance could not establish a clean held-out boundary.",
-    "This reservation supersedes the prior seed and build matrix and must remain unused until a later commit establishes the reservation.",
-    "No native states or trajectories have been generated; this is not a corpus or pass result."
+    "The fresh seeds and character builds were committed before validation and were not used to develop or tune gameplay rules.",
+    "Prepared second-area starting states are not clean-start campaign states; full branch, active-effect and rollover coverage remains incomplete."
   ]
 }

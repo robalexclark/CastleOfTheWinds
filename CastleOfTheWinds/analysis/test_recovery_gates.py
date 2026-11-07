@@ -58,6 +58,11 @@ class RecoveryGatesTest(unittest.TestCase):
             else: bad['status'] = 'passed'
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_reservation(bad)
+        for field, value in [('seedsPassed', 31), ('actionsCompared', 0), ('startingState', 'clean-start')]:
+            bad = copy.deepcopy(reservation)
+            bad['validation'][field] = value
+            with self.subTest(validation=field), self.assertRaises(ValueError):
+                validate_reservation(bad)
 
     def test_reserved_seed_literals_are_rejected_in_development_sources(self):
         seed = 0x1234abcd
