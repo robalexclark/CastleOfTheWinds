@@ -4,11 +4,11 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 0, captured-only: 1, stub: 10, not-started: 0
+general: 0, captured-only: 1, stub: 13, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
-| e1-calendar | 1058:0bb0 | WorldScheduler | stub | 1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering. |
+| e1-calendar | 1058:0bb0 | WorldScheduler | stub | 1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.; 1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases. |
 | e1-creatures | 1090:07a4 | EntityHandlerRules | stub | 1090:07a4 creature handler dispatch: account for every target and downstream action. |
 | e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:224c special attack effect dispatch and 1090:21b4 attack narration cases. |
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
@@ -19,6 +19,9 @@ general: 0, captured-only: 1, stub: 10, not-started: 0
 | e1-effect-141 | 1080:070a | Effect callback case 0x8d | stub | 1080:070a case 0x8d for every valid argument, mode and native producer context, including visibility and message behavior. |
 | e1-effect-142 | 1080:070a | Effect callback case 0x8e | stub | 1080:070a case 0x8e for every valid argument, mode and native producer context, including visibility and message behavior. |
 | e1-spawn | 1098:133a | Turn-driven creature spawning | stub | 1098:133a placement and 1098:12a6 creation with scheduler-driven 1058:0eb6 spawn conditions across every valid floor type. |
+| e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
+| e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:1140 theft, purse and cooldown ownership branches and 1090:27de escape placement for every reachable valid thief and player inventory state. |
+| e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 mode dispatch and story/alert callbacks for all valid Hrungnir records and reachable interaction modes. |
 
 ## Episode 2
 

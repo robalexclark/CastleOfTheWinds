@@ -80,6 +80,16 @@ def check_new_guards(actual, previous, entries):
             check_guards(line, entries)
 
 
+def check_scoped_ranges(text, ranges, entries):
+    for scope in ranges:
+        start, end = scope['start'], scope['end']
+        require(start and end and text.count(start) == 1 and text.count(end) == 1,
+                'Guard scope boundary missing or ambiguous')
+        first, last = text.index(start), text.index(end)
+        require(first < last, 'Guard scope boundaries are reversed')
+        check_guards(text[first:last], entries)
+
+
 
 def check_migrations(migrations, entries):
     for migration in migrations:
@@ -150,6 +160,8 @@ def main():
     for path, entry in scope['files'].items():
         require(entry in ids, f'Unknown scope entry: {entry}')
         check_guards((ROOT / path).read_text(), entries)
+    for path, ranges in scope.get('ranges', {}).items():
+        check_scoped_ranges((ROOT / path).read_text(), ranges, entries)
     print('PASS admission ratchet, new refusal guards and scoped references (full audit pending)')
 
 

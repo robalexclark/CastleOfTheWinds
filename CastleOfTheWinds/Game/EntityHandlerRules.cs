@@ -23,7 +23,7 @@ public static class EntityHandlerRules
         ArgumentNullException.ThrowIfNull(absorbFloorItems);
         if (entity[1] == 0)
             return ThiefTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw,
-                thiefActions ?? throw new NotSupportedException("The Smirking Sneak Thief turn actions are not connected."));
+                thiefActions ?? throw new NotSupportedException("The Smirking Sneak Thief turn actions are not connected.")); // recovery-guard: e1-thief
         return entity[1] switch
         {
             17 => RunGruesomeTroll(data, entity, awarenessRange, definitions, random, action, redraw),
@@ -42,7 +42,7 @@ public static class EntityHandlerRules
         if (entity.Length < 32) throw new ArgumentException("Expected an original entity record.", nameof(entity));
         ArgumentNullException.ThrowIfNull(alert);
         if (entity[1] != 74 || entity[0] != 0x10 || mode is not (2 or 3))
-            throw new NotSupportedException($"Hrungnir dispatcher mode {mode} for this record is not recovered.");
+            throw new NotSupportedException($"Hrungnir dispatcher mode {mode} for this record is not recovered."); // recovery-guard: e1-hrungnir
         if (mode == 2) { presentStory(2, 10); return; }
         alert(entity);
         if (data[0x4d35] == 0) presentStory(2, 7);

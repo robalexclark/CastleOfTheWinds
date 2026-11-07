@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
 from check_recovery_ledger import ROOT, validate, validate_reservation, validate_reserved_literals
-from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_migrations, check_record_admissions, check_episode_one_item_admissions
+from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
@@ -153,6 +153,16 @@ class RecoveryGatesTest(unittest.TestCase):
             entries['e1-calendar'].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_guards(line + ' // recovery-guard: e1-calendar', entries)
+
+    def test_guard_scope_checks_method_range_and_boundaries(self):
+        boundaries = [{'start': 'void Start()', 'end': 'void End()'}]
+        annotated = 'void Start()\nthrow new NotSupportedException(); // recovery-guard: e1-calendar\nvoid End()'
+        check_scoped_ranges(annotated, boundaries, self.entries)
+        for source in (annotated.replace(' // recovery-guard: e1-calendar', ''),
+                       annotated.replace('void End()', 'void Missing()'),
+                       annotated + '\nvoid End()'):
+            with self.assertRaises(ValueError):
+                check_scoped_ranges(source, boundaries, self.entries)
 
 
 class ValidationBudgetTest(unittest.TestCase):

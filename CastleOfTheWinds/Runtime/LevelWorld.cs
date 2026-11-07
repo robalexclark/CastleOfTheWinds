@@ -1426,7 +1426,7 @@ internal sealed class LevelWorld
     {
         while (Word(0x32c) != 0)
         {
-            if (Word(0x32c) != 0x39) throw new NotSupportedException("This queued creature action is still being recovered.");
+            if (Word(0x32c) != 0x39) throw new NotSupportedException("This queued creature action is still being recovered."); // recovery-guard: e1-calendar
             ushort elapsed = Word(0x32e);
             if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
             if (elapsed != 0) WorldScheduler.RequireSupported(this, items);
@@ -1442,7 +1442,7 @@ internal sealed class LevelWorld
         byte[] entity = items.Record(actor);
         if (entity[1] == 74 && entity[0] == 0x10 && mode is 2 or 3 &&
             (mode == 2 || Data[0x4d35] == 0) && presentStory is null)
-            throw new NotSupportedException("Hrungnir story presentation is not connected here.");
+            throw new NotSupportedException("Hrungnir story presentation is not connected here."); // recovery-guard: e1-hrungnir
         EntityHandlerRules.RunInteraction(Data, entity, mode,
             target => EntityHostilityActions.Alert(World, items, image, target),
             (_, page) => PresentHrungnirStoryPage(page));
@@ -1499,7 +1499,7 @@ internal sealed class LevelWorld
         {
             byte[] walletRecord = items.Record(wallet);
             if (walletRecord[0] != 16 || walletRecord[1] != 13)
-                throw new NotSupportedException("The player currency destination is not the native subtype13 purse.");
+                throw new NotSupportedException("The player currency destination is not the native subtype13 purse."); // recovery-guard: e1-thief
             ushort[] coins = items.Contents(wallet);
             if (coins.Length != 4) throw new InvalidDataException("The Thief requires the native four-denomination purse.");
             for (int index = 0; index < coins.Length; index++)
@@ -1509,10 +1509,10 @@ internal sealed class LevelWorld
                     throw new InvalidDataException("The Thief player purse has a non-native denomination slot.");
             }
             ushort inventory = ItemStore.Word(entity, 8);
-            if (inventory == 0) throw new NotSupportedException("The Thief currency destination purse is not initialized.");
+            if (inventory == 0) throw new NotSupportedException("The Thief currency destination purse is not initialized."); // recovery-guard: e1-thief
             ushort purse = items.Contents(inventory).FirstOrDefault();
             if (purse == 0 || items.Record(purse)[0] != 16 || items.Record(purse)[1] != 13 || items.Contents(purse).Length != 4)
-                throw new NotSupportedException("The Thief currency destination purse is not initialized.");
+                throw new NotSupportedException("The Thief currency destination purse is not initialized."); // recovery-guard: e1-thief
             bool stole = false;
             for (int index = 0; index < coins.Length; index++)
             {
@@ -1548,7 +1548,7 @@ internal sealed class LevelWorld
         if (inventory == 0) throw new InvalidDataException("The Thief cooldown inventory is missing.");
         ushort[] children = items.Contents(inventory);
         if (children.Length == 0 || children[0] == 0 || items.Record(children[0])[0] != 16 || items.Record(children[0])[1] != 13)
-            throw new NotSupportedException("The Thief cooldown inventory has no native purse in its first slot.");
+            throw new NotSupportedException("The Thief cooldown inventory has no native purse in its first slot."); // recovery-guard: e1-thief
         foreach (ushort child in children.Skip(1))
         {
             if (child == 0) continue;
@@ -1591,7 +1591,7 @@ internal sealed class LevelWorld
             if (destination is null) { destination = Sample(0); break; }
             if (MovementRules.GetDistance(origin, destination.Value) > 10) break;
         }
-        if (destination is not MapPosition target) throw new NotSupportedException("The Thief escape destination has no initialized native candidate.");
+        if (destination is not MapPosition target) throw new NotSupportedException("The Thief escape destination has no initialized native candidate."); // recovery-guard: e1-thief
         byte targetIndex = Data[0xce4 + (target.Y * 64 + target.X) * 3];
         if (targetIndex != 0)
         {
@@ -1671,7 +1671,7 @@ internal sealed class LevelWorld
             var pursuit = EntityMovementRules.ChooseStep(origin, target, entity[24], p => CanEnter(p, routine == EntityActionRoutine.PursuePlayer ? (ushort)0 : (ushort)1));
             entity[24] = pursuit.RememberedY; destination = pursuit.Destination;
         }
-        else throw new NotSupportedException($"Creature action {routine} still requires combat or additional movement recovery.");
+        else throw new NotSupportedException($"Creature action {routine} still requires combat or additional movement recovery."); // recovery-guard: e1-creatures
         if (destination is not MapPosition targetPosition) { Delay(); return; }
         RelocateEntity(actor, origin, targetPosition, definitions, routine);
     }
@@ -1756,7 +1756,7 @@ internal sealed class LevelWorld
             destination = 0;
             for (int floor = 3; floor <= 6; floor++)
                 if (Word(0x3d8c + floor * 36) != 0 || Word(0x3d8e + floor * 36) != 0) destination = floor;
-            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached dungeon destination yet.");
+            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached dungeon destination yet."); // recovery-guard: e1-player-expiry
         }
         else if (current < 7) destination = 2;
         else if (current < 10)
@@ -1764,11 +1764,11 @@ internal sealed class LevelWorld
             destination = 0;
             for (int floor = 10; floor <= 20; floor++)
                 if (Word(0x3d8c + floor * 36) != 0 || Word(0x3d8e + floor * 36) != 0) destination = floor;
-            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached deep-dungeon destination yet.");
+            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached deep-dungeon destination yet."); // recovery-guard: e1-player-expiry
         }
         else if (current < 21) destination = 9;
-        else throw new NotSupportedException("Rune of Return is outside the recovered level range.");
-        if (!CanEnter((ushort)destination, 0)) throw new NotSupportedException("Rune of Return destination is outside the connected level route.");
+        else throw new NotSupportedException("Rune of Return is outside the recovered level range."); // recovery-guard: e1-player-expiry
+        if (!CanEnter((ushort)destination, 0)) throw new NotSupportedException("Rune of Return destination is outside the connected level route."); // recovery-guard: e1-player-expiry
         return (ushort)destination;
     }
 

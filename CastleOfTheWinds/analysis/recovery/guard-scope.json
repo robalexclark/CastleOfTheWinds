@@ -5,6 +5,32 @@
     "Runtime/EntityMeleeActions.cs": "e1-melee",
     "Runtime/TimedDamageQueue.cs": "e1-timed-effects",
     "Runtime/WorldEffectQueue.cs": "e1-world-expiry",
-    "Runtime/PlayerExpiryQueue.cs": "e1-player-expiry"
+    "Runtime/PlayerExpiryQueue.cs": "e1-player-expiry",
+    "Runtime/EntityEffectCleanup.cs": "e1-entity-cleanup",
+    "Game/EntityHandlerRules.cs": "e1-creatures"
+  },
+  "ranges": {
+    "Runtime/LevelWorld.cs": [
+      {
+        "start": "    void DispatchQueuedTime()",
+        "end": "    internal bool UsesSupportedEntityHandler("
+      },
+      {
+        "start": "    internal void RunHrungnirInteraction(",
+        "end": "    internal void RequireEntityMeleeSupported("
+      },
+      {
+        "start": "    ushort StealFromThiefTarget(",
+        "end": "    void AbsorbGlobFloorItems("
+      },
+      {
+        "start": "    void MoveEntity(",
+        "end": "    void RelocateEntity("
+      },
+      {
+        "start": "    internal ushort RuneReturnDestination()",
+        "end": "    internal bool CanEnterPlayerRoute("
+      }
+    ]
   }
 }

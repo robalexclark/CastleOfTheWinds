@@ -41,6 +41,10 @@ covers the files in `guard-scope.json`. Player and world expiry are distinct
 Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls.
 The shared player-expiry queue's guards cite Episode I and Episode II entries
 as appropriate; its shared preflight cites both.
+Creature dispatch and death-effect cleanup are also scoped. For the large
+`LevelWorld` class, the guard checker covers the named queued-action, Hrungnir,
+thief, creature-movement and Rune-destination method ranges; it rejects missing
+or ambiguous range boundaries. Other `LevelWorld` methods remain unaudited.
 For enforced guards, each referenced entry must have an owner and a named
 missing operation and must not be marked general. The check recognizes
 whitespace and line breaks between `throw`, `new` and `NotSupportedException`;

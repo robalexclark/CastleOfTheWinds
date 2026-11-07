@@ -9,7 +9,7 @@ internal static class EntityEffectCleanup
         if (data.Length < LocalEffect + EntryBytes) throw new ArgumentException("Expected the original effect state region.", nameof(data));
         ushort handle = ItemStore.Word(data, QueuePointer);
         if (handle == 0) return;
-        if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("The active effect queue is outside the recovered item store.");
+        if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("The active effect queue is outside the recovered item store."); // recovery-guard: e1-entity-cleanup
         byte[] queue = items.Record(handle); int count = ItemStore.Word(queue, 0), capacity = ItemStore.Word(queue, 2);
         if (count > capacity || queue.Length < HeaderBytes + capacity * EntryBytes)
             throw new InvalidDataException("Truncated active effect queue.");
@@ -17,7 +17,7 @@ internal static class EntityEffectCleanup
         {
             int offset = HeaderBytes + index * EntryBytes;
             if (ItemStore.Word(queue, offset + 2) == 0x90 && ItemStore.Word(queue, offset + 4) == actor)
-                throw new NotSupportedException("Native kill cleanup stalls on a queued type 0x90 effect for this creature.");
+                throw new NotSupportedException("Native kill cleanup stalls on a queued type 0x90 effect for this creature."); // recovery-guard: e1-entity-cleanup
         }
         if (ItemStore.Word(data, LocalEffect) != 0 && ItemStore.Word(data, LocalEffect + 4) == actor && count == 0)
             throw new InvalidDataException("The active effect has no queued successor record.");

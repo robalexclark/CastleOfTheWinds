@@ -31,7 +31,9 @@
         "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz",
         "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
         "analysis/recovery/episode-1-held-out-reservation.json",
-        "evidence/ghidra/dungeon-constructor-episode-1.json.gz"
+        "evidence/ghidra/dungeon-constructor-episode-1.json.gz",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
+        "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -40,7 +42,8 @@
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering."
+        "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.",
+        "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -81,7 +84,9 @@
       ],
       "status": "stub",
       "dependencies": [
-        "e1-melee"
+        "e1-melee",
+        "e1-thief",
+        "e1-hrungnir"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
@@ -119,7 +124,8 @@
       ],
       "status": "stub",
       "dependencies": [
-        "e1-timed-effects"
+        "e1-timed-effects",
+        "e1-entity-cleanup"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
@@ -436,6 +442,100 @@
         "Existing population and scheduler tests do not prove all native spawn paths or held-out multi-floor behavior.",
         "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations."
       ]
+    },
+    {
+      "id": "e1-entity-cleanup",
+      "nativeSegment": "1090",
+      "nativeAddress": "2a66",
+      "routine": "Creature effect cleanup on death",
+      "entryPoints": [
+        "1090:2a66",
+        "1080:01a4"
+      ],
+      "callers": [
+        "LevelWorld.RemoveKilledEntity",
+        "PlayerMeleeActions",
+        "MagicArrowActions"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-kill-cleanup/1090_2a66-FUN_1090_2a66.asm",
+        "Runtime/EntityEffectCleanup.cs"
+      ],
+      "owningTests": [
+        "EntityLiveMovementSelfTest"
+      ],
+      "missingOperations": [
+        "1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability."
+      ],
+      "knownDivergences": [
+        "The current guard explicitly refuses an actor-associated pending type 0x90, where the observed native loop does not advance; valid-state reachability and safe faithful handling remain unresolved."
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null
+    },
+    {
+      "id": "e1-thief",
+      "nativeSegment": "1090",
+      "nativeAddress": "1140",
+      "routine": "Smirking Sneak Thief turn and inventory",
+      "entryPoints": [
+        "1090:1140",
+        "1090:27de"
+      ],
+      "callers": [
+        "EntityHandlerRules.Run",
+        "LevelWorld.RunEntityTurn"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.asm",
+        "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c"
+      ],
+      "owningTests": [
+        "EntityLiveMovementSelfTest"
+      ],
+      "missingOperations": [
+        "1090:1140 theft, purse and cooldown ownership branches and 1090:27de escape placement for every reachable valid thief and player inventory state."
+      ],
+      "knownDivergences": [
+        "Current thief code refuses several purse and escape states; existing fixture-based cases do not establish all valid producers or held-out behavior."
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null
+    },
+    {
+      "id": "e1-hrungnir",
+      "nativeSegment": "1090",
+      "nativeAddress": "0cd6",
+      "routine": "Hrungnir creature dispatch and interactions",
+      "entryPoints": [
+        "1090:0cd6",
+        "1090:1e62"
+      ],
+      "callers": [
+        "EntityHandlerRules.RunInteraction",
+        "LevelWorld.RunHrungnirInteraction"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-entity-handlers/1090_0cd6-FUN_1090_0cd6.asm",
+        "evidence/ghidra/episode-1-entity-hrungnir/1090_1e62-FUN_1090_1e62.c"
+      ],
+      "owningTests": [
+        "EntityLiveMovementSelfTest"
+      ],
+      "missingOperations": [
+        "1090:0cd6 mode dispatch and story/alert callbacks for all valid Hrungnir records and reachable interaction modes."
+      ],
+      "knownDivergences": [
+        "Current interaction admits the observed unique-record modes and requires a connected story callback; general dispatch and held-out behavior remain unverified."
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null
     }
   ]
 }
