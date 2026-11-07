@@ -28,18 +28,17 @@ internal static class PlayerExpiryQueue
     }
     static bool Shield(TimedEffect effect) => effect.Type == 3 && effect.Parameter == 0xfffa && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool DetectMonsters(TimedEffect effect) => effect.Type == 93 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Levitation(TimedEffect effect) => effect.Type == 62 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Resistance(TimedEffect effect, bool episodeTwo) =>
-        (effect.Type is >= 35 and <= 39 || episodeTwo && effect.Type is >= 40 and <= 45
-            ? effect.Parameter is 0xffff or 0xfffe or 1
-            : effect.Type == 61 && effect.Parameter == 0xffff) && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Invisibility(TimedEffect effect) => effect.Type == 71 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool TrueSight(TimedEffect effect) => effect.Type == 73 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
+    static bool Levitation(TimedEffect effect, bool episodeTwo = false) => effect.Type == 62 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
+    static bool Resistance(TimedEffect effect, bool episodeTwo) => episodeTwo
+        ? (effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 || effect.Type == 61 && effect.Parameter == 0xffff) && effect.Arg0 == 0 && effect.Arg1 == 0
+        : effect.Type is >= 35 and <= 39 or >= 61 and <= 63 or >= 70 and <= 73;
+    static bool Invisibility(TimedEffect effect, bool episodeTwo = false) => effect.Type == 71 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
+    static bool TrueSight(TimedEffect effect, bool episodeTwo = false) => effect.Type == 73 && (!episodeTwo || effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Type102(TimedEffect effect) => effect.Type == 102 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -179,7 +178,7 @@ internal static class PlayerExpiryQueue
             else
             {
                 resistanceMessages ??= CombatDataRecovery.ReadResistanceMessages(image);
-                ushort index = DetectMonsters(effect) ? (ushort)21 : Levitation(effect) ? (ushort)11 : Invisibility(effect) ? (ushort)18 : TrueSight(effect) ? (ushort)20 : effect.Type == 61 ? (ushort)16 : (ushort)(effect.Type - 35);
+                ushort index = DetectMonsters(effect) ? (ushort)21 : Levitation(effect) ? (ushort)11 : Invisibility(effect) ? (ushort)18 : TrueSight(effect) ? (ushort)20 : effect.Type switch { 61 => (ushort)16, 63 => (ushort)19, 70 => (ushort)15, 72 => (ushort)17, _ => (ushort)(effect.Type - 35) };
                 int offset = DetectMonsters(effect) ? 0x4942 : Levitation(effect) ? 0x492e : TrueSight(effect) ? 0x4940 : 0x4918 + index * 2;
                 var result = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)), unchecked((short)effect.Parameter), 1, resistanceMessages);
                 ItemStore.Put(data, offset, unchecked((ushort)result.Value));
@@ -197,7 +196,7 @@ internal static class PlayerExpiryQueue
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
              effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
-             effect.Type is 62 or 71 or 73 or 93 && effect.Parameter == 0xffff || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect));
+             Levitation(effect, true) || Invisibility(effect, true) || TrueSight(effect, true) || effect.Type == 93 && effect.Parameter == 0xffff || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect));
         if (ItemStore.Word(data, 0x0096) != 2 &&
             (current.Remaining != 0 && RuneOfReturn(current) || pending.Any(RuneOfReturn)))
             throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two."); // recovery-guard: e2-player-expiry
@@ -208,12 +207,12 @@ internal static class PlayerExpiryQueue
         List<string> messages = [];
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
-            if (TrueSight(effect))
+            if (TrueSight(effect, true))
             {
                 ItemStore.Put(data, 0x4A46, unchecked((ushort)(ItemStore.Word(data, 0x4A46) - 1)));
                 return;
             }
-            if (Invisibility(effect))
+            if (Invisibility(effect, true))
             {
                 ItemStore.Put(data, 0x4A42, unchecked((ushort)(ItemStore.Word(data, 0x4A42) - 1)));
                 return;

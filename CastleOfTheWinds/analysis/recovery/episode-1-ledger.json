@@ -1350,25 +1350,29 @@
         "1080:070a case 0x23 -> 0970"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x23 -> 1080:0970: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x23 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -1380,25 +1384,29 @@
         "1080:070a case 0x24 -> 0976"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x24 -> 1080:0976: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x24 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -1410,25 +1418,29 @@
         "1080:070a case 0x25 -> 097c"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x25 -> 1080:097c: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x25 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -1440,25 +1452,29 @@
         "1080:070a case 0x26 -> 0982"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x26 -> 1080:0982: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x26 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -1470,25 +1486,29 @@
         "1080:070a case 0x27 -> 0988"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x27 -> 1080:0988: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x27 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2129,25 +2149,29 @@
         "1080:070a case 0x3d -> 0a1a"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x3d -> 1080:0a1a: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2159,25 +2183,29 @@
         "1080:070a case 0x3e -> 0a20"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x3e -> 1080:0a20: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x3e non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2189,25 +2217,29 @@
         "1080:070a case 0x3f -> 0a26"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x3f -> 1080:0a26: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2397,25 +2429,29 @@
         "1080:070a case 0x46 -> 0a2c"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x46 -> 1080:0a2c: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x46 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2427,25 +2463,29 @@
         "1080:070a case 0x47 -> 0a32"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x47 -> 1080:0a32: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x47 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2457,25 +2497,29 @@
         "1080:070a case 0x48 -> 0a38"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x48 -> 1080:0a38: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x48 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {
@@ -2487,25 +2531,29 @@
         "1080:070a case 0x49 -> 0a3e"
       ],
       "callers": [
-        "1080:070a"
+        "1080:0332 ordinary expiry",
+        "1080:070a dispatch",
+        "1080:146c resistance change"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x49 -> 1080:0a3e: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x49 non-expiry modes and producer routes into 1080:146c."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
       ]
     },
     {

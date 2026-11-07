@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 105, captured-only: 5, stub: 9, not-started: 59
+general: 105, captured-only: 17, stub: 9, not-started: 47
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -49,11 +49,11 @@ general: 105, captured-only: 5, stub: 9, not-started: 59
 | e1-effect-32 | 1080:070a | Effect callback case 0x20 | general |  |
 | e1-effect-33 | 1080:070a | Effect callback case 0x21 | general |  |
 | e1-effect-34 | 1080:070a | Effect callback case 0x22 | general |  |
-| e1-effect-35 | 1080:070a | Effect callback case 0x23 | not-started | 1080:070a case 0x23 -> 1080:0970: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-36 | 1080:070a | Effect callback case 0x24 | not-started | 1080:070a case 0x24 -> 1080:0976: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-37 | 1080:070a | Effect callback case 0x25 | not-started | 1080:070a case 0x25 -> 1080:097c: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-38 | 1080:070a | Effect callback case 0x26 | not-started | 1080:070a case 0x26 -> 1080:0982: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-39 | 1080:070a | Effect callback case 0x27 | not-started | 1080:070a case 0x27 -> 1080:0988: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-35 | 1080:070a | Effect callback case 0x23 | captured-only | 1080:070a case 0x23 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-36 | 1080:070a | Effect callback case 0x24 | captured-only | 1080:070a case 0x24 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-37 | 1080:070a | Effect callback case 0x25 | captured-only | 1080:070a case 0x25 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-38 | 1080:070a | Effect callback case 0x26 | captured-only | 1080:070a case 0x26 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-39 | 1080:070a | Effect callback case 0x27 | captured-only | 1080:070a case 0x27 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-40 | 1080:070a | Effect callback case 0x28 | not-started | 1080:070a case 0x28 -> 1080:098e: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-41 | 1080:070a | Effect callback case 0x29 | not-started | 1080:070a case 0x29 -> 1080:0994: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-42 | 1080:070a | Effect callback case 0x2a | not-started | 1080:070a case 0x2a -> 1080:099a: recover callback behavior and valid argument, mode and producer combinations. |
@@ -75,19 +75,19 @@ general: 105, captured-only: 5, stub: 9, not-started: 59
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
 | e1-effect-60 | 1080:070a | Effect callback case 0x3c | captured-only | 1080:070a case 0x3c non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry. |
-| e1-effect-61 | 1080:070a | Effect callback case 0x3d | not-started | 1080:070a case 0x3d -> 1080:0a1a: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-62 | 1080:070a | Effect callback case 0x3e | not-started | 1080:070a case 0x3e -> 1080:0a20: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-63 | 1080:070a | Effect callback case 0x3f | not-started | 1080:070a case 0x3f -> 1080:0a26: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-61 | 1080:070a | Effect callback case 0x3d | captured-only | 1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-62 | 1080:070a | Effect callback case 0x3e | captured-only | 1080:070a case 0x3e non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-63 | 1080:070a | Effect callback case 0x3f | captured-only | 1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-64 | 1080:070a | Effect callback case 0x40 | captured-only | 1080:070a case 0x40 non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry. |
 | e1-effect-65 | 1080:070a | Effect callback case 0x41 | general |  |
 | e1-effect-66 | 1080:070a | Effect callback case 0x42 | general |  |
 | e1-effect-67 | 1080:070a | Effect callback case 0x43 | general |  |
 | e1-effect-68 | 1080:070a | Effect callback case 0x44 | general |  |
 | e1-effect-69 | 1080:070a | Effect callback case 0x45 | general |  |
-| e1-effect-70 | 1080:070a | Effect callback case 0x46 | not-started | 1080:070a case 0x46 -> 1080:0a2c: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-71 | 1080:070a | Effect callback case 0x47 | not-started | 1080:070a case 0x47 -> 1080:0a32: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-72 | 1080:070a | Effect callback case 0x48 | not-started | 1080:070a case 0x48 -> 1080:0a38: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-73 | 1080:070a | Effect callback case 0x49 | not-started | 1080:070a case 0x49 -> 1080:0a3e: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-70 | 1080:070a | Effect callback case 0x46 | captured-only | 1080:070a case 0x46 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-71 | 1080:070a | Effect callback case 0x47 | captured-only | 1080:070a case 0x47 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-72 | 1080:070a | Effect callback case 0x48 | captured-only | 1080:070a case 0x48 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-73 | 1080:070a | Effect callback case 0x49 | captured-only | 1080:070a case 0x49 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-74 | 1080:070a | Effect callback case 0x4a | general |  |
 | e1-effect-75 | 1080:070a | Effect callback case 0x4b | general |  |
 | e1-effect-76 | 1080:070a | Effect callback case 0x4c | general |  |
