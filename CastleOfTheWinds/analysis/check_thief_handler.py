@@ -1,5 +1,5 @@
 """Run native1090:1140 Thief turns, theft, escape and cooldown cleanup."""
-import contextlib, copy, gzip, hashlib, io, json, runpy, struct
+import contextlib, copy, gzip, hashlib, io, json, os, runpy, struct
 from pathlib import Path
 from unicorn.x86_const import UC_X86_REG_SP
 
@@ -176,6 +176,7 @@ schedule = [
     dict(name='escape-fallback-to-active-entity', flags=1, state=1, due=True, distance=1, branch='escape-actor'),
     dict(name='cooldown-tick', flags=1, state=3, timer=2, due=True, distance=3, branch='tick'),
     dict(name='cooldown-expiry-frees-loot', flags=1, state=3, timer=1, due=True, distance=3, branch='expire'),
+    dict(name='cooldown-expiry-preserves-nonpurse-first-slot', flags=1, state=3, timer=1, due=True, distance=3, branch='expire-no-purse'),
     dict(name='not-due-catches-up', flags=1, state=0, due=False, distance=3, branch='clock'),
     dict(name='ordinary-ai-forward', flags=1, state=1, due=True, distance=3, branch='forward'),
 ]
@@ -244,12 +245,17 @@ for index, case in enumerate(schedule):
         put_word(0x4d04, 20)
     elif case['branch'] == 'empty':
         assert player_slot(4) == 0
-    if case['branch'] == 'expire':
+    if case['branch'] in ('expire', 'expire-no-purse'):
         inventory = struct.unpack_from('<H', raw_record(actor), 8)[0]
         loot = player_slot(2)
         assert inventory != 0 and loot != 0
         call(14, 0x6d4, [2, word(0x4dea), loot])
         call(14, 0x162, [0, 0xffff, inventory, loot])
+        if case['branch'] == 'expire-no-purse':
+            purse = struct.unpack_from('<H', raw_record(inventory), 43)[0]
+            assert purse != 0 and raw_record(purse)[0:2] == bytes((16, 13))
+            call(14, 0x6d4, [0xffff, inventory, purse])
+            call(14, 0x66, [purse])
 
     if case['branch'].startswith('escape-'):
         target = (origin[0], origin[1]) if case['branch'] == 'escape-origin' else (player_x, player_y)
@@ -280,25 +286,28 @@ for index, case in enumerate(schedule):
     after = snapshot()
     expected_theft = case['branch'] in ('item', 'nested', 'coins', 'empty')
     expected_escape = case['branch'].startswith('escape')
-    expected_forward = case['branch'] in ('tick', 'expire', 'forward')
+    expected_forward = case['branch'] in ('tick', 'expire', 'expire-no-purse', 'forward')
     assert bool(theft_calls) == expected_theft, case
     assert bool(escapes) == expected_escape, case
     assert bool(forwards) == expected_forward, case
     if case['branch'] == 'expire': assert loot not in native['heap']
+    if case['branch'] == 'expire-no-purse': assert loot in native['heap']
     traces.append(dict(actor=actor, before=before, after=after, activity=activity, texts=texts[:], events=events[:],
                        theft=bool(theft_calls), escaped=bool(escapes), forwarded=bool(forwards),
                        scenario=dict(case, playerX=player_x, playerY=player_y, clock=clock, seed=seed,
                                      randomDraws=sequence, originX=origin[0], originY=origin[1])))
 
-assert len(traces) == 13
+assert len(traces) == 14
 path = root / 'CastleOfTheWinds/evidence/ghidra/entity-thief-handler-episode-1.json.gz'
-with gzip.open(path, 'wt') as output:
+temporary = path.with_name(path.name + '.tmp')
+with gzip.open(temporary, 'wt') as output:
     json.dump(dict(sourceSha256=hashlib.sha256(source).hexdigest(), traces=traces,
                    limits=['Actual1090:07a4/1140,1090:2d98 and1090:27de,1068:06d4/18c4/179a/0162/0066,1058:0724/1178,1090:18fe and original RNG execute on the constructed level2 state.',
                            'Three additional fallback traces leave exactly one traversable tile after the nine mode13 searches, then exercise native mode0 relocation onto the origin, player and another active actor cell.',
                            'The species0 template replaces an existing actor, then its original mode0 handler creates the purse. Currency is credited through original item helpers; the existing weapon/backpack is moved to player slot4 for item-selection fixtures.',
                            'Presentation/menu, sound and successful local-heap allocation boundaries are shimmed. Area6 generation remains outside the fixture and remains guarded.']),
               output, separators=(',', ':'))
+os.replace(temporary, path)
 print(json.dumps(dict(cases=len(traces), theft=sum(trace['theft'] for trace in traces), escapes=sum(trace['escaped'] for trace in traces),
                       forwarded=sum(trace['forwarded'] for trace in traces), activity=sum(trace['activity'] != 0 for trace in traces),
                       labels=[trace['scenario']['name'] for trace in traces]), indent=2))

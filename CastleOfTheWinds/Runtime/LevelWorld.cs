@@ -1546,10 +1546,7 @@ internal sealed class LevelWorld
     {
         ushort inventory = ItemStore.Word(entity, 8);
         if (inventory == 0) throw new InvalidDataException("The Thief cooldown inventory is missing.");
-        ushort[] children = items.Contents(inventory);
-        if (children.Length == 0 || children[0] == 0 || items.Record(children[0])[0] != 16 || items.Record(children[0])[1] != 13)
-            throw new NotSupportedException("The Thief cooldown inventory has no native purse in its first slot."); // recovery-guard: e1-thief
-        foreach (ushort child in children.Skip(1))
+        foreach (ushort child in items.Contents(inventory).Skip(1))
         {
             if (child == 0) continue;
             items.Remove(inventory, child);
