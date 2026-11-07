@@ -66,6 +66,13 @@ public static class EntityLiveMovementSelfTest
         EntityHandlerRules.RunInteraction(data, entity, 1, image, static _ => { }, () => turns++, static _ => { }, (count, page) => pages.Add((count, page)), static () => { });
         EntityHandlerRules.RunInteraction(data, entity, 4, image, static _ => { }, () => turns++, static _ => { }, (count, page) => pages.Add((count, page)), static () => { });
         if (turns != 1 || pages.Count != 0) throw new InvalidDataException("Hrungnir dispatcher mode1/4 behavior differs from native fallback.");
+        int uniqueAlerts = 0; data[0x4d35] = 1;
+        EntityHandlerRules.RunInteraction(data, entity, 3, image, static _ => { }, static () => { }, _ => uniqueAlerts++, (count, page) => pages.Add((count, page)), static () => throw new InvalidDataException("Unique mode3 used the default page check."));
+        if (uniqueAlerts != 1 || pages.Count != 0) throw new InvalidDataException("Unique mode3 did not honor the native page7 history gate.");
+        data[0x4d35] = 0;
+        EntityHandlerRules.RunInteraction(data, entity, 3, image, static _ => { }, static () => { }, _ => uniqueAlerts++, (count, page) => pages.Add((count, page)), static () => throw new InvalidDataException("Unique mode3 used the default page check."));
+        if (uniqueAlerts != 2 || !pages.SequenceEqual([( (ushort)2, (ushort)7 )])) throw new InvalidDataException("Unique mode3 did not alert and request page7 when history is clear.");
+        pages.Clear();
         entity[0] = 0; byte[] savedData = data.ToArray(), savedEntity = entity.ToArray();
         EntityHandlerRules.RunInteraction(data, entity, 3, image, static _ => { }, () => turns++, _ => alerts++, (count, page) => pages.Add((count, page)), () => defaultPageChecks++);
         if (turns != 1 || alerts != 1 || defaultPageChecks != 1 || pages.Count != 0 || !data.SequenceEqual(savedData) || !entity.SequenceEqual(savedEntity))
