@@ -1249,23 +1249,24 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-timed-effects"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "TimedEffectSelfTest",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x20 -> 1080:0950: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "160ef0f",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native case 0x20 checks poison immunity, applies signed damage, and requests player death when required. Fast and slow timed-list scheduler comparisons cover varied health, resistance, damage and tick limits; unsupported list dispatch remains at e1-timed-effects."
       ]
     },
     {
@@ -3840,23 +3841,23 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-timed-effects"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "NeutralizePoisonCastSelfTest",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x78 -> 1080:0cb2: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "78c9c47",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native case 0x78 animates at the player position, removes every type32 entry from both timed lists, releases empty lists, and emits the purge message. Forty native spell casts cover queue combinations and mana/animation branches; unknown timed-list entries remain guarded under e1-timed-effects."
       ]
     },
     {
