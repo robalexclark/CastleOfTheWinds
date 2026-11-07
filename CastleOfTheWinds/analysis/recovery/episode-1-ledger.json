@@ -2115,7 +2115,7 @@
         "1080:070a case 0x3c non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3212980",
       "knownDivergences": [
         "Ordinary Episode I expiry applies the stored signed parameter to the speed/fastness divisor, ignores Arg0/Arg1, and selects the native message by sign (type60: strictly positive versus zero/negative; type64: negative versus zero/positive). Differential tests now cover parameter boundaries, ignored words and divisor wrapping. Other modes and producer paths remain unrecovered."
       ]
@@ -2238,7 +2238,7 @@
         "1080:070a case 0x40 non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3212980",
       "knownDivergences": [
         "Ordinary Episode I expiry applies the stored signed parameter to the speed/fastness divisor, ignores Arg0/Arg1, and selects the native message by sign (type60: strictly positive versus zero/negative; type64: negative versus zero/positive). Differential tests now cover parameter boundaries, ignored words and divisor wrapping. Other modes and producer paths remain unrecovered."
       ]
