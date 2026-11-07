@@ -37,6 +37,9 @@ internal static class TurnStepDriver
         if ((next & 1) != 0 || next < records.Keys.Select(h => (int)h + 2).DefaultIfEmpty(0x6000).Max())
             throw new InvalidDataException("Next handle must be aligned and above retained records.");
         var draws = new List<object>();
+        var evidenceReads = new List<string>();
+        var previousEvidenceTrace = RecoveryEvidenceAccess.Trace;
+        RecoveryEvidenceAccess.Trace = evidenceReads.Add;
         var previousTrace = OriginalRandomRules.Trace;
         OriginalRandomRules.Trace = (before, bound, result) => draws.Add(new { before, bound, after = result.State, value = result.Value });
         try
@@ -47,7 +50,7 @@ internal static class TurnStepDriver
             {
                 var result = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), input.GetProperty("bound").GetUInt16());
                 ItemStore.Put32(data, 0x4eb2, result.State);
-                return Result(data, records, next, result.Value, [], draws);
+                return Result(data, records, next, result.Value, [], draws, evidenceReads);
             }
             if (operation != "turn") throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
@@ -83,16 +86,20 @@ internal static class TurnStepDriver
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, new byte[8]);
-            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages, draws, unsupported);
+            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages, draws, evidenceReads, unsupported);
         }
-        finally { OriginalRandomRules.Trace = previousTrace; }
+        finally
+        {
+            OriginalRandomRules.Trace = previousTrace;
+            RecoveryEvidenceAccess.Trace = previousEvidenceTrace;
+        }
     }
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
-        ushort result, IReadOnlyList<string> messages, List<object> draws, string? unsupported = null) => new
+        ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads, string? unsupported = null) => new
         {
             state = new { data = Convert.ToHexStringLower(data), records = records.ToDictionary(
                 pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)), nextHandle = next },
-            result, messages, randomDraws = draws, unsupported
+            result, messages, randomDraws = draws, evidenceReads, unsupported
         };
 }

@@ -302,7 +302,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
             2 => LevelTwoFixtureName,
             _ => throw new ArgumentOutOfRangeException(nameof(level))
         };
-        using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(fixtureName)
+        using Stream resource = RecoveryEvidenceAccess.Open(fixtureName)
             ?? throw new InvalidDataException("The recovered Episode Two scene fixture is missing.");
         using GZipStream gzip = new(resource, CompressionMode.Decompress);
         JsonDocument fixture = JsonDocument.Parse(gzip);
@@ -392,7 +392,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
 
     static JsonDocument ReadGeneratedFixture(NeImage image)
     {
-        using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedFixtureName)
+        using Stream resource = RecoveryEvidenceAccess.Open(GeneratedFixtureName)
             ?? throw new InvalidDataException("The recovered Episode Two generated-scene fixture is missing.");
         using GZipStream gzip = new(resource, CompressionMode.Decompress);
         JsonDocument fixture = JsonDocument.Parse(gzip);
@@ -496,7 +496,7 @@ public static class EpisodeTwoSceneGraphicsRecovery
 
     static JsonDocument ReadGeneratedTerrainFixture(NeImage image)
     {
-        using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedTerrainFixtureName)
+        using Stream resource = RecoveryEvidenceAccess.Open(GeneratedTerrainFixtureName)
             ?? throw new InvalidDataException("The recovered Episode Two generated-terrain fixture is missing.");
         using MemoryStream compressed = new(); resource.CopyTo(compressed);
         byte[] bytes = compressed.ToArray();

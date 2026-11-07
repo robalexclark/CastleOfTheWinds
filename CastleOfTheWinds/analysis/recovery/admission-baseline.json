@@ -554,7 +554,7 @@
       "0 => FixtureName,",
       "1 => LevelOneFixtureName,",
       "2 => LevelTwoFixtureName,",
-      "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(fixtureName)",
+      "using Stream resource = RecoveryEvidenceAccess.Open(fixtureName)",
       "?? throw new InvalidDataException(\"The recovered Episode Two scene fixture is missing.\");",
       "JsonDocument fixture = JsonDocument.Parse(gzip);",
       "JsonElement root = fixture.RootElement;",
@@ -570,7 +570,7 @@
       "fixture.Dispose();",
       "return fixture;",
       "static JsonDocument ReadGeneratedFixture(NeImage image)",
-      "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedFixtureName)",
+      "using Stream resource = RecoveryEvidenceAccess.Open(GeneratedFixtureName)",
       "?? throw new InvalidDataException(\"The recovered Episode Two generated-scene fixture is missing.\");",
       "JsonDocument fixture = JsonDocument.Parse(gzip);",
       "JsonElement root = fixture.RootElement;",
@@ -580,7 +580,7 @@
       "fixture.Dispose();",
       "return fixture;",
       "static JsonDocument ReadGeneratedTerrainFixture(NeImage image)",
-      "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedTerrainFixtureName)",
+      "using Stream resource = RecoveryEvidenceAccess.Open(GeneratedTerrainFixtureName)",
       "?? throw new InvalidDataException(\"The recovered Episode Two generated-terrain fixture is missing.\");",
       "if (image.Sha256 != \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\" ||",
       "Convert.ToHexStringLower(SHA256.HashData(bytes)) != GeneratedTerrainFixtureHash)",
@@ -5307,6 +5307,9 @@
       "static bool IsHeroismPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000\"));",
       "static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString(\"010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000\"));",
       "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");"
+    ],
+    "Recovery/RecoveryEvidenceAccess.cs": [
+      "return typeof(RecoveryEvidenceAccess).Assembly.GetManifestResourceStream(name);"
     ]
   },
   "guards": {
@@ -6514,5 +6517,28 @@
       "throw new NotSupportedException(\"This creature needs additional turn handlers.\"); // recovery-guard: e1-calendar",
       "if (world.HasSpellChoice) throw new NotSupportedException(\"Choose a spell before advancing time.\"); // recovery-guard: e1-calendar"
     ]
-  }
+  },
+  "reviewedMigrations": [
+    {
+      "ledgerId": "e2-scene-composition",
+      "expiresAt": "episode-2-complete",
+      "sourceCommit": "9661d84",
+      "kind": "existing-resource-read-observation",
+      "changes": [
+        {
+          "before": "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(fixtureName)",
+          "after": "using Stream resource = RecoveryEvidenceAccess.Open(fixtureName)"
+        },
+        {
+          "before": "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedFixtureName)",
+          "after": "using Stream resource = RecoveryEvidenceAccess.Open(GeneratedFixtureName)"
+        },
+        {
+          "before": "using Stream resource = typeof(EpisodeTwoSceneGraphicsRecovery).Assembly.GetManifestResourceStream(GeneratedTerrainFixtureName)",
+          "after": "using Stream resource = RecoveryEvidenceAccess.Open(GeneratedTerrainFixtureName)"
+        }
+      ],
+      "note": "Moved the existing three embedded scene reads behind one observable access point. No additional resource, world admission or captured result was introduced."
+    }
+  ]
 }

@@ -10,7 +10,7 @@ from pathlib import Path
 from check_recovery_ledger import ROOT, require
 
 PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixture|'
-                     r'GetManifestResourceStream|evidence[/\\]|'
+                     r'GetManifestResourceStream|RecoveryEvidenceAccess\s*\.\s*Open\s*\(|evidence[/\\]|'
                      r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
 
 
@@ -67,15 +67,29 @@ def check_new_guards(actual, previous, ids):
             check_guards(line, ids)
 
 
+
+def check_migrations(migrations, entries):
+    for migration in migrations:
+        require(migration['ledgerId'] in entries, 'Migration has no ledger entry')
+        entry = entries[migration['ledgerId']]
+        require(entry['status'] != 'general', 'Expired runtime-evidence exception: operation is general')
+        require(migration['kind'] == 'existing-resource-read-observation' and
+                migration['expiresAt'] == 'episode-2-complete', 'Unknown runtime-evidence migration or expiry')
+        require(entry['missingOperations'] and entry['owner'], 'Migration has no named missing operation or owner')
+        require(migration['changes'], 'Empty evidence migration')
+
+
 def main():
     folder = ROOT / 'analysis/recovery'
     baseline = json.loads((folder / 'admission-baseline.json').read_text())
     require(baseline['expiresAt'] == 'episode-1-turns', 'Admission baseline expiry changed')
     require(not baseline['reviewComplete'], 'Replace candidate inventory with reviewed operation exceptions before marking complete')
     check_admissions(inventory(), baseline['candidates'])
-    ids = set()
+    entries = {}
     for path in folder.glob('episode-*-ledger.json'):
-        ids.update(entry['id'] for entry in json.loads(path.read_text())['entries'])
+        entries.update((entry['id'], entry) for entry in json.loads(path.read_text())['entries'])
+    check_migrations(baseline.get('reviewedMigrations', []), entries)
+    ids = set(entries)
     check_new_guards(guard_inventory(), baseline['guards'], ids)
     scope = json.loads((folder / 'guard-scope.json').read_text())
     require(scope['files'], 'Empty guard scope')

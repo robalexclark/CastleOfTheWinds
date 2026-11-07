@@ -30,15 +30,17 @@ operation-specific exception list. It prevents growth of existing syntactic
 patterns while semantic review continues. Do not regenerate it to make a new
 admission pass. The checker includes production helpers in Recovery and embedded
 resources in the project file. Comments containing evidence attribution are
-excluded. This is a syntactic gate; arbitrary disguises still require source
-review and runtime fixture-access detection.
+excluded. This syntactic gate is supplemented by the compiled-call boundary
+and runtime resource observation below; semantic admission review remains required.
 
 Every new explicit NotSupportedException refusal must reference a ledger ID,
 including files outside the initial slice. Existing guard migration currently
-covers the three files in `guard-scope.json`.
-Full production guard accounting, operation-specific exceptions with enforceable
-expiry, and runtime lookup detection remain Phase 0/milestone work. The current
-controls must not be described as satisfying those requirements already.
+covers the files in `guard-scope.json`. Player and world expiry are now distinct
+Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls;
+the shared player-expiry class still needs its remaining guard migration.
+Full production guard accounting and operation-specific exception review remain
+Phase 0/milestone work. The current controls must not be described as satisfying
+those requirements already.
 
 ## Turn comparison drivers
 
@@ -55,7 +57,9 @@ and Boolean `stop`; operation `random` takes an unsigned-word `bound`.
 The optional operation defaults to `turn`.
 
 Responses contain state, the native result word, ordered messages, and ordered
-RNG draws with `before`, `bound`, `after` and `value`. Managed unrecovered
+RNG draws with `before`, `bound`, `after` and `value`, plus `evidenceReads` naming
+every attempted embedded-evidence read during the managed step. Differential
+checks require this list to be empty. Managed unrecovered
 operations return `unsupported` and the actual post-refusal state, allowing
 atomicity failures to be detected. Invalid batch rows return explicit errors;
 subsequent rows remain usable. RNG observation is thread-local and restored after
@@ -90,3 +94,33 @@ or retain those bytes, rather than broaden this exclusion. The inherited native
 presentation shims and visibility/input predicate still need their own gameplay
 independence audit; known branches outside the shims fail explicitly. The current
 checks establish agreement only for the inputs exercised.
+
+
+## Runtime evidence boundary
+
+The existing three Episode II scene-resource reads pass through
+`RecoveryEvidenceAccess.Open`. An optional thread-local observer records attempts
+before resource lookup, including missing resources. Turn comparisons install and
+restore this observer around each step. A contract test exercises the real legacy
+scene reader to prove that a lookup is detected. Ordinary rendering retains its
+existing behavior when no observer is installed.
+
+Release builds also inspect compiled method references. Only the original
+`NeImage(string)` filesystem input, the evidence access point itself, and the
+three pre-existing scene-reader sites may perform direct reads. Calls from game
+code into excluded self-test helpers are rejected. The check examines compiled
+call targets, so source aliases and line formatting do not bypass it. Its negative
+probes are inspected without executing file/resource reads. The build check can
+run without supplied game files using `--check-recovery-boundary`.
+
+The scene-site migration is recorded in `admission-baseline.json`, links to
+`e2-scene-composition`, and expires when that operation is general or Episode II
+completion is required. This records existing debt, not permission to introduce
+another oracle or captured admission. The Episode II ledger currently covers
+this debt only; it is not an inventory of Episode II dispatch coverage.
+
+This boundary covers current embedded-resource reads and direct calls to the
+checked file/resource APIs. Hard-coded captured-state tables and indirect or
+reflective access still require semantic review; zero observed reads alone does
+not establish general gameplay. No fixture lookup is allowed in a milestone
+turn trace, even when its legacy scene site is registered for ongoing recovery.

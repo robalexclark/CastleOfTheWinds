@@ -21,7 +21,7 @@ internal static class WorldScheduler
         {
             byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
             if (!world.UsesSupportedEntityHandler(entity[1]))
-                throw new NotSupportedException("This creature needs additional turn handlers."); // recovery-guard: e1-calendar
+                throw new NotSupportedException("This creature needs additional turn handlers."); // recovery-guard: e1-creatures
             world.RequireEntityMeleeSupported(entity);
         }
     }

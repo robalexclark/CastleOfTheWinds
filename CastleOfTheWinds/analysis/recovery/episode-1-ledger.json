@@ -16,11 +16,14 @@
       "status": "stub",
       "dependencies": [
         "e1-creatures",
-        "e1-timed-effects"
+        "e1-timed-effects",
+        "e1-player-expiry",
+        "e1-world-expiry"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -33,7 +36,8 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
-        "State-input turn drivers compare existing default-creature states with ordered native RNG draws; held-out multi-floor corpus and full presentation-shim audit remain pending."
+        "State-input turn drivers compare existing default-creature states with ordered native RNG draws; held-out multi-floor corpus and full presentation-shim audit remain pending.",
+        "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory."
       ]
     },
     {
@@ -78,7 +82,9 @@
         "WorldScheduler"
       ],
       "status": "stub",
-      "dependencies": [],
+      "dependencies": [
+        "e1-timed-effects"
+      ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
         "analysis/test_turn_driver.py"
@@ -102,6 +108,8 @@
       "nativeAddress": "070a",
       "routine": "TimedDamageQueue",
       "entryPoints": [
+        "1080:03e0",
+        "1080:0618",
         "1080:070a"
       ],
       "callers": [
@@ -116,12 +124,80 @@
         "TimedEffectSelfTest"
       ],
       "missingOperations": [
-        "1080:070a timed-effect callback dispatch and indirect producers of 1080:03e0 queue entries."
+        "1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Full native branch and held-out validation pending."
+      ]
+    },
+    {
+      "id": "e1-player-expiry",
+      "nativeSegment": "1080",
+      "nativeAddress": "02e4",
+      "routine": "PlayerExpiryQueue",
+      "entryPoints": [
+        "1080:02e4",
+        "1080:0332",
+        "1080:070a"
+      ],
+      "callers": [
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c"
+      ],
+      "owningTests": [
+        "ShieldQueueSelfTest",
+        "RuneOfReturnSelfTest"
+      ],
+      "missingOperations": [
+        "1080:070a mode-1 player expiry callback cases and their producers, including level-transition expiry."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "DS:4ce6 pending list and DS:4e1e current entry",
+        "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
+        "Full native branch, producer and held-out validation pending."
+      ]
+    },
+    {
+      "id": "e1-world-expiry",
+      "nativeSegment": "1080",
+      "nativeAddress": "02e4",
+      "routine": "WorldEffectQueue",
+      "entryPoints": [
+        "1080:02e4",
+        "1080:0332",
+        "1080:070a"
+      ],
+      "callers": [
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c"
+      ],
+      "owningTests": [
+        "ExpiringEffectSelfTest",
+        "ItemStoreSelfTest"
+      ],
+      "missingOperations": [
+        "1080:070a mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "DS:4154 pending list and DS:4de0 current entry",
+        "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
+        "Full native branch, producer and held-out validation pending."
       ]
     }
   ]

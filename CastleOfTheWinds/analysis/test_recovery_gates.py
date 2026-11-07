@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
 from check_recovery_ledger import ROOT, validate
-from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards
+from check_recovery_admissions import candidates, check_admissions, check_guards, check_new_guards, check_migrations
 
 
 class RecoveryGatesTest(unittest.TestCase):
@@ -49,11 +49,26 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_hash_seed_oracle_and_captured_position_are_candidates(self):
         for line in ['if (seed == 3) return;', 'if (capturedPosition == position) return;',
-                     'Load("evidence/ghidra/world.json");', 'GetManifestResourceStream(name);',
+                     'Load("evidence/ghidra/world.json");', 'GetManifestResourceStream(name);', 'RecoveryEvidenceAccess.Open(name);',
                      'const string key = "' + 'a' * 64 + '";']:
             with self.subTest(line=line):
                 self.assertEqual(candidates(line), [line])
         self.assertEqual(candidates('// Native evidence/ghidra reference'), [])
+
+    def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
+        migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',
+                     'expiresAt': 'episode-2-complete', 'changes': ['existing call moved']}
+        entry = {'status': 'captured-only', 'missingOperations': ['1088:03e0 composition'], 'owner': 'maintainer'}
+        check_migrations([migration], {'e2-scene': entry})
+        for change in ('missing-entry', 'general', 'no-owner', 'expiry'):
+            m, e = copy.deepcopy(migration), copy.deepcopy(entry)
+            entries = {'e2-scene': e}
+            if change == 'missing-entry': entries = {}
+            elif change == 'general': e['status'] = 'general'
+            elif change == 'no-owner': e['owner'] = ''
+            else: m['expiresAt'] = 'never'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_migrations([m], entries)
 
     def test_new_refusal_outside_initial_scope_requires_ledger(self):
         old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}

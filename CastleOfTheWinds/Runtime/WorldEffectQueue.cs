@@ -16,13 +16,13 @@ internal static class WorldEffectQueue
         ushort handle = ItemStore.Word(data, QueuePointer);
         if (handle != 0)
         {
-            if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("The world-effect queue is outside the recovered item store.");
+            if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("The world-effect queue is outside the recovered item store."); // recovery-guard: e1-world-expiry
             byte[] raw = items.Record(handle); int count = ItemStore.Word(raw, 0), capacity = ItemStore.Word(raw, 2);
             if (count > capacity || raw.Length != Math.Max(14, 4 + capacity * 10)) throw new InvalidDataException("Truncated world-effect queue.");
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
-            throw new NotSupportedException("This world-effect callback needs additional integration.");
+            throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
         return (current, pending);
     }
 

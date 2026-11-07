@@ -24,4 +24,7 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_ledger.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_admissions.py&quot;" />
   </Target>
+  <Target Name="CheckCompiledRecoveryBoundary" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; --check-recovery-boundary" />
+  </Target>
 </Project>

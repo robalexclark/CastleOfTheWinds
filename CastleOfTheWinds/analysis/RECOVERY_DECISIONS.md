@@ -39,3 +39,12 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - Observe every native and managed RNG draw, including zero bounds. Keep managed observers thread-local and restore them after each request.
 - Preserve complete logical heap comparisons, including the native free map-object buffer. Return actual state on managed refusal so the harness can expose partial mutation.
 - Compare the initial gameplay/structural/incidental ranges documented in recovery/README.md. Do not promote current single-floor development regressions to held-out or general coverage.
+
+
+## Observable runtime evidence and compiled read boundary
+
+- Route the three existing Episode II scene-resource reads through a shared observer; preserve their outputs and failure behavior. This is debt instrumentation, not Episode II gameplay recovery.
+- Fail turn differential checks on any observed evidence read. Test the detector against a real legacy scene lookup and a missing-resource attempt, and restore observers after each step.
+- Inspect compiled calls during Release builds to reject new direct read sites and production calls into self-test helpers. Allow only the original executable input and the existing registered resource sites; validate alias detection without performing the forbidden reads.
+- Record the reviewed scene-read migration against e2-scene-composition with episode-2-complete expiry. Keep the broader candidate inventory explicitly unreviewed until its semantic audit is finished.
+- Separate player-expiry and world-expiry dependencies: the original scheduler calls 1080:02e4 with current/pending bindings 4e1e/4ce6 and 4de0/4154 respectively; both dequeue through 1080:0332 and callback 1080:070a. Remaining callback/producer coverage is not inferred from queue-storage tests.

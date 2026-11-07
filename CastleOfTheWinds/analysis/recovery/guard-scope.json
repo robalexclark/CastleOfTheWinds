@@ -3,6 +3,7 @@
   "files": {
     "Runtime/WorldScheduler.cs": "e1-calendar",
     "Runtime/EntityMeleeActions.cs": "e1-melee",
-    "Runtime/TimedDamageQueue.cs": "e1-timed-effects"
+    "Runtime/TimedDamageQueue.cs": "e1-timed-effects",
+    "Runtime/WorldEffectQueue.cs": "e1-world-expiry"
   }
 }

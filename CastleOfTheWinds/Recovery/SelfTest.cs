@@ -19,6 +19,8 @@ public static class SelfTest
             groups++;
             Console.WriteLine($"TIMING {category} {name}: {timer.Elapsed.TotalSeconds:F3}s");
         }
+        Run("contract", nameof(RecoveryBoundarySelfTest), () => RecoveryBoundarySelfTest.Run());
+        Run("contract", nameof(RecoveryEvidenceSelfTest), () => RecoveryEvidenceSelfTest.Run(games));
         Run("contract", nameof(TurnDriverSelfTest), () => TurnDriverSelfTest.Run(games));
         Run("contract", "SourceAndResources", () =>
         {

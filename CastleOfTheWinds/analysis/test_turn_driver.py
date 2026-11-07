@@ -57,6 +57,7 @@ class TurnDriverTest(unittest.TestCase):
             DENY_EVIDENCE_WRITES = False
         managed = self.managed_step(managed_request or request)
         self.assertIsNone(managed['unsupported'])
+        self.assertEqual(managed['evidenceReads'], [], 'Managed step performed a runtime evidence lookup')
         self.assertEqual(native['result'], managed['result'])
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
         self.assertEqual(native['messages'], managed['messages'])

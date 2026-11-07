@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "episode": 2,
+  "entries": [
+    {
+      "id": "e2-scene-composition",
+      "nativeSegment": "1088",
+      "nativeAddress": "03e0",
+      "routine": "EpisodeTwoSceneGraphicsRecovery",
+      "entryPoints": [
+        "1088:03e0",
+        "1088:089e",
+        "1088:0e74"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession.Scene"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-2-scene-oracle.json.gz",
+        "Recovery/EpisodeTwoSceneGraphicsRecovery.cs"
+      ],
+      "owningTests": [
+        "RecoveryEvidenceSelfTest",
+        "EpisodeTwoGeneratedLevelMovementSelfTest"
+      ],
+      "missingOperations": [
+        "1088:03e0 scene ordering and 1088:089e terrain/entity/item composition for arbitrary valid world states.",
+        "1088:0e74 compatible-bitmap selection and composition where it affects scene or gameplay state."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Existing scene paths select captured operations using world-state hashes and player position.",
+        "Embedded resource reads are now observable debt; no Episode II gameplay recovery is claimed."
+      ]
+    }
+  ]
+}

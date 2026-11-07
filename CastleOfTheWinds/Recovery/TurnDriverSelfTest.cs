@@ -23,6 +23,8 @@ public static class TurnDriverSelfTest
         try
         {
             var output = JsonSerializer.SerializeToElement(TurnStepDriver.Step(games[0], request));
+            if (output.GetProperty("evidenceReads").GetArrayLength() != 0)
+                throw new InvalidDataException("A random step read runtime evidence.");
             var draws = output.GetProperty("randomDraws");
             if (draws.GetArrayLength() != 1 || draws[0].GetProperty("before").GetUInt32() != 1 ||
                 draws[0].GetProperty("bound").GetUInt16() != 0 || draws[0].GetProperty("after").GetUInt32() != 69070 ||

@@ -15,14 +15,16 @@ The approved defaults and evidence freeze are in
 Captured admissions, production oracles, save limitations and campaign gaps
 remain unresolved. Suite classification, generated summaries and initial Release gates are implemented.
 Phase 0 remains incomplete: semantic admission review, full guard accounting and
-runtime fixture-access detection remain pending. See
+hard-coded captured-state lookup accounting remain pending. Embedded resource
+reads are observable, and Release builds reject unregistered direct read sites. See
 [recovery controls](analysis/recovery/README.md) for suite commands and gate limits.
 
 State-input native/managed turn drivers now compare ordered RNG draws, messages,
 globals and logical heap state without generating captures. Existing default-handler
 regressions and independent 32-turn continuations pass. Held-out multi-floor
 validation, custom-handler completeness and presentation-shim independence remain
-unproven; no ledger entry is promoted to general.
+unproven; no ledger entry is promoted to general. Existing Episode II renderer
+lookup debt is recorded separately; its behavior is unchanged.
 
 Historical evidence and limitations remain in
 [the status archive](INTEGRATION_STATUS_ARCHIVE.md) and

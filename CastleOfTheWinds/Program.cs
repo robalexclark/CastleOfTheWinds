@@ -5,6 +5,12 @@ using CastleOfTheWinds.Game;
 using System.Text.Json;
 using CastleOfTheWinds.Recovery;
 
+if (args is ["--check-recovery-boundary"])
+{
+    try { RecoveryBoundarySelfTest.CheckProductionCalls(); return 0; }
+    catch (InvalidDataException error) { Console.Error.WriteLine(error.Message); return 1; }
+}
+
 var json = new JsonSerializerOptions { WriteIndented = true };
 string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
 string source = Path.Combine(root, "castwind");
