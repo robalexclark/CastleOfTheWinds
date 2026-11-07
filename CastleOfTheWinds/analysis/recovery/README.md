@@ -75,6 +75,10 @@ The native response also counts original visibility (`1058:1628`), actor refresh
 (`10a0:1418`), tile invalidation (`10a0:1326`), status refresh (`1048:057e`)
 and sound (`1000:1e2e`) entries. These execute native instructions; their
 window rectangle and invalidation API calls remain shims.
+The driver refuses `10a8:1e5c` spell-menu refresh rather than skipping its
+write to DS:081a. `1000:1e46` input draining is still skipped because the step
+interface models no pending native window messages; this assumption does not
+cover interactive Windows input.
 
 Run `CastleOfTheWinds/analysis/venv/bin/python CastleOfTheWinds/analysis/test_turn_driver.py`
 after a Release build. It compares existing default-creature inputs, independent

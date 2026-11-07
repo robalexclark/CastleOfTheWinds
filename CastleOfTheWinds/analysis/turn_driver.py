@@ -87,11 +87,11 @@ def step(request):
             messages.append(bytes(cpu.mem_read(0xd0000 + pointer, min(4096, 65536-pointer))).split(b'\0')[0].decode('latin1'))
             ret(4)
             return
-        presentation = {(22, 0x1e5c): 0, (1, 0x1e46): 0}
-        for (segment, entry), purge in presentation.items():
-            if address == segments[segment-1]['address'] + entry:
-                ret(purge)
-                return
+        if address == segments[21]['address'] + 0x1e5c:
+            raise NotImplementedError('Native 10a8:1e5c spell-menu update mutates game data and is not modeled')
+        if address == segments[0]['address'] + 0x1e46:
+            ret(0)  # The step interface has no pending native window messages.
+            return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
             if module == 1 and ordinal in (5, 6, 7):

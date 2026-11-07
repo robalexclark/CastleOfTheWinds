@@ -7,6 +7,8 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import turn_driver
 from turn_driver import step
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -220,6 +222,20 @@ class TurnDriverTest(unittest.TestCase):
                 sys.audit('open', str(ROOT / 'evidence/forbidden-test-output'), 'w', os.O_WRONLY)
         finally:
             DENY_EVIDENCE_WRITES = False
+
+    def test_unmodeled_native_menu_update_refuses_before_execution(self):
+        real_setup = turn_driver.runpy.run_path
+
+        def setup_with_menu_entry(path):
+            env = real_setup(path)
+            call = env['call']
+            env['call'] = lambda _segment, _entry, _args: call(22, 0x1e5c, [])
+            return env
+
+        request = dict(state=self.traces[0]['before'], input=dict(elapsed=1, stop=False))
+        with patch.object(turn_driver.runpy, 'run_path', side_effect=setup_with_menu_entry):
+            with self.assertRaisesRegex(NotImplementedError, '10a8:1e5c'):
+                step(request)
 
 
 if __name__ == '__main__':
