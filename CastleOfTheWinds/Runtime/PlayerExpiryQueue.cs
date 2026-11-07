@@ -39,7 +39,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect) => effect.Type == 60 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Fastness(TimedEffect effect) => effect.Type == 64 && effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect);
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectMonsters(effect) || Levitation(effect) || Resistance(effect, episodeTwo) || Invisibility(effect) || TrueSight(effect) || Type102(effect) || Speed(effect) || Fastness(effect) || RuneOfReturn(effect) || !episodeTwo && WorldEffectQueue.IsNativeNoOp(effect.Type);
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -133,6 +133,7 @@ internal static class PlayerExpiryQueue
         string? shieldText = null; ushort[]? resistanceMessages = null; List<string> messages = [];
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
+            if (WorldEffectQueue.IsNativeNoOp(effect.Type)) return;
             if (Shield(effect))
             {
                 if (shieldText is null)

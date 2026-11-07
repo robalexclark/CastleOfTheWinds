@@ -248,19 +248,6 @@ public static class FountainDrinkSelfTest
                     savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
                     throw new InvalidDataException("Unsupported fountain effect did not refuse before mutation.");
             }
-            if (traceName == "category9-detects-monsters-remains")
-            {
-                byte[] originalData = data.ToArray();
-                ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 31);
-                byte[] guardedData = data.ToArray(); var guardedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-                bool refused = false;
-                try { levels.DrinkFromFountain(); }
-                catch (NotSupportedException ex) { refused = ex.Message.Contains("expiry callback", StringComparison.OrdinalIgnoreCase); }
-                if (!refused || !data.SequenceEqual(guardedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
-                    guardedRecords.Count != actualRecords.Count || guardedRecords.Any(pair => !actualRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
-                    throw new InvalidDataException("Unsupported fountain Detect Monsters callback did not refuse before mutation.");
-                originalData.CopyTo(data, 0);
-            }
             count++;
         }
         if (count != 35) throw new InvalidDataException("Fountain fixture must cover its thirty-five captured command/target cases.");

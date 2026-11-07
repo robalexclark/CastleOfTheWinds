@@ -26,7 +26,12 @@ internal static class WorldEffectQueue
         return (current, pending);
     }
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x8c or 0x8d or 0x8e or 0x90;
+    internal static bool IsNativeNoOp(ushort type) => type is 8 or 9 or (>= 15 and <= 24) or (>= 27 and <= 31) or
+        33 or 34 or (>= 46 and <= 55) or 59 or (>= 65 and <= 69) or (>= 74 and <= 91) or 94 or
+        (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
+        (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
+
+    static bool Supported(TimedEffect effect) => effect.Type is 0x8c or 0x8d or 0x8e or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -43,7 +48,7 @@ internal static class WorldEffectQueue
         byte[] definitions = image.Data(image.Segments[20]);
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
-            if (effect.Type == 0x90) return;
+            if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
             ushort registryHandle = ItemStore.Word(data, EntityList);
             if (registryHandle == 0) return;
             byte[] registry = items.Record(registryHandle); int count = ItemStore.Word(registry, 0), capacity = ItemStore.Word(registry, 2);
@@ -52,11 +57,12 @@ internal static class WorldEffectQueue
             if (!active) return;
             byte[] entity = items.Record(effect.Parameter);
             if (effect.Type == 0x8c) entity[11] &= 0xfd;
-            else
+            else if (effect.Type is 0x8d or 0x8e)
             {
                 int attribute = effect.Type == 0x8d ? 7 : 6;
                 entity[attribute] = unchecked((byte)(entity[attribute] + unchecked((sbyte)effect.Arg0)));
             }
+            else throw new InvalidOperationException("Unclassified world-effect callback reached execution.");
             var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
             var position = new MapPosition(entity[23], entity[22]);
             bool visible = VisibilityRules.HasLineOfSight(position, player,

@@ -370,6 +370,30 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4de0)[0], int(queued))
 
+    def test_expiry_dispatch_epilogue_cases_are_general_noops(self):
+        dispatch = json.loads((ROOT / 'analysis/recovery/episode-1-effect-dispatch.json').read_text())
+        cases = [case['effect'] for case in dispatch['cases'] if case['target'] == '10e0']
+        self.assertEqual(len(cases), 96)
+        parameters = ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff))
+        for index, effect in enumerate(cases):
+            args = parameters[index % len(parameters)]
+            for mode, current_offset, queue_offset in (('world', 0x4de0, 0x4154), ('player', 0x4e1e, 0x4ce6)):
+                for queued in (False, True):
+                    with self.subTest(effect=effect, mode=mode, queued=queued, args=args):
+                        state = dict(self.traces[0]['before'])
+                        state['records'] = dict(state['records'])
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<5H', data, current_offset, 1, effect, *args)
+                        if queued:
+                            handle = state['nextHandle']
+                            state['nextHandle'] += 2
+                            struct.pack_into('<H', data, queue_offset, handle)
+                            state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, effect, *args).hex()
+                        state['data'] = data.hex()
+                        native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H', after, current_offset)[0], int(queued))
+
     def test_creature_cleanup_active_effect_matches_native(self):
         initial = self.traces[0]['before']
         registry = struct.unpack_from('<H', bytes.fromhex(initial['data']), 0x4eba)[0]
