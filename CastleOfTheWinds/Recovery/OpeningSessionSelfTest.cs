@@ -79,7 +79,7 @@ public static class OpeningSessionSelfTest
         CheckImmediateEquipmentCallbacks(games[0]);
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon by normal movement and survive a save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
 
     static void CheckCleanStartDungeonRoundTrip(NeImage image)
@@ -113,8 +113,82 @@ public static class OpeningSessionSelfTest
             restored.MovePlayerInput(1);
             OpeningSnapshot returned = restored.MovePlayerInput(5);
             Require(returned is { Area: 1, X: 24, Y: 0 }, "Normal movement did not return from the first dungeon to town after reload.");
+
+            foreach (ushort action in FindConnectionRoute(image, restored)) returned = restored.MovePlayerInput(action);
+            Require(returned.Area == 0, "Normal movement did not follow the town connection back to the opening area.");
+            foreach (ushort action in FindMerchantRoute(image, restored)) returned = restored.MovePlayerInput(action);
+            MerchantView merchant = returned.Merchant ?? throw new InvalidDataException("The town connection route did not reach the working shop.");
+            ItemView purchase = merchant.Stock.FirstOrDefault(item => item.Price > 0 && item.Price <= returned.Wallet)
+                ?? throw new InvalidDataException($"The post-dungeon shop has no affordable listed item (type {merchant.Type}, wallet {returned.Wallet}, stock prices {string.Join(',', merchant.Stock.Select(item => item.Price))}).");
+            uint walletBeforePurchase = returned.Wallet;
+            int stockBeforePurchase = merchant.Stock.Length;
+            returned = restored.Buy(purchase.Handle);
+            Require(returned.Bag.Any(item => item.Handle == purchase.Handle) && returned.Wallet == walletBeforePurchase - purchase.Price &&
+                    returned.Merchant?.Stock.Length == stockBeforePurchase - 1,
+                "The post-dungeon shop purchase did not update inventory, wallet and stock.");
+            restored.CloseMerchant();
+            var afterShop = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), seed ^ 0x5a5a5a5a);
+            OpeningSnapshot reloaded = afterShop.Snapshot();
+            Require(reloaded.Area == 0 && reloaded.Bag.Select(item => item.Name).SequenceEqual(returned.Bag.Select(item => item.Name)) &&
+                    reloaded.Wallet == returned.Wallet && reloaded.Clock == restored.Snapshot().Clock,
+                "A fresh-process save round trip did not preserve the post-shop state.");
         }
     }
+
+    static ushort[] FindConnectionRoute(NeImage image, OpeningGameSession session)
+        => FindWorldRoute(image, session, merchant: false);
+
+    static ushort[] FindMerchantRoute(NeImage image, OpeningGameSession session)
+        => FindWorldRoute(image, session, merchant: true);
+
+    static ushort[] FindWorldRoute(NeImage image, OpeningGameSession session, bool merchant)
+    {
+        var graphics = image.Data(image.Segments[20]);
+        byte[] definitions = new byte[256], categories = new byte[256];
+        for (int i = 0; i < 256; i++)
+        {
+            definitions[i] = graphics[0x10e + i * 4];
+            categories[i] = graphics[0x10f + i * 4];
+        }
+        short width = (short)ItemStore.Word(session.Data, 0x482), height = (short)ItemStore.Word(session.Data, 0x480);
+        ReadOnlySpan<byte> dynamicAppearances = session.Data.Slice(0x4037, 256);
+        var start = new MapPosition(session.Snapshot().X, session.Snapshot().Y);
+        var queue = new Queue<MapPosition>();
+        var previous = new Dictionary<MapPosition, (MapPosition Parent, ushort Action)> { [start] = (start, 0) };
+        queue.Enqueue(start);
+        MapPosition? destination = null;
+        while (queue.TryDequeue(out var current) && destination is null)
+        for (ushort action = 1; action <= 8; action++)
+        {
+            var next = MovementRules.GetBoundedDestination(action, current, width, height, 0)!.Value.Position;
+            if (next == current || previous.ContainsKey(next)) continue;
+            int offset = 0xce2 + (next.Y * 64 + next.X) * 3;
+            byte terrain = session.Data[offset], flags = session.Data[offset + 1], index = session.Data[offset + 2];
+            byte[]? mapObject = index == 0 ? null : session.MapObject(index).ToArray();
+            bool target = mapObject is not null && (merchant
+                ? ((mapObject[5] >> 2) is 3 or 4 or 15) || categories[terrain] == 11 && (mapObject[4] & 0x7f) == 12
+                : mapObject[5] >> 2 == 7);
+            if (mapObject is not null && !target) continue;
+            ushort? first = mapObject is null ? null : ItemStore.Word(mapObject, 0);
+            ushort? second = mapObject is null ? null : ItemStore.Word(mapObject, 2);
+            var step = PlayerStepRules.Evaluate(action, current, width, height, terrain, flags, index, first, second,
+                session.Data[(0xce2 + (current.Y * 64 + current.X) * 3) + 1], 0,
+                ItemStore.Word(session.Data, 0x332), ItemStore.Word(session.Data, 0xb2), definitions, categories, dynamicAppearances);
+            if (step.Route != PlayerStepRoute.Commit) continue;
+            previous[next] = (current, action);
+            if (target) { destination = next; break; }
+            queue.Enqueue(next);
+        }
+        if (destination is not MapPosition found) throw new InvalidDataException($"No reachable {(merchant ? "merchant" : "area connection")} is present in the current town state.");
+        List<ushort> route = [];
+        while (found != start)
+        {
+            var link = previous[found]; route.Add(link.Action); found = link.Parent;
+        }
+        route.Reverse();
+        return route.ToArray();
+    }
+
     static void CheckAmuletWeightEquipment(NeImage image)
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]);
