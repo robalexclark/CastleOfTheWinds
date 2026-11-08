@@ -190,6 +190,37 @@ class TurnDriverTest(unittest.TestCase):
                     exercised.add(selector)
         self.assertEqual(exercised, set(range(4, 20)))
 
+    def test_nondefault_melee_effect_arms_match_across_seeds_hits_and_resistances(self):
+        original = self.traces[0]['before']
+        registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        for attack_index, seed, hit_byte, resistance in (
+            (8, 1, 0, -1), (14, 0x12345678, 0x80, 0), (27, 1, 0, 1),
+            (33, 1, 0x80, 0), (35, 0x12345678, 0x81, -1)):
+            with self.subTest(attack_index=attack_index, seed=seed, hit_byte=hit_byte, resistance=resistance):
+                state = dict(original)
+                state['records'] = dict(original['records'])
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                entity[10], entity[11], entity[19], entity[20] = 0x0f, 0, 0, 1
+                struct.pack_into('<H', entity, 2, 600)
+                state['records'][str(actor)] = entity.hex()
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, seed)
+                struct.pack_into('<H', data, 0x98, 2)
+                struct.pack_into('<H', data, 0x4d0a, 5000)
+                struct.pack_into('<HHH', data, 0x4d00, 300, 500, 100)
+                struct.pack_into('<HH', data, 0x4cfc, 100, 120)
+                for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(operation='creature-melee', state=state,
+                    input=dict(actor=actor, descriptor=bytes((3, attack_index * 2, hit_byte, 0x61)).hex(), charge=False)))
+                after = bytes.fromhex(native['state']['data'])
+                if attack_index == 8: self.assertIn('life drain away', ' '.join(native['messages']))
+                elif attack_index == 14: self.assertNotEqual(struct.unpack_from('<H', after, 0x4d00)[0], 300)
+                elif attack_index == 27: self.assertNotEqual(struct.unpack_from('<H', after, 0x506)[0], 0)
+                elif attack_index == 33: self.assertEqual(struct.unpack_from('<HH', after, 0x32c), (0x39, 600))
+                elif attack_index == 35: self.assertLess(struct.unpack_from('<H', after, 0x4cfc)[0], 100)
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']

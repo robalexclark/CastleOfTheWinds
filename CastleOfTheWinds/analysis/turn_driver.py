@@ -214,6 +214,9 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
+            if module == 1 and ordinal == 132:  # GETWINFLAGS is a Win16 presentation/platform query.
+                ret(0)
+                return
             if module == 2 and ordinal in (31, 44, 54, 69):
                 purge = {31: 10, 44: 4, 54: 8, 69: 2}[ordinal]
                 if ordinal == 31: animation_pixel_calls += 1
@@ -284,6 +287,23 @@ def step(request):
         if type(actor) is not int or not 0 <= actor <= 65535:
             raise ValueError('Invalid actor handle')
         env['call'](19, 0x2a66, [actor])
+    elif operation == 'creature-melee':
+        inputs = request['input']
+        actor, descriptor = inputs.get('actor'), inputs.get('descriptor')
+        charge = inputs.get('charge')
+        if (type(actor) is not int or actor not in heap or not isinstance(descriptor, str) or
+                len(descriptor) != 8 or not isinstance(charge, bool)):
+            raise ValueError('Invalid creature melee input')
+        try:
+            descriptor = bytes.fromhex(descriptor)
+        except ValueError as error:
+            raise ValueError('Invalid creature melee descriptor') from error
+        pointer, length = heap[actor]
+        if length < 38:
+            raise ValueError('Creature record is too short for an attack descriptor')
+        descriptor_pointer = pointer + 34
+        cpu.mem_write(0xd0000 + descriptor_pointer, bytes(descriptor))
+        env['call'](19, 0x2044, [int(charge), descriptor_pointer, pointer])
     elif operation == 'equipment-weight-effect':
         inputs = request['input']
         if not isinstance(inputs.get('subtract'), bool):
@@ -317,7 +337,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,

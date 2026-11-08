@@ -71,6 +71,6 @@ def call(number,entry,args):
  sentinel=segments[1]['address']+0xf000;cpu.mem_write(0xde000,struct.pack('<HH',0xf000,segments[1]['address']>>4)+struct.pack('<'+'H'*len(args),*args));cpu.reg_write(UC_X86_REG_SP,0xe000);cpu.reg_write(UC_X86_REG_BP,0xe800);cpu.reg_write(UC_X86_REG_CS,segments[number-1]['address']>>4)
  cpu.emu_start(segments[number-1]['address']+entry,sentinel,count=1000000)
  if cpu.reg_read(UC_X86_REG_CS)!=segments[1]['address']>>4 or cpu.reg_read(UC_X86_REG_IP)!=0xf000:
-  raise RuntimeError('Native call did not return within its instruction budget')
+  raise RuntimeError(f"Native call did not return within its instruction budget at {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}")
 
 for reg,value in [(UC_X86_REG_DS,0xd000),(UC_X86_REG_SS,0xd000)]:cpu.reg_write(reg,value)

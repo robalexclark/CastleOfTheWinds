@@ -52,6 +52,22 @@ internal static class TurnStepDriver
                 ItemStore.Put32(data, 0x4eb2, result.State);
                 return Result(data, records, next, result.Value, [], draws, evidenceReads);
             }
+            if (operation == "creature-melee")
+            {
+                ushort playerHandle = ItemStore.Word(data, 0x4dea), actorHandle = input.GetProperty("actor").GetUInt16();
+                if (!records.TryGetValue(playerHandle, out _) || !records.TryGetValue(actorHandle, out byte[]? actor))
+                    throw new InvalidDataException("Unresolved player inventory or creature record.");
+                byte[] descriptor = Convert.FromHexString(input.GetProperty("descriptor").GetString()!);
+                if (descriptor.Length != 4 || actor.Length < 38) throw new InvalidDataException("Expected a four-byte descriptor and complete creature record.");
+                descriptor.CopyTo(actor, 34);
+                var meleePlayer = new RecoveredStartingPlayer(data, playerHandle, records, []);
+                var meleeWorld = new RecoveredOpeningGame(meleePlayer, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
+                var meleeItems = new ItemStore(meleeWorld, image, next);
+                List<string> messages = [];
+                EntityMeleeActions.Execute(data, meleeItems, actor, image, messages, descriptor,
+                    input.GetProperty("charge").GetBoolean());
+                return Result(data, meleeItems.Records, meleeItems.NextHandle, 0, messages, draws, evidenceReads);
+            }
             if (operation == "equipment-weight-effect")
             {
                 ushort playerHandle = ItemStore.Word(data, 0x4dea);
@@ -68,7 +84,7 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
-            if (operation is not ("turn" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)

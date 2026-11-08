@@ -138,7 +138,9 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
         "evidence/ghidra/episode-1-entity-actions/1090_2044-FUN_1090_2044.asm",
-        "analysis/check_entity_melee.py"
+        "analysis/check_entity_melee.py",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -146,7 +148,7 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits."
+        "Complete 1090:21b4/224c differential coverage across all implemented non-default descriptor arms, damage/health arithmetic limits, miss/hit/resistance combinations, and held-out creature states; selected native-direct cases 8, 14, 27, 33 and 35 are now independently tested."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -156,7 +158,8 @@
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
         "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
-        "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open."
+        "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
+        "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete."
       ]
     },
     {
