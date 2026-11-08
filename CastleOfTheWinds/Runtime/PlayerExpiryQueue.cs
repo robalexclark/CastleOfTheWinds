@@ -106,6 +106,13 @@ internal static class PlayerExpiryQueue
         if (duration == 0) throw new ArgumentOutOfRangeException(nameof(duration));
         Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0));
     }
+    internal static bool SupportsEquipmentEffect(EquipmentEffect effect) =>
+        effect.Scheduled && Supported(new TimedEffect(effect.Duration, effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1));
+    internal static void InsertEquipmentEffect(byte[] data, ItemStore items, EquipmentEffect effect)
+    {
+        if (!SupportsEquipmentEffect(effect)) throw new NotSupportedException("This scheduled equipment effect needs additional expiry integration."); // recovery-guard: e1-player-expiry
+        Insert(data, items, new TimedEffect(effect.Duration, effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1));
+    }
     static void Insert(byte[] data, ItemStore items, TimedEffect effect) => Insert(data, items, effect, 0x4e1e, 0x4ce6);
     static void Insert(byte[] data, ItemStore items, TimedEffect effect, int currentOffset, int pendingOffset,
         bool episodeTwo = false)

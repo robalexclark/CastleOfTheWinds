@@ -75,6 +75,7 @@ public static class OpeningSessionSelfTest
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
+        CheckScheduledEquipmentExpiry(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon by normal movement and survive a save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
 
@@ -141,6 +142,32 @@ public static class OpeningSessionSelfTest
                 ItemStore.Read32(items.Record(items.PlayerHandle), 12) == originalWeight &&
                 removed.Bag.Any(item => item.Handle == handle) && removed.Message.Contains("You feel lighter", StringComparison.Ordinal),
             "Amulet removal did not reverse its native weight effect.");
+    }
+    static void CheckScheduledEquipmentExpiry(NeImage image)
+    {
+        foreach (ushort effectType in new ushort[] { 25, 26 })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+            uint random = 0;
+            byte[] weapon = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            weapon[8] = 3; weapon[9] &= 0xf9; weapon[10] = 1;
+            ItemStore.Put(weapon, 12, (ushort)(0x8c00 | effectType)); ItemStore.Put(weapon, 14, 150 * 4);
+            ItemStore.Put(weapon, 16, 0x9876); ItemStore.Put(weapon, 18, 0x1234); ItemStore.Put(weapon, 20, 0xabcd);
+            ushort handle = items.Allocate(weapon);
+            Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare scheduled equipment test.");
+            session.Equip(handle);
+            Require(ItemStore.Word(session.Data, 0x4e1e) != 0 && ItemStore.Word(session.Data, 0x4e20) == effectType &&
+                ItemStore.Word(session.Data, 0x4d26) == 0, "Equipping scheduled combat equipment did not enqueue its native expiry record.");
+            session.Unequip(10);
+            ushort queue = ItemStore.Word(session.Data, 0x4ce6);
+            Require(queue != 0, "Removing scheduled combat equipment did not retain pending native expiry storage.");
+            byte[] pending = items.Record(queue);
+            Require(ItemStore.Word(pending, 0) == 1 && ItemStore.Word(pending, 6) == effectType &&
+                ItemStore.Word(session.Data, 0x4d26) == 0,
+                "Equipping and removing scheduled combat equipment did not preserve the second native expiry record.");
+        }
     }
     static void CheckKnownWaterPotion(NeImage image)
     {

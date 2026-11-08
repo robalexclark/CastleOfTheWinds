@@ -39,8 +39,8 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-effect-22 | 1080:070a | Effect callback case 0x16 | general |  |
 | e1-effect-23 | 1080:070a | Effect callback case 0x17 | general |  |
 | e1-effect-24 | 1080:070a | Effect callback case 0x18 | general |  |
-| e1-effect-25 | 1080:070a | Effect callback case 0x19 | captured-only | Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x19; the shared expiry and ordinary equipment callers now implement both callback modes. |
-| e1-effect-26 | 1080:070a | Effect callback case 0x1a | captured-only | Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x1a; the shared expiry and ordinary equipment callers now implement both callback modes. |
+| e1-effect-25 | 1080:070a | Effect callback case 0x19 | captured-only | Validate the 1068:134c/1422 scheduled producer for type0x19 across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered. |
+| e1-effect-26 | 1080:070a | Effect callback case 0x1a | captured-only | Validate the 1068:134c/1422 scheduled producer for type0x1a across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered. |
 | e1-effect-27 | 1080:070a | Effect callback case 0x1b | general |  |
 | e1-effect-28 | 1080:070a | Effect callback case 0x1c | general |  |
 | e1-effect-29 | 1080:070a | Effect callback case 0x1d | general |  |
@@ -185,7 +185,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter. |
-| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path. |
+| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Native equipment transfer for remaining gear kinds and immediate/scheduled effect types beyond kind5/type57 and the generalized scheduled type0x19/type0x1a callbacks. |
 
 ## Episode 2
 

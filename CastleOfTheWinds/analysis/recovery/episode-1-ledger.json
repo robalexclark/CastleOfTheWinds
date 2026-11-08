@@ -827,7 +827,8 @@
         "Runtime/PlayerExpiryQueue.cs",
         "Game/CombatBonusRules.cs",
         "Game/EquipmentRules.cs",
-        "Game/CombatRules.cs"
+        "Game/CombatRules.cs",
+        "evidence/ghidra/episode-1-equipment/oracle.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
@@ -1164,15 +1165,16 @@
         "Game/CombatRules.cs"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x19; the shared expiry and ordinary equipment callers now implement both callback modes."
+        "Validate the 1068:134c/1422 scheduled producer for type0x19 across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Mode 0 appends rows (0x0100/0x0202/0, 0x0002/0x0303/0 and 0x0020/0x0404/0); mode 1 removes those keys in order using native fixed-tail compaction. Turn-driver tests cover current/pending expiry and direct EquipmentRules activation/removal. Scheduled equipment producer tuple reachability remains open."
+        "Mode 0 appends rows (0x0100/0x0202/0, 0x0002/0x0303/0 and 0x0020/0x0404/0); mode 1 removes those keys in order using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip."
       ]
     },
     {
@@ -1202,18 +1204,20 @@
         "Runtime/PlayerExpiryQueue.cs",
         "Game/CombatBonusRules.cs",
         "Game/EquipmentRules.cs",
+        "evidence/ghidra/episode-1-equipment/oracle.json",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x1a; the shared expiry and ordinary equipment callers now implement both callback modes."
+        "Validate the 1068:134c/1422 scheduled producer for type0x1a across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Mode 0 appends (0x0004,0x0303,0); mode 1 removes key0x0004 using native fixed-tail compaction. Turn-driver tests cover current/pending expiry and direct EquipmentRules activation/removal. Scheduled equipment producer tuple reachability remains open."
+        "Mode 0 appends (0x0004,0x0303,0); mode 1 removes key0x0004 using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip."
       ]
     },
     {
@@ -5611,19 +5615,23 @@
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
-        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c"
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c",
+        "Game/EquipmentRules.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "EquipmentSelfTest",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Native equipment transfer for remaining gear kinds and immediate/scheduled effects beyond the generalized kind5 type57 Amulet path."
+        "Native equipment transfer for remaining gear kinds and immediate/scheduled effect types beyond kind5/type57 and the generalized scheduled type0x19/type0x1a callbacks."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Kind5 subtype1 Amulet/type57 is connected to native player slot10, with a public equip/remove self-test; remaining equipment kinds and immediate/scheduled effect families are not fully integrated."
+        "Kind5 subtype1 Amulet/type57 and scheduled effects0x19/0x1a are connected to public equip/remove flows. Remaining equipment kinds and immediate/scheduled effect families are not fully integrated."
       ]
     }
   ]

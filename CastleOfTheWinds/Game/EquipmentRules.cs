@@ -45,12 +45,16 @@ public static class EquipmentRules
         }
     }
 
-    // Immediate ordinary weapon/defense effects; reject unsupported selected effects before identifying or changing state.
-    public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate)
+    // Reject unsupported selected effects before identifying or changing state.
+    public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate) =>
+        ApplyPlain(slot, item, player, inventory, activate, null, null);
+
+    public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate,
+        Func<EquipmentEffect, bool>? supportsScheduled, Action<EquipmentEffect>? schedule)
     {
         Validate(item);
         if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
-        if (!SupportsPlain(slot, item, activate))
+        if (!SupportsPlain(slot, item, activate, schedule is null ? null : supportsScheduled))
             throw new NotSupportedException("This equipment effect requires its recovered effect dispatcher.");
         // Span cannot be captured by a callback; the native bounded effect list is collected before application.
         var effects = new List<EquipmentEffect>();
@@ -60,6 +64,7 @@ public static class EquipmentRules
         List<ushort> messages = [];
         foreach (var effect in effects)
         {
+            if (effect.Scheduled) { schedule!(effect); continue; }
             if (effect.Kind == 14)
             {
                 int count = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d26..]);
@@ -102,17 +107,19 @@ public static class EquipmentRules
         return messages.ToArray();
     }
 
-    public static bool SupportsPlain(ushort slot, ReadOnlySpan<byte> item, bool activate)
+    public static bool SupportsPlain(ushort slot, ReadOnlySpan<byte> item, bool activate,
+        Func<EquipmentEffect, bool>? supportsScheduled = null)
     {
         Validate(item);
         if (!Applies(slot, item[0]) || (item[8] & (activate ? 1 : 2)) == 0) return true;
-        for (int index = 0; index < (item[10] & 15); index++)
+        bool supported = true;
+        Process(slot, item.ToArray(), activate, effect =>
         {
-            ushort word = BinaryPrimitives.ReadUInt16LittleEndian(item[(12 + index * 10)..]);
-            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 25 or 26 or 56 or 57)))
-                return false;
-        }
-        return true;
+            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57))
+                supported = false;
+            return true;
+        });
+        return supported;
     }
 
     static void Put(Span<byte> player, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(player[offset..], value);

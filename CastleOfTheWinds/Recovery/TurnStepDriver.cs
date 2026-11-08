@@ -64,7 +64,7 @@ internal static class TurnStepDriver
                 ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract);
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).ToArray(), draws, evidenceReads);
             }
-            if (operation != "turn" && operation != "creature-effect-cleanup") throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -102,6 +102,13 @@ internal static class TurnStepDriver
             {
                 if (operation == "creature-effect-cleanup")
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
+                else if (operation == "queue-effect-insert")
+                {
+                    PlayerExpiryQueue.InsertEquipmentEffect(data, items, new EquipmentEffect(input.GetProperty("type").GetUInt16(),
+                        input.GetProperty("parameter").GetUInt16(), input.GetProperty("arg0").GetUInt16(), input.GetProperty("arg1").GetUInt16(),
+                        input.GetProperty("duration").GetUInt16(), 0, 0, true));
+                    nativeResult = 1;
+                }
                 else
                 {
                     var result = levels.AdvanceTurns(input.GetProperty("elapsed").GetUInt16(), input.GetProperty("stop").GetBoolean());

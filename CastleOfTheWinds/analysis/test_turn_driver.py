@@ -978,6 +978,24 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), initial[0])
         self.assertEqual(native['nativeEffectDispatches'], [26])
 
+    def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
+        for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):
+            for current_remaining in (0, 200, 700):
+                with self.subTest(effect_type=effect_type, duration=duration, current=current_remaining):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    if current_remaining:
+                        struct.pack_into('<5H', data, 0x4e1e, current_remaining, 15, 0, 0, 0)
+                    else:
+                        struct.pack_into('<5H', data, 0x4e1e, 0, 0, 0, 0, 0)
+                    struct.pack_into('<H', data, 0x4ce6, 0)
+                    state['data'] = data.hex()
+                    request = dict(operation='queue-effect-insert', state=state,
+                        input=dict(duration=duration, type=effect_type, parameter=0x9876, arg0=0x1234, arg1=0xabcd))
+                    native, _ = self.compare(request)
+                    self.assertEqual(native['result'], 1)
+
     def test_mixed_timed_queue_preserves_native_tick_order(self):
         for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
             state = dict(self.traces[0]['before'])

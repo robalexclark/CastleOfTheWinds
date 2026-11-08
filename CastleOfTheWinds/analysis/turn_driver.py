@@ -296,6 +296,13 @@ def step(request):
         if type(effect_type) is not int or effect_type not in (25, 26, 57):
             raise ValueError('Unsupported equipment effect type')
         env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, effect_type])
+    elif operation == 'queue-effect-insert':
+        inputs = request['input']
+        fields = [inputs.get(name) for name in ('arg0', 'arg1', 'parameter', 'type', 'duration')]
+        if any(type(value) is not int or not 0 <= value <= 65535 for value in fields):
+            raise ValueError('Invalid scheduled effect words')
+        arg0, arg1, parameter, effect_type, duration = fields
+        env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, 0x4ce6, 0x4e1e])
     else:
         raise ValueError('Unknown step operation')
     if len(native_spell_choices) != len(scripted_spell_choices):
