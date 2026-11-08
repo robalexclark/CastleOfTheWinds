@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 118, captured-only: 26, stub: 20, not-started: 15
+general: 118, captured-only: 26, stub: 21, not-started: 14
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ general: 118, captured-only: 26, stub: 20, not-started: 15
 | e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0). |
 | e1-effect-125 | 1080:070a | Effect callback case 0x7d | general |  |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
-| e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class. |
+| e1-effect-127 | 1080:070a | Effect callback case 0x7f | stub | 1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |
 | e1-effect-129 | 1080:070a | Effect callback case 0x81 | general |  |
 | e1-effect-130 | 1080:070a | Effect callback case 0x82 | not-started | 1080:070a case 0x82 -> 1080:0e72: recover callback behavior and valid argument, mode and producer combinations. |

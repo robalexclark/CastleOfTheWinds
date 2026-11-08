@@ -4538,8 +4538,10 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
@@ -4547,7 +4549,8 @@
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.c",
         "Recovery/RuneOfReturnSelfTest.cs",
         "analysis/check_rune_of_return.py",
-        "evidence/ghidra/rune-of-return-episode-1.json.gz"
+        "evidence/ghidra/rune-of-return-episode-1.json.gz",
+        "analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4555,12 +4558,13 @@
         "RuneOfReturnSelfTest"
       ],
       "missingOperations": [
-        "1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class."
+        "1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Managed live cache transitions cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 through cached generated floor20, and generated floor20 to cached fixed floor9. Native selector-argument coverage confirms fixed floor8 with cached floors10 and20 selects floor20. Native full-state differential across callback and cache payload classes remains missing."
+        "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
+        "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The Unicorn native driver intercepts 1050:0494 before storage/loading, so native restoration and structural payload comparison remain unverified."
       ]
     },
     {

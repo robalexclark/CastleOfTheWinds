@@ -20,7 +20,8 @@ public static class RuneOfReturnSelfTest
         if (!rune.SequenceEqual(Convert.FromHexString("020ab00400000000540211007e100000000000000000")) || random != 0x6a09e667)
             throw new InvalidDataException("Rune of Return factory record/RNG differs from native.");
 
-        foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
+        JsonElement traces = root.GetProperty("traces");
+        foreach (JsonElement trace in traces.EnumerateArray())
         {
             byte[] expectedItem = rune.ToArray();
             if (trace.TryGetProperty("itemValueOverride", out var itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
@@ -30,6 +31,7 @@ public static class RuneOfReturnSelfTest
             ushort source = trace.GetProperty("sourceLevel").GetUInt16();
             ushort expected = trace.GetProperty("afterExpiry").GetProperty("transitionArgs").GetArrayLength() == 0 ? (ushort)0 :
                 trace.GetProperty("afterExpiry").GetProperty("transitionArgs")[0][2].GetUInt16();
+            if (!trace.GetProperty("blockerAtUse").GetBoolean()) CheckNativeExpiryResult(trace, expected, games[0]);
             if (!trace.GetProperty("blockerAtUse").GetBoolean() && !trace.GetProperty("blockerAtExpiry").GetBoolean())
             {
                 var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]); var levels = new LevelWorld(world, store, games[0]);
@@ -45,12 +47,51 @@ public static class RuneOfReturnSelfTest
             }
         }
 
+        CheckHeldOutExpiryReservation(traces, games[0]);
         CheckItemUse(games[0], definitions, spells, rune);
         CheckCarriedHelmUse(games[0], definitions, rune);
         CheckUnsupportedUseRefuses(games[0], rune);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
         Console.WriteLine("PASS Rune of Return: native selector targets through floor20, Helm guards and live cached-floor returns through floor20.");
+    }
+
+    static void CheckNativeExpiryResult(JsonElement trace, ushort expectedDestination, NeImage image)
+    {
+        JsonElement afterUse = trace.GetProperty("afterUse"), expired = trace.GetProperty("afterExpiry");
+        bool blocked = trace.GetProperty("blockerAtExpiry").GetBoolean();
+        string expectedMessage = blocked ? "The charge is absorbed by the helm!" :
+            OriginalTextRecovery.Read(image, 0x2b4);
+        JsonElement messages = expired.GetProperty("messages");
+        if (expired.GetProperty("random").GetUInt32() != afterUse.GetProperty("random").GetUInt32() ||
+            expired.GetProperty("clock").GetUInt32() != afterUse.GetProperty("clock").GetUInt32() ||
+            expired.GetProperty("pendingFlag").GetUInt16() != 0 ||
+            BinaryPrimitives.ReadUInt16LittleEndian(Convert.FromHexString(expired.GetProperty("current").GetString()!)) != 0 ||
+            messages.GetArrayLength() != 1 || messages[0].GetProperty("text").GetString() != expectedMessage ||
+            expired.GetProperty("transitionArgs").GetArrayLength() != (blocked ? 0 : 1) ||
+            (!blocked && (expired.GetProperty("level").GetUInt16() != expectedDestination ||
+                expired.GetProperty("transitionArgs")[0][2].GetUInt16() != expectedDestination)))
+            throw new InvalidDataException($"Native Rune of Return expiry callback state differs for {trace.GetProperty("name").GetString()}.");
+    }
+
+    static void CheckHeldOutExpiryReservation(JsonElement traces, NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json"));
+        using var reservation = JsonDocument.Parse(File.ReadAllText(path));
+        JsonElement root = reservation.RootElement;
+        if (root.GetProperty("status").GetString() != "validated" || root.GetProperty("reservedAfterCommit").GetString() != "9717130")
+            throw new InvalidDataException("Rune of Return held-out expiry reservation is not validated against its pre-implementation commit.");
+        foreach (JsonElement testCase in root.GetProperty("cases").EnumerateArray())
+        {
+            string traceName = testCase.GetProperty("nativeTrace").GetString()!;
+            JsonElement trace = traces.EnumerateArray().FirstOrDefault(item => item.GetProperty("name").GetString() == traceName);
+            if (trace.ValueKind == JsonValueKind.Undefined || trace.GetProperty("sourceLevel").GetUInt16() != testCase.GetProperty("sourceLevel").GetUInt16() ||
+                !trace.GetProperty("cachedFloors").EnumerateArray().Select(value => value.GetUInt16()).SequenceEqual(testCase.GetProperty("cachedFloors").EnumerateArray().Select(value => value.GetUInt16())) ||
+                trace.GetProperty("blockerAtExpiry").GetBoolean() != testCase.GetProperty("expectedBlocker").GetBoolean())
+                throw new InvalidDataException($"Rune of Return held-out case {testCase.GetProperty("id").GetString()} differs from its reserved native input.");
+            ushort destination = testCase.GetProperty("expectedDestination").ValueKind == JsonValueKind.Null ? (ushort)0 : testCase.GetProperty("expectedDestination").GetUInt16();
+            CheckNativeExpiryResult(trace, destination, image);
+        }
     }
 
     static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)

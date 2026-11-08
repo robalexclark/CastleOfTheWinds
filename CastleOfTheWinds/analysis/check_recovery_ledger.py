@@ -146,6 +146,26 @@ def validate_world_effect_7c_reservation(reservation):
                 'World-effect 0x7c validation is incomplete')
 
 
+def validate_rune_return_expiry_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'episode-one-rune-return-expiry-selector-and-transition-call' and
+            reservation.get('status') == 'validated' and reservation.get('reservedAfterCommit') == '9717130' and
+            len(cases) == 6 and len({case.get('id') for case in cases}) == 6 and
+            len({case.get('nativeTrace') for case in cases}) == 6,
+            'Invalid Rune of Return expiry reservation')
+    require(all(type(case.get('sourceLevel')) is int and 0 <= case['sourceLevel'] <= 20 and
+                all(type(floor) is int and 3 <= floor <= 20 for floor in case.get('cachedFloors', [])) and
+                (case.get('expectedDestination') is None or type(case['expectedDestination']) is int and
+                 2 <= case['expectedDestination'] <= 20) and type(case.get('expectedBlocker')) is bool
+                for case in cases), 'Invalid Rune of Return expiry input')
+    result = reservation.get('validation', {})
+    require(result.get('cases') == 6 and result.get('nativeSelectorAndExpiryAssertions') == 'pass' and
+            result.get('nativeCachePayloadRestoration') == 'not established' and result.get('validatedByCommit'),
+            'Rune of Return expiry validation result is incomplete')
+    require(reservation.get('knownHarnessLimit'), 'Rune of Return expiry harness limit is undocumented')
+
+
 def validate_world_effect_7d_reservation(reservation):
     cases = reservation.get('cases', [])
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
@@ -545,6 +565,8 @@ def main(write=False):
     validate_world_effect_7c_reservation(world_effect_7c_reservation)
     world_effect_7d_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())
     validate_world_effect_7d_reservation(world_effect_7d_reservation)
+    rune_return_expiry = json.loads((ROOT / 'analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json').read_text())
+    validate_rune_return_expiry_reservation(rune_return_expiry)
     shield_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json').read_text())
     validate_shield_callback_reservation(shield_callback_reservation)
     detect_monsters_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json').read_text())

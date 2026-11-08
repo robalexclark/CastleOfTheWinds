@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "episode-one-rune-return-expiry-selector-and-transition-call",
-  "reservedAfterCommit": "PENDING",
-  "status": "reserved",
+  "reservedAfterCommit": "9717130",
+  "status": "validated",
   "cases": [
     {
       "id": "return-from-start-to-highest-shallow-cache",
@@ -13,14 +13,16 @@
         6
       ],
       "expectedDestination": 6,
-      "expectedBlocker": false
+      "expectedBlocker": false,
+      "nativeTrace": "heldout-start-selects-highest-shallow-floor6"
     },
     {
       "id": "return-from-shallow-dungeon-to-area-two",
       "sourceLevel": 3,
       "cachedFloors": [],
       "expectedDestination": 2,
-      "expectedBlocker": false
+      "expectedBlocker": false,
+      "nativeTrace": "active-level-3-returns-to-area-2"
     },
     {
       "id": "return-from-area-two-to-highest-shallow-cache",
@@ -31,7 +33,8 @@
         6
       ],
       "expectedDestination": 6,
-      "expectedBlocker": false
+      "expectedBlocker": false,
+      "nativeTrace": "heldout-area2-selects-highest-shallow-floor6"
     },
     {
       "id": "return-from-fixed-floor-to-highest-deep-cache",
@@ -42,7 +45,8 @@
         20
       ],
       "expectedDestination": 20,
-      "expectedBlocker": false
+      "expectedBlocker": false,
+      "nativeTrace": "heldout-fixed-floor-selects-deep-floor20"
     },
     {
       "id": "return-from-deep-dungeon-to-fixed-floor-nine",
@@ -53,17 +57,25 @@
         15
       ],
       "expectedDestination": 9,
-      "expectedBlocker": false
+      "expectedBlocker": false,
+      "nativeTrace": "heldout-deep-floor-returns-to-fixed-floor9"
     },
     {
       "id": "helm-blocks-expiry-before-transition",
       "sourceLevel": 3,
       "cachedFloors": [],
       "expectedDestination": null,
-      "expectedBlocker": true
+      "expectedBlocker": true,
+      "nativeTrace": "carried-helm-blocks-expiry"
     }
   ],
   "coverageTarget": "Execute native use and expiry on fresh inputs; compare destination selector, message, pending flag, active-effect clearing, transition arguments, RNG and clock. Then compare managed public transition against native gameplay state, retaining a documented limitation if the native shim cannot execute cache restoration.",
   "policy": "Commit this reservation before running the differential or changing gameplay rules. On mismatch, replace the corpus before modifying the selector or transition behavior.",
-  "knownHarnessLimit": "The current Unicorn harness intercepts 1050:0494, records its arguments, and sets only the level word. It does not execute native cache loading or floor restoration."
+  "knownHarnessLimit": "The current Unicorn harness intercepts 1050:0494, records its arguments, and sets only the level word. It does not execute native cache loading or floor restoration.",
+  "validation": {
+    "cases": 6,
+    "nativeSelectorAndExpiryAssertions": "pass",
+    "nativeCachePayloadRestoration": "not established",
+    "validatedByCommit": "pending"
+  }
 }

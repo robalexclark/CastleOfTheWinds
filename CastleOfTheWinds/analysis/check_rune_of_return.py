@@ -91,7 +91,7 @@ def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_u
         before = len(messages); queue = word(0x4ce6)
         call(17, 0x02e4, [10, queue, 0x4e1e])
         expiry_messages = messages[before:]
-    after_expiry = dict(level=word(0x96), pendingFlag=word(0x508), current=data(0x4e1e, 10).hex(),
+    after_expiry = dict(level=word(0x96), random=dword(0x4eb2), clock=dword(0x3cfa), pendingFlag=word(0x508), current=data(0x4e1e, 10).hex(),
                         queueHandle=word(0x4ce6), messages=expiry_messages, transitionArgs=[list(args) for args in transition_args],
                         freed=freed[:], userCalls=user_calls[:])
     return dict(name=name, sourceLevel=source_level, cachedFloors=list(cached_floors), blockerAtUse=blocker_at_use,
@@ -105,6 +105,10 @@ traces = [
     run_case('area-2-returns-to-highest-cached-floor', 2, cached_floors=(3, 5)),
     run_case('area-2-native-selector-reaches-guarded-level-6', 2, cached_floors=(3, 6)),
     run_case('fixed-floor8-selects-highest-cached-deep-floor20', 8, cached_floors=(10, 20)),
+    run_case('heldout-start-selects-highest-shallow-floor6', 0, seed=0x741d2b93, cached_floors=(3, 6)),
+    run_case('heldout-area2-selects-highest-shallow-floor6', 2, seed=0xe63a4197, cached_floors=(3, 5, 6)),
+    run_case('heldout-fixed-floor-selects-deep-floor20', 8, seed=0x3284c6ef, cached_floors=(10, 12, 20)),
+    run_case('heldout-deep-floor-returns-to-fixed-floor9', 15, seed=0x915e247b, cached_floors=(9, 10, 15)),
     run_case('carried-helm-blocks-use', 3, blocker_at_use=True),
     run_case('carried-helm-blocks-expiry', 3, blocker_at_expiry=True),
 ]
@@ -114,6 +118,10 @@ expected = {
     'area-2-returns-to-highest-cached-floor': (5, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'area-2-native-selector-reaches-guarded-level-6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'fixed-floor8-selects-highest-cached-deep-floor20': (20, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'heldout-start-selects-highest-shallow-floor6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'heldout-area2-selects-highest-shallow-floor6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'heldout-fixed-floor-selects-deep-floor20': (20, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'heldout-deep-floor-returns-to-fixed-floor9': (9, 'You feel yourself yanked in a direction you didn\'t know existed!'),
 }
 for trace in traces:
     expected_item = bytearray.fromhex('020ab00400000000540211007e100000000000000000')
@@ -132,7 +140,7 @@ for trace in traces:
 
 result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), traces=traces, limits=[
     'Actual native1070:07c2 item creation,1068:0162 nested bag insertion,1068:1522 use/consumption/time path,1058:1b00 carried-helm guard,1080:02e4 expiry and1080:070a Rune cases execute.',
-    'The1050:0494 entry call is intercepted after recording its three arguments and setting the destination level word; loader/storage, window/menu/GDI imports and item-name presentation are shims. Cached-floor words are synthetic selector probes, not saved floor payloads.',
+    'The1050:0494 entry call is intercepted after recording its three arguments and setting the destination level word; loader/storage, window/menu/GDI imports and item-name presentation are shims. Cached-floor words are synthetic selector probes, not saved floor payloads; the held-out cases broaden selector ranges and cache combinations only.',
     'The Release replay must use the existing LevelWorld transition path for public destinations. Floors outside the connected route remain guarded; this fixture does not claim them playable.'
 ])
 out = root / 'CastleOfTheWinds/evidence/ghidra/rune-of-return-episode-1.json.gz'
