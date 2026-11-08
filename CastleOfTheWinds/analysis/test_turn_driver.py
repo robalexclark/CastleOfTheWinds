@@ -1222,6 +1222,27 @@ class TurnDriverTest(unittest.TestCase):
                 if actors[-1] == 0x5678:
                     self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_creature_cleanup_type90_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        handle = state['nextHandle']
+        state['nextHandle'] += 2
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
+        struct.pack_into('<H', data, 0x4154, handle)
+        data[0x4de0:0x4dea] = struct.pack('<5H', 1, 0x90, actor, 17, 23)
+        queue = struct.pack('<HH5H', 1, 1, 1, 0x90, actor, 17, 23)
+        state['records'][str(handle)] = queue.hex()
+        state['data'] = data.hex()
+        result = self.managed_step(dict(operation='creature-effect-cleanup', state=state,
+                                         input=dict(actor=actor)))
+        self.assertEqual(result['unsupported'], 'Native kill cleanup stalls on a queued type 0x90 effect for this creature.')
+        self.assertEqual(result['state']['data'], state['data'])
+        self.assertEqual(result['state']['records'], state['records'])
+        self.assertEqual(result['state']['nextHandle'], state['nextHandle'])
+        self.assertEqual(result['randomDraws'], [])
+
     def test_creature_world_effect_varied_arguments_match_native(self):
         initial = self.traces[0]['before']
         data = bytes.fromhex(initial['data'])

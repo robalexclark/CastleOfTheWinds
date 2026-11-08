@@ -5638,7 +5638,8 @@
       ],
       "knownDivergences": [
         "The current guard explicitly refuses an actor-associated pending type 0x90, where the observed native loop does not advance; valid-state reachability and safe faithful handling remain unresolved.",
-        "Native and managed cleanup agree on development cases covering removal at each pending position, removal of the final entry releasing the whole queue, and matching or nonmatching active effects with pending promotion and delay rollover; other combinations remain unverified."
+        "Native and managed cleanup agree on development cases covering removal at each pending position, removal of the final entry releasing the whole queue, and matching or nonmatching active effects with pending promotion and delay rollover; other combinations remain unverified.",
+        "The managed step-driver regression now inserts an actor-targeted pending type0x90 and confirms the ledgered NotSupported refusal leaves data, every record, nextHandle and RNG unchanged. Native 1090:2a66 repeats the same queue entry without advancing; no completed native state exists for this branch. Reachability from valid Episode I producers remains unresolved."
       ],
       "status": "stub",
       "dependencies": [],
