@@ -125,10 +125,19 @@ public sealed class OpeningGameSession
         var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone);
         ItemStore.Put32(session.Data, 0x4eb2, randomSeed);
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
+        if (Word(session.Data, 0x32c) == 0x29)
+        {
+            ushort spell = Word(session.Data, 0x830);
+            ItemStore.Put(session.Data, 0x32c, 0);
+            ItemStore.Put(session.Data, 0x830, 0xffff);
+            _ = session.CastSpell(spell);
+        }
         _ = session.Snapshot();
         _ = session.Scene();
         return session;
     }
+
+    static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 
     bool TryConnection(MapPosition position, out ushort destination, out ushort entry)
     {

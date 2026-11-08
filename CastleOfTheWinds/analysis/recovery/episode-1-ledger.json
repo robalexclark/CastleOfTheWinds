@@ -49,12 +49,13 @@
         "TurnDriverSelfTest",
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "ApplicationSaveSelfTest"
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; current native evidence covers the reserved rollover strata and one combined mixed-event corpus only.",
         "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
-        "1000:019c/1038:04a4 queued action0x29 continuation into 10a8:0332 spell-target dispatch and pending action values restored by 10b0:0ba6; reconcile valid save/window states with the public spell-target session. This is a window/input continuation, distinct from delayed-time action0x39 consumed by LevelWorld.DispatchQueuedTime."
+        "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "14707fb",
@@ -87,7 +88,8 @@
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
         "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior.",
         "A separate eight-case reserved corpus places one creature due at the rollover target on floors3/4 across every difficulty/build. Native and managed full state, records, messages, actor clock catch-up, calendar callbacks and 51 ordered RNG draws match. Other mixed callback and arbitrary actor-deadline combinations remain open.",
-        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
+        "Pending spell resume now follows the native 0x32c=0x29 -> 10a8:00e4 route using the saved spell slot; managed regression compares it to explicit casting from the same loaded save. No native-generated save with this pending state is currently in the corpus."
       ]
     },
     {
