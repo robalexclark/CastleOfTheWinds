@@ -4449,7 +4449,9 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.c",
-        "Recovery/RuneOfReturnSelfTest.cs"
+        "Recovery/RuneOfReturnSelfTest.cs",
+        "analysis/check_rune_of_return.py",
+        "evidence/ghidra/rune-of-return-episode-1.json.gz"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4462,7 +4464,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Managed live cache transitions currently cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 to cached generated floor10, and generated floor10 to cached fixed floor9. Native full-state differential coverage across the callback selector and cache payload classes remains missing."
+        "Managed live cache transitions cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 to cached generated floor10, and generated floor10 to cached fixed floor9. Native selector-argument coverage now also confirms fixed floor8 with cached floors10 and20 selects floor20; native full-state comparison across callback and cache payload classes remains missing."
       ]
     },
     {

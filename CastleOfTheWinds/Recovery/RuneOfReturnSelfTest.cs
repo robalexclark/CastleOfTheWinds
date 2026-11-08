@@ -50,7 +50,7 @@ public static class RuneOfReturnSelfTest
         CheckUnsupportedUseRefuses(games[0], rune);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
-        Console.WriteLine("PASS Rune of Return: native use/expiry cases, cached-floor selection, Helm guards, unresolved-cache refusal and live cached-floor returns through floor10.");
+        Console.WriteLine("PASS Rune of Return: native use/expiry cases, selector targets through floor20, Helm guards and live cached-floor returns through floor10.");
     }
 
     static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)

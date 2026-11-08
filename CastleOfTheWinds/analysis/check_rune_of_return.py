@@ -104,6 +104,7 @@ traces = [
     run_case('active-level-3-returns-to-area-2', 3),
     run_case('area-2-returns-to-highest-cached-floor', 2, cached_floors=(3, 5)),
     run_case('area-2-native-selector-reaches-guarded-level-6', 2, cached_floors=(3, 6)),
+    run_case('fixed-floor8-selects-highest-cached-deep-floor20', 8, cached_floors=(10, 20)),
     run_case('carried-helm-blocks-use', 3, blocker_at_use=True),
     run_case('carried-helm-blocks-expiry', 3, blocker_at_expiry=True),
 ]
@@ -112,6 +113,7 @@ expected = {
     'active-level-3-returns-to-area-2': (2, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'area-2-returns-to-highest-cached-floor': (5, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'area-2-native-selector-reaches-guarded-level-6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'fixed-floor8-selects-highest-cached-deep-floor20': (20, 'You feel yourself yanked in a direction you didn\'t know existed!'),
 }
 for trace in traces:
     expected_item = bytearray.fromhex('020ab00400000000540211007e100000000000000000')
