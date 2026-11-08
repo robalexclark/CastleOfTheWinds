@@ -107,11 +107,12 @@ def validate_manticore_viewport_bypass_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'custom-creature-manticore-viewport-bypass' and
             reservation.get('status') in ('reserved-not-run', 'validated') and
-            reservation.get('reservedAfterCommit') and len(cases) == 2 and
+            reservation.get('reservedAfterCommit') and len(cases) == 4 and
             all(case.get('handler') == 'manticore' and case.get('traceIndex') == 0 and
-                case.get('playerOffset') == [2, 0] and case.get('id') for case in cases) and
-            len({case['id'] for case in cases}) == 2 and
-            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 2 and
+                case.get('playerOffset') in ([1, 0], [2, 0]) and case.get('id') for case in cases) and
+            {tuple(case['playerOffset']) for case in cases} == {(1, 0), (2, 0)} and
+            len({case['id'] for case in cases}) == 4 and
+            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 4 and
             reservation.get('inputDefinition') and reservation.get('coverageTarget') and
             reservation.get('policy') and reservation.get('limitations'),
             'Invalid Manticore viewport-bypass reservation')

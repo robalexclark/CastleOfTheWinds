@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "custom-creature-manticore-viewport-bypass",
-  "reservedAfterCommit": "2b8ffe8",
+  "reservedAfterCommit": "9218518",
   "status": "reserved-not-run",
   "cases": [
     {
@@ -18,12 +18,24 @@
       "traceIndex": 0,
       "seed": 2839445280,
       "playerOffset": [2, 0]
+    },
+    {
+      "id": "manticore-viewport-bypass-adjacent-seed-a",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 722506724,
+      "playerOffset": [1, 0]
+    },
+    {
+      "id": "manticore-viewport-bypass-adjacent-seed-b",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 2140808385,
+      "playerOffset": [1, 0]
     }
   ],
-  "inputDefinition": "Start from native Manticore trace index0; set awake and bypass bit0x80, set its deadline due, put the player two cells east with a clear path, collapse the viewport bounds to (0,0), and advance one scheduler unit.",
-  "coverageTarget": "Compare native and managed gameplay state, logical records, messages and ordered RNG while exercising the Manticore ranged-attack viewport bypass bit0x80.",
-  "policy": "Reserved before differential execution. These inputs must not be used to change Manticore rules; replace the corpus before any code change if it exposes a mismatch.",
-  "limitations": [
-    "Existing native map and actor records are valid scaffolding. This covers the off-viewport bypass branch, not the full Manticore wake/range/sight/time matrix."
-  ]
+  "inputDefinition": "Start from native Manticore trace index0; set awake and bypass bit0x80, set its deadline due, place the player one or two cells east with a clear path, collapse viewport bounds to (0,0), and advance one scheduler unit.",
+  "coverageTarget": "Compare native and managed gameplay state, logical records, messages and ordered RNG for both the in-range off-viewport bypass and the same handler outside its attack range.",
+  "policy": "The first two off-range inputs were reserved before differential execution. Two new in-range inputs were reserved before rerunning the expanded corpus. Do not use any case to tune Manticore rules.",
+  "limitations": ["Existing native map and actor records are valid scaffolding. This does not cover the full Manticore wake, sight and time matrix."]
 }

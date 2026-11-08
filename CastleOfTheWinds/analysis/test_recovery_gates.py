@@ -164,6 +164,7 @@ class RecoveryGatesTest(unittest.TestCase):
             validate_manticore_viewport_bypass_reservation(bad)
         bad = copy.deepcopy(reservation)
         bad['cases'][1]['playerOffset'] = [1, 0]
+        bad['cases'][3]['playerOffset'] = [3, 0]
         with self.assertRaises(ValueError):
             validate_manticore_viewport_bypass_reservation(bad)
 
