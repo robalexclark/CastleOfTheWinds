@@ -441,7 +441,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c28111c",
+      "lastVerifiedCommit": "e5f47c4",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -1368,7 +1368,7 @@
         "Validate the 1068:134c/1422 scheduled producer for type0x19 across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "e5f47c4",
       "knownDivergences": [
         "Mode 0 appends rows (0x0100/0x0202/0, 0x0002/0x0303/0 and 0x0020/0x0404/0); mode 1 removes those keys in order using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip.",
         "World-expiry mode0 now shares the fixed three-row CombatBonusRules implementation and matches four reserved scheduler cases; gear producer combinations remain unresolved."
