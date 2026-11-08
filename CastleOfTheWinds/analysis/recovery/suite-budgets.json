@@ -6,8 +6,8 @@
     "evidence": 492,
     "all": 533
   },
-  "defaultBaselineSeconds": 72.048,
-  "fullBaselineSeconds": 426.117,
+  "defaultBaselineSeconds": 60.727,
+  "fullBaselineSeconds": 426.169,
   "headroomPercent": 25,
-  "notes": "Measured on 2026-11-08 at baseline-20261108.1 (source checkpoint 9c3f659): default 72.048 seconds (230 groups); all 426.117 seconds (232 managed groups plus 96 native tests). Release build had 0 warnings and 0 errors. Default and all limits provide at least 25% headroom, rounded up."
+  "notes": "Measured on 2026-11-08 at baseline-20261108.2 (source checkpoint 0a6ef27): default 60.727 seconds (230 groups); all 426.169 seconds (232 managed groups plus 109 native tests). Release build had 0 warnings and 0 errors. Limits provide at least 25% headroom."
 }

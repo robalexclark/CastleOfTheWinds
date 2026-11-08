@@ -2,9 +2,9 @@
 
 The port is incomplete. Episode I general gameplay recovery precedes Episode II.
 
-Baseline `9c3f659` (`baseline-20261108.1`): Release build, zero
-warnings/errors; the all suite passed 232 managed groups and 96 native-driver
-tests in 426.117 seconds. The default suite passed 230 groups in 72.048 seconds.
+Baseline `0a6ef27` (`baseline-20261108.2`): Release build, zero
+warnings/errors; the all suite passed 232 managed groups and 109 native-driver
+tests in 426.169 seconds. The default suite passed 230 groups in 60.727 seconds.
 This validates existing regressions and reserved prepared-start turns, not
 general campaign behavior. See `analysis/recovery/baseline.json`.
 

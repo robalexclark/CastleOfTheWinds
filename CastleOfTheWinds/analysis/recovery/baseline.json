@@ -1,16 +1,16 @@
 {
-  "commit": "9c3f659a1ea3d0ef806a2ba5f9aa04fd0d7cf4ec",
-  "tag": "baseline-20261108.1",
+  "commit": "0a6ef27859d749cef3565465708946ec85c4aa19",
+  "tag": "baseline-20261108.2",
   "configuration": "Release",
   "warnings": 0,
   "errors": 0,
   "suiteExitCode": 0,
   "passGroups": 232,
-  "nativeDriverTests": 96,
-  "wallClockSeconds": 426.117,
+  "nativeDriverTests": 109,
+  "wallClockSeconds": 426.169,
   "suiteCommand": "python3 CastleOfTheWinds/analysis/validate_recovery.py --suite all",
   "defaultSuitePassGroups": 230,
-  "defaultSuiteSeconds": 72.048,
+  "defaultSuiteSeconds": 60.727,
   "defaultSuiteBudgetSeconds": 90.06,
-  "note": "Release build: 0 warnings and 0 errors. The all suite passed 232 self-test groups and 96 native Unicorn driver tests in 426.117 seconds. The default suite passed 230 groups in 72.048 seconds. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
+  "note": "Release build: 0 warnings and 0 errors. The all suite passed 232 managed groups and 109 native driver tests in 426.169 seconds. The default suite passed 230 groups in 60.727 seconds. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
 }
