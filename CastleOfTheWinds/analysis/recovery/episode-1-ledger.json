@@ -399,7 +399,8 @@
         "analysis/recovery/episode-1-rune-return-scroll-property-held-out-reservation.json",
         "analysis/recovery/episode-1-attribute-restore-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-true-sight-potion-property-held-out-reservation.json",
-        "analysis/recovery/episode-1-type102-potion-property-held-out-reservation.json"
+        "analysis/recovery/episode-1-type102-potion-property-held-out-reservation.json",
+        "analysis/recovery/episode-1-heroism-potion-property-held-out-reservation.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -430,7 +431,8 @@
         "Rune of Return scroll subtype10 now admits by kind/subtype, usable flags and exact type0x107e effect fields with empty arguments. A pre-reserved native cached-floor return with value0x12345678 passes native use and expiry; the managed public session matches selected destination, message, timer, RNG, clock and consumption. Other exact-record item-use branches remain captured-only.",
         "Potion of Restore Attributes subtype29 now admits by kind/subtype, usable flags and exact type0x1073/parameter1 effect fields. A reserved native record with Modifier2 values [0,-30,0,0] and value0x12345678 matches attribute changes, derived stats, messages, identification, consumption, time and RNG in the public session. Other exact-record item-use branches remain captured-only.",
         "True Sight potion subtype9 now admits by kind/subtype, usable flags and its two exact 0x9049/0x1049 effect records; the stored value is not used for dispatch. A reserved native record with value0x12345678 and the managed public session match status mutation, expiry entry, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only.",
-        "Type-102 potion subtype3 now admits by kind/subtype, usable flags and its exact 0x9066/0x1066 effect records, independent of stored value. The reserved native value0x12345678 case and public managed session match timer installation, identification, consumption, action time and RNG; expiry remains a native gameplay no-op. Other exact-record item-use branches remain captured-only."
+        "Type-102 potion subtype3 now admits by kind/subtype, usable flags and its exact 0x9066/0x1066 effect records, independent of stored value. The reserved native value0x12345678 case and public managed session match timer installation, identification, consumption, action time and RNG; expiry remains a native gameplay no-op. Other exact-record item-use branches remain captured-only.",
+        "Heroism potion subtype14 now matches both native effect descriptors and flags while ignoring only the four value bytes; a reserved 0x12345678 native factory/use trace and public session match status, expiry, identification, consumption, action time and RNG."
       ]
     },
     {
