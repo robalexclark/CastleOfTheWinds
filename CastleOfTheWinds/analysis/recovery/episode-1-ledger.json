@@ -200,6 +200,7 @@
         "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm",
         "analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json",
         "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
         "analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json"
       ],
       "owningTests": [
@@ -207,16 +208,51 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns."
+        "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c572cea",
       "knownDivergences": [
-        "Full native branch and held-out validation pending.",
-        "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. General queue production and remaining callback branches are unresolved.",
-        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases.",
+        "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
-        "Held-out creature-melee continuation verifies native and managed insertion of one slow type32 record and its expiration through a 600-unit scheduler advance; both preserve player health in this case. This does not prove the callback damage branches or other producer combinations."
+        "Held-out creature-melee continuation verifies native and managed insertion of one slow type32 record and its expiration through a 600-unit scheduler advance; both preserve player health in this case. This does not prove all producer combinations.",
+        "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation."
+      ]
+    },
+    {
+      "id": "e1-timed-effect-record-validation",
+      "nativeSegment": "1080",
+      "nativeAddress": "0618",
+      "routine": "TimedDamageQueue unsupported record validation",
+      "entryPoints": [
+        "1080:0618",
+        "1080:070a"
+      ],
+      "callers": [
+        "WorldScheduler",
+        "native save/input records"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-timed-effects"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
+        "analysis/recovery/episode-1-effect-dispatch.json",
+        "analysis/test_turn_driver.py"
+      ],
+      "owningTests": [
+        "WorldSchedulerBoundarySelfTest",
+        "TimedEffectSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "Determine semantics and provenance of Episode I timed queue records outside callback types0x20 and0x90, including externally authored or loaded records."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Native-generated ordinary-turn producers observed at 1090:224c and 1088:0b70 insert supported type32 records; unknown record callbacks remain atomically refused."
       ]
     },
     {

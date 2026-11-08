@@ -1,4 +1,5 @@
 using CastleOfTheWinds.Runtime;
+using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -24,6 +25,17 @@ public static class WorldSchedulerBoundarySelfTest
         try { levels.AdvanceTurns(6000); } catch (NotSupportedException error) when (error.Message.Contains("world-effect callback", StringComparison.Ordinal)) { rejectedTuple = true; }
         if (!rejectedTuple || !data.SequenceEqual(malformed) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
             throw new InvalidDataException("Unsupported world-effect tuple was not refused before mutation.");
+        checks++;
+        var unsupportedQueue = TimedEffectRules.Insert(TimedEffectRules.Create(), new TimedEffect(1, 0x21, 0, 0, 0));
+        ushort unsupportedHandle = items.Allocate(unsupportedQueue);
+        ItemStore.Put(data, 0x504, unsupportedHandle);
+        byte[] unsupportedQueueBefore = data.ToArray();
+        bool rejectedTimedQueue = false;
+        try { TimedDamageQueue.RequireSupported(data, items); }
+        catch (NotSupportedException error) when (error.Message.Contains("timed effect needs additional effect integration", StringComparison.Ordinal)) { rejectedTimedQueue = true; }
+        if (!rejectedTimedQueue || !data.SequenceEqual(unsupportedQueueBefore) || !items.Record(unsupportedHandle).SequenceEqual(unsupportedQueue))
+            throw new InvalidDataException("Unsupported timed effect was not refused without mutating its queue.");
+        items.Free(unsupportedHandle); ItemStore.Put(data, 0x504, 0);
         checks++;
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4154, 1); byte[] zeroBefore = data.ToArray();
         if (!levels.AdvanceTurns(0).NativeResult || !data.SequenceEqual(zeroBefore)) throw new InvalidDataException("Zero-time scheduler call changed state.");

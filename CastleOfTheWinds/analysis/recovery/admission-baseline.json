@@ -6605,9 +6605,9 @@
       "throw new NotSupportedException(\"This fixed-room definition is not recovered for the current level.\");"
     ],
     "Runtime/TimedDamageQueue.cs": [
-      "if (!items.Records.ContainsKey(handle)) throw new NotSupportedException(\"This timed effect list is outside the recovered item store.\"); // recovery-guard: e1-timed-effects",
-      "if (effect.Type != Damage32) throw new NotSupportedException(\"This timed effect needs additional effect integration.\"); // recovery-guard: e1-timed-effects",
-      "if (effect.Type != Damage32) throw new NotSupportedException(\"This timed effect needs additional effect integration.\"); // recovery-guard: e1-timed-effects"
+      "if (!items.Records.ContainsKey(handle)) throw new NotSupportedException(\"This timed effect list is outside the recovered item store.\"); // recovery-guard: e1-timed-effect-record-validation",
+      "if (effect.Type is not (Damage32 or 0x90)) { if (episodeTwo) throw new NotSupportedException(\"This timed effect needs additional effect integration.\"); // recovery-guard: e2-timed-effects",
+      "if (effect.Type is not (Damage32 or 0x90)) { if (episodeTwo) throw new NotSupportedException(\"This timed effect needs additional effect integration.\"); // recovery-guard: e2-timed-effects"
     ],
     "Runtime/WorldEffectQueue.cs": [
       "if (!items.Records.ContainsKey(handle)) throw new NotSupportedException(\"The world-effect queue is outside the recovered item store.\");",

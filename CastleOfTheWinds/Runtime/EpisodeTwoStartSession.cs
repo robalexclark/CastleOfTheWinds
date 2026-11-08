@@ -3398,7 +3398,7 @@ public sealed class EpisodeTwoStartSession
         bool supportedPoisonQueue = Word(data, 0x040c) != 0 && (Word(data, 0x0096) is >= 3 and <= 5 or 13);
         Action<ushort>? advanceTimedEffects = supportedPoisonQueue ? days =>
         {
-            TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
@@ -4057,7 +4057,7 @@ public sealed class EpisodeTwoStartSession
         bool deferCalendarForPoisonActors = Word(data, 0x0096) == 5 && Word(data, 0x040c) != 0;
         Action<ushort>? advanceTimedEffects = deferCalendarForPoisonActors ? days =>
         {
-            TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
@@ -4170,7 +4170,7 @@ public sealed class EpisodeTwoStartSession
         } : null;
         Action<ushort>? advanceTimedEffects = Word(data, 0x040c) != 0 ? days =>
         {
-            TimedDamageQueue.RequireSupported(data, items, 0x040c, 0x040c);
+            TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x040c, 0x040c);
             TimedDamageQueue.Advance(data, items, 0x040c, days,
                 effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
         } : null;
@@ -4256,7 +4256,7 @@ public sealed class EpisodeTwoStartSession
     void AdvanceGeneratedCreatureEffects(byte[] data, ItemStore items, ushort hours)
     {
         if (hours == 0 || ItemStore.Word(data, 0x40e) == 0) return;
-        TimedDamageQueue.RequireSupported(data, items, 0x40e, 0x40e);
+        TimedDamageQueue.RequireSupportedEpisodeTwo(data, items, 0x40e, 0x40e);
         TimedDamageQueue.Advance(data, items, 0x40e, hours,
             effect => EpisodeTwoCreatureAttackActions.ApplyTimedPoisonGas(data, image, effect));
     }
@@ -6701,7 +6701,7 @@ public sealed class EpisodeTwoStartSession
                         if (specialType != 27) return false;
                         messages.Add(EpisodeTwoCreatureAttackTextRecovery.ReadBreath(image, actor[1], (byte)(specialType << 1)));
                         data[0x023e] = 0;
-                        TimedDamageQueue.Insert(data, items, 0x40e,
+                        TimedDamageQueue.InsertEpisodeTwo(data, items, 0x40e,
                             new TimedEffect(BinaryPrimitives.ReadUInt16LittleEndian(actor.AsSpan(2)), TimedDamageQueue.Damage32, 1, 0, 0));
                         actor[21] = creatureCode[0x00aa7 + (data[0x4e22] - actor[22] + 3) * 7 + data[0x4e23] - actor[23] + 3];
                         Delay();

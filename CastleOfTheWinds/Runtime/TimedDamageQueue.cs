@@ -41,25 +41,49 @@ internal static class TimedDamageQueue
     internal static void RequireSupported(byte[] data, ItemStore items)
         => RequireSupported(data, items, SlowPointer, FastPointer);
 
+    internal static void RequireSupportedEpisodeTwo(byte[] data, ItemStore items, ushort firstPointer, ushort secondPointer)
+        => RequireSupported(data, items, firstPointer, secondPointer, episodeTwo: true);
+
     internal static void RequireSupported(byte[] data, ItemStore items, ushort firstPointer, ushort secondPointer)
+        => RequireSupported(data, items, firstPointer, secondPointer, episodeTwo: false);
+
+    static void RequireSupported(byte[] data, ItemStore items, ushort firstPointer, ushort secondPointer, bool episodeTwo)
     {
         foreach (ushort pointer in new[] { firstPointer, secondPointer })
         {
             ushort handle = ItemStore.Word(data, pointer);
             if (handle == 0) continue;
-            if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("This timed effect list is outside the recovered item store."); // recovery-guard: e1-timed-effects
+            if (!items.Records.ContainsKey(handle))
+            {
+                if (episodeTwo) throw new NotSupportedException("This timed effect list is outside the recovered item store."); // recovery-guard: e2-timed-effects
+                throw new NotSupportedException("This timed effect list is outside the recovered item store."); // recovery-guard: e1-timed-effect-record-validation
+            }
             byte[] record = items.Record(handle); int count = ItemStore.Word(record, 0), capacity = ItemStore.Word(record, 2);
             if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
                 throw new InvalidDataException("Truncated timed effect record.");
             foreach (var effect in TimedEffectRules.Read(record))
-                if (effect.Type is not (Damage32 or 0x90)) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
+                if (effect.Type is not (Damage32 or 0x90))
+                {
+                    if (episodeTwo) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e2-timed-effects
+                    throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effect-record-validation
+                }
         }
     }
 
     // Native1080:03e0: the list is created on first insertion and the same logical record keeps its handle.
     internal static void Insert(byte[] data, ItemStore items, ushort pointer, TimedEffect effect)
+        => Insert(data, items, pointer, effect, episodeTwo: false);
+
+    internal static void InsertEpisodeTwo(byte[] data, ItemStore items, ushort pointer, TimedEffect effect)
+        => Insert(data, items, pointer, effect, episodeTwo: true);
+
+    static void Insert(byte[] data, ItemStore items, ushort pointer, TimedEffect effect, bool episodeTwo)
     {
-        if (effect.Type is not (Damage32 or 0x90)) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effects
+        if (effect.Type is not (Damage32 or 0x90))
+        {
+            if (episodeTwo) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e2-timed-effects
+            throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effect-record-validation
+        }
         ushort handle = ItemStore.Word(data, pointer);
         if (handle == 0)
         {

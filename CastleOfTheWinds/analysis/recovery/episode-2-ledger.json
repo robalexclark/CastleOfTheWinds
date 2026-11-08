@@ -163,6 +163,41 @@
         "Shared queue preflight admits only selected callback types and parameter tuples; Episode II Rune of Return expiry is restricted to level two.",
         "The existing tests use recorded states and do not establish generality or exhaustive dispatch coverage."
       ]
+    },
+    {
+      "id": "e2-timed-effects",
+      "nativeSegment": "1080",
+      "nativeAddress": "070a",
+      "routine": "Episode Two timed-damage queue callbacks",
+      "entryPoints": [
+        "1080:03e0",
+        "1080:0618",
+        "1080:070a"
+      ],
+      "callers": [
+        "EpisodeTwoStartSession",
+        "EpisodeTwoCreatureAttackActions",
+        "EpisodeTwoDungeonTrapActions"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "Recovery/EpisodeTwoGeneratedLevelMovementSelfTest.cs",
+        "evidence/ghidra/episode-2-item-use-time/1068_070a-FUN_1068_070a.asm"
+      ],
+      "owningTests": [
+        "EpisodeTwoGeneratedLevelMovementSelfTest",
+        "EpisodeTwoGeneratedSearchSelfTest",
+        "EpisodeTwoGeneratedRoomSelfTest"
+      ],
+      "missingOperations": [
+        "Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": null,
+      "knownDivergences": [
+        "Shared type0x20 damage insertion/ticking is used for recovered C2 poison and trap paths; unknown callback types refuse before mutation."
+      ]
     }
   ]
 }

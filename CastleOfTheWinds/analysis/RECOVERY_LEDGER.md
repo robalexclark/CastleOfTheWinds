@@ -4,14 +4,15 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 115, captured-only: 24, stub: 19, not-started: 20
+general: 115, captured-only: 24, stub: 20, not-started: 20
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
 | e1-calendar | 1058:0bb0 | WorldScheduler | stub | 1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.; 1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases. |
 | e1-creatures | 1090:07a4 | EntityHandlerRules | stub | 1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths, plus the connected-presenter continuation for unique Hrungnir story modes in 1090:0cd6. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations. |
 | e1-melee | 1090:224c | EntityMeleeActions | stub | Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares all96 shipped descriptors from all51 templates, three state/input variants for each of the36 effect indices with hit and miss asserted per index, and selected arithmetic boundaries. Each shipped descriptor also matches in two generated valid creature/player states (192 comparisons) spanning template creation health limits, player health/defense, resistance, difficulty, position and RNG seed. A separately reserved32-case held-out melee matrix across32 species/descriptor pairs passes with86 native RNG draws; broader descriptor/state combinations remain unverified. |
-| e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
+| e1-timed-effects | 1080:070a | TimedDamageQueue | stub | Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states. |
+| e1-timed-effect-record-validation | 1080:0618 | TimedDamageQueue unsupported record validation | stub | Determine semantics and provenance of Episode I timed queue records outside callback types0x20 and0x90, including externally authored or loaded records. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties. |
@@ -189,7 +190,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 
 ## Episode 2
 
-general: 0, captured-only: 4, stub: 1, not-started: 0
+general: 0, captured-only: 4, stub: 2, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -198,3 +199,4 @@ general: 0, captured-only: 4, stub: 1, not-started: 0
 | e2-thief-turn | 1078:5262 | Episode Two thief action | captured-only | 1078:5262 theft dispatch and its native creature turn/movement dependencies for valid thief records on any floor. |
 | e2-actor-scheduler | 1040:0bb6 | Episode Two actor scheduler | captured-only | 1040:0bb6 due-actor scheduling and native actor dispatch for all valid creature states and floor configurations. |
 | e2-player-expiry | 1068:02e4 | Episode Two player expiry queue and callbacks | stub | 1068:070a player expiry callbacks and their valid producers, including Rune of Return level transitions and queued rollover on arbitrary floors. |
+| e2-timed-effects | 1080:070a | Episode Two timed-damage queue callbacks | stub | Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types. |

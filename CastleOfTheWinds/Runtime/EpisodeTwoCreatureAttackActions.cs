@@ -141,7 +141,7 @@ internal static class EpisodeTwoCreatureAttackActions
 
             if (poisonStrike)
             {
-                TimedDamageQueue.Insert(data,
+                TimedDamageQueue.InsertEpisodeTwo(data,
                     items ?? throw new NotSupportedException("C2 poison attacks require the player inventory."),
                     0x040c, new TimedEffect((ushort)(damageByte >> 4), TimedDamageQueue.Damage32, (ushort)(type - 4), 0, 0));
                 continue;

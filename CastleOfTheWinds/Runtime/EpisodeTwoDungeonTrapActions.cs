@@ -423,7 +423,7 @@ internal static class EpisodeTwoDungeonTrapActions
             trap[4] |= 0x80;
             ushort levelClock = BinaryPrimitives.ReadUInt16LittleEndian(data[(0x3d98 + BinaryPrimitives.ReadUInt16LittleEndian(data[0x0096..]) * 36)..]);
             byte[] effectData = data.ToArray();
-            TimedDamageQueue.Insert(effectData, items, 0x040c,
+            TimedDamageQueue.InsertEpisodeTwo(effectData, items, 0x040c,
                 new TimedEffect(unchecked((ushort)(levelClock * 3)), TimedDamageQueue.Damage32, 1, 0, 0));
             effectData.AsSpan(0x040c, 2).CopyTo(data[0x040c..]);
         }
