@@ -289,6 +289,6 @@
     "orderedRandomDraws": 0,
     "directCallbackBranches": "types 0x28-0x2d, add and subtract",
     "expiryComparison": "test_world_resistance_effects_match_native covers current and queued callback records, both positive and wrapped signed parameter strata",
-    "validatedByCommit": "pending-code-commit"
+    "validatedByCommit": "108a059"
   }
 }

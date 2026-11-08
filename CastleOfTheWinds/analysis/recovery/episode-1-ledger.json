@@ -1802,7 +1802,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
@@ -1840,7 +1840,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
@@ -1878,7 +1878,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
@@ -1916,7 +1916,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
@@ -1954,7 +1954,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
@@ -1992,7 +1992,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "108a059",
       "knownDivergences": [
         "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
