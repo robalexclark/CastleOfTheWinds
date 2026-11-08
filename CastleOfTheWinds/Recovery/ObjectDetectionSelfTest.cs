@@ -44,6 +44,15 @@ public static class ObjectDetectionSelfTest
         try { WorldEffectQueue.Advance(data, items, games[0], 1, 100); }
         catch (NotSupportedException error) when (error.Message == "World object reveal requires an active level handler.") { refusedWorldEffect = true; }
         if (!refusedWorldEffect || !data.SequenceEqual(guardedWorldEffect)) throw new InvalidDataException("World object reveal without a level handler did not refuse atomically.");
+        byte[] unsupportedSummon = data.ToArray();
+        ItemStore.Put(data, 0x4de0, 1); ItemStore.Put(data, 0x4de2, 0x7c); ItemStore.Put(data, 0x4de4, 0);
+        ItemStore.Put(data, 0x4de6, 4); ItemStore.Put(data, 0x4de8, 0);
+        byte[] invalidSpeciesState = data.ToArray(); bool refusedMissingTemplate = false;
+        try { WorldEffectQueue.RequireSupported(data, items, games[0]); }
+        catch (NotSupportedException error) when (error.Message == "World effect 0x7c has an unrecovered species/group selector.") { refusedMissingTemplate = true; }
+        if (!refusedMissingTemplate || !data.SequenceEqual(invalidSpeciesState) || unsupportedSummon.AsSpan(0x4de0, 10).SequenceEqual(data.AsSpan(0x4de0, 10)))
+            throw new InvalidDataException("World effect 0x7c with a missing template did not refuse during preflight without mutation.");
+        unsupportedSummon.CopyTo(data, 0);
         var activeWorld = world with { Width = 1, Height = 1, MapObjects = new Dictionary<byte, byte[]> { [1] = floorObject } };
         var levels = new LevelWorld(activeWorld, items, games[0], new Dictionary<byte, ushort> { [1] = objectHandle });
         uint randomBeforeWorldEffect = ItemStore.Read32(data, 0x4eb2);

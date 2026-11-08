@@ -8,7 +8,7 @@ internal static class WorldScheduler
     {
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
-        WorldEffectQueue.RequireSupported(data, items, canPauseExperience: true);
+        WorldEffectQueue.RequireSupported(data, items, world.Image, canPauseExperience: true);
         PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;

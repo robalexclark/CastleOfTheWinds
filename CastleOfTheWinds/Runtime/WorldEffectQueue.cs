@@ -7,16 +7,16 @@ internal static class WorldEffectQueue
 {
     const int QueuePointer = 0x4154, LocalEffect = 0x4de0, EntityList = 0x4eba;
 
-    internal static void RequireSupported(byte[] data, ItemStore items, bool canPauseExperience = false) => _ = Read(data, items, canPauseExperience);
+    internal static void RequireSupported(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false) => _ = Read(data, items, image, canPauseExperience);
 
-    internal static bool RequiresPhaseDoor(byte[] data, ItemStore items)
+    internal static bool RequiresPhaseDoor(byte[] data, ItemStore items, NeImage image)
     {
-        var (current, pending) = Read(data, items);
+        var (current, pending) = Read(data, items, image);
         return current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 4 ||
             pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4);
     }
 
-    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, bool canPauseExperience = false)
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false)
     {
         if (data.Length < LocalEffect + 10) throw new ArgumentException("Expected the original world-effect state region.", nameof(data));
         TimedEffect current = Effect(data, LocalEffect); List<TimedEffect> pending = [];
@@ -28,7 +28,7 @@ internal static class WorldEffectQueue
             if (count > capacity || raw.Length != Math.Max(14, 4 + capacity * 10)) throw new InvalidDataException("Truncated world-effect queue.");
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
-        if ((current.Remaining != 0 && !SupportedSpeciesSelector(current)) || pending.Any(effect => !SupportedSpeciesSelector(effect)))
+        if ((current.Remaining != 0 && !SupportedSpeciesSelector(current, image)) || pending.Any(effect => !SupportedSpeciesSelector(effect, image)))
             throw new NotSupportedException("World effect 0x7c has an unrecovered species/group selector."); // recovery-guard: e1-effect-124
         int progressionAwards = (current.Remaining != 0 && current.Type == 0x67 ? 1 : 0) + pending.Count(effect => effect.Type == 0x67);
         if (!canPauseExperience && progressionAwards != 0 && !ExperienceRules.CanAwardNextLevelsWithoutSpellChoice(data, progressionAwards))
@@ -46,10 +46,11 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool SupportedSpeciesSelector(TimedEffect effect)
+    static bool SupportedSpeciesSelector(TimedEffect effect, NeImage image)
     {
         if (effect.Type != 0x7c || effect.Parameter == ushort.MaxValue) return true;
-        return effect.Arg0 == ushort.MaxValue ? effect.Parameter <= 16 : effect.Arg0 <= byte.MaxValue;
+        return effect.Arg0 == ushort.MaxValue ? effect.Parameter <= 16 : effect.Arg0 <= byte.MaxValue &&
+            EntityDataRecovery.ReadTemplates(image).ContainsKey((byte)effect.Arg0);
     }
 
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
@@ -70,10 +71,10 @@ internal static class WorldEffectQueue
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
         Func<TimedEffect, string?>? summonCreature = null)
     {
-        var (current, pending) = Read(data, items, awardNextLevel is not null);
+        var (current, pending) = Read(data, items, image, awardNextLevel is not null);
         if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
-        if (resumeAtCurrent && !SupportedSpeciesSelector(current))
+        if (resumeAtCurrent && !SupportedSpeciesSelector(current, image))
             throw new NotSupportedException("World effect 0x7c has an unrecovered species/group selector."); // recovery-guard: e1-effect-124
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 4 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4)) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry

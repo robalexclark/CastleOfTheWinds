@@ -1490,6 +1490,7 @@ internal sealed class LevelWorld
         }
     }
 
+    internal NeImage Image => image;
     internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 0 or 17 or 36 or 54 or 55 or 74;
     internal void RunHrungnirInteraction(ushort actor, ushort mode)
     {
@@ -1929,7 +1930,7 @@ internal sealed class LevelWorld
         }));
         if (!supported) return false;
         // Native transitions leave the global timed-damage lists in DS; the scheduler owns their supported callbacks.
-        try { WorldEffectQueue.RequireSupported(Data, items); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
+        try { WorldEffectQueue.RequireSupported(Data, items, image); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 

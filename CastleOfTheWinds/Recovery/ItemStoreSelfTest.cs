@@ -431,7 +431,7 @@ public static class ItemStoreSelfTest
         ushort restoredActor = ItemStore.Word(levels.World.MapObjects[targetIndex], 0);
         CheckWorldQueue(items.Record(ItemStore.Word(data, 0x4154)), restoredActor, "LevelWorld return");
         CheckLocalEffect(data.AsSpan(0x4de0, 10), restoredActor, "LevelWorld return");
-        WorldEffectQueue.RequireSupported(data, items);
+        WorldEffectQueue.RequireSupported(data, items, games[0]);
         byte[] entityList = items.Record(ItemStore.Word(data, 0x4eba));
         if (!Enumerable.Range(0, ItemStore.Word(entityList, 0)).Any(index => ItemStore.Word(entityList, 4 + index * 2) == restoredActor) || !levels.CanEnter(1, 0))
             throw new InvalidDataException("Restored world-effect targets or transition admission differ from the native actor remapping.");

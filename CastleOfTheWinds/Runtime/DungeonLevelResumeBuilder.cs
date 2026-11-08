@@ -19,8 +19,8 @@ internal static class DungeonLevelResumeBuilder
             ItemStore.Word(data, 0x4c60), registry == 0 ? (ushort)0 : ItemStore.Word(items.Record(registry), 0), registry != 0);
         if (plan.EffectTicks != 0 && ItemStore.Word(data, 0x4de0) != 0)
         {
-            WorldEffectQueue.RequireSupported(data, items);
-            if (WorldEffectQueue.RequiresPhaseDoor(data, items) && phaseDoor is null)
+            WorldEffectQueue.RequireSupported(data, items, image);
+            if (WorldEffectQueue.RequiresPhaseDoor(data, items, image) && phaseDoor is null)
                 throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
         }
         ItemStore.Put(data, 0x484, 1); data[0x4eb7] |= 128;
