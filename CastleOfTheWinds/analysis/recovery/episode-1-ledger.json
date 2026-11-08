@@ -3510,14 +3510,14 @@
       ],
       "missingOperations": [
         "DungeonLevelResumeBuilder catch-up has no interactive continuation for the 1058:1398 spell-choice dialog; that cached-floor expiry path remains explicitly guarded.",
-        "Enumerate the native producer call sites for effect 0x67 and establish the reachable argument tuples."
+        "Recover the reachable timed-effect record combinations that dispatch 0x67 through the generic item/equipment record interpreter; static callsites pass record-driven types and current evidence proves only the kind1/subtype42 Potion of Gain Level route."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest and the scripted native turn-driver differential cover this flow.",
         "Native differential covers no-choice awards across two callback argument tuples and a scripted eligible spell choice; it compares state, logical heap records, ordered messages, RNG draws and the resumed return value. Native DialogBox and window-message presentation remain shims.",
-        "The cached-floor catch-up path remains guarded, and reachable producers and their argument tuples are not fully enumerated."
+        "The known producer is kind1/subtype42 Potion of Gain Level through 1068:07c2 -> 1068:1522 -> 1080:070a; static 1080:0000 callers include record-driven effect types, so other reachable 0x67 records remain unenumerated. DungeonLevelResumeBuilder catch-up remains guarded because its synchronous expiry path cannot resume 1058:1398 spell selection."
       ]
     },
     {
