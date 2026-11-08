@@ -2,23 +2,103 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "world-effect-0x7c-random-creature-selection",
-  "reservedAfterCommit": "PENDING",
-  "status": "reserved-not-run",
+  "reservedAfterCommit": "7e710a7",
+  "status": "native-validated",
   "cases": [
-    {"id":"random-creature-adjacent-a","traceIndex":21,"seed":252850326,"elapsed":600},
-    {"id":"random-creature-adjacent-b","traceIndex":21,"seed":439041101,"elapsed":600},
-    {"id":"random-creature-adjacent-c","traceIndex":21,"seed":2654435769,"elapsed":600},
-    {"id":"random-creature-adjacent-d","traceIndex":21,"seed":3735928559,"elapsed":600},
-    {"id":"random-creature-fallback-a","traceIndex":23,"seed":3237998081,"elapsed":600},
-    {"id":"random-creature-fallback-b","traceIndex":23,"seed":324508639,"elapsed":600},
-    {"id":"random-creature-no-space-a","traceIndex":22,"seed":610839776,"elapsed":600},
-    {"id":"random-creature-no-space-b","traceIndex":24,"seed":4027431614,"elapsed":600},
-    {"id":"random-creature-not-due-control","traceIndex":21,"seed":195936478,"elapsed":1}
+    {
+      "id": "random-creature-adjacent-a",
+      "traceIndex": 21,
+      "seed": 252850326,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 54,
+      "expectedRandomDrawCount": 2
+    },
+    {
+      "id": "random-creature-adjacent-b",
+      "traceIndex": 21,
+      "seed": 439041101,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 8,
+      "expectedRandomDrawCount": 5
+    },
+    {
+      "id": "random-creature-adjacent-c",
+      "traceIndex": 21,
+      "seed": 2654435769,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 21,
+      "expectedRandomDrawCount": 3
+    },
+    {
+      "id": "random-creature-adjacent-d",
+      "traceIndex": 21,
+      "seed": 3735928559,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 43,
+      "expectedRandomDrawCount": 3
+    },
+    {
+      "id": "random-creature-fallback-a",
+      "traceIndex": 23,
+      "seed": 3237998081,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 20,
+      "expectedRandomDrawCount": 5
+    },
+    {
+      "id": "random-creature-fallback-b",
+      "traceIndex": 23,
+      "seed": 324508639,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 42,
+      "expectedRandomDrawCount": 5
+    },
+    {
+      "id": "random-creature-no-space-a",
+      "traceIndex": 22,
+      "seed": 610839776,
+      "elapsed": 600,
+      "expectedSpawn": false,
+      "expectedSpecies": null,
+      "expectedRandomDrawCount": 2
+    },
+    {
+      "id": "random-creature-no-space-b",
+      "traceIndex": 24,
+      "seed": 4027431614,
+      "elapsed": 600,
+      "expectedSpawn": false,
+      "expectedSpecies": null,
+      "expectedRandomDrawCount": 2
+    },
+    {
+      "id": "random-creature-not-due-control",
+      "traceIndex": 21,
+      "seed": 195936478,
+      "elapsed": 1,
+      "expectedSpawn": false,
+      "expectedSpecies": null,
+      "expectedRandomDrawCount": 0
+    }
   ],
   "inputDefinition": "Start from the reserved native Fountain placement states; replace the current callback record with (remaining1,type0x7c,parameter0xffff,arg00,arg10), set the reserved seed and advance by elapsed. The 0xffff parameter is produced by Episode I consumable factory kind2 subtype2; it selects a creature by native depth-weighted tables. The one-unit case must not expire.",
   "coverageTarget": "Compare the complete native callback and managed rule for selection, placement, actor factory and loot, map and heap registration, message, clock and ordered RNG. Include no-space and non-expiry control behavior.",
   "policy": "Commit this reservation before native replay or managed behavior changes. If the native input is invalid or a mismatch occurs, replace the corpus before changing the implementation.",
   "limitations": [
     "Map states are the already established Fountain spatial scaffolds. This reservation varies seeds and uses a valid consumable producer tuple; it does not replace later clean-start command/turn coverage."
-  ]
+  ],
+  "validation": {
+    "nativeCasesPassed": 9,
+    "nativeSpawns": 6,
+    "nativeRandomDraws": 27,
+    "nativeResult": "matches reserved producer semantics",
+    "managedComparison": "pending",
+    "nativeDriver": "analysis/turn_driver.py"
+  }
 }
