@@ -10,7 +10,7 @@
   "cases": [
     {
       "id": "thief-escape-no-bounded-destination-fallback-held-out",
-      "seed": 305419896
+      "seed": 1985229328
     }
   ],
   "retiredInputs": [
@@ -48,6 +48,11 @@
       "id": "thief-escape-no-bounded-destination-fallback-seed-318767104",
       "seed": 318767104,
       "reason": "Used while validating a candidate same-cell relocation change; retire before the new comparison isolates freed allocator bytes."
+    },
+    {
+      "id": "thief-escape-no-bounded-destination-fallback-seed-305419896",
+      "seed": 305419896,
+      "reason": "Native/managed gameplay comparison passed, but the cached-free-handle assertion was invalid because native may reuse the released map-object handle during destination placement."
     }
   ]
 }
