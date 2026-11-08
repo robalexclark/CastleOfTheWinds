@@ -935,6 +935,21 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + delta) & 0xffffffff)
                 self.assertIn('You feel burdened' if not subtract else 'You feel lighter', native['messages'][0])
 
+    def test_equipment_immediate_callbacks_match_native_activation_and_removal(self):
+        for effect_type in range(1, 8):
+            for subtract in (False, True):
+                with self.subTest(effect_type=effect_type, subtract=subtract):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    for offset, value in ((0x4d0e, 12), (0x4d10, 0xfffe), (0x4d12, 4)):
+                        struct.pack_into('<H', data, offset, value)
+                    for offset in (0x4ce8, 0x4cf0, 0x4cf4, 0x4cf8): data[offset:offset + 4] = bytes((12, 2, 1, 0))
+                    data[0x4cec:0x4cf0] = bytes((15, 16, 17, 18))
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                        input=dict(type=effect_type, subtract=subtract, parameter=3, arg0=4, arg1=0x9876)))
+                    self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+
     def test_equipment_combat_callbacks_add_and_remove_native_rows(self):
         rows = {25: ((0x0100, 0x0202, 0), (2, 0x0303, 0), (0x20, 0x0404, 0)),
                 26: ((4, 0x0303, 0),)}

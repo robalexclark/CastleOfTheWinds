@@ -108,6 +108,25 @@ internal static class PlayerExpiryQueue
     }
     internal static bool SupportsEquipmentEffect(EquipmentEffect effect) =>
         effect.Scheduled && Supported(new TimedEffect(effect.Duration, effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1));
+    internal static bool SupportsEquipmentImmediate(EquipmentEffect effect) => !effect.Scheduled && effect.Kind is >= 1 and <= 7;
+    internal static void ApplyEquipmentImmediate(byte[] data, NeImage image, ItemStore items, EquipmentEffect effect, Action<string> message)
+    {
+        if (!SupportsEquipmentImmediate(effect)) throw new NotSupportedException("This immediate equipment callback needs additional effect integration."); // recovery-guard: e1-equipment
+        short delta = unchecked((short)(effect.Reverse == 0 ? effect.Parameter : -unchecked((short)effect.Parameter)));
+        if (effect.Kind is 1 or 2)
+        {
+            int offset = effect.Kind == 1 ? 0x4d10 : 0x4d12;
+            ItemStore.Put(data, offset, unchecked((ushort)(ItemStore.Word(data, offset) + delta)));
+        }
+        else if (effect.Kind == 3)
+        {
+            ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + delta)));
+            string template = OriginalTextRecovery.Read(image, 0x69);
+            if (template != "You feel %i!") throw new InvalidDataException("Unsupported original defense-effect template.");
+            message(template.Replace("%i", OriginalTextRecovery.Read(image, delta < 1 ? (ushort)0x370 : (ushort)0x36f), StringComparison.Ordinal));
+        }
+        else foreach (string text in PlayerAttributeEffects.Apply(data, image, effect.Kind - 4, delta, effect.Arg0, items)) message(text);
+    }
     internal static void InsertEquipmentEffect(byte[] data, ItemStore items, EquipmentEffect effect)
     {
         if (!SupportsEquipmentEffect(effect)) throw new NotSupportedException("This scheduled equipment effect needs additional expiry integration."); // recovery-guard: e1-player-expiry

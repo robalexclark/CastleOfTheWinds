@@ -63,7 +63,9 @@ internal static class TurnStepDriver
                 ItemStore.Put(item, 18, input.GetProperty("arg0").GetUInt16()); ItemStore.Put(item, 20, input.GetProperty("arg1").GetUInt16());
                 List<string> resistanceNotices = [];
                 ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract, null, null,
-                    notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
+                    notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
+                    PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(data, image,
+                        new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
             if (operation is not ("turn" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");

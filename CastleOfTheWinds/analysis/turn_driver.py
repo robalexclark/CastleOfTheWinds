@@ -293,7 +293,7 @@ def step(request):
             raise ValueError('Invalid equipment effect words')
         parameter, arg0, arg1 = args
         effect_type = inputs.get('type', 57)
-        if type(effect_type) is not int or effect_type not in (13, 14, 25, 26, *range(35, 46), 56, 57, 61, 63, 70, 71, 72, 73, 93):
+        if type(effect_type) is not int or effect_type not in (*range(1, 8), 13, 14, 25, 26, *range(35, 46), 56, 57, 61, 63, 70, 71, 72, 73, 93):
             raise ValueError('Unsupported equipment effect type')
         env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, effect_type])
     elif operation == 'queue-effect-insert':

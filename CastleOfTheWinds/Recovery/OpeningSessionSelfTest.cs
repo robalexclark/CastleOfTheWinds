@@ -179,7 +179,7 @@ public static class OpeningSessionSelfTest
     }
     static void CheckImmediateEquipmentCallbacks(NeImage image)
     {
-        foreach (ushort effectType in new ushort[] { 13, 14, 25, 26, 56 })
+        foreach (ushort effectType in new ushort[] { 1, 2, 3, 4, 5, 6, 7, 13, 14, 25, 26, 56 })
         {
             var session = new OpeningGameSession(image, [45, 45, 45, 45]);
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -188,13 +188,17 @@ public static class OpeningSessionSelfTest
             byte[] accessory = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
             accessory[8] = 3; accessory[9] &= 0xf9; accessory[10] = 1;
             ItemStore.Put(accessory, 12, (ushort)(0xc00 | effectType));
-            ItemStore.Put(accessory, 16, effectType == 14 ? (ushort)0x48 : effectType == 56 ? (ushort)0x22 : (ushort)0x3210);
-            ItemStore.Put(accessory, 18, 0x1234); ItemStore.Put(accessory, 20, 0xabcd);
+            ItemStore.Put(accessory, 16, effectType is >= 1 and <= 7 ? (ushort)2 : effectType == 14 ? (ushort)0x48 : effectType == 56 ? (ushort)0x22 : (ushort)0x3210);
+            ItemStore.Put(accessory, 18, effectType is >= 1 and <= 7 ? (ushort)4 : (ushort)0x1234); ItemStore.Put(accessory, 20, 0xabcd);
             if (effectType == 56) ItemStore.Put(session.Data, 0x4d0e, 0x1357);
+            int immediateOffset = effectType switch { 1 => 0x4d10, 2 => 0x4d12, 3 => 0x4d0e, >= 4 and <= 7 => 0x4cf0 + (effectType - 4), _ => 0 };
+            ushort priorImmediate = immediateOffset == 0 ? (ushort)0 : ItemStore.Word(session.Data, immediateOffset);
             ushort handle = items.Allocate(accessory);
             Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare immediate equipment test.");
             session.Equip(handle);
-            if (effectType == 13)
+            if (effectType is >= 1 and <= 7)
+                Require(ItemStore.Word(session.Data, immediateOffset) == unchecked((ushort)(priorImmediate + 2)), $"Immediate player effect {effectType} equip differs from native.");
+            else if (effectType == 13)
                 Require(ItemStore.Word(session.Data, 0x90) == 0xabcd && ItemStore.Word(session.Data, 0x92) == 0x1234 && ItemStore.Word(session.Data, 0x94) == 0x3210,
                     "Immediate attack descriptor equip differs from native.");
             else if (effectType == 14)
@@ -204,7 +208,9 @@ public static class OpeningSessionSelfTest
             else if (effectType == 26) Require(ItemStore.Word(session.Data, 0x4d26) == 1, "Immediate combat callback equip differs from native.");
             else Require(ItemStore.Word(session.Data, 0x4d0e) == 0x1379, "Immediate defense delta equip differs from native.");
             session.Unequip(10);
-            if (effectType == 13)
+            if (effectType is >= 1 and <= 7)
+                Require(ItemStore.Word(session.Data, immediateOffset) == priorImmediate, $"Immediate player effect {effectType} removal differs from native.");
+            else if (effectType == 13)
                 Require(ItemStore.Word(session.Data, 0x90) == 2 && ItemStore.Word(session.Data, 0x92) == 1 && ItemStore.Word(session.Data, 0x94) == 0,
                     "Immediate attack descriptor removal differs from native.");
             else if (effectType is 14 or 25 or 26) Require(ItemStore.Word(session.Data, 0x4d26) == 0, "Immediate combat bonus removal differs from native.");

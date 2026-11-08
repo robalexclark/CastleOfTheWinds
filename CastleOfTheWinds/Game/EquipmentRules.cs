@@ -51,11 +51,12 @@ public static class EquipmentRules
 
     public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate,
         Func<EquipmentEffect, bool>? supportsScheduled, Action<EquipmentEffect>? schedule,
-        Action<ResistanceNotice>? resistanceNotice = null, ReadOnlySpan<ushort> resistanceMessages = default)
+        Action<ResistanceNotice>? resistanceNotice = null, ReadOnlySpan<ushort> resistanceMessages = default,
+        Func<EquipmentEffect, bool>? supportsImmediate = null, Action<EquipmentEffect>? applyImmediate = null)
     {
         Validate(item);
         if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
-        if (!SupportsPlain(slot, item, activate, schedule is null ? null : supportsScheduled))
+        if (!SupportsPlain(slot, item, activate, schedule is null ? null : supportsScheduled, supportsImmediate))
             throw new NotSupportedException("This equipment effect requires its recovered effect dispatcher.");
         // Span cannot be captured by a callback; the native bounded effect list is collected before application.
         var effects = new List<EquipmentEffect>();
@@ -66,7 +67,12 @@ public static class EquipmentRules
         foreach (var effect in effects)
         {
             if (effect.Scheduled) { schedule!(effect); continue; }
-            if (effect.Kind == 14)
+            if (effect.Kind is >= 1 and <= 7)
+            {
+                if (applyImmediate is null) throw new InvalidOperationException("Immediate equipment support changed after preflight.");
+                applyImmediate(effect);
+            }
+            else if (effect.Kind == 14)
             {
                 int count = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d26..]);
                 int row = 0x4d70;
@@ -118,14 +124,16 @@ public static class EquipmentRules
     }
 
     public static bool SupportsPlain(ushort slot, ReadOnlySpan<byte> item, bool activate,
-        Func<EquipmentEffect, bool>? supportsScheduled = null)
+        Func<EquipmentEffect, bool>? supportsScheduled = null, Func<EquipmentEffect, bool>? supportsImmediate = null)
     {
         Validate(item);
         if (!Applies(slot, item[0]) || (item[8] & (activate ? 1 : 2)) == 0) return true;
         bool supported = true;
         Process(slot, item.ToArray(), activate, effect =>
         {
-            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57) && !ResistanceType(effect.Kind))
+            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is >= 1 and <= 7
+                ? supportsImmediate?.Invoke(effect) != true
+                : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57) && !ResistanceType(effect.Kind))
                 supported = false;
             return true;
         });

@@ -599,7 +599,7 @@ public sealed class OpeningGameSession
     {
         var item = items.Record(handle);
         if ((item[0] < 5 || item[0] > 11) && item[0] is not (13 or 14 or 15)) return false;
-        return GearSlotsFor(item[0]).Any(slot => items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect));
+        return GearSlotsFor(item[0]).Any(slot => items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
     }
     public OpeningSnapshot Equip(ushort handle)
     {
@@ -613,13 +613,14 @@ public sealed class OpeningGameSession
             var item = items.Record(handle); ushort[] slots = GearSlotsFor(item[0]);
             ushort slot = slots.FirstOrDefault(candidate => items.PlayerSlot(candidate) == 0);
             if (!slots.Contains(slot) || items.PlayerSlot(slot) != 0) throw new ArgumentException("Remove the equipped item from that slot first.");
-            if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
+            if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
             ushort[] effects = [];
             List<string> resistanceNotices = [];
             if (equipped) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), true,
                 PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
-                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
+                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
+                PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, resistanceNotices.Add));
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore((equipped ? "Equipped." : "That equipment cannot be placed in the slot.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
@@ -638,13 +639,14 @@ public sealed class OpeningGameSession
             if (handle == 0) throw new ArgumentException("That equipment slot is empty.");
             var item = items.Record(handle);
             if (EquipmentRules.CannotRemove(slot, item)) throw new NotSupportedException("The equipped item cannot be removed.");
-            if (!EquipmentRules.SupportsPlain(slot, item, false, PlayerExpiryQueue.SupportsEquipmentEffect)) throw new NotSupportedException("This item's removal effects are still being reconstructed."); // recovery-guard: e1-equipment
+            if (!EquipmentRules.SupportsPlain(slot, item, false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)) throw new NotSupportedException("This item's removal effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(items.PlayerHandle, handle); bool removed = items.Append(items.PlayerSlot(13), handle);
             ushort[] effects = [];
             List<string> resistanceNotices = [];
             if (removed) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), false,
                 PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
-                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
+                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
+                PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, resistanceNotices.Add));
             else if (!items.InsertPlayer(slot, handle)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
@@ -1521,7 +1523,7 @@ public sealed class OpeningGameSession
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
-                    handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect));
+                    handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
             partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets);

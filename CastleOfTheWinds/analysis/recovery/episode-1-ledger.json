@@ -379,8 +379,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -392,7 +390,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -414,8 +412,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -427,7 +423,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -449,8 +445,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -462,7 +456,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -484,8 +478,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -497,7 +489,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -519,8 +511,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -532,7 +522,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -554,8 +544,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -567,7 +555,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -589,8 +577,6 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "analysis/test_turn_driver.py"
       ],
       "owningTests": [
@@ -602,7 +588,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
       ]
     },
     {
@@ -5615,7 +5601,7 @@
       ],
       "status": "captured-only",
       "dependencies": [
-        "e1-effect-57"
+      "e1-effect-57"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
@@ -5634,13 +5620,12 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "Differentially recover equip/unequip producer tuples from Episode I ring and boot factories across their real effect records, compatible ring-slot choices, curse flags and immediate/scheduled callback effects; current public slot coverage proves empty-effect ring/boot records and a factory belt container only."
+        "Differentially recover equip/unequip producer tuples from Episode I ring and boot factories across their real effect records, compatible ring-slot choices, curse flags and remaining scheduled/other callbacks; current public slot coverage proves empty-effect ring/boot records and a factory belt container."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Immediate resistance callback families35-45,61,63,70-73 and93 now use ResistanceEffectRules and emit native notice text; native differential tests cover apply/removal. Public session checks those callbacks and the prior descriptor/combat/defense callbacks. Gear-kind, slot and curse producer completeness remains open.",
-        "OpeningGameSession now exposes Episode I ring slots3/8, boots slot9 and belt slot4; a second ring fills the other ring slot. Factory-produced belt containers and empty-effect ring/boot transfers round-trip through the public session. Factory ring/boot effect records still refuse when their callback is not implemented."
+        "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where their behavior is recovered. Public session checks ring slots3/8, boots9, belt4, and several callback families. Native ring/boot producer tuples, slot selection under all occupied/curse states, and remaining callbacks are still open."
       ]
     }
   ]
