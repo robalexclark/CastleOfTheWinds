@@ -373,6 +373,7 @@
         "e1-effect-115",
         "e1-effect-120",
         "e1-effect-13",
+        "e1-effect-14",
         "e1-effect-140",
         "e1-effect-141",
         "e1-effect-142",
@@ -421,6 +422,7 @@
         "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json",
+        "analysis/recovery/episode-1-world-effect-0e-held-out-reservation.json",
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json"
@@ -456,6 +458,7 @@
         "World expiry type0x39 now shares the player/equipment inventory-weight rule; native current and pending queue tests cover wrapping dword boundaries and arbitrary ignored words. Other callback families and producer tuples remain unrecovered.",
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
         "World expiry callback0x0d now shares the recovered descriptor mapping: Arg1, Arg0 and Parameter write DS:0090/0092/0094. Four reserved current-effect expiries match native state, records, messages and RNG; queue producers remain open under e1-effect-13.",
+        "World expiry callback0x0e now uses CombatBonusRules.ApplyCustom to append Parameter/Arg0/Arg1. Four reserved current-effect expiries match native state, records, messages and ordered RNG; gear producers remain open under e1-effect-14.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
         "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
         "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary turns and cached-floor resume; native 0714 quadrant and whole-map branches match map and text. Broader callback values and transition strata remain open.",
@@ -951,7 +954,8 @@
         "World expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -987,10 +991,12 @@
       "routine": "Effect callback case 0x0e",
       "entryPoints": [
         "1080:070a case 0x0e -> 08d4",
-        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a",
+        "World expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -1009,7 +1015,8 @@
         "Game/CombatBonusRules.cs",
         "Game/EquipmentRules.cs",
         "Game/CombatRules.cs",
-        "evidence/ghidra/episode-1-equipment/oracle.json"
+        "evidence/ghidra/episode-1-equipment/oracle.json",
+        "analysis/recovery/episode-1-world-effect-0e-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -1022,6 +1029,7 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Ordinary player-expiry mode 0 is general: it appends (Parameter, Arg0, Arg1) to DS:4d70 + count*6 and increments DS:4d26. Current and pending queue cases pass native differential checks across table counts and word boundaries.",
+        "World-expiry mode 0 now shares the custom-bonus append rule and matches four reserved scheduler cases; native gear producer strata remain unresolved.",
         "Native mode 1 removal by Parameter is implemented for immediate equipment records by EquipmentRules. Public session scheduled enqueue is verified for type 0x0e; full native producer strata remain under e1-equipment."
       ]
     },
