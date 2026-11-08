@@ -58,7 +58,7 @@
     "status": "all-gameplay-comparisons-match",
     "casesPassed": 4,
     "orderedRandomDraws": 1,
-    "validatedByCommit": "pending-code-checkpoint",
+    "validatedByCommit": "d57f200",
     "comparison": "All gameplay data, logical records, allocation state, messages and ordered RNG match native across four index-36 cases."
   }
 }

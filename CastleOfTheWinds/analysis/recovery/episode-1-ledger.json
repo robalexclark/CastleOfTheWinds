@@ -193,7 +193,7 @@
         "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares all96 shipped descriptors from all51 templates, three state/input variants for each of the36 effect indices with hit and miss asserted per index, and selected arithmetic boundaries. Each shipped descriptor also matches in two generated valid creature/player states (192 comparisons) spanning template creation health limits, player health/defense, resistance, difficulty, position and RNG seed. A separately reserved32-case held-out melee matrix across32 species/descriptor pairs passes with86 native RNG draws; broader descriptor/state combinations remain unverified."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "49ae61f",
+      "lastVerifiedCommit": "d57f200",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
