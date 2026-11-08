@@ -68,7 +68,8 @@
       "seed": 48366,
       "elapsed": 600,
       "expectedSpawn": true,
-      "expectedSpecies": 49
+      "expectedSpecies": 44,
+      "expectedRejectedSpecies": 49
     },
     {
       "id": "world-7d-group9-species50",
@@ -76,11 +77,36 @@
       "seed": 55276,
       "elapsed": 600,
       "expectedSpawn": true,
-      "expectedSpecies": 50
+      "expectedSpecies": 45,
+      "expectedRejectedSpecies": 50
+    },
+    {
+      "id": "world-7d-group9-species42",
+      "traceIndex": 21,
+      "seed": 0,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 42
+    },
+    {
+      "id": "world-7d-group9-species43",
+      "traceIndex": 21,
+      "seed": 6910,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 43
+    },
+    {
+      "id": "world-7d-group9-species47",
+      "traceIndex": 21,
+      "seed": 34547,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 47
     }
   ],
   "inputDefinition": "Use each native Fountain placement before-state as spatial scaffolding; replace the current world effect with (remaining1,type0x7d,parameter0,arg00,arg10), set the reserved RNG seed and advance by case elapsed. One-unit cases are non-expiry controls; 600-unit cases expire the callback, which forces native entity-factory parameters (-1,9).",
-  "coverageTarget": "Compare callback placement, weighted group9 species selection, full entity factory/loot, actor and map registration, gameplay data, messages, allocator/heap records and ordered RNG across adjacent, fallback and no-space outcomes; controls must not expire. Include reserved seeds selecting group9 table indices7 and8.",
+  "coverageTarget": "Compare callback placement, weighted group9 species selection, full entity factory/loot, actor and map registration, gameplay data, messages, allocator/heap records and ordered RNG across adjacent, fallback and no-space outcomes; controls must not expire. Include reserved seeds selecting group9 table indices7 and8. Cover every usable group9 species index (42-48), including template variants whose loot/health initialization differs.",
   "policy": "Commit this reservation before gameplay edits. Do not tune against these before-states or seeds; if any input mismatch occurs, replace the corpus before changing summon logic.",
   "limitations": [
     "The map shapes come from existing fountain traces; they are not evidence that the group9 producer is normally reachable.",

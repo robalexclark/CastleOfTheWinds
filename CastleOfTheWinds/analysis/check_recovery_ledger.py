@@ -152,14 +152,15 @@ def validate_world_effect_7d_reservation(reservation):
             reservation.get('operation') == 'world-effect-0x7d-group9-summon' and
             reservation.get('reservedBeforeDifferential') is True and
             reservation.get('status') in ('reserved-not-run', 'validated') and
-            reservation.get('reservedAfterCommit') and len(cases) == 10 and
+            reservation.get('reservedAfterCommit') and len(cases) == 13 and
             {case.get('traceIndex') for case in cases} == {21, 22, 23, 24} and
             {case.get('elapsed') for case in cases} == {1, 600} and
-            len({case.get('id') for case in cases}) == 10 and
+            len({case.get('id') for case in cases}) == 13 and
             all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
                 type(case.get('expectedSpawn')) is bool for case in cases) and
-            {case.get('expectedSpecies') for case in cases if 'expectedSpecies' in case} == {49, 50} and
-            len({case['seed'] for case in cases}) == 10 and
+            {case.get('expectedRejectedSpecies') for case in cases if 'expectedRejectedSpecies' in case} == {49, 50} and
+            {case.get('expectedSpecies') for case in cases if 'expectedSpecies' in case} == {42, 43, 44, 45, 47} and
+            len({case['seed'] for case in cases}) == 13 and
             all(not case['expectedSpawn'] for case in cases if case['elapsed'] == 1) and
             {case['expectedSpawn'] for case in cases if case['elapsed'] == 600} == {True, False} and
             reservation.get('inputDefinition') and reservation.get('coverageTarget') and
@@ -168,7 +169,7 @@ def validate_world_effect_7d_reservation(reservation):
     if reservation['status'] == 'validated':
         result = reservation.get('validation', {})
         require(result.get('status') == 'all-gameplay-comparisons-match' and
-                result.get('casesPassed') == len(cases) and result.get('spawnCases') == 4 and
+                result.get('casesPassed') == len(cases) and result.get('spawnCases') == 7 and
                 type(result.get('orderedRandomDraws')) is int and result.get('validatedByCommit'),
                 'World-effect 0x7d validation is incomplete')
 

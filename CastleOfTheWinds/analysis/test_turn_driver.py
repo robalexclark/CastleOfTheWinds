@@ -247,6 +247,12 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(spawned, case['expectedSpawn'])
                 if 'expectedSpecies' in case:
                     self.assertTrue(spawned)
+                    group_draws = [draw['value'] for draw in native['randomDraws'] if draw['bound'] == 9]
+                    if 'expectedRejectedSpecies' in case:
+                        self.assertEqual(group_draws[0], case['expectedRejectedSpecies'] - 42)
+                        self.assertEqual(group_draws[1], case['expectedSpecies'] - 42)
+                    else:
+                        self.assertEqual(group_draws[0], case['expectedSpecies'] - 42)
                     actor = struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 4 + (after_count - 1) * 2)[0]
                     self.assertEqual(bytes.fromhex(native['state']['records'][str(actor)])[1], case['expectedSpecies'])
                 spawns += spawned
