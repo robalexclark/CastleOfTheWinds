@@ -10,7 +10,7 @@
   "cases": [
     {
       "id": "thief-escape-no-bounded-destination-fallback-held-out",
-      "seed": 253635900
+      "seed": 318767104
     }
   ],
   "retiredInputs": [
@@ -38,6 +38,11 @@
       "id": "thief-escape-no-bounded-destination-fallback-seed-610839776",
       "seed": 610839776,
       "reason": "Native and managed state matched through execution but differed in logical records during the no-candidate fallback relocation; retire before recovering fallback allocator semantics."
+    },
+    {
+      "id": "thief-escape-no-bounded-destination-seed-253635900",
+      "seed": 253635900,
+      "reason": "The native Thief turn selected no escape action, so this state did not exercise the reserved fallback operation."
     }
   ]
 }
