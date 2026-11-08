@@ -1104,6 +1104,10 @@ public static class HealingItemUseSelfTest
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
         if (InvisibilityPotionRules.Matches(malformed)) throw new InvalidDataException("Modified Invisibility potion record was admitted.");
+        byte[] invalidCapacity = item.ToArray(); invalidCapacity[10] = 0x12;
+        byte[] truncatedStorage = item.ToArray(); truncatedStorage[10] = 0x42;
+        if (InvisibilityPotionRules.Matches(invalidCapacity) || InvisibilityPotionRules.Matches(truncatedStorage))
+            throw new InvalidDataException("Malformed Invisibility potion effect storage was admitted.");
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.Snapshot().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
