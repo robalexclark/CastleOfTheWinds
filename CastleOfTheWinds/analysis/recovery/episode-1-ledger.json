@@ -377,7 +377,8 @@
         "evidence/ghidra/shield-scheduler-episode-1.json.gz",
         "analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json",
         "analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json",
-        "Runtime/WorldEffectQueue.cs"
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -391,7 +392,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2ea22b4",
+      "lastVerifiedCommit": "13af949",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -416,7 +417,8 @@
         "Development differential adds native scheduler case world-effect-object-reveal for type0x5c; map, message, queue, heap, clock and RNG are compared, with only the native 2096 GDI animation shimmed.",
         "Native dungeon-resume traces use full world dimensions DS:0482/0480; viewport dimensions DS:495e/4d68 are not valid reveal bounds.",
         "World expiry type0x78 now clears all type32 entries from both fast/slow lists and emits text900; native scheduler case world-effect-clear-timed-poison verifies active queue entries, handles, clock and RNG. Bytes beyond a timed-list count are ignored as stale native storage.",
-        "World-effect callback indices1 and0x1a now use shared object-reveal and Rune-initiation rules with held-out native parity; remaining world callback cases and arbitrary producers remain incomplete."
+        "World-effect callback indices1 and0x1a now use shared object-reveal and Rune-initiation rules with held-out native parity; remaining world callback cases and arbitrary producers remain incomplete.",
+        "World-effect callback index9 now routes to the shared trap-detection rule with held-out native parity."
       ]
     },
     {
@@ -3765,7 +3767,9 @@
         "analysis/recovery/episode-1-effect-69-index-1b-held-out-reservation.json",
         "evidence/ghidra/episode-1-timed-effects/10a8_0f68-FUN_10a8_0f68.c",
         "analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json",
-        "analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/10a8_1036-FUN_10a8_1036.c",
+        "analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -3774,10 +3778,10 @@
         "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
+        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 9, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2ea22b4",
+      "lastVerifiedCommit": "13af949",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -3785,7 +3789,8 @@
         "Native 10a8:01e0 case0x1e calls world callback0x64 with 100 percent and minimum32. Four reserved health/animation strata match native full state, logical records, messages and RNG (600 ordered draws); the native word multiply wraps before percent division.",
         "Native 10a8:01e0 case0x1b calls world callback0x64 with 60 percent and minimum24. Four reserved health/animation strata match full native state, records, messages and RNG (600 ordered draws); the effect-free baseline verifies unsigned-word multiplication wrap.",
         "Index1 now routes to the shared 10a8:0f68 object-reveal rule; four held-out active/queued cases match native floor flags, messages, logical records and RNG (192 ordered draws).",
-        "Index0x1a now routes to callback0x7e and shared Rune initiation; the active callback matches native state, queue, message and RNG, while a held-out pending entry matches native queue promotion (97 ordered draws). Other callback indices remain guarded and unrecovered."
+        "Index0x1a now routes to callback0x7e and shared Rune initiation; the active callback matches native state, queue, message and RNG, while a held-out pending entry matches native queue promotion (97 ordered draws). Other callback indices remain guarded and unrecovered.",
+        "Index9 now routes to the shared trap-detection rule from 10a8:1036; two held-out RNG states match native map flags, messages and ordered RNG (96 draws)."
       ]
     },
     {

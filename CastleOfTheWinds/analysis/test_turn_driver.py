@@ -2210,6 +2210,24 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertTrue(native['messages'])
         print(f"PASS held-out world-effect 0x69/index1a: active callback and pending-queue parity, {draws} ordered RNG draws.")
 
+    def test_world_effect_69_index_09_reveals_traps(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'reserved')
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 9, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                self.assertIn('trap', ' '.join(native['messages']).lower())
+        print(f"PASS held-out world-effect 0x69/index9: {len(reservation['cases'])} RNG states, {draws} ordered RNG draws.")
+
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

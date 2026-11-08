@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x09-trap-detection",
+  "reservedAfterCommit": "5067978",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "effect-69-index-09-current-seed-a",
+      "elapsed": 600,
+      "seed": 305419896
+    },
+    {
+      "id": "effect-69-index-09-current-seed-b",
+      "elapsed": 600,
+      "seed": 2779096485
+    }
+  ],
+  "coverageTarget": "Compare native and managed gameplay map flags, messages, current and pending world-effect state, logical records and ordered RNG for world callback 0x69 index9 across different RNG states.",
+  "reservedBeforeDifferential": true,
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 2,
+    "orderedRandomDraws": 96,
+    "result": "Native and managed match map flags, world-effect state, logical records, detection message and ordered RNG across two held-out RNG states."
+  }
+}

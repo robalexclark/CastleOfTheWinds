@@ -50,3 +50,5 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - Separate player-expiry and world-expiry dependencies: the original scheduler calls 1080:02e4 with current/pending bindings 4e1e/4ce6 and 4de0/4154 respectively; both dequeue through 1080:0332 and callback 1080:070a. Remaining callback/producer coverage is not inferred from queue-storage tests.
 
 - 2026-11-08: Recovered Episode I world-effect callback index1 as the shared object-reveal rule and index0x1a as the shared Rune initiation rule. Held-out native/managed cases match active and pending queue behavior, map/gameplay state, messages and ordered RNG. Other type0x69 indices remain guarded under e1-effect-105.
+
+- 2026-11-08: Recovered Episode I world-effect callback index9 by routing it to the shared trap-detection rule from 10a8:1036. Two held-out RNG states match native map flags, messages and ordered RNG; other type0x69 indices remain guarded under e1-effect-105.
