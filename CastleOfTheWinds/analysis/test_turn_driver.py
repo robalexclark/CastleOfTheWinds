@@ -727,6 +727,12 @@ class TurnDriverTest(unittest.TestCase):
                     expected = 0x11 if object_actor or action == 22 else 0x10
                     self.assertEqual(bytes.fromhex(native['state']['data'])[cell], expected)
                     self.assertEqual(bytes.fromhex(managed['state']['data'])[cell], expected)
+        for terrain in range(256):
+            with self.subTest(open_terrain=terrain):
+                state = dict(source); current = bytearray.fromhex(source['data'])
+                target_cell = 0xce2 + (y * 64 + x) * 3
+                current[target_cell] = terrain; current[target_cell + 2] = 0; state['data'] = current.hex()
+                self.compare(dict(operation='player-door', state=state, input=dict(action=11, x=x, y=y)))
 
     def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
         for trace in self.thief_traces:
