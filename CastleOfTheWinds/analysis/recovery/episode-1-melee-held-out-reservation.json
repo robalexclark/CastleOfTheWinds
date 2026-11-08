@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "creature-melee",
   "reservedAfterCommit": "3789cd2",
-  "status": "reserved-not-run",
+  "status": "reserved-awaiting-validation",
   "cases": [
     {
       "id": "melee-01",

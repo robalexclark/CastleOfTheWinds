@@ -43,7 +43,8 @@ def validate_reservation(reservation):
 
 def validate_melee_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
-            reservation.get('operation') == 'creature-melee' and reservation.get('status') == 'reserved-not-run' and
+            reservation.get('operation') == 'creature-melee' and
+            reservation.get('status') in ('reserved-not-run', 'reserved-awaiting-validation', 'validated') and
             reservation.get('reservedAfterCommit') and len(reservation.get('cases', [])) == 32,
             'Invalid reserved melee corpus')
     cases = reservation['cases']
@@ -62,6 +63,11 @@ def validate_melee_reservation(reservation):
                 2 <= case['playerY'] <= 61 for case in cases), 'Invalid reserved melee input dimensions')
     require(len({(case['species'], case['descriptorIndex']) for case in cases}) >= 24 and
             reservation.get('limitations'), 'Reserved melee corpus lacks varied branches or limitations')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 32 and
+                type(result.get('randomDraws')) is int and result['randomDraws'] > 0 and
+                result.get('validatedByCommit'), 'Held-out melee validation result is incomplete')
 
 
 def validate_reserved_literals(seeds, sources):

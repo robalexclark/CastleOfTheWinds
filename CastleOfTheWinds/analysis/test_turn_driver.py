@@ -382,6 +382,48 @@ class TurnDriverTest(unittest.TestCase):
                         cases += 1
         self.assertEqual(cases, 192)
 
+    def test_reserved_held_out_melee_matrix(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'reserved-awaiting-validation', 'validated'))
+        native = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
+        code = native['segments'][19]['original']
+        base = self.traces[0]['before']
+        random_draws = 0
+        for case in reservation['cases']:
+            species = case['species']
+            pointer = struct.unpack_from('<H', code, 0xa96 + species * 2)[0]
+            self.assertNotEqual(pointer, 0)
+            length = 34 + code[pointer + 18] * 4
+            template = bytes(code[pointer:pointer + length])
+            descriptor_index = case['descriptorIndex']
+            self.assertLess(descriptor_index, template[18])
+            with self.subTest(case=case['id'], species=species, descriptor=descriptor_index):
+                state = dict(base)
+                state['records'] = dict(base['records'])
+                actor = state['nextHandle']
+                state['nextHandle'] += 2
+                entity = bytearray(template)
+                struct.pack_into('<H', entity, 28, actor)
+                rolls = struct.unpack_from('<H', entity, 4)[0]
+                actor_health = struct.unpack_from('<H', entity, 2)[0] + rolls * case['actorRoll']
+                struct.pack_into('<HH', entity, 2, actor_health, actor_health)
+                state['records'][str(actor)] = entity.hex()
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<HH', data, 0x4cfc, case['playerHealth'], case['playerMaximum'])
+                struct.pack_into('<h', data, 0x4d0e, case['defense'])
+                struct.pack_into('<H', data, 0x4c60, case['difficulty'])
+                data[0x4d1d], data[0x4d1c] = case['playerX'], case['playerY']
+                for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, case['resistance'])
+                state['data'] = data.hex()
+                descriptor = template[34 + descriptor_index * 4:38 + descriptor_index * 4]
+                native_result, _ = self.compare(dict(operation='creature-melee', state=state,
+                    input=dict(actor=actor, descriptor=descriptor.hex(), charge=False)))
+                random_draws += len(native_result['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 32)
+        self.assertGreater(random_draws, 0)
+        self.held_out_melee_random_draws = random_draws
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
