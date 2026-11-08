@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "world-effect-0x69-index-0x12-through-0x16-resistance",
   "reservedAfterCommit": "e712b1e",
-  "status": "reserved-not-run",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
     {
@@ -48,5 +48,12 @@
   "limitations": [
     "Cases enter through current world-effect callback; queued world-effect promotion, full direct-cast route and failed GetDC remain unverified.",
     "GDI pixels are presentation; gameplay data, logical records, messages and RNG are compared."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 5,
+    "orderedRandomDraws": 900,
+    "validatedByCommit": "74631c4",
+    "result": "All five callback slots match native resistance updates, type35-39 duration17 expiry insertion, messages, logical records and ordered animation RNG for enabled/disabled gates."
+  }
 }
