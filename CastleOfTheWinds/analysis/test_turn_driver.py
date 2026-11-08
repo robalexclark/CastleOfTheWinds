@@ -256,7 +256,7 @@ class TurnDriverTest(unittest.TestCase):
                     actor = struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 4 + (after_count - 1) * 2)[0]
                     self.assertEqual(bytes.fromhex(native['state']['records'][str(actor)])[1], case['expectedSpecies'])
                 spawns += spawned
-        self.assertEqual(spawns, 4)
+        self.assertEqual(spawns, 7)
         print(f'PASS held-out world-effect 0x7d group9 summon: {len(reservation["cases"])} placement outcomes, {spawns} creatures, {draws} ordered RNG draws.')
 
     def test_reserved_scheduler_calendar_rollover_matches_native(self):

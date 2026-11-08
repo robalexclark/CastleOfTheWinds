@@ -403,7 +403,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78 and the producer-backed 0x7c tuple (0,0)."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "74631c4",
@@ -4445,11 +4445,8 @@
         "1080:070a generic dispatcher callers",
         "1090:27de action 11 (not reached by its only recovered direct call)"
       ],
-      "status": "not-started",
-      "dependencies": [
-        "e1-thief",
-        "e1-world-expiry"
-      ],
+      "status": "general",
+      "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
@@ -4461,19 +4458,33 @@
         "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
         "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c",
         "evidence/ghidra/episode-1-starter-casting/10a8_01e0-FUN_10a8_01e0.c",
-        "Game/EffectItemFactoryRules.cs"
+        "Game/EffectItemFactoryRules.cs",
+        "analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_0e20-FUN_1098_0e20.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_12a6-FUN_1098_12a6.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1058_062a-FUN_1058_062a.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1058_0724-FUN_1058_0724.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1058_0314-FUN_1058_0314.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1090_30a4-FUN_1090_30a4.c",
+        "Game/EntitySpeciesSelectionRules.cs",
+        "Game/EntityCreationRules.cs",
+        "Recovery/EntitySpeciesSelectionSelfTest.cs",
+        "Runtime/LevelWorld.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py",
+        "EntitySpeciesSelectionSelfTest"
       ],
-      "missingOperations": [
-        "Enumerate all data-driven callers of 1080:070a for producer records with effect type 0x7d. The only recovered direct 1090:27de invocation passes action8; its action11 branch selects a random group9 creature, but generic item/spell/equipment callers also pass data-sourced effect types."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "b56b43a",
       "knownDivergences": [
-        "Callback target forces parameters (-1,9), selecting a weighted random group9 creature before placement. The only recovered direct 1090:27de call passes action8. The known Episode I effect-item factory table offsets contain no 0x7d row, but remaining data-driven producer tables and generic callers are not yet exhaustively checked."
+        "The callback forces species=-1 and group=9. Native filters candidate species whose segment18 species name entry has no low-14-bit text id (indices49 and50); the shared group selector repeats its group-count draw for those entries. Thirteen reserved inputs cover all seven usable templates, both rejected indices, expiry controls, adjacent and fallback placement, and no-space."
       ]
     },
     {

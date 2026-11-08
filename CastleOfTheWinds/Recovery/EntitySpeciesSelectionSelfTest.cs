@@ -9,6 +9,23 @@ public static class EntitySpeciesSelectionSelfTest
     public static void Run(NeImage[] games)
     {
         byte[] definitions = EntityDataRecovery.ReadSelectionSegment(games[0]); uint seed = 0x12345678;
+        var templates = EntityDataRecovery.ReadTemplates(games[0]); byte[] speciesData = games[0].Data(games[0].Segments[18]);
+        ushort group9Count = BinaryPrimitives.ReadUInt16LittleEndian(definitions.AsSpan(0x276 + 18));
+        ushort group9First = BinaryPrimitives.ReadUInt16LittleEndian(definitions.AsSpan(0x99c + 18));
+        if (group9Count != 9 || Enumerable.Range(group9First, group9Count).Any(species =>
+                ((BinaryPrimitives.ReadUInt16LittleEndian(speciesData.AsSpan(0x70a + species * 2)) & 0x3fff) != 0) != templates.ContainsKey((byte)species)))
+            throw new InvalidDataException("The native group9 summon table and species/template availability disagree.");
+        var selectedGroup9 = new HashSet<ushort>();
+        uint groupSeed = 0x6e5a3412;
+        uint GroupRand() => groupSeed = unchecked(1664525 * groupSeed + 1013904223);
+        for (int test = 0; test < 8192; test++)
+        {
+            uint random = GroupRand(); ushort species = EntitySpeciesSelectionRules.SelectFromGroup(9, definitions, speciesData, ref random);
+            if (!templates.ContainsKey((byte)species)) throw new InvalidDataException("The native group9 selector returned a species without a template.");
+            selectedGroup9.Add(species);
+        }
+        if (!Enumerable.Range(group9First, group9Count).Where(species => templates.ContainsKey((byte)species)).Select(species => (ushort)species).ToHashSet().SetEquals(selectedGroup9))
+            throw new InvalidDataException("The native group9 selector did not reach every usable species.");
         uint Rand() => seed = unchecked(1664525 * seed + 1013904223);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); var output = new byte[8];
         for (int test = 0; test < 8192; test++)
@@ -32,6 +49,6 @@ public static class EntitySpeciesSelectionSelfTest
         uint guarded = 0x12345678; bool rejected = false;
         try { EntitySpeciesSelectionRules.Select(21, definitions, ref guarded); } catch (ArgumentException) { rejected = true; }
         if (!rejected || guarded != 0x12345678) throw new InvalidDataException("Unsupported species-selection depth changed RNG.");
-        Console.WriteLine("PASS species selection: 8,192 native weighted depth/species/group/RNG cases, exhaustive depth tables exclude Hrungnir, and 8,192 group boundary/sentinel lookups.");
+        Console.WriteLine("PASS species selection: 8,192 native weighted depth/species/group/RNG cases, all nine group9 entries and seven selectable templates, exhaustive depth tables exclude Hrungnir, and 8,192 group boundary/sentinel lookups.");
     }
 }

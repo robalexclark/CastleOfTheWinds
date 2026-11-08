@@ -371,6 +371,35 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random);
         return null;
     }
+    string? SummonGroup9CreatureEffect()
+    {
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        MapPosition? point = FindFountainSummonPoint(ref random);
+        if (point is not MapPosition spawn)
+        {
+            ItemStore.Put32(Data, 0x4eb2, random);
+            return OriginalTextRecovery.Read(image, 0x1ea);
+        }
+        byte[] definitions = EntityDataRecovery.ReadSelectionSegment(image), itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image);
+        ushort species = EntitySpeciesSelectionRules.SelectFromGroup(9, definitions, image.Data(image.Segments[18]), ref random);
+        if (!EntityDataRecovery.ReadTemplates(image).TryGetValue((byte)species, out byte[]? template))
+            throw new InvalidDataException("Native group9 species metadata has no matching entity template.");
+        var itemFactory = new GeneratedItemFactory(items, image, Data);
+        ushort level = Word(0x96), depth = Word(0x3d88 + level * 36);
+        ushort actor = EntityCreationRules.Create(template, 9, depth, Word(0x4c60), Word(0xa8), ItemStore.Read32(Data, 0x3cfa),
+            itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free,
+            itemFactory.Create, (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));
+        if (actor != 0)
+        {
+            items.Record(actor)[10] |= 1;
+            var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+            EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, spawn, image.Data(image.Segments[18]).AsSpan(0x627, 49));
+            items.RegisterEntity(actor);
+            World = World with { MapObjects = objects };
+        }
+        ItemStore.Put32(Data, 0x4eb2, random);
+        return null;
+    }
     static int FountainCellOffset(MapPosition point)
     {
         ushort cell = unchecked((ushort)(point.Y * 64 + point.X));
@@ -1299,7 +1328,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonThiefEffect);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonThiefEffect, SummonGroup9CreatureEffect);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {

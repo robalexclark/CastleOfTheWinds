@@ -48,7 +48,7 @@ internal static class WorldEffectQueue
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -63,7 +63,7 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAtCurrent = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<string?>? summonThief = null)
+        Func<string?>? summonThief = null, Func<string?>? summonCreature = null)
     {
         var (current, pending) = Read(data, items, awardNextLevel is not null);
         if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e))
@@ -88,6 +88,8 @@ internal static class WorldEffectQueue
             TimedDamageQueue.RequireSupported(data, items);
         if ((current.Remaining != 0 && current.Type == 0x7c || resumeAtCurrent && current.Type == 0x7c || pending.Any(effect => effect.Type == 0x7c)) && summonThief is null)
             throw new NotSupportedException("World-effect Thief summoning requires the active level handler."); // recovery-guard: e1-world-expiry
+        if ((current.Remaining != 0 && current.Type == 0x7d || resumeAtCurrent && current.Type == 0x7d || pending.Any(effect => effect.Type == 0x7d)) && summonCreature is null)
+            throw new NotSupportedException("World-effect creature summoning requires the active level handler."); // recovery-guard: e1-world-expiry
         int previousCount = pending.Count; List<string> messages = [];
         byte[] definitions = image.Data(image.Segments[20]);
         Func<int> readAnimationClock = animationClock ?? (() => ClockCentiseconds(DateTime.Now));
@@ -108,6 +110,12 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x7c)
             {
                 string? notice = summonThief!();
+                if (notice is not null) messages.Add(notice);
+                return;
+            }
+            if (effect.Type == 0x7d)
+            {
+                string? notice = summonCreature!();
                 if (notice is not null) messages.Add(notice);
                 return;
             }

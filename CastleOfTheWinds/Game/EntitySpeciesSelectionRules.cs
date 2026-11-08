@@ -4,6 +4,21 @@ namespace CastleOfTheWinds.Game;
 
 public static class EntitySpeciesSelectionRules
 {
+    public static ushort SelectFromGroup(ushort group, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> speciesData, ref uint random)
+    {
+        if (group > 16 || definitions.Length < 0x9be || speciesData.Length < 0x70a + 256 * 2)
+            throw new ArgumentException("Expected original species group and species tables.");
+        ushort count = Word(definitions, 0x276 + group * 2), first = Word(definitions, 0x99c + group * 2);
+        if (count == 0) throw new ArgumentException("The original species group is empty.", nameof(group));
+        ushort species;
+        do
+        {
+            var roll = OriginalRandomRules.Next(random, count); random = roll.State;
+            species = (ushort)(first + roll.Value);
+        } while ((Word(speciesData, 0x70a + species * 2) & 0x3fff) == 0);
+        return species;
+    }
+
     // Episode I 1098:0dee/1390 and the random-selection branch of 0e20, before allocation.
     public static (ushort Species, ushort Group) Select(ushort depth, ReadOnlySpan<byte> definitions, ref uint random)
     {
