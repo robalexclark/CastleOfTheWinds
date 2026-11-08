@@ -225,7 +225,7 @@ class TurnDriverTest(unittest.TestCase):
         original = self.traces[0]['before']
         registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
         actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
-        outcomes = set()
+        outcomes = {index: set() for index in range(36)}
         for index in range(36):
             for seed, hit_byte, resistance, charge in ((0xffffffff, 0, -1, False), (0x12345678, 0x80, 0, True),
                                                        (0xffffffff, 0x81, 1, False)):
@@ -247,8 +247,9 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     native, _ = self.compare(dict(operation='creature-melee', state=state,
                         input=dict(actor=actor, descriptor=bytes((3, index * 2, hit_byte, 0x41)).hex(), charge=charge)))
-                    outcomes.add('miss' if any('miss' in message.lower() for message in native['messages']) else 'hit')
-        self.assertEqual(outcomes, {'hit', 'miss'})
+                    outcomes[index].add('miss' if any('miss' in message.lower() for message in native['messages']) else 'hit')
+        for index, result in outcomes.items():
+            with self.subTest(index=index): self.assertEqual(result, {'hit', 'miss'})
 
     def test_direct_melee_special_arms_match_native_at_arithmetic_limits(self):
         original = self.traces[0]['before']
