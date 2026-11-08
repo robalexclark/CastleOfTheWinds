@@ -50,7 +50,7 @@ public static class RuneOfReturnSelfTest
         CheckUnsupportedUseRefuses(games[0], rune);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
-        Console.WriteLine("PASS Rune of Return: native use/expiry cases, selector targets through floor20, Helm guards and live cached-floor returns through floor10.");
+        Console.WriteLine("PASS Rune of Return: native selector targets through floor20, Helm guards and live cached-floor returns through floor20.");
     }
 
     static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)
@@ -182,6 +182,20 @@ public static class RuneOfReturnSelfTest
         if (ItemStore.Word(world.Player.Data, 0x96) != 9 ||
             !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
             throw new InvalidDataException("Rune expiry did not return from generated floor10 to cached fixed floor9.");
+
+        levels.Enter(10, 0);
+        for (ushort floor = 11; floor <= 20; floor++) levels.Enter(floor, 0);
+        byte[] floor20 = world.Player.Data.AsSpan(0xce2, 0x3000).ToArray();
+        for (ushort floor = 19; floor >= 10; floor--) levels.Enter(floor, 2);
+        levels.Enter(9, 2); levels.Enter(8, 2);
+        if (levels.RuneReturnDestination() != 20)
+            throw new InvalidDataException("Rune return did not select cached generated floor20 from fixed floor8.");
+        PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
+        levels.AdvancePlayerExpiry(1);
+        if (ItemStore.Word(world.Player.Data, 0x96) != 20 ||
+            !floor20.AsSpan().SequenceEqual(world.Player.Data.AsSpan(0xce2, 0x3000)) ||
+            !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
+            throw new InvalidDataException("Rune expiry did not restore the cached generated floor20 from fixed floor8.");
     }
 
     static JsonElement FixtureTrace(NeImage image, string name)

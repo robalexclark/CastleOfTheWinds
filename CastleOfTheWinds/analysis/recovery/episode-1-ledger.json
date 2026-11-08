@@ -4464,7 +4464,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Managed live cache transitions cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 to cached generated floor10, and generated floor10 to cached fixed floor9. Native selector-argument coverage now also confirms fixed floor8 with cached floors10 and20 selects floor20; native full-state comparison across callback and cache payload classes remains missing."
+        "Managed live cache transitions cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 through cached generated floor20, and generated floor20 to cached fixed floor9. Native selector-argument coverage confirms fixed floor8 with cached floors10 and20 selects floor20. Native full-state differential across callback and cache payload classes remains missing."
       ]
     },
     {
