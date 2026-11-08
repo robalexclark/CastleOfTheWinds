@@ -61,8 +61,10 @@ internal static class TurnStepDriver
                 ushort type = input.TryGetProperty("type", out var effectType) ? effectType.GetUInt16() : (ushort)57;
                 ItemStore.Put(item, 12, (ushort)(0x0c00 | type)); ItemStore.Put(item, 16, input.GetProperty("parameter").GetUInt16());
                 ItemStore.Put(item, 18, input.GetProperty("arg0").GetUInt16()); ItemStore.Put(item, 20, input.GetProperty("arg1").GetUInt16());
-                ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract);
-                return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).ToArray(), draws, evidenceReads);
+                List<string> resistanceNotices = [];
+                ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract, null, null,
+                    notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
+                return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
             if (operation is not ("turn" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();

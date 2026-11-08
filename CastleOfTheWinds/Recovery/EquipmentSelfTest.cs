@@ -55,7 +55,7 @@ public static class EquipmentSelfTest
             Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == expected[mode], $"Equipment mode {mode} differs from original instructions.");
         }
         var unsupported = new byte[22]; unsupported[0] = 6; unsupported[8] = 0x81; unsupported[10] = 1;
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupported.AsSpan(12), 0x423);
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupported.AsSpan(12), 0x40f);
         var before = unsupported.ToArray(); var previousPlayer = player.ToArray(); bool rejected = false;
         try { EquipmentRules.ApplyPlain(2, unsupported, player, inventory, true); } catch (NotSupportedException) { rejected = true; }
         Require(rejected && unsupported.AsSpan().SequenceEqual(before) && player.AsSpan().SequenceEqual(previousPlayer), "Unsupported equipment changed state.");

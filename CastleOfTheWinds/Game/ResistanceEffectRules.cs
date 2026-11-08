@@ -38,7 +38,7 @@ public static class ResistanceEffectRules
         int index = type switch
         {
             >= 35 and <= 45 => type - 35,
-            61 => 16, 62 => 11, 63 => 19, 70 => 15, 71 => 18, 72 => 17, 73 => 20, 101 => 14,
+            61 => 16, 62 => 11, 63 => 19, 70 => 15, 71 => 18, 72 => 17, 73 => 20, 93 => 21, 101 => 14,
             _ => throw new NotSupportedException($"Effect type {type} is not a recovered resistance update.")
         };
         short delta = type == 101 ? unchecked((short)-values[index]) : reverse == 0

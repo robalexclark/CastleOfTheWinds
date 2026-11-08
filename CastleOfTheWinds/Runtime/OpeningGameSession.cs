@@ -609,11 +609,13 @@ public sealed class OpeningGameSession
             if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
             ushort[] effects = [];
+            List<string> resistanceNotices = [];
             if (equipped) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), true,
-                PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect));
+                PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
+                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore((equipped ? "Equipped." : "That equipment cannot be placed in the slot.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))));
+            return SnapshotCore((equipped ? "Equipped." : "That equipment cannot be placed in the slot.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
             });
         }
     }
@@ -632,11 +634,13 @@ public sealed class OpeningGameSession
             if (!EquipmentRules.SupportsPlain(slot, item, false, PlayerExpiryQueue.SupportsEquipmentEffect)) throw new NotSupportedException("This item's removal effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(items.PlayerHandle, handle); bool removed = items.Append(items.PlayerSlot(13), handle);
             ushort[] effects = [];
+            List<string> resistanceNotices = [];
             if (removed) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), false,
-                PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect));
+                PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
+                notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image));
             else if (!items.InsertPlayer(slot, handle)) throw new InvalidDataException("Equipment restoration failed.");
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))));
+            return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
             });
         }
     }

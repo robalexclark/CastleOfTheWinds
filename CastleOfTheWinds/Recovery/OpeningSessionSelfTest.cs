@@ -76,6 +76,7 @@ public static class OpeningSessionSelfTest
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
         CheckImmediateEquipmentCallbacks(games[0]);
+        CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon by normal movement and survive a save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
@@ -207,6 +208,30 @@ public static class OpeningSessionSelfTest
                     "Immediate attack descriptor removal differs from native.");
             else if (effectType is 14 or 25 or 26) Require(ItemStore.Word(session.Data, 0x4d26) == 0, "Immediate combat bonus removal differs from native.");
             else Require(ItemStore.Word(session.Data, 0x4d0e) == 0x1357, "Immediate defense delta removal differs from native.");
+        }
+    }
+    static void CheckEquipmentResistanceCallbacks(NeImage image)
+    {
+        var indexes = new Dictionary<ushort, int>(Enumerable.Range(35, 11).ToDictionary(type => (ushort)type, type => type - 35))
+        { [61] = 16, [63] = 19, [70] = 15, [71] = 18, [72] = 17, [73] = 20, [93] = 21 };
+        foreach (var (effectType, index) in indexes)
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+            for (int slot = 0; slot < 22; slot++) ItemStore.Put(session.Data, 0x4918 + slot * 2, 0);
+            uint random = 0;
+            byte[] accessory = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            accessory[8] = 3; accessory[9] &= 0xf9; accessory[10] = 1;
+            ItemStore.Put(accessory, 12, (ushort)(0xc00 | effectType)); ItemStore.Put(accessory, 16, 1);
+            ushort handle = items.Allocate(accessory);
+            Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare resistance equipment test.");
+            OpeningSnapshot equipped = session.Equip(handle);
+            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 1 && !string.IsNullOrWhiteSpace(equipped.Message),
+                $"Equipment resistance callback {effectType} did not apply its native delta and notice.");
+            OpeningSnapshot removed = session.Unequip(10);
+            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 0 && !string.IsNullOrWhiteSpace(removed.Message),
+                $"Equipment resistance callback {effectType} did not reverse its native delta and notice.");
         }
     }
     static void CheckKnownWaterPotion(NeImage image)

@@ -50,7 +50,8 @@ public static class EquipmentRules
         ApplyPlain(slot, item, player, inventory, activate, null, null);
 
     public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate,
-        Func<EquipmentEffect, bool>? supportsScheduled, Action<EquipmentEffect>? schedule)
+        Func<EquipmentEffect, bool>? supportsScheduled, Action<EquipmentEffect>? schedule,
+        Action<ResistanceNotice>? resistanceNotice = null, ReadOnlySpan<ushort> resistanceMessages = default)
     {
         Validate(item);
         if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
@@ -101,6 +102,15 @@ public static class EquipmentRules
                 BinaryPrimitives.WriteUInt32LittleEndian(inventory[12..], unchecked(BinaryPrimitives.ReadUInt32LittleEndian(inventory[12..]) + (uint)(effect.Reverse == 0 ? 20_000 : -20_000)));
                 messages.Add(effect.Reverse == 0 ? (ushort)0x317 : (ushort)0x318);
             }
+            else if (ResistanceType(effect.Kind))
+            {
+                short[] values = new short[22];
+                for (int i = 0; i < values.Length; i++) values[i] = BinaryPrimitives.ReadInt16LittleEndian(player[(0x4918 + i * 2)..]);
+                var result = ResistanceEffectRules.Apply(effect.Kind, effect.Parameter, effect.Reverse, effect.MessageMode,
+                    values, resistanceMessages);
+                for (int i = 0; i < values.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(player[(0x4918 + i * 2)..], values[i]);
+                if (result.Notice.Kind != 0) resistanceNotice?.Invoke(result.Notice);
+            }
             else Put(player, 0x4d0e, unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d0e..]) +
                 (effect.Reverse == 0 ? effect.Parameter : -effect.Parameter))));
         }
@@ -115,12 +125,14 @@ public static class EquipmentRules
         bool supported = true;
         Process(slot, item.ToArray(), activate, effect =>
         {
-            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57))
+            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57) && !ResistanceType(effect.Kind))
                 supported = false;
             return true;
         });
         return supported;
     }
+
+    static bool ResistanceType(ushort type) => type is >= 35 and <= 45 or 61 or 63 or >= 70 and <= 73 or 93;
 
     static void Put(Span<byte> player, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(player[offset..], value);
 

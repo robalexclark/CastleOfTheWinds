@@ -3248,7 +3248,8 @@
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path."
@@ -3256,7 +3257,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "8707b13",
       "knownDivergences": [
-        "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered."
+        "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered.",
+        "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open."
       ]
     },
     {
@@ -5625,15 +5627,16 @@
       ],
       "owningTests": [
         "EquipmentSelfTest",
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "Inventory held-out native 1068:134c/1422 gear kinds, slots and curse states, then recover every reachable immediate effect handler and scheduled producer tuple through public equip/unequip."
+        "Held-out 1068:134c/1422 gear-kind, slot and curse strata remain unenumerated; immediate and scheduled effect families beyond the recovered records still require native producer integration."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Public equip/remove now exercises immediate callback types0x0d,0x0e,0x19,0x1a,0x38,0x39 and0x3a in addition to type57; the scheduled expiry matrix is exercised through session flows. Native producer completeness across gear kinds, slots and curse states remains open."
+        "Immediate resistance callback families35-45,61,63,70-73 and93 now use ResistanceEffectRules and emit native notice text; native differential tests cover apply/removal. Public session checks those callbacks and the prior descriptor/combat/defense callbacks. Gear-kind, slot and curse producer completeness remains open."
       ]
     }
   ]

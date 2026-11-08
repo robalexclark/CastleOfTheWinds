@@ -1022,6 +1022,22 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0], 0xffce if subtract else 0x0012)
             self.assertEqual(native['nativeEffectDispatches'], [56])
 
+    def test_equipment_resistance_callbacks_match_native_with_feedback(self):
+        indexes = {**{kind: kind - 35 for kind in range(35, 46)}, 61: 16, 63: 19,
+                   70: 15, 71: 18, 72: 17, 73: 20, 93: 21}
+        for effect_type, index in indexes.items():
+            for subtract in (False, True):
+                with self.subTest(effect_type=effect_type, index=index, subtract=subtract):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    for slot in range(22): struct.pack_into('<h', data, 0x4918 + slot * 2, 0)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                        input=dict(type=effect_type, subtract=subtract, parameter=1, arg0=0, arg1=0)))
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<h', after, 0x4918 + index * 2)[0], -1 if subtract else 1)
+                    self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+
     def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
         for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):
             for current_remaining in (0, 200, 700):

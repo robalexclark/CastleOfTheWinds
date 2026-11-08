@@ -344,6 +344,7 @@ internal static class PlayerExpiryQueue
 
     internal static string FormatNotice(NeImage image, ResistanceNotice notice)
     {
+        if (notice.Kind == 2) return OriginalTextRecovery.Read(image, notice.Message);
         if (notice.Kind != 1) throw new InvalidDataException("Unsupported original resistance notice.");
         string template = OriginalTextRecovery.Read(image, 0x6a); var text = new StringBuilder(); int offset = 0;
         foreach (ushort id in new[] { notice.Change, notice.State, notice.Subject })
