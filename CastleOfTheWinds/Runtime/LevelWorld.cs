@@ -245,17 +245,7 @@ internal sealed class LevelWorld
         bool detectMonsters = FountainDrinkRules.IsMonsterDetection(category, obj, effect);
         ushort runeMessage = 0;
         string? speedMessage = speedIncrease ? ApplySpeedPotion() : null;
-        if (runeOfReturn)
-        {
-            if (PlayerCarries(9, 8)) runeMessage = 0x402;
-            else
-            {
-                var duration = OriginalRandomRules.Next(random, 2); random = duration.State;
-                PlayerExpiryQueue.InsertRuneOfReturn(Data, items, (ushort)(duration.Value + 1));
-                ItemStore.Put(Data, 0x508, 1);
-                runeMessage = 0x2b3;
-            }
-        }
+        if (runeOfReturn) runeMessage = ApplyRuneOfReturnEffect(ref random);
         if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items);
         if (type32Damage)
         {
@@ -1796,6 +1786,15 @@ internal sealed class LevelWorld
             }
         }
         return false;
+    }
+
+    internal ushort ApplyRuneOfReturnEffect(ref uint random)
+    {
+        if (PlayerCarries(9, 8)) return 0x402;
+        var roll = OriginalRandomRules.Next(random, 2); random = roll.State;
+        PlayerExpiryQueue.InsertRuneOfReturn(Data, items, (ushort)(roll.Value + 1));
+        ItemStore.Put(Data, 0x508, 1);
+        return 0x2b3;
     }
 
     internal ushort RuneReturnDestination()

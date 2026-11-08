@@ -983,17 +983,14 @@ public sealed class OpeningGameSession
             else if (IsRuneOfReturnScroll(item))
             {
                 WorldScheduler.RequireSupported(levels, items);
-                if (levels.PlayerCarries(9, 8)) message = OriginalTextRecovery.Read(image, 0x402);
-                else
+                uint random = ItemStore.Read32(Data, 0x4eb2);
+                if (!levels.PlayerCarries(9, 8))
                 {
                     ushort destination = levels.RuneReturnDestination();
                     levels.RequirePlayerRoute(destination, 0);
-                    var roll = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), 2);
-                    ItemStore.Put32(Data, 0x4eb2, roll.State);
-                    PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, (ushort)(roll.Value + 1));
-                    ItemStore.Put(Data, 0x508, 1);
-                    message = OriginalTextRecovery.Read(image, 0x2b3);
                 }
+                message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
+                ItemStore.Put32(Data, 0x4eb2, random);
             }
             else if (IsPhaseDoorScroll(item))
             {

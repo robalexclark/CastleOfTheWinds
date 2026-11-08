@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 116, captured-only: 25, stub: 20, not-started: 18
+general: 117, captured-only: 25, stub: 20, not-started: 17
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -141,7 +141,7 @@ general: 116, captured-only: 25, stub: 20, not-started: 18
 | e1-effect-123 | 1080:070a | Effect callback case 0x7b | general |  |
 | e1-effect-124 | 1080:070a | Effect callback case 0x7c | not-started | 1080:070a case 0x7c -> 1080:0cfa: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | 1080:070a case 0x7d -> 1080:0d08: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-126 | 1080:070a | Effect callback case 0x7e | not-started | 1080:070a case 0x7e -> 1080:0d12: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a case 0x7f -> 1080:0d62: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |
 | e1-effect-129 | 1080:070a | Effect callback case 0x81 | general |  |

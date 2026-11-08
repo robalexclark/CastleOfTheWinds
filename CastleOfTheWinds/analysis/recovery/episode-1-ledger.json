@@ -4399,30 +4399,36 @@
       "id": "e1-effect-126",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x7e",
+      "routine": "Rune of Return initiation callback (0x7e)",
       "entryPoints": [
-        "1080:070a case 0x7e -> 0d12"
+        "1080:070a case 0x7e -> 0d12",
+        "10a8:01e0 case 0x1a -> 1080:070a callback 0x7e"
       ],
       "callers": [
+        "10a8:01e0",
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
-        "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/10a8_01e0-FUN_10a8_01e0.c",
+        "evidence/ghidra/episode-1-timed-effects/1058_1b00-FUN_1058_1b00.c",
+        "evidence/ghidra/episode-1-timed-effects/1058_0314-FUN_1058_0314.c",
+        "Recovery/FountainDrinkSelfTest.cs",
+        "Recovery/RuneOfReturnSelfTest.cs"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "FountainDrinkSelfTest",
+        "RuneOfReturnSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x7e -> 1080:0d12: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-release-verification",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "The shared initiation operation is used by fountain and scroll item callers; callback 0x7f transition behavior and world producer integration remain separately tracked under e1-effect-127 and e1-world-expiry."
       ]
     },
     {
