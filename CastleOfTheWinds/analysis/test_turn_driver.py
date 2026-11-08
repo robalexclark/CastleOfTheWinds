@@ -562,6 +562,41 @@ class TurnDriverTest(unittest.TestCase):
             state['data'] = data.hex()
             self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
+    def test_player_expiry_native_stat_callbacks_one_through_seven(self):
+        for effect_type in range(1, 8):
+            for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
+                                 (0xffff, 8), (5, 0xffff)):
+                with self.subTest(effect_type=effect_type, delta=delta, flags=flags):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    data[0x4c57], data[0x4c58] = 4, 9
+                    struct.pack_into('<5H', data, 0x4e1e, 1, effect_type, delta & 0xffff, flags, 0x4321)
+                    state['data'] = data.hex()
+                    self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
+    def test_player_stat_expiry_callbacks_on_reserved_heldout_floor(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+        build = reservation['builds'][0]
+        floor = reservation['floors'][0]
+        setup = step(dict(operation='construct-dungeon', input=dict(seed=reservation['seeds'][0], floor=floor,
+            difficulty=reservation['difficulties'][0], attributes=build['attributes'], purchases=0,
+            purpose='held-out-validation')))
+        self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+        base = setup['state']
+        for effect_type in range(1, 8):
+            with self.subTest(effect_type=effect_type):
+                state = dict(base)
+                data = bytearray.fromhex(state['data'])
+                data[0x4d1c:0x4d1e] = data[0x3d92 + floor * 36:0x3d94 + floor * 36]
+                data[0x4eb6] = 1
+                data[0x4c52:0x4c59] = bytes(7)
+                for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6):
+                    struct.pack_into('<H', data, offset, 0)
+                struct.pack_into('<5H', data, 0x4e1e, 1, effect_type, 2 if effect_type & 1 else 0xfffe,
+                                 (1, 2, 4, 8)[effect_type % 4], 0xabcd)
+                state['data'] = data.hex()
+                self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):

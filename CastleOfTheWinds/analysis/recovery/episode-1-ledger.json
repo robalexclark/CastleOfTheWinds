@@ -243,7 +243,9 @@
         "Casting entry, confirmation, targeting, cancellation and animation completion, plus fountain, merchant close and identification, use the command checkpoint. Immediate and target casting and animation continuation have Rune-refusal regressions; arbitrary external callbacks still require review.",
         "Spell-choice commands now checkpoint mutable ExperienceProgress choices and completion state; a deferred Rune refusal restores the choice and supports retry. Broader external callbacks and other command failure modes remain unaudited.",
         "Player callback 0x3a now routes through the existing general 10a8:2e56/2f12 map reveal rule; differential tests cover each player quadrant and full-map parameters with native map and message equality.",
-        "Player callback type57 (dispatch case 0x39) now adds 20000 to the player inventory 32-bit weight and emits resource 0x317; native differential tests cover carry/wrap boundaries and arbitrary effect words."
+        "Player callback type57 (dispatch case 0x39) now adds 20000 to the player inventory 32-bit weight and emits resource 0x317; native differential tests cover carry/wrap boundaries and arbitrary effect words.",
+        "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
+        "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; development boundary matrices and held-out floor checks cover all seven, while other producers and Rune transition cases remain open."
       ]
     },
     {
@@ -353,23 +355,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x01 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -383,23 +390,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x02 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -413,23 +425,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x03 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x03 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -443,23 +460,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x04 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x04 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -473,23 +495,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x05 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x05 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -503,23 +530,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x06 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x06 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
@@ -533,23 +565,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x07 -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x07 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue mode is implemented through the recovered 1080:118e behavior and compared across signed/unsigned boundaries, flag combinations, and a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {
