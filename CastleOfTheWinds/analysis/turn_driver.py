@@ -242,6 +242,13 @@ def step(request):
                 if ordinal == 31: animation_pixel_calls += 1
                 ret(purge, 0x6666 if ordinal == 54 else 1)
                 return
+            if module == 3 and ordinal == 1:  # USER MESSAGEBOX; preserve gameplay text, omit the dialog.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                text_offset, text_selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 10, 4))
+                pointer = text_selector * 16 + text_offset
+                messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
+                ret(12, 1)
+                return
             if module == 3 and ordinal in (66, 68):
                 ret(2 if ordinal == 66 else 4, 1)
                 return

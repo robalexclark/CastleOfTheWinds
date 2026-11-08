@@ -4396,28 +4396,38 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x7c",
       "entryPoints": [
-        "1080:070a case 0x7c -> 0cfa"
+        "1080:070a case 0x7c -> 0cfa",
+        "1098:1158 -> 1098:1190 -> 1098:12a6"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "LevelWorld.AdvanceWorldEffects"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-world-expiry",
+        "e1-effect-123"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_1158-FUN_1098_1158.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
+        "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x7c -> 1080:0cfa: recover callback behavior and valid argument, mode and producer combinations."
+        "1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0)."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "c4d5c6c",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "The producer-backed tuple (0,0) shares the general fountain Thief placement, entity creation and registration rules. Other callback argument and mode tuples are refused before queue mutation until 1098:12a6 producer combinations are recovered. Native MessageBox visuals are omitted; the gameplay text is retained."
       ]
     },
     {

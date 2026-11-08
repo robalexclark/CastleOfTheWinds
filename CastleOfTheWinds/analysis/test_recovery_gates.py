@@ -167,14 +167,13 @@ class RecoveryGatesTest(unittest.TestCase):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json').read_text())
         validate_world_effect_7c_reservation(reservation)
         bad = copy.deepcopy(reservation)
-        bad['cases'][1]['traceIndex'] = bad['cases'][0]['traceIndex']
+        bad['cases'][1]['id'] = bad['cases'][0]['id']
         with self.assertRaises(ValueError):
             validate_world_effect_7c_reservation(bad)
         bad = copy.deepcopy(reservation)
-        bad['cases'][1]['playerOffset'] = [1, 0]
-        bad['cases'][3]['playerOffset'] = [3, 0]
+        bad['cases'][4]['seed'] = bad['cases'][0]['seed']
         with self.assertRaises(ValueError):
-            validate_manticore_viewport_bypass_reservation(bad)
+            validate_world_effect_7c_reservation(bad)
 
     def test_reserved_seed_literals_are_rejected_in_development_sources(self):
         seed = 0x1234abcd

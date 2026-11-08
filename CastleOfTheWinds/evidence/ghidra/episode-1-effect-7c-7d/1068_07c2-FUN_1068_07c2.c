@@ -1,0 +1,109 @@
+// Ghidra-generated pseudocode, not original source. SHA256 e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0
+// Entry 1068:07c2; signature and types are provisional.
+// Calls: [FUN_1070_0eda, FUN_1070_131e, FUN_1070_212e, FUN_1068_0000, FUN_1070_1fda, FUN_1070_068a, FUN_1070_1c3c, FUN_1070_02ac, FUN_1070_1804, FUN_1070_0000, FUN_1070_1da2, FUN_1070_0470, FUN_1058_0314, FUN_1070_193e, FUN_1070_1e1e, FUN_1070_07ea, FUN_1070_12d4, FUN_1070_0e92, FUN_1070_0a58, FUN_1070_0900, FUN_1070_23ea, FUN_1070_10e4, FUN_1068_00a8]
+// Callers: [FUN_1050_1b90, FUN_1088_090e, FUN_1008_3168, FUN_1050_224c, FUN_1070_0a58, FUN_1088_07ee, FUN_1098_0e20, FUN_10f0_0000, FUN_1068_1afa, FUN_10d8_0000, FUN_1070_0470]
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+int __stdcall16far FUN_1068_07c2(undefined2 param_1,undefined2 param_2,int param_3,uint param_4)
+
+{
+  uint uVar1;
+  int iVar2;
+  uint *puVar3;
+  
+  if (param_3 == 0) {
+    uVar1 = FUN_1058_0314(0x352);
+    param_2 = 0;
+    if (_UNK_1068_0a5b <= uVar1) {
+      puVar3 = (uint *)0xa5b;
+      param_3 = 0;
+      do {
+        param_3 = param_3 + 1;
+        puVar3 = puVar3 + 1;
+      } while (*puVar3 <= uVar1);
+    }
+    if ((param_3 == 5) && (param_4 < 4)) {
+      param_3 = 2;
+    }
+    if ((param_3 == 4) && (param_4 < 8)) {
+      param_3 = 1;
+    }
+  }
+  if ((param_3 == 0x10) || (param_3 == 0xf)) {
+    iVar2 = FUN_1068_00a8();
+  }
+  else {
+    iVar2 = FUN_1068_0000(1);
+  }
+  if (iVar2 == 0) {
+    param_3 = 0;
+  }
+  else {
+    param_3 = param_3 + -1;
+    switch(param_3) {
+    case 0:
+      param_3 = FUN_1070_131e(param_1,param_4,param_2,iVar2);
+      break;
+    case 1:
+      param_3 = FUN_1070_193e(param_1,param_4,param_2,iVar2);
+      break;
+    case 2:
+      param_3 = FUN_1070_212e(param_1,param_4,param_2,iVar2);
+      break;
+    case 3:
+      param_3 = FUN_1070_1e1e(param_1,param_4,param_2,iVar2);
+      break;
+    case 4:
+      param_3 = FUN_1070_0000(param_1,param_4,param_2,iVar2);
+      break;
+    case 5:
+      param_3 = FUN_1070_23ea(param_1,param_4,param_2,iVar2);
+      break;
+    case 6:
+      param_3 = FUN_1070_02ac(param_1,param_4,param_2,iVar2);
+      break;
+    case 7:
+      param_3 = FUN_1070_1c3c(param_1,param_4,param_2,iVar2);
+      break;
+    case 8:
+      param_3 = FUN_1070_10e4(param_1,param_4,param_2,iVar2);
+      break;
+    case 9:
+      param_3 = FUN_1070_07ea(param_1,param_4,param_2,iVar2);
+      break;
+    case 10:
+      param_3 = FUN_1070_0eda(param_1,param_4,param_2,iVar2);
+      break;
+    case 0xb:
+      param_3 = FUN_1070_0900(param_1,param_4,param_2,iVar2);
+      break;
+    case 0xc:
+      param_3 = FUN_1070_1804(param_1,param_4,param_2,iVar2);
+      break;
+    case 0xd:
+      param_3 = FUN_1070_068a(param_1,param_4,param_2,iVar2);
+      break;
+    case 0xe:
+      param_3 = FUN_1070_0470(param_1,param_4,param_2,iVar2);
+      break;
+    case 0xf:
+      param_3 = FUN_1070_0a58(param_1,param_4,param_2,iVar2);
+      break;
+    case 0x10:
+      param_3 = FUN_1070_0e92(param_1,param_4,param_2,iVar2);
+      break;
+    case 0x11:
+      param_3 = FUN_1070_1fda(param_1,param_4,param_2,iVar2);
+      break;
+    case 0x12:
+      param_3 = FUN_1070_12d4(param_1,param_4,param_2,iVar2);
+      break;
+    case 0x13:
+      param_3 = FUN_1070_1da2(param_1,param_4,param_2,iVar2);
+    }
+  }
+  return param_3;
+}
+
+

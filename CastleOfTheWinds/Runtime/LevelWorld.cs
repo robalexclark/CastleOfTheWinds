@@ -358,6 +358,19 @@ internal sealed class LevelWorld
         items.RegisterEntity(actor);
         World = World with { MapObjects = objects };
     }
+    string? SummonThiefEffect()
+    {
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        MapPosition? point = FindFountainSummonPoint(ref random);
+        if (point is not MapPosition spawn)
+        {
+            ItemStore.Put32(Data, 0x4eb2, random);
+            return OriginalTextRecovery.Read(image, 0x1ea);
+        }
+        SpawnFountainThief(spawn, ref random);
+        ItemStore.Put32(Data, 0x4eb2, random);
+        return null;
+    }
     static int FountainCellOffset(MapPosition point)
     {
         ushort cell = unchecked((ushort)(point.Y * 64 + point.X));
@@ -1286,7 +1299,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonThiefEffect);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {
