@@ -1158,6 +1158,13 @@ internal sealed class LevelWorld
     void BeginWorldEffectTarget(ushort index)
     {
         if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (Data[0x4eb6] == 3)
+        {
+            ItemStore.Put(Data, 0x3d84, Word(0x495a)); ItemStore.Put(Data, 0x4be8, Word(0x4ce2));
+            ItemStore.Put(Data, 0x3cf6, unchecked((ushort)(Word(0x4ce2) + Word(0x4d68))));
+            ItemStore.Put(Data, 0x4dde, unchecked((ushort)(Word(0x495a) + Word(0x495e))));
+        }
+        Data[0x4eb6] = 1;
         ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
         ItemStore.Put(Data, 0x830, index); ItemStore.Put(Data, 0x98, 6);
         beginTargetSpell?.Invoke(index);

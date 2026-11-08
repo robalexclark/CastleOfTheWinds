@@ -46,7 +46,7 @@ internal static class WorldEffectQueue
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)) ||
             pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
-        if (data[0x4eb6] != 1 && ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter)) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))))
+        if (data[0x4eb6] is not (1 or 3) && ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter)) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))))
             throw new NotSupportedException("World-effect target mode transition from the current phase needs recovery."); // recovery-guard: e1-effect-105
         return (current, pending);
     }

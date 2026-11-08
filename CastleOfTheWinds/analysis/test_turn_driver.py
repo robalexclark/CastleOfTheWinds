@@ -2777,7 +2777,7 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
 
     def test_world_effect_69_target_phase_transition_refuses_atomically(self):
-        for phase in (0, 2, 3):
+        for phase in (0, 2):
             with self.subTest(phase=phase):
                 state = dict(self.traces[0]['before'])
                 state['records'] = dict(state['records'])
@@ -2790,6 +2790,25 @@ class TurnDriverTest(unittest.TestCase):
                 result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertIn('World-effect target mode transition from the current phase needs recovery', result['unsupported'])
                 self.assertEqual(result['state'], state)
+
+    def test_world_effect_69_target_from_phase_03_restores_view(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4eba):
+            struct.pack_into('<H', data, offset, 0)
+        data[0x4eb6] = 3
+        for offset, value in ((0x495a, 3), (0x4ce2, 4), (0x4d68, 20), (0x495e, 20)):
+            struct.pack_into('<H', data, offset, value)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 3, 0, 0)
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+        after = bytes.fromhex(managed['state']['data'])
+        self.assertEqual(after[0x4eb6], 1)
+        self.assertEqual(struct.unpack_from('<H', after, 0x3d84)[0], 3)
+        self.assertEqual(struct.unpack_from('<H', after, 0x4be8)[0], 4)
+        self.assertEqual(struct.unpack_from('<H', after, 0x3cf6)[0], 24)
+        self.assertEqual(struct.unpack_from('<H', after, 0x4dde)[0], 23)
 
     def test_world_effect_69_index_01_reveals_floor_objects(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json').read_text())
