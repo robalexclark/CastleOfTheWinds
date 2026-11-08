@@ -174,7 +174,13 @@ def step(request):
             ret(4)
             return
         if address == segments[21]['address'] + 0x1e5c:
-            raise NotImplementedError('Native 10a8:1e5c spell-menu update mutates game data and is not modeled')
+            slots = struct.unpack('<10h', cpu.mem_read(0xd081c, 20))
+            cpu.mem_write(0xd081a, struct.pack('<H', max((index + 1 for index, slot in enumerate(slots) if slot >= 0), default=0)))
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            return_ip = struct.unpack('<H', cpu.mem_read(0xd0000 + sp, 2))[0]
+            cpu.reg_write(UC_X86_REG_SP, sp + 2)
+            cpu.reg_write(UC_X86_REG_IP, return_ip)
+            return
         if address == segments[0]['address'] + 0x1e46:
             ret(0)  # The step interface has no pending native window messages.
             return

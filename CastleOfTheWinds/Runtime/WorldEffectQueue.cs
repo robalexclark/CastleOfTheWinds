@@ -31,7 +31,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or 0x68 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -106,6 +106,21 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x65)
             {
                 ItemStore.Put(data, 0x4934, 0);
+                return;
+            }
+            if (effect.Type == 0x68)
+            {
+                short[] slots = Enumerable.Range(0, 10).Select(index => unchecked((short)ItemStore.Word(data, 0x81c + index * 2))).ToArray();
+                var learning = SpellLearningRules.Learn(data.AsSpan(0x63a, 432), slots, unchecked((short)effect.Parameter), ItemStore.Word(data, 0x4d04));
+                if (learning.RefreshMenu)
+                {
+                    for (int index = 0; index < slots.Length; index++) ItemStore.Put(data, 0x81c + index * 2, unchecked((ushort)slots[index]));
+                    ItemStore.Put(data, 0x81a, checked((ushort)(Array.FindLastIndex(slots, slot => slot >= 0) + 1)));
+                }
+                if (learning.NewlyLearned)
+                    messages.Add(ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, learning.NameId)));
+                else if (learning.Message != 0)
+                    messages.Add(OriginalTextRecovery.Read(image, learning.Message));
                 return;
             }
             if (effect.Type == 0x72)

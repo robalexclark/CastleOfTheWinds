@@ -391,6 +391,29 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4934)[0], 0)
 
+    def test_world_effect_68_learns_specific_or_first_available_spell(self):
+        for parameter, known, full_slots in ((0, False, False), (0, True, False), (0xffff, False, False), (10, False, True)):
+            with self.subTest(parameter=parameter, known=known, full_slots=full_slots):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                if known:
+                    data[0x63e] = 2
+                if full_slots:
+                    for index in range(10): struct.pack_into('<h', data, 0x81c + index * 2, index)
+                    struct.pack_into('<H', data, 0x81a, 10)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x68, parameter, 0x9876, 0xabcd)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                result = bytes.fromhex(native['state']['data'])
+                selected = 0 if parameter == 0xffff else parameter
+                if known:
+                    self.assertIn('already know', ' '.join(native['messages']).lower())
+                else:
+                    self.assertNotEqual(result[0x63e + selected * 12], 0xff)
+                    self.assertIn('You learn the spell of', ' '.join(native['messages']))
+                if full_slots:
+                    self.assertEqual(struct.unpack_from('<H', result, 0x81a)[0], 10)
+
     def test_world_effect_72_restores_mana_with_native_signed_word_arithmetic(self):
         cases = ((100, 30000, 1, 0), (100, 30000, 10, 0), (29990, 30000, 100, 0), (10000, 30000, 0xffff, 0),
                  (0xffff, 4000, 100, 0), (1000, 5000, 0xffff, 0x8000),
@@ -1106,21 +1129,6 @@ class TurnDriverTest(unittest.TestCase):
                 sys.audit('open', str(ROOT / 'evidence/forbidden-test-output'), 'w', os.O_WRONLY)
         finally:
             DENY_EVIDENCE_WRITES = False
-
-    def test_unmodeled_native_menu_update_refuses_before_execution(self):
-        real_setup = turn_driver.runpy.run_path
-
-        def setup_with_menu_entry(path):
-            env = real_setup(path)
-            call = env['call']
-            env['call'] = lambda _segment, _entry, _args: call(22, 0x1e5c, [])
-            return env
-
-        request = dict(state=self.traces[0]['before'], input=dict(elapsed=1, stop=False))
-        with patch.object(turn_driver.runpy, 'run_path', side_effect=setup_with_menu_entry):
-            with self.assertRaisesRegex(NotImplementedError, '10a8:1e5c'):
-                step(request)
-
 
 if __name__ == '__main__':
     unittest.main()
