@@ -55,6 +55,7 @@ public static class SchedulerTurnSelfTest
         CheckNearWrapRefusal();
         CheckNearWrapEmptyRegistry();
         CheckNearWrapNoDueDefaults();
+        CheckInactiveHandlerEligibility(games[0]);
         Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
     }
     static void CheckNearWrapRefusal()
@@ -88,7 +89,7 @@ public static class SchedulerTurnSelfTest
     static void CheckNearWrapNoDueDefaults()
     {
         const uint target = 0xffffffee;
-        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeDefaultHandlers = true };
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
         state.Entities.Add(new(1, target));
         int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
         var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { actorCalls++; return 0; },
@@ -96,6 +97,13 @@ public static class SchedulerTurnSelfTest
         Require(result.NativeSuccess && result.Elapsed == 30 && result.Activity == 0 && state.Clock == 0xfee &&
                 state.Entities[0].NextAction == 0xfee && actorCalls == 1 && nearbyCalls == 1 && refreshCalls == 1,
             "Inactive default handlers due after the wrapped target must fast-forward with native clock rebasing.");
+    }
+    static void CheckInactiveHandlerEligibility(NeImage image)
+    {
+        foreach (byte species in new byte[] { 54, 74 })
+            Require(EntityDataRecovery.HasInactiveTurnHandler(image, species), $"Recovered inactive species{species} turn handler was excluded from safe fast-forwarding.");
+        foreach (byte species in new byte[] { 0, 17, 36, 55 })
+            Require(!EntityDataRecovery.HasInactiveTurnHandler(image, species), $"Custom species{species} handler was incorrectly admitted to safe fast-forwarding.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

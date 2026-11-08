@@ -10,7 +10,7 @@ public sealed class SchedulerTurnState
 {
     public uint Clock;
     public byte Phase, ActivityByte;
-    public bool EntityStoragePresent, StableAwakeDefaultHandlers;
+    public bool EntityStoragePresent, StableAwakeInactiveHandlers;
     public List<ScheduledEntity> Entities { get; } = [];
 }
 
@@ -69,7 +69,7 @@ public static class SchedulerTurnRules
                 if (finished) break;
                 activity |= nearby();
                 if ((stopOnActivity && activity != 0) || state.Clock >= target) finished = true;
-                else if (crossesWrapBeforeTarget && state.StableAwakeDefaultHandlers &&
+                else if (crossesWrapBeforeTarget && state.StableAwakeInactiveHandlers &&
                          state.Entities.All(entity => entity.NextAction >= target))
                 {
                     state.Clock = target;
