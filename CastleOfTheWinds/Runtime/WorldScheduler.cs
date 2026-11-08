@@ -1,4 +1,5 @@
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
@@ -44,6 +45,12 @@ internal static class WorldScheduler
                 if (!entities.TryGetValue(id, out var entity)) entities.Add(id, entity = new(id, ItemStore.Read32(raw, 14)));
                 turn.Entities.Add(entity);
             }
+            // Awake default handlers with deadlines beyond target cannot mutate gameplay during skipped checks.
+            turn.StableAwakeDefaultHandlers = turn.Entities.All(entity =>
+            {
+                byte[] raw = items.Record(entity.Id);
+                return (raw[10] & 1) != 0 && EntityDataRecovery.UsesDefaultHandler(world.Image, raw[1]);
+            });
         }
         var calendar = new SchedulerState
         {

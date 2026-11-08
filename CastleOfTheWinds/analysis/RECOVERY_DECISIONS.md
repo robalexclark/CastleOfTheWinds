@@ -23,6 +23,7 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 
 - 2026-11-08: Release default suite passed 230 groups in 63.071 seconds (90.06-second budget). The actor-present near-wrap probe confirms native reaches clock2 with four ordered RNG draws after the first wrapped 50-unit step; managed behavior remains an atomic, named refusal until the repeated callback loop is recovered. The driver regression confirms refused state data, logical records and allocator handle are unchanged.
 - 2026-11-08: Actor-present near-wrap handling now executes the first wrapped 50-unit scheduler pass for the transaction-wrapped runtime. The native activity case matches full state, heap, messages and four ordered RNG draws; an inactive first pass refuses and rolls back atomically. The default suite passed 230 groups in 60.153 seconds; repeated callback continuation remains unresolved.
+- 2026-11-08: Extended actor-present near-wrap handling to skip only callbacks proven inert by recovered default-handler wake/due gates: all actors must be awake default handlers with next-action deadlines at/after target, and the first nearby check must be clear. Active first-step behavior matches native; the no-activity long native loop is not run due to its roughly 86 million callback iterations, so that fast-forward is checked with deterministic scheduler and state-input assertions, not an end-to-end native result. Release default passed 230 groups in 61.846 seconds.
 
 
 ## Suite and gate implementation

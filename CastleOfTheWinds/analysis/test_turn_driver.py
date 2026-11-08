@@ -2605,7 +2605,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', managed_data, 0x3cfa)[0], 2)
         print('PASS actor-present near-wrap activity: first wrapped 50-unit step matches native gameplay, logical heap and four ordered RNG draws.')
 
-    def test_actor_present_near_wrap_inactive_first_step_refuses_atomically(self):
+    def test_actor_present_near_wrap_no_due_defaults_fast_forward(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])
         data = bytearray.fromhex(state['data'])
@@ -2616,6 +2616,7 @@ class TurnDriverTest(unittest.TestCase):
         actor_ids = [struct.unpack_from('<H', roster, 4 + i * 2)[0] for i in range(count)]
         for actor_id in actor_ids:
             entity = bytearray.fromhex(state['records'][str(actor_id)])
+            entity[10] |= 1
             struct.pack_into('<I', entity, 14, 0xffffffff)
             state['records'][str(actor_id)] = entity.hex()
         data[0x4eb6] = 1
@@ -2638,11 +2639,15 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         request = dict(state=state, input=dict(elapsed=30, stop=True))
         managed = self.managed_step(request)
-        self.assertIn('inactive first step', managed['unsupported'])
-        self.assertEqual(managed['state']['data'], state['data'])
-        self.assertEqual(managed['state']['records'], state['records'])
+        self.assertIsNone(managed['unsupported'])
+        self.assertEqual(managed['result'], 1)
+        self.assertEqual(managed['randomDraws'], [])
+        self.assertEqual(struct.unpack_from('<I', bytes.fromhex(managed['state']['data']), 0x3cfa)[0], 0xfee)
+        for actor_id in actor_ids:
+            entity_after = bytes.fromhex(managed['state']['records'][str(actor_id)])
+            self.assertEqual(struct.unpack_from('<I', entity_after, 14)[0], 0xfff)
         self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
-        print('PASS actor-present near-wrap inactive first step: named refusal restores the complete managed state and heap.')
+        print('PASS actor-present near-wrap with awake default handlers due after target: managed no-op fast-forward and clock rebase.')
 
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):

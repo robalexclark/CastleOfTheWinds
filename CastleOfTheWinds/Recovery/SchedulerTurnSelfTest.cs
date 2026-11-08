@@ -54,7 +54,8 @@ public static class SchedulerTurnSelfTest
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "62b0b95ec830a722e9c67c6453d93f88d0dddb6a7c80f2305a492102c2cee0f7", "Scheduler entity-loop differs from native execution.");
         CheckNearWrapRefusal();
         CheckNearWrapEmptyRegistry();
-        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native cases, atomic actor near-wrap refusal, and empty-registry near-wrap.");
+        CheckNearWrapNoDueDefaults();
+        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
     }
     static void CheckNearWrapRefusal()
     {
@@ -83,6 +84,18 @@ public static class SchedulerTurnSelfTest
                     actorCalls == 0 && nearbyCalls == 1 && refreshCalls == 1,
                 "Empty-registry near-wrap fast-forward differs from the native first-step and stable-neighborhood behavior.");
         }
+    }
+    static void CheckNearWrapNoDueDefaults()
+    {
+        const uint target = 0xffffffee;
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeDefaultHandlers = true };
+        state.Entities.Add(new(1, target));
+        int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
+        var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { actorCalls++; return 0; },
+            () => { nearbyCalls++; return 0; }, () => refreshCalls++, atomicCallbacks: true);
+        Require(result.NativeSuccess && result.Elapsed == 30 && result.Activity == 0 && state.Clock == 0xfee &&
+                state.Entities[0].NextAction == 0xfee && actorCalls == 1 && nearbyCalls == 1 && refreshCalls == 1,
+            "Inactive default handlers due after the wrapped target must fast-forward with native clock rebasing.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }
