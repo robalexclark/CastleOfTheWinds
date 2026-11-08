@@ -3535,13 +3535,13 @@
         "SpellLearningSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x68 -> 1080:0b72: validate a held-out world state and all reachable producers for the explicit and automatic spell choices."
+        "1080:070a case 0x68 -> 1080:0b72: account for every reachable producer and its valid argument tuple."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5bea649",
       "knownDivergences": [
-        "Native differential covers every explicit spell index 0..35, auto-select, already-known spells, no available auto-choice, empty and full shortcut slots.",
-        "A separately reserved held-out native state and the reachable effect producers are not yet validated.",
+        "Native differential covers every explicit spell index 0..35, auto-select, already-known and non-learnable entries, no available auto-choice, and empty and full shortcut slots.",
+        "A reserved seed/build/floor prepared-start state passes the effect-expiry differential; native effect producers and their reachable argument tuples remain unaccounted for.",
         "Native menu refresh is shimmed in the differential driver; the gameplay shortcut list and DS:081a menu count are compared."
       ]
     },

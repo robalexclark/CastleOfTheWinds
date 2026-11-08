@@ -810,6 +810,24 @@ class TurnDriverTest(unittest.TestCase):
                 state['data'] = data.hex()
                 self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
 
+    def test_world_spell_learning_on_reserved_heldout_prepared_state(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
+        build = reservation['builds'][0]
+        floor = reservation['floors'][0]
+        setup = turn_driver.step(dict(operation='construct-dungeon', input=dict(seed=reservation['seeds'][0], floor=floor,
+            difficulty=reservation['difficulties'][0], attributes=build['attributes'], purchases=0,
+            purpose='held-out-validation')))
+        self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+        state = dict(setup['state'])
+        data = bytearray.fromhex(state['data'])
+        data[0x4d1c:0x4d1e] = data[0x3d92 + floor * 36:0x3d94 + floor * 36]
+        data[0x4eb6] = 1
+        data[0x4c56:0x4c59] = bytes((11, 4, 9))
+        for offset in (0x504, 0x506, 0x4154, 0x4de0): struct.pack_into('<H', data, offset, 0)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x68, 0, 0x9876, 0xabcd)
+        state['data'] = data.hex()
+        self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):
