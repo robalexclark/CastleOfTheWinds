@@ -4,7 +4,7 @@
   "operation": "world-effect-0x7d-group9-summon",
   "reservedAfterCommit": "76a113c",
   "reservedBeforeDifferential": true,
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "world-7d-adjacent-control",
@@ -111,5 +111,12 @@
   "limitations": [
     "The map shapes come from existing fountain traces; they are not evidence that the group9 producer is normally reachable.",
     "No-space MessageBox visuals are excluded; gameplay text and RNG remain compared."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 13,
+    "spawnCases": 7,
+    "orderedRandomDraws": 38,
+    "validatedByCommit": "521636b"
+  }
 }

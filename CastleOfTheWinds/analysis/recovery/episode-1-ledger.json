@@ -4482,7 +4482,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "b56b43a",
+      "lastVerifiedCommit": "521636b",
       "knownDivergences": [
         "The callback forces species=-1 and group=9. Native filters candidate species whose segment18 species name entry has no low-14-bit text id (indices49 and50); the shared group selector repeats its group-count draw for those entries. Thirteen reserved inputs cover all seven usable templates, both rejected indices, expiry controls, adjacent and fallback placement, and no-space."
       ]
