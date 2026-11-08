@@ -1059,7 +1059,10 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     static readonly byte[] DetectMonstersItem = [0x01,0x04,0xe8,0x03,0,0,0,0,0x54,0x02,0x32,0,0x5d,0x90,0x78,0,0xff,0xff,0,0,0,0,
         0x5d,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-    static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("0208e803000000005402110069100000080000000000"));
+    static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 8 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 8 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, DetectMonstersItem) || IsDetectMonstersScroll(item);
     static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] is 18 or 38 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&

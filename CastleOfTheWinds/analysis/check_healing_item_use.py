@@ -110,6 +110,7 @@ cases.extend([
 cases.append(((20, 1, 45, 45, None, None), [], []))
 cases.extend([(1, 5, 45, 45, None, None), (2, 7, 45, 45, None, None)])
 cases.append((2, 8, 45, 45, None, None))
+cases.append((2, 8, 45, 45, None, None, dict(itemValue=0x12345678)))
 cases.append((2, 1, 45, 45, None, None))
 cases.append((2, 1, 45, 45, None, None, dict(spellFactorySeed=0x50f9)))
 cases.append((2, 11, 45, 45, None, None))

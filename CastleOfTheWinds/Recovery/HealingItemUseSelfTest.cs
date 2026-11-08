@@ -312,7 +312,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 164) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map/Phase Door/Levitation scroll cases are missing.");
+        if (count != 165) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -461,6 +461,7 @@ public static class HealingItemUseSelfTest
             guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified parchment use did not refuse before changing game state.");
         CheckLevitationScrollSession(games[0], definitions, spells);
+        CheckDetectMonstersScrollSession(games[0], definitions, spells, root);
         CheckPoisonScrollSession(games[0], definitions, spells);
         var cureSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint cureRandom = 0;
         byte[] cureItem = ConsumableItemFactoryRules.Create(new(64, 7, 1, 0), definitions, spells, ref cureRandom);
@@ -1498,6 +1499,34 @@ public static class HealingItemUseSelfTest
             used.Message != OriginalTextRecovery.Read(image, start.Notice.Message) || used.Clock - before.Clock != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
             used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != 0)
             throw new InvalidDataException("Opening session Levitation scroll differs from native effect, expiry, identification, time or consumption.");
+    }
+
+    static void CheckDetectMonstersScrollSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
+    {
+        JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 2 &&
+            candidate.GetProperty("subtype").GetUInt16() == 8 && candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), timeProvider: clock);
+        uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+        byte[] item = ConsumableItemFactoryRules.Create(new(64, 8, 2, 0), definitions, spells, ref factoryRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
+        ushort handle = AttachItem(session, image, item); var before = session.Snapshot();
+        var used = session.Use(handle);
+        for (int frame = 0; used.Casting is not null && frame < 12; frame++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(2));
+            used = session.AdvanceCast(used.Casting.Id, used.Casting.Sequence);
+        }
+        JsonElement expiry = trace.GetProperty("monsterExpiry");
+        if (factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32() || !before.Bag.Single(entry => entry.Handle == handle).CanUse ||
+            used.Casting is not null || ItemStore.Word(session.Data, 0x4942) != trace.GetProperty("detectMonstersCounterAfter").GetUInt16() ||
+            !session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(expiry.GetProperty("currentBefore").GetString()!)) ||
+            session.Data[0x3d7d] != trace.GetProperty("knowledgeAfter").GetByte() ||
+            used.Message != trace.GetProperty("messages")[0].GetProperty("text").GetString() ||
+            used.Clock - before.Clock != trace.GetProperty("clockAfter").GetUInt32() - trace.GetProperty("clockBefore").GetUInt32() ||
+            used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle) ||
+            ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32())
+            throw new InvalidDataException("Opening session Detect Monsters scroll value variant differs from native effect, expiry, message, identification, time or consumption.");
     }
 
     static void CheckPoisonScrollSession(NeImage image, byte[] definitions, byte[] spells)
