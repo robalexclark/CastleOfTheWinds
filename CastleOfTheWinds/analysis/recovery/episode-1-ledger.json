@@ -268,6 +268,7 @@
       "dependencies": [
         "e1-effect-100",
         "e1-effect-115",
+        "e1-effect-95",
         "e1-effect-140",
         "e1-effect-141",
         "e1-effect-142"
@@ -301,7 +302,8 @@
         "World-effect callback 0x8f now emits resource 0x33c and schedules its parameter as delayed action 0x39; native differential runs cover zero, equal, and long delays. Other mode-1 callbacks and producer tuples remain open.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
         "World effect type0x64 now applies native health recovery for states outside its active visible-window animation path; that animation and its shared RNG side effects are guarded under e1-effect-100.",
-        "World callback 0x73 now restores every negative Modifier2 attribute through 1080:118e and synchronizes scheduler health/max-health/mana after derived-stat changes; native tests cover current/pending entries and both type0x20 ordering permutations."
+        "World callback 0x73 now restores every negative Modifier2 attribute through 1080:118e and synchronizes scheduler health/max-health/mana after derived-stat changes; native tests cover current/pending entries and both type0x20 ordering permutations.",
+        "World callback 0x5f now reuses the player trap-reveal rule; differential tests cover current world effects with varied arguments, matching map, message and RNG state."
       ]
     },
     {
@@ -3158,7 +3160,8 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
       ],
       "owningTests": [
-        "ObjectDetectionSelfTest"
+        "ObjectDetectionSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",

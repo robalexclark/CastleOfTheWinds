@@ -313,7 +313,7 @@ internal static class PlayerExpiryQueue
         return OriginalTextRecovery.Read(image, 0x379);
     }
 
-    static string RevealTraps(byte[] data, NeImage image)
+    internal static string RevealTraps(byte[] data, NeImage image)
     {
         uint random = ObjectDetectionRules.RevealTraps(data.AsSpan(0x0ce2, checked(ItemStore.Word(data, 0x0482) * 64 * 3)),
             ItemStore.Word(data, 0x0480), ItemStore.Word(data, 0x0482), image.Data(image.Segments[20]),

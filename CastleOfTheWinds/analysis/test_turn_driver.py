@@ -358,6 +358,16 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
 
+    def test_world_effect_5f_reveals_traps_for_varied_arguments(self):
+        for parameter, arg0, arg1 in ((0, 0, 0), (1, 0x4321, 0x8765), (0xffff, 0xabcd, 0xef01)):
+            with self.subTest(parameter=parameter):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x5f, parameter, arg0, arg1)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertIn('you sense traps', ' '.join(native['messages']).lower())
+
     def test_world_attribute_recovery_keeps_same_tick_health_callback_order(self):
         for current_type, pending_type in ((0x20, 0x73), (0x73, 0x20)):
             with self.subTest(current=current_type, pending=pending_type):
