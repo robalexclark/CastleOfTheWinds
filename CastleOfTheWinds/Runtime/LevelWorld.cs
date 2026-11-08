@@ -1496,7 +1496,7 @@ internal sealed class LevelWorld
     {
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
-            if (Word(0x32c) != 0x39) throw new NotSupportedException("This queued creature action is still being recovered."); // recovery-guard: e1-calendar
+            if (Word(0x32c) != 0x39) throw new NotSupportedException($"Queued action {Word(0x32c):#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
             ushort elapsed = Word(0x32e);
             if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
             if (elapsed != 0) WorldScheduler.RequireSupported(this, items);
