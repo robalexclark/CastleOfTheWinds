@@ -1778,25 +1778,33 @@
         "1080:070a case 0x28 -> 098e"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x28 -> 1080:098e: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1808,25 +1816,33 @@
         "1080:070a case 0x29 -> 0994"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x29 -> 1080:0994: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1838,25 +1854,33 @@
         "1080:070a case 0x2a -> 099a"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2a -> 1080:099a: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1868,25 +1892,33 @@
         "1080:070a case 0x2b -> 09a0"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2b -> 1080:09a0: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1898,25 +1930,33 @@
         "1080:070a case 0x2c -> 09a6"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2c -> 1080:09a6: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1928,25 +1968,33 @@
         "1080:070a case 0x2d -> 09ac"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
+        "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x2d -> 1080:09ac: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for every dispatch type 0x28-0x2d; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {

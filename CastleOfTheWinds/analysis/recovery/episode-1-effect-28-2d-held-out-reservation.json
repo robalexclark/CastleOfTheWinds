@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "effect-callbacks-0x28-through-0x2d-direct-and-expiry-resistance",
-  "reservedAfterCommit": "pending-reservation-commit",
-  "status": "reserved-not-run",
+  "reservedAfterCommit": "a95a664",
+  "status": "validated",
   "cases": [
     {
       "id": "resistance-28-1",
@@ -282,5 +282,13 @@
   "limitations": [
     "The direct callback scaffold is the existing native player state from trace index 0; only the effect input and target resistance slot vary.",
     "This corpus does not establish that every binary item factory can produce these effect types; it covers the generic direct and expiry callback interfaces."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 30,
+    "orderedRandomDraws": 0,
+    "directCallbackBranches": "types 0x28-0x2d, add and subtract",
+    "expiryComparison": "test_world_resistance_effects_match_native covers current and queued callback records, both positive and wrapped signed parameter strata",
+    "validatedByCommit": "pending-code-commit"
+  }
 }

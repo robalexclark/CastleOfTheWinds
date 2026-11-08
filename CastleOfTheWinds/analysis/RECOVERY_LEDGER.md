@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 118, captured-only: 26, stub: 21, not-started: 14
+general: 124, captured-only: 26, stub: 21, not-started: 8
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -55,12 +55,12 @@ general: 118, captured-only: 26, stub: 21, not-started: 14
 | e1-effect-37 | 1080:070a | Effect callback case 0x25 | captured-only | 1080:070a case 0x25 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-38 | 1080:070a | Effect callback case 0x26 | captured-only | 1080:070a case 0x26 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-39 | 1080:070a | Effect callback case 0x27 | captured-only | 1080:070a case 0x27 non-expiry modes and producer routes into 1080:146c. |
-| e1-effect-40 | 1080:070a | Effect callback case 0x28 | not-started | 1080:070a case 0x28 -> 1080:098e: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-41 | 1080:070a | Effect callback case 0x29 | not-started | 1080:070a case 0x29 -> 1080:0994: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-42 | 1080:070a | Effect callback case 0x2a | not-started | 1080:070a case 0x2a -> 1080:099a: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-43 | 1080:070a | Effect callback case 0x2b | not-started | 1080:070a case 0x2b -> 1080:09a0: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-44 | 1080:070a | Effect callback case 0x2c | not-started | 1080:070a case 0x2c -> 1080:09a6: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-45 | 1080:070a | Effect callback case 0x2d | not-started | 1080:070a case 0x2d -> 1080:09ac: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-40 | 1080:070a | Effect callback case 0x28 | general |  |
+| e1-effect-41 | 1080:070a | Effect callback case 0x29 | general |  |
+| e1-effect-42 | 1080:070a | Effect callback case 0x2a | general |  |
+| e1-effect-43 | 1080:070a | Effect callback case 0x2b | general |  |
+| e1-effect-44 | 1080:070a | Effect callback case 0x2c | general |  |
+| e1-effect-45 | 1080:070a | Effect callback case 0x2d | general |  |
 | e1-effect-46 | 1080:070a | Effect callback case 0x2e | general |  |
 | e1-effect-47 | 1080:070a | Effect callback case 0x2f | general |  |
 | e1-effect-48 | 1080:070a | Effect callback case 0x30 | general |  |
