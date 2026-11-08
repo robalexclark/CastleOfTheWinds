@@ -318,6 +318,42 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreater(draws, 0)
         print(f"PASS held-out custom handlers: 32 states across four handlers, {draws} native RNG draws.")
 
+    def test_reserved_custom_sensory_branches_match_native_scheduler(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-sensory-held-out-reservation.json').read_text())
+        files = {'glob': 'entity-glob-handler-episode-1.json.gz',
+                 'gruesome-troll': 'entity-gruesome-troll-episode-1.json.gz',
+                 'giant-bat': 'entity-giant-bat-episode-1.json.gz',
+                 'manticore': 'entity-manticore-episode-1.json.gz'}
+        traces = {handler: json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                  for handler, filename in files.items()}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], branch=case['branch']):
+                trace = traces[case['handler']][case['traceIndex']]
+                state = dict(trace['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                state['data'] = data.hex()
+                input_state = dict(elapsed=1, stop=False)
+                allowed = ()
+                if case['handler'] == 'manticore':
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                    allowed = {0x4142}
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+                actor = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                before_actor = bytes.fromhex(trace['before']['records'][str(trace['actor'])])
+                if case['handler'] in ('glob', 'giant-bat'):
+                    self.assertTrue(actor[10] & 1, case['branch'])
+                elif case['handler'] == 'gruesome-troll':
+                    self.assertEqual(struct.unpack_from('<h', actor, 2)[0], struct.unpack_from('<h', before_actor, 2)[0] + 1)
+                    self.assertEqual(struct.unpack_from('<H', actor, 30)[0], (struct.unpack_from('<H', before_actor, 30)[0] + 20) & 0xffff)
+                else:
+                    self.assertEqual(struct.unpack_from('<H', actor, 30)[0], struct.unpack_from('<H', before_actor, 30)[0],
+                                     'blocked sight must suppress Manticore spikes')
+        self.assertGreater(draws, 0, 'Reserved sensory branches did not exercise gameplay RNG')
+        print(f"PASS held-out custom sensory branches: {len(reservation['cases'])} cases, {draws} native RNG draws.")
+
     def test_creature_turns_with_varied_rng_states(self):
         draw_counts = set()
         for index in (0, 3):

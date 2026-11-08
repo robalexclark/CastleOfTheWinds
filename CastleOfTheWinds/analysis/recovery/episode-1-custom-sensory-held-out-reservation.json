@@ -3,14 +3,45 @@
   "episode": 1,
   "operation": "custom-creature-wake-sleep-sight-turns",
   "reservedAfterCommit": "5e62a24",
-  "status": "reserved",
+  "status": "validated",
   "cases": [
-    {"id": "custom-sensory-01", "handler": "glob", "traceIndex": 6, "seed": 1906353106, "branch": "asleep-wake-at-adjacent-player"},
-    {"id": "custom-sensory-02", "handler": "gruesome-troll", "traceIndex": 6, "seed": 363884841, "branch": "wounded-timer-expiry"},
-    {"id": "custom-sensory-03", "handler": "giant-bat", "traceIndex": 8, "seed": 2173914705, "branch": "asleep-adjacent-player"},
-    {"id": "custom-sensory-04", "handler": "manticore", "traceIndex": 10, "seed": 1276287063, "branch": "blocked-line-of-sight"}
+    {
+      "id": "custom-sensory-01",
+      "handler": "glob",
+      "traceIndex": 6,
+      "seed": 1906353106,
+      "branch": "asleep-wake-at-adjacent-player"
+    },
+    {
+      "id": "custom-sensory-02",
+      "handler": "gruesome-troll",
+      "traceIndex": 6,
+      "seed": 363884841,
+      "branch": "wounded-timer-expiry"
+    },
+    {
+      "id": "custom-sensory-03",
+      "handler": "giant-bat",
+      "traceIndex": 8,
+      "seed": 2173914705,
+      "branch": "asleep-adjacent-player"
+    },
+    {
+      "id": "custom-sensory-04",
+      "handler": "manticore",
+      "traceIndex": 10,
+      "seed": 1276287063,
+      "branch": "blocked-line-of-sight"
+    }
   ],
   "policy": "Reserved before differential execution. Do not tune gameplay rules to these inputs. Retire and replace any case before gameplay code changes if a mismatch occurs.",
   "coverageTarget": "Native and managed scheduler comparison of full gameplay data, logical records, messages, and ordered RNG draws across custom wake, sleep, timer-expiry, and blocked-sight branches.",
-  "limitations": ["Existing native trace states and maps are scaffolding; the varied RNG seeds and selected branch combinations were not used to develop rules."]
+  "limitations": [
+    "Existing native trace states and maps are scaffolding; the varied RNG seeds and selected branch combinations were not used to develop rules."
+  ],
+  "validation": {
+    "casesPassed": 4,
+    "orderedRandomDraws": 24,
+    "result": "Native and managed gameplay state, logical records, messages, RNG sequence, wake state, Troll healing/timer and blocked-sight Manticore counter matched."
+  }
 }
