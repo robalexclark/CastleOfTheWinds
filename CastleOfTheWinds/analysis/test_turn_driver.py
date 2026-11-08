@@ -1552,6 +1552,26 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4de0)[0], int(queued))
 
+    def test_world_resistance_effects_23_through_2d_match_native(self):
+        initial = self.traces[0]['before']
+        for effect in range(0x23, 0x2e):
+            index = effect - 0x23
+            for current, delta in ((0, 1), (1, 0xffff), (-1, 0x8000)):
+                for queued in (False, True):
+                    with self.subTest(effect=effect, current=current, delta=delta, queued=queued):
+                        state = dict(initial)
+                        state['records'] = dict(initial['records'])
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<h', data, 0x4918 + index * 2, current)
+                        struct.pack_into('<5H', data, 0x4de0, 1, effect, delta, 0x8765, 0x4321)
+                        if queued:
+                            handle = state['nextHandle']
+                            state['nextHandle'] += 2
+                            struct.pack_into('<H', data, 0x4154, handle)
+                            state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, effect, delta, 0x8765, 0x4321).hex()
+                        state['data'] = data.hex()
+                        self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_expiry_dispatch_epilogue_cases_are_general_noops(self):
         dispatch = json.loads((ROOT / 'analysis/recovery/episode-1-effect-dispatch.json').read_text())
         cases = [case['effect'] for case in dispatch['cases'] if case['target'] == '10e0']
