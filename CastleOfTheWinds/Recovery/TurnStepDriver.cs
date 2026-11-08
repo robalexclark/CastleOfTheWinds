@@ -105,6 +105,16 @@ internal static class TurnStepDriver
                 {
                     var result = levels.AdvanceTurns(input.GetProperty("elapsed").GetUInt16(), input.GetProperty("stop").GetBoolean());
                     nativeResult = result.NativeResult ? (ushort)1 : (ushort)0;
+                    if (input.TryGetProperty("spellChoices", out var choices))
+                    {
+                        foreach (int choice in choices.EnumerateArray().Select(value => value.GetInt32()))
+                        {
+                            if (!levels.HasSpellChoice) throw new ArgumentException("No pending spell choice for the scripted selection.");
+                            levels.ChooseLevelUpSpell(choice);
+                        }
+                        if (!levels.HasSpellChoice && levels.ResumedSchedulerResult is bool resumed)
+                            nativeResult = resumed ? (ushort)1 : (ushort)0;
+                    }
                 }
             }
             catch (NotSupportedException error)

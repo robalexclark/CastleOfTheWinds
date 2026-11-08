@@ -449,6 +449,21 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', result, 0x4d04)[0], 2)
                 self.assertIn('Welcome to Level 2', ' '.join(native['messages']))
 
+    def test_world_effect_67_scripted_spell_choice_resumes_native_and_managed_scheduler(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', data, 0x4d04, 1)
+        struct.pack_into('<II', data, 0x4d06, 0, 0)
+        struct.pack_into('<10h', data, 0x81c, *([-1] * 10))
+        data[0x4c57:0x4c59] = bytes((4, 9))
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x67, 0, 0, 0)
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False, spellChoices=[0])))
+        self.assertEqual(native['nativeSpellChoices'], [0])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(managed['state']['data']), 0x4d04)[0], 2)
+        self.assertIn('You learn the spell of', ' '.join(native['messages']))
+        self.assertIn('Welcome to Level 2', ' '.join(native['messages']))
+
     def test_world_effect_72_restores_mana_with_native_signed_word_arithmetic(self):
         cases = ((100, 30000, 1, 0), (100, 30000, 10, 0), (29990, 30000, 100, 0), (10000, 30000, 0xffff, 0),
                  (0xffff, 4000, 100, 0), (1000, 5000, 0xffff, 0x8000),

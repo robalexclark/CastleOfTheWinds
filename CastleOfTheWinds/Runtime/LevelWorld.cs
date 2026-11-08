@@ -21,6 +21,7 @@ internal sealed class LevelWorld
     ushort remainingWorldEffectTicks;
     bool worldEffectSuspended;
     bool resumeWorldEffectAtCurrent;
+    bool? resumedSchedulerResult;
     int atomicDepth;
     List<string> combatMessages = new();
     internal IReadOnlyList<string> Messages => combatMessages;
@@ -28,6 +29,7 @@ internal sealed class LevelWorld
     internal void PrependMessage(string message) => combatMessages.Insert(0, message);
     internal void AppendMessage(ushort textId) => combatMessages.Add(OriginalTextRecovery.Read(image, textId));
     internal bool HasSpellChoice => experience is not null;
+    internal bool? ResumedSchedulerResult => resumedSchedulerResult;
     internal ushort PendingSpellLevel => experience?.Level ?? 0;
     internal IReadOnlyList<int> PendingSpellChoices => experience?.Choices ?? Array.Empty<int>();
     void RequireNoSpellChoice() { if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); }
@@ -1323,6 +1325,7 @@ internal sealed class LevelWorld
     }
     internal void SetSchedulerContinuation(Func<bool> resumeCalendar, Action publish, Action? afterResume)
     {
+        resumedSchedulerResult = null;
         schedulerContinuation = () =>
         {
             if (worldEffectSuspended)
@@ -1333,7 +1336,7 @@ internal sealed class LevelWorld
             }
             if (HasSpellChoice) { finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
-            _ = resumeCalendar(); publish(); afterResume?.Invoke(); FinishEncounterIfReady();
+            resumedSchedulerResult = resumeCalendar(); publish(); afterResume?.Invoke(); FinishEncounterIfReady();
         };
     }
     void ResumeSchedulerContinuation() => schedulerContinuation?.Invoke();
@@ -1358,6 +1361,7 @@ internal sealed class LevelWorld
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAtCurrent = resumeWorldEffectAtCurrent;
+        bool? savedResumedSchedulerResult = resumedSchedulerResult;
         var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
         var trace = OriginalRandomRules.Trace;
@@ -1385,6 +1389,7 @@ internal sealed class LevelWorld
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAtCurrent = savedResumeWorldEffectAtCurrent;
+            resumedSchedulerResult = savedResumedSchedulerResult;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             throw;
@@ -1394,6 +1399,7 @@ internal sealed class LevelWorld
 
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => RunAtomically(() =>
     {
+        resumedSchedulerResult = null;
         DispatchQueuedTime();
         var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity, DispatchQueuedTime);
         if (!HasSpellChoice) DispatchQueuedTime();

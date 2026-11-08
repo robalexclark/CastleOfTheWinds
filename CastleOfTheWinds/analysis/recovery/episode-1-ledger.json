@@ -3515,8 +3515,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest checks the interactive continuation.",
-        "Native differential currently compares no-choice level awards across two callback argument tuples, including state, ordered messages and RNG draws; the interactive dialog continuation is checked against the managed boundary, not yet differentially against native.",
+        "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest and the scripted native turn-driver differential cover this flow.",
+        "Native differential covers no-choice awards across two callback argument tuples and a scripted eligible spell choice; it compares state, logical heap records, ordered messages, RNG draws and the resumed return value. Native DialogBox and window-message presentation remain shims.",
         "The cached-floor catch-up path remains guarded, and reachable producers and their argument tuples are not fully enumerated."
       ]
     },

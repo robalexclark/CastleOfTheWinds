@@ -65,6 +65,7 @@ The shared request contains `state.data` (a 64K data segment as hex),
 `state.records` (decimal logical handles mapped to hex records),
 `state.nextHandle`, and `input`. Operation `turn` takes unsigned-word `elapsed`
 and Boolean `stop`; operation `random` takes an unsigned-word `bound`.
+A turn may include `input.spellChoices`, a list of eligible spell indices. The native driver bypasses only the Windows `DialogBox` presentation at the recovered 1058:14ac boundary and enters the original 10a8:0000 spell learner with the scripted choice; managed execution applies the same choice through `ExperienceProgress` and resumes the scheduler continuation. This exercises gameplay learning and calendar continuation, not native window messages or dialog rendering.
 The optional operation defaults to `turn`.
 
 Responses contain state, the native result word, ordered messages, and ordered

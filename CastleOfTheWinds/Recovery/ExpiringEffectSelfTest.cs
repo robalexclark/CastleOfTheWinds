@@ -70,7 +70,7 @@ public static class ExpiringEffectSelfTest
         bool rejected = false;
         try { ExpiringEffectRules.Advance(ref guarded, [], 1, null!); } catch (ArgumentNullException) { rejected = true; }
         Require(rejected && guarded.Remaining == 1, "Invalid expiry callback changed current state.");
-        Console.WriteLine("PASS episode-one expiring queues: 4,096 relative-delay insertions and 4,096 expiry/callback cases match original instructions.");
+        Console.WriteLine("PASS episode-one expiring queues: 4,096 insertions, 4,096 expiry callbacks, and suspended/resumed tied-delay cases match original ordering.");
     }
     static void AppendState(IncrementalHash hash, TimedEffect current, List<TimedEffect> pending, bool present)
     {

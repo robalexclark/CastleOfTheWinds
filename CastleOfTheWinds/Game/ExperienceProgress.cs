@@ -36,7 +36,11 @@ public sealed class ExperienceProgress
         for (int i = 0; i < slots.Length; i++) slots[i] = BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(0x81c + i * 2));
         var learned = SpellLearningRules.Learn(data.AsSpan(0x63a, 432), slots, choice, Level);
         for (int i = 0; i < slots.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(0x81c + i * 2), slots[i]);
-        if (learned.RefreshMenu) notify(new(ExperienceCall.RefreshMenu));
+        if (learned.RefreshMenu)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(0x81a), (ushort)(Array.FindLastIndex(slots, slot => slot >= 0) + 1));
+            notify(new(ExperienceCall.RefreshMenu));
+        }
         notify(new(ExperienceCall.LearnMessage, learned.NameId));
         FinishLevel(); Advance();
     }

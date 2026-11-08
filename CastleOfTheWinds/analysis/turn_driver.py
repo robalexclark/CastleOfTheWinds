@@ -110,6 +110,10 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages = [], []
+    scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
+    if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
+        raise ValueError('Scripted spell choices must be valid spell indices')
+    native_spell_choices = []
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     animation_clock_calls = animation_pixel_calls = 0
@@ -180,6 +184,26 @@ def step(request):
             return_ip = struct.unpack('<H', cpu.mem_read(0xd0000 + sp, 2))[0]
             cpu.reg_write(UC_X86_REG_SP, sp + 2)
             cpu.reg_write(UC_X86_REG_IP, return_ip)
+            return
+        if address == segments[11]['address'] + 0x14ac:
+            if len(native_spell_choices) == len(scripted_spell_choices):
+                raise ValueError('Native level-up requires another scripted spell choice')
+            level = word(0x4d04)
+            tier = max(1, level >> 1)
+            table = bytes(cpu.mem_read(0xd063a, 432))
+            choices = []
+            for index in range(32):
+                if table[index * 12 + 2] > tier: break
+                if table[index * 12 + 4] == 255: choices.append(index)
+            choice = scripted_spell_choices[len(native_spell_choices)]
+            if choice not in choices:
+                raise ValueError(f'Spell {choice} is not an eligible native level-up choice: {choices}')
+            native_spell_choices.append(choice)
+            sp = cpu.reg_read(UC_X86_REG_SP) - 6
+            cpu.mem_write(0xd0000 + sp, struct.pack('<3H', 0x14e9, segments[11]['address'] >> 4, choice))
+            cpu.reg_write(UC_X86_REG_SP, sp)
+            cpu.reg_write(UC_X86_REG_CS, segments[21]['address'] >> 4)
+            cpu.reg_write(UC_X86_REG_IP, 0)
             return
         if address == segments[0]['address'] + 0x1e46:
             ret(0)  # The step interface has no pending native window messages.
@@ -267,6 +291,8 @@ def step(request):
         env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, 57])
     else:
         raise ValueError('Unknown step operation')
+    if len(native_spell_choices) != len(scripted_spell_choices):
+        raise ValueError('Unused scripted spell-choice inputs')
     # The sentinel stops emulation before its hook can observe the final RNG return.
     if pending_random:
         address, before, bound = pending_random.pop()
@@ -281,6 +307,7 @@ def step(request):
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
+                nativeSpellChoices=native_spell_choices,
                 nativeAnimationPixelCalls=animation_pixel_calls)
 
 
