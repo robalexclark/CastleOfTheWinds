@@ -5551,7 +5551,7 @@
       "knownDivergences": [
         "Cooldown expiry now preserves native inventory slot one without requiring a purse; the native differential covers a non-purse first slot. Currency theft now has native comparisons for denomination balances around the 10-percent floor and 200-unit cap, across low and high ordinary player attributes; item selection, purse formatting and escape fallback across all valid states remain incomplete.",
         "The turn-driver differential now executes all 16 existing thief-handler states through the native and managed schedulers, plus 12 parameterized RNG-seed variants across item theft, nested-item theft, coin theft and escape. The harness suppresses only the native inventory-menu API calls. These remain fixture-derived regressions, not held-out states or exhaustive inventory/map combinations.",
-        "Twelve fresh RNG seeds for the valid adjacent due-Thief escape state were reserved after commit b811061 and compared from the worktree harness; all preliminary comparisons match, but the committed test rerun and ledger validation record are still pending. This batch varies seeds on the existing map/inventory scaffold; varied valid maps and inventory graphs remain open."
+        "Twelve reserved RNG seeds for the valid adjacent due-Thief escape state pass the committed native/managed differential: 12 cases, 44 ordered RNG draws, matching gameplay, records and messages. The batch varies seeds on the existing map/inventory scaffold; varied valid maps and inventory graphs remain open."
       ],
       "status": "stub",
       "dependencies": [],

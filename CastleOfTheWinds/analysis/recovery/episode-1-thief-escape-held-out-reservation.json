@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "thief-escape-placement",
   "reservedAfterCommit": "b0894e1",
-  "status": "reserved-not-run",
+  "status": "validated",
   "sourceScenario": "escape-and-arm-cooldown",
   "inputDefinition": "Existing native before-state from entity-thief-handler-episode-1.json.gz, with only the RNG seed at DS:4eb2 varied.",
   "coverageTarget": "12 distinct unexecuted RNG seeds on a valid adjacent due Thief escape state; compare full gameplay state, logical records, messages and ordered RNG draws.",
@@ -56,5 +56,15 @@
       "id": "thief-escape-12",
       "seed": 4276949556
     }
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 12,
+    "randomDraws": 44,
+    "validatedByCommit": "99cb6ce",
+    "limitations": [
+      "The native and managed drivers compare the complete gameplay state, logical records, messages and ordered RNG draws for a valid adjacent due-Thief escape turn.",
+      "Only the RNG seed varies; player inventory graphs and map topology remain the existing source scenario. This does not close the full e1-thief dispatch gap."
+    ]
+  }
 }
