@@ -54,7 +54,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
-    def compare(self, request, managed_request=None, allowed_data_differences=()):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=()):
         global DENY_EVIDENCE_WRITES
         DENY_EVIDENCE_WRITES = True
         try:
@@ -74,7 +74,8 @@ class TurnDriverTest(unittest.TestCase):
         self.assertLessEqual(data_differences, set(allowed_data_differences),
                              {index: (native_data[index], managed_data[index]) for index in data_differences})
         for handle in set(native['state']['records']) | set(managed['state']['records']):
-            self.assertEqual(native['state']['records'].get(handle), managed['state']['records'].get(handle), handle)
+            if handle not in allowed_freed_records:
+                self.assertEqual(native['state']['records'].get(handle), managed['state']['records'].get(handle), handle)
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
@@ -364,6 +365,44 @@ class TurnDriverTest(unittest.TestCase):
                 random_draws += len(native['randomDraws'])
         self.assertEqual(len(reservation['cases']), 2)
         print(f'PASS held-out Thief escape north/south topology: two reserved cases, {random_draws} ordered RNG draws, native gameplay/heap/message parity.')
+
+    def test_reserved_thief_escape_no_candidate_fallback(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])
+        case = reservation['cases'][0]
+        state = dict(trace['before'])
+        state['records'] = dict(trace['before']['records'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<I', data, 0x4eb2, case['seed'])
+        actor = bytes.fromhex(state['records'][str(trace['actor'])])
+        origin = (actor[23], actor[22])
+        player = (data[0x4d1d], data[0x4d1c])
+        actor_cell = 0xce2 + (origin[1] * 64 + origin[0]) * 3
+        actor_index = data[actor_cell + 2]
+        self.assertNotEqual(actor_index, 0)
+        actor_map_handle = struct.unpack_from('<H', data, 0x4960 + actor_index * 2)[0]
+        self.assertNotEqual(actor_map_handle, 0)
+        for y in range(40):
+            for x in range(48):
+                cell = 0xce2 + (y * 64 + x) * 3
+                if (x, y) in (origin, player):
+                    continue
+                data[cell:cell + 3] = b'\x05\x00\x00'
+        data[actor_cell] = 1
+        data[actor_cell + 2] = actor_index
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)),
+                                       allowed_freed_records={str(actor_map_handle)})
+        self.assertEqual(native['randomDraws'][0]['bound'], 3)
+        self.assertEqual(native['randomDraws'][0]['value'], 0)
+        location_draws = [draw for draw in native['randomDraws'] if draw['bound'] in (40, 48)]
+        self.assertGreater(len(location_draws), 0)
+        native_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', native_data, 0x4960)[0], actor_map_handle)
+        self.assertNotEqual(native['state']['records'][str(actor_map_handle)], bytes(8).hex())
+        self.assertEqual(managed['state']['records'][str(actor_map_handle)], bytes(8).hex())
+        print(f'PASS held-out Thief no-candidate escape placement, {len(native["randomDraws"])} ordered RNG draws.')
 
     def test_reserved_thief_nested_inventory_orders_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json').read_text())
