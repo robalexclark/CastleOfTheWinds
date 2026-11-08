@@ -4,10 +4,10 @@
     "contract": 78.5,
     "regression": 78.5,
     "evidence": 492,
-    "all": 533
+    "all": 566.3
   },
   "defaultBaselineSeconds": 60.727,
-  "fullBaselineSeconds": 426.169,
+  "fullBaselineSeconds": 453.036,
   "headroomPercent": 25,
-  "notes": "Measured on 2026-11-08 at baseline-20261108.2 (source checkpoint 0a6ef27): default 60.727 seconds (230 groups); all 426.169 seconds (232 managed groups plus 109 native tests). Release build had 0 warnings and 0 errors. Limits provide at least 25% headroom."
+  "notes": "Measured on 2026-11-08 at baseline-20261108.5 (commit 01ef2d7): full Release validation 453.036 seconds, 232 managed self-test groups plus 138 native differential tests; Release build had 0 warnings and 0 errors. The all-suite limit provides 25% headroom. Default baseline remains 60.727 seconds (230 groups) at baseline-20261108.2."
 }
