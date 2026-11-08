@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "custom-creature-due-gating",
   "reservedAfterCommit": "9e72830",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "custom-due-01",
@@ -67,5 +67,14 @@
   "coverageTarget": "All four custom turn wrappers, both due and not-due at elapsed1, compare complete gameplay state, logical records, messages and ordered RNG draws across eight distinct reserved seeds.",
   "limitations": [
     "Map and actor records provide existing native-captured valid scaffolding; only RNG seed, active bit and due timestamp vary. Other wake, range, sight and time combinations remain open."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 8,
+    "randomDraws": 45,
+    "validatedByCommit": "de9c411",
+    "limitations": [
+      "All four handler/due combinations match native gameplay state, logical records, messages and RNG order. The cases reuse existing captured native map/template scaffolds and change only seed, active bit and due timestamp; wake, range and sight branches remain outside this corpus."
+    ]
+  }
 }
