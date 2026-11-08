@@ -439,7 +439,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "1f6ba4c",
+      "lastVerifiedCommit": "c28111c",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -1026,7 +1026,7 @@
         "Inventory held-out 1068:134c/1422 gear, slot, curse and item-record strata that produce type 0x0e, then verify each reachable scheduled tuple through public equip/unequip."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "c28111c",
       "knownDivergences": [
         "Ordinary player-expiry mode 0 is general: it appends (Parameter, Arg0, Arg1) to DS:4d70 + count*6 and increments DS:4d26. Current and pending queue cases pass native differential checks across table counts and word boundaries.",
         "World-expiry mode 0 now shares the custom-bonus append rule and matches four reserved scheduler cases; native gear producer strata remain unresolved.",
