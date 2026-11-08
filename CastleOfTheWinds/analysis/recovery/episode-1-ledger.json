@@ -35,7 +35,8 @@
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
         "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm",
         "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json",
-        "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json"
+        "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
+        "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -78,7 +79,7 @@
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
         "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior.",
-        "An eight-case reserved corpus covers floors3/4 and all difficulties at actual midnight/day-byte rollover with elapsed10000, also reaching calendar recovery and spawn callbacks. All eight native/managed cases match across50 ordered RNG draws. Actor deadlines isolate calendar behavior; due creature turns during rollover remain open. The earlier 65535-unit set was retired after exposing native 16-bit carry wrap in a test-only expectation."
+        "A separate eight-case reserved corpus places one creature due at the rollover target on floors3/4 across every difficulty/build. Native and managed full state, records, messages, actor clock catch-up, calendar callbacks and 51 ordered RNG draws match. Other mixed callback and arbitrary actor-deadline combinations remain open."
       ]
     },
     {
@@ -107,7 +108,8 @@
         "evidence/ghidra/episode-1-entity-hrungnir/10a0_1326-FUN_10a0_1326.c",
         "analysis/recovery/episode-1-custom-due-held-out-reservation.json",
         "analysis/recovery/episode-1-custom-ranged-held-out-reservation.json",
-        "analysis/recovery/episode-1-custom-sensory-held-out-reservation.json"
+        "analysis/recovery/episode-1-custom-sensory-held-out-reservation.json",
+        "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -130,7 +132,8 @@
         "An eight-case held-out custom-handler corpus covers due/not-due scheduler boundaries for Glob, Gruesome Troll, Giant Bat and Manticore; all cases match native across45 ordered RNG draws. Existing captured maps/templates remain scaffolding; wake, range and sight combinations remain open.",
         "The complete Episode I turn-driver module now passes86 tests; this incorporates all eight custom due-gate cases, the32 prepared-start seeds/781 actions/1,854 RNG draws, and the existing custom-handler corpus. Held-out due-gate cases still use existing native map/template scaffolds.",
         "A separately reserved four-case native/managed corpus executes each custom wrapper on a due, awake, ranged and visible state; all clocks advance and complete state/records/messages/RNG match. These chosen branches draw no RNG; adjacent, blocked-sight, asleep and non-due combinations remain open.",
-        "A four-case reserved sensory corpus passes for Glob waking, wounded Gruesome Troll timer healing, sleeping Giant Bat wake, and blocked-sight Manticore. Native and managed full gameplay state, records, messages and 24 ordered RNG draws match. Captured maps and actor records remain scaffolding; broader arbitrary due/wake/range/sight/time combinations and other dispatch targets remain open."
+        "A four-case reserved sensory corpus passes for Glob waking, wounded Gruesome Troll timer healing, sleeping Giant Bat wake, and blocked-sight Manticore. Native and managed full gameplay state, records, messages and 24 ordered RNG draws match. Captured maps and actor records remain scaffolding; broader arbitrary due/wake/range/sight/time combinations and other dispatch targets remain open.",
+        "Due actor execution at actual midnight/day-byte rollover is covered in eight reserved floor/difficulty/build strata; other creature/calendar interleavings remain open."
       ]
     },
     {

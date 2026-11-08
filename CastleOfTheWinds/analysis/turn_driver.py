@@ -33,13 +33,14 @@ def construct_development_dungeon(request):
     reservation = json.loads((folder / 'recovery/episode-1-held-out-reservation.json').read_text())
     clock_reservation = json.loads((folder / 'recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
     calendar_reservation = json.loads((folder / 'recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
+    due_actor_reservation = json.loads((folder / 'recovery/episode-1-calendar-rollover-due-actor-reservation.json').read_text())
     purpose = inputs.get('purpose')
     if purpose not in (None, 'held-out-validation'):
         raise ValueError('Unknown dungeon-construction purpose')
     held_out = purpose == 'held-out-validation'
     prepared_builds = [build['attributes'] for build in reservation['builds']]
-    reserved_builds = [build['attributes'] for source in (reservation, clock_reservation, calendar_reservation) for build in source['builds']]
-    reserved_seeds = (set(reservation['seeds']) | {case['seed'] for source in (clock_reservation, calendar_reservation)
+    reserved_builds = [build['attributes'] for source in (reservation, clock_reservation, calendar_reservation, due_actor_reservation) for build in source['builds']]
+    reserved_seeds = (set(reservation['seeds']) | {case['seed'] for source in (clock_reservation, calendar_reservation, due_actor_reservation)
                                                      for case in source['cases']})
     if held_out:
         prepared_case = (seed in reservation['seeds'] and any(attributes == build for build in prepared_builds) and
@@ -52,7 +53,11 @@ def construct_development_dungeon(request):
                             attributes == next(build['attributes'] for build in calendar_reservation['builds']
                                                if build['name'] == case['build'])
                             for case in calendar_reservation['cases'])
-        if not (prepared_case or clock_case or calendar_case):
+        due_actor_case = any(case['seed'] == seed and case['floor'] == floor and case['difficulty'] == difficulty and
+                             attributes == next(build['attributes'] for build in due_actor_reservation['builds']
+                                                if build['name'] == case['build'])
+                             for case in due_actor_reservation['cases'])
+        if not (prepared_case or clock_case or calendar_case or due_actor_case):
             raise ValueError('Held-out validation requires an exact reserved seed, build, floor and difficulty')
     elif seed in reserved_seeds or any(attributes == build for build in reserved_builds):
         raise ValueError('Reserved seeds and builds are validation-only')
