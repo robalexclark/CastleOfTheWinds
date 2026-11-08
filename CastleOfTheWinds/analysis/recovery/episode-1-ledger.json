@@ -207,7 +207,7 @@
         "1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "2dd043c",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. General queue production and remaining callback branches are unresolved.",

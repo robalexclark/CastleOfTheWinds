@@ -15,7 +15,7 @@
   ],
   "comparison": "Compare player/map/actors/effects/clock/messages/RNG draw sequence and all logical records after the native 1058:0bb0 scheduler call and managed turn-driver step.",
   "policy": "This continuation is reserved before adding the differential test. Do not use its result to tune gameplay rules; replace the reservation if it exposes a mismatch.",
-  "implementationCommit": "pending",
+  "implementationCommit": "2dd043c",
   "validation": {
     "result": "The native level20 kind13 trap-produced slow type32 record advances through a 600-unit native scheduler call; native and managed clock, health, RNG and logical records match.",
     "owningTest": "test_turn_driver.TurnDriverTest.test_level20_kind13_trap_queue_ticks_through_the_scheduler",
