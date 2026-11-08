@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x7c-explicit-species-group-overflow",
+  "status": "reserved-not-run",
+  "reservedAfterCommit": "eb780a0",
+  "cases": [
+    {
+      "id": "explicit-glob-group17",
+      "traceIndex": 21,
+      "seed": 1863985980,
+      "elapsed": 600,
+      "species": 36,
+      "group": 17
+    },
+    {
+      "id": "explicit-troll-group4660",
+      "traceIndex": 21,
+      "seed": 2049653837,
+      "elapsed": 600,
+      "species": 17,
+      "group": 4660
+    },
+    {
+      "id": "explicit-bat-group65534",
+      "traceIndex": 21,
+      "seed": 2335984990,
+      "elapsed": 600,
+      "species": 54,
+      "group": 65534
+    },
+    {
+      "id": "no-space-explicit-group17",
+      "traceIndex": 24,
+      "seed": 2622316143,
+      "elapsed": 600,
+      "species": 36,
+      "group": 17
+    }
+  ],
+  "inputDefinition": "For each case use the named before-state in evidence/ghidra/fountain-drink-episode-1.json.gz, replace DS:4de0 with (1,0x7c,group,species,0), set the reserved RNG seed, and advance 600 units.",
+  "coverageTarget": "Explicit valid species selectors with group values above16 use the native generic initializer path; compare player/map/actor state, records, allocations, messages and ordered RNG including no-space outcome.",
+  "policy": "Reserved before changing production gameplay code. Do not tune implementation to these cases; on mismatch, stop and reserve a replacement validation corpus before revising the rule.",
+  "limitations": [
+    "Only explicit species selectors are covered; the wildcard species selector with invalid table group values remains a separate missing operation."
+  ]
+}

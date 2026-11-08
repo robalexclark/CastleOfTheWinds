@@ -190,6 +190,29 @@ def validate_world_effect_7c_reservation(reservation):
                 'World-effect 0x7c validation is incomplete')
 
 
+def validate_world_effect_7c_explicit_species_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'world-effect-0x7c-explicit-species-group-overflow' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 4 and
+            {case.get('group') for case in cases} == {17, 0x1234, 0xfffe} and
+            {case.get('traceIndex') for case in cases} == {21, 24} and
+            {case.get('species') for case in cases} == {17, 36, 54} and
+            all(case.get('elapsed') == 600 and case.get('id') and
+                type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff for case in cases) and
+            len({case['id'] for case in cases}) == len(cases) and
+            len({case['seed'] for case in cases}) == len(cases) and
+            reservation.get('inputDefinition') and reservation.get('coverageTarget') and
+            reservation.get('policy') and reservation.get('limitations'),
+            'Invalid explicit-species world-effect 0x7c reservation')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and result.get('validatedByCommit'),
+                'Explicit-species world-effect 0x7c validation is incomplete')
+
+
 def validate_rune_return_expiry_reservation(reservation):
     cases = reservation.get('cases', [])
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
@@ -715,6 +738,8 @@ def main(write=False):
     validate_manticore_viewport_bypass_reservation(manticore_bypass_reservation)
     world_effect_7c_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json').read_text())
     validate_world_effect_7c_reservation(world_effect_7c_reservation)
+    world_effect_7c_explicit_species = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-explicit-species-held-out-reservation.json').read_text())
+    validate_world_effect_7c_explicit_species_reservation(world_effect_7c_explicit_species)
     effect_23_27_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-23-27-held-out-reservation.json').read_text())
     validate_effect_23_27_reservation(effect_23_27_reservation)
     effect_28_2d_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json').read_text())
@@ -760,6 +785,7 @@ def main(write=False):
                         [case['seed'] for case in custom_reservation['cases']]]
     reserved_corpora.append([case['seed'] for case in manticore_bypass_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in world_effect_7c_reservation['cases']])
+    reserved_corpora.append([case['seed'] for case in world_effect_7c_explicit_species['cases']])
     reserved_corpora.append([case['seed'] for case in shield_callback_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in detect_monsters_callback_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in resistance_callback_reservation['cases']])
@@ -775,6 +801,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in custom_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in manticore_bypass_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in world_effect_7c_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in world_effect_7c_explicit_species['cases']], sources)
     validate_reserved_literals([case['seed'] for case in shield_callback_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in detect_monsters_callback_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in resistance_callback_reservation['cases']], sources)
