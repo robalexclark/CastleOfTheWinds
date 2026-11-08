@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1058:0bbf actor-present near-wrap stepping with a due actor",
+  "status": "reserved-not-run",
+  "reservedAfterCommit": "cf2763e",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "actorRosterCount": 1,
+    "actorSpecies": 2,
+    "actorAwake": true,
+    "actorNextAction": 100,
+    "worldClock": "0xffffffd0",
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "expectedCoverage": [
+    "first wrapped 50-unit step",
+    "no-op awake actor callbacks before the actor deadline",
+    "native actor callback at the first 50-unit tick after its deadline",
+    "ordered RNG, activity, actor record and clock rebase"
+  ],
+  "limitations": "The reservation is a previously unused, parameterized state transform over a pre-existing native scheduler trace. It does not reserve a clean-start campaign trajectory or validate other actor handlers."
+}

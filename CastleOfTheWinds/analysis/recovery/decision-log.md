@@ -12,3 +12,4 @@
 - Existing test categories and ledger schema are active. Existing captures are frozen regressions; no new evidence generation was used for the baseline.
 - Admission audit starting point: 5295 syntactic production candidates and 1037 refusal statements. The current ratchet is mechanical and incomplete; counts do not mean 5295 distinct gameplay admissions.
 - The calendar entry `e1-calendar` remains unresolved at native near-wrap continuation with actor records; guards stay until callback behavior and long-loop equivalence are proven.
+- Reserved `episode-1-near-wrap-due-actor-reservation.json` before changing the rule: an awake species2 actor becomes due after the wrapped steps at clocks2 and52. This is a parameterized scheduler state derived from existing native evidence, not a clean-start or campaign holdout.
