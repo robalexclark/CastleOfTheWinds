@@ -1,3 +1,5 @@
+- 2026-11-08: The full Episode I native/managed turn-driver module passed after the Thief purse-capacity warning fix: 97 tests in149.298s. This includes the reserved turn, scheduler rollover, custom-handler, melee continuation, Thief escape and nested-inventory comparisons; it does not complete calendar/effect dispatch accounting or the turn-pipeline exit criteria.
+
 - 2026-11-08: Recovered Episode I Thief currency capacity warnings on both purse destinations by reusing the shared purse-admission formatter. A code-built native regression forces the Thief purse to capacity; native/managed warnings, fallback, records and RNG order match. Full Thief inventory and map dispatch remain stubbed.
 
 # Recovery decision log
