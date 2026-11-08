@@ -289,6 +289,27 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual((spawns, draws), (6, 27))
         print(f'PASS held-out world-effect 0x7c weighted selection: {len(reservation["cases"])} cases, {spawns} creatures, {draws} ordered RNG draws.')
 
+    def test_reserved_world_effect_0d_expiry_loads_attack_descriptor(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                source = self.traces[case['traceIndex']]['before']
+                state = dict(source)
+                state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x0d, case['parameter'], case['arg0'], case['arg1'])
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<HHH', after, 0x90),
+                                 (case['arg1'], case['arg0'], case['parameter']))
+        self.assertEqual(draws, reservation['validation']['orderedRandomDraws'])
+        print(f"PASS held-out world-effect 0x0d: {len(reservation['cases'])} descriptor cases, {draws} ordered RNG draws.")
+
     def test_reserved_world_effect_7c_explicit_species_uses_default_for_large_groups(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-explicit-species-held-out-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']

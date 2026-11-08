@@ -198,6 +198,14 @@ class RecoveryGatesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_world_effect_7c_explicit_species_reservation(bad)
 
+    def test_world_effect_0d_expiry_reservation_is_validated(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json').read_text())
+        self.assertTrue(reservation['reservedBeforeDifferential'])
+        self.assertEqual(reservation['status'], 'validated')
+        self.assertEqual(len({case['id'] for case in reservation['cases']}), 4)
+        self.assertEqual(reservation['validation']['casesPassed'], 4)
+        self.assertEqual(reservation['validation']['orderedRandomDraws'], 71)
+
     def test_effect_23_27_reservation_requires_all_five_dispatch_cases(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-23-27-held-out-reservation.json').read_text())
         validate_effect_23_27_reservation(reservation)

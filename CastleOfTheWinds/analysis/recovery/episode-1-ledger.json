@@ -372,6 +372,7 @@
         "e1-effect-114",
         "e1-effect-115",
         "e1-effect-120",
+        "e1-effect-13",
         "e1-effect-140",
         "e1-effect-141",
         "e1-effect-142",
@@ -419,6 +420,7 @@
         "evidence/ghidra/episode-1-starter-casting/10a8_13a4-FUN_10a8_13a4.c",
         "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
+        "analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json",
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json"
@@ -453,6 +455,7 @@
         "World expiry types 0x23-0x2d now reuse the recovered 1080:146c ResistanceEffectRules mutation and message formatting. Native scheduler differentials cover every index, signed limits, and current plus pending entries; other callback families remain unrecovered.",
         "World expiry type0x39 now shares the player/equipment inventory-weight rule; native current and pending queue tests cover wrapping dword boundaries and arbitrary ignored words. Other callback families and producer tuples remain unrecovered.",
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
+        "World expiry callback0x0d now shares the recovered descriptor mapping: Arg1, Arg0 and Parameter write DS:0090/0092/0094. Four reserved current-effect expiries match native state, records, messages and RNG; queue producers remain open under e1-effect-13.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
         "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
         "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary turns and cached-floor resume; native 0714 quadrant and whole-map branches match map and text. Broader callback values and transition strata remain open.",
@@ -944,7 +947,8 @@
       "routine": "Effect callback case 0x0d",
       "entryPoints": [
         "1080:070a case 0x0d -> 08a2",
-        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a",
+        "World expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
         "1080:070a"
@@ -958,7 +962,8 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c",
-        "evidence/ghidra/dungeon-trap-dispatch-episode-1.json.gz"
+        "evidence/ghidra/dungeon-trap-dispatch-episode-1.json.gz",
+        "analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -971,6 +976,7 @@
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Ordinary player-expiry mode 0 is general: type 0x0d writes Arg1, Arg0 and Parameter to DS:0090, DS:0092 and DS:0094. Current and pending queue cases with varied words pass native differential checks.",
+        "World-expiry mode 0 uses the same descriptor mapping and now matches four held-out scheduler expiries; producer reachability beyond direct scheduled state remains unresolved.",
         "Immediate equipment mode 1 resets the descriptor to 2d1+0 through EquipmentRules and is covered by native differential and public session tests. Producer reachability across native gear, slot and curse strata remains under e1-equipment."
       ]
     },

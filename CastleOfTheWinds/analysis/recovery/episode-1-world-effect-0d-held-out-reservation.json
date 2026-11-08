@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x0d-expiry-callback",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    { "id": "world-effect-0d-expiry-words-a", "traceIndex": 0, "seed": 305419896, "parameter": 12816, "arg0": 9029, "arg1": 17767 },
+    { "id": "world-effect-0d-expiry-words-b", "traceIndex": 8, "seed": 610839776, "parameter": 65535, "arg0": 32768, "arg1": 1 },
+    { "id": "world-effect-0d-expiry-words-c", "traceIndex": 16, "seed": 253635900, "parameter": 0, "arg0": 4660, "arg1": 65534 },
+    { "id": "world-effect-0d-expiry-words-d", "traceIndex": 24, "seed": 318767104, "parameter": 32767, "arg0": 0, "arg1": 65535 }
+  ],
+  "inputDefinition": "Copy the named native before-state, set RNG to the reserved seed, set DS:4de0 to (1,0x0d,parameter,arg0,arg1), and advance 600 units with stopOnActivity false so the world callback expires.",
+  "coverageTarget": "Exercise the world-expiry dispatcher case 0x0d through the scheduler and compare gameplay state, logical records, messages and ordered RNG draws across varied descriptor words.",
+  "policy": "Inputs were reserved before modifying the managed callback. Do not tune the rule to these samples; on mismatch replace the corpus before revising production code.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 71,
+    "details": "All four reserved current-effect expiry cases match native gameplay state, logical records, messages and the complete ordered RNG sequence (71 draws total, including scheduled actors). The native callback writes Arg1, Arg0 and Parameter to DS:0090, DS:0092 and DS:0094."
+  }
+}
