@@ -172,6 +172,32 @@ def validate_calendar_rollover_reservation(reservation):
                 result.get('validatedByCommit'),
                 'Scheduler calendar-rollover validation result is incomplete')
 
+
+def validate_custom_due_reservation(reservation):
+    cases = reservation.get('cases', [])
+    seeds = [case.get('seed') for case in cases]
+    handlers = {'glob', 'gruesome-troll', 'giant-bat', 'manticore'}
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'custom-creature-due-gating' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 8,
+            'Invalid held-out custom-creature due-gating corpus')
+    require(all(case.get('id') for case in cases) and len({case['id'] for case in cases}) == len(cases) and
+            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == len(cases),
+            'Custom due-gating corpus needs unique IDs and unsigned seeds')
+    require({case.get('handler') for case in cases} == handlers and
+            all(sum(case['handler'] == handler for case in cases) == 2 for handler in handlers) and
+            all({case['due'] for case in cases if case['handler'] == handler} == {True, False} for handler in handlers) and
+            all(case.get('traceIndex') == 0 for case in cases) and reservation.get('inputDefinition') and
+            reservation.get('coverageTarget') and reservation.get('policy') and reservation.get('limitations'),
+            'Custom due-gating corpus lacks balanced handler/due coverage or provenance')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and type(result.get('randomDraws')) is int and
+                result.get('validatedByCommit'),
+                'Custom due-gating validation result is incomplete')
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -279,6 +305,8 @@ def main(write=False):
     validate_clock_rebase_reservation(clock_reservation)
     calendar_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
     validate_calendar_rollover_reservation(calendar_reservation)
+    custom_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
+    validate_custom_due_reservation(custom_due_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
@@ -288,8 +316,9 @@ def main(write=False):
                         [case['seed'] for case in custom_reservation['cases']]]
     reserved_corpora.append([case['seed'] for case in thief_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in clock_reservation['cases']])
-    require(all(set(seeds).isdisjoint(case['seed'] for case in calendar_reservation['cases']) for seeds in reserved_corpora),
-            'Calendar-rollover held-out seeds overlap another corpus')
+    reserved_corpora.append([case['seed'] for case in calendar_reservation['cases']])
+    require(all(set(seeds).isdisjoint(case['seed'] for case in custom_due_reservation['cases']) for seeds in reserved_corpora),
+            'Custom due-gating held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
     validate_reserved_literals(reservation['seeds'], sources)
     validate_reserved_literals([case['seed'] for case in melee_reservation['cases']], sources)
@@ -297,6 +326,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in thief_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in clock_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in calendar_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in custom_due_reservation['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

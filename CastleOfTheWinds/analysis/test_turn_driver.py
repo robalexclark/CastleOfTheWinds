@@ -77,6 +77,38 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
+    def test_reserved_custom_handler_due_gates_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
+        files = {'glob': 'entity-glob-handler-episode-1.json.gz',
+                 'gruesome-troll': 'entity-gruesome-troll-episode-1.json.gz',
+                 'giant-bat': 'entity-giant-bat-episode-1.json.gz',
+                 'manticore': 'entity-manticore-episode-1.json.gz'}
+        traces = {handler: json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                  for handler, filename in files.items()}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], handler=case['handler'], due=case['due']):
+                trace = traces[case['handler']][case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                state['data'] = data.hex()
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                actor[10] |= 1
+                struct.pack_into('<I', actor, 14, now if case['due'] else (now + 1) & 0xffffffff)
+                state['records'][str(trace['actor'])] = actor.hex()
+                input_state = dict(elapsed=1, stop=False)
+                allowed = ()
+                if case['handler'] == 'manticore':
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                    allowed = {0x4142}
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 8)
+        print(f"PASS held-out custom due gates: 8 handler/due strata, {draws} ordered RNG draws.")
+
     def test_reserved_scheduler_calendar_rollover_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
