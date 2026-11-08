@@ -477,6 +477,37 @@ def validate_custom_due_reservation(reservation):
                 result.get('validatedByCommit'),
                 'Custom due-gating validation result is incomplete')
 
+
+def validate_custom_turn_conditions_reservation(reservation):
+    cases = reservation.get('cases', [])
+    handlers = {'glob', 'gruesome-troll', 'giant-bat', 'manticore'}
+    branches = {'sleeping-adjacent-due', 'awake-adjacent-due', 'awake-ranged-clear-due', 'awake-ranged-blocked-due'}
+    def valid_case(case):
+        branch = case['id'].removeprefix(case['handler'] + '-')
+        return (type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                case.get('traceIndex') == 0 and case.get('due') is True and
+                case.get('awake') == branch.startswith('awake-') and
+                case.get('playerOffset') == ([1, 0] if 'adjacent' in branch else [2, 0]) and
+                case.get('blockedSight') == branch.endswith('blocked-due'))
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'custom creature wake, range, sight and due gating' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 16,
+            'Invalid custom creature condition reservation')
+    require({case.get('handler') for case in cases} == handlers and
+            all(sum(case['handler'] == handler for case in cases) == 4 for handler in handlers) and
+            all({case['id'].removeprefix(handler + '-') for case in cases if case['handler'] == handler} == branches
+                for handler in handlers) and
+            all(valid_case(case) for case in cases) and len({case['seed'] for case in cases}) == len(cases) and
+            reservation.get('inputDefinition') and reservation.get('coverageTarget') and
+            reservation.get('policy') and reservation.get('limitations'),
+            'Custom creature condition reservation lacks balanced branches or provenance')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and type(result.get('orderedRandomDraws')) is int and
+                result.get('validatedByCommit'), 'Custom creature condition validation result is incomplete')
+
 def validate_trap_poison_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'episode-one-level20-kind13-trap-to-slow-damage-scheduler' and
@@ -664,6 +695,8 @@ def main(write=False):
     validate_mixed_expiry_callbacks_reservation(mixed_expiry_callbacks)
     custom_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
     validate_custom_due_reservation(custom_due_reservation)
+    custom_turn_conditions = json.loads((ROOT / 'analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json').read_text())
+    validate_custom_turn_conditions_reservation(custom_turn_conditions)
     trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
     validate_trap_poison_reservation(trap_poison_reservation)
     melee_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json').read_text())
@@ -685,6 +718,7 @@ def main(write=False):
     reserved_corpora.append([case['seed'] for case in thief_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in clock_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in calendar_reservation['cases']])
+    reserved_corpora.append([case['seed'] for case in custom_turn_conditions['cases']])
     require(all(set(seeds).isdisjoint(case['seed'] for case in custom_due_reservation['cases']) for seeds in reserved_corpora),
             'Custom due-gating held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
@@ -700,6 +734,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in clock_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in calendar_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in custom_due_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in custom_turn_conditions['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

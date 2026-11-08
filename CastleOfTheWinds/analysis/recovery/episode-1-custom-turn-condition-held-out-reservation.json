@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "custom creature wake, range, sight and due gating",
+  "reservedAfterCommit": "379c80a",
+  "status": "reserved-not-run",
+  "cases": [
+    {
+      "id": "glob-sleeping-adjacent-due",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 2720860977,
+      "awake": false,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "glob-awake-adjacent-due",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 538967823,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "glob-awake-ranged-clear-due",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 1949508526,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "glob-awake-ranged-blocked-due",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 2000254835,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": true
+    },
+    {
+      "id": "gruesome-troll-sleeping-adjacent-due",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 768115406,
+      "awake": false,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "gruesome-troll-awake-adjacent-due",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 4088474441,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "gruesome-troll-awake-ranged-clear-due",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 544539334,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "gruesome-troll-awake-ranged-blocked-due",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 1209097112,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": true
+    },
+    {
+      "id": "giant-bat-sleeping-adjacent-due",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 2183022446,
+      "awake": false,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "giant-bat-awake-adjacent-due",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 1705826901,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "giant-bat-awake-ranged-clear-due",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 2733303887,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "giant-bat-awake-ranged-blocked-due",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 1264574506,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": true
+    },
+    {
+      "id": "manticore-sleeping-adjacent-due",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 445319709,
+      "awake": false,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "manticore-awake-adjacent-due",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 1125325635,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        1,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "manticore-awake-ranged-clear-due",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 652363015,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": false
+    },
+    {
+      "id": "manticore-awake-ranged-blocked-due",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 3245977426,
+      "awake": true,
+      "due": true,
+      "playerOffset": [
+        2,
+        0
+      ],
+      "blockedSight": true
+    }
+  ],
+  "inputDefinition": "For each named existing native trace index0, keep the original map/actor scaffold, set the reserved RNG seed, set only the actor awake bit and next-action deadline per case, place the player one or two cells east, clear the traversed cell to tile1 for visible cases or make the midpoint tile0 for blocked sight, and advance one scheduler unit.",
+  "coverageTarget": "Compare full gameplay data, logical heap, actor deadlines, messages and ordered RNG across four custom handlers and four combinations of sleeping/awake, due, adjacency/range and clear/blocked line of sight.",
+  "policy": "These exact per-handler state combinations and RNG seeds are reserved before native differential execution. Do not tune gameplay rules to these inputs; retire and replace a failing case before any rule change.",
+  "limitations": [
+    "Existing native trace maps and actor records are scaffolding; this is a state-input differential, not a clean-floor campaign corpus.",
+    "The matrix is limited to four selected condition combinations per custom handler and does not exhaust clock rollover, multiple simultaneous due actors, or every species descriptor."
+  ]
+}

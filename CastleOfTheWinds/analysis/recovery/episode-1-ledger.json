@@ -121,6 +121,7 @@
         "analysis/recovery/episode-1-custom-due-held-out-reservation.json",
         "analysis/recovery/episode-1-custom-ranged-held-out-reservation.json",
         "analysis/recovery/episode-1-custom-sensory-held-out-reservation.json",
+        "analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json",
         "analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
