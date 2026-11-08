@@ -38,6 +38,7 @@
         "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
         "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
         "evidence/ghidra/episode-1-opening-events/1088_0704-FUN_1088_0704.asm",
@@ -54,7 +55,7 @@
         "ApplicationSaveSelfTest"
       ],
       "missingOperations": [
-        "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata and 48 mixed expiry callback/queue-promotion comparisons cover only selected combinations.",
+        "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression."
       ],

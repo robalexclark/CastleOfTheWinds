@@ -396,6 +396,47 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 8)
         print(f"PASS held-out calendar rollover with due creature: 8 floor/difficulty/build strata, {draws} ordered RNG draws.")
 
+    def test_reserved_multiple_due_creatures_match_native_ordering(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                setup = step(dict(operation='construct-dungeon', input=dict(seed=case['seed'], floor=case['floor'],
+                    difficulty=case['difficulty'], attributes=case['attributes'], purchases=0,
+                    purpose='held-out-validation')))
+                self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+                state = setup['state']; state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                self.assertNotEqual(registry, 0)
+                actor_list = bytes.fromhex(state['records'][str(registry)])
+                count = struct.unpack_from('<H', actor_list)[0]
+                self.assertGreaterEqual(count, 2)
+                first, second = struct.unpack_from('<HH', actor_list, 4)
+                self.assertNotEqual(first, second)
+                target = (struct.unpack_from('<I', data, 0x3cfa)[0] + 50) & 0xffffffff
+                deadlines = {'same': (target - 1, target - 1),
+                             'first-then-second': (target - 1, target - 50),
+                             'second-then-first': (target - 50, target - 1)}[case['actorDeadlines']]
+                for index in range(count):
+                    actor = struct.unpack_from('<H', actor_list, 4 + index * 2)[0]
+                    raw = bytearray.fromhex(state['records'][str(actor)])
+                    raw[10] |= 1
+                    deadline = deadlines[0] if actor == first else deadlines[1] if actor == second else (target + 100) & 0xffffffff
+                    struct.pack_into('<I', raw, 14, deadline & 0xffffffff)
+                    state['records'][str(actor)] = raw.hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=True)))
+                draws += len(native['randomDraws'])
+                final = native['state']
+                for actor in (first, second):
+                    actor_after = bytes.fromhex(final['records'][str(actor)])
+                    self.assertGreaterEqual(struct.unpack_from('<I', actor_after, 14)[0], target)
+        self.assertEqual(len(reservation['cases']), 4)
+        self.assertGreater(draws, 0)
+        print(f"PASS held-out multiple due creatures: 4 two-actor orderings across floors3/4 and difficulties0-3, {draws} ordered RNG draws.")
+
     def test_reserved_mixed_calendar_effects_and_due_creature_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}

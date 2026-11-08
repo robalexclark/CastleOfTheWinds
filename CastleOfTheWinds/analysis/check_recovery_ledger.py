@@ -95,6 +95,25 @@ def validate_melee_index36_reservation(reservation):
                 'Held-out melee index36 validation is incomplete')
 
 
+def validate_multiple_due_creatures_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'scheduler ordering with multiple simultaneously due creatures' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('reservedBeforeDifferential') is True and
+            len(cases) == 4 and len({case.get('seed') for case in cases}) == 4 and
+            all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                case.get('floor') in (3, 4) and case.get('difficulty') in range(4) and
+                len(case.get('attributes', [])) == 4 and sum(case['attributes']) == 230 and
+                case.get('actorDeadlines') in ('same', 'first-then-second', 'second-then-first') for case in cases),
+            'Invalid multiple-due-creature held-out reservation')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 4 and
+                type(result.get('orderedRandomDraws')) is int and result.get('validatedByCommit'),
+                'Multiple-due-creature validation result is incomplete')
+
+
 def validate_custom_handler_reservation(reservation):
     handlers = {'glob': 10, 'gruesome-troll': 96, 'giant-bat': 96, 'manticore': 25}
     cases = reservation.get('cases', [])
@@ -688,6 +707,8 @@ def main(write=False):
     validate_melee_reservation(melee_reservation)
     melee_index36_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-index36-held-out-reservation.json').read_text())
     validate_melee_index36_reservation(melee_index36_reservation)
+    multiple_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json').read_text())
+    validate_multiple_due_creatures_reservation(multiple_due_reservation)
     custom_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
     validate_custom_handler_reservation(custom_reservation)
     manticore_bypass_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json').read_text())

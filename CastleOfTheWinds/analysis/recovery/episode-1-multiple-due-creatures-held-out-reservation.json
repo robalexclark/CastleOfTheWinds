@@ -20,5 +20,6 @@
   },
   "coverageTarget": "Compare complete gameplay state, logical records, RNG draw order, messages, and actor deadlines when two different actors are due in the same scheduler step across floors3/4 and difficulties0-3.",
   "reservedBeforeDifferential": true,
+  "reservedBeforeDifferential": true,
   "comparisonExclusions": []
 }
