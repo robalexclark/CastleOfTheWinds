@@ -53,7 +53,7 @@ public static class HealingItemUseSelfTest
             if (invisibilityPotion) CheckInvisibilityPotionFixture(games[0], trace);
             bool trueSightPotion = kind == 1 && subtype == 9 && IsTrueSightPotionRecord(item);
             if (trueSightPotion) CheckTrueSightPotionFixture(games[0], trace);
-            bool type102Potion = kind == 1 && subtype == 3 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
+            bool type102Potion = kind == 1 && subtype == 3 && IsType102PotionRecord(item);
             if (type102Potion) CheckType102PotionFixture(games[0], trace);
             bool heroismPotion = kind == 1 && subtype == 14 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("010e881300000000540232003d907800ffff000000003d10000001000000000000000000000000000000"));
             if (heroismPotion) CheckHeroismPotionFixture(games[0], trace);
@@ -315,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 167) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 168) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -378,6 +378,7 @@ public static class HealingItemUseSelfTest
             session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != 0)
             throw new InvalidDataException("Opening session healing-scroll use or global subtype identification differs from native.");
         byte[] type102Item = ConsumableItemFactoryRules.Create(new(64, 3, 1, 0), definitions, spells, ref sessionRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(type102Item.AsSpan(2), 0x12345678);
         ushort type102Handle = AttachItem(session, games[0], type102Item); var type102Before = session.Snapshot();
         byte type102KnowledgeBefore = session.Data[0x3d6c]; uint type102RandomBefore = ItemStore.Read32(session.Data, 0x4eb2);
         var type102Used = session.Use(type102Handle);
@@ -1746,6 +1747,12 @@ public static class HealingItemUseSelfTest
         return handle;
     }
 
+    static bool IsType102PotionRecord(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 3 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9066 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x1066 && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsTrueSightPotionRecord(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 9 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9049 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
