@@ -403,7 +403,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "74631c4",
@@ -2481,32 +2481,36 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x3d",
       "entryPoints": [
-        "1080:070a case 0x3d -> 0a1a"
+        "1080:070a case 0x3d -> 0a1a",
+        "Game/EquipmentRules.ApplyPlain resistance callback"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
+        "1080:0332 ordinary player/world expiry",
+        "1080:070a equipment activation and removal dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-world-expiry",
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-3d-3f-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "HealingItemUseSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "a91a8d6",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native callback maps to resistance index 16 and uses the shared signed-word update and notice rules. Player and world expiry paths plus direct activation/removal modes are compared against native; the held-out corpus varies signed limits, current values, ignored descriptor words and RNG."
       ]
     },
     {
@@ -2552,32 +2556,36 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x3f",
       "entryPoints": [
-        "1080:070a case 0x3f -> 0a26"
+        "1080:070a case 0x3f -> 0a26",
+        "Game/EquipmentRules.ApplyPlain resistance callback"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
+        "1080:0332 ordinary player/world expiry",
+        "1080:070a equipment activation and removal dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-world-expiry",
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-3d-3f-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "HealingItemUseSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "a91a8d6",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native callback maps to resistance index 19 and uses the shared signed-word update and notice rules. Player and world expiry paths plus direct activation/removal modes are compared against native; the held-out corpus varies signed limits, current values, ignored descriptor words and RNG."
       ]
     },
     {

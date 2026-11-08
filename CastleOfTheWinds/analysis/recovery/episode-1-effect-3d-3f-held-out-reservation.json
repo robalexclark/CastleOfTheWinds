@@ -3,21 +3,122 @@
   "episode": 1,
   "operation": "1080:070a effect callbacks 0x3d and 0x3f direct resistance modes",
   "reservedAfterCommit": "d9e3861",
-  "status": "reserved",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
-    { "id": "effect-3d-add-positive", "type": 61, "subtract": false, "index": 16, "resistance": 0, "parameter": 1, "arg0": 4986, "arg1": 9425 },
-    { "id": "effect-3d-add-negative-word", "type": 61, "subtract": false, "index": 16, "resistance": 1, "parameter": 65535, "arg0": 4987, "arg1": 9426 },
-    { "id": "effect-3d-add-high-bit", "type": 61, "subtract": false, "index": 16, "resistance": -1, "parameter": 32768, "arg0": 4988, "arg1": 9427 },
-    { "id": "effect-3d-remove-positive", "type": 61, "subtract": true, "index": 16, "resistance": 32767, "parameter": 32767, "arg0": 4989, "arg1": 9428 },
-    { "id": "effect-3d-remove-high-bit", "type": 61, "subtract": true, "index": 16, "resistance": -32768, "parameter": 32768, "arg0": 4990, "arg1": 9429 },
-    { "id": "effect-3f-add-positive", "type": 63, "subtract": false, "index": 19, "resistance": 0, "parameter": 1, "arg0": 4991, "arg1": 9430 },
-    { "id": "effect-3f-add-negative-word", "type": 63, "subtract": false, "index": 19, "resistance": 1, "parameter": 65535, "arg0": 4992, "arg1": 9431 },
-    { "id": "effect-3f-add-high-bit", "type": 63, "subtract": false, "index": 19, "resistance": -1, "parameter": 32768, "arg0": 4993, "arg1": 9432 },
-    { "id": "effect-3f-remove-positive", "type": 63, "subtract": true, "index": 19, "resistance": 32767, "parameter": 32767, "arg0": 4994, "arg1": 9433 },
-    { "id": "effect-3f-remove-high-bit", "type": 63, "subtract": true, "index": 19, "resistance": -32768, "parameter": 32768, "arg0": 4995, "arg1": 9434 }
+    {
+      "id": "effect-3d-add-positive",
+      "type": 61,
+      "subtract": false,
+      "index": 16,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4986,
+      "arg1": 9425
+    },
+    {
+      "id": "effect-3d-add-negative-word",
+      "type": 61,
+      "subtract": false,
+      "index": 16,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4987,
+      "arg1": 9426
+    },
+    {
+      "id": "effect-3d-add-high-bit",
+      "type": 61,
+      "subtract": false,
+      "index": 16,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4988,
+      "arg1": 9427
+    },
+    {
+      "id": "effect-3d-remove-positive",
+      "type": 61,
+      "subtract": true,
+      "index": 16,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4989,
+      "arg1": 9428
+    },
+    {
+      "id": "effect-3d-remove-high-bit",
+      "type": 61,
+      "subtract": true,
+      "index": 16,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4990,
+      "arg1": 9429
+    },
+    {
+      "id": "effect-3f-add-positive",
+      "type": 63,
+      "subtract": false,
+      "index": 19,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4991,
+      "arg1": 9430
+    },
+    {
+      "id": "effect-3f-add-negative-word",
+      "type": 63,
+      "subtract": false,
+      "index": 19,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4992,
+      "arg1": 9431
+    },
+    {
+      "id": "effect-3f-add-high-bit",
+      "type": 63,
+      "subtract": false,
+      "index": 19,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4993,
+      "arg1": 9432
+    },
+    {
+      "id": "effect-3f-remove-positive",
+      "type": 63,
+      "subtract": true,
+      "index": 19,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4994,
+      "arg1": 9433
+    },
+    {
+      "id": "effect-3f-remove-high-bit",
+      "type": 63,
+      "subtract": true,
+      "index": 19,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4995,
+      "arg1": 9434
+    }
   ],
   "coverageTarget": "Compare direct native and managed dispatch for the two explicit resistance-index callbacks across both modes, signed parameter limits, word wrapping, feedback messages, ignored descriptor words and RNG.",
   "reservedBeforeDifferential": true,
-  "comparisonExclusions": []
+  "comparisonExclusions": [],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 10,
+    "test": "analysis/test_turn_driver.py::test_reserved_effect_3d_3f_callback_modes_match_native",
+    "companionTests": [
+      "test_equipment_resistance_callbacks_match_native_with_feedback",
+      "test_world_resistance_effects_match_native"
+    ],
+    "releaseBuild": "clean",
+    "result": "Native and managed direct, player-expiry and world-expiry behavior match for callbacks 0x3d and 0x3f. Reserved activation/removal cases match resistance indices 16 and 19 across signed limits, with messages and zero RNG draws."
+  }
 }

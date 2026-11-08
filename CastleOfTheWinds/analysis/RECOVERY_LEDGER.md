@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 133, captured-only: 17, stub: 21, not-started: 8
+general: 135, captured-only: 15, stub: 21, not-started: 8
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ general: 133, captured-only: 17, stub: 21, not-started: 8
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states. |
 | e1-timed-effect-record-validation | 1080:0618 | TimedDamageQueue unsupported record validation | stub | Determine semantics and provenance of Episode I timed queue records outside callback types0x20 and0x90, including externally authored or loaded records. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
-| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d. |
+| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | stub | 1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-2 | 1080:070a | Effect callback case 0x02 | stub | 1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
@@ -76,9 +76,9 @@ general: 133, captured-only: 17, stub: 21, not-started: 8
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
 | e1-effect-60 | 1080:070a | Effect callback case 0x3c | general |  |
-| e1-effect-61 | 1080:070a | Effect callback case 0x3d | captured-only | 1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-61 | 1080:070a | Effect callback case 0x3d | general |  |
 | e1-effect-62 | 1080:070a | Effect callback case 0x3e (levitation resistance) | general |  |
-| e1-effect-63 | 1080:070a | Effect callback case 0x3f | captured-only | 1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-63 | 1080:070a | Effect callback case 0x3f | general |  |
 | e1-effect-64 | 1080:070a | Effect callback case 0x40 | general |  |
 | e1-effect-65 | 1080:070a | Effect callback case 0x41 | general |  |
 | e1-effect-66 | 1080:070a | Effect callback case 0x42 | general |  |
