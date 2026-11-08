@@ -4417,19 +4417,24 @@
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1158-FUN_1098_1158.c",
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
         "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-world-effect-7c-random-held-out-reservation.json",
+        "Game/EntitySpeciesSelectionRules.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "Runtime/LevelWorld.cs",
+        "Recovery/ConsumableItemFactorySelfTest.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0)."
+        "1080:070a/1098:0e20: native failure semantics for out-of-range group selectors and species IDs without templates."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "dfcd132",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "The producer-backed tuple (0,0) shares the general fountain Thief placement, entity creation and registration rules. Other callback argument and mode tuples are refused before queue mutation until 1098:12a6 producer combinations are recovered. Native MessageBox visuals are omitted; the gameplay text is retained."
+        "Weighted selection is implemented for both native factory-produced tuples (kind2/subtype2 and kind3/subtype7); group and explicit-species selector forms use the shared species selector and creature factory. The reserved weighted tuple matches native across nine cases (six spawns, 27 ordered RNG draws). Out-of-range group/species selectors remain explicitly guarded pending recovery of native failure semantics. Cache restoration and presentation-only MessageBox visuals are outside this callback proof."
       ]
     },
     {

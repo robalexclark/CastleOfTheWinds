@@ -223,6 +223,33 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(spawns, 2)
         print(f'PASS held-out world-effect 0x7c: {len(reservation["cases"])} placement outcomes, {spawns} Thieves, {draws} ordered RNG draws.')
 
+    def test_reserved_world_effect_7c_selects_depth_weighted_creatures(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-random-held-out-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']
+        draws = spawns = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                source = traces[case['traceIndex']]
+                state = dict(source['before']); state['records'] = dict(source['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x7c, 0xffff, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                self.assertEqual(len(native['randomDraws']), case['expectedRandomDrawCount'])
+                before_handles = set(state['records'])
+                created = [(int(handle), bytes.fromhex(raw)) for handle, raw in native['state']['records'].items()
+                           if handle not in before_handles]
+                species = [record[1] for handle, record in created
+                           if len(record) >= 34 and struct.unpack_from('<H', record, 28)[0] == handle]
+                self.assertEqual(bool(species), case['expectedSpawn'])
+                if case['expectedSpecies'] is not None:
+                    self.assertIn(case['expectedSpecies'], species)
+                spawns += bool(species)
+        self.assertEqual((spawns, draws), (6, 27))
+        print(f'PASS held-out world-effect 0x7c weighted selection: {len(reservation["cases"])} cases, {spawns} creatures, {draws} ordered RNG draws.')
+
     def test_reserved_world_effect_7d_group9_summons_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']

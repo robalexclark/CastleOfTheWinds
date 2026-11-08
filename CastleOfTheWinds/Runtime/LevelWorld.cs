@@ -343,14 +343,14 @@ internal sealed class LevelWorld
         }
         return null;
     }
-    void SpawnFountainThief(MapPosition point, ref uint random)
+    void SpawnSummonedCreature(MapPosition point, byte[] template, ushort group, ushort depth, ref uint random)
     {
-        byte[] definitions = ItemDataRecovery.ReadBuilderSegment(image);
-        ushort level = Word(0x96), depth = Word(0x3d88 + level * 36);
-        var templates = EntityDataRecovery.ReadTemplates(image);
-        ushort actor = EntityCreationRules.Create(templates[0], 0, depth, Word(0x4c60), Word(0xa8), ItemStore.Read32(Data, 0x3cfa),
-            definitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free,
-            createThiefContents: (ref uint state) => ThiefInventoryFactory.Create(items, definitions, ref state));
+        byte[] itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image);
+        var itemFactory = new GeneratedItemFactory(items, image, Data);
+        ushort actor = EntityCreationRules.Create(template, group, depth, Word(0x4c60), Word(0xa8),
+            ItemStore.Read32(Data, 0x3cfa), itemDefinitions, ref random, items.Allocate, items.CreateContainer,
+            (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create,
+            (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));
         if (actor == 0) return;
         items.Record(actor)[10] |= 1;
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -358,20 +358,13 @@ internal sealed class LevelWorld
         items.RegisterEntity(actor);
         World = World with { MapObjects = objects };
     }
-    string? SummonThiefEffect()
+    void SpawnFountainThief(MapPosition point, ref uint random)
     {
-        uint random = ItemStore.Read32(Data, 0x4eb2);
-        MapPosition? point = FindFountainSummonPoint(ref random);
-        if (point is not MapPosition spawn)
-        {
-            ItemStore.Put32(Data, 0x4eb2, random);
-            return OriginalTextRecovery.Read(image, 0x1ea);
-        }
-        SpawnFountainThief(spawn, ref random);
-        ItemStore.Put32(Data, 0x4eb2, random);
-        return null;
+        var templates = EntityDataRecovery.ReadTemplates(image);
+        ushort depth = Word(0x3d88 + Word(0x96) * 36);
+        SpawnSummonedCreature(point, templates[0], 0, depth, ref random);
     }
-    string? SummonGroup9CreatureEffect()
+    string? SummonCreatureEffect(TimedEffect effect)
     {
         uint random = ItemStore.Read32(Data, 0x4eb2);
         MapPosition? point = FindFountainSummonPoint(ref random);
@@ -380,23 +373,18 @@ internal sealed class LevelWorld
             ItemStore.Put32(Data, 0x4eb2, random);
             return OriginalTextRecovery.Read(image, 0x1ea);
         }
-        byte[] definitions = EntityDataRecovery.ReadSelectionSegment(image), itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image);
-        ushort species = EntitySpeciesSelectionRules.SelectFromGroup(9, definitions, image.Data(image.Segments[18]), ref random);
-        if (!EntityDataRecovery.ReadTemplates(image).TryGetValue((byte)species, out byte[]? template))
-            throw new InvalidDataException("Native group9 species metadata has no matching entity template.");
-        var itemFactory = new GeneratedItemFactory(items, image, Data);
+        byte[] definitions = EntityDataRecovery.ReadSelectionSegment(image);
         ushort level = Word(0x96), depth = Word(0x3d88 + level * 36);
-        ushort actor = EntityCreationRules.Create(template, 9, depth, Word(0x4c60), Word(0xa8), ItemStore.Read32(Data, 0x3cfa),
-            itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free,
-            itemFactory.Create, (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));
-        if (actor != 0)
+        ushort selectorSpecies = effect.Type == 0x7d ? ushort.MaxValue : effect.Arg0;
+        ushort selectorGroup = effect.Type == 0x7d ? (ushort)9 : effect.Parameter;
+        var selection = EntitySpeciesSelectionRules.SelectForSummon(selectorSpecies, selectorGroup, depth,
+            definitions, image.Data(image.Segments[18]), ref random);
+        if (!EntityDataRecovery.ReadTemplates(image).TryGetValue((byte)selection.Species, out byte[]? template))
         {
-            items.Record(actor)[10] |= 1;
-            var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-            EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, spawn, image.Data(image.Segments[18]).AsSpan(0x627, 49));
-            items.RegisterEntity(actor);
-            World = World with { MapObjects = objects };
+            ItemStore.Put32(Data, 0x4eb2, random);
+            return null;
         }
+        SpawnSummonedCreature(spawn, template, selection.Group, depth, ref random);
         ItemStore.Put32(Data, 0x4eb2, random);
         return null;
     }
@@ -1328,7 +1316,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonThiefEffect, SummonGroup9CreatureEffect);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonCreatureEffect);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {

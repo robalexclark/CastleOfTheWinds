@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "world-effect-0x7c-random-creature-selection",
   "reservedAfterCommit": "7e710a7",
-  "status": "native-validated",
+  "status": "validated",
   "cases": [
     {
       "id": "random-creature-adjacent-a",
@@ -98,7 +98,9 @@
     "nativeSpawns": 6,
     "nativeRandomDraws": 27,
     "nativeResult": "matches reserved producer semantics",
-    "managedComparison": "pending",
-    "nativeDriver": "analysis/turn_driver.py"
+    "managedComparison": "all-gameplay-comparisons-match",
+    "nativeDriver": "analysis/turn_driver.py",
+    "casesPassed": 9,
+    "validatedByCommit": "pending-code-commit"
   }
 }

@@ -139,7 +139,7 @@ general: 118, captured-only: 26, stub: 21, not-started: 14
 | e1-effect-121 | 1080:070a | Effect callback case 0x79 | general |  |
 | e1-effect-122 | 1080:070a | Effect callback case 0x7a | general |  |
 | e1-effect-123 | 1080:070a | Effect callback case 0x7b | general |  |
-| e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0). |
+| e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1080:070a/1098:0e20: native failure semantics for out-of-range group selectors and species IDs without templates. |
 | e1-effect-125 | 1080:070a | Effect callback case 0x7d | general |  |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | stub | 1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range. |

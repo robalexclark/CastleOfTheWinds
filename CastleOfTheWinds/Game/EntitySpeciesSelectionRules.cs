@@ -35,6 +35,16 @@ public static class EntitySpeciesSelectionRules
         random = roll.State;
         return (species, group);
     }
+    public static (ushort Species, ushort Group) SelectForSummon(ushort species, ushort group, ushort depth,
+        ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> speciesData, ref uint random)
+    {
+        if (group == ushort.MaxValue) return Select(depth, definitions, ref random);
+        if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
+        if (species == ushort.MaxValue) return (SelectFromGroup(group, definitions, speciesData, ref random), group);
+        if (species > byte.MaxValue) throw new ArgumentOutOfRangeException(nameof(species));
+        return (species, group);
+    }
+
     public static bool IsSelectableAtDepth(ushort depth, ushort species, ReadOnlySpan<byte> definitions)
     {
         if (depth > 20 || definitions.Length < 0x9be) throw new ArgumentException("Expected an original dungeon depth and species tables.");
