@@ -163,6 +163,45 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f'PASS held-out ranged custom handlers: 4 due/awake/visible states, {draws} ordered RNG draws.')
 
+    def test_reserved_custom_turn_conditions_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json').read_text())
+        files = {'glob': 'entity-glob-handler-episode-1.json.gz',
+                 'gruesome-troll': 'entity-gruesome-troll-episode-1.json.gz',
+                 'giant-bat': 'entity-giant-bat-episode-1.json.gz',
+                 'manticore': 'entity-manticore-episode-1.json.gz'}
+        traces = {handler: json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                  for handler, filename in files.items()}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                trace = traces[case['handler']][case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                actor_x, actor_y = actor[23], actor[22]
+                player_x, player_y = actor_x + case['playerOffset'][0], actor_y
+                self.assertLess(player_x, 64)
+                data[0x4d1d], data[0x4d1c] = player_x, player_y
+                for x in range(actor_x + 1, player_x):
+                    data[0xce2 + (player_y * 64 + x) * 3] = 0 if case['blockedSight'] else 1
+                data[0xce2 + (player_y * 64 + player_x) * 3 + 1] |= 4
+                actor[10] = actor[10] | 1 if case['awake'] else actor[10] & 0xfe
+                struct.pack_into('<I', actor, 14, struct.unpack_from('<I', data, 0x3cfa)[0])
+                state['records'][str(trace['actor'])] = actor.hex()
+                state['data'] = data.hex()
+                input_state = dict(elapsed=1, stop=False)
+                allowed = ()
+                if case['handler'] == 'manticore':
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                    allowed = {0x4142}
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 16)
+        self.assertGreater(draws, 0)
+        print(f"PASS held-out custom wake/range/sight conditions: 16 cases across four handlers, {draws} ordered RNG draws.")
+
     def test_reserved_manticore_viewport_bypass_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-manticore-episode-1.json.gz').read_bytes()))['traces']
