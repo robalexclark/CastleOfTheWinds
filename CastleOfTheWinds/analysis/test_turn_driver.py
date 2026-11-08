@@ -2280,6 +2280,24 @@ class TurnDriverTest(unittest.TestCase):
                                            arg0=attribute_flags, arg1=0x9876)))
                             self.assertEqual(native['nativeEffectDispatches'], [effect_type])
 
+    def test_reserved_equipment_effect_dispatch_1_to_7_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-1-7-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(self.traces[case['traceIndex']]['before'])
+                data = bytearray.fromhex(state['data'])
+                for offset, value in ((0x4d0e, 12), (0x4d10, 0xfffe), (0x4d12, 4)):
+                    struct.pack_into('<H', data, offset, value)
+                for offset in (0x4ce8, 0x4cf0, 0x4cf4, 0x4cf8): data[offset:offset + 4] = bytes((12, 2, 1, 0))
+                data[0x4cec:0x4cf0] = bytes((15, 16, 17, 18))
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                    input={name: case[name] for name in ('type', 'subtract', 'parameter', 'arg0', 'arg1')}))
+                self.assertEqual(native['nativeEffectDispatches'], [case['type']])
+                self.assertEqual(native['randomDraws'], [])
+        self.assertEqual(len(reservation['cases']), 14)
+
     def test_equipment_speed_and_fastness_modes_match_native(self):
         for effect_type, current_offset in ((60, 0x4d14), (64, 0x4d16)):
             for subtract, parameter in ((False, 123), (True, 123), (False, 0xff85), (True, 0xff85)):

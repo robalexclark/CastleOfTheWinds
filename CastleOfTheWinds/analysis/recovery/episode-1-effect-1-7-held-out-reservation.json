@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "effect-callback-0x01-through-0x07-equipment-modes",
+  "status": "reserved-not-run",
+  "reservedBeforeDifferential": true,
+  "sourceEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "cases": [
+    { "id": "effect-01-add", "traceIndex": 239, "type": 1, "subtract": false, "parameter": 257, "arg0": 0, "arg1": 17185 },
+    { "id": "effect-01-remove", "traceIndex": 239, "type": 1, "subtract": true, "parameter": 33025, "arg0": 0, "arg1": 43981 },
+    { "id": "effect-02-add", "traceIndex": 239, "type": 2, "subtract": false, "parameter": 32766, "arg0": 0, "arg1": 4660 },
+    { "id": "effect-02-remove", "traceIndex": 239, "type": 2, "subtract": true, "parameter": 32770, "arg0": 0, "arg1": 35243 },
+    { "id": "effect-03-add", "traceIndex": 239, "type": 3, "subtract": false, "parameter": 65535, "arg0": 0, "arg1": 22136 },
+    { "id": "effect-03-remove", "traceIndex": 239, "type": 3, "subtract": true, "parameter": 32768, "arg0": 0, "arg1": 39612 },
+    { "id": "effect-04-add", "traceIndex": 239, "type": 4, "subtract": false, "parameter": 4660, "arg0": 1, "arg1": 57072 },
+    { "id": "effect-04-remove", "traceIndex": 239, "type": 4, "subtract": true, "parameter": 34661, "arg0": 4, "arg1": 43981 },
+    { "id": "effect-05-add", "traceIndex": 239, "type": 5, "subtract": false, "parameter": 65280, "arg0": 2, "arg1": 8738 },
+    { "id": "effect-05-remove", "traceIndex": 239, "type": 5, "subtract": true, "parameter": 255, "arg0": 8, "arg1": 30583 },
+    { "id": "effect-06-add", "traceIndex": 239, "type": 6, "subtract": false, "parameter": 32640, "arg0": 15, "arg1": 13107 },
+    { "id": "effect-06-remove", "traceIndex": 239, "type": 6, "subtract": true, "parameter": 32896, "arg0": 5, "arg1": 17476 },
+    { "id": "effect-07-add", "traceIndex": 239, "type": 7, "subtract": false, "parameter": 21930, "arg0": 10, "arg1": 26214 },
+    { "id": "effect-07-remove", "traceIndex": 239, "type": 7, "subtract": true, "parameter": 43605, "arg0": 15, "arg1": 34952 }
+  ],
+  "inputDefinition": "Copy the reserved native before-state. Install bounded defense, strength and four signed attribute/modifier bytes using the existing equipment-dispatch test setup, then call native and managed operation equipment-weight-effect with each row's type, subtract, parameter, arg0 and arg1. Compare complete gameplay bytes, heap records, messages, result, dispatch type and ordered RNG draws.",
+  "coverageTarget": "All seven dispatcher cases in both equipment activation and removal modes, including signed-word boundaries, attribute flag combinations, full gameplay state and exact dispatch. The direct callback contract is covered here; factory/equipment producer reachability remains under e1-equipment.",
+  "policy": "These cases were reserved before running this differential. On mismatch, inspect the native dispatcher and shared rule before changing production behavior; do not tune the test inputs to make a capture pass.",
+  "validation": null
+}

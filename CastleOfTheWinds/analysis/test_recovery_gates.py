@@ -219,6 +219,17 @@ class RecoveryGatesTest(unittest.TestCase):
             self.assertEqual(reservation['validation']['orderedRandomDraws'], 0)
             self.assertEqual(len(reservation['validation']['validatedByCommit']), 7)
 
+    def test_effect_1_to_7_equipment_dispatch_reservation_is_fixed(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-1-7-held-out-reservation.json').read_text())
+        check_recovery_ledger.validate_effect_1_7_equipment_reservation(reservation)
+        for change in ('duplicate', 'dispatch', 'status'):
+            bad = copy.deepcopy(reservation)
+            if change == 'duplicate': bad['cases'][1]['id'] = bad['cases'][0]['id']
+            elif change == 'dispatch': bad['cases'][0]['type'] = 8
+            else: bad['status'] = 'passed'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_recovery_ledger.validate_effect_1_7_equipment_reservation(bad)
+
     def test_world_effect_0d_expiry_reservation_is_validated(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json').read_text())
         self.assertTrue(reservation['reservedBeforeDifferential'])

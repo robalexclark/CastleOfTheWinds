@@ -545,6 +545,30 @@ def validate_custom_due_reservation(reservation):
                 'Custom due-gating validation result is incomplete')
 
 
+def validate_effect_1_7_equipment_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'effect-callback-0x01-through-0x07-equipment-modes' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedBeforeDifferential') is True and len(cases) == 14,
+            'Invalid held-out equipment effect callback corpus')
+    require(len({case.get('id') for case in cases}) == 14 and
+            {(case.get('type'), case.get('subtract')) for case in cases} ==
+            {(effect_type, subtract) for effect_type in range(1, 8) for subtract in (False, True)} and
+            all(case.get('traceIndex') == 239 and type(case.get('parameter')) is int and
+                0 <= case['parameter'] <= 0xffff and type(case.get('arg0')) is int and
+                0 <= case['arg0'] <= 0xffff and type(case.get('arg1')) is int and
+                0 <= case['arg1'] <= 0xffff and (case['type'] <= 3 and case['arg0'] == 0 or
+                case['type'] >= 4 and case['arg0'] in (1, 2, 4, 5, 8, 10, 15)) for case in cases) and
+            reservation.get('inputDefinition') and reservation.get('coverageTarget') and reservation.get('policy'),
+            'Equipment effect callback corpus lacks its seven dispatch cases, modes, or valid inputs')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 14 and
+                result.get('orderedRandomDraws') == 0 and result.get('validatedByCommit'),
+                'Equipment effect callback validation result is incomplete')
+
+
 def validate_custom_turn_conditions_reservation(reservation):
     cases = reservation.get('cases', [])
     handlers = {'glob', 'gruesome-troll', 'giant-bat', 'manticore'}
@@ -768,6 +792,8 @@ def main(write=False):
     validate_mixed_expiry_callbacks_reservation(mixed_expiry_callbacks)
     custom_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
     validate_custom_due_reservation(custom_due_reservation)
+    effect_1_7_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-1-7-held-out-reservation.json').read_text())
+    validate_effect_1_7_equipment_reservation(effect_1_7_reservation)
     custom_turn_conditions = json.loads((ROOT / 'analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json').read_text())
     validate_custom_turn_conditions_reservation(custom_turn_conditions)
     trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
