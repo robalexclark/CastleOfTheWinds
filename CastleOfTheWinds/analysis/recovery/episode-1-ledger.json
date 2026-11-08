@@ -37,7 +37,11 @@
         "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
-        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
+        "evidence/ghidra/episode-1-opening-events/1088_0704-FUN_1088_0704.asm",
+        "evidence/ghidra/episode-1-opening-events/1088_02b4-FUN_1088_02b4.asm",
+        "evidence/ghidra/episode-1-opening-events/1088_059c-FUN_1088_059c.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -47,8 +51,9 @@
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.",
-        "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
+        "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; current native evidence covers the reserved rollover strata and one combined mixed-event corpus only.",
+        "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
+        "1000:019c special queued action0x29 continuation into 10a8:00e4 and pending values restored by 10b0:0ba6; reconcile valid save/window states with the public spell-target and session continuations."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "14707fb",

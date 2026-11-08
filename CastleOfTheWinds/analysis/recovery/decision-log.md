@@ -1,3 +1,4 @@
 
 - 2026-11-08: Generalized Episode I resistance callback cases0x23-0x27 through the shared native1080:146c rule. Twenty-five reserved direct cases match native across five dispatch types, add/subtract modes, signed limits and wrapped values; the existing current/pending expiry corpus also passes. All55 reserved direct resistance cases for0x23-0x2d now match with zero RNG draws.
 - 2026-11-08: Recovered Episode I effect callbacks0x82-0x86 through the existing equipment and conditional combat-row rule. Each adds/removes its native fixed-mask row; ten held-out direct comparisons and the 205-group regression suite pass.
+- 2026-11-08: Refined the Episode I calendar ledger from generic queued-action debt to the recovered producer set: return directions1-8, delayed action0x39, special action0x29, and save-restored pending values. The wider 1038:04a4 table still requires producer reachability analysis.
