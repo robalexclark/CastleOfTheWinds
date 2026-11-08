@@ -140,7 +140,7 @@ general: 117, captured-only: 26, stub: 20, not-started: 16
 | e1-effect-122 | 1080:070a | Effect callback case 0x7a | general |  |
 | e1-effect-123 | 1080:070a | Effect callback case 0x7b | general |  |
 | e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0). |
-| e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | 1080:070a case 0x7d -> 1080:0d08: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | 1090:1140 -> 1090:27de: establish a reachable producer for action 11. The only recovered direct call passes action 8; do not implement callback 0x7d until an indirect caller or valid producer is found. |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |

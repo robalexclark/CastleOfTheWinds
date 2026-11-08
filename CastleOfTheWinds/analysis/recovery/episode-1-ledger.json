@@ -4436,28 +4436,37 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x7d",
       "entryPoints": [
-        "1080:070a case 0x7d -> 0d08"
+        "1080:070a case 0x7d -> 0d08",
+        "0d08 pushes 0xffff,9 -> 1098:1158 -> 1098:1190 -> 1098:12a6"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "1090:27de action 11 (no direct invocation found)"
       ],
       "status": "not-started",
-      "dependencies": [],
+      "dependencies": [
+        "e1-thief",
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.asm",
+        "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.c",
+        "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.asm",
+        "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x7d -> 1080:0d08: recover callback behavior and valid argument, mode and producer combinations."
+        "1090:1140 -> 1090:27de: establish a reachable producer for action 11. The only recovered direct call passes action 8; do not implement callback 0x7d until an indirect caller or valid producer is found."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Callback target forces parameters (-1,9), which selects a weighted random creature species from group9 before placement. The only recovered direct caller 1090:1140 invokes 1090:27de with action8, not action11; callback reachability remains unresolved."
       ]
     },
     {
