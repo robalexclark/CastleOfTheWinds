@@ -49,7 +49,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "766b3f0",
+      "lastVerifiedCommit": "9d8c4ac",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
