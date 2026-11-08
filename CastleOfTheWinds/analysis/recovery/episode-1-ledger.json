@@ -398,7 +398,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ff0cdec",
+      "lastVerifiedCommit": "9b7b3b5",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -3802,7 +3802,7 @@
         "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 4, 5, 9, 0x0b, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a1aa629",
+      "lastVerifiedCommit": "9b7b3b5",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",

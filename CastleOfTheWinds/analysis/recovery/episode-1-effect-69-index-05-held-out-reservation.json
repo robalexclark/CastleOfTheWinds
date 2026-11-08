@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "world-effect-0x69-index-0x05-shield",
   "reservedAfterCommit": "a1aa629",
-  "status": "reserved-not-run",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
     {
@@ -71,5 +71,12 @@
       "seed": 4275878552,
       "reason": "Initial differential clarified that the player expiry layout has one current slot; excluded from final held-out validation."
     }
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 992,
+    "validatedByCommit": "9b7b3b5",
+    "result": "Native and managed match gameplay data, current and pending Shield layers, bonus, expiration insertion, messages and ordered animation RNG across four reserved states. The native environment returns a successful GetDC; failed GetDC and producer-route completeness are not established."
+  }
 }
