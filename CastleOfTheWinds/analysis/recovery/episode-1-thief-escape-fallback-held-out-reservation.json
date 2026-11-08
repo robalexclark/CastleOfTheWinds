@@ -10,7 +10,7 @@
   "cases": [
     {
       "id": "thief-escape-nine-retries-then-fallback",
-      "seed": 318767104,
+      "seed": 610839776,
       "landingCell": [
         31,
         4
@@ -22,6 +22,11 @@
       "id": "thief-escape-nine-retries-then-fallback-seed-missed-escape",
       "seed": 1511506142,
       "reason": "Native Thief turn selected a non-escape action; only the initial 40/48 location draws were observed, so this input did not exercise the reserved operation."
+    },
+    {
+      "id": "thief-escape-nine-retries-captured-scenario-seed",
+      "seed": 318767104,
+      "reason": "Native turn produced one height/width sampling pair rather than the expected repeated escape-search draws; the reserved retry branch was not established."
     }
   ]
 }
