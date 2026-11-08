@@ -183,7 +183,7 @@ class RecoveryGatesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_world_effect_7d_reservation(bad)
         bad = copy.deepcopy(reservation)
-        bad['cases'][0]['elapsed'] = 600
+        bad['cases'][0]['elapsed'] = 599
         with self.assertRaises(ValueError):
             validate_world_effect_7d_reservation(bad)
 
