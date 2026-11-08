@@ -62,7 +62,7 @@
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
-        "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
+        "1038:04a4 queued actions restored from the save record by 10b0:107a, beyond merchant-return directions1-8 and delayed-time action0x39; recover the reachable save-restored action values and their native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
         "1058:0bbf near-wrap continuation when the first wrapped 50-unit step produces no activity and any actor may wake, act before target, or use a custom handler; awake default handlers plus the inactive Giant Bat wrapper and Hrungnir default turn path are proven inert when their deadlines are all at or beyond target, after the first actor/nearby pass.",
         "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending."
@@ -71,6 +71,7 @@
       "lastVerifiedCommit": "5024693",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
+        "All checked-in Episode I DS:032c writers are accounted for: 1040:0d12, 1088:02b4/059c/0704/0ab6 write the 1040:113e return direction; 1080:070a and 1090:224c enqueue 0x39; 10b0:0ba6 restores the saved word at 10b0:107a. This does not establish which values can occur in original saves or their gameplay continuation.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
         "Native melee producer traces now assert type32 parameters, ordered durations, capacity growth, and allocation/release across attacker health variants; exhaustive attack descriptors and held-out producers remain open.",
         "State-input turn drivers compare existing states and32 reserved trajectories across781 actions and32 floor/difficulty/build strata with1,854 ordered native RNG draws; all observed turns matched, but the starts use a prepared second-area setup and the full presentation-shim audit remains pending.",
