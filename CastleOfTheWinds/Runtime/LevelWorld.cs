@@ -1725,7 +1725,7 @@ internal sealed class LevelWorld
             var pursuit = EntityMovementRules.ChooseStep(origin, target, entity[24], p => CanEnter(p, routine == EntityActionRoutine.PursuePlayer ? (ushort)0 : (ushort)1));
             entity[24] = pursuit.RememberedY; destination = pursuit.Destination;
         }
-        else throw new NotSupportedException($"Creature action {routine} still requires combat or additional movement recovery."); // recovery-guard: e1-creatures
+        else throw new InvalidDataException($"Unknown creature action routine {routine}.");
         if (destination is not MapPosition targetPosition) { Delay(); return; }
         RelocateEntity(actor, origin, targetPosition, definitions, routine);
     }

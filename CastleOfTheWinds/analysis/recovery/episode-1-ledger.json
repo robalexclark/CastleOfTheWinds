@@ -153,7 +153,8 @@
         "Due actor execution at actual midnight/day-byte rollover is covered in eight reserved floor/difficulty/build strata; other creature/calendar interleavings remain open.",
         "A four-case held-out Gruesome Troll timer boundary matrix matches native across zero-timer arming, an unsigned future deadline, and due healing on both sides of low-word rollover. Ten ordered RNG draws and complete gameplay/heap state match. The player action advances clock FFF0 to FFF1 before the timer is armed, yielding deadline 0005; the broader custom-handler matrix remains open.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
-        "A new reserved16-case state-input matrix matches native for sleeping/awake, adjacent/ranged and clear/blocked sight branches across all four custom handlers, with40 ordered RNG draws. Other due deadlines, multiple actors, clock rollover and unique Hrungnir story presentation remain unresolved."
+        "A new reserved16-case state-input matrix matches native for sleeping/awake, adjacent/ranged and clear/blocked sight branches across all four custom handlers, with40 ordered RNG draws. Other due deadlines, multiple actors, clock rollover and unique Hrungnir story presentation remain unresolved.",
+        "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state."
       ]
     },
     {
