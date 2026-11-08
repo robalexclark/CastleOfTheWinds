@@ -4425,7 +4425,7 @@
         "1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0)."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c4d5c6c",
+      "lastVerifiedCommit": "dfcd132",
       "knownDivergences": [
         "The producer-backed tuple (0,0) shares the general fountain Thief placement, entity creation and registration rules. Other callback argument and mode tuples are refused before queue mutation until 1098:12a6 producer combinations are recovered. Native MessageBox visuals are omitted; the gameplay text is retained."
       ]
