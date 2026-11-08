@@ -3697,7 +3697,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3711,13 +3711,11 @@
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6e -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "8c619c1",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Callback case 0x6e clears negative Modifier4 and Modifier2 for attribute0 through native 1080:118e calls in Modifier4-then-Modifier2 order; differential tests cover signed limits and varied callback words."
       ]
     },
     {
@@ -3731,7 +3729,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3745,13 +3743,11 @@
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6f -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "8c619c1",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Callback case 0x6f clears negative Modifier4 and Modifier2 for attribute1 through native 1080:118e calls in Modifier4-then-Modifier2 order; differential tests cover signed limits and varied callback words."
       ]
     },
     {
@@ -3765,7 +3761,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3779,13 +3775,11 @@
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x70 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "8c619c1",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Callback case 0x70 clears negative Modifier4 and Modifier2 for attribute2 through native 1080:118e calls in Modifier4-then-Modifier2 order; differential tests cover signed limits and varied callback words."
       ]
     },
     {
@@ -3799,7 +3793,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3813,13 +3807,11 @@
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x71 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "8c619c1",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Callback case 0x71 clears negative Modifier4 and Modifier2 for attribute3 through native 1080:118e calls in Modifier4-then-Modifier2 order; differential tests cover signed limits and varied callback words."
       ]
     },
     {

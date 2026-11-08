@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 109, captured-only: 18, stub: 20, not-started: 31
+general: 113, captured-only: 18, stub: 20, not-started: 27
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -124,10 +124,10 @@ general: 109, captured-only: 18, stub: 20, not-started: 31
 | e1-effect-107 | 1080:070a | Effect callback case 0x6b | general |  |
 | e1-effect-108 | 1080:070a | Effect callback case 0x6c | general |  |
 | e1-effect-109 | 1080:070a | Effect callback case 0x6d | general |  |
-| e1-effect-110 | 1080:070a | Effect callback case 0x6e | not-started | 1080:070a case 0x6e -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-111 | 1080:070a | Effect callback case 0x6f | not-started | 1080:070a case 0x6f -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-112 | 1080:070a | Effect callback case 0x70 | not-started | 1080:070a case 0x70 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-113 | 1080:070a | Effect callback case 0x71 | not-started | 1080:070a case 0x71 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-110 | 1080:070a | Effect callback case 0x6e | general |  |
+| e1-effect-111 | 1080:070a | Effect callback case 0x6f | general |  |
+| e1-effect-112 | 1080:070a | Effect callback case 0x70 | general |  |
+| e1-effect-113 | 1080:070a | Effect callback case 0x71 | general |  |
 | e1-effect-114 | 1080:070a | Effect callback case 0x72 | not-started | 1080:070a case 0x72 -> 1080:0bee: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-115 | 1080:070a | Effect callback case 0x73 | general |  |
 | e1-effect-116 | 1080:070a | Effect callback case 0x74 | general |  |
