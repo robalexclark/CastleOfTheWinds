@@ -133,13 +133,18 @@ def validate_thief_escape_reservation(reservation):
 def validate_thief_escape_fallback_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'thief-escape-placement' and
-            reservation.get('status') == 'retired' and reservation.get('reservedAfterCommit') and
+            reservation.get('status') in ('reserved-not-run', 'validated') and reservation.get('reservedAfterCommit') and
             reservation.get('sourceScenario') == 'escape-and-arm-cooldown' and
             len(reservation.get('cases', [])) == 1 and
             reservation['cases'][0].get('id') == 'thief-escape-no-bounded-destination-fallback-held-out' and
-            reservation['cases'][0].get('seed') == 268435456 and reservation.get('retirementReason') and
-            reservation.get('retiredInputs'),
-            'Invalid retired Thief no-candidate input; it must not be treated as branch evidence')
+            reservation['cases'][0].get('seed') == 268447116 and reservation.get('inputDefinition') and
+            reservation.get('retiredInputs') and any(item.get('seed') == 268435456 for item in reservation['retiredInputs']),
+            'Invalid reserved Thief no-candidate input or missing retired-input history')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == 1 and result.get('randomDraws', 0) > 0 and
+                result.get('validatedByCommit'), 'Thief no-candidate validation result is incomplete')
 
 
 def validate_thief_escape_topology_reservation(reservation):

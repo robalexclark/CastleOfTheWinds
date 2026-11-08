@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "thief-escape-placement",
-  "reservedAfterCommit": "aaff0fa",
-  "status": "retired",
+  "reservedAfterCommit": "ab1d89e",
+  "status": "reserved-not-run",
   "sourceScenario": "escape-and-arm-cooldown",
   "inputDefinition": "Use the existing native before-state and seed below. On the 48x40 floor, set every cell to wall terrain with no map-object index except the Thief origin and player tile. Preserve the Thief origin object record and make both positions terrain1. The bounded sampler has no eligible cell, while the unfiltered fallback can select either open cell.",
   "coverageTarget": "Force the bounded native escape sampler to return no destination, then exercise the unfiltered fallback scan. Compare gameplay data, logical records, messages and RNG draw order; assert that the fallback adds exactly one location sample.",
   "cases": [
     {
       "id": "thief-escape-no-bounded-destination-fallback-held-out",
-      "seed": 268435456
+      "seed": 268447116
     }
   ],
   "retiredInputs": [
@@ -53,7 +53,11 @@
       "id": "thief-escape-no-bounded-destination-fallback-seed-305419896",
       "seed": 305419896,
       "reason": "Native/managed gameplay comparison passed, but the cached-free-handle assertion was invalid because native may reuse the released map-object handle during destination placement."
+    },
+    {
+      "id": "thief-escape-no-bounded-destination-fallback-wrong-action",
+      "seed": 268435456,
+      "reason": "Native Thief turn selected action 2 rather than escape action 0; no placement branch was exercised."
     }
-  ],
-  "retirementReason": "The native scheduler did not enter the escape placement path: the comparison recorded no 40/48 location draws. Do not count this input as branch evidence; redesign from a native-confirmed escape state before reserving a replacement."
+  ]
 }

@@ -105,12 +105,12 @@ class RecoveryGatesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_thief_escape_topology_reservation(bad)
 
-    def test_thief_escape_fallback_rejected_as_branch_evidence_when_retired(self):
+    def test_thief_escape_fallback_reservation_requires_reproducible_history(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json').read_text())
         validate_thief_escape_fallback_reservation(reservation)
         bad = copy.deepcopy(reservation)
-        bad['status'] = 'validated'
-        with self.assertRaisesRegex(ValueError, 'must not be treated as branch evidence'):
+        bad['retiredInputs'] = []
+        with self.assertRaisesRegex(ValueError, 'missing retired-input history'):
             validate_thief_escape_fallback_reservation(bad)
         bad = copy.deepcopy(reservation)
         bad['status'] = 'validated'
