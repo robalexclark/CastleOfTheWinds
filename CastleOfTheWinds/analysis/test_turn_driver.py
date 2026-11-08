@@ -2139,12 +2139,76 @@ class TurnDriverTest(unittest.TestCase):
         data = bytearray.fromhex(state['data'])
         for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4eba):
             struct.pack_into('<H', data, offset, 0)
-        struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 1, 0, 0)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 2, 0, 0)
         state['data'] = data.hex()
         before = dict(state)
         result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
         self.assertIn('World-effect callback 0x69 index needs additional integration', result['unsupported'])
         self.assertEqual(result['state'], before)
+
+    def test_world_effect_69_index_01_reveals_floor_objects(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'reserved')
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                width, height = struct.unpack_from('<HH', data, 0x480)
+                for y in range(height):
+                    for x in range(width):
+                        cell = 0xce2 + (y * 64 + x) * 3
+                        if case['clearDetectedFlags']: data[cell + 1] &= ~2
+                        if case['clearObjectCells']: data[cell + 2] = 0
+                struct.pack_into('<H', data, 0x4154, 0)
+                struct.pack_into('<5H', data, 0x4de0, 0, 0, 0, 0, 0)
+                if case['queued']:
+                    handle = state['nextHandle']; state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4154, handle)
+                    state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x69, 1, 0, 0).hex()
+                else:
+                    struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 1, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                self.assertTrue(native['messages'])
+        print(f"PASS held-out world-effect 0x69/index1: {len(reservation['cases'])} active/queued map cases, {draws} ordered RNG draws.")
+
+    def test_world_effect_69_index_1a_begins_rune_return(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'reserved')
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x4154, 0)
+                struct.pack_into('<5H', data, 0x4de0, 0, 0, 0, 0, 0)
+                struct.pack_into('<H', data, 0x4ce6, 0)
+                struct.pack_into('<5H', data, 0x4e1e, 0, 0, 0, 0, 0)
+                struct.pack_into('<H', data, 0x508, 0)
+                if case['queued']:
+                    struct.pack_into('<5H', data, 0x4de0, 1, 0x90, 0, 0, 0)
+                    handle = state['nextHandle']; state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4154, handle)
+                    state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x69, 0x1a, 0, 0).hex()
+                else:
+                    struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x1a, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                if case['queued']:
+                    self.assertEqual(struct.unpack_from('<5H', after, 0x4de0), (1, 0x69, 0x1a, 0, 0))
+                    self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], 0)
+                else:
+                    self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], 1)
+                    duration, effect_type = struct.unpack_from('<HH', after, 0x4e1e)
+                    self.assertIn(duration, (1, 2)); self.assertEqual(effect_type, 127)
+                    self.assertTrue(native['messages'])
+        print(f"PASS held-out world-effect 0x69/index1a: active callback and pending-queue parity, {draws} ordered RNG draws.")
 
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())

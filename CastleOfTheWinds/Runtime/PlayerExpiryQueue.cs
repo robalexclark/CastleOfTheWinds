@@ -106,6 +106,31 @@ internal static class PlayerExpiryQueue
         if (duration == 0) throw new ArgumentOutOfRangeException(nameof(duration));
         Insert(data, items, new TimedEffect(duration, 127, 0, 0, 0));
     }
+    internal static bool PlayerCarries(byte[] data, ItemStore items, byte kind, byte? subtype = null)
+    {
+        var pending = new Stack<ushort>(); var visited = new HashSet<ushort>(); pending.Push(ItemStore.Word(data, 0x4dea));
+        while (pending.TryPop(out ushort container))
+        {
+            if (!visited.Add(container)) continue;
+            foreach (ushort handle in items.Contents(container))
+            {
+                if (handle == 0) continue;
+                byte[] raw = items.Record(handle);
+                if (raw.Length < 10) throw new InvalidDataException("Truncated player inventory item record.");
+                if (raw[0] == kind && (subtype is null || raw[1] == subtype.Value)) return true;
+                if ((raw[9] & 128) != 0) pending.Push(handle);
+            }
+        }
+        return false;
+    }
+    internal static ushort BeginRuneOfReturn(byte[] data, ItemStore items, ref uint random)
+    {
+        if (PlayerCarries(data, items, 9, 8)) return 0x402;
+        var roll = OriginalRandomRules.Next(random, 2); random = roll.State;
+        InsertRuneOfReturn(data, items, (ushort)(roll.Value + 1));
+        ItemStore.Put(data, 0x508, 1);
+        return 0x2b3;
+    }
     internal static bool SupportsEquipmentEffect(EquipmentEffect effect) =>
         effect.Scheduled && Supported(new TimedEffect(effect.Duration, effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1));
     internal static bool SupportsEquipmentImmediate(EquipmentEffect effect) => !effect.Scheduled && effect.Kind is >= 1 and <= 7;

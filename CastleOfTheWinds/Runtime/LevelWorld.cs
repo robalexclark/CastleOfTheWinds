@@ -1770,32 +1770,9 @@ internal sealed class LevelWorld
         }
     }
 
-    internal bool PlayerCarries(byte kind, byte? subtype = null)
-    {
-        var pending = new Stack<ushort>(); var visited = new HashSet<ushort>(); pending.Push(World.Player.InventoryHandle);
-        while (pending.TryPop(out ushort container))
-        {
-            if (!visited.Add(container)) continue;
-            foreach (ushort handle in items.Contents(container))
-            {
-                if (handle == 0) continue;
-                byte[] raw = items.Record(handle);
-                if (raw.Length < 10) throw new InvalidDataException("Truncated player inventory item record.");
-                if (raw[0] == kind && (subtype is null || raw[1] == subtype.Value)) return true;
-                if ((raw[9] & 128) != 0) pending.Push(handle);
-            }
-        }
-        return false;
-    }
+    internal bool PlayerCarries(byte kind, byte? subtype = null) => PlayerExpiryQueue.PlayerCarries(Data, items, kind, subtype);
 
-    internal ushort ApplyRuneOfReturnEffect(ref uint random)
-    {
-        if (PlayerCarries(9, 8)) return 0x402;
-        var roll = OriginalRandomRules.Next(random, 2); random = roll.State;
-        PlayerExpiryQueue.InsertRuneOfReturn(Data, items, (ushort)(roll.Value + 1));
-        ItemStore.Put(Data, 0x508, 1);
-        return 0x2b3;
-    }
+    internal ushort ApplyRuneOfReturnEffect(ref uint random) => PlayerExpiryQueue.BeginRuneOfReturn(Data, items, ref random);
 
     internal ushort RuneReturnDestination()
     {

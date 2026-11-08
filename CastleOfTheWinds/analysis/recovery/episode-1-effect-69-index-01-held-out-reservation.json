@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x01-object-reveal",
+  "reservedAfterCommit": "d457c6b",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "effect-69-index-01-current-active-floor-piles",
+      "elapsed": 600,
+      "queued": false,
+      "clearDetectedFlags": false,
+      "clearObjectCells": false
+    },
+    {
+      "id": "effect-69-index-01-current-reveals-after-flags-cleared",
+      "elapsed": 600,
+      "queued": false,
+      "clearDetectedFlags": true,
+      "clearObjectCells": false
+    },
+    {
+      "id": "effect-69-index-01-current-empty-object-cells",
+      "elapsed": 600,
+      "queued": false,
+      "clearDetectedFlags": false,
+      "clearObjectCells": true
+    },
+    {
+      "id": "effect-69-index-01-pending-queue-entry",
+      "elapsed": 600,
+      "queued": true,
+      "clearDetectedFlags": true,
+      "clearObjectCells": false
+    }
+  ],
+  "coverageTarget": "Compare native and managed gameplay map, message, current/pending queue, heap, clock and RNG for world callback 0x69 index 1 across active and queued entries and changed map flags.",
+  "reservedBeforeDifferential": true,
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 192,
+    "result": "Native and managed match floor map flags, world-effect state, logical records, messages and RNG over active and queued object-reveal entries."
+  }
+}

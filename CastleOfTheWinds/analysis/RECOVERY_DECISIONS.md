@@ -48,3 +48,5 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - Inspect compiled calls during Release builds to reject new direct read sites and production calls into self-test helpers. Allow only the original executable input and the existing registered resource sites; validate alias detection without performing the forbidden reads.
 - Record the reviewed scene-read migration against e2-scene-composition with episode-2-complete expiry. Keep the broader candidate inventory explicitly unreviewed until its semantic audit is finished.
 - Separate player-expiry and world-expiry dependencies: the original scheduler calls 1080:02e4 with current/pending bindings 4e1e/4ce6 and 4de0/4154 respectively; both dequeue through 1080:0332 and callback 1080:070a. Remaining callback/producer coverage is not inferred from queue-storage tests.
+
+- 2026-11-08: Recovered Episode I world-effect callback index1 as the shared object-reveal rule and index0x1a as the shared Rune initiation rule. Held-out native/managed cases match active and pending queue behavior, map/gameplay state, messages and ordered RNG. Other type0x69 indices remain guarded under e1-effect-105.
