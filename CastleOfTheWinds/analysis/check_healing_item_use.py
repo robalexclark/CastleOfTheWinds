@@ -114,6 +114,7 @@ cases.append((2, 1, 45, 45, None, None))
 cases.append((2, 1, 45, 45, None, None, dict(spellFactorySeed=0x50f9)))
 cases.append((2, 11, 45, 45, None, None))
 cases.append((2, 6, 45, 45, None, None))
+cases.append((2, 6, 45, 45, None, None, dict(itemValue=0x12345678)))
 cases.append((2, 6, 45, 45, None, None, dict(knowledgeByte=0)))
 for subtype in (4, 7, 8, 10, 11, 26):
     variant = dict(knowledgeByte=0)

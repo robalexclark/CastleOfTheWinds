@@ -312,7 +312,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 162) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map scroll cases are missing.");
+        if (count != 163) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map/Phase Door scroll cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -870,7 +870,8 @@ public static class HealingItemUseSelfTest
     static void CheckPhaseDoorScrollSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 2 &&
-            candidate.GetProperty("subtype").GetUInt16() == 6 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
+            candidate.GetProperty("subtype").GetUInt16() == 6 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
+            (!candidate.TryGetProperty("itemValueOverride", out var value) || value.ValueKind == JsonValueKind.Null));
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 6, 2, 0), definitions, spells, ref factoryRandom);
         JsonElement phaseDoor = trace.GetProperty("phaseDoor");
@@ -879,6 +880,7 @@ public static class HealingItemUseSelfTest
         if (!item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
             factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
             throw new InvalidDataException("Phase Door scroll factory record differs from the native use trace.");
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
 
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
@@ -905,7 +907,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32() || !presentationMatches)
             throw new InvalidDataException("Phase Door scroll relocation, RNG, map, identification, time or consumption differs from native.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[2]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[16]++;
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.Snapshot().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
@@ -1707,7 +1709,10 @@ public static class HealingItemUseSelfTest
         return handle;
     }
 
-    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("02065802000000005402110069100000040000000000"));
+    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 4 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
 
     static bool IsBanishingFearPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 7 &&
         (item[8] & 0x14) == 0x14 && (item[8] & 0xc0) == 0x40 && item[10] == 0x11 && item[11] == 0 &&
