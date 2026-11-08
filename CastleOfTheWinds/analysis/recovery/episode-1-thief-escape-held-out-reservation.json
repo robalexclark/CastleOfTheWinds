@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "thief-escape-placement",
-  "reservedAfterCommit": "b0894e1",
-  "status": "validated",
+  "reservedAfterCommit": "pending",
+  "status": "reserved-not-run",
   "sourceScenario": "escape-and-arm-cooldown",
-  "inputDefinition": "Existing native before-state from entity-thief-handler-episode-1.json.gz, with only the RNG seed at DS:4eb2 varied.",
-  "coverageTarget": "12 distinct unexecuted RNG seeds on a valid adjacent due Thief escape state; compare full gameplay state, logical records, messages and ordered RNG draws.",
+  "inputDefinition": "Existing native before-state from entity-thief-handler-episode-1.json.gz. The original 12 cases vary only DS:4eb2; two additional reserved inputs also turn object-free cells in a west/east half-map rectangle into ordinary wall terrain, preserving occupied cells and the Thief/player tiles.",
+  "coverageTarget": "Compare full gameplay state, logical records, messages and ordered RNG draws for reserved Thief escape turns across two valid map-topology variations as well as the original 12 seed variations.",
   "cases": [
     {
       "id": "thief-escape-01",
@@ -55,16 +55,26 @@
     {
       "id": "thief-escape-12",
       "seed": 4276949556
+    },
+    {
+      "id": "thief-escape-west-wall",
+      "seed": 610839776,
+      "blockedRectangle": [0, 0, 18, 47]
+    },
+    {
+      "id": "thief-escape-east-wall",
+      "seed": 195948557,
+      "blockedRectangle": [21, 0, 39, 47]
     }
   ],
   "validation": {
-    "status": "all-gameplay-comparisons-match",
-    "casesPassed": 12,
-    "randomDraws": 44,
-    "validatedByCommit": "99cb6ce",
+    "status": "reserved-not-run",
+    "previouslyValidatedCases": 12,
+    "previouslyValidatedRandomDraws": 44,
+    "previouslyValidatedByCommit": "99cb6ce",
     "limitations": [
-      "The native and managed drivers compare the complete gameplay state, logical records, messages and ordered RNG draws for a valid adjacent due-Thief escape turn.",
-      "Only the RNG seed varies; player inventory graphs and map topology remain the existing source scenario. This does not close the full e1-thief dispatch gap."
+      "The original 12 reserved seeds compare complete gameplay state, logical records, messages and ordered RNG draws for a valid adjacent due-Thief escape turn.",
+      "The two topology cases remain reserved and unvalidated. Player inventory graphs remain the existing source scenario; the corpus does not close the full e1-thief dispatch gap."
     ]
   }
 }

@@ -108,10 +108,18 @@ def validate_thief_escape_reservation(reservation):
             reservation.get('operation') == 'thief-escape-placement' and
             reservation.get('status') in ('reserved-not-run', 'validated') and
             reservation.get('reservedAfterCommit') and reservation.get('sourceScenario') == 'escape-and-arm-cooldown' and
-            len(cases) == 12, 'Invalid held-out Thief escape corpus')
+            len(cases) >= 12, 'Invalid held-out Thief escape corpus')
+    seed_only_cases = [case for case in cases if 'blockedRectangle' not in case]
     require(all(case.get('id') for case in cases) and len({case['id'] for case in cases}) == len(cases) and
-            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == len(cases),
-            'Held-out Thief escape corpus needs unique IDs and unsigned seeds')
+            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and
+            len({case['seed'] for case in seed_only_cases}) == len(seed_only_cases),
+            'Held-out Thief escape corpus needs unique IDs and unique seed-only cases')
+    require(all('blockedRectangle' not in case or
+                (isinstance(case['blockedRectangle'], list) and len(case['blockedRectangle']) == 4 and
+                 all(type(value) is int and 0 <= value < 64 for value in case['blockedRectangle']) and
+                 case['blockedRectangle'][0] <= case['blockedRectangle'][2] and
+                 case['blockedRectangle'][1] <= case['blockedRectangle'][3]) for case in cases),
+            'Held-out Thief map rectangles must be ordered map coordinates')
     require(reservation.get('coverageTarget') and reservation.get('inputDefinition'),
             'Held-out Thief escape corpus lacks a defined comparison target')
     if reservation['status'] == 'validated':

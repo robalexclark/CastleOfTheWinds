@@ -284,17 +284,38 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_reserved_thief_escape_seeds_match_native_scheduler(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
-        self.assertEqual(len(reservation['cases']), 12)
+        self.assertEqual(len(reservation['cases']), 14)
         trace = next(item for item in self.thief_traces
                      if item['scenario']['name'] == reservation['sourceScenario'])
         for case in reservation['cases']:
             with self.subTest(case=case['id'], seed=case['seed']):
                 state = dict(trace['before'])
+                state['records'] = dict(state['records'])
                 data = bytearray.fromhex(state['data'])
                 struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                if 'blockedRectangle' in case:
+                    left, top, right, bottom = case['blockedRectangle']
+                    width, height = struct.unpack_from('<HH', data, 0x0480)
+                    actor = bytes.fromhex(state['records'][str(trace['actor'])])
+                    protected = {(data[0x4d1d], data[0x4d1c]), (actor[23], actor[22])}
+                    changed = 0
+                    for y in range(top, bottom + 1):
+                        for x in range(left, right + 1):
+                            if x >= width or y >= height or (x, y) in protected:
+                                continue
+                            cell = 0xce2 + (y * 64 + x) * 3
+                            if data[cell + 2] != 0:
+                                continue
+                            data[cell:cell + 2] = b'\x05\x00'
+                            changed += 1
+                    self.assertGreater(changed, 0)
                 state['data'] = data.hex()
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
                 self.assertGreater(len(native['randomDraws']), 0)
+                if 'blockedRectangle' in case:
+                    after = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                    self.assertNotEqual((after[23], after[22]), (actor[23], actor[22]))
+        print('PASS held-out Thief escape: 12 seed variants and two reserved wall-topology states match native gameplay, heap, messages and RNG.')
 
     def test_reserved_thief_nested_inventory_orders_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json').read_text())
