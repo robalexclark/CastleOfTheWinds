@@ -1608,29 +1608,34 @@
         "1080:070a case 0x23 -> 0970"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-23-27-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x23 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for each type0x23-0x27; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1642,29 +1647,34 @@
         "1080:070a case 0x24 -> 0976"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-23-27-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x24 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for each type0x23-0x27; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1676,29 +1686,34 @@
         "1080:070a case 0x25 -> 097c"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-23-27-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x25 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for each type0x23-0x27; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1710,29 +1725,34 @@
         "1080:070a case 0x26 -> 0982"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-23-27-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x26 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for each type0x23-0x27; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {
@@ -1744,29 +1764,34 @@
         "1080:070a case 0x27 -> 0988"
       ],
       "callers": [
-        "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a",
+        "WorldEffectQueue.Advance",
+        "PlayerExpiryQueue.Expire",
+        "EquipmentRules.ApplyPlain"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-23-27-held-out-reservation.json",
+        "Game/ResistanceEffectRules.cs",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x27 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native direct add/subtract modes and current/pending timed-expiry callbacks share the resistance arithmetic and native feedback rules. Reserved direct callback cases cover signed wrap boundaries for each type0x23-0x27; queued-expiry comparisons cover arbitrary ignored arguments and varied current/delta values. RNG is unchanged."
       ]
     },
     {

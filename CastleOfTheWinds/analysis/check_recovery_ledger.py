@@ -166,6 +166,30 @@ def validate_rune_return_expiry_reservation(reservation):
     require(reservation.get('knownHarnessLimit'), 'Rune of Return expiry harness limit is undocumented')
 
 
+def validate_effect_23_27_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'effect-callbacks-0x23-through-0x27-direct-and-expiry-resistance' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') == 'b9141aa' and len(cases) == 25 and
+            len({case.get('id') for case in cases}) == 25 and
+            {case.get('effectType') for case in cases} == set(range(0x23, 0x28)),
+            'Invalid 0x23-0x27 resistance held-out reservation')
+    require(all(type(case.get('subtract')) is bool and type(case.get('resistance')) is int and
+                -32768 <= case['resistance'] <= 32767 and type(case.get('parameter')) is int and
+                0 <= case['parameter'] <= 0xffff and type(case.get('arg0')) is int and
+                0 <= case['arg0'] <= 0xffff and type(case.get('arg1')) is int and 0 <= case['arg1'] <= 0xffff
+                for case in cases) and all(sum(case['effectType'] == effect for case in cases) == 5
+                for effect in range(0x23, 0x28)) and reservation.get('inputDefinition') and
+            reservation.get('coverageTarget') and reservation.get('policy') and reservation.get('limitations'),
+            'Invalid reserved 0x23-0x27 inputs')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 25 and
+                result.get('orderedRandomDraws') == 0 and result.get('validatedByCommit'),
+                '0x23-0x27 resistance validation result is incomplete')
+
+
 def validate_effect_28_2d_reservation(reservation):
     cases = reservation.get('cases', [])
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
@@ -586,6 +610,8 @@ def main(write=False):
     validate_manticore_viewport_bypass_reservation(manticore_bypass_reservation)
     world_effect_7c_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json').read_text())
     validate_world_effect_7c_reservation(world_effect_7c_reservation)
+    effect_23_27_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-23-27-held-out-reservation.json').read_text())
+    validate_effect_23_27_reservation(effect_23_27_reservation)
     effect_28_2d_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json').read_text())
     validate_effect_28_2d_reservation(effect_28_2d_reservation)
     world_effect_7d_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())

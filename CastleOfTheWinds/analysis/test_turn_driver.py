@@ -2033,29 +2033,34 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<h', after, 0x4918 + index * 2)[0], -1 if subtract else 1)
                     self.assertEqual(native['nativeEffectDispatches'], [effect_type])
 
-    def test_reserved_effect_28_2d_resistance_boundaries_match_native(self):
-        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-28-2d-held-out-reservation.json').read_text())
-        for case in reservation['cases']:
-            with self.subTest(case=case['id']):
-                state = dict(self.traces[0]['before'])
-                data = bytearray.fromhex(state['data'])
-                index = case['effectType'] - 0x23
-                offset = 0x4918 + index * 2
-                struct.pack_into('<h', data, offset, case['resistance'])
-                state['data'] = data.hex()
-                request = dict(operation='equipment-weight-effect', state=state, input={
-                    'type': case['effectType'], 'subtract': case['subtract'],
-                    'parameter': case['parameter'], 'arg0': case['arg0'], 'arg1': case['arg1']})
-                native, _ = self.compare(request)
-                after = bytes.fromhex(native['state']['data'])
-                delta = case['parameter'] if case['parameter'] < 0x8000 else case['parameter'] - 0x10000
-                if case['subtract']:
-                    delta = -delta
-                expected = ((case['resistance'] + delta + 0x8000) & 0xffff) - 0x8000
-                self.assertEqual(struct.unpack_from('<h', after, offset)[0], expected)
-                self.assertEqual(native['nativeEffectDispatches'], [case['effectType']])
-                self.assertEqual(native['randomDraws'], [])
-        print(f"PASS reserved resistance callbacks 0x28-0x2d: {len(reservation['cases'])} direct arithmetic-boundary cases match native.")
+    def test_reserved_resistance_callback_boundaries_match_native(self):
+        total = 0
+        for filename in ('episode-1-effect-23-27-held-out-reservation.json',
+                         'episode-1-effect-28-2d-held-out-reservation.json'):
+            reservation = json.loads((ROOT / 'analysis/recovery' / filename).read_text())
+            for case in reservation['cases']:
+                with self.subTest(case=case['id']):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    index = case['effectType'] - 0x23
+                    offset = 0x4918 + index * 2
+                    struct.pack_into('<h', data, offset, case['resistance'])
+                    state['data'] = data.hex()
+                    request = dict(operation='equipment-weight-effect', state=state, input={
+                        'type': case['effectType'], 'subtract': case['subtract'],
+                        'parameter': case['parameter'], 'arg0': case['arg0'], 'arg1': case['arg1']})
+                    native, _ = self.compare(request)
+                    after = bytes.fromhex(native['state']['data'])
+                    delta = case['parameter'] if case['parameter'] < 0x8000 else case['parameter'] - 0x10000
+                    if case['subtract']:
+                        delta = -delta
+                    expected = ((case['resistance'] + delta + 0x8000) & 0xffff) - 0x8000
+                    self.assertEqual(struct.unpack_from('<h', after, offset)[0], expected)
+                    self.assertEqual(native['nativeEffectDispatches'], [case['effectType']])
+                    self.assertEqual(native['randomDraws'], [])
+                    total += 1
+        self.assertEqual(total, 55)
+        print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
     def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
         for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):
