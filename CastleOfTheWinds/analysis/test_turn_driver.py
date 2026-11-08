@@ -1325,7 +1325,7 @@ class TurnDriverTest(unittest.TestCase):
                   self.assertNotEqual(before_actor[field], after_actor[field])
 
     def test_world_effect_8f_queues_native_delayed_turn(self):
-        for elapsed, delay in ((600, 0), (600, 0x258), (600, 0x4e20)):
+        for elapsed, delay in ((600, delay) for delay in (0, 1, 49, 50, 51, 599, 600, 601, 0x258, 0x4e20)):
             with self.subTest(elapsed=elapsed, delay=delay):
                 state = dict(self.traces[0]['before'])
                 data = bytearray.fromhex(state['data'])

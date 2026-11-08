@@ -5186,23 +5186,25 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "stub",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a case 0x8f -> 1080:1010: recover other caller modes and all valid producer tuples beyond world-effect expiry and sleep trap kind12."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "22afefa",
       "knownDivergences": [
-        "WorldEffectQueue expiry matches native resource 0x33c and delayed action 0x39 for zero, equal, and long delays; trap kind12 matches native text, spent flag and queued delay. Other caller modes and producers remain unresolved."
+        "WorldEffectQueue expiry matches native resource 0x33c and delayed action 0x39 across zero, boundary, and 20,000-unit delay comparisons; the native driver exceeds its instruction budget at 32,767 and 65,535 units. Trap kind12 matches native text, spent flag and queued delay. Other caller modes and producers remain unresolved."
       ]
     },
     {
