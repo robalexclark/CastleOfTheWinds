@@ -157,7 +157,7 @@ general: 107, captured-only: 18, stub: 19, not-started: 34
 | e1-effect-140 | 1080:070a | Effect callback case 0x8c | general |  |
 | e1-effect-141 | 1080:070a | Effect callback case 0x8d | general |  |
 | e1-effect-142 | 1080:070a | Effect callback case 0x8e | general |  |
-| e1-effect-143 | 1080:070a | Effect callback case 0x8f | not-started | 1080:070a case 0x8f -> 1080:1010: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-143 | 1080:070a | Effect callback case 0x8f | not-started | 1080:070a case 0x8f -> 1080:1010: recover other caller modes and all valid producer tuples beyond world-effect expiry and sleep trap kind12. |
 | e1-effect-144 | 1080:070a | Effect callback case 0x90 | general |  |
 | e1-effect-145 | 1080:070a | Effect callback case 0x91 | not-started | 1080:070a case 0x91 -> 1080:103e: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-146 | 1080:070a | Effect callback case 0x92 | general |  |

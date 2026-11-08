@@ -293,6 +293,23 @@ class TurnDriverTest(unittest.TestCase):
                   field = {0x8c: 11, 0x8d: 7, 0x8e: 6}[effect]
                   self.assertNotEqual(before_actor[field], after_actor[field])
 
+    def test_world_effect_8f_queues_native_delayed_turn(self):
+        for elapsed, delay in ((600, 0), (600, 0x258), (600, 0x4e20)):
+            with self.subTest(elapsed=elapsed, delay=delay):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                before_clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+                data[0x4c57], data[0x4c58] = 4, 9
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x8f, delay, 0x1234, 0xabcd)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                self.assertEqual(struct.unpack_from('<2H', after, 0x32c), (0, 0))
+                after_clock = struct.unpack_from('<I', after, 0x3cfa)[0]
+                self.assertGreaterEqual((after_clock - before_clock) & 0xffffffff, elapsed + delay)
+                self.assertIn('You fall asleep!', native['messages'])
+
     def test_world_poison_expiry_matches_native_with_scheduler_health_sync(self):
         for health, damage, resistance in ((1, 1, 0), (2, 7, 0), (1200, 99, 0),
                                            (1, 99, 1), (1, 99, -1)):

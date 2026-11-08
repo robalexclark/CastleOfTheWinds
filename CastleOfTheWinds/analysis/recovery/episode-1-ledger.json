@@ -54,6 +54,7 @@
         "State-input turn drivers compare existing states and32 reserved trajectories across781 actions and32 floor/difficulty/build strata with1,854 ordered native RNG draws; all observed turns matched, but the starts use a prepared second-area setup and the full presentation-shim audit remains pending.",
         "Player and world expiry bindings are separate dependencies; current ledger is not yet a complete callee inventory.",
         "Queued action 0x39 now performs scheduler preflight before clearing the queued action; later callback refusals still require a complete atomicity audit.",
+        "World-effect callback 0x8f now queues native delayed action 0x39 and the step driver drains that action; differential coverage checks zero, equal, and long delays. Other queued actions and callback ordering remain open.",
         "Development turn comparisons execute 1048:057e status refresh and 1000:1e2e sound instructions, including reached calls; window APIs remain shimmed.",
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
         "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
@@ -295,6 +296,7 @@
         "Development scheduler comparisons cover a mixed four-effect queue over successive minute carries, including pending promotion and final queue release.",
         "World type0x20 uses the shared mapped poison-damage rule and returns health to the scheduler calendar between fast and slow timed effects; native scheduler differentials cover health, damage, resistance, death and mixed-queue ordering.",
         "Effect 0x90 calls the native no-op 1088:24f8; development scheduler comparisons cover current expiry and pending promotion with varied arguments. Producer reachability and death cleanup remain unresolved.",
+        "World-effect callback 0x8f now emits resource 0x33c and schedules its parameter as delayed action 0x39; native differential runs cover zero, equal, and long delays. Other mode-1 callbacks and producer tuples remain open.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
     },
@@ -763,11 +765,14 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c",
+        "evidence/ghidra/dungeon-trap-dispatch-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "DungeonTrapDispatchSelfTest"
       ],
       "missingOperations": [
         "1080:070a case 0x0d -> 1080:08a2: recover callback behavior and valid argument, mode and producer combinations."
@@ -4663,12 +4668,12 @@
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x8f -> 1080:1010: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x8f -> 1080:1010: recover other caller modes and all valid producer tuples beyond world-effect expiry and sleep trap kind12."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "WorldEffectQueue expiry matches native resource 0x33c and delayed action 0x39 for zero, equal, and long delays; trap kind12 matches native text, spent flag and queued delay. Other caller modes and producers remain unresolved."
       ]
     },
     {

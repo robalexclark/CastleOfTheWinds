@@ -370,7 +370,7 @@ internal sealed class LevelWorld
         byte kind = (byte)(trap[4] & 0x7f);
         // Native1088:0b70 dispatches category11 events; the committed tile byte can differ from34 by this recheck.
         if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11 || fixedLevel8 && kind is not (1 or 5)) return false;
-        if ((kind is < 1 or > 11) && kind != 15 && !(level == 17 && kind == 18) && !(level == 20 && kind == 13)) return false;
+        if ((kind is < 1 or > 12) && kind != 15 && !(level == 17 && kind == 18) && !(level == 20 && kind == 13)) return false;
         if (kind == 18)
         {
             try { PlayerExpiryQueue.RequireSupported(Data, items); }
@@ -491,6 +491,10 @@ internal sealed class LevelWorld
                 ItemStore.Put32(Data, 0x4eb2, random);
                 Enter(level, ushort.MaxValue);
                 messageId = 0x233; transitioned = true;
+                break;
+            case 12:
+                trap[4] |= 0x80; messageId = 0x22d; followupMessageId = 0x33c;
+                ItemStore.Put(Data, 0x32c, 0x39); ItemStore.Put(Data, 0x32e, 600);
                 break;
             case 13:
                 trap[4] |= 0x80; messageId = 0x22d;

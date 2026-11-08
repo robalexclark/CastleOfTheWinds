@@ -194,11 +194,23 @@ def step(request):
 
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
+    turn_result = None
     if operation == 'turn':
         elapsed, stop = request['input']['elapsed'], request['input']['stop']
         if type(elapsed) is not int or not 0 <= elapsed <= 65535 or not isinstance(stop, bool):
             raise ValueError('Invalid turn input')
         env['call'](12, 0xbb0, [int(stop), elapsed])
+        turn_result = cpu.reg_read(UC_X86_REG_AX)
+        while word(0x32c):
+            if word(0x32c) != 0x39:
+                raise NotImplementedError('Unrecovered native queued action')
+            delayed = word(0x32e)
+            cpu.mem_write(0xd032c, bytes(4))
+            cpu.mem_write(0xd4944, b'\x01')
+            try:
+                env['call'](12, 0xbb0, [0, delayed])
+            finally:
+                cpu.mem_write(0xd4944, b'\x00')
     elif operation == 'random':
         bound = request['input']['bound']
         if type(bound) is not int or not 0 <= bound <= 65535:
@@ -230,7 +242,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
+    return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls)

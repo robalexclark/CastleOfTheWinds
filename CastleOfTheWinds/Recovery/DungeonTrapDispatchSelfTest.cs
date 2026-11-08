@@ -55,6 +55,10 @@ public static class DungeonTrapDispatchSelfTest
             var levels = new LevelWorld(world, items, image, handles);
             ushort level = ItemStore.Word(data, 0x96); levelsSeen.Add(level); if (level == 6) level6Count++; if (level == 14) level14Count++; if (level == 17) level17Count++; if (level == 18) level18Count++; if (level == 20) level20Kind13Count++;
             byte kind = trace.GetProperty("kind").GetByte(); kinds.Add(kind);
+            if (kind == 12 && trace.GetProperty("branchId").GetString() != "episode1-trap-kind12-sleep")
+                throw new InvalidDataException("Native trap kind12 capture is missing its branch ID.");
+            if (kind == 12 && trace.GetProperty("messages").EnumerateArray().Last().GetProperty("mode").GetInt32() != 1)
+                throw new InvalidDataException("Native sleep trap must retain its mode-one follow-up message.");
             if (level == 8)
             {
                 fixedLevel8Count++;
@@ -73,7 +77,8 @@ public static class DungeonTrapDispatchSelfTest
             string[] messages = levels.TriggerTrap(trapIndex);
             var expectedMessages = trace.GetProperty("messages").EnumerateArray().Select(message =>
             {
-                if (message.GetProperty("mode").GetInt32() != 0) throw new InvalidDataException("Dungeon trap fixture includes an unrecovered message mode.");
+                if (message.GetProperty("mode").GetInt32() != (kind == 12 && message.GetProperty("id").GetUInt16() == 0x33c ? 1 : 0))
+                    throw new InvalidDataException("Dungeon trap fixture includes an unrecovered message mode.");
                 return message.GetProperty("kind").GetString() switch
                 {
                     "id" => OriginalTextRecovery.Read(image, message.GetProperty("id").GetUInt16()),
@@ -117,7 +122,7 @@ public static class DungeonTrapDispatchSelfTest
             }
             if (count == 0)
             {
-                byte[] trap = levels.World.MapObjects[data[cell + 2]]; trap[4] = (byte)((trap[4] & 0x80) | 12);
+                byte[] trap = levels.World.MapObjects[data[cell + 2]]; trap[4] = (byte)((trap[4] & 0x80) | 127);
                 byte[] savedData = data.ToArray(); var savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
                 string? refusal = null; try { levels.TriggerTrap(data[cell + 2]); } catch (NotSupportedException error) { refusal = error.Message; }
                 var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
@@ -125,7 +130,7 @@ public static class DungeonTrapDispatchSelfTest
                 if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
                 if (refusal != "This trap type or its destination is outside the recovered dungeon route." || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
                     savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
-                    throw new InvalidDataException("Unsupported dungeon trap did not refuse before mutation.");
+                    throw new InvalidDataException("Unknown dungeon trap did not refuse before mutation.");
             }
             count++;
         }
@@ -161,13 +166,13 @@ public static class DungeonTrapDispatchSelfTest
                     throw new InvalidDataException($"Native trapdoor prefix case {trapdoorCount} changed an unrelated record.");
             trapdoorCount++;
         }
-        if (count != 36 || level6Count != 14 || level14Count != 3 || level17Count != 1 || level18Count != 1 || level20Kind13Count != 1 || fixedLevel8Count != 2 ||
-            !levelsSeen.SetEquals(new ushort[] { 3, 4, 6, 8, 14, 17, 18, 20 }) || kinds.Count != 13 ||
-            !Enumerable.Range(1, 10).All(value => kinds.Contains((byte)value)) || !kinds.Contains(13) || !kinds.Contains(15) || !kinds.Contains(18) ||
+        if (count != 37 || level6Count != 14 || level14Count != 3 || level17Count != 1 || level18Count != 1 || level20Kind13Count != 1 || fixedLevel8Count != 2 ||
+            !levelsSeen.SetEquals(new ushort[] { 3, 4, 6, 8, 14, 17, 18, 20 }) || kinds.Count != 14 ||
+            !Enumerable.Range(1, 10).All(value => kinds.Contains((byte)value)) || !kinds.Contains(12) || !kinds.Contains(13) || !kinds.Contains(15) || !kinds.Contains(18) ||
             !fixedLevel8Cells.SetEquals([(1, 18, 9), (5, 5, 24)]))
             throw new InvalidDataException("Dungeon trap fixture must cover types1..10 on levels3/4/6, type15 on level14, kind13 on the native level20 map, and the fixed level8 traps.");
         if (trapdoorCount != 3 || !distances.SetEquals(new[] { 1, 2, 3 })) throw new InvalidDataException("Trapdoor fixture must cover destinations7/8/9 from level6.");
-        Console.WriteLine($"PASS dungeon traps: {count} native cases cover kinds1..10,13,15 and18, including the level20 slow type32 queue entry, level18 kind4 on terrain61/category11, level14, level17 expiry, both fixed level8 traps and all3 synthetic level6 target/RNG probes; unsupported kind12 refuses without mutation.");
+        Console.WriteLine($"PASS dungeon traps: {count} native cases cover kinds1..10,12,13,15 and18, including the sleep trap's delayed turn, the level20 slow type32 queue entry, level18 kind4 on terrain61/category11, level14, level17 expiry, both fixed level8 traps and all3 synthetic level6 target/RNG probes; unknown kinds refuse without mutation.");
     }
 
 }

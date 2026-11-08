@@ -69,6 +69,7 @@ case_specs = [
     (1, 2, 20, 11, 45, 0, 100, 0, True, 0),
     (1, 2, 20, 11, 0, 0, 100, 0, False, 0),
     (1, 2, 20, 11, 200, 0, 100, 0, False, 0),
+    (12, 2, 20, 11, 45, 0, 100, 0, True, 0),
     (2, 2, 16, 13, 100, 0, 100, 0, True, 0),
     (2, 2, 16, 13, 0, 2, 100, 0, True, 0),
     (3, 1, 16, 18, 45, 0, 100, 0, True, 0),
@@ -109,7 +110,7 @@ if clock_level20_kind13:
 
 native_cases = []
 for trace, kind, case, x, y, dex, resistance, health, carried, hidden, area_gate in cases:
-    actual_x, actual_y, index = free_trap_cell(trace, 1 if kind == 10 else kind)
+    actual_x, actual_y, index = free_trap_cell(trace, 1 if kind in (10, 12) else kind)
     if x is not None:
         assert (x, y) == (actual_x, actual_y), (kind, x, y, actual_x, actual_y)
     x, y = actual_x, actual_y
@@ -141,7 +142,7 @@ for trace, kind, case, x, y, dex, resistance, health, carried, hidden, area_gate
     seed = 0x91e10da5 ^ (kind * 0x01010101) ^ (dex * 0x101)
     struct.pack_into('<I', data, 0x4eb2, seed & 0xffffffff)
     cpu.mem_write(0xd0000, bytes(data))
-    if kind == 10:
+    if kind in (10, 12):
         handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
         pointer, size = native['heap'][handle]
         trap = bytearray(cpu.mem_read(0xd0000 + pointer, size))
@@ -178,6 +179,7 @@ for trace, kind, case, x, y, dex, resistance, health, carried, hidden, area_gate
         expiry_messages = list(messages)
     native_cases.append(dict(level=trace['level'], kind=kind, traceIndex=case, x=x, y=y, seed=seed & 0xffffffff, dex=dex, resistance=resistance, resistanceAddress=resistance_address, health=health, areaGate=area_gate,
         terrainOverride=61 if case == 400 else None,
+        branchId='episode1-trap-kind12-sleep' if kind == 12 else None,
         carriedWeight=carried, hidden=hidden, before=before, after=after, messages=messages_after_trap, expiryAfter=expiry_after, expiryMessages=expiry_messages))
 
 def trapdoor_seed(distance):

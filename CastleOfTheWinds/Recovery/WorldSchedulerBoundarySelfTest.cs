@@ -19,7 +19,7 @@ public static class WorldSchedulerBoundarySelfTest
                 throw new InvalidDataException($"Rejected scheduler state at {offset:x} mutated clock, penalty, data or ownership.");
             checks++;
         }
-        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4de0, 10); ItemStore.Put(data, 0x4de2, 0x8f); ItemStore.Put(data, 0x4de4, 0x1234); ItemStore.Put(data, 0x4de6, 1);
+        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4de0, 10); ItemStore.Put(data, 0x4de2, 0xa6); ItemStore.Put(data, 0x4de4, 0x1234); ItemStore.Put(data, 0x4de6, 1);
         byte[] malformed = data.ToArray(); bool rejectedTuple = false;
         try { levels.AdvanceTurns(6000); } catch (NotSupportedException error) when (error.Message.Contains("world-effect callback", StringComparison.Ordinal)) { rejectedTuple = true; }
         if (!rejectedTuple || !data.SequenceEqual(malformed) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
