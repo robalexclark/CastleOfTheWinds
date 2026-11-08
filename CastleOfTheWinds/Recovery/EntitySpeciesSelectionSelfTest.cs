@@ -49,6 +49,18 @@ public static class EntitySpeciesSelectionSelfTest
         uint guarded = 0x12345678; bool rejected = false;
         try { EntitySpeciesSelectionRules.Select(21, definitions, ref guarded); } catch (ArgumentException) { rejected = true; }
         if (!rejected || guarded != 0x12345678) throw new InvalidDataException("Unsupported species-selection depth changed RNG.");
+        foreach (ushort group in new ushort[] { 17, 0x1234, 0xfffe })
+        {
+            uint explicitRandom = 0x89abcdef;
+            var selected = EntitySpeciesSelectionRules.SelectForSummon(36, group, 3, definitions, speciesData, ref explicitRandom);
+            if (selected != (36, group) || explicitRandom != 0x89abcdef)
+                throw new InvalidDataException("An explicit summon species did not preserve a native default group selector.");
+        }
+        uint invalidGroupRandom = 0x89abcdef; rejected = false;
+        try { EntitySpeciesSelectionRules.SelectForSummon(ushort.MaxValue, 17, 3, definitions, speciesData, ref invalidGroupRandom); }
+        catch (ArgumentOutOfRangeException) { rejected = true; }
+        if (!rejected || invalidGroupRandom != 0x89abcdef)
+            throw new InvalidDataException("A wildcard summon indexed an invalid group or changed RNG before refusal.");
         Console.WriteLine("PASS species selection: 8,192 native weighted depth/species/group/RNG cases, all nine group9 entries and seven selectable templates, exhaustive depth tables exclude Hrungnir, and 8,192 group boundary/sentinel lookups.");
     }
 }

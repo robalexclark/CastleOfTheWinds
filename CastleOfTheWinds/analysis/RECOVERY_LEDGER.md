@@ -139,7 +139,7 @@ general: 140, captured-only: 15, stub: 22, not-started: 2
 | e1-effect-121 | 1080:070a | Effect callback case 0x79 | general |  |
 | e1-effect-122 | 1080:070a | Effect callback case 0x7a | general |  |
 | e1-effect-123 | 1080:070a | Effect callback case 0x7b | general |  |
-| e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1080:070a/1098:0e20: native failure semantics for out-of-range group selectors and species IDs without templates. |
+| e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1080:070a/1098:0e20: wildcard species with group above16 indexes beyond the native group tables; recover failure semantics for invalid explicit species IDs and species without templates. Explicit species0..255 with group values17..65534 now follows the native default initializer. |
 | e1-effect-125 | 1080:070a | Effect callback case 0x7d | general |  |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | stub | 1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range. |

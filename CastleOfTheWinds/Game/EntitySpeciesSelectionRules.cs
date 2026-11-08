@@ -39,8 +39,11 @@ public static class EntitySpeciesSelectionRules
         ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> speciesData, ref uint random)
     {
         if (group == ushort.MaxValue) return Select(depth, definitions, ref random);
-        if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
-        if (species == ushort.MaxValue) return (SelectFromGroup(group, definitions, speciesData, ref random), group);
+        if (species == ushort.MaxValue)
+        {
+            if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
+            return (SelectFromGroup(group, definitions, speciesData, ref random), group);
+        }
         if (species > byte.MaxValue) throw new ArgumentOutOfRangeException(nameof(species));
         return (species, group);
     }

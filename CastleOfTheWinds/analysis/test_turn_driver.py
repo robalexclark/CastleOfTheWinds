@@ -289,6 +289,19 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual((spawns, draws), (6, 27))
         print(f'PASS held-out world-effect 0x7c weighted selection: {len(reservation["cases"])} cases, {spawns} creatures, {draws} ordered RNG draws.')
 
+    def test_reserved_world_effect_7c_explicit_species_uses_default_for_large_groups(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-explicit-species-held-out-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(traces[case['traceIndex']]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x7c, case['group'], case['species'], 0)
+                state['data'] = data.hex()
+                self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+
     def test_reserved_world_effect_7d_group9_summons_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']

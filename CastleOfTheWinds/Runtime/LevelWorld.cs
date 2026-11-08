@@ -350,7 +350,8 @@ internal sealed class LevelWorld
         ushort actor = EntityCreationRules.Create(template, group, depth, Word(0x4c60), Word(0xa8),
             ItemStore.Read32(Data, 0x3cfa), itemDefinitions, ref random, items.Allocate, items.CreateContainer,
             (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create,
-            (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));
+            (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state),
+            allowUnmappedSummonGroup: true);
         if (actor == 0) return;
         items.Record(actor)[10] |= 1;
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);

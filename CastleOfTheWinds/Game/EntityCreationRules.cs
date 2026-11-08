@@ -12,12 +12,13 @@ public static class EntityCreationRules
         uint clock, ReadOnlySpan<byte> itemDefinitions, ref uint random, Func<byte[], ushort> allocate,
         Func<ushort> createContainer, Func<ushort, ushort, bool> append, Action<ushort> free, CreateGeneratedItem? createGeneratedItem = null,
         CreateThiefContents? createThiefContents = null, RandomStepProvider? randomStep = null,
-        CreateEntityCurrencyItem? createCurrencyItem = null, bool genericSpeciesZeroLoot = false)
+        CreateEntityCurrencyItem? createCurrencyItem = null, bool genericSpeciesZeroLoot = false,
+        bool allowUnmappedSummonGroup = false)
     {
         if (template.Length < 34 || template.Length != 34 + template[18] * 4)
             throw new NotSupportedException("This entity's complete creation/initializer path is still being recovered.");
         if (template[1] == 0 && createThiefContents is null && !genericSpeciesZeroLoot) throw new NotSupportedException("Species0's purse initializer is not connected.");
-        if (group > 16) throw new ArgumentOutOfRangeException(nameof(group));
+        if (group > 16 && !allowUnmappedSummonGroup) throw new ArgumentOutOfRangeException(nameof(group));
         ushort loot = Word(template, 8);
         if (loot is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11)) throw new NotSupportedException("This creature's additional loot factory is still being recovered.");
         if (loot is >= 1 and <= 5 && createGeneratedItem is null) throw new NotSupportedException("This creature's random item loot factory is not connected.");
