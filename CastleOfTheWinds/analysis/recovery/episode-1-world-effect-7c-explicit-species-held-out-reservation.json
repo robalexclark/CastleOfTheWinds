@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "world-effect-0x7c-explicit-species-group-overflow",
-  "status": "reserved-not-run",
+  "status": "validated",
   "reservedAfterCommit": "eb780a0",
   "cases": [
     {
@@ -43,5 +43,11 @@
   "policy": "Reserved before changing production gameplay code. Do not tune implementation to these cases; on mismatch, stop and reserve a replacement validation corpus before revising the rule.",
   "limitations": [
     "Only explicit species selectors are covered; the wildcard species selector with invalid table group values remains a separate missing operation."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "validatedByCommit": "589dfde",
+    "details": "All four native/managed state, logical record, allocation, message and ordered RNG comparisons passed."
+  }
 }
