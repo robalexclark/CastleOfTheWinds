@@ -34,7 +34,10 @@ public static class HealingItemUseSelfTest
                 if (!variantSession.Snapshot().Bag.Single(entry => entry.Handle == variantHandle).CanUse)
                     throw new InvalidDataException($"Factory kind{kind}/subtype{subtype} stopped being usable when only its knowledge bit changed.");
             }
-            bool restoreAttributes = kind == 1 && subtype == 29 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("011d8813000000005402110073100000010000000000"));
+            bool restoreAttributes = kind == 1 && subtype == 29 && item.Length == 22 && item[8] == 0x54 && (item[9] & ~2) == 0 &&
+                item[10] == 0x11 && item[11] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(12)) == 0x1073 &&
+                BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(14)) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(16)) == 1 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(18)) == 0;
             bool singleAttributeRestore = kind == 1 && subtype is >= 23 and <= 26;
             bool attributePotion = kind == 1 && subtype is >= 34 and <= 41;
             if (kind == 1 && subtype == 29 && !restoreAttributes) throw new InvalidDataException("Potion of Restore Attributes factory record changed.");
@@ -312,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 165) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 166) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1402,9 +1405,11 @@ public static class HealingItemUseSelfTest
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate =>
             candidate.GetProperty("kind").GetByte() == 1 && candidate.GetProperty("subtype").GetUInt16() == 29 &&
-            candidate.GetProperty("modifiers").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual(new[] { 0, -30, 0, 0 }));
+            candidate.GetProperty("modifiers").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual(new[] { 0, -30, 0, 0 }) &&
+            candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 29, 1, 0), definitions, spells, ref random);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
         byte[] staged = session.Data.ToArray(); _ = PlayerAttributeEffects.Apply(staged, image, 1, -30, flags: 2);
         staged.AsSpan(0x4ce8, 0x34).CopyTo(session.Data[0x4ce8..]);

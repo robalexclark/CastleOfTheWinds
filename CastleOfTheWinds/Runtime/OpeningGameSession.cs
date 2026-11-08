@@ -1079,7 +1079,10 @@ public sealed class OpeningGameSession
         byte level = spells[index * 12 + 2];
         return BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == unchecked((ushort)(level * level * 400));
     }
-    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("011d8813000000005402110073100000010000000000"));
+    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 29 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1073 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&

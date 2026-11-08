@@ -168,6 +168,7 @@ attribute_cases = [
     dict(modifiers=[-20, -30, -20, -20]),
 ]
 cases.extend((1, 29, 10, 10, 5, 5, attribute_case) for attribute_case in attribute_cases)
+cases.append((1, 29, 10, 10, 5, 5, dict(modifiers=[0, -30, 0, 0], itemValue=0x12345678)))
 for subtype in range(34, 42):
     attribute = subtype - 34 if subtype < 38 else subtype - 38
     delta, flags = (-4, 4) if subtype < 38 else (4, 1)
