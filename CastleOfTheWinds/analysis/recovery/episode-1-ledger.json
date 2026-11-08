@@ -3486,10 +3486,22 @@
       "nativeAddress": "070a",
       "routine": "World effect callback 0x67: award experience to next level",
       "entryPoints": [
-        "1080:070a case 0x67 -> 0b5a"
+        "1080:070a case 0x67 -> 0b5a",
+        "Item-use path: 1068:07c2 -> 1068:1522 -> 1080:070a, Potion of Gain Level kind1/subtype42"
       ],
       "callers": [
-        "1080:070a"
+        "1068:134c -> 1080:070a (equipment-record interpreter)",
+        "1068:1422 -> 1080:070a (equipment-record interpreter)",
+        "1068:1522 -> 1080:070a (item-use dispatcher)",
+        "1088:0b70 -> 1080:070a (movement/effect dispatch)",
+        "1088:2134 -> 1080:070a (application event dispatch)",
+        "1090:27de -> 1080:070a (creature thief path)",
+        "10a8:00e4 -> 1080:070a",
+        "10a8:01e0 -> 1080:070a",
+        "10a8:1112 -> 1080:070a",
+        "1080:0332 -> 1080:070a",
+        "1080:0618 -> 1080:070a",
+        "CHURCHDLGPROC -> 1080:070a"
       ],
       "status": "captured-only",
       "dependencies": [],
