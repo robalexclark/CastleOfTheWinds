@@ -392,7 +392,8 @@
         "e1-effect-93",
         "e1-effect-95",
         "e1-timed-effects",
-        "e1-effect-25"
+        "e1-effect-25",
+        "e1-effect-26"
       ],
       "evidenceReferences": [
         "analysis/check_dungeon_resume_world.py",
@@ -427,7 +428,8 @@
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
-        "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json",
+        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -478,7 +480,8 @@
         "World callback indices0x12..0x16 now apply five shared resistance spell callbacks with native animation RNG and expiry timers; queued promotion and cached-floor resume are unverified.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
         "The new reserved mixed-expiry matrix passes 48 combinations with player/world queue promotion, both type32 damage lists and six world callbacks across eight floor/difficulty/build strata; broader producer tuple and callback coverage remains open.",
-        "World expiry callback0x19 now reuses CombatBonusRules.Apply for its fixed three-row table. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; effect producer combinations remain under e1-effect-25."
+        "World expiry callback0x19 now reuses CombatBonusRules.Apply for its fixed three-row table. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; effect producer combinations remain under e1-effect-25.",
+        "World expiry callback0x1a now uses CombatBonusRules.Apply for its fixed (4,0x303,0) row. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; equipment producer combinations remain under e1-effect-26."
       ]
     },
     {
@@ -1382,10 +1385,12 @@
       "entryPoints": [
         "1080:070a case 0x1a -> 093a",
         "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a",
-        "Equipment effect: 1068:134c/1422 -> 1080:070a"
+        "Equipment effect: 1068:134c/1422 -> 1080:070a",
+        "World expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "WorldEffectQueue.Advance"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -1402,7 +1407,8 @@
         "Game/CombatBonusRules.cs",
         "Game/EquipmentRules.cs",
         "evidence/ghidra/episode-1-equipment/oracle.json",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -1414,7 +1420,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Mode 0 appends (0x0004,0x0303,0); mode 1 removes key0x0004 using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip."
+        "Mode 0 appends (0x0004,0x0303,0); mode 1 removes key0x0004 using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip.",
+        "World-expiry mode0 shares the fixed CombatBonusRules row and matches four reserved scheduler cases; held-out gear producer strata remain open."
       ]
     },
     {

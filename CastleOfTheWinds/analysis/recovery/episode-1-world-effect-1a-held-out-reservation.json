@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x1a-combat-bonus-expiry",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    { "id": "world-effect-1a-row-a", "traceIndex": 0, "seed": 305419896 },
+    { "id": "world-effect-1a-row-b", "traceIndex": 8, "seed": 610839776 },
+    { "id": "world-effect-1a-row-c", "traceIndex": 16, "seed": 253635900 },
+    { "id": "world-effect-1a-row-d", "traceIndex": 24, "seed": 318767104 }
+  ],
+  "inputDefinition": "Copy the named native before-state, set RNG to the reserved seed, set DS:4de0 to (1,0x1a,0,0,0), and advance 600 units with stopOnActivity false so the world callback expires.",
+  "coverageTarget": "Exercise world-expiry callback 0x1a through the scheduler and compare gameplay state, logical records, messages and ordered RNG draws for its fixed combat-bonus row.",
+  "policy": "Inputs were reserved before modifying the managed callback. Do not tune the rule to these samples; on mismatch replace the corpus before revising production code.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 71,
+    "details": "All four reserved current-effect expiry cases match native gameplay state, logical records, messages and ordered RNG (71 draws total, including scheduled actors). Native appends the fixed (4,0x303,0) combat-bonus row."
+  }
+}
