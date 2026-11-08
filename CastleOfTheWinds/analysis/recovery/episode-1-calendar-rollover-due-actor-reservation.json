@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "calendar-rollover-with-one-due-creature",
+  "reservedAfterCommit": "9a18f58",
+  "status": "reserved",
+  "cases": [
+    {"id": "rollover-actor-01", "seed": 1850533009, "floor": 3, "difficulty": 0, "build": "caster-fresh"},
+    {"id": "rollover-actor-02", "seed": 330982389, "floor": 3, "difficulty": 1, "build": "warrior-fresh"},
+    {"id": "rollover-actor-03", "seed": 2675157792, "floor": 3, "difficulty": 2, "build": "caster-fresh"},
+    {"id": "rollover-actor-04", "seed": 1122098438, "floor": 3, "difficulty": 3, "build": "warrior-fresh"},
+    {"id": "rollover-actor-05", "seed": 3575760971, "floor": 4, "difficulty": 0, "build": "caster-fresh"},
+    {"id": "rollover-actor-06", "seed": 1974214169, "floor": 4, "difficulty": 1, "build": "warrior-fresh"},
+    {"id": "rollover-actor-07", "seed": 2962171235, "floor": 4, "difficulty": 2, "build": "caster-fresh"},
+    {"id": "rollover-actor-08", "seed": 683943343, "floor": 4, "difficulty": 3, "build": "warrior-fresh"}
+  ],
+  "policy": "Reserved before differential execution. Do not tune scheduler or creature rules to these cases. Retire any failed case and reserve a replacement before a gameplay code change.",
+  "inputDefinition": "Construct each native-generated floor with the reserved seed, build and difficulty; set day=255 and clock components to23:59:59.9; advance10000 units; set the first native actor deadline to target-1 and all remaining actor deadlines to target+100.",
+  "coverageTarget": "Eight fresh states cover floors3/4 and every difficulty, with one due actor crossing the same advance that triggers midnight/day-byte rollover, minute recovery, and spawn-limit checks. Compare complete gameplay state, logical records, messages and ordered RNG draws.",
+  "limitations": ["One actor is due at the final scheduler timestamp; this does not sample arbitrary actor deadlines throughout the interval or clean-start campaigns."]
+}
