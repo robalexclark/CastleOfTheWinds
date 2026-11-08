@@ -1890,7 +1890,10 @@ class TurnDriverTest(unittest.TestCase):
                 state = dict(source); state['records'] = dict(source['records'])
                 data = bytearray.fromhex(state['data'])
                 struct.pack_into('<I', data, 0x4eb2, case['seed'])
-                struct.pack_into('<Hh', data, 0xa4, case['difficulty'], case['health'])
+                struct.pack_into('<H', data, 0xa4, case['difficulty'])
+                struct.pack_into('<h', data, 0x4cfc, case['health'])
+                if 'maximumHealth' in case:
+                    struct.pack_into('<h', data, 0x4cfe, case['maximumHealth'])
                 for index in range(11):
                     struct.pack_into('<h', data, 0x4918 + index * 2, case['resistance'])
                 now = struct.unpack_from('<I', data, 0x3cfa)[0]

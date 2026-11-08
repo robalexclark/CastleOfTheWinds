@@ -20,16 +20,17 @@
     { "id": "timed-two-lists-death-order", "traceIndex": 220, "seed": 1200000012, "elapsed": 1200, "difficulty": 3, "health": 1, "resistance": -1, "fast": [[1,32,2,0,0],[2,144,65535,85,170]], "slow": [[1,32,32767,0,0],[2,32,1,0,0]] }
   ],
   "inputDefinition": "Copy each source before-state, set the reserved RNG seed, difficulty, player health and all eleven resistance words, advance every registered actor deadline beyond elapsed, install the listed fast/slow queue records with one new logical handle per nonempty list, and advance the ordinary scheduler by elapsed with stopOnActivity false. Each entry is [duration,type,parameter,arg0,arg1].",
-  "coverageTarget": "Twelve reserved native/managed comparisons across fast/slow/both lists, 0x20 damage and 0x90 no-op entries, overlap/order, retained entries, expiry, signed damage limits, health/death and difficulty. Compare complete gameplay bytes, logical records, messages, result and ordered RNG draws.",
+  "coverageTarget": "Twelve reserved native/managed comparisons across fast/slow/both lists, 0x20 damage and 0x90 no-op entries, overlap/order, retained entries, expiry, signed damage limits and four difficulty values. Compare complete gameplay bytes, logical records, messages, result and ordered RNG draws.",
   "policy": "Reserved before differential execution. If any case mismatches, do not change the timed-effect rule to fit it; diagnose the native and managed operation first and replace the reservation before editing production logic.",
   "validation": {
     "result": "all-gameplay-comparisons-match",
     "casesPassed": 12,
     "orderedRandomDraws": 0,
-    "validatedByCommit": "70db6cf",
+    "validatedByCommit": "PENDING",
     "limitations": [
       "The differential compares complete gameplay data, messages, result, ordered RNG and logical records. For compacted timed queues, only stale capacity-tail bytes are excluded; record count, capacity, live entries and record length must still match.",
-      "The corpus exercises ordinary scheduler ticks over the existing level-two actor scaffold and synthetic valid queue records. It does not exhaust every native producer or establish queue behavior on every floor."
+      "The corpus exercises ordinary scheduler ticks over the existing level-two actor scaffold and synthetic valid queue records. It does not exhaust every native producer or establish queue behavior on every floor.",
+      "The signed damage limit cases compare native and managed scheduler outcomes; they do not assert that every fixture reaches the death transition."
     ]
   }
 }
