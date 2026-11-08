@@ -1025,6 +1025,34 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
+    def test_level20_kind13_trap_queue_ticks_through_the_scheduler(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
+        case = reservation['cases'][0]
+        fixture = json.loads(gzip.decompress((ROOT / case['sourceEvidence']).read_bytes()))
+        trace = fixture['cases'][case['sourceCaseIndex']]
+        state = dict(trace['after'])
+        state['records'] = dict(trace['after']['records'])
+        data = bytearray.fromhex(state['data'])
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        if registry:
+            records = state['records']
+            creature_list = bytes.fromhex(records[str(registry)])
+            for index in range(struct.unpack_from('<H', creature_list)[0]):
+                actor_handle = struct.unpack_from('<H', creature_list, 4 + index * 2)[0]
+                actor = bytearray.fromhex(records[str(actor_handle)])
+                struct.pack_into('<I', actor, 14, (now + case['elapsed'] + 1) & 0xffffffff)
+                records[str(actor_handle)] = actor.hex()
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+        after = bytes.fromhex(native['state']['data'])
+        queue_handle = struct.unpack_from('<H', after, 0x504)[0]
+        queue = bytes.fromhex(native['state']['records'][str(queue_handle)])
+        self.assertEqual(struct.unpack_from('<HH', queue), (1, 1))
+        self.assertEqual(struct.unpack_from('<5H', queue, 4), (23, 32, 1, 0, 0))
+        self.assertEqual(struct.unpack_from('<h', after, 0x4cfc)[0], 99)
+        print('PASS held-out level20 kind13 trap-to-scheduler continuation: native and managed slow poison tick match.')
+
     def test_timed_type90_is_native_noop(self):
         for pointer, elapsed in ((0x506, 5), (0x504, 600)):
             state = dict(self.traces[0]['before'])

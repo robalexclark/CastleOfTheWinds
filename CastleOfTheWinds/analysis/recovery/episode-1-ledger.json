@@ -195,7 +195,9 @@
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm"
+        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm",
+        "analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "TimedEffectSelfTest",
@@ -209,7 +211,8 @@
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. General queue production and remaining callback branches are unresolved.",
-        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases."
+        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases.",
+        "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open."
       ]
     },
     {
