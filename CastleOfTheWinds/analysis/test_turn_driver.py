@@ -327,7 +327,7 @@ class TurnDriverTest(unittest.TestCase):
                 inventory_count = struct.unpack_from('<H', inventory, 36)[0]
                 inventory_items = [struct.unpack_from('<H', inventory, 43 + index * 5)[0]
                                    for index in range(inventory_count)]
-                selected_item = case['slots'][case['selectedIndex']]
+                selected_item = [handle for handle in case['slots'] if handle][case['selectedIndex']]
                 self.assertIn(selected_item, inventory_items)
                 remaining_pack = bytes.fromhex(after['records'][str(backpack)])
                 remaining_count = struct.unpack_from('<H', remaining_pack, 36)[0]
@@ -335,8 +335,9 @@ class TurnDriverTest(unittest.TestCase):
                                    for index in range(remaining_count)]
                 self.assertNotIn(selected_item, remaining_items)
                 selected.add(selected_item)
+        self.assertEqual(len(reservation['cases']), 5)
         self.assertEqual(len(selected), 3)
-        print(f'PASS held-out Thief nested inventory: three slot orders, {random_draws} ordered RNG draws, native state/message parity.')
+        print(f'PASS held-out Thief nested inventory: five slot layouts, {random_draws} ordered RNG draws, native state/message parity.')
 
     def test_custom_creature_handler_traces_run_through_native_and_managed_scheduler(self):
         paths = ('entity-glob-handler-episode-1.json.gz', 'entity-gruesome-troll-episode-1.json.gz',

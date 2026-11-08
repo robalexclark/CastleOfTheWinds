@@ -4,19 +4,21 @@
   "operation": "thief-nested-item-selection",
   "status": "validated",
   "sourceScenario": "steal-nested-item",
-  "inputDefinition": "Existing native before-state with only its RNG seed and the occupied item order in the player's slot-4 container varied. Inputs were reserved before running the native/managed differential.",
-  "coverageTarget": "Exercise all three occupied-slot selection indexes over three orderings of a valid nested inventory; compare full gameplay state, logical records, messages and ordered RNG draws.",
+  "inputDefinition": "Existing native before-state with only its RNG seed and the occupied item order in the player's slot-4 container varied, including reserved sparse-slot inputs. Inputs were reserved before running the native/managed differential.",
+  "coverageTarget": "Exercise all three occupied-slot selection indexes over three orderings and both occupied choices of a valid sparse nested inventory; compare full gameplay state, logical records, messages and ordered RNG draws.",
   "cases": [
     { "id": "thief-nested-order-0", "seed": 31096, "slots": [24620, 24622, 24624], "selectedIndex": 0 },
     { "id": "thief-nested-order-1", "seed": 31098, "slots": [24622, 24624, 24620], "selectedIndex": 1 },
-    { "id": "thief-nested-order-2", "seed": 31097, "slots": [24624, 24620, 24622], "selectedIndex": 2 }
+    { "id": "thief-nested-order-2", "seed": 31097, "slots": [24624, 24620, 24622], "selectedIndex": 2 },
+    { "id": "thief-nested-sparse-0", "seed": 31096, "slots": [24620, 0, 24624], "selectedIndex": 0 },
+    { "id": "thief-nested-sparse-1", "seed": 31097, "slots": [24620, 0, 24624], "selectedIndex": 1 }
   ],
   "validation": {
     "status": "all-gameplay-comparisons-match",
-    "casesPassed": 3,
-    "randomDraws": 9,
+    "casesPassed": 5,
+    "randomDraws": 15,
     "limitations": [
-      "The three cases exercise all occupied-slot selection indexes over three permutations of one valid nested inventory graph.",
+      "The five cases exercise all three occupied-slot selection indexes over three permutations and both occupied choices of one valid sparse inventory graph.",
       "Other valid item kinds, inventory capacity boundaries, and map states remain unverified."
     ]
   }
