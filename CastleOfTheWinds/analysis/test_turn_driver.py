@@ -2319,6 +2319,49 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f"PASS held-out world-effect 0x69/index5: {len(reservation['cases'])} layer/animation cases, {draws} ordered RNG draws.")
 
+    def test_world_effect_69_index_08_applies_detect_monsters(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                data[0x4c57:0x4c59] = bytes((4, 9))
+                struct.pack_into('<H', data, 0x4eba, 0)
+                struct.pack_into('<H', data, 0x4942, case['initialMonsterResistance'] & 0xffff)
+                struct.pack_into('<5H', data, 0x4e1e, *(case['current'] or [0, 0, 0, 0, 0]))
+                struct.pack_into('<H', data, 0x4ce6, 0)
+                prior_count = int(case['current'] is not None)
+                if case['pending']:
+                    handle = state['nextHandle']; state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4ce6, handle)
+                    prior_count += len(case['pending'])
+                    record = struct.pack('<HH', len(case['pending']), len(case['pending'])) + b''.join(
+                        struct.pack('<5H', *effect) for effect in case['pending'])
+                    state['records'][str(handle)] = record.hex()
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 8, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                expected_resistance = ((case['initialMonsterResistance'] + 1 + 0x8000) & 0xffff) - 0x8000
+                self.assertEqual(struct.unpack_from('<h', after, 0x4942)[0], expected_resistance)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                effects = []
+                current = struct.unpack_from('<5H', after, 0x4e1e)
+                if current[0]: effects.append(current)
+                handle = struct.unpack_from('<H', after, 0x4ce6)[0]
+                if handle:
+                    queue = bytes.fromhex(native['state']['records'][str(handle)])
+                    count = struct.unpack_from('<H', queue)[0]
+                    effects.extend(struct.unpack_from('<5H', queue, 4 + index * 10) for index in range(count))
+                detect_count = sum(effect[1:3] == (93, 0xffff) for effect in effects)
+                self.assertEqual(detect_count, prior_count + 1)
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out world-effect 0x69/index8: {len(reservation['cases'])} resistance/queue cases, {draws} ordered RNG draws.")
+
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

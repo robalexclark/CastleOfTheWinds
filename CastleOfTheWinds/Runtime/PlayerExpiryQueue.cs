@@ -131,6 +131,14 @@ internal static class PlayerExpiryQueue
         InsertLevitation(data, items, duration);
         return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
     }
+    internal static string? ApplyDetectMonsters(byte[] data, ItemStore items, NeImage image, ushort duration)
+    {
+        var change = ResistanceEffectRules.Change(21, unchecked((short)ItemStore.Word(data, 0x4942)), 1, 1,
+            CombatDataRecovery.ReadResistanceMessages(image));
+        ItemStore.Put(data, 0x4942, unchecked((ushort)change.Value));
+        InsertDetectMonsters(data, items, duration);
+        return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
+    }
     internal static ushort BeginRuneOfReturn(byte[] data, ItemStore items, ref uint random)
     {
         if (PlayerCarries(data, items, 9, 8)) return 0x402;

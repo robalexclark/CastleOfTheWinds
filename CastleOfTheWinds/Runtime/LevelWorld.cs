@@ -849,13 +849,7 @@ internal sealed class LevelWorld
     }
     // Native1068:1522 adds the reverse type93 callback before1080:070a raises DS:4942.
     internal string? ApplyDetectMonsters(ushort duration)
-    {
-        PlayerExpiryQueue.InsertDetectMonsters(Data, items, duration);
-        var change = ResistanceEffectRules.Change(21, unchecked((short)Word(0x4942)), 1, 1,
-            CombatDataRecovery.ReadResistanceMessages(image));
-        ItemStore.Put(Data, 0x4942, unchecked((ushort)change.Value));
-        return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
-    }
+        => PlayerExpiryQueue.ApplyDetectMonsters(Data, items, image, duration);
     internal string? ApplyLevitation(ushort duration)
     {
         PlayerExpiryQueue.InsertLevitation(Data, items, duration);

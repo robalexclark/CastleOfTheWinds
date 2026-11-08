@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x08-detect-monsters",
+  "reservedAfterCommit": "dc50293",
+  "status": "reserved-not-run",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "detect-monsters-empty-queue-zero-resistance",
+      "seed": 332119501,
+      "initialMonsterResistance": 0,
+      "current": null,
+      "pending": []
+    },
+    {
+      "id": "detect-monsters-current-effect-signed-max",
+      "seed": 904341246,
+      "initialMonsterResistance": 32767,
+      "current": [
+        100,
+        93,
+        65535,
+        0,
+        0
+      ],
+      "pending": []
+    },
+    {
+      "id": "detect-monsters-pending-effect-signed-min",
+      "seed": 2517098732,
+      "initialMonsterResistance": -32768,
+      "current": null,
+      "pending": [
+        [
+          200,
+          93,
+          65535,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "detect-monsters-current-and-pending-resistance-notice",
+      "seed": 141377113,
+      "initialMonsterResistance": -1,
+      "current": [
+        50,
+        93,
+        65535,
+        0,
+        0
+      ],
+      "pending": [
+        [
+          100,
+          93,
+          65535,
+          0,
+          0
+        ],
+        [
+          300,
+          93,
+          65535,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "reservedBeforeDifferential": true,
+  "coverageTarget": "Compare native callback state, resistance notices, type93 current/pending expiry queue insertion, allocation and RNG across resistance boundaries and existing queue layouts.",
+  "inputDefinition": "Four fixed states with distinct resistance values and empty/current/pending/mixed type93 expiry layouts.",
+  "limitations": [
+    "The callback is tested from active current world-effect state; queued world-effect promotion and floor-resume paths are not yet covered.",
+    "Native visibility drawing and window invalidation are presentation shims; RNG and gameplay state are compared."
+  ]
+}

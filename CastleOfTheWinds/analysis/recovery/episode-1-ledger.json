@@ -384,7 +384,9 @@
         "analysis/recovery/episode-1-effect-69-index-04-held-out-reservation.json",
         "Runtime/DungeonLevelResumeBuilder.cs",
         "evidence/ghidra/episode-1-starter-casting/10a8_0e90-FUN_10a8_0e90.c",
-        "analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json",
+        "evidence/ghidra/episode-1-starter-casting/10a8_1112-FUN_10a8_1112.c",
+        "analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -428,7 +430,8 @@
         "World callback index0x0b applies the shared levitation resistance update and player-expiry timer with native notice behavior.",
         "World callback index0x0b applies the shared levitation resistance update and player-expiry timer with native notice behavior.",
         "World callback index4 now routes through shared Phase Door destination planning for live and resumed floors; no-level-handler refusal is preflighted and atomic. Native GDI stock-selection bytes 0x4140-0x4143 remain a documented Tier C exclusion.",
-        "World callback 0x69 index5 now executes the shared Shield cap, effect insertion, defense/message update and native animation RNG; queue producer reachability and failed GetDC behavior remain unverified."
+        "World callback 0x69 index5 now executes the shared Shield cap, effect insertion, defense/message update and native animation RNG; queue producer reachability and failed GetDC behavior remain unverified.",
+        "World callback 0x69 index8 now performs the shared Detect Monsters resistance change and type93 expiry insertion; queued world-effect promotion and cached-floor resume parity remain unverified."
       ]
     },
     {
@@ -3790,7 +3793,10 @@
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
         "evidence/ghidra/spell-animations-episode-1.json.gz",
         "analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json",
-        "Game/SpellAnimationRules.cs"
+        "Game/SpellAnimationRules.cs",
+        "evidence/ghidra/episode-1-starter-casting/10a8_1112-FUN_10a8_1112.c",
+        "evidence/ghidra/episode-1-starter-casting/10a8_1112-FUN_10a8_1112.asm",
+        "analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -3799,10 +3805,10 @@
         "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 4, 5, 9, 0x0b, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
+        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 4, 5, 8, 9, 0x0b, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "9b7b3b5",
+      "lastVerifiedCommit": "dc50293",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -3815,7 +3821,8 @@
         "Index0x0b now routes through the shared levitation resistance/expiry rule; two held-out cases match native notifications, signed resistance wrap, type62 player-expiry record and RNG (96 ordered draws).",
         "Index0x0b now routes through the shared levitation resistance/expiry rule; two held-out cases match native notices, signed resistance wrap, type62 player-expiry record and RNG (96 ordered draws).",
         "Index4 now reuses general Phase Door destination planning. Two held-out RNG states match native gameplay and RNG; only GDI stock-selection flags at 0x4140-0x4143 are excluded under the range-specific Tier C justification.",
-        "Index5 now applies the native five-layer cap, +6 defense, text, duration10 type3 player effect and gated Shield animation through shared Shield count/insertion and animation rules. Four held-out states match gameplay state, logical records, messages and ordered RNG (992 draws); failed GetDC and producer-path coverage remain outside this callback validation."
+        "Index5 now applies the native five-layer cap, +6 defense, text, duration10 type3 player effect and gated Shield animation through shared Shield count/insertion and animation rules. Four held-out states match gameplay state, logical records, messages and ordered RNG (992 draws); failed GetDC and producer-path coverage remain outside this callback validation.",
+        "Index8 now shares the Detect Monsters resistance update and type93 expiry insertion across direct casting and the world callback. Four held-out resistance/queue layouts match native gameplay data, messages, logical heap and RNG; queued world-effect promotion and cached-floor resume are unverified."
       ]
     },
     {
