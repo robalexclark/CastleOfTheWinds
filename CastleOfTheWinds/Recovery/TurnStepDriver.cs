@@ -133,7 +133,12 @@ internal static class TurnStepDriver
                     return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
                 };
             }
-            var levels = new LevelWorld(world, items, image, handles, readLocalClock);
+            List<string> messagesForTarget = [];
+            var levels = new LevelWorld(world, items, image, handles, readLocalClock, beginTargetSpell: index =>
+            {
+                if (index != 2) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+                messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
+            });
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;
             ushort nativeResult = 0;
@@ -172,7 +177,7 @@ internal static class TurnStepDriver
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, new byte[8]);
-            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages, draws, evidenceReads, unsupported);
+            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.Concat(messagesForTarget).ToArray(), draws, evidenceReads, unsupported);
         }
         finally
         {

@@ -2756,7 +2756,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f"PASS held-out world-effect 0x69/index1b: 4 states, {draws} ordered RNG draws, native/managed parity.")
 
-    def test_world_effect_69_unrecovered_index_refuses_before_mutation(self):
+    def test_world_effect_69_index_02_starts_light_target(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])
         data = bytearray.fromhex(state['data'])
@@ -2764,10 +2764,13 @@ class TurnDriverTest(unittest.TestCase):
             struct.pack_into('<H', data, offset, 0)
         struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 2, 0, 0)
         state['data'] = data.hex()
-        before = dict(state)
-        result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
-        self.assertIn('World-effect callback 0x69 index needs additional integration', result['unsupported'])
-        self.assertEqual(result['state'], before)
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+        after = bytes.fromhex(managed['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', after, 0x4eac)[0], struct.unpack_from('<H', bytes.fromhex(state['data']), 0x3d74)[0])
+        self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0x29)
+        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], 2)
+        self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
+        self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
 
     def test_world_effect_69_index_01_reveals_floor_objects(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json').read_text())

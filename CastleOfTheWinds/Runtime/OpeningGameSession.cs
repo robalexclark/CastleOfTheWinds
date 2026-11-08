@@ -92,7 +92,7 @@ public sealed class OpeningGameSession
         items = new(initial, image);
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
-            presentMessageBox: PresentMessageBox);
+            presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget);
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -1294,6 +1294,11 @@ public sealed class OpeningGameSession
     }
     void PresentMessageBox(ushort titleId, ushort textId) =>
         QueueStory(new(textId, OriginalTextRecovery.Read(image, textId), OriginalTextRecovery.Read(image, titleId)));
+    void BeginWorldEffectTarget(ushort index)
+    {
+        if (index != 2) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+    }
     void QueueStory(StoryView view)
     {
         if (story is null) story = view; else pendingStories.Enqueue(view);
@@ -1436,7 +1441,7 @@ public sealed class OpeningGameSession
             if ((casting is null || casting is { Phase: "animation", SpellIndex: 3 or 7 or 13 or 15 or 16 } active && active.Id == castId) && completedTargetCast == castId && completedTargetPosition == target) return SnapshotCore("");
             if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
-            if (pending.SpellIndex == 2) { levels.CompleteLightTarget(target); casting = null; }
+            if (pending.SpellIndex == 2) { casting = null; levels.CompleteLightTarget(target); }
             else if (pending.SpellIndex == 6) { levels.CompleteClairvoyanceTarget(target); casting = null; }
             else
             {
@@ -1470,7 +1475,13 @@ public sealed class OpeningGameSession
             if (casting is null && completedTargetCast == castId && completedTargetPosition is null) return SnapshotCore("");
             if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
-            if (pending.SpellIndex == 2) levels.CancelLightTarget(); else if (pending.SpellIndex == 6) levels.CancelClairvoyanceTarget(); else if (pending.SpellIndex == 7) levels.CancelColdBoltTarget(); else if (pending.SpellIndex == 13) levels.CancelColdBallTarget(); else if (pending.SpellIndex == 15) levels.CancelFireBoltTarget(); else if (pending.SpellIndex == 16) levels.CancelLightningBoltTarget(); else levels.CancelMagicArrowTarget(); casting = null; completedTargetCast = castId; completedTargetPosition = null;
+            casting = null;
+            try
+            {
+                if (pending.SpellIndex == 2) levels.CancelLightTarget(); else if (pending.SpellIndex == 6) levels.CancelClairvoyanceTarget(); else if (pending.SpellIndex == 7) levels.CancelColdBoltTarget(); else if (pending.SpellIndex == 13) levels.CancelColdBallTarget(); else if (pending.SpellIndex == 15) levels.CancelFireBoltTarget(); else if (pending.SpellIndex == 16) levels.CancelLightningBoltTarget(); else levels.CancelMagicArrowTarget();
+            }
+            catch { casting = pending; throw; }
+            completedTargetCast = castId; completedTargetPosition = null;
             return SnapshotCore("");
             });
         }

@@ -139,13 +139,14 @@ internal sealed class LevelWorld
     }
     readonly Action<ushort, ushort>? presentStory;
     readonly Action<ushort, ushort>? presentMessageBox;
+    readonly Action<ushort>? beginTargetSpell;
     readonly StartupTimeZone startupTimeZone;
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
-        Action<ushort, ushort>? presentMessageBox = null)
+        Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
-        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox;
+        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         WriteObjectTable();
     }
@@ -1154,6 +1155,13 @@ internal sealed class LevelWorld
         ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
         ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6);
     }
+    void BeginWorldEffectTarget(ushort index)
+    {
+        if (index != 2) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
+        ItemStore.Put(Data, 0x830, index); ItemStore.Put(Data, 0x98, 6);
+        beginTargetSpell?.Invoke(index);
+    }
     internal void CompleteMagicArrowTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
         => CompleteProjectileTarget(3, target, animate);
     internal void CompleteColdBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
@@ -1317,7 +1325,8 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect, SummonCreatureEffect);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
+            SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {
@@ -1337,7 +1346,7 @@ internal sealed class LevelWorld
                 bool resumeCurrent = resumeWorldEffectAtCurrent; resumeWorldEffectAtCurrent = false;
                 _ = AdvanceWorldEffects(ticks, unchecked((short)Word(0x4cfc)), resumeCurrent);
             }
-            if (HasSpellChoice) { finishExperience = ResumeSchedulerContinuation; return; }
+            if (HasSpellChoice || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
             resumedSchedulerResult = resumeCalendar(); publish(); afterResume?.Invoke(); FinishEncounterIfReady();
         };

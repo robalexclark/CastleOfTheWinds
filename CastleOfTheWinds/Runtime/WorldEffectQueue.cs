@@ -43,8 +43,8 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)) ||
-            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)))
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         return (current, pending);
     }
@@ -77,11 +77,13 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAtCurrent = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<TimedEffect, string?>? summonCreature = null)
+        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
-        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e))
+        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 4 or 5 or 8 or 9 or 0x0b or 0x0c or 0x0e or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 2 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 2)) && beginTargetSpell is null)
+            throw new NotSupportedException("World-effect Light targeting requires an active input handler."); // recovery-guard: e1-effect-105
         if (resumeAtCurrent && !SupportedSpeciesSelector(current, image))
             throw new NotSupportedException("World effect 0x7c has an unrecovered species/group selector."); // recovery-guard: e1-effect-124
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 4 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4)) && phaseDoor is null)
@@ -176,6 +178,11 @@ internal static class WorldEffectQueue
                     messages.Add(template.Replace("%i", OriginalTextRecovery.Read(image, 0x36f), StringComparison.Ordinal));
                     PlayerExpiryQueue.Insert(data, items, 10);
                 }
+                return;
+            }
+            if (effect.Type == 0x69 && effect.Parameter == 2)
+            {
+                beginTargetSpell!(2);
                 return;
             }
             if (effect.Type == 0x69 && effect.Parameter == 8)

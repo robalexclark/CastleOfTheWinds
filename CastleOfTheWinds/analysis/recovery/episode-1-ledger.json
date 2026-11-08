@@ -3969,7 +3969,9 @@
         "analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json",
         "evidence/ghidra/episode-1-starter-casting/10a8_13a4-FUN_10a8_13a4.c",
         "evidence/ghidra/episode-1-starter-animations/10a8_2470-FUN_10a8_2470.c",
-        "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
+        "evidence/ghidra/episode-1-starter-casting/10a8_07b4-FUN_10a8_07b4.asm",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -3978,7 +3980,7 @@
         "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 4, 5, 8, 9, 0x0b, 0x0c, 0x0e, 0x12 through 0x16, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
+        "1080:070a case 0x69 indices 3 through 0x23 except recovered indices 0, 1, 4, 5, 8, 9, 0x0b, 0x0c, 0x0e, 0x12 through 0x16, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "74631c4",
@@ -3996,7 +3998,8 @@
         "Index4 now reuses general Phase Door destination planning. Two held-out RNG states match native gameplay and RNG; only GDI stock-selection flags at 0x4140-0x4143 are excluded under the range-specific Tier C justification.",
         "Index5 now applies the native five-layer cap, +6 defense, text, duration10 type3 player effect and gated Shield animation through shared Shield count/insertion and animation rules. Four held-out states match gameplay state, logical records, messages and ordered RNG (992 draws); failed GetDC and producer-path coverage remain outside this callback validation.",
         "Index8 now shares the Detect Monsters resistance update and type93 expiry insertion across direct casting and the world callback. Four held-out resistance/queue layouts match native gameplay data, messages, logical heap and RNG; queued world-effect promotion and cached-floor resume are unverified.",
-        "Indices0x12..0x16 now reuse the shared resistance-slot arithmetic, type35..39 expiry insertion and healing animation RNG batch rule for all five native resistance callbacks. Five held-out slots across signed/cap inputs and animation gates match native (900 ordered draws); queued promotion, failed GetDC and direct-cast integration remain unverified."
+        "Indices0x12..0x16 now reuse the shared resistance-slot arithmetic, type35..39 expiry insertion and healing animation RNG batch rule for all five native resistance callbacks. Five held-out slots across signed/cap inputs and animation gates match native (900 ordered draws); queued promotion, failed GetDC and direct-cast integration remain unverified.",
+        "Index2 invokes native10a8:07b4 to enter the Light target prompt without consuming scheduler time. Managed callback writes the native target state, message and calendar boundary; the synthetic branch from the scheduler trace matches full gameplay state, logical records, message and RNG in test_world_effect_69_index_02_starts_light_target."
       ]
     },
     {
