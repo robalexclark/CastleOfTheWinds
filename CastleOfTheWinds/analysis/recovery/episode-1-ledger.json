@@ -3781,7 +3781,7 @@
         "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 9, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "13af949",
+      "lastVerifiedCommit": "3a6113c",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -3789,7 +3789,7 @@
         "Native 10a8:01e0 case0x1e calls world callback0x64 with 100 percent and minimum32. Four reserved health/animation strata match native full state, logical records, messages and RNG (600 ordered draws); the native word multiply wraps before percent division.",
         "Native 10a8:01e0 case0x1b calls world callback0x64 with 60 percent and minimum24. Four reserved health/animation strata match full native state, records, messages and RNG (600 ordered draws); the effect-free baseline verifies unsigned-word multiplication wrap.",
         "Index1 now routes to the shared 10a8:0f68 object-reveal rule; four held-out active/queued cases match native floor flags, messages, logical records and RNG (192 ordered draws).",
-        "Index0x1a now routes to callback0x7e and shared Rune initiation; the active callback matches native state, queue, message and RNG, while a held-out pending entry matches native queue promotion (97 ordered draws). Other callback indices remain guarded and unrecovered.",
+        "Index0x1a now routes to callback0x7e and shared Rune initiation; the active callback matches native state, queue, message and RNG, while a held-out queued entry is promoted and expires on the next step, also matching Rune state and RNG (146 ordered draws). Other callback indices remain guarded and unrecovered.",
         "Index9 now routes to the shared trap-detection rule from 10a8:1036; two held-out RNG states match native map flags, messages and ordered RNG (96 draws)."
       ]
     },
@@ -4443,9 +4443,10 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2ea22b4",
+      "lastVerifiedCommit": "3a6113c",
       "knownDivergences": [
-        "World-effect producer index0x1a now reaches the shared initiation rule; callback0x7f transition behavior remains separately tracked under e1-effect-127."
+        "World-effect producer index0x1a now reaches the shared initiation rule; callback0x7f transition behavior remains separately tracked under e1-effect-127.",
+        "Held-out world-effect index0x1a now covers both active execution and a queued callback promoted on one step then executed on the next; native and managed match player-expiry state, message, and ordered RNG."
       ]
     },
     {

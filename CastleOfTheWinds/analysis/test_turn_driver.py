@@ -2148,7 +2148,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_effect_69_index_01_reveals_floor_objects(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json').read_text())
-        self.assertEqual(reservation['status'], 'reserved')
+        self.assertEqual(reservation['status'], 'validated')
         source = self.traces[0]['before']; draws = 0
         for case in reservation['cases']:
             with self.subTest(case=case['id']):
@@ -2178,7 +2178,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_effect_69_index_1a_begins_rune_return(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json').read_text())
-        self.assertEqual(reservation['status'], 'reserved')
+        self.assertEqual(reservation['status'], 'validated')
         source = self.traces[0]['before']; draws = 0
         for case in reservation['cases']:
             with self.subTest(case=case['id']):
@@ -2197,18 +2197,21 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x1a, 0, 0)
                 state['data'] = data.hex()
-                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                native, managed = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
                 draws += len(native['randomDraws'])
-                after = bytes.fromhex(native['state']['data'])
                 if case['queued']:
-                    self.assertEqual(struct.unpack_from('<5H', after, 0x4de0), (1, 0x69, 0x1a, 0, 0))
-                    self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], 0)
-                else:
-                    self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], 1)
-                    duration, effect_type = struct.unpack_from('<HH', after, 0x4e1e)
-                    self.assertIn(duration, (1, 2)); self.assertEqual(effect_type, 127)
-                    self.assertTrue(native['messages'])
-        print(f"PASS held-out world-effect 0x69/index1a: active callback and pending-queue parity, {draws} ordered RNG draws.")
+                    promoted = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<5H', promoted, 0x4de0), (1, 0x69, 0x1a, 0, 0))
+                    native, managed = self.compare(
+                        dict(state=native['state'], input=dict(elapsed=case['elapsed'], stop=False)),
+                        dict(state=managed['state'], input=dict(elapsed=case['elapsed'], stop=False)))
+                    draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], 1)
+                duration, effect_type = struct.unpack_from('<HH', after, 0x4e1e)
+                self.assertIn(duration, (1, 2)); self.assertEqual(effect_type, 127)
+                self.assertTrue(native['messages'])
+        print(f"PASS held-out world-effect 0x69/index1a: active and two-step queued Rune initiation, {draws} ordered RNG draws.")
 
     def test_world_effect_69_index_09_reveals_traps(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json').read_text())

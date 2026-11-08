@@ -25,7 +25,7 @@
   "validation": {
     "status": "all-gameplay-comparisons-match",
     "casesPassed": 2,
-    "orderedRandomDraws": 97,
-    "result": "Native and managed match the active Rune initiation callback and pending queue promotion state, including gameplay data, logical records, messages and ordered RNG."
+    "orderedRandomDraws": 146,
+    "result": "Native and managed match active and two-step queued Rune initiation, including promoted world-effect callback, player-expiry tuple, messages and ordered RNG."
   }
 }

@@ -52,3 +52,5 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - 2026-11-08: Recovered Episode I world-effect callback index1 as the shared object-reveal rule and index0x1a as the shared Rune initiation rule. Held-out native/managed cases match active and pending queue behavior, map/gameplay state, messages and ordered RNG. Other type0x69 indices remain guarded under e1-effect-105.
 
 - 2026-11-08: Recovered Episode I world-effect callback index9 by routing it to the shared trap-detection rule from 10a8:1036. Two held-out RNG states match native map flags, messages and ordered RNG; other type0x69 indices remain guarded under e1-effect-105.
+
+- 2026-11-08: Extended the held-out Rune producer test through two scheduler steps. A queued world callback is first promoted into the current slot, then executes on the next step; native and managed match the Rune expiry tuple and ordered RNG, closing the earlier promotion-only coverage limitation.
