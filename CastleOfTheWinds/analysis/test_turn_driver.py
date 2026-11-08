@@ -2776,6 +2776,28 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
                 self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
 
+    def test_world_effect_69_queued_target_promotes_after_active_effect(self):
+        source = self.traces[0]['before']
+        for index in (2, 3, 6, 7, 13, 15, 16):
+            with self.subTest(index=index):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(source['data'])
+                for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4e1e, 0x508):
+                    struct.pack_into('<H', data, offset, 0)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x90, 0, 0, 0)
+                handle = state['nextHandle']; state['nextHandle'] += 2
+                struct.pack_into('<H', data, 0x4154, handle)
+                state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x69, index, 0, 0).hex()
+                state['data'] = data.hex()
+                first_native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertEqual(struct.unpack_from('<5H', bytes.fromhex(first_native['state']['data']), 0x4de0), (1, 0x69, index, 0, 0))
+                native, managed = self.compare(dict(state=first_native['state'], input=dict(elapsed=600, stop=False)))
+                after = bytes.fromhex(managed['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], index)
+                self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0x29)
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
+                self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
+
     def test_world_effect_69_target_phase_transition_refuses_atomically(self):
         for phase in (0, 2):
             with self.subTest(phase=phase):
