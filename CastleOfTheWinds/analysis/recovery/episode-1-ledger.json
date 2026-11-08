@@ -380,7 +380,9 @@
         "analysis/recovery/episode-1-effect-69-index-1a-held-out-reservation.json",
         "Runtime/WorldEffectQueue.cs",
         "analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json",
-        "analysis/recovery/episode-1-effect-69-index-0b-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-index-0b-held-out-reservation.json",
+        "analysis/recovery/episode-1-effect-69-index-04-held-out-reservation.json",
+        "Runtime/DungeonLevelResumeBuilder.cs"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -394,7 +396,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "fde90e6",
+      "lastVerifiedCommit": "ff0cdec",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -422,7 +424,8 @@
         "World-effect callback indices1 and0x1a now use shared object-reveal and Rune-initiation rules with held-out native parity; remaining world callback cases and arbitrary producers remain incomplete.",
         "World-effect callback index9 now routes to the shared trap-detection rule with held-out native parity.",
         "World callback index0x0b applies the shared levitation resistance update and player-expiry timer with native notice behavior.",
-        "World callback index0x0b applies the shared levitation resistance update and player-expiry timer with native notice behavior."
+        "World callback index0x0b applies the shared levitation resistance update and player-expiry timer with native notice behavior.",
+        "World callback index4 now routes through shared Phase Door destination planning for live and resumed floors; no-level-handler refusal is preflighted and atomic. Native GDI stock-selection bytes 0x4140-0x4143 remain a documented Tier C exclusion."
       ]
     },
     {
@@ -3776,7 +3779,9 @@
         "analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json",
         "evidence/ghidra/episode-1-starter-casting/10a8_116a-FUN_10a8_116a.c",
         "analysis/recovery/episode-1-effect-69-index-0b-held-out-reservation.json",
-        "Runtime/PlayerExpiryQueue.cs"
+        "Runtime/PlayerExpiryQueue.cs",
+        "evidence/ghidra/episode-1-phase-door/10a8_11bc-FUN_10a8_11bc.c",
+        "analysis/recovery/episode-1-effect-69-index-04-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -3785,10 +3790,10 @@
         "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 9, 0x0b, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
+        "1080:070a case 0x69 indices 2 through 0x23 except recovered indices 0, 1, 4, 9, 0x0b, 0x0c, 0x0e, 0x1a, 0x1b and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "fde90e6",
+      "lastVerifiedCommit": "ff0cdec",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -3799,7 +3804,8 @@
         "Index0x1a now routes to callback0x7e and shared Rune initiation; the active callback matches native state, queue, message and RNG, while a held-out queued entry is promoted and expires on the next step, also matching Rune state and RNG (146 ordered draws). Other callback indices remain guarded and unrecovered.",
         "Index9 now routes to the shared trap-detection rule from 10a8:1036; two held-out RNG states match native map flags, messages and ordered RNG (96 draws).",
         "Index0x0b now routes through the shared levitation resistance/expiry rule; two held-out cases match native notifications, signed resistance wrap, type62 player-expiry record and RNG (96 ordered draws).",
-        "Index0x0b now routes through the shared levitation resistance/expiry rule; two held-out cases match native notices, signed resistance wrap, type62 player-expiry record and RNG (96 ordered draws)."
+        "Index0x0b now routes through the shared levitation resistance/expiry rule; two held-out cases match native notices, signed resistance wrap, type62 player-expiry record and RNG (96 ordered draws).",
+        "Index4 now reuses general Phase Door destination planning. Two held-out RNG states match native gameplay and RNG; only GDI stock-selection flags at 0x4140-0x4143 are excluded under the range-specific Tier C justification."
       ]
     },
     {

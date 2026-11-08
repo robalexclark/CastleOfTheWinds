@@ -2254,6 +2254,26 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(native['messages'])
         print(f"PASS held-out world-effect 0x69/index0b: {len(reservation['cases'])} levitation strata, {draws} ordered RNG draws.")
 
+    def test_world_effect_69_index_04_uses_phase_door(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-04-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                original = bytes((data[0x4d1d], data[0x4d1c]))
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 4, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)),
+                                          allowed_data_differences=(0x4140, 0x4141, 0x4142, 0x4143))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertNotEqual((after[0x4d1d], after[0x4d1c]), original)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+        print(f"PASS held-out world-effect 0x69/index4: {len(reservation['cases'])} Phase Door destinations, {draws} ordered RNG draws.")
+
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

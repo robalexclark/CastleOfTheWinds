@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x04-phase-door",
+  "reservedAfterCommit": "a2d2828",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "effect-69-index-04-phase-door-seed-a",
+      "elapsed": 600,
+      "seed": 305419896
+    },
+    {
+      "id": "effect-69-index-04-phase-door-seed-b",
+      "elapsed": 600,
+      "seed": 2271560481
+    }
+  ],
+  "coverageTarget": "Compare native and managed world callback 0x69 index4 for destination selection, player position, map flags, RNG, scheduler effects, records and messages across distinct held-out RNG states.",
+  "reservedBeforeDifferential": true,
+  "comparisonExclusions": [
+    {
+      "tier": "C",
+      "range": "0x4140-0x4143",
+      "justification": "These two word flags track native GDI compatible-DC stock selection in 1058:1e92/1f08. They are process-local view state, not gameplay; only these four bytes are excluded."
+    }
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 2,
+    "orderedRandomDraws": 100,
+    "result": "Native and managed match Phase Door destination, player position, floor map, logical records, messages, scheduler state and ordered RNG across two held-out RNG states. Only the documented GDI stock-selection bytes differ."
+  }
+}

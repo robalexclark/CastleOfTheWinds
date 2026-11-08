@@ -58,3 +58,5 @@ Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10a
 - 2026-11-08: Recovered Episode I world-effect callback index0x0b as the shared levitation resistance and expiry rule. Two held-out cases match the fixed15-tick expiry, native notice, signed resistance wrap and ordered RNG; other type0x69 indices remain guarded under e1-effect-105.
 
 - 2026-11-08: Recovered Episode I world-effect callback index0x0b as the shared levitation resistance and expiry rule. Two held-out cases match the fixed15-tick expiry, native notice, signed resistance wrap and ordered RNG; other type0x69 indices remain guarded under e1-effect-105.
+
+- 2026-11-08: Recovered Episode I world-effect callback index4 through the existing general Phase Door planner. Two held-out RNG states match destination, floor map, gameplay state and RNG. Tier C excludes only DS:4140-4143, the original GDI compatible-DC stock selection flags from1058:1e92/1f08. Cached-floor resume receives the same handler; callers without level context refuse before mutation.

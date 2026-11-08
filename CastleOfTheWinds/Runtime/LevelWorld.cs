@@ -1105,8 +1105,10 @@ internal sealed class LevelWorld
     internal void UsePhaseDoorScroll()
     {
         WorldScheduler.RequireSupported(this, items);
-        ApplyPhaseDoorPlan(PlanPhaseDoor(ItemStore.Read32(Data, 0x4eb2)));
+        ApplyPhaseDoorEffect();
     }
+
+    void ApplyPhaseDoorEffect() => ApplyPhaseDoorPlan(PlanPhaseDoor(ItemStore.Read32(Data, 0x4eb2)));
 
     void ApplyPhaseDoorPlan((uint Random, PositionUpdate Position, byte[] Map) plan)
     {
@@ -1296,7 +1298,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {
@@ -2042,7 +2044,8 @@ internal sealed class LevelWorld
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock, RevealMap);
+                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock, RevealMap,
+                            ApplyPhaseDoorEffect);
                         World = World with { MapObjects = resumed };
                     }
                     else foreach (var obj in World.MapObjects.Values)
