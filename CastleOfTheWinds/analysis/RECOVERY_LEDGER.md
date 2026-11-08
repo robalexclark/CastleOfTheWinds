@@ -142,7 +142,7 @@ general: 117, captured-only: 25, stub: 20, not-started: 17
 | e1-effect-124 | 1080:070a | Effect callback case 0x7c | not-started | 1080:070a case 0x7c -> 1080:0cfa: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | 1080:070a case 0x7d -> 1080:0d08: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
-| e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a case 0x7f -> 1080:0d62: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |
 | e1-effect-129 | 1080:070a | Effect callback case 0x81 | general |  |
 | e1-effect-130 | 1080:070a | Effect callback case 0x82 | not-started | 1080:070a case 0x82 -> 1080:0e72: recover callback behavior and valid argument, mode and producer combinations. |

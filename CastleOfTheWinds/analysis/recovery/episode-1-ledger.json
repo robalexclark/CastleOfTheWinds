@@ -4446,19 +4446,23 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.c",
+        "Recovery/RuneOfReturnSelfTest.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "RuneOfReturnSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x7f -> 1080:0d62: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Managed live cache transitions currently cover generated floor3 to area2, area2 to cached floors5 and6, fixed floor8 to cached generated floor10, and generated floor10 to cached fixed floor9. Native full-state differential coverage across the callback selector and cache payload classes remains missing."
       ]
     },
     {
