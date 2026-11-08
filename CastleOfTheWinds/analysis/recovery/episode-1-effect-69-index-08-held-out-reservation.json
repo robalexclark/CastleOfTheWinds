@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "world-effect-0x69-index-0x08-detect-monsters",
   "reservedAfterCommit": "dc50293",
-  "status": "reserved-not-run",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
     {
@@ -76,5 +76,12 @@
   "limitations": [
     "The callback is tested from active current world-effect state; queued world-effect promotion and floor-resume paths are not yet covered.",
     "Native visibility drawing and window invalidation are presentation shims; RNG and gameplay state are compared."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 0,
+    "validatedByCommit": "9d64c39",
+    "result": "All four native and managed states match resistance arithmetic, notifications, current/pending type93 expiry records, allocation and world-effect completion. No RNG draws occur."
+  }
 }
