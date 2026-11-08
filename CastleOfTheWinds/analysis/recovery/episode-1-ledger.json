@@ -4432,7 +4432,7 @@
         "1080:070a/1098:0e20: native failure semantics for out-of-range group selectors and species IDs without templates."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "0f30f53",
       "knownDivergences": [
         "Weighted selection is implemented for both native factory-produced tuples (kind2/subtype2 and kind3/subtype7); group and explicit-species selector forms use the shared species selector and creature factory. The reserved weighted tuple matches native across nine cases (six spawns, 27 ordered RNG draws). Out-of-range group/species selectors remain explicitly guarded pending recovery of native failure semantics. Cache restoration and presentation-only MessageBox visuals are outside this callback proof."
       ]

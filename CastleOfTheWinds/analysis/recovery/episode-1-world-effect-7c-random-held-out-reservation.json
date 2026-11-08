@@ -101,6 +101,6 @@
     "managedComparison": "all-gameplay-comparisons-match",
     "nativeDriver": "analysis/turn_driver.py",
     "casesPassed": 9,
-    "validatedByCommit": "pending-code-commit"
+    "validatedByCommit": "0f30f53"
   }
 }
