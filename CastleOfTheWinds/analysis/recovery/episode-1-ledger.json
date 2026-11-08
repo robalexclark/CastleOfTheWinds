@@ -3505,17 +3505,19 @@
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "ExperienceFlowSelfTest"
+        "ExperienceFlowSelfTest",
+        "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1058:1398 spell-choice dialog and 1058:0bb0 continuation: resume world-effect ordering and the remaining scheduler phases after the pending choice."
+        "DungeonLevelResumeBuilder catch-up has no interactive continuation for the 1058:1398 spell-choice dialog; that cached-floor expiry path remains explicitly guarded.",
+        "Enumerate the native producer call sites for effect 0x67 and establish the reachable argument tuples."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "No-choice level awards use the shared experience, level-statistic, spell-cost and RNG rules; native differential covers two callback argument tuples and compares state, ordered messages and RNG draws.",
-        "A native level-up requiring spell choice refuses atomically before gameplay data or RNG changes; scheduler continuation after the dialog remains unrecovered.",
-        "Reachable producers and their argument tuples remain unaccounted for."
+        "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest checks the interactive continuation.",
+        "Native differential currently compares no-choice level awards across two callback argument tuples, including state, ordered messages and RNG draws; the interactive dialog continuation is checked against the managed boundary, not yet differentially against native.",
+        "The cached-floor catch-up path remains guarded, and reachable producers and their argument tuples are not fully enumerated."
       ]
     },
     {

@@ -8,7 +8,7 @@ internal static class WorldScheduler
     {
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
-        WorldEffectQueue.RequireSupported(data, items);
+        WorldEffectQueue.RequireSupported(data, items, canPauseExperience: true);
         PlayerExpiryQueue.RequireSupported(data, items);
         TimedDamageQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;
@@ -24,7 +24,7 @@ internal static class WorldScheduler
     }
 
     // shortcut: only recovered handlers and effect tuples run; add remaining AI/effects after their native traces.
-    public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity)
+    public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity, Action? afterResume = null)
     {
         if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
         byte[] data = world.World.Player.Data;
@@ -64,7 +64,7 @@ internal static class WorldScheduler
             calendar.Health = unchecked((short)Word(0x4cfc)); calendar.MaximumHealth = unchecked((short)Word(0x4cfe));
             calendar.Mana = unchecked((short)Word(0x4d00)); calendar.MaximumMana = unchecked((short)Word(0x4d02)); calendar.Flags = data[0x4eb7];
         }
-        ReadVitals(); bool resetPenalty = false;
+        ReadVitals(); bool resetPenalty = false; bool calendarSuspended = false;
         void PublishClock()
         {
             if (!resetPenalty) { data[0x4d28] = 0; resetPenalty = true; }
@@ -89,7 +89,8 @@ internal static class WorldScheduler
             else if (kind == SchedulerEvent.PlayerExpiry) { world.AdvancePlayerExpiry(value); ReadVitals(); }
             else if (kind == SchedulerEvent.WorldExpiry)
             {
-                calendar.Health = world.AdvanceWorldEffects(value, calendar.Health);
+                var result = world.AdvanceWorldEffects(value, calendar.Health);
+                calendar.Health = result.Health; calendarSuspended = result.Suspended;
                 calendar.MaximumHealth = unchecked((short)Word(0x4cfe));
                 calendar.Mana = unchecked((short)Word(0x4d00));
                 calendar.MaximumMana = unchecked((short)Word(0x4d02));
@@ -113,17 +114,22 @@ internal static class WorldScheduler
                 calendar.EntityCount = registry == 0 ? (ushort)0 : ItemStore.Word(items.Record(registry), 0);
             }
         }
+        void PublishState()
+        {
+            ItemStore.Put32(data, 0x3cfa, turn.Clock);
+            foreach (var entity in entities.Values)
+                if (items.Records.TryGetValue(entity.Id, out byte[]? raw)) ItemStore.Put32(raw, 14, entity.NextAction);
+            byte[] time = [calendar.Day, calendar.Hour, calendar.TenMinutes, calendar.Minute, calendar.FiveSeconds, calendar.Second, calendar.Fraction]; time.CopyTo(data, 0x4c52);
+            ItemStore.Put(data, 0x4cfc, unchecked((ushort)calendar.Health)); ItemStore.Put(data, 0x4d00, unchecked((ushort)calendar.Mana)); data[0x4eb7] = calendar.Flags;
+        }
         var result = SchedulerRules.Advance(turn, calendar, elapsed, stopOnActivity, Act, Nearby, Event,
             () =>
             {
                 var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 2);
                 ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
-            }, () => { });
-        ItemStore.Put32(data, 0x3cfa, turn.Clock);
-        foreach (var entity in entities.Values)
-            if (items.Records.TryGetValue(entity.Id, out byte[]? raw)) ItemStore.Put32(raw, 14, entity.NextAction);
-        byte[] time = [calendar.Day, calendar.Hour, calendar.TenMinutes, calendar.Minute, calendar.FiveSeconds, calendar.Second, calendar.Fraction]; time.CopyTo(data, 0x4c52);
-        ItemStore.Put(data, 0x4cfc, unchecked((ushort)calendar.Health)); ItemStore.Put(data, 0x4d00, unchecked((ushort)calendar.Mana)); data[0x4eb7] = calendar.Flags;
+            }, () => { }, () => calendarSuspended,
+            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume));
+        PublishState();
         return result;
     }
 }

@@ -48,6 +48,24 @@ public static class ExpiringEffectSelfTest
             foreach (var invocation in invocations) AppendRecord(expiry, invocation);
         }
         Require(Convert.ToHexStringLower(expiry.GetHashAndReset()) == "042e3f14956d593b2592f9074126a7d3037d79bb054858e74681c4206fd724d6", "Relative-delay expiry differs from native execution.");
+        var suspendedCurrent = new TimedEffect(2, 10, 0, 0, 0);
+        var suspendedPending = new List<TimedEffect> { new(3, 11, 0, 0, 0), new(0, 12, 0, 0, 0) };
+        var resumedInvocations = new List<ushort>();
+        bool suspensionUsed = false;
+        bool releasedAtPause = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, 10,
+            effect => resumedInvocations.Add(effect.Type), () => !suspensionUsed && (suspensionUsed = true),
+            false, out ushort remaining, out bool suspended, out bool resumeCurrent);
+        Require(suspended && !releasedAtPause && resumeCurrent && remaining == 8 && suspendedCurrent.Type == 11 && suspendedCurrent.Remaining == 3 &&
+            suspendedPending.Count == 1 && resumedInvocations.SequenceEqual(new ushort[] { 10 }), "Expiry suspension did not preserve the next relative delay.");
+        bool releasedAfterResume = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, remaining,
+            effect => resumedInvocations.Add(effect.Type));
+        Require(releasedAfterResume && resumedInvocations.SequenceEqual(new ushort[] { 10, 11, 12 }), "Expiry resume changed callback order or lost elapsed time.");
+        suspendedCurrent = new(1, 20, 0, 0, 0); suspendedPending = [new(0, 21, 0, 0, 0)]; resumedInvocations.Clear(); suspensionUsed = false;
+        _ = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, 1, effect => resumedInvocations.Add(effect.Type),
+            () => !suspensionUsed && (suspensionUsed = true), false, out remaining, out suspended, out resumeCurrent);
+        _ = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, remaining, effect => resumedInvocations.Add(effect.Type),
+            null, resumeCurrent, out _, out _, out _);
+        Require(resumedInvocations.SequenceEqual(new ushort[] { 20, 21 }), "Zero-delay expiry did not resume at the same timestamp.");
         var guarded = new TimedEffect(1, 2, 3, 4, 5);
         bool rejected = false;
         try { ExpiringEffectRules.Advance(ref guarded, [], 1, null!); } catch (ArgumentNullException) { rejected = true; }

@@ -7,9 +7,9 @@ internal static class WorldEffectQueue
 {
     const int QueuePointer = 0x4154, LocalEffect = 0x4de0, EntityList = 0x4eba;
 
-    internal static void RequireSupported(byte[] data, ItemStore items) => _ = Read(data, items);
+    internal static void RequireSupported(byte[] data, ItemStore items, bool canPauseExperience = false) => _ = Read(data, items, canPauseExperience);
 
-    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items)
+    static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, bool canPauseExperience = false)
     {
         if (data.Length < LocalEffect + 10) throw new ArgumentException("Expected the original world-effect state region.", nameof(data));
         TimedEffect current = Effect(data, LocalEffect); List<TimedEffect> pending = [];
@@ -22,7 +22,7 @@ internal static class WorldEffectQueue
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
         int progressionAwards = (current.Remaining != 0 && current.Type == 0x67 ? 1 : 0) + pending.Count(effect => effect.Type == 0x67);
-        if (progressionAwards != 0 && !ExperienceRules.CanAwardNextLevelsWithoutSpellChoice(data, progressionAwards))
+        if (!canPauseExperience && progressionAwards != 0 && !ExperienceRules.CanAwardNextLevelsWithoutSpellChoice(data, progressionAwards))
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
@@ -45,9 +45,11 @@ internal static class WorldEffectQueue
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
 
-    internal static (string[] Messages, short Health) Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null)
+    internal static (string[] Messages, short Health, bool Suspended, ushort RemainingElapsed, bool ResumeAtCurrent) Advance(byte[] data,
+        ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
+        Action<Action>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAtCurrent = false)
     {
-        var (current, pending) = Read(data, items); int previousCount = pending.Count; List<string> messages = [];
+        var (current, pending) = Read(data, items, awardNextLevel is not null); int previousCount = pending.Count; List<string> messages = [];
         byte[] definitions = image.Data(image.Segments[20]);
         Func<int> readAnimationClock = animationClock ?? (() => ClockCentiseconds(DateTime.Now));
         void AnimateRecovery()
@@ -61,6 +63,7 @@ internal static class WorldEffectQueue
             } while (SpellAnimationRules.Continue(start, readAnimationClock()));
             ItemStore.Put32(data, 0x4eb2, random);
         }
+        bool suspended; ushort remainingElapsed; bool hasResumableCurrent;
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
@@ -128,11 +131,13 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x67)
             {
-                ExperienceRules.AwardToNextLevelWithoutSpellChoice(data, request =>
+                Action<ExperienceRequest> notify = request =>
                 {
                     if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
                         messages.Add(ProgressionTextRecovery.Read(image, request));
-                });
+                };
+                if (awardNextLevel is null) ExperienceRules.AwardToNextLevelWithoutSpellChoice(data, notify);
+                else awardNextLevel(() => { });
                 health = unchecked((short)ItemStore.Word(data, 0x4cfc));
                 return;
             }
@@ -205,7 +210,7 @@ internal static class WorldEffectQueue
                 string phrase = OriginalTextRecovery.Read(image, text);
                 messages.Add(narrative[..token] + phrase + narrative[(token + 2)..]);
             }
-        });
+        }, hasPendingSpellChoice, resumeAtCurrent, out remainingElapsed, out suspended, out hasResumableCurrent);
         ushort handle = ItemStore.Word(data, QueuePointer);
         if (handle != 0 && previousCount != pending.Count)
         {
@@ -219,7 +224,7 @@ internal static class WorldEffectQueue
             }
         }
         Put(data, LocalEffect, current);
-        return (messages.ToArray(), health);
+        return (messages.ToArray(), health, suspended, remainingElapsed, hasResumableCurrent);
     }
 
     static int ClockCentiseconds(DateTime now) => ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;

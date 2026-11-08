@@ -78,6 +78,7 @@ public static class SelfTest
         Run("regression", nameof(TimedEffectSelfTest), () => TimedEffectSelfTest.Run(games));
         Run("regression", nameof(ResistanceEffectSelfTest), () => ResistanceEffectSelfTest.Run(games));
         Run("regression", nameof(ExpiringEffectSelfTest), () => ExpiringEffectSelfTest.Run(games));
+        Run("regression", nameof(WorldEffectContinuationSelfTest), () => WorldEffectContinuationSelfTest.Run(games));
         Run("regression", nameof(ShieldQueueSelfTest), () => ShieldQueueSelfTest.Run(games));
         Run("regression", nameof(ShieldSchedulerSelfTest), () => ShieldSchedulerSelfTest.Run(games));
         Run("regression", nameof(DungeonSchedulerSpawningSelfTest), () => DungeonSchedulerSpawningSelfTest.Run(games));

@@ -21,24 +21,40 @@ public static class SchedulerRules
 {
     public static SchedulerAdvance Advance(SchedulerTurnState turn, SchedulerState calendar, ushort elapsed, bool stopOnActivity,
         Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action<SchedulerEvent, ushort> invoke,
-        Func<ushort> randomTwo, Action notifyActivity)
+        Func<ushort> randomTwo, Action notifyActivity, Func<bool>? isSuspended = null, Action<Func<bool>>? onSuspended = null)
     {
         ArgumentNullException.ThrowIfNull(calendar); ArgumentNullException.ThrowIfNull(invoke);
         ArgumentNullException.ThrowIfNull(randomTwo); ArgumentNullException.ThrowIfNull(notifyActivity);
+        if ((isSuspended is null) != (onSuspended is null)) throw new ArgumentException("Suspension detection and continuation ownership must be supplied together.");
         ValidateCalendar(calendar);
         var result = SchedulerTurnRules.AdvanceEntities(turn, elapsed, stopOnActivity, act, nearby,
             () => invoke(SchedulerEvent.RefreshClock, 3));
         if (result.SkipCalendar) return new(result.Elapsed, result.Activity, result.NativeSuccess);
-        bool changed = AdvanceCalendar(calendar, result.Elapsed, invoke, randomTwo);
+        bool suspended = false;
+        Func<bool>? resumeCalendar = null;
+        bool changed = AdvanceCalendar(calendar, result.Elapsed, invoke, randomTwo, isSuspended,
+            onSuspended is null ? null : continuation => { suspended = true; resumeCalendar = continuation; });
         ushort activity = (ushort)(result.Activity | (changed ? 1 : 0));
-        if (activity != 0) notifyActivity();
-        return new(result.Elapsed, activity, activity == 0);
+        if (suspended)
+        {
+            if (onSuspended is null) throw new InvalidOperationException("A suspended scheduler requires a continuation owner.");
+            onSuspended!(() =>
+            {
+                bool resumedChanged = resumeCalendar!();
+                ushort resumedActivity = (ushort)(result.Activity | (resumedChanged ? 1 : 0));
+                if (resumedActivity != 0) notifyActivity();
+                return resumedActivity == 0;
+            });
+        }
+        else if (activity != 0) notifyActivity();
+        return new(result.Elapsed, activity, !suspended && activity == 0);
     }
 
     // Episode I 1058:0d73..0f36, after entity turns and the phase/death check.
     // shortcut: callbacks own the effect/recovery/spawn bodies; provide recovered effect/recovery/spawn bodies when integrating a live game.
     public static bool AdvanceCalendar(SchedulerState state, ushort elapsed,
-        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo)
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo, Func<bool>? isSuspended = null,
+        Action<Func<bool>>? onSuspended = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(invoke);
@@ -55,6 +71,18 @@ public static class SchedulerRules
         invoke(SchedulerEvent.PlayerExpiry, carry);
         invoke(SchedulerEvent.WorldExpiry, carry);
         bool changed = revision != state.QueueRevision;
+        if (isSuspended?.Invoke() == true)
+        {
+            if (onSuspended is null) throw new InvalidOperationException("A suspended calendar requires a continuation owner.");
+            onSuspended(() => ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo));
+            return changed;
+        }
+        return ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo);
+    }
+
+    static bool ContinueAfterWorldExpiry(SchedulerState state, ushort carry, bool changed,
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo)
+    {
         invoke(SchedulerEvent.SlowEffects, carry);
         if (state.Health < state.MaximumHealth)
         {

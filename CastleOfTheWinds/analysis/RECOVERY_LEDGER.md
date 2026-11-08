@@ -117,7 +117,7 @@ general: 115, captured-only: 20, stub: 19, not-started: 24
 | e1-effect-100 | 1080:070a | Effect callback case 0x64 | general |  |
 | e1-effect-101 | 1080:070a | Effect callback case 0x65 | general |  |
 | e1-effect-102 | 1080:070a | Effect callback case 0x66 | general |  |
-| e1-effect-103 | 1080:070a | World effect callback 0x67: award experience to next level | captured-only | 1058:1398 spell-choice dialog and 1058:0bb0 continuation: resume world-effect ordering and the remaining scheduler phases after the pending choice. |
+| e1-effect-103 | 1080:070a | World effect callback 0x67: award experience to next level | captured-only | DungeonLevelResumeBuilder catch-up has no interactive continuation for the 1058:1398 spell-choice dialog; that cached-floor expiry path remains explicitly guarded.; Enumerate the native producer call sites for effect 0x67 and establish the reachable argument tuples. |
 | e1-effect-104 | 1080:070a | World effect callback 0x68: native spell learning | captured-only | 1080:070a case 0x68 -> 1080:0b72: account for every reachable producer and its valid argument tuple. |
 | e1-effect-105 | 1080:070a | Effect callback case 0x69 | not-started | 1080:070a case 0x69 -> 1080:0b7e: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-106 | 1080:070a | Effect callback case 0x6a | not-started | 1080:070a case 0x6a -> 1080:0b8c: recover callback behavior and valid argument, mode and producer combinations. |
