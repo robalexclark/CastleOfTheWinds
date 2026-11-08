@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-zero-healing",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "effect-69-heal-low-health",
+      "health": 500,
+      "maximum": 1200,
+      "animation": false
+    },
+    {
+      "id": "effect-69-heal-near-maximum",
+      "health": 1118,
+      "maximum": 1200,
+      "animation": true
+    },
+    {
+      "id": "effect-69-heal-midrange",
+      "health": 800,
+      "maximum": 1000,
+      "animation": false
+    },
+    {
+      "id": "effect-69-heal-clamped",
+      "health": 1190,
+      "maximum": 1200,
+      "animation": true
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, records, messages and RNG for effect index0 across low, midrange, near-maximum and animation paths.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 792,
+    "result": "Native and managed full state, logical records, messages and RNG match across low-health, near-maximum, midrange and animation cases. A managed unsupported-index guard also refuses before state mutation."
+  }
+}

@@ -26,6 +26,9 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter != 0) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter != 0))
+            throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         return (current, pending);
     }
 
@@ -35,7 +38,7 @@ internal static class WorldEffectQueue
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x78 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x78 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -52,6 +55,8 @@ internal static class WorldEffectQueue
         Func<bool, string>? revealMap = null, Action? revealObjects = null)
     {
         var (current, pending) = Read(data, items, awardNextLevel is not null);
+        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter != 0)
+            throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if (revealMap is null && (current.Remaining != 0 && current.Type == 0x3a || pending.Any(effect => effect.Type == 0x3a)))
             throw new NotSupportedException("World map reveal requires an active level handler."); // recovery-guard: e1-world-expiry
         if (revealObjects is null && (current.Remaining != 0 && current.Type == 0x5c || pending.Any(effect => effect.Type == 0x5c)))
@@ -75,6 +80,8 @@ internal static class WorldEffectQueue
         bool suspended; ushort remainingElapsed; bool hasResumableCurrent;
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
+            // Native 10a8:01e0 case0 maps effect index0 to 1080:070a type0x64 (20%, minimum8).
+            if (effect.Type == 0x69) effect = effect with { Type = 0x64, Parameter = 20, Arg0 = 8 };
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
             if (effect.Type == 0x8f)
             {
