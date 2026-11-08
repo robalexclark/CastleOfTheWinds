@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-rune-return-expiry-selector-and-transition-call",
+  "reservedAfterCommit": "PENDING",
+  "status": "reserved",
+  "cases": [
+    {
+      "id": "return-from-start-to-highest-shallow-cache",
+      "sourceLevel": 0,
+      "cachedFloors": [
+        3,
+        6
+      ],
+      "expectedDestination": 6,
+      "expectedBlocker": false
+    },
+    {
+      "id": "return-from-shallow-dungeon-to-area-two",
+      "sourceLevel": 3,
+      "cachedFloors": [],
+      "expectedDestination": 2,
+      "expectedBlocker": false
+    },
+    {
+      "id": "return-from-area-two-to-highest-shallow-cache",
+      "sourceLevel": 2,
+      "cachedFloors": [
+        3,
+        5,
+        6
+      ],
+      "expectedDestination": 6,
+      "expectedBlocker": false
+    },
+    {
+      "id": "return-from-fixed-floor-to-highest-deep-cache",
+      "sourceLevel": 8,
+      "cachedFloors": [
+        10,
+        12,
+        20
+      ],
+      "expectedDestination": 20,
+      "expectedBlocker": false
+    },
+    {
+      "id": "return-from-deep-dungeon-to-fixed-floor-nine",
+      "sourceLevel": 15,
+      "cachedFloors": [
+        9,
+        10,
+        15
+      ],
+      "expectedDestination": 9,
+      "expectedBlocker": false
+    },
+    {
+      "id": "helm-blocks-expiry-before-transition",
+      "sourceLevel": 3,
+      "cachedFloors": [],
+      "expectedDestination": null,
+      "expectedBlocker": true
+    }
+  ],
+  "coverageTarget": "Execute native use and expiry on fresh inputs; compare destination selector, message, pending flag, active-effect clearing, transition arguments, RNG and clock. Then compare managed public transition against native gameplay state, retaining a documented limitation if the native shim cannot execute cache restoration.",
+  "policy": "Commit this reservation before running the differential or changing gameplay rules. On mismatch, replace the corpus before modifying the selector or transition behavior.",
+  "knownHarnessLimit": "The current Unicorn harness intercepts 1050:0494, records its arguments, and sets only the level word. It does not execute native cache loading or floor restoration."
+}
