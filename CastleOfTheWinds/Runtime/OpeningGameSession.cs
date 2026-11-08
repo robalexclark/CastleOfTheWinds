@@ -1105,7 +1105,10 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1004 + ((item[1] - 34) & 3) && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == (item[1] < 38 ? 0xfffcu : 4u) &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == (item[1] < 38 ? 4u : 1u) && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("02049001000000005402110069100000050000000000"));
+    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 4 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 5 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static readonly byte[] LevitationPotion = [0x01,0x01,0x90,0x01,0,0,0,0,0x54,0x02,0x32,0,0x3e,0x90,0x78,0,0xff,0xff,0,0,0,0,
         0x3e,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
     static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);

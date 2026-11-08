@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-shield-scroll-use-properties",
+  "reservedAfterCommit": "b0b81cb",
+  "status": "validated",
+  "cases": [
+    {
+      "id": "shield-scroll-subtype4-noncanonical-value",
+      "factory": "native 1070:07c2 mode64 kind2 subtype4",
+      "value": 305419896,
+      "rule": "Preserve the generated item type, subtype, flags and effect entry; vary only the stored 32-bit value before native 1068:1522 use."
+    }
+  ],
+  "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
+  "validation": {
+    "implementationCommit": "pending",
+    "result": "The native 1068:1522 trace accepted the reserved value. The public managed session used the value-varied factory item and matched shield effect, animation gate, message, identification, consumption, 100-unit time and RNG."
+  }
+}

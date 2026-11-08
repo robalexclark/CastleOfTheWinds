@@ -67,7 +67,10 @@ public static class HealingItemUseSelfTest
             bool detectTraps = (kind, subtype) is (1, 8) or (2, 9);
             bool mapScroll = (kind, subtype) is (2, 18) or (2, 38);
             bool detectMonstersScroll = (kind, subtype) == (2, 8), detectMonsters = (kind, subtype) is (1, 4) or (2, 8);
-            bool shieldScroll = (kind, subtype) == (2, 4) && MatchesExceptKnowledgeBit(item, Convert.FromHexString("02049001000000005402110069100000050000000000"));
+            bool shieldScroll = item.Length == 22 && kind == 2 && subtype == 4 && item[8] == 0x54 && (item[9] & ~2) == 0 &&
+                item[10] == 0x11 && item[11] == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(12)) == 0x1069 &&
+                BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(14)) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(16)) == 5 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(18)) == 0;
             bool phaseDoorScroll = kind == 2 && subtype == 6 && IsPhaseDoorScroll(item);
             bool runeReturnScroll = kind == 2 && subtype == 10 && IsRuneOfReturnScroll(item);
             bool learningScroll = kind == 2 && subtype == 1;
@@ -309,7 +312,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 161) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Map scroll cases are missing.");
+        if (count != 162) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map scroll cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1516,6 +1519,7 @@ public static class HealingItemUseSelfTest
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
         uint factoryRandom = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 4, 2, 0), definitions, spells, ref factoryRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
         var before = session.Snapshot(); byte knowledge = session.Data[0x3d7c]; uint randomBefore = ItemStore.Read32(session.Data, 0x4eb2);
         ushort actionCost = ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));

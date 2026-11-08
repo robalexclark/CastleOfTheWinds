@@ -138,6 +138,7 @@ cases.extend((2, 9, 45, 45, None, None, trap_case) for trap_case in trap_cases)
 cases.append((2, 9, 45, 45, None, None, dict(trap_cases[0], knowledgeByte=0)))
 cases.extend((1, subtype, 45, 45, None, None) for subtype in range(30, 34))
 cases.extend([(2, 4, 45, 45, None, None, 0), (2, 4, 45, 45, None, None, 5)])
+cases.append((2, 4, 45, 45, None, None, dict(itemValue=0x12345678)))
 terrain = segments[20]['original']
 class_two_terrain = next(tile for tile in range(256) if terrain[0x10d + tile * 4] & 0x7f == 2)
 trap_terrain = next(tile for tile in range(256) if terrain[0x10f + tile * 4] == 11)
