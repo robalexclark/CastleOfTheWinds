@@ -246,14 +246,14 @@
         "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "70db6cf",
+      "lastVerifiedCommit": "2d32e62",
       "knownDivergences": [
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
         "Held-out creature-melee continuation verifies native and managed insertion of one slow type32 record and its expiration through a 600-unit scheduler advance; both preserve player health in this case. This does not prove all producer combinations.",
         "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
-        "A 12-case reserved native/managed matrix passes for fast, slow and overlapping lists, both supported callback types, compaction/expiry, retained entries, signed damage limits, death, four difficulty values and varied seeds. It uses level-two actor scaffolding and synthetic valid queue entries; other producer and floor combinations remain open.",
+        "A 12-case reserved native/managed matrix passes for fast, slow and overlapping lists, both supported callback types, compaction/expiry, retained entries, signed damage limits, four difficulty values and varied seeds. It does not assert that every fixture reaches the death transition. It uses level-two actor scaffolding and synthetic valid queue entries; other producer and floor combinations remain open.",
         "Compacted native timed queues retain stale bytes beyond the live count. Differential comparison excludes only that capacity tail while requiring matching count, capacity, live entries and record length."
       ]
     },
