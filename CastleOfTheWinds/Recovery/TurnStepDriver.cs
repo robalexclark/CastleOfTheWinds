@@ -58,7 +58,8 @@ internal static class TurnStepDriver
                 if (!records.TryGetValue(playerHandle, out byte[]? inventory)) throw new InvalidDataException("Unresolved player inventory record.");
                 bool subtract = input.GetProperty("subtract").GetBoolean();
                 byte[] item = new byte[22]; item[0] = 6; item[8] = 3; item[10] = 1;
-                ItemStore.Put(item, 12, 0x0c39); ItemStore.Put(item, 16, input.GetProperty("parameter").GetUInt16());
+                ushort type = input.TryGetProperty("type", out var effectType) ? effectType.GetUInt16() : (ushort)57;
+                ItemStore.Put(item, 12, (ushort)(0x0c00 | type)); ItemStore.Put(item, 16, input.GetProperty("parameter").GetUInt16());
                 ItemStore.Put(item, 18, input.GetProperty("arg0").GetUInt16()); ItemStore.Put(item, 20, input.GetProperty("arg1").GetUInt16());
                 ushort[] notices = EquipmentRules.ApplyPlain(2, item, data, inventory, !subtract);
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).ToArray(), draws, evidenceReads);

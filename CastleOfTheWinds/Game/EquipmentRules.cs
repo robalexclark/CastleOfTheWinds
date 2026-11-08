@@ -83,6 +83,8 @@ public static class EquipmentRules
                     BinaryPrimitives.WriteUInt16LittleEndian(player[0x4d26..], (ushort)(count - 1));
                 }
             }
+            else if (effect.Kind is 25 or 26)
+                CombatBonusRules.Apply(player, effect.Kind, effect.Reverse != 0);
             else if (effect.Kind == 13)
             {
                 Put(player, 0x90, effect.Reverse == 0 ? effect.Arg1 : (ushort)2);
@@ -107,7 +109,7 @@ public static class EquipmentRules
         for (int index = 0; index < (item[10] & 15); index++)
         {
             ushort word = BinaryPrimitives.ReadUInt16LittleEndian(item[(12 + index * 10)..]);
-            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 56 or 57)))
+            if ((word & (activate ? 0x400 : 0x800)) != 0 && ((word & 0x8000) != 0 || (word & 0x3ff) is not (13 or 14 or 25 or 26 or 56 or 57)))
                 return false;
         }
         return true;

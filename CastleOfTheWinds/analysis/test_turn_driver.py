@@ -935,6 +935,49 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + delta) & 0xffffffff)
                 self.assertIn('You feel burdened' if not subtract else 'You feel lighter', native['messages'][0])
 
+    def test_equipment_combat_callbacks_add_and_remove_native_rows(self):
+        rows = {25: ((0x0100, 0x0202, 0), (2, 0x0303, 0), (0x20, 0x0404, 0)),
+                26: ((4, 0x0303, 0),)}
+        for effect_type, additions in rows.items():
+            state = dict(self.traces[0]['before'])
+            data = bytearray.fromhex(state['data'])
+            struct.pack_into('<H', data, 0x4d26, 1)
+            struct.pack_into('<HHH', data, 0x4d70, 0x7777, 0x6666, 0x5555)
+            state['data'] = data.hex()
+            native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                input=dict(type=effect_type, subtract=False, parameter=0x1234, arg0=0xabcd, arg1=0x9876)))
+            after = bytes.fromhex(native['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], 1 + len(additions))
+            self.assertEqual([struct.unpack_from('<HHH', after, 0x4d70 + i * 6) for i in range(1 + len(additions))],
+                             [(0x7777, 0x6666, 0x5555), *additions])
+            self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        initial = ((0x0100, 0x0202, 0), (2, 0x0303, 0), (0x20, 0x0404, 0), (0x7777, 0x8888, 0x9999))
+        struct.pack_into('<H', data, 0x4d26, 4)
+        for i, row in enumerate(initial): struct.pack_into('<HHH', data, 0x4d70 + i * 6, *row)
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+            input=dict(type=25, subtract=True, parameter=0, arg0=0, arg1=0)))
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], 1)
+        self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), initial[3])
+        self.assertEqual(native['nativeEffectDispatches'], [25])
+
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        initial = ((0x7777, 0x8888, 0x9999), (4, 0x0303, 0), (0x5555, 0x6666, 0x7777))
+        struct.pack_into('<H', data, 0x4d26, 3)
+        for i, row in enumerate(initial): struct.pack_into('<HHH', data, 0x4d70 + i * 6, *row)
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+            input=dict(type=26, subtract=True, parameter=0, arg0=0, arg1=0)))
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], 2)
+        self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), initial[0])
+        self.assertEqual(native['nativeEffectDispatches'], [26])
+
     def test_mixed_timed_queue_preserves_native_tick_order(self):
         for pointer, elapsed in ((0x506, 10), (0x504, 1200)):
             state = dict(self.traces[0]['before'])

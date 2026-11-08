@@ -292,7 +292,10 @@ def step(request):
         if any(type(value) is not int or not 0 <= value <= 65535 for value in args):
             raise ValueError('Invalid equipment effect words')
         parameter, arg0, arg1 = args
-        env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, 57])
+        effect_type = inputs.get('type', 57)
+        if type(effect_type) is not int or effect_type not in (25, 26, 57):
+            raise ValueError('Unsupported equipment effect type')
+        env['call'](17, 0x070a, [0, int(inputs['subtract']), arg0, arg1, parameter, effect_type])
     else:
         raise ValueError('Unknown step operation')
     if len(native_spell_choices) != len(scripted_spell_choices):
@@ -307,7 +310,8 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
+    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,

@@ -39,8 +39,8 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-effect-22 | 1080:070a | Effect callback case 0x16 | general |  |
 | e1-effect-23 | 1080:070a | Effect callback case 0x17 | general |  |
 | e1-effect-24 | 1080:070a | Effect callback case 0x18 | general |  |
-| e1-effect-25 | 1080:070a | Effect callback case 0x19 | captured-only | 1080:070a case 0x19 mode-1 direct removal of bonus rows keyed by 0x0100, 0x0002 and 0x0020, including producer and caller integration outside ordinary player-expiry mode-0 dispatch. |
-| e1-effect-26 | 1080:070a | Effect callback case 0x1a | captured-only | 1080:070a case 0x1a mode-1 direct removal of combat row keyed by 0x0004, including producer and caller integration outside ordinary player-expiry mode-0 dispatch. |
+| e1-effect-25 | 1080:070a | Effect callback case 0x19 | captured-only | Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x19; the shared expiry and ordinary equipment callers now implement both callback modes. |
+| e1-effect-26 | 1080:070a | Effect callback case 0x1a | captured-only | Connect and verify every native scheduled equipment producer/caller tuple that dispatches type 0x1a; the shared expiry and ordinary equipment callers now implement both callback modes. |
 | e1-effect-27 | 1080:070a | Effect callback case 0x1b | general |  |
 | e1-effect-28 | 1080:070a | Effect callback case 0x1c | general |  |
 | e1-effect-29 | 1080:070a | Effect callback case 0x1d | general |  |

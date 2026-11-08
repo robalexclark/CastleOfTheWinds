@@ -52,12 +52,7 @@ internal static class PlayerExpiryQueue
         ushort[] values = [effect.Remaining, effect.Type, effect.Parameter, effect.Arg0, effect.Arg1];
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
-    static void AppendCombatBonus(byte[] data, ushort mask, ushort hitBonus, ushort damageBonus)
-    {
-        int count = ItemStore.Word(data, 0x4d26), offset = unchecked((ushort)(0x4d70 + count * 6));
-        ItemStore.Put(data, offset, mask); ItemStore.Put(data, offset + 2, hitBonus); ItemStore.Put(data, offset + 4, damageBonus);
-        ItemStore.Put(data, 0x4d26, unchecked((ushort)(count + 1)));
-    }
+    internal static void ApplyCombatCallback(byte[] data, ushort type, bool remove) => CombatBonusRules.Apply(data, type, remove);
     internal static int CountShields(byte[] data, ItemStore items)
     {
         return CountShields(data, items, 0x4e1e, 0x4ce6);
@@ -180,16 +175,12 @@ internal static class PlayerExpiryQueue
             }
             else if (effect.Type == 14)
             {
-                AppendCombatBonus(data, effect.Parameter, effect.Arg0, effect.Arg1);
+                CombatBonusRules.ApplyCustom(data, effect.Parameter, effect.Arg0, effect.Arg1);
             }
             else if (effect.Type == 25)
-            {
-                AppendCombatBonus(data, 0x0100, 0x0202, 0);
-                AppendCombatBonus(data, 2, 0x0303, 0);
-                AppendCombatBonus(data, 0x0020, 0x0404, 0);
-            }
+                CombatBonusRules.Apply(data, effect.Type, remove: false);
             else if (effect.Type == 26)
-                AppendCombatBonus(data, 4, 0x0303, 0);
+                CombatBonusRules.Apply(data, effect.Type, remove: false);
             else if (Shield(effect))
             {
                 if (shieldText is null)
