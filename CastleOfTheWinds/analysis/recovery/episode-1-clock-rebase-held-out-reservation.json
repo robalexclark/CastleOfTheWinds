@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "scheduler-clock-rebase",
   "reservedAfterCommit": "4111eb1",
-  "status": "reserved-not-run",
+  "status": "validated",
   "seeds": [
     13588368,
     236307562,
@@ -149,5 +149,14 @@
   "coverageTarget": "Twelve fresh seeds cover all 12 floor3-5 x difficulty0-3 combinations and all three fresh character builds; compare gameplay state, logical records, messages and ordered RNG draws through native and managed scheduler.",
   "limitations": [
     "Synthetic near-rebase clocks are injected into native-generated floor states; this validates the calendar normalization branch, not multi-day campaign progression."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 12,
+    "randomDraws": 0,
+    "validatedByCommit": "d88fe54",
+    "limitations": [
+      "All12 floor/difficulty/build strata match complete native/managed gameplay data, logical records, messages and ordered RNG draws. This near-rebase case has no actor turns and consequently no RNG draws; it does not validate midnight or long-campaign rollover."
+    ]
+  }
 }

@@ -48,7 +48,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c72d192",
+      "lastVerifiedCommit": "d88fe54",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -76,7 +76,7 @@
         "The native constructor accepts reserved seeds/builds only when explicitly marked held-out-validation; ordinary development construction still refuses all reserved inputs.",
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
-        "A twelve-case reserved clock-rebase differential injects near-0xfffff000 time into native-constructed floors; validation is pending. This targets the 0x1000 normalization branch and does not establish ordinary midnight or long-campaign clock behavior."
+        "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior."
       ]
     },
     {
