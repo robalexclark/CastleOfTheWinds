@@ -6,8 +6,8 @@
     "evidence": 492,
     "all": 492
   },
-  "defaultBaselineSeconds": 62.719,
+  "defaultBaselineSeconds": 60.337,
   "fullBaselineSeconds": 390.952,
   "headroomPercent": 25,
-  "notes": "Measured on 2026-11-08 after the current Release suite changes: default 62.719 seconds (230 groups); combined all suite 390.952 seconds (273.843 seconds managed plus 116.534 seconds native differential, 232 managed groups plus 80 native tests). Limits provide at least 25% headroom, rounded up."
+  "notes": "Measured on 2026-11-08 at baseline-20261108 (checkpoint 3dc398a): default 60.337 seconds (230 groups), Release build 0 warnings and 0 errors. Prior full-suite baseline: 390.952 seconds (273.843 seconds managed plus 116.534 seconds native differential, 232 managed groups plus 80 native tests). Limits provide at least 25% headroom, rounded up."
 }
