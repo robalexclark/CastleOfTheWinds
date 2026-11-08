@@ -1,16 +1,21 @@
 {
-  "commit": "bf2cb01b946c5eec60dab42620a93aa8cd11889b",
-  "tag": "baseline-20261108.4",
+  "commit": "d3d78d18a9ff4dc9345387e5b9120390924bbd01",
+  "tag": "baseline-20261108.6",
   "configuration": "Release",
   "warnings": 0,
   "errors": 0,
   "suiteExitCode": 0,
   "passGroups": 232,
   "nativeDriverTests": null,
-  "wallClockSeconds": 276.356,
+  "wallClockSeconds": 268.873,
   "suiteCommand": "dotnet run --no-build -c Release -- --self-test --suite all",
   "defaultSuitePassGroups": 230,
-  "defaultSuiteSeconds": 66.110,
+  "defaultSuiteSeconds": 61.979,
   "defaultSuiteBudgetSeconds": 90,
-  "note": "Release build: 0 warnings and 0 errors. The managed all suite passed 232 groups in 276.356 seconds; native-driver batches were not run. The default suite passed 230 groups in 66.110 seconds. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
+  "productionAudit": {
+    "syntacticAdmissionEvidenceCandidateLines": 5295,
+    "productionRefusalStatements": 1037,
+    "ratchetScope": "mechanical no-growth candidate inventory; full semantic admission and guard audit remains incomplete"
+  },
+  "note": "Release build: 0 warnings and 0 errors. The managed all suite passed 232 groups in 268.873 seconds; native-driver batches were not run. The default suite passed 230 groups in 61.979 seconds, within the 90-second budget. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
 }
