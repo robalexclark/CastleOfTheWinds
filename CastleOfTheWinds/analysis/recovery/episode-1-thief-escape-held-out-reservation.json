@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "thief-escape-placement",
+  "reservedAfterCommit": "b0894e1",
+  "status": "reserved-not-run",
+  "sourceScenario": "escape-and-arm-cooldown",
+  "inputDefinition": "Existing native before-state from entity-thief-handler-episode-1.json.gz, with only the RNG seed at DS:4eb2 varied.",
+  "coverageTarget": "12 distinct unexecuted RNG seeds on a valid adjacent due Thief escape state; compare full gameplay state, logical records, messages and ordered RNG draws.",
+  "cases": [
+    {
+      "id": "thief-escape-01",
+      "seed": 253635900
+    },
+    {
+      "id": "thief-escape-02",
+      "seed": 324508639
+    },
+    {
+      "id": "thief-escape-03",
+      "seed": 610839776
+    },
+    {
+      "id": "thief-escape-04",
+      "seed": 826366246
+    },
+    {
+      "id": "thief-escape-05",
+      "seed": 655894552
+    },
+    {
+      "id": "thief-escape-06",
+      "seed": 2779096485
+    },
+    {
+      "id": "thief-escape-07",
+      "seed": 1515870810
+    },
+    {
+      "id": "thief-escape-08",
+      "seed": 3221344269
+    },
+    {
+      "id": "thief-escape-09",
+      "seed": 3490578157
+    },
+    {
+      "id": "thief-escape-10",
+      "seed": 3134984190
+    },
+    {
+      "id": "thief-escape-11",
+      "seed": 195948557
+    },
+    {
+      "id": "thief-escape-12",
+      "seed": 4276949556
+    }
+  ]
+}
