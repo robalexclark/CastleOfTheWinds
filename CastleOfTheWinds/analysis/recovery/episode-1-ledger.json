@@ -5601,7 +5601,7 @@
       ],
       "status": "captured-only",
       "dependencies": [
-      "e1-effect-57"
+        "e1-effect-57"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
@@ -5620,12 +5620,12 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "Differentially recover equip/unequip producer tuples from Episode I ring and boot factories across their real effect records, compatible ring-slot choices, curse flags and remaining scheduled/other callbacks; current public slot coverage proves empty-effect ring/boot records and a factory belt container."
+        "Differentially recover the complete 1068:134c/1422 producer matrix across native Episode I kind13/kind14 factory subtypes, enchantments, curse flags, compatible ring-slot choices and remaining scheduled/other callbacks; current session test covers mode-2 factory-produced ring and boot records, two ring destinations, and belt container transfer but does not establish the full native matrix."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where their behavior is recovered. Public session checks ring slots3/8, boots9, belt4, and several callback families. Native ring/boot producer tuples, slot selection under all occupied/curse states, and remaining callbacks are still open."
+        "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where recovered. Public session checks ring slots3/8, boots9, belt4, and factory-produced kind13 ring and kind14 boot records. Native producer equivalence across all subtypes, enchantments, curse states, occupied-slot choices and remaining callbacks is still open."
       ]
     }
   ]

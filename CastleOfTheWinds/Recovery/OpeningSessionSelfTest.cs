@@ -250,6 +250,7 @@ public static class OpeningSessionSelfTest
         byte[] NewItem(byte kind, byte subtype)
         {
             if (kind == 15) return ContainerFactoryRules.CreateEmpty(new(32, subtype, kind, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            if (kind is 13 or 14) return EffectItemFactoryRules.Create(new(2, subtype, kind, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
             byte[] item = new byte[22]; item[0] = kind; item[1] = subtype; item[8] = 3; item[9] = 1; return item;
         }
         ushort Add(byte kind, byte subtype)
