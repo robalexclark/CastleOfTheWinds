@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x0c-clear-poison",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "effect-69-index-0c-clears-both-lists",
+      "fast": [
+        [
+          1,
+          32,
+          7,
+          0,
+          0
+        ]
+      ],
+      "slow": [
+        [
+          9,
+          32,
+          3,
+          0,
+          0
+        ]
+      ],
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-0c-keeps-other-effects",
+      "fast": [
+        [
+          1,
+          144,
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          32,
+          5,
+          0,
+          0
+        ]
+      ],
+      "slow": [
+        [
+          3,
+          32,
+          6,
+          0,
+          0
+        ],
+        [
+          4,
+          144,
+          7,
+          8,
+          9
+        ]
+      ],
+      "animation": true
+    },
+    {
+      "id": "effect-69-index-0c-clears-repeated-poison",
+      "fast": [
+        [
+          1,
+          32,
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          32,
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          32,
+          3,
+          0,
+          0
+        ]
+      ],
+      "slow": [],
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-0c-no-poison-entry",
+      "fast": [
+        [
+          5,
+          144,
+          0,
+          0,
+          0
+        ]
+      ],
+      "slow": [],
+      "animation": false
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, logical records, messages and RNG while clearing type32 entries from fast and slow lists, retaining other list entries and exercising animation.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 300,
+    "result": "Native and managed match gameplay state, logical queue identity/count/live entries, messages and RNG across both queue lists, retained type0x90 entries, absent poison and animation. The existing narrow exception for stale bytes past timed-list count applies to retained queue records."
+  }
+}

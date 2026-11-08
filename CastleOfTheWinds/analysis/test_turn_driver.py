@@ -54,7 +54,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=()):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=()):
         global DENY_EVIDENCE_WRITES
         DENY_EVIDENCE_WRITES = True
         try:
@@ -75,7 +75,16 @@ class TurnDriverTest(unittest.TestCase):
                              {index: (native_data[index], managed_data[index]) for index in data_differences})
         for handle in set(native['state']['records']) | set(managed['state']['records']):
             if handle not in allowed_freed_records:
-                self.assertEqual(native['state']['records'].get(handle), managed['state']['records'].get(handle), handle)
+                native_record = native['state']['records'].get(handle)
+                managed_record = managed['state']['records'].get(handle)
+                if handle in allowed_timed_tail_records and native_record is not None and managed_record is not None:
+                    native_record = bytes.fromhex(native_record); managed_record = bytes.fromhex(managed_record)
+                    count, capacity = struct.unpack_from('<HH', native_record)
+                    self.assertEqual(struct.unpack_from('<HH', managed_record), (count, capacity), handle)
+                    self.assertEqual(len(native_record), len(managed_record), handle)
+                    self.assertEqual(native_record[:4 + count * 10], managed_record[:4 + count * 10], handle)
+                else:
+                    self.assertEqual(native_record, managed_record, handle)
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
@@ -2064,6 +2073,46 @@ class TurnDriverTest(unittest.TestCase):
         result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
         self.assertIn('World-effect callback 0x69 index needs additional integration', result['unsupported'])
         self.assertEqual(result['state'], before)
+
+    def test_world_effect_69_index_0c_clears_timed_poison(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                data[0x4c57:0x4c59] = bytes((4, 9))
+                struct.pack_into('<H', data, 0x4eba, 0)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x0c, 0, 0)
+                data[0xb6] = int(case['animation'])
+                timed_handles = []
+                for pointer, entries in ((0x506, case['fast']), (0x504, case['slow'])):
+                    if not entries:
+                        continue
+                    handle = state['nextHandle']
+                    state['nextHandle'] += 2
+                    timed_handles.append(str(handle))
+                    struct.pack_into('<H', data, pointer, handle)
+                    state['records'][str(handle)] = (struct.pack('<HH', len(entries), len(entries)) + b''.join(
+                        struct.pack('<5H', *entry) for entry in entries)).hex()
+                state['data'] = data.hex()
+                input_state = dict(elapsed=600, stop=False)
+                if case['animation']:
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_timed_tail_records=timed_handles)
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                for pointer in (0x506, 0x504):
+                    handle = struct.unpack_from('<H', after, pointer)[0]
+                    if handle:
+                        record = bytes.fromhex(native['state']['records'][str(handle)])
+                        count = struct.unpack_from('<H', record)[0]
+                        self.assertNotIn(32, [struct.unpack_from('<H', record, 6 + index * 10)[0] for index in range(count)])
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out world-effect 0x69/index0c: 4 queue layouts, {draws} ordered RNG draws, native/managed parity.")
 
     def test_world_effect_6a_drains_experience_to_native_threshold(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-6a-held-out-reservation.json').read_text())
