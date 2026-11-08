@@ -343,6 +343,45 @@ class TurnDriverTest(unittest.TestCase):
                     cases += 1
         self.assertGreaterEqual(cases, len(species))
 
+    def test_shipped_melee_descriptors_match_across_generated_valid_player_states(self):
+        native = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
+        code = native['segments'][19]['original']
+        species_count = struct.unpack_from('<H', code, 0x99c + 16 * 2)[0] + struct.unpack_from('<H', code, 0x276 + 16 * 2)[0]
+        base = self.traces[0]['before']
+        variants = ((1, 1, 0, -1, 0, 20, 20), (0x7fff, 0x7fff, 0x7fff, 1, 3, 42, 42))
+        cases = 0
+        for species in range(species_count):
+            pointer = struct.unpack_from('<H', code, 0xa96 + species * 2)[0]
+            if not pointer: continue
+            length = 34 + code[pointer + 18] * 4
+            template = bytes(code[pointer:pointer + length])
+            for descriptor_index in range(template[18]):
+                descriptor = template[34 + descriptor_index * 4:38 + descriptor_index * 4]
+                for variant_index, (health, max_health, defense, resistance, difficulty, player_x, player_y) in enumerate(variants):
+                    with self.subTest(species=species, descriptor=descriptor_index, variant=variant_index):
+                        state = dict(base)
+                        state['records'] = dict(base['records'])
+                        actor = state['nextHandle']
+                        state['nextHandle'] += 2
+                        entity = bytearray(template)
+                        struct.pack_into('<H', entity, 28, actor)
+                        rolls = struct.unpack_from('<H', entity, 4)[0]
+                        actor_health = struct.unpack_from('<H', entity, 2)[0] + (rolls * (5 if variant_index else 0))
+                        struct.pack_into('<HH', entity, 2, actor_health, actor_health)
+                        state['records'][str(actor)] = entity.hex()
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<I', data, 0x4eb2, 0xffffffff if variant_index == 0 else 0x12345678)
+                        struct.pack_into('<HH', data, 0x4cfc, health, max_health)
+                        struct.pack_into('<h', data, 0x4d0e, defense)
+                        struct.pack_into('<H', data, 0x4c60, difficulty)
+                        data[0x4d1d], data[0x4d1c] = player_x, player_y
+                        for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                        state['data'] = data.hex()
+                        self.compare(dict(operation='creature-melee', state=state,
+                            input=dict(actor=actor, descriptor=descriptor.hex(), charge=False)))
+                        cases += 1
+        self.assertEqual(cases, 192)
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
