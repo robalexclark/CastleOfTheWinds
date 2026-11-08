@@ -9,10 +9,46 @@
   "coverageTarget": "Compare complete gameplay data, logical records, next handle, messages and ordered RNG for index 36 through the native 1090:224c out-of-range switch arm, including hit and miss paths and charge behavior.",
   "policy": "These four index-36 inputs and seeds are reserved before differential execution. Do not tune implementation to their literal values; retire and replace a failing case before changing the rule.",
   "cases": [
-    { "id": "index36-special-zero-hit-bonus", "seed": 1, "flags": 3, "hitByte": 0, "damageByte": 65, "resistance": 0, "charge": false },
-    { "id": "index36-special-high-hit-bonus-charged", "seed": 305419896, "flags": 3, "hitByte": 128, "damageByte": 255, "resistance": 1, "charge": true },
-    { "id": "index36-special-max-flags", "seed": 4294967295, "flags": 255, "hitByte": 255, "damageByte": 17, "resistance": -1, "charge": false },
-    { "id": "index36-special-high-hit-bonus-charged-alt-seed", "seed": 2309737967, "flags": 1, "hitByte": 128, "damageByte": 129, "resistance": 0, "charge": true }
+    {
+      "id": "index36-special-zero-hit-bonus",
+      "seed": 1,
+      "flags": 3,
+      "hitByte": 0,
+      "damageByte": 65,
+      "resistance": 0,
+      "charge": false,
+      "descriptorIndex": 36
+    },
+    {
+      "id": "index36-special-high-hit-bonus-charged",
+      "seed": 305419896,
+      "flags": 3,
+      "hitByte": 128,
+      "damageByte": 255,
+      "resistance": 1,
+      "charge": true,
+      "descriptorIndex": 36
+    },
+    {
+      "id": "index36-special-max-flags",
+      "seed": 4294967295,
+      "flags": 255,
+      "hitByte": 255,
+      "damageByte": 17,
+      "resistance": -1,
+      "charge": false,
+      "descriptorIndex": 36
+    },
+    {
+      "id": "index36-special-high-hit-bonus-charged-alt-seed",
+      "seed": 2309737967,
+      "flags": 1,
+      "hitByte": 128,
+      "damageByte": 129,
+      "resistance": 0,
+      "charge": true,
+      "descriptorIndex": 36
+    }
   ],
   "limitations": [
     "This boundary matrix does not expand to malformed attack kinds beyond the 37-entry native resistance table.",
