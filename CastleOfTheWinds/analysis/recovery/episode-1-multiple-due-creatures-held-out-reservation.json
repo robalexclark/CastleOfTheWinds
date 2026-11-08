@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "scheduler ordering with multiple simultaneously due creatures",
   "reservedAfterCommit": "0daa5e0",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     { "id": "multiple-due-01", "seed": 348196721, "floor": 3, "difficulty": 0, "attributes": [50, 58, 62, 60], "actorDeadlines": "same" },
     { "id": "multiple-due-02", "seed": 917263044, "floor": 3, "difficulty": 3, "attributes": [65, 65, 50, 50], "actorDeadlines": "first-then-second" },
@@ -21,5 +21,12 @@
   "coverageTarget": "Compare complete gameplay state, logical records, RNG draw order, messages, and actor deadlines when two different actors are due in the same scheduler step across floors3/4 and difficulties0-3.",
   "reservedBeforeDifferential": true,
   "reservedBeforeDifferential": true,
-  "comparisonExclusions": []
+  "comparisonExclusions": [],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 18,
+    "validatedByCommit": "a29577e",
+    "comparison": "Full gameplay data, logical records, next-handle allocation, messages, actor deadlines, and RNG draws matched native for each reserved case."
+  }
 }
