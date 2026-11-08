@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "scheduler rollover with due creature, fast/slow effects, player expiry and world expiry",
+  "reservedAfterCommit": "d1c8c73",
+  "status": "reserved",
+  "seeds": [
+    338213412,
+    987612374,
+    1423498870,
+    2116098530,
+    2579827365,
+    3167810282,
+    4055522871,
+    728392001
+  ],
+  "builds": [
+    {
+      "name": "caster-fresh",
+      "attributes": [
+        50,
+        58,
+        62,
+        60
+      ]
+    },
+    {
+      "name": "warrior-fresh",
+      "attributes": [
+        65,
+        65,
+        50,
+        50
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "mixed-turn-01",
+      "seed": 338213412,
+      "floor": 3,
+      "difficulty": 0,
+      "build": "caster-fresh"
+    },
+    {
+      "id": "mixed-turn-02",
+      "seed": 987612374,
+      "floor": 3,
+      "difficulty": 1,
+      "build": "warrior-fresh"
+    },
+    {
+      "id": "mixed-turn-03",
+      "seed": 1423498870,
+      "floor": 3,
+      "difficulty": 2,
+      "build": "caster-fresh"
+    },
+    {
+      "id": "mixed-turn-04",
+      "seed": 2116098530,
+      "floor": 3,
+      "difficulty": 3,
+      "build": "warrior-fresh"
+    },
+    {
+      "id": "mixed-turn-05",
+      "seed": 2579827365,
+      "floor": 4,
+      "difficulty": 0,
+      "build": "caster-fresh"
+    },
+    {
+      "id": "mixed-turn-06",
+      "seed": 3167810282,
+      "floor": 4,
+      "difficulty": 1,
+      "build": "warrior-fresh"
+    },
+    {
+      "id": "mixed-turn-07",
+      "seed": 4055522871,
+      "floor": 4,
+      "difficulty": 2,
+      "build": "caster-fresh"
+    },
+    {
+      "id": "mixed-turn-08",
+      "seed": 728392001,
+      "floor": 4,
+      "difficulty": 3,
+      "build": "warrior-fresh"
+    }
+  ],
+  "stateSetup": {
+    "dueCreature": "first actor registry record due at target clock minus one; all others target plus 100",
+    "calendar": "255,23,5,9,11,4,9; advance 10000 centiseconds",
+    "fastQueue": "one type0x20 record, duration1, damage2",
+    "slowQueue": "one type0x20 record, duration1, damage3",
+    "playerExpiry": "current type3 shield, remaining1, parameter0xfffa",
+    "worldExpiry": "current type0x40 fastness, remaining1, parameter0xffff, nonzero ignored words"
+  },
+  "coverageTarget": "Compare full gameplay data, logical records, actor deadlines, simultaneous fast and slow damage queue expiry, player shield expiry, world fastness expiry, calendar midnight rollover, RNG draw order and messages across both floors and all difficulties.",
+  "reservedBeforeDifferential": true,
+  "comparisonExclusions": []
+}
