@@ -74,6 +74,7 @@ def wsnapshot():return dict(data=bytes(wc.mem_read(0xd0000,65536)).hex(),records
 def world_effect_hook(cpu,address,size,user):
  if address==wsegments[9]['address']+0xca:
   sp=cpu.reg_read(UC_X86_REG_SP);mode,p=struct.unpack('<2H',cpu.mem_read(0xd0000+sp+4,4));wtexts.append(bytes(cpu.mem_read(0xd0000+p,256)).split(b'\0')[0].decode('latin1'));wret(4);return
+ if address==wsegments[21]['address']+0x2096:wret(0);return
  presentation={wsegments[20]['address']+0x1418:6,wsegments[20]['address']+0x1326:6,wsegments[9]['address']+0x57e:2,wsegments[0]['address']+0x1e2e:2,wsegments[0]['address']+0x1e46:0}
  if address in presentation:wret(presentation[address]);return
  if address==wsegments[11]['address']+0x1628:wret(8,0);return
@@ -105,8 +106,11 @@ world_effect_case('world-effect-agility-visible',[0x8e])
 world_effect_case('world-effect-strength-hidden',[0x8d],visible=False)
 world_effect_case('world-effect-inactive-target',[0x8c],active=False)
 world_effect_case('world-effect-equal-time-order',[0x8c,0x8d,0x8e])
+world_effect_case('world-effect-object-reveal',[0x5c])
 traces.extend(wtraces)
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1058:0bb0 scheduler/calendar,1058:0f56 hourly negative-Modifier2 recovery,1080:118e stat updates, and the real Shield, Detect Monsters, Levitation, type35-39 resistance and creature-targeted0x8c..0x8e callbacks execute with original strings. The72 Shield traces retain their native scheduler actors; the28 isolated player expiry/recovery cases clear the registry. Seven second-area traces cover the exact expiry boundary, visible/hidden narration, stale target, and equal-time callback order. Presentation/input shims and successful logical heap imports remain.','No cast animation, native targeted-item selection, dungeon spawning or Windows drawing claim.'])
-with gzip.open(root/'CastleOfTheWinds/evidence/ghidra/shield-scheduler-episode-1.json.gz','wt') as output:json.dump(result,output,separators=(',',':'))
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1058:0bb0 scheduler/calendar,1058:0f56 hourly negative-Modifier2 recovery,1080:118e stat updates, and the real Shield, Detect Monsters, Levitation, type35-39 resistance and creature-targeted0x8c..0x8e callbacks execute with original strings. The72 Shield traces retain their native scheduler actors; the28 isolated player expiry/recovery cases clear the registry. Eight second-area traces cover the exact expiry boundary, visible/hidden narration, stale target, equal-time callback order and object reveal. Presentation/input shims and successful logical heap imports remain.','No cast animation, native targeted-item selection, dungeon spawning or Windows drawing claim.'])
+output_path=root/'CastleOfTheWinds/evidence/ghidra/shield-scheduler-episode-1.json.gz'; temp_path=output_path.with_name(output_path.name+'.tmp')
+with gzip.open(temp_path,'wt') as output:json.dump(result,output,separators=(',',':'))
+temp_path.replace(output_path)
 print(json.dumps(dict(cases=len(traces),attributeRecoveryCases=len(attribute_cases),expiryMessages=sum(len(t['texts']) for t in traces),
                       attributeRecovery=[dict(scenario=t['scenario'],messages=t['texts'],attributes=bytes.fromhex(t['after']['data'])[0x4cf4:0x4cf8].hex()) for t in attribute_cases]),indent=2))

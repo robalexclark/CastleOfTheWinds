@@ -26,8 +26,12 @@ internal static class DungeonLevelResumeBuilder
             DungeonCreaturePopulationBuilder.Populate(image, data, items, objects, handles, ref random, plan.SpawnAttempts);
         }
         if (plan.EffectTicks != 0 && ItemStore.Word(data, 0x4de0) != 0)
+        {
+            void RevealObjects() => ObjectDetectionRules.Reveal(data.AsSpan(0xce2, ItemStore.Word(data, 0x480) * 64 * 3),
+                ItemStore.Word(data, 0x482), ItemStore.Word(data, 0x480), objects);
             messages.AddRange(WorldEffectQueue.Advance(data, items, image, plan.EffectTicks,
-                unchecked((short)ItemStore.Word(data, 0x4cfc)), animationClock, revealMap: revealMap).Messages);
+                unchecked((short)ItemStore.Word(data, 0x4cfc)), animationClock, revealMap: revealMap, revealObjects: RevealObjects).Messages);
+        }
         ushort currentRegistry = ItemStore.Word(data, 0x4eba);
         if (savedClock != 0 && currentRegistry != 0)
         {

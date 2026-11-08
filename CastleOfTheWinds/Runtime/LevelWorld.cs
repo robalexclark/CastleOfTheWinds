@@ -841,9 +841,7 @@ internal sealed class LevelWorld
     }
     internal void RevealObjects()
     {
-        ushort[] floorContents = new ushort[256];
-        foreach (var pair in World.MapObjects) floorContents[pair.Key] = ItemStore.Word(pair.Value, 2);
-        ObjectDetectionRules.Reveal(Data.AsSpan(0xce2, World.Height * 64 * 3), World.Width, World.Height, floorContents);
+        ObjectDetectionRules.Reveal(Data.AsSpan(0xce2, World.Height * 64 * 3), World.Width, World.Height, World.MapObjects);
     }
     internal void RevealTraps()
     {
@@ -1314,7 +1312,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {

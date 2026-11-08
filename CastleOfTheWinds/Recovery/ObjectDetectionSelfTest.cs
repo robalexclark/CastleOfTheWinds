@@ -38,6 +38,19 @@ public static class ObjectDetectionSelfTest
         string[] expiry = PlayerExpiryQueue.Advance(data, items, games[0], 1);
         if (expiry.Length != 1 || expiry[0] != expectedMessage || (data[0xce2 + 1] & 2) == 0 || ItemStore.Word(data, 0x4e1e) != 0)
             throw new InvalidDataException("Object-detection timer expiry did not reveal floor contents and emit the native message.");
+        data[0xce2 + 1] &= 0xfd; ItemStore.Put(data, 0x4154, 0);
+        ItemStore.Put(data, 0x4de0, 1); ItemStore.Put(data, 0x4de2, 0x5c);
+        byte[] guardedWorldEffect = data.ToArray(); bool refusedWorldEffect = false;
+        try { WorldEffectQueue.Advance(data, items, games[0], 1, 100); }
+        catch (NotSupportedException error) when (error.Message == "World object reveal requires an active level handler.") { refusedWorldEffect = true; }
+        if (!refusedWorldEffect || !data.SequenceEqual(guardedWorldEffect)) throw new InvalidDataException("World object reveal without a level handler did not refuse atomically.");
+        var activeWorld = world with { Width = 1, Height = 1, MapObjects = new Dictionary<byte, byte[]> { [1] = floorObject } };
+        var levels = new LevelWorld(activeWorld, items, games[0], new Dictionary<byte, ushort> { [1] = objectHandle });
+        uint randomBeforeWorldEffect = ItemStore.Read32(data, 0x4eb2);
+        levels.AdvanceWorldEffects(1, 100);
+        if (!levels.Messages.SequenceEqual(new[] { expectedMessage }) || (data[0xce2 + 1] & 2) == 0 || ItemStore.Word(data, 0x4de0) != 0 ||
+            ItemStore.Read32(data, 0x4eb2) != randomBeforeWorldEffect)
+            throw new InvalidDataException("World effect type0x5c did not reveal floor contents and emit the native message without consuming gameplay RNG.");
         byte[] definitions = games[0].Data(games[0].Segments[20]);
         int trapTile = Enumerable.Range(0, 256).First(tile => definitions[0x10f + tile * 4] == 11);
         ItemStore.Put(data, 0x0480, 12); data[0xce2 + 11 * 3] = (byte)trapTile;

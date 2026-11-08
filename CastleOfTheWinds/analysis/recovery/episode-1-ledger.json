@@ -283,6 +283,17 @@
       ],
       "status": "stub",
       "dependencies": [
+        "e1-effect-100",
+        "e1-effect-101",
+        "e1-effect-110",
+        "e1-effect-111",
+        "e1-effect-112",
+        "e1-effect-113",
+        "e1-effect-114",
+        "e1-effect-115",
+        "e1-effect-140",
+        "e1-effect-141",
+        "e1-effect-142",
         "e1-effect-57",
         "e1-effect-58",
         "e1-effect-60",
@@ -294,38 +305,33 @@
         "e1-effect-71",
         "e1-effect-72",
         "e1-effect-73",
+        "e1-effect-92",
         "e1-effect-93",
-        "e1-effect-100",
-        "e1-effect-101",
-        "e1-effect-115",
-        "e1-effect-95",
-        "e1-effect-140",
-        "e1-effect-141",
-        "e1-effect-142",
-        "e1-effect-110",
-        "e1-effect-111",
-        "e1-effect-112",
-        "e1-effect-113",
-        "e1-effect-114"
+        "e1-effect-95"
       ],
       "evidenceReferences": [
-        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
-        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
-        "analysis/test_turn_driver.py",
+        "analysis/check_dungeon_resume_world.py",
+        "analysis/check_shield_scheduler.py",
         "analysis/recovery/episode-1-effect-dispatch.json",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/check_dungeon_resume_world.py",
-        "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c"
+        "evidence/ghidra/episode-1-timed-effects/10a8_0f68-FUN_10a8_0f68.c",
+        "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c",
+        "evidence/ghidra/shield-scheduler-episode-1.json.gz"
       ],
       "owningTests": [
         "ExpiringEffectSelfTest",
         "ItemStoreSelfTest",
+        "ObjectDetectionSelfTest",
+        "ShieldSchedulerSelfTest",
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49 and 0x5d."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c and 0x5d."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -348,7 +354,9 @@
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
         "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
-        "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary scheduler paths. Cached-floor resume callback position still needs native state recovery."
+        "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary scheduler paths. Cached-floor resume callback position still needs native state recovery.",
+        "World expiry type0x5c now invokes the recovered active-floor object reveal, emits native text0x379 and preserves gameplay RNG; its expanding-circle GDI animation is excluded.",
+        "Development differential adds native scheduler case world-effect-object-reveal for type0x5c; map, message, queue, heap, clock and RNG are compared, with only the native 2096 GDI animation shimmed."
       ]
     },
     {

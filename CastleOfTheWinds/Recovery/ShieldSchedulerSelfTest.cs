@@ -66,9 +66,9 @@ public static class ShieldSchedulerSelfTest
         var expectedAttributeScenarios = Enumerable.Range(0, 4)
             .SelectMany(attribute => new[] { 1, 5, 6, 10 }.Select(amount => $"attribute{attribute}-modifier2-minus{amount}"))
             .Concat(["all-four-attributes", "before-hour-boundary", "single-unit-hour-rollover", "other-modifier-components-stay", "positive-modifier-stays", "one-callback-for-long-advance"]);
-        var expectedWorldEffectScenarios = new[] { "world-effect-before-expiry", "world-effect-wake-visible", "world-effect-strength-visible", "world-effect-agility-visible", "world-effect-strength-hidden", "world-effect-inactive-target", "world-effect-equal-time-order" };
-        if (count != 107 || worldEffectExpiries != 7 || !expectedWorldEffectScenarios.ToHashSet().SetEquals(worldEffectScenarios) || attributeRecoveries != 22 || !expectedAttributeScenarios.ToHashSet().SetEquals(attributeRecoveryScenarios) ||
+        var expectedWorldEffectScenarios = new[] { "world-effect-before-expiry", "world-effect-wake-visible", "world-effect-strength-visible", "world-effect-agility-visible", "world-effect-strength-hidden", "world-effect-inactive-target", "world-effect-equal-time-order", "world-effect-object-reveal" };
+        if (count != 108 || worldEffectExpiries != 8 || !expectedWorldEffectScenarios.ToHashSet().SetEquals(worldEffectScenarios) || !worldEffectScenarios.Contains("world-effect-object-reveal") || attributeRecoveries != 22 || !expectedAttributeScenarios.ToHashSet().SetEquals(attributeRecoveryScenarios) ||
             !levitationExpiry || resistanceExpiries.Any(expiry => !expiry)) throw new InvalidDataException("Shield, Detect Monsters, Levitation, resistance or attribute-recovery scheduler cases missing.");
-        Console.WriteLine($"PASS live expiry scheduler: {count} complete native scheduler/calendar/result/message/effect/heap cases including {worldEffectExpiries} creature-targeted expiry cases, {attributeRecoveries} hourly negative-Modifier2 recoveries, Levitation and type35–39 resistance, plus unsupported-effect rejection before mutation.");
+        Console.WriteLine($"PASS live expiry scheduler: {count} complete native scheduler/calendar/result/message/effect/heap cases including {worldEffectExpiries} world-effect expiries with object detection, {attributeRecoveries} hourly negative-Modifier2 recoveries, Levitation and type35–39 resistance, plus unsupported-effect rejection before mutation.");
     }
 }

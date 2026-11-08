@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace CastleOfTheWinds.Game;
 
 public static class ObjectDetectionRules
@@ -14,6 +16,17 @@ public static class ObjectDetectionRules
             int cell = (y * 64 + x) * 3; byte index = map[cell + 2];
             if (index != 0 && floorContents[index] != 0) map[cell + 1] |= 2;
         }
+    }
+
+    public static void Reveal(Span<byte> map, int width, int height, IEnumerable<KeyValuePair<byte, byte[]>> objects)
+    {
+        ushort[] contents = new ushort[256];
+        foreach (var (index, record) in objects)
+        {
+            if (record.Length < 4) throw new ArgumentException("Expected native map-object records.", nameof(objects));
+            contents[index] = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(2));
+        }
+        Reveal(map, width, height, contents);
     }
 
     // Episode I 10a8:1036: far traps consume one seeded native RNG draw each before the flag update.
