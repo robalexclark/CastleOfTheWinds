@@ -14,7 +14,7 @@
   },
   "comparison": "Compare complete gameplay data, logical records, ordered RNG draws and messages after melee insertion and after the ordinary scheduler tick.",
   "policy": "Reserved before adding the differential test. Do not tune gameplay rules to this case; replace the reservation if it exposes a mismatch.",
-  "implementationCommit": "pending",
+  "implementationCommit": "c572cea",
   "validation": {
     "result": "Native and managed both insert the type32 slow record from the creature melee descriptor; the ordinary 600-unit scheduler call expires the one-unit queue entry with no player-health change.",
     "owningTest": "test_turn_driver.TurnDriverTest.test_creature_melee_poison_queue_ticks_through_the_scheduler",
