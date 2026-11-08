@@ -304,7 +304,7 @@ def step(request):
         turn_result = cpu.reg_read(UC_X86_REG_AX)
         while word(0x32c):
             if word(0x32c) != 0x39:
-                raise NotImplementedError('Unrecovered native queued action')
+                raise NotImplementedError(f'Unrecovered native queued action {word(0x32c):#06x} with delay {word(0x32e):#06x}')
             delayed = word(0x32e)
             cpu.mem_write(0xd032c, bytes(4))
             cpu.mem_write(0xd4944, b'\x01')
