@@ -21,6 +21,8 @@ Ghidra and Unicorn remain development tools only.
 
 Phase 0 is in progress. Baseline source commit 9ca357633264ecd67e28356230878d10adb1b345 is tagged baseline-20261107: Release build has zero warnings/errors; full suite exited 0 with 925 PASS groups in 203.26 seconds. Suite classification is implemented, with the default suite measured at 60.87 seconds and a fixed 76.09-second ceiling. The default and evidence selections together preserve all 925 original PASS groups. Release builds enforce ledger validity/summary freshness, admission-candidate growth and new explicit refusal references. Existing guard migration covers three turn-path files. The semantic admission audit, complete guard inventory and runtime fixture-access detector remain pending. No new native evidence was generated.
 
+- 2026-11-08: Release default suite passed 230 groups in 63.071 seconds (90.06-second budget). The actor-present near-wrap probe confirms native reaches clock2 with four ordered RNG draws after the first wrapped 50-unit step; managed behavior remains an atomic, named refusal until the repeated callback loop is recovered. The driver regression confirms refused state data, logical records and allocator handle are unchanged.
+
 
 ## Suite and gate implementation
 
