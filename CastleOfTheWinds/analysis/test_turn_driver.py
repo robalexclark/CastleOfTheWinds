@@ -221,6 +221,28 @@ class TurnDriverTest(unittest.TestCase):
                 elif attack_index == 33: self.assertEqual(struct.unpack_from('<HH', after, 0x32c), (0x39, 600))
                 elif attack_index == 35: self.assertLess(struct.unpack_from('<H', after, 0x4cfc)[0], 100)
 
+    def test_direct_melee_dispatch_accounts_for_all_36_effect_indices(self):
+        original = self.traces[0]['before']
+        registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        for index in range(36):
+            with self.subTest(index=index):
+                state = dict(original)
+                state['records'] = dict(original['records'])
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                entity[10], entity[11], entity[19], entity[20] = 15, 0, 0, 1
+                struct.pack_into('<H', entity, 2, 600)
+                state['records'][str(actor)] = entity.hex()
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x98, 2)
+                struct.pack_into('<I', data, 0x4eb2, index * 0x12345 + 1)
+                struct.pack_into('<H', data, 0x4d0a, 5000)
+                struct.pack_into('<HH', data, 0x4cfc, 100, 120)
+                struct.pack_into('<HH', data, 0x4d00, 300, 500)
+                state['data'] = data.hex()
+                self.compare(dict(operation='creature-melee', state=state,
+                    input=dict(actor=actor, descriptor=bytes((3, index * 2, 0, 0x41)).hex(), charge=False)))
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']

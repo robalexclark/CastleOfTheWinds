@@ -148,7 +148,7 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "Complete 1090:21b4/224c differential coverage across all implemented non-default descriptor arms, damage/health arithmetic limits, miss/hit/resistance combinations, and held-out creature states; selected native-direct cases 8, 14, 27, 33 and 35 are now independently tested."
+        "Complete 1090:21b4/224c differential coverage across valid hit/miss inputs, non-default producer arms, damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation now compares one state-input for each of the 36 effect indices; selected special arms have additional execution assertions."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -159,7 +159,8 @@
         "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
         "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
-        "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete."
+        "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
+        "The parameterized direct melee differential now compares all36 1090:224c effect indices once against native1090:2044 on a shared state/input interface. Separate assertions prove execution for effects8,14,27,33 and35; default switch cases and every index9 selector retain scheduler comparisons. This enumerates index entry points, not every valid tuple or hit branch."
       ]
     },
     {
