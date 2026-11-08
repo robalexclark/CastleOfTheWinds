@@ -2097,6 +2097,42 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f"PASS held-out world-effect 0x69/index1e: 4 states, {draws} ordered RNG draws, native/managed parity.")
 
+    def test_world_effect_69_index_1b_uses_native_sixty_percent_heal(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-1b-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        source = self.traces[0]['before']
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source)
+                state['records'] = dict(source['records'])
+                data = bytearray.fromhex(source['data'])
+                data[0x4c57:0x4c59] = bytes((4, 9))
+                struct.pack_into('<H', data, 0x4eba, 0)
+                struct.pack_into('<HH', data, 0x504, 0, 0)
+                struct.pack_into('<hh', data, 0x4cfc, case['health'], case['maximum'])
+                data[0xb6] = int(case['animation'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x1b, 0, 0)
+                state['data'] = data.hex()
+                input_state = dict(elapsed=600, stop=False)
+                if case['animation']:
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                native, _ = self.compare(dict(state=state, input=input_state))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                baseline = dict(state)
+                baseline_data = bytearray.fromhex(baseline['data'])
+                struct.pack_into('<H', baseline_data, 0x4de0, 0)
+                baseline['data'] = baseline_data.hex()
+                baseline_native, _ = self.compare(dict(state=baseline, input=input_state))
+                before_heal = struct.unpack_from('<h', bytes.fromhex(baseline_native['state']['data']), 0x4cfc)[0]
+                percent = ((case['maximum'] * 60) & 0xffff) // 100
+                self.assertEqual(struct.unpack_from('<h', after, 0x4cfc)[0],
+                                 min(case['maximum'], before_heal + max(24, percent)))
+                self.assertIn('You feel healthier!', ' '.join(native['messages']))
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out world-effect 0x69/index1b: 4 states, {draws} ordered RNG draws, native/managed parity.")
+
     def test_world_effect_69_unrecovered_index_refuses_before_mutation(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x1b-healing",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "effect-69-index-1b-low-health",
+      "health": 1,
+      "maximum": 800,
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-1b-mid-health",
+      "health": 450,
+      "maximum": 1000,
+      "animation": true
+    },
+    {
+      "id": "effect-69-index-1b-word-wrap",
+      "health": 100,
+      "maximum": 1200,
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-1b-clamped",
+      "health": 1190,
+      "maximum": 2000,
+      "animation": true
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, records, messages and RNG for index0x1b across low, midrange, clamped, animation and 16-bit multiplication-wrap paths.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 600,
+    "result": "Native and managed match gameplay state, logical records, messages and RNG over four health and animation strata. Effect-free baselines verify the native 16-bit product wrap and minimum24."
+  }
+}
