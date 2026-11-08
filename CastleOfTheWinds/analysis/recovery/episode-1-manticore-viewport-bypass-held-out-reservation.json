@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "custom-creature-manticore-viewport-bypass",
   "reservedAfterCommit": "9218518",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "manticore-viewport-bypass-seed-a",
@@ -37,5 +37,13 @@
   "inputDefinition": "Start from native Manticore trace index0; set awake and bypass bit0x80, set its deadline due, place the player one or two cells east with a clear path, collapse viewport bounds to (0,0), and advance one scheduler unit.",
   "coverageTarget": "Compare native and managed gameplay state, logical records, messages and ordered RNG for both the in-range off-viewport bypass and the same handler outside its attack range.",
   "policy": "The first two off-range inputs were reserved before differential execution. Two new in-range inputs were reserved before rerunning the expanded corpus. Do not use any case to tune Manticore rules.",
-  "limitations": ["Existing native map and actor records are valid scaffolding. This does not cover the full Manticore wake, sight and time matrix."]
+  "limitations": ["Existing native map and actor records are valid scaffolding. This does not cover the full Manticore wake, sight and time matrix."],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "viewportBypassAttacks": 1,
+    "orderedRandomDraws": 16,
+    "validatedByCommit": "2f70460",
+    "result": "Native and managed gameplay state, logical records, messages and ordered RNG match across two outside-range controls and two in-range off-viewport inputs; one reserved seed reaches the tailspikes attack."
+  }
 }

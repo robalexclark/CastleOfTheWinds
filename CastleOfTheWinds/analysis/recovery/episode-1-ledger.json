@@ -109,6 +109,7 @@
         "analysis/recovery/episode-1-custom-due-held-out-reservation.json",
         "analysis/recovery/episode-1-custom-ranged-held-out-reservation.json",
         "analysis/recovery/episode-1-custom-sensory-held-out-reservation.json",
+        "analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json"
       ],
@@ -122,7 +123,7 @@
         "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths, plus the connected-presenter continuation for unique Hrungnir story modes in 1090:0cd6. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "dfe6674",
+      "lastVerifiedCommit": "2f70460",
       "knownDivergences": [
         "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations and the Hrungnir presenter continuation remain unresolved.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
@@ -134,6 +135,7 @@
         "The complete Episode I turn-driver module now passes86 tests; this incorporates all eight custom due-gate cases, the32 prepared-start seeds/781 actions/1,854 RNG draws, and the existing custom-handler corpus. Held-out due-gate cases still use existing native map/template scaffolds.",
         "A separately reserved four-case native/managed corpus executes each custom wrapper on a due, awake, ranged and visible state; all clocks advance and complete state/records/messages/RNG match. These chosen branches draw no RNG; adjacent, blocked-sight, asleep and non-due combinations remain open.",
         "A four-case reserved sensory corpus passes for Glob waking, wounded Gruesome Troll timer healing, sleeping Giant Bat wake, and blocked-sight Manticore. Native and managed full gameplay state, records, messages and 24 ordered RNG draws match. Captured maps and actor records remain scaffolding; broader arbitrary due/wake/range/sight/time combinations and other dispatch targets remain open.",
+        "A four-case held-out Manticore viewport corpus passes two outside-range controls and two adjacent off-viewport inputs with bit0x80 set; one reserved seed reaches tailspikes. Full gameplay state, logical records, messages and 16 ordered RNG draws match native. Broader custom-handler combinations remain open.",
         "Due actor execution at actual midnight/day-byte rollover is covered in eight reserved floor/difficulty/build strata; other creature/calendar interleavings remain open.",
         "A four-case held-out Gruesome Troll timer boundary matrix matches native across zero-timer arming, an unsigned future deadline, and due healing on both sides of low-word rollover. Ten ordered RNG draws and complete gameplay/heap state match. The player action advances clock FFF0 to FFF1 before the timer is armed, yielding deadline 0005; the broader custom-handler matrix remains open."
       ]
