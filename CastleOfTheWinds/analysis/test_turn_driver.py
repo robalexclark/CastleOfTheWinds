@@ -380,6 +380,22 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4934)[0], 0)
 
+    def test_world_effects_6e_through_71_restore_negative_attribute_modifiers(self):
+        for effect_type in range(0x6e, 0x72):
+            attribute = effect_type - 0x6e
+            for modifier4, modifier2 in ((0, 0), (-1, 0), (0, -5), (-128, -128), (127, -1), (-1, 127)):
+                with self.subTest(effect_type=effect_type, modifier4=modifier4, modifier2=modifier2):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    data[0x4cf0 + attribute] = modifier4 & 0xff
+                    data[0x4cf4 + attribute] = modifier2 & 0xff
+                    struct.pack_into('<5H', data, 0x4de0, 1, effect_type, 0xffff, 0x4321, 0x8765)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4cf0 + attribute], max(0, modifier4))
+                    self.assertEqual(after[0x4cf4 + attribute], max(0, modifier2))
+
     def test_world_attribute_recovery_keeps_same_tick_health_callback_order(self):
         for current_type, pending_type in ((0x20, 0x73), (0x73, 0x20)):
             with self.subTest(current=current_type, pending=pending_type):

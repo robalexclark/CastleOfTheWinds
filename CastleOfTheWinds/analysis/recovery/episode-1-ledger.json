@@ -272,7 +272,11 @@
         "e1-effect-95",
         "e1-effect-140",
         "e1-effect-141",
-        "e1-effect-142"
+        "e1-effect-142",
+        "e1-effect-110",
+        "e1-effect-111",
+        "e1-effect-112",
+        "e1-effect-113"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
@@ -3697,11 +3701,15 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a case 0x6e -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
@@ -3727,11 +3735,15 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a case 0x6f -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
@@ -3757,11 +3769,15 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a case 0x70 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."
@@ -3787,11 +3803,15 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1080:070a case 0x71 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations."

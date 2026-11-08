@@ -34,7 +34,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or >= 0x6e and <= 0x71 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -96,6 +96,20 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x65)
             {
                 ItemStore.Put(data, 0x4934, 0);
+                return;
+            }
+            if (effect.Type is >= 0x6e and <= 0x71)
+            {
+                int attribute = effect.Type - 0x6e;
+                for (int index = 0; index < 2; index++)
+                {
+                    int modifier = unchecked((sbyte)data[(index == 0 ? 0x4cf0 : 0x4cf4) + attribute]);
+                    if (modifier >= 0) continue;
+                    ItemStore.Put(data, 0x4cfc, unchecked((ushort)health));
+                    messages.AddRange(PlayerAttributeEffects.Apply(data, image, attribute, (short)-modifier,
+                        flags: index == 0 ? (ushort)4 : (ushort)2, items));
+                    health = unchecked((short)ItemStore.Word(data, 0x4cfc));
+                }
                 return;
             }
             ushort registryHandle = ItemStore.Word(data, EntityList);
