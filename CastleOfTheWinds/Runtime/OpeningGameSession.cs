@@ -92,7 +92,7 @@ public sealed class OpeningGameSession
         items = new(initial, image);
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
-            presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget);
+            presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement);
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -157,9 +157,10 @@ public sealed class OpeningGameSession
         ushort? occupant = index == 0 ? null : BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
         return MovementEntryRules.EvaluateStair(action, Map[offset], Word(0x332), occupant);
     }
-    public bool Supports(ushort action)
+    public bool Supports(ushort action) => Supports(action, false);
+    bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
+        if (partOneEndingPhase is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -277,13 +278,21 @@ public sealed class OpeningGameSession
     {
         lock (gate)
         {
-            return AtomicCommand(() =>
-            {
-            RequireInput();
+            return AtomicCommand(() => MoveCore(action, true));
+        }
+    }
+    void DispatchQueuedMovement(ushort action)
+    {
+        if (!System.Threading.Monitor.IsEntered(gate)) throw new InvalidOperationException("Queued movement must run inside an opening-session command.");
+        _ = MoveCore(action, false);
+    }
+    OpeningSnapshot MoveCore(ushort action, bool requireInput)
+    {
+            if (requireInput) RequireInput();
             if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
             if (action is 9 or 10) return UseStair(action);
-            if (!Supports(action))
+            if (!Supports(action, !requireInput))
             {
                 var failedTarget = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
                 int failedOffset = (failedTarget.Y * 64 + failedTarget.X) * 3;
@@ -376,8 +385,6 @@ public sealed class OpeningGameSession
             }
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
-            });
-        }
     }
 
     // Native1040:0000 actions9/10: gate, connection lookup, accompanying-actor detachment, then1050:0494.

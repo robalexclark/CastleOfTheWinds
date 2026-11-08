@@ -140,13 +140,16 @@ internal sealed class LevelWorld
     readonly Action<ushort, ushort>? presentStory;
     readonly Action<ushort, ushort>? presentMessageBox;
     readonly Action<ushort>? beginTargetSpell;
+    readonly Action<ushort>? dispatchQueuedMovement;
     readonly StartupTimeZone startupTimeZone;
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
-        Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null)
+        Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
+        Action<ushort>? dispatchQueuedMovement = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
+        this.dispatchQueuedMovement = dispatchQueuedMovement;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         WriteObjectTable();
     }
@@ -1158,6 +1161,16 @@ internal sealed class LevelWorld
     void BeginWorldEffectTarget(ushort index)
     {
         if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (Data[0x4eb6] == 2)
+        {
+            int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
+            byte objectIndex = Data[cell + 2];
+            if (Word(0x5ae) > 7 || objectIndex == 0 || !World.MapObjects.TryGetValue(objectIndex, out byte[]? merchantObject))
+                throw new NotSupportedException("Phase-two target transition requires closing the active merchant at the current tile."); // recovery-guard: e1-effect-105
+            ShopEntryRules.Close(Data, merchantObject);
+        }
+        else if (Data[0x4eb6] == 0)
+            throw new NotSupportedException("Phase-zero target transition scheduler phase is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 3)
         {
             ItemStore.Put(Data, 0x3d84, Word(0x495a)); ItemStore.Put(Data, 0x4be8, Word(0x4ce2));
@@ -1496,6 +1509,14 @@ internal sealed class LevelWorld
     {
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
+            if (Word(0x32c) is >= 1 and <= 8)
+            {
+                ushort action = Word(0x32c);
+                if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar
+                ItemStore.Put(Data, 0x32c, 0);
+                dispatchQueuedMovement(action);
+                continue;
+            }
             if (Word(0x32c) != 0x39) throw new NotSupportedException($"Queued action {Word(0x32c):#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
             ushort elapsed = Word(0x32e);
             if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar

@@ -126,7 +126,23 @@ public static class OpeningSessionSelfTest
             Require(returned.Bag.Any(item => item.Handle == purchase.Handle) && returned.Wallet == walletBeforePurchase - purchase.Price &&
                     returned.Merchant?.Stock.Length == stockBeforePurchase - 1,
                 "The post-dungeon shop purchase did not update inventory, wallet and stock.");
-            restored.CloseMerchant();
+            if (seed == 0x10203040)
+            {
+                ItemView nextPurchase = returned.Merchant!.Stock.FirstOrDefault(item => item.Price > 0 && item.Price <= returned.Wallet)
+                    ?? throw new InvalidDataException("The merchant target-callback case has no second affordable item.");
+                byte previousY = restored.Data[0x4d1e], previousX = restored.Data[0x4d1f];
+                ItemStore.Put(restored.Data, 0x4de0, 1); ItemStore.Put(restored.Data, 0x4de2, 0x69);
+                ItemStore.Put(restored.Data, 0x4de4, 3); ItemStore.Put(restored.Data, 0x4de6, 0); ItemStore.Put(restored.Data, 0x4de8, 0);
+                restored.Data[0x4c56] = 11; restored.Data[0x4c57] = 4; restored.Data[0x4c58] = 0;
+                returned = restored.Buy(nextPurchase.Handle);
+                Require(returned.Merchant is null && returned.Casting is { Phase: "target", SpellIndex: 3 } &&
+                        returned.X == previousX && returned.Y == previousY && restored.Data[0x4eb6] == 1 &&
+                        ItemStore.Word(restored.Data, 0x32c) == 0 && returned.Bag.Any(item => item.Handle == nextPurchase.Handle) &&
+                        returned.Wallet == walletBeforePurchase - purchase.Price - nextPurchase.Price,
+                    $"The phase-two target callback differs: merchant={returned.Merchant?.Type.ToString() ?? "closed"}, casting={returned.Casting?.Phase ?? "none"}/{returned.Casting?.SpellIndex}, position={returned.X},{returned.Y} expected={previousX},{previousY}, phase={restored.Data[0x4eb6]}, queued={ItemStore.Word(restored.Data, 0x32c)}, effect={ItemStore.Word(restored.Data, 0x4de0)}/{ItemStore.Word(restored.Data, 0x4de2)}/{ItemStore.Word(restored.Data, 0x4de4)}, clock={returned.Clock}, bag={returned.Bag.Any(item => item.Handle == nextPurchase.Handle)}, wallet={returned.Wallet} expected={walletBeforePurchase - purchase.Price - nextPurchase.Price}.");
+                continue;
+            }
+            else restored.CloseMerchant();
             var afterShop = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), seed ^ 0x5a5a5a5a);
             OpeningSnapshot reloaded = afterShop.Snapshot();
             Require(reloaded.Area == 0 && reloaded.Bag.Select(item => item.Name).SequenceEqual(returned.Bag.Select(item => item.Name)) &&
