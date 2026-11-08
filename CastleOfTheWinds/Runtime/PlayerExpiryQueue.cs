@@ -241,12 +241,8 @@ internal static class PlayerExpiryQueue
             else
             {
                 resistanceMessages ??= CombatDataRecovery.ReadResistanceMessages(image);
-                ushort index = DetectMonsters(effect) ? (ushort)21 : Levitation(effect) ? (ushort)11 : Invisibility(effect) ? (ushort)18 : TrueSight(effect) ? (ushort)20 : effect.Type switch { 61 => (ushort)16, 63 => (ushort)19, 70 => (ushort)15, 72 => (ushort)17, _ => (ushort)(effect.Type - 35) };
-                int offset = DetectMonsters(effect) ? 0x4942 : Levitation(effect) ? 0x492e : TrueSight(effect) ? 0x4940 : 0x4918 + index * 2;
-                var result = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)), unchecked((short)effect.Parameter), 1, resistanceMessages);
-                ItemStore.Put(data, offset, unchecked((ushort)result.Value));
-                if (result.Notice.Kind == 1) messages.Add(FormatNotice(image, result.Notice));
-                else if (result.Notice.Kind == 2) messages.Add(OriginalTextRecovery.Read(image, result.Notice.Message));
+                string? message = ApplyResistanceChange(data, image, effect, resistanceMessages);
+                if (message is not null) messages.Add(message);
             }
         });
         StoreAdvanced(data, items, current, pending, previousCount, 0x4e1e, 0x4ce6);
@@ -378,5 +374,16 @@ internal static class PlayerExpiryQueue
             unchecked((ushort)(ItemStore.Word(data, fastness ? 0x4d16 : 0x4d14) + delta)));
         return OriginalTextRecovery.Read(image, fastness ? (delta < 0 ? (ushort)0x2ba : (ushort)0x2b9) :
             (delta > 0 ? (ushort)0x2ba : (ushort)0x2b9));
+    }
+
+    internal static string? ApplyResistanceChange(byte[] data, NeImage image, TimedEffect effect, ushort[] messages, ushort messageMode = 1)
+    {
+        ushort index = DetectMonsters(effect) ? (ushort)21 : Levitation(effect) ? (ushort)11 : Invisibility(effect) ? (ushort)18 : TrueSight(effect) ? (ushort)20 :
+            checked((ushort)(effect.Type switch { 61 => 16, 63 => 19, 70 => 15, 72 => 17, _ => effect.Type - 35 }));
+        int offset = 0x4918 + index * 2;
+        var change = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)),
+            unchecked((short)effect.Parameter), messageMode, messages);
+        ItemStore.Put(data, offset, unchecked((ushort)change.Value));
+        return change.Notice.Kind == 0 ? null : FormatNotice(image, change.Notice);
     }
 }

@@ -1592,10 +1592,11 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4de0)[0], int(queued))
 
-    def test_world_resistance_effects_23_through_2d_match_native(self):
+    def test_world_resistance_effects_match_native(self):
         initial = self.traces[0]['before']
-        for effect in range(0x23, 0x2e):
-            index = effect - 0x23
+        extra_indices = {0x3d: 16, 0x3e: 11, 0x3f: 19, 0x46: 15, 0x47: 18, 0x48: 17, 0x49: 20}
+        for effect in (*range(0x23, 0x2e), *extra_indices):
+            index = effect - 0x23 if effect <= 0x2d else extra_indices[effect]
             for current, delta in ((0, 1), (1, 0xffff), (-1, 0x8000)):
                 for queued in (False, True):
                     with self.subTest(effect=effect, current=current, delta=delta, queued=queued):
