@@ -70,6 +70,37 @@ def validate_melee_reservation(reservation):
                 result.get('validatedByCommit'), 'Held-out melee validation result is incomplete')
 
 
+def validate_custom_handler_reservation(reservation):
+    handlers = {'glob': 10, 'gruesome-troll': 96, 'giant-bat': 96, 'manticore': 25}
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'custom-creature-turn' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 32,
+            'Invalid reserved custom-handler corpus')
+    seeds = [case.get('seed') for case in cases]
+    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 32,
+            'Reserved custom-handler corpus needs 32 distinct unsigned seeds')
+    require(all(case.get('handler') in handlers and type(case.get('traceIndex')) is int and
+                0 <= case['traceIndex'] < handlers[case['handler']] and
+                case.get('actorHealth') in ('minimum', 'maximum') and
+                type(case.get('playerHealth')) is int and 1 <= case['playerHealth'] <= 32767 and
+                type(case.get('playerMaximum')) is int and case['playerHealth'] <= case['playerMaximum'] <= 32767 and
+                type(case.get('defense')) is int and -32768 <= case['defense'] <= 32767 and
+                case.get('resistance') in (-1, 0, 1) and type(case.get('difficulty')) is int and
+                0 <= case['difficulty'] <= 3 and type(case.get('fatigue')) is int and
+                0 <= case['fatigue'] <= 255 for case in cases), 'Invalid reserved custom-handler input dimensions')
+    require({case['handler'] for case in cases} == set(handlers) and
+            all(sum(case['handler'] == handler for case in cases) == 8 for handler in handlers) and
+            reservation.get('policy') and reservation.get('limitations'),
+            'Reserved custom-handler corpus lacks balanced coverage or provenance')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 32 and
+                type(result.get('randomDraws')) is int and result['randomDraws'] > 0 and
+                result.get('validatedByCommit'), 'Held-out custom-handler validation result is incomplete')
+
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -169,11 +200,17 @@ def main(write=False):
     validate_reservation(reservation)
     melee_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-held-out-reservation.json').read_text())
     validate_melee_reservation(melee_reservation)
+    custom_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
+    validate_custom_handler_reservation(custom_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
+    require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
+            {case['seed'] for case in melee_reservation['cases']}.isdisjoint(case['seed'] for case in custom_reservation['cases']),
+            'Custom-handler held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
     validate_reserved_literals(reservation['seeds'], sources)
     validate_reserved_literals([case['seed'] for case in melee_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in custom_reservation['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

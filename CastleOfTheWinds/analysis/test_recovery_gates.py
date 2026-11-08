@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_reservation, validate_reserved_literals
+from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -70,6 +70,18 @@ class RecoveryGatesTest(unittest.TestCase):
             bad['validation'][field] = value
             with self.subTest(validation=field), self.assertRaises(ValueError):
                 validate_reservation(bad)
+
+    def test_custom_handler_reservation_rejects_duplicate_or_unbalanced_inputs(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
+        validate_custom_handler_reservation(reservation)
+        for change in ('duplicate-seed', 'unbalanced-handler', 'invalid-health', 'status'):
+            bad = copy.deepcopy(reservation)
+            if change == 'duplicate-seed': bad['cases'][1]['seed'] = bad['cases'][0]['seed']
+            elif change == 'unbalanced-handler': bad['cases'][0]['handler'] = 'manticore'
+            elif change == 'invalid-health': bad['cases'][0]['playerHealth'] = bad['cases'][0]['playerMaximum'] + 1
+            else: bad['status'] = 'passed'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_custom_handler_reservation(bad)
 
     def test_reserved_seed_literals_are_rejected_in_development_sources(self):
         seed = 0x1234abcd
