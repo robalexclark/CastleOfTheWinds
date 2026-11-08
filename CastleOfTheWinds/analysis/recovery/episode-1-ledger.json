@@ -450,7 +450,8 @@
         "analysis/recovery/episode-1-type102-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-heroism-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-speed-potion-property-held-out-reservation.json",
-        "analysis/recovery/episode-1-levitation-potion-property-held-out-reservation.json"
+        "analysis/recovery/episode-1-levitation-potion-property-held-out-reservation.json",
+        "Game/Kind20ItemFactoryRules.cs"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -484,7 +485,8 @@
         "Type-102 potion subtype3 now admits by kind/subtype, usable flags and its exact 0x9066/0x1066 effect records, independent of stored value. The reserved native value0x12345678 case and public managed session match timer installation, identification, consumption, action time and RNG; expiry remains a native gameplay no-op. Other exact-record item-use branches remain captured-only.",
         "Heroism potion subtype14 now matches both native effect descriptors and flags while ignoring only the four value bytes; a reserved 0x12345678 native factory/use trace and public session match status, expiry, identification, consumption, action time and RNG.",
         "Speed potion subtype15 now matches the factory descriptor, flags and both effect properties while allowing any 32-bit value; native and public managed sessions match the reserved 0x12345678 case.",
-        "Levitation potion subtype1 now matches kind/subtype, usable flags and both type0x903e/0x103e effect records, allowing any 32-bit value; the reserved 0x12345678 native trace and public managed session match effect, expiry, message, identification, consumption, clock and RNG."
+        "Levitation potion subtype1 now matches kind/subtype, usable flags and both type0x903e/0x103e effect records, allowing any 32-bit value; the reserved 0x12345678 native trace and public managed session match effect, expiry, message, identification, consumption, clock and RNG.",
+        "Level-six story parchment use now matches kind20/subtype1 and effect145 descriptor properties, accepting expanded native effect storage while refusing a changed effect parameter."
       ]
     },
     {

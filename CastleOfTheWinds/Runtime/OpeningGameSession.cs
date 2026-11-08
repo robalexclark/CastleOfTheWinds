@@ -1149,8 +1149,10 @@ public sealed class OpeningGameSession
     static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 10 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x107e && item[14..].IndexOfAnyExcept((byte)0) < 0;
-    // shortcut: only the captured level6 kind20/subtype1 record is recovered; add other effect145 items after their native arms are traced.
-    static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));
+    static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
+        (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     byte[] HrungnirAmuletRecord()
     {
         uint random = 0;

@@ -465,6 +465,11 @@ public static class HealingItemUseSelfTest
         if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified parchment use did not refuse before changing game state.");
+        byte[] propertyParchment = Kind20ItemFactoryRules.Create(1); Array.Resize(ref propertyParchment, 32);
+        propertyParchment[10] = 0x21; propertyParchment[31] = 0xa5;
+        ushort propertyHandle = AttachItem(session, games[0], propertyParchment);
+        if (!session.Snapshot().Bag.Single(item => item.Handle == propertyHandle).CanUse)
+            throw new InvalidDataException("A parchment with the recovered effect properties and expanded storage was refused.");
         CheckLevitationScrollSession(games[0], definitions, spells);
         CheckDetectMonstersScrollSession(games[0], definitions, spells, root);
         CheckPoisonScrollSession(games[0], definitions, spells);
