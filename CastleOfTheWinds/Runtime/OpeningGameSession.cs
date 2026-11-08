@@ -261,7 +261,8 @@ public sealed class OpeningGameSession
                 if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
                 if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before interacting with a door."); // recovery-guard: e1-calendar
                 levels.ClearMessages();
-                levels.QueueDoorAction(action, new((short)x, (short)y));
+                var target = new MapPosition((short)x, (short)y);
+                if (action == 24) levels.ToggleDoor(target); else levels.QueueDoorAction(action, target);
                 return SnapshotCore("");
             });
         }

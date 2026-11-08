@@ -148,7 +148,9 @@ internal static class TurnStepDriver
                 {
                     ushort action = input.GetProperty("action").GetUInt16();
                     if (action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
-                    levels.QueueDoorAction(action, new(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16()));
+                    var target = new MapPosition(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16());
+                    if (action == 24) levels.RunAtomically(() => { levels.ToggleDoor(target); return 0; });
+                    else levels.QueueDoorAction(action, target);
                 }
                 else if (operation == "creature-effect-cleanup")
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
