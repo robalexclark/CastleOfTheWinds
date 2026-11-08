@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "0050c1a",
     "result": "Native and managed item-use traces matched for the reserved noncanonical value; public session revealed the map, identified and consumed the item, charged 100 units and preserved RNG."
   }
 }
