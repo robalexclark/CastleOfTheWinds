@@ -4733,150 +4733,180 @@
       "id": "e1-effect-130",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x82",
+      "routine": "Effect callback case 0x81: conditional combat row 0x1000",
       "entryPoints": [
-        "1080:070a case 0x82 -> 0e72"
+        "1080:070a case 0x82 -> 0e72",
+        "Game/EquipmentRules.ApplyPlain conditional combat row callback"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effects (observed for types 0x84 and 0x85)"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-equipment/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-equipment/1080_1100-FUN_1080_1100.c",
+        "analysis/recovery/episode-1-effect-82-86-held-out-reservation.json",
+        "evidence/ghidra/generated-item-factory-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x82 -> 1080:0e72: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "f586912",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native callback 130 maps to mask 0x1000; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
     },
     {
       "id": "e1-effect-131",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x83",
+      "routine": "Effect callback case 0x82: conditional combat row 0x0800",
       "entryPoints": [
-        "1080:070a case 0x83 -> 0e84"
+        "1080:070a case 0x83 -> 0e84",
+        "Game/EquipmentRules.ApplyPlain conditional combat row callback"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effects (observed for types 0x84 and 0x85)"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-equipment/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-equipment/1080_1100-FUN_1080_1100.c",
+        "analysis/recovery/episode-1-effect-82-86-held-out-reservation.json",
+        "evidence/ghidra/generated-item-factory-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x83 -> 1080:0e84: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "f586912",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native callback 131 maps to mask 0x0800; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
     },
     {
       "id": "e1-effect-132",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x84",
+      "routine": "Effect callback case 0x83: conditional combat row 0x0200",
       "entryPoints": [
-        "1080:070a case 0x84 -> 0e96"
+        "1080:070a case 0x84 -> 0e96",
+        "Game/EquipmentRules.ApplyPlain conditional combat row callback"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effects (observed for types 0x84 and 0x85)"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-equipment/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-equipment/1080_1100-FUN_1080_1100.c",
+        "analysis/recovery/episode-1-effect-82-86-held-out-reservation.json",
+        "evidence/ghidra/generated-item-factory-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x84 -> 1080:0e96: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "f586912",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native callback 132 maps to mask 0x0200; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
     },
     {
       "id": "e1-effect-133",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x85",
+      "routine": "Effect callback case 0x84: conditional combat row 0x0001",
       "entryPoints": [
-        "1080:070a case 0x85 -> 0ea8"
+        "1080:070a case 0x85 -> 0ea8",
+        "Game/EquipmentRules.ApplyPlain conditional combat row callback"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effects (observed for types 0x84 and 0x85)"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-equipment/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-equipment/1080_1100-FUN_1080_1100.c",
+        "analysis/recovery/episode-1-effect-82-86-held-out-reservation.json",
+        "evidence/ghidra/generated-item-factory-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x85 -> 1080:0ea8: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "f586912",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native callback 133 maps to mask 0x0001; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
     },
     {
       "id": "e1-effect-134",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x86",
+      "routine": "Effect callback case 0x85: conditional combat row 0x0010",
       "entryPoints": [
-        "1080:070a case 0x86 -> 0eba"
+        "1080:070a case 0x86 -> 0eba",
+        "Game/EquipmentRules.ApplyPlain conditional combat row callback"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effects (observed for types 0x84 and 0x85)"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-equipment/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-equipment/1080_1100-FUN_1080_1100.c",
+        "analysis/recovery/episode-1-effect-82-86-held-out-reservation.json",
+        "evidence/ghidra/generated-item-factory-episode-1.json.gz"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x86 -> 1080:0eba: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "f586912",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native callback 134 maps to mask 0x0010; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
     },
     {

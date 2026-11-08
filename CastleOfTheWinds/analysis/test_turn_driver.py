@@ -2068,6 +2068,35 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['nativeEffectDispatches'], [case['type']])
                 self.assertEqual(native['randomDraws'], [])
 
+    def test_reserved_combat_row_callback_modes_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-82-86-held-out-reservation.json').read_text())
+        base_rows = reservation['stateSetup']['addRowsBefore']
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                mask = reservation['masks'][str(case['type'])]
+                rows = [list(row) for row in base_rows]
+                if case['subtract']:
+                    rows.insert(1, [mask, 0x0303, 0])
+                struct.pack_into('<H', data, 0x4d26, len(rows))
+                for index, row in enumerate(rows):
+                    struct.pack_into('<HHH', data, 0x4d70 + index * 6, *row)
+                state['data'] = data.hex()
+                request = dict(operation='equipment-weight-effect', state=state, input={
+                    'type': case['type'], 'subtract': case['subtract'], 'parameter': 0x5678,
+                    'arg0': 0x1234, 'arg1': 0xabcd})
+                native, _ = self.compare(request)
+                actual = bytes.fromhex(native['state']['data'])
+                expected = rows if case['subtract'] else rows + [[mask, 0x0303, 0]]
+                if case['subtract']: expected.pop(1)
+                count = struct.unpack_from('<H', actual, 0x4d26)[0]
+                self.assertEqual(count, len(expected))
+                self.assertEqual([struct.unpack_from('<HHH', actual, 0x4d70 + i * 6) for i in range(count)],
+                                 [tuple(row) for row in expected])
+                self.assertEqual(native['nativeEffectDispatches'], [case['type']])
+                self.assertEqual(native['randomDraws'], [])
+
     def test_reserved_effect_3d_3f_callback_modes_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-3d-3f-held-out-reservation.json').read_text())
         for case in reservation['cases']:

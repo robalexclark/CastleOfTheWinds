@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 135, captured-only: 15, stub: 21, not-started: 8
+general: 140, captured-only: 15, stub: 21, not-started: 3
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -145,11 +145,11 @@ general: 135, captured-only: 15, stub: 21, not-started: 8
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | stub | 1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |
 | e1-effect-129 | 1080:070a | Effect callback case 0x81 | general |  |
-| e1-effect-130 | 1080:070a | Effect callback case 0x82 | not-started | 1080:070a case 0x82 -> 1080:0e72: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-131 | 1080:070a | Effect callback case 0x83 | not-started | 1080:070a case 0x83 -> 1080:0e84: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-132 | 1080:070a | Effect callback case 0x84 | not-started | 1080:070a case 0x84 -> 1080:0e96: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-133 | 1080:070a | Effect callback case 0x85 | not-started | 1080:070a case 0x85 -> 1080:0ea8: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-134 | 1080:070a | Effect callback case 0x86 | not-started | 1080:070a case 0x86 -> 1080:0eba: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-130 | 1080:070a | Effect callback case 0x81: conditional combat row 0x1000 | general |  |
+| e1-effect-131 | 1080:070a | Effect callback case 0x82: conditional combat row 0x0800 | general |  |
+| e1-effect-132 | 1080:070a | Effect callback case 0x83: conditional combat row 0x0200 | general |  |
+| e1-effect-133 | 1080:070a | Effect callback case 0x84: conditional combat row 0x0001 | general |  |
+| e1-effect-134 | 1080:070a | Effect callback case 0x85: conditional combat row 0x0010 | general |  |
 | e1-effect-135 | 1080:070a | Effect callback case 0x87 | general |  |
 | e1-effect-136 | 1080:070a | Effect callback case 0x88 | general |  |
 | e1-effect-137 | 1080:070a | Effect callback case 0x89 | general |  |

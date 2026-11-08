@@ -3,351 +3,90 @@
   "episode": 1,
   "operation": "1080:070a equipment effect callbacks 0x82-0x86 conditional combat rows",
   "reservedAfterCommit": "e3b02fe",
-  "status": "reserved",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
     {
       "id": "effect-130-add",
       "type": 130,
-      "subtract": false,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ],
-        [
-          4096,
-          771,
-          0
-        ]
-      ]
+      "subtract": false
     },
     {
       "id": "effect-130-remove",
       "type": 130,
-      "subtract": true,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          4096,
-          771,
-          0
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ]
+      "subtract": true
     },
     {
       "id": "effect-131-add",
       "type": 131,
-      "subtract": false,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ],
-        [
-          2048,
-          771,
-          0
-        ]
-      ]
+      "subtract": false
     },
     {
       "id": "effect-131-remove",
       "type": 131,
-      "subtract": true,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          2048,
-          771,
-          0
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ]
+      "subtract": true
     },
     {
       "id": "effect-132-add",
       "type": 132,
-      "subtract": false,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ],
-        [
-          512,
-          771,
-          0
-        ]
-      ]
+      "subtract": false
     },
     {
       "id": "effect-132-remove",
       "type": 132,
-      "subtract": true,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          512,
-          771,
-          0
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ]
+      "subtract": true
     },
     {
       "id": "effect-133-add",
       "type": 133,
-      "subtract": false,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ],
-        [
-          1,
-          771,
-          0
-        ]
-      ]
+      "subtract": false
     },
     {
       "id": "effect-133-remove",
       "type": 133,
-      "subtract": true,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          1,
-          771,
-          0
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ]
+      "subtract": true
     },
     {
       "id": "effect-134-add",
       "type": 134,
-      "subtract": false,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ],
-        [
-          16,
-          771,
-          0
-        ]
-      ]
+      "subtract": false
     },
     {
       "id": "effect-134-remove",
       "type": 134,
-      "subtract": true,
-      "rowsBefore": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          16,
-          771,
-          0
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ],
-      "rowsAfter": [
-        [
-          4369,
-          8738,
-          13107
-        ],
-        [
-          8737,
-          17476,
-          21845
-        ]
-      ]
+      "subtract": true
     }
   ],
   "coverageTarget": "Compare native and managed direct dispatcher add/remove behavior for all five callbacks, including exact row fields, preservation and compaction of adjacent rows, messages, RNG and logical heap state.",
   "reservedBeforeDifferential": true,
-  "comparisonExclusions": []
+  "comparisonExclusions": [],
+  "masks": {
+    "130": 4096,
+    "131": 2048,
+    "132": 512,
+    "133": 1,
+    "134": 16
+  },
+  "stateSetup": {
+    "addRowsBefore": [
+      [
+        4369,
+        8738,
+        13107
+      ],
+      [
+        8737,
+        17476,
+        21845
+      ]
+    ],
+    "removeRowsBefore": "addRowsBefore with [mask,0x0303,0] inserted between rows"
+  },
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 10,
+    "test": "analysis/test_turn_driver.py::test_reserved_combat_row_callback_modes_match_native",
+    "releaseBuild": "clean",
+    "result": "All five callbacks append their native fixed row on activation and remove it on removal; unrelated rows and order match native, with no RNG draws or messages."
+  }
 }

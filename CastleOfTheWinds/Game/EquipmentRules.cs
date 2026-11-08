@@ -97,6 +97,11 @@ public static class EquipmentRules
             }
             else if (effect.Kind is 25 or 26)
                 CombatBonusRules.Apply(player, effect.Kind, effect.Reverse != 0);
+            else if (effect.Kind is >= 130 and <= 134)
+            {
+                ushort mask = effect.Kind switch { 130 => 0x1000, 131 => 0x0800, 132 => 0x0200, 133 => 1, _ => 0x0010 };
+                CombatBonusRules.ApplyCustom(player, mask, 0x0303, 0, effect.Reverse != 0);
+            }
             else if (effect.Kind == 13)
             {
                 Put(player, 0x90, effect.Reverse == 0 ? effect.Arg1 : (ushort)2);
@@ -133,7 +138,7 @@ public static class EquipmentRules
         {
             if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is >= 1 and <= 7 or 60 or 64
                 ? supportsImmediate?.Invoke(effect) != true
-                : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57) && !ResistanceType(effect.Kind))
+                : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57 or >= 130 and <= 134) && !ResistanceType(effect.Kind))
                 supported = false;
             return true;
         });
