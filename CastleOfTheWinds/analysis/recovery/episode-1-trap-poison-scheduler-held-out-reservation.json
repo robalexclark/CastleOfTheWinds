@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "episode-one-level20-kind13-trap-to-slow-damage-scheduler",
   "reservedAfterCommit": "61266b2",
-  "status": "validated-prepared-start",
+  "status": "validated",
   "cases": [
     {
       "id": "level20-kind13-trap-slow-tick",

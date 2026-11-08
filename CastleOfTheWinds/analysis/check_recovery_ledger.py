@@ -198,6 +198,24 @@ def validate_custom_due_reservation(reservation):
                 result.get('validatedByCommit'),
                 'Custom due-gating validation result is incomplete')
 
+def validate_trap_poison_reservation(reservation):
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'episode-one-level20-kind13-trap-to-slow-damage-scheduler' and
+            reservation.get('status') in ('reserved', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('policy'),
+            'Invalid trap-to-scheduler reservation')
+    cases = reservation.get('cases', [])
+    require(len(cases) == 1 and cases[0].get('id') == 'level20-kind13-trap-slow-tick' and
+            cases[0].get('sourceEvidence') == 'evidence/ghidra/dungeon-trap13-level20-episode-1.json.gz' and
+            cases[0].get('sourceCaseIndex') == 0 and cases[0].get('elapsed') == 600 and
+            cases[0].get('stateVariation') and reservation.get('comparison'),
+            'Trap-to-scheduler reservation input changed or is incomplete')
+    if reservation['status'] == 'validated':
+        validation = reservation.get('validation', {})
+        require(reservation.get('implementationCommit') and validation.get('owningTest') and
+                validation.get('result') and validation.get('comparison'),
+                'Trap-to-scheduler validation result is incomplete')
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -307,6 +325,8 @@ def main(write=False):
     validate_calendar_rollover_reservation(calendar_reservation)
     custom_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
     validate_custom_due_reservation(custom_due_reservation)
+    trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
+    validate_trap_poison_reservation(trap_poison_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
