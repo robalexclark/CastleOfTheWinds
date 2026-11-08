@@ -1,5 +1,7 @@
 # Recovery decision log
 
+- 2026-11-08: Extended reserved Episode I Thief escape validation from seed-only variation to two map-topology variations. Native/managed comparisons pass across14 cases and50 ordered RNG draws, including actor relocation, messages and complete logical records. The cases wall off object-free terrain cells on opposite halves while preserving all occupied cells and both actors; broader maps and inventory graphs remain open.
+
 - 2026-11-08: Re-established the Release baseline at tested source checkpoint `9c3f659`, tagged `baseline-20261108.1` because `baseline-20261108` already names an earlier checkpoint. Build: 0 warnings/errors. The all suite passed 232 managed groups and 96 native driver tests in426.117s; default passed230 groups in72.048s. Recalibrated default/all budgets to90.06s/533s for25% headroom. Phase0 semantic admission and full guard audits remain incomplete.
 
 - 2026-11-08: Corrected three stale Episode I ledger notes: all166 effect-dispatch slots have matching statuses and jump-table targets, while callback behavior and producer reachability remain incomplete for non-general cases.
