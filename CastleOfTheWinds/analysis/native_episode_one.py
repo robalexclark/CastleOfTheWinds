@@ -47,11 +47,12 @@ def hook(cpu,address,size,user):
    import xml.etree.ElementTree as ET
    exports=ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
    user_exports={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in exports}
-  name=user_exports[ordinal];purge={'LOADBITMAP':6,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12}[name]
-  assert name in ('LOADBITMAP','SETSCROLLRANGE','SETSCROLLPOS','INVALIDATERECT','SETRECT'), ('unexpected user call',name)
+  name=user_exports[ordinal];purge={'LOADBITMAP':6,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12,'GETMENU':2,'GETSUBMENU':4,'CREATEMENU':0}[name]
+  assert name in ('LOADBITMAP','SETSCROLLRANGE','SETSCROLLPOS','INVALIDATERECT','SETRECT','GETMENU','GETSUBMENU','CREATEMENU'), ('unexpected user call',name)
+  # Inventory menu APIs only refresh presentation; the turn driver compares gameplay state separately.
   if name=='SETRECT':
    bottom,right,top,left,offset,selector=struct.unpack('<6H',cpu.mem_read(args,12));cpu.mem_write((selector<<4)+offset,struct.pack('<4H',left,top,right,bottom))
-  ret(purge,0x1234 if name=='LOADBITMAP' else 1);return
+  ret(purge,0x2cf0 if name=='GETMENU' else 0 if name in ('GETSUBMENU','CREATEMENU') else 0x1234 if name=='LOADBITMAP' else 1);return
  assert module==1, ('unexpected import',module,ordinal)
  if ordinal==5:
   size,flags=struct.unpack('<HH',cpu.mem_read(args,4));assert flags==0x42 and size<=512

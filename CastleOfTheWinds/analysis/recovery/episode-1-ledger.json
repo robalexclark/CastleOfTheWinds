@@ -5428,16 +5428,20 @@
         "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c",
         "evidence/ghidra/episode-1-entity-thief/1090_2d98-FUN_1090_2d98.c",
         "analysis/check_thief_handler.py",
-        "evidence/ghidra/entity-thief-handler-episode-1.json.gz"
+        "evidence/ghidra/entity-thief-handler-episode-1.json.gz",
+        "analysis/test_turn_driver.py",
+        "analysis/native_episode_one.py"
       ],
       "owningTests": [
-        "EntityLiveMovementSelfTest"
+        "EntityLiveMovementSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state."
       ],
       "knownDivergences": [
-        "Cooldown expiry now preserves native inventory slot one without requiring a purse; the native differential covers a non-purse first slot. Currency theft now has native comparisons for denomination balances around the 10-percent floor and 200-unit cap, across low and high ordinary player attributes; item selection, purse formatting and escape fallback across all valid states remain incomplete."
+        "Cooldown expiry now preserves native inventory slot one without requiring a purse; the native differential covers a non-purse first slot. Currency theft now has native comparisons for denomination balances around the 10-percent floor and 200-unit cap, across low and high ordinary player attributes; item selection, purse formatting and escape fallback across all valid states remain incomplete.",
+        "The turn-driver differential now executes all 16 existing thief-handler states through the native and managed schedulers, plus 12 parameterized RNG-seed variants across item theft, nested-item theft, coin theft and escape. The harness suppresses only the native inventory-menu API calls. These remain fixture-derived regressions, not held-out states or exhaustive inventory/map combinations."
       ],
       "status": "stub",
       "dependencies": [],

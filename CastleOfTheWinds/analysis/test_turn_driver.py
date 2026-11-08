@@ -35,6 +35,7 @@ class TurnDriverTest(unittest.TestCase):
                                         '--turn-driver'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE, text=True, cwd=ROOT)
         cls.traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/default-creature-scheduler-episode-1.json.gz').read_bytes()))['traces']
+        cls.thief_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-thief-handler-episode-1.json.gz').read_bytes()))['traces']
 
     @classmethod
     def tearDownClass(cls):
@@ -88,6 +89,20 @@ class TurnDriverTest(unittest.TestCase):
         for index, trace in enumerate(self.traces):
             with self.subTest(index=index, species=trace['species']):
                 self.compare(dict(state=trace['before'], input=dict(elapsed=trace['elapsed'], stop=trace['stop'])))
+
+    def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
+        for trace in self.thief_traces:
+            with self.subTest(scenario=trace['scenario']['name']):
+                self.compare(dict(state=trace['before'], input=dict(elapsed=1, stop=False)))
+        for scenario in ('wake-and-steal-item', 'steal-nested-item', 'steal-coins', 'escape-and-arm-cooldown'):
+            trace = next(item for item in self.thief_traces if item['scenario']['name'] == scenario)
+            for seed in (1, 0x12345678, 0xffffffff):
+                with self.subTest(scenario=scenario, seed=seed):
+                    state = dict(trace['before'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<I', data, 0x4eb2, seed)
+                    state['data'] = data.hex()
+                    self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
     def test_creature_turns_with_varied_rng_states(self):
         draw_counts = set()
