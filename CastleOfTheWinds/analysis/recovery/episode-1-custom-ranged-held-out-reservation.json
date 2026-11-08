@@ -67,7 +67,7 @@
   "validation": {
     "casesPassed": 4,
     "orderedRandomDraws": 0,
-    "validatedByCommit": "pending",
+    "validatedByCommit": "e712055",
     "limitations": [
       "All four named custom handler paths execute and advance their due actor clocks. No RNG draws occur on these selected branches. Existing captured maps/records are scaffolding; adjacent, blocked-sight, asleep and non-due branches remain open."
     ]
