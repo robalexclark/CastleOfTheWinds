@@ -244,6 +244,6 @@
     "orderedRandomDraws": 0,
     "directCallbackBranches": "types 0x23-0x27, add and subtract",
     "expiryComparison": "test_world_resistance_effects_match_native covers current and queued callback records, positive and wrapped signed deltas",
-    "validatedByCommit": "pending-code-commit"
+    "validatedByCommit": "21f27a6"
   }
 }
