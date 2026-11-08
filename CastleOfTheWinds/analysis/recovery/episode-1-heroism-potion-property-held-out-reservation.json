@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "84b6747",
     "result": "Reserved native subtype14 value variant passes factory/use. Public session matches Heroism state mutation, type61 timer installation, identification, consumption, 100-unit action time and unchanged gameplay RNG."
   }
 }
