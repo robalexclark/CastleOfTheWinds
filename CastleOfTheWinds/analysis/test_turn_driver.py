@@ -431,6 +431,37 @@ class TurnDriverTest(unittest.TestCase):
         native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
         self.assertNotIn('You learn the spell of', ' '.join(native['messages']))
 
+    def test_world_effect_67_awards_next_level_without_pending_spell_choice(self):
+        for parameter, arg0, arg1 in ((0, 0, 0), (0xffff, 0x8000, 0xffff)):
+            with self.subTest(parameter=parameter, arg0=arg0, arg1=arg1):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x4d04, 1)
+                struct.pack_into('<I', data, 0x4d06, 0)
+                struct.pack_into('<I', data, 0x4d0a, 0)
+                for index in range(32):
+                    if index not in (21, 22): data[0x63a + index * 12 + 4] = 2
+                data[0x4c57:0x4c59] = bytes((4, 9))
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x67, parameter, arg0, arg1)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                result = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', result, 0x4d04)[0], 2)
+                self.assertIn('Welcome to Level 2', ' '.join(native['messages']))
+
+    def test_world_effect_67_spell_choice_guard_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', data, 0x4d04, 1)
+        struct.pack_into('<I', data, 0x4d06, 0)
+        data[0x4c57:0x4c59] = bytes((4, 9))
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x67, 0, 0, 0)
+        state['data'] = data.hex()
+        managed = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertIn('spell-choice scheduler continuation', managed['unsupported'])
+        self.assertEqual(managed['state']['data'], state['data'])
+        self.assertEqual(managed['randomDraws'], [])
+
     def test_world_effect_72_restores_mana_with_native_signed_word_arithmetic(self):
         cases = ((100, 30000, 1, 0), (100, 30000, 10, 0), (29990, 30000, 100, 0), (10000, 30000, 0xffff, 0),
                  (0xffff, 4000, 100, 0), (1000, 5000, 0xffff, 0x8000),

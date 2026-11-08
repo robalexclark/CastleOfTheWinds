@@ -46,6 +46,36 @@ public static class ExperienceRules
             progress.Choose(call(new(ExperienceCall.ChooseSpell, progress.Level, progress.Choices.ToArray())));
     }
 
+    public static bool CanAwardNextLevelsWithoutSpellChoice(ReadOnlySpan<byte> data, int awards)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
+        if (awards < 0) throw new ArgumentOutOfRangeException(nameof(awards));
+        byte[] state = data.ToArray();
+        var trace = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = null;
+        try
+        {
+            for (int i = 0; i < awards; i++)
+            {
+                uint award = unchecked(Threshold(Word(state, 0x4d04), Word(state, 0x4c60), Word(state, 0xae)) -
+                    BinaryPrimitives.ReadUInt32LittleEndian(state.AsSpan(0x4d06)));
+                if (!new ExperienceProgress(state, award, _ => { }).IsComplete) return false;
+            }
+            return true;
+        }
+        finally { OriginalRandomRules.Trace = trace; }
+    }
+
+    public static void AwardToNextLevelWithoutSpellChoice(byte[] data, Action<ExperienceRequest> notify)
+    {
+        ArgumentNullException.ThrowIfNull(notify);
+        if (!CanAwardNextLevelsWithoutSpellChoice(data, 1))
+            throw new NotSupportedException("This level-up requires a pending spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
+        uint award = unchecked(Threshold(Word(data, 0x4d04), Word(data, 0x4c60), Word(data, 0xae)) -
+            BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x4d06)));
+        Award(data, award, request => { notify(request); return 0; });
+    }
+
     public static bool CanAwardWithoutLevelUp(ReadOnlySpan<byte> data, ushort award)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));

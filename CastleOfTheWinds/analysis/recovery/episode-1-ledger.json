@@ -3484,30 +3484,38 @@
       "id": "e1-effect-103",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x67",
+      "routine": "World effect callback 0x67: award experience to next level",
       "entryPoints": [
         "1080:070a case 0x67 -> 0b5a"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1058_12a4-FUN_1058_12a4.asm",
+        "evidence/ghidra/episode-1-timed-effects/1058_1320-FUN_1058_1320.asm",
+        "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.asm",
+        "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.c",
+        "Game/ExperienceRules.cs",
+        "Game/ExperienceProgress.cs"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "ExperienceFlowSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x67 -> 1080:0b5a: recover callback behavior and valid argument, mode and producer combinations."
+        "1058:1398 spell-choice dialog and 1058:0bb0 continuation: resume world-effect ordering and the remaining scheduler phases after the pending choice."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "No-choice level awards use the shared experience, level-statistic, spell-cost and RNG rules; native differential covers two callback argument tuples and compares state, ordered messages and RNG draws.",
+        "A native level-up requiring spell choice refuses atomically before gameplay data or RNG changes; scheduler continuation after the dialog remains unrecovered.",
+        "Reachable producers and their argument tuples remain unaccounted for."
       ]
     },
     {
