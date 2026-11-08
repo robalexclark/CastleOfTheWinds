@@ -2541,7 +2541,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f09c2f0",
+      "lastVerifiedCommit": "478435e",
       "knownDivergences": [
         "Native effect 0x3e maps to resistance index 11 and uses the shared signed-word update and notice rules. Generated native item records include this effect; direct activation/removal modes and signed boundaries are compared in the held-out corpus."
       ]
