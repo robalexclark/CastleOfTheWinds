@@ -3813,7 +3813,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-code-commit",
+      "lastVerifiedCommit": "4f9e6f6",
       "knownDivergences": [
         "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ]
