@@ -34,7 +34,8 @@
         "evidence/ghidra/dungeon-constructor-episode-1.json.gz",
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
         "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm",
-        "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json"
+        "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json",
+        "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -48,7 +49,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d88fe54",
+      "lastVerifiedCommit": "5d84485",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -76,7 +77,8 @@
         "The native constructor accepts reserved seeds/builds only when explicitly marked held-out-validation; ordinary development construction still refuses all reserved inputs.",
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
-        "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior."
+        "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior.",
+        "An eight-case replacement corpus is reserved to exercise actual midnight/day-byte rollover with a sub-65536 elapsed input; the earlier 65535-unit corpus was retired after a test-only expected-value failure exposed native 16-bit carry wrap. Replacement validation is pending."
       ]
     },
     {
