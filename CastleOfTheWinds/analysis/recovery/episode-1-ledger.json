@@ -140,6 +140,7 @@
         "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
         "evidence/ghidra/episode-1-entity-actions/1090_2044-FUN_1090_2044.asm",
         "analysis/check_entity_melee.py",
+        "analysis/recovery/episode-1-melee-held-out-reservation.json",
         "Recovery/TurnStepDriver.cs",
         "analysis/turn_driver.py"
       ],
@@ -149,7 +150,7 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares all96 shipped descriptors from all51 templates, three state/input variants for each of the36 effect indices with hit and miss asserted per index, and selected arithmetic boundaries. Each shipped descriptor also matches in two generated valid creature/player states (192 comparisons) spanning template creation health limits, player health/defense, resistance, difficulty, position and RNG seed. Broader combinations and held-out valid creature states remain unverified."
+        "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares all96 shipped descriptors from all51 templates, three state/input variants for each of the36 effect indices with hit and miss asserted per index, and selected arithmetic boundaries. Each shipped descriptor also matches in two generated valid creature/player states (192 comparisons) spanning template creation health limits, player health/defense, resistance, difficulty, position and RNG seed. A separate32-case held-out melee matrix is reserved and not yet run; broader combinations remain unverified."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "10d0fed",

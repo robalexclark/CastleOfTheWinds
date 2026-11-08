@@ -41,6 +41,29 @@ def validate_reservation(reservation):
                 'Held-out validation result is incomplete')
 
 
+def validate_melee_reservation(reservation):
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'creature-melee' and reservation.get('status') == 'reserved-not-run' and
+            reservation.get('reservedAfterCommit') and len(reservation.get('cases', [])) == 32,
+            'Invalid reserved melee corpus')
+    cases = reservation['cases']
+    seeds = [case.get('seed') for case in cases]
+    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 32,
+            'Reserved melee corpus needs 32 distinct unsigned seeds')
+    require(all(type(case.get('species')) is int and 0 <= case['species'] < 77 and
+                type(case.get('descriptorIndex')) is int and 0 <= case['descriptorIndex'] < 8 and
+                type(case.get('actorRoll')) is int and 0 <= case['actorRoll'] <= 5 and
+                type(case.get('playerHealth')) is int and 1 <= case['playerHealth'] <= 32767 and
+                type(case.get('playerMaximum')) is int and case['playerHealth'] <= case['playerMaximum'] <= 32767 and
+                type(case.get('defense')) is int and -32768 <= case['defense'] <= 32767 and
+                case.get('resistance') in (-1, 0, 1) and type(case.get('difficulty')) is int and
+                0 <= case['difficulty'] <= 3 and type(case.get('playerX')) is int and
+                2 <= case['playerX'] <= 61 and type(case.get('playerY')) is int and
+                2 <= case['playerY'] <= 61 for case in cases), 'Invalid reserved melee input dimensions')
+    require(len({(case['species'], case['descriptorIndex']) for case in cases}) >= 24 and
+            reservation.get('limitations'), 'Reserved melee corpus lacks varied branches or limitations')
+
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -138,7 +161,13 @@ def summary(documents):
 def main(write=False):
     reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
     validate_reservation(reservation)
-    validate_reserved_literals(reservation['seeds'], {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()})
+    melee_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-held-out-reservation.json').read_text())
+    validate_melee_reservation(melee_reservation)
+    require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
+            'Melee held-out seeds overlap the prepared-start corpus')
+    sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
+    validate_reserved_literals(reservation['seeds'], sources)
+    validate_reserved_literals([case['seed'] for case in melee_reservation['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]
