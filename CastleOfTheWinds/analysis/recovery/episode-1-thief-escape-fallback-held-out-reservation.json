@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "thief-escape-placement",
-  "reservedAfterCommit": "ff41840",
+  "reservedAfterCommit": "aaff0fa",
   "status": "reserved-not-run",
   "sourceScenario": "escape-and-arm-cooldown",
   "inputDefinition": "Use the existing native before-state and seed below. On the 48x40 floor, set every cell to wall terrain with no map-object index except the Thief origin and player tile. Preserve the Thief origin object record and make both positions terrain1. The bounded sampler has no eligible cell, while the unfiltered fallback can select either open cell.",
@@ -10,7 +10,7 @@
   "cases": [
     {
       "id": "thief-escape-no-bounded-destination-fallback-held-out",
-      "seed": 1985229328
+      "seed": 268435456
     }
   ],
   "retiredInputs": [

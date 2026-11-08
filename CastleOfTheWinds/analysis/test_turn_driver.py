@@ -54,7 +54,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
-    def compare(self, request, managed_request=None, allowed_data_differences=()):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=()):
         global DENY_EVIDENCE_WRITES
         DENY_EVIDENCE_WRITES = True
         try:
@@ -73,7 +73,9 @@ class TurnDriverTest(unittest.TestCase):
         data_differences = {index for index, (left, right) in enumerate(zip(native_data, managed_data)) if left != right}
         self.assertLessEqual(data_differences, set(allowed_data_differences),
                              {index: (native_data[index], managed_data[index]) for index in data_differences})
-        self.assertEqual(native['state']['records'], managed['state']['records'])
+        for handle in set(native['state']['records']) | set(managed['state']['records']):
+            if handle not in allowed_freed_records:
+                self.assertEqual(native['state']['records'].get(handle), managed['state']['records'].get(handle), handle)
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
@@ -346,10 +348,11 @@ class TurnDriverTest(unittest.TestCase):
         actor = bytes.fromhex(state['records'][str(trace['actor'])])
         origin = (actor[23], actor[22])
         player = (data[0x4d1d], data[0x4d1c])
-        target = None
         actor_cell = 0xce2 + (origin[1] * 64 + origin[0]) * 3
         actor_index = data[actor_cell + 2]
         self.assertNotEqual(actor_index, 0)
+        actor_map_handle = struct.unpack_from('<H', data, 0x4960 + actor_index * 2)[0]
+        self.assertNotEqual(actor_map_handle, 0)
         for y in range(40):
             for x in range(48):
                 cell = 0xce2 + (y * 64 + x) * 3
@@ -362,7 +365,13 @@ class TurnDriverTest(unittest.TestCase):
         data[actor_cell] = 1
         data[actor_cell + 2] = actor_index
         state['data'] = data.hex()
-        native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)),
+                                       allowed_freed_records={str(actor_map_handle)})
+        free_map_handle = struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4960)[0]
+        if free_map_handle == actor_map_handle:
+            self.assertEqual(managed['state']['records'][str(actor_map_handle)], bytes(8).hex())
+        else:
+            self.assertEqual(native['state']['records'][str(actor_map_handle)], managed['state']['records'][str(actor_map_handle)])
         location_draws = [draw for draw in native['randomDraws'] if draw['bound'] in (40, 48)]
         self.assertEqual([draw['bound'] for draw in location_draws], [40, 48] * 2)
         print('PASS held-out Thief escape no-candidate fallback, four ordered location RNG draws.')
