@@ -5644,7 +5644,7 @@
       "status": "stub",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null
+      "lastVerifiedCommit": "abb19cc"
     },
     {
       "id": "e1-thief",
