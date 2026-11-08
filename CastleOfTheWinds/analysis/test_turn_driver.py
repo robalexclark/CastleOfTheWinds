@@ -163,6 +163,39 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f'PASS held-out ranged custom handlers: 4 due/awake/visible states, {draws} ordered RNG draws.')
 
+    def test_reserved_manticore_viewport_bypass_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-manticore-episode-1.json.gz').read_bytes()))['traces']
+        draws = attacks = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], seed=case['seed']):
+                trace = traces[case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                actor[10] |= 0x81
+                player_x, player_y = actor[23] + case['playerOffset'][0], actor[22] + case['playerOffset'][1]
+                self.assertLess(player_x, 64)
+                data[0x4d1d], data[0x4d1c] = player_x, player_y
+                data[0xce3 + (player_y * 64 + player_x) * 3] |= 4
+                for offset, value in ((0x3d84, 0), (0x4dde, 0), (0x4be8, 0), (0x3cf6, 0)):
+                    struct.pack_into('<H', data, offset, value)
+                struct.pack_into('<I', actor, 14, (now - 1) & 0xffffffff)
+                state['records'][str(trace['actor'])] = actor.hex()
+                state['data'] = data.hex()
+                request = dict(state=state, input=dict(elapsed=1, stop=False,
+                    animationClockCentiseconds=list(range(0, 102400, 100))))
+                native, _ = self.compare(request, allowed_data_differences={0x4142})
+                draws += len(native['randomDraws'])
+                after_actor = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                self.assertLessEqual(struct.unpack_from('<H', after_actor, 30)[0], struct.unpack_from('<H', actor, 30)[0])
+                attacks += struct.unpack_from('<H', after_actor, 30)[0] < struct.unpack_from('<H', actor, 30)[0]
+        self.assertGreater(attacks, 0, 'Reserved RNG seeds did not reach the off-viewport spike attack.')
+        print(f'PASS held-out Manticore viewport bypass: {len(reservation["cases"])} cases, {attacks} attacks, {draws} ordered RNG draws.')
+
     def test_reserved_scheduler_calendar_rollover_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}

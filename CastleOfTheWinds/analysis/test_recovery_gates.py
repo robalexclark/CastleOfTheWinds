@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
+from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -154,6 +154,18 @@ class RecoveryGatesTest(unittest.TestCase):
         bad['cases'][1]['due'] = bad['cases'][0]['due']
         with self.assertRaises(ValueError):
             validate_custom_due_reservation(bad)
+
+    def test_manticore_viewport_bypass_reservation_requires_two_held_out_inputs(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json').read_text())
+        validate_manticore_viewport_bypass_reservation(reservation)
+        bad = copy.deepcopy(reservation)
+        bad['cases'][1]['seed'] = bad['cases'][0]['seed']
+        with self.assertRaises(ValueError):
+            validate_manticore_viewport_bypass_reservation(bad)
+        bad = copy.deepcopy(reservation)
+        bad['cases'][1]['playerOffset'] = [1, 0]
+        with self.assertRaises(ValueError):
+            validate_manticore_viewport_bypass_reservation(bad)
 
     def test_reserved_seed_literals_are_rejected_in_development_sources(self):
         seed = 0x1234abcd
