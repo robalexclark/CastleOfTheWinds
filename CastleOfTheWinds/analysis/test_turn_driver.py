@@ -292,6 +292,23 @@ class TurnDriverTest(unittest.TestCase):
                 state['data'] = data.hex()
                 self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
 
+    def test_world_poison_expiry_precedes_slow_queue_and_follows_fast_queue(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        data[0x4c57], data[0x4c58] = 4, 9
+        struct.pack_into('<hh', data, 0x4cfc, 1200, 1200)
+        for slot in range(11):
+            struct.pack_into('<h', data, 0x4918 + slot * 2, 0)
+        for pointer, duration, amount in ((0x506, 12, 3), (0x504, 1, 7), (0x4154, 1, 99)):
+            handle = state['nextHandle']
+            state['nextHandle'] += 2
+            struct.pack_into('<H', data, pointer, handle)
+            state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, duration, 0x20, amount, 0, 0).hex()
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x20, 5, 0, 0)
+        state['data'] = data.hex()
+        self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_creature_cleanup_queue_positions_match_native(self):
         for actors in ((0x5678,), (0x5678, 0x1234), (0x1234, 0x5678),
                        (0x1234, 0x5678, 0x1234), (0x5678, 0x5678, 0x1234)):

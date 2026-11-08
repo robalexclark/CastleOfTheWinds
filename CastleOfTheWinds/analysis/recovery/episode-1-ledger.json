@@ -289,7 +289,7 @@
         "Development differential verifies expiry of types 0x8c, 0x8d and 0x8e for three registered actors at a native minute carry; other tuples and held-out states remain unverified.",
         "Creature callback argument restrictions were removed after native scheduler comparisons across signed and byte arithmetic boundaries, registered and absent actors, and visible messages; broader states remain unverified.",
         "Development scheduler comparisons cover a mixed four-effect queue over successive minute carries, including pending promotion and final queue release.",
-        "World type0x20 uses the shared mapped poison-damage rule and returns health to the scheduler calendar before later timed effects and recovery; native scheduler differential covers health, damage, resistance and death cases.",
+        "World type0x20 uses the shared mapped poison-damage rule and returns health to the scheduler calendar between fast and slow timed effects; native scheduler differentials cover health, damage, resistance, death and mixed-queue ordering.",
         "Effect 0x90 calls the native no-op 1088:24f8; development scheduler comparisons cover current expiry and pending promotion with varied arguments. Producer reachability and death cleanup remain unresolved.",
         "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
       ]
