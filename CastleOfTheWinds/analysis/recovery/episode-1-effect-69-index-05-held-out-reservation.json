@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x05-shield",
+  "reservedAfterCommit": "a1aa629",
+  "status": "reserved-not-run",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "shield-callback-no-layer-animation-off",
+      "seed": 296117029,
+      "layers": 0,
+      "queuedLayers": 0,
+      "animation": false,
+      "start": 0,
+      "step": 25
+    },
+    {
+      "id": "shield-callback-four-layers-current-plus-queue",
+      "seed": 1880256514,
+      "layers": 1,
+      "queuedLayers": 3,
+      "animation": false,
+      "start": 4320000,
+      "step": 100
+    },
+    {
+      "id": "shield-callback-four-queued-layers-animation-on",
+      "seed": 3209876671,
+      "layers": 0,
+      "queuedLayers": 4,
+      "animation": true,
+      "start": 8639950,
+      "step": 25
+    },
+    {
+      "id": "shield-callback-five-layer-cap-animation-on",
+      "seed": 1332799883,
+      "layers": 1,
+      "queuedLayers": 4,
+      "animation": true,
+      "start": 0,
+      "step": 100
+    }
+  ],
+  "reservedBeforeDifferential": true,
+  "coverageTarget": "Match cap behavior across current and pending Shield entries, new effect insertion and +6 defense, gated animation RNG and exact ordered draw sequence.",
+  "inputDefinition": "Four predetermined native-state variations; seeds, layer placement and clock controls are frozen before differential execution.",
+  "limitations": [
+    "Native cases use one active current Shield entry and up to four pending entries because the native layout has one current slot; failed GetDC and native presentation are not covered.",
+    "Callback producer timing outside the generic world-effect queue is not covered."
+  ],
+  "retiredCases": [
+    {
+      "id": "shield-callback-no-layer-animation-off",
+      "seed": 305419896,
+      "reason": "Initial differential clarified that the player expiry layout has one current slot; excluded from final held-out validation."
+    },
+    {
+      "id": "shield-callback-four-current-layers-animation-off",
+      "seed": 2271560481,
+      "reason": "Initial differential clarified that the player expiry layout has one current slot; excluded from final held-out validation."
+    },
+    {
+      "id": "shield-callback-four-queued-layers-animation-on",
+      "seed": 1985229328,
+      "reason": "Initial differential clarified that the player expiry layout has one current slot; excluded from final held-out validation."
+    },
+    {
+      "id": "shield-callback-five-mixed-layers-at-cap",
+      "seed": 4275878552,
+      "reason": "Initial differential clarified that the player expiry layout has one current slot; excluded from final held-out validation."
+    }
+  ]
+}

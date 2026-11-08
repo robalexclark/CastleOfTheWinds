@@ -2274,6 +2274,51 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
         print(f"PASS held-out world-effect 0x69/index4: {len(reservation['cases'])} Phase Door destinations, {draws} ordered RNG draws.")
 
+    def test_world_effect_69_index_05_applies_shield_with_native_cap_and_animation(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                data[0xb6] = int(case['animation'])
+                data[0x4eb6] = 1
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 5, 0, 0)
+                struct.pack_into('<5H', data, 0x4e1e, 1000 if case['layers'] else 0, 3 if case['layers'] else 0, 0xfffa, 0, 0)
+                if case['queuedLayers']:
+                    handle = state['nextHandle']; state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4ce6, handle)
+                    entries = b''.join(struct.pack('<5H', 500, 3, 0xfffa, 0, 0) for _ in range(case['queuedLayers']))
+                    state['records'][str(handle)] = (struct.pack('<HH', case['queuedLayers'], case['queuedLayers']) + entries).hex()
+                else:
+                    struct.pack_into('<H', data, 0x4ce6, 0)
+                state['data'] = data.hex()
+                clock = [(case['start'] + index * case['step']) % 8640000 for index in range(100)]
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False,
+                    animationClockCentiseconds=clock)), allowed_data_differences=(0x4140, 0x4141, 0x4142, 0x4143))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0],
+                                 (struct.unpack_from('<H', data, 0x4d0e)[0] + (0 if case['layers'] + case['queuedLayers'] >= 5 else 6)) & 0xffff)
+                duration, effect_type, parameter = struct.unpack_from('<3H', after, 0x4e1e)
+                actual_layers = int(duration != 0 and effect_type == 3 and parameter == 0xfffa)
+                queue_handle = struct.unpack_from('<H', after, 0x4ce6)[0]
+                if queue_handle:
+                    queue = bytes.fromhex(native['state']['records'][str(queue_handle)])
+                    count = struct.unpack_from('<H', queue)[0]
+                    actual_layers += sum(struct.unpack_from('<5H', queue, 4 + i * 10)[1:3] == (3, 0xfffa) for i in range(count))
+                if case['layers'] + case['queuedLayers'] < 5:
+                    self.assertEqual(actual_layers, case['layers'] + case['queuedLayers'] + 1)
+                    self.assertIn('You feel protected!', ' '.join(native['messages']))
+                else:
+                    self.assertEqual(actual_layers, case['layers'] + case['queuedLayers'])
+                    self.assertIn('Nothing happens...', ' '.join(native['messages']))
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out world-effect 0x69/index5: {len(reservation['cases'])} layer/animation cases, {draws} ordered RNG draws.")
+
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

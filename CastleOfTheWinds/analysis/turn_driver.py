@@ -236,10 +236,11 @@ def step(request):
             if module == 1 and ordinal == 132:  # GETWINFLAGS is a Win16 presentation/platform query.
                 ret(0)
                 return
-            if module == 2 and ordinal in (31, 44, 54, 69):
-                purge = {31: 10, 44: 4, 54: 8, 69: 2}[ordinal]
+            if module == 2 and ordinal in (4, 19, 20, 23, 31, 44, 54, 69):
+                lengths = {4: 4, 19: 6, 20: 6, 23: 18, 31: 10, 44: 4, 54: 8, 69: 2}
+                purge = lengths[ordinal]
                 if ordinal == 31: animation_pixel_calls += 1
-                ret(purge, 1 if ordinal in (44, 69) else 0)
+                ret(purge, 0x6666 if ordinal == 54 else 1)
                 return
             if module == 3 and ordinal in (66, 68):
                 ret(2 if ordinal == 66 else 4, 1)
