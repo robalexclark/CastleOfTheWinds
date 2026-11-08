@@ -58,7 +58,11 @@
         "Game/PlayerDoorRules.cs",
         "Runtime/LevelWorld.cs",
         "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.c",
-        "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.asm"
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.asm",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0972-FUN_1040_0972.c",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0972-FUN_1040_0972.asm",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0aee-FUN_1040_0aee.c",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0aee-FUN_1040_0aee.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -75,10 +79,10 @@
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
         "1058:0bbf near-wrap continuation when the first wrapped 50-unit step produces no activity and any actor may wake, act before target, or use a custom handler; awake default handlers plus the inactive Giant Bat wrapper and Hrungnir default turn path are proven inert when their deadlines are all at or beyond target, after the first actor/nearby pass.",
         "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
-        "1040:0f6b queued player door actions0x0b/0x16 use the native cursor target; public interaction supplies a semantic tile coordinate, but door-state behavior over the full valid map object/category/content matrix and saved cursor-target continuation remain unverified."
+        "1040:0f6b cursor-target semantics for queued player door actions0x0b/0x16/0x18: the public command supplies semantic coordinates and all three native door routines are implemented, but saved cursor-target continuation and full terrain/category/map-object combinations remain unverified."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a649e36",
+      "lastVerifiedCommit": "be8f992",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -113,7 +117,7 @@
         "Pending spell resume now follows the native 0x32c=0x29 -> 10a8:00e4 route using the saved spell slot; managed regression compares it to explicit casting from the same loaded save. No native-generated save with this pending state is currently in the corpus.",
         "A four-case held-out scheduler corpus varies two simultaneously due awake actors across floors3/4, difficulties0-3, and same or staggered deadlines. All full gameplay state, logical records, messages, actor deadlines, and 18 ordered RNG draws match native; mixed callback ordering and broader multi-actor combinations remain open.",
         "The empty-registry near-wrap path performs the native first 50-unit step and nearby-object check, then fast-forwards only when the runtime read-only nearby predicate reports no activity. For registered actors, managed execution performs the same first wrapped actor/nearby pass inside LevelWorld's atomic command checkpoint: a native activity case matches at clock2 with four ordered RNG draws. If that pass is inactive, awake default handlers, Giant Bat wrappers, and Hrungnir default turn handlers with deadlines at or beyond target are inert until target by the recovered 0874 wake/due gates, so managed skips repeated callbacks and applies the native clock rebase. Native first-step comparisons now also cover the inactive Giant Bat wrapper and Hrungnir default turn path with future deadlines. The long no-activity native loop itself is not executed in differential tests; managed fast-forward remains covered by deterministic scheduler and state-input assertions. Other actor-present no-activity combinations remain atomically guarded.",
-        "A full executable reference scan found 1040:0f6b writes DS:032c with the cursor tile when action0x0b/0x16 is pending; the earlier checked-in-writers inventory was incomplete. Native door routines now have a focused differential over representative success/refusal states, while the public API supplies a semantic cursor target and exhaustive door object/content cases remain open."
+        "Native action0x18 (1040:0aee) toggles open/closed doors, refuses the player tile, blocks actor-occupied tiles, and ignores tile contents. Managed behavior and the browser toggle command now use that recovered rule; saved cursor-target continuation and exhaustive map combinations remain open."
       ]
     },
     {

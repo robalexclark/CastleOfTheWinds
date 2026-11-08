@@ -305,9 +305,9 @@ def step(request):
     if operation == 'player-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
-        if type(action) is not int or action not in (11, 22) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
+        if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
             raise ValueError('Invalid player door input')
-        env['call'](9, 0x88e if action == 11 else 0x9d4, [x, y])
+        env['call'](9, {11: 0x88e, 22: 0x9d4, 24: 0xaee}[action], [x, y])
     elif operation == 'turn':
         elapsed, stop = request['input']['elapsed'], request['input']['stop']
         if type(elapsed) is not int or not 0 <= elapsed <= 65535 or not isinstance(stop, bool):

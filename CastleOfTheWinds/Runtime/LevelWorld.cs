@@ -1443,7 +1443,7 @@ internal sealed class LevelWorld
 
     internal void QueueDoorAction(ushort action, MapPosition target)
     {
-        if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
+        if (action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
         if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
         queuedDoorTarget = target;
         ItemStore.Put(Data, 0x32c, action);
@@ -1521,7 +1521,7 @@ internal sealed class LevelWorld
     {
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
-            if (Word(0x32c) is 11 or 22)
+            if (Word(0x32c) is 11 or 22 or 24)
             {
                 ushort action = Word(0x32c);
                 MapPosition target = queuedDoorTarget ?? throw new NotSupportedException("Queued door action requires its native cursor tile."); // recovery-guard: e1-calendar

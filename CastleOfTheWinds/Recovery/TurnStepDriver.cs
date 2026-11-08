@@ -147,7 +147,7 @@ internal static class TurnStepDriver
                 if (operation == "player-door")
                 {
                     ushort action = input.GetProperty("action").GetUInt16();
-                    if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
+                    if (action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
                     levels.QueueDoorAction(action, new(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16()));
                 }
                 else if (operation == "creature-effect-cleanup")

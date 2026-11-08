@@ -689,8 +689,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertLess(x, 64)
         cell = 0xce2 + (y * 64 + x) * 3
         cases = [(11, x, y, 0x10, 0, 0, 0x11), (22, x, y, 0x11, 0, 0, 0x10),
+                 (24, x, y, 0x10, 0, 0, 0x11), (24, x, y, 0x11, 0, 0, 0x10),
+                 (24, x, y, 0x01, 0, 0, 0x01),
                  (11, x, y, 0x01, 0, 0, 0x01), (11, player_x + 2, player_y, 0x10, 0, 0, 0x10),
-                 (22, player_x, player_y, 0x11, 0, 0, 0x11)]
+                 (22, player_x, player_y, 0x11, 0, 0, 0x11),
+                 (24, player_x, player_y, 0x10, 0, 0, 0x10)]
         for action, target_x, target_y, terrain, object_actor, object_contents, expected in cases:
             with self.subTest(action=action, target=(target_x, target_y), terrain=terrain):
                 state = dict(source); state['records'] = dict(source['records'])
@@ -719,8 +722,11 @@ class TurnDriverTest(unittest.TestCase):
                 record = bytearray.fromhex(state['records'][str(handle)])
                 struct.pack_into('<HH', record, 0, object_actor, object_contents)
                 state['records'][str(handle)] = record.hex(); state['data'] = current.hex()
-                native, managed = self.compare(dict(operation='player-door', state=state, input=dict(action=22, x=x, y=y)))
-                self.assertEqual(bytes.fromhex(native['state']['data'])[cell], 0x11)
+                for action in (22, 24):
+                    native, managed = self.compare(dict(operation='player-door', state=state, input=dict(action=action, x=x, y=y)))
+                    expected = 0x11 if object_actor or action == 22 else 0x10
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[cell], expected)
+                    self.assertEqual(bytes.fromhex(managed['state']['data'])[cell], expected)
 
     def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
         for trace in self.thief_traces:
