@@ -57,7 +57,7 @@ public static class HealingItemUseSelfTest
             if (type102Potion) CheckType102PotionFixture(games[0], trace);
             bool heroismPotion = kind == 1 && subtype == 14 && IsHeroismPotionRecord(item);
             if (heroismPotion) CheckHeroismPotionFixture(games[0], trace);
-            bool speedPotion = kind == 1 && subtype == 15 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
+            bool speedPotion = kind == 1 && subtype == 15 && IsSpeedPotionRecord(item);
             if (speedPotion) CheckSpeedPotionFixture(games[0], trace);
             bool gainLevelPotion = kind == 1 && subtype == 42 && IsGainLevelPotionRecord(item);
             bool waterPotion = kind == 1 && subtype == 0 && item.Length == 22 && item[0] == 1 && item[1] == 0 &&
@@ -315,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 169) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 170) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1178,9 +1178,14 @@ public static class HealingItemUseSelfTest
     static void CheckSpeedPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 15 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
+            candidate.GetProperty("subtype").GetUInt16() == 15 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
+            candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 15, 1, 0), definitions, spells, ref factoryRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
+        if (!IsSpeedPotionRecord(item) || !item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
+            factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
+            throw new InvalidDataException("Speed potion property variant did not match the original factory record and native value input.");
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
         int knowledgeOffset = 0x3d6c + (15 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
         ushort speedBefore = ItemStore.Word(session.Data, 0x4d14);
@@ -1220,6 +1225,13 @@ public static class HealingItemUseSelfTest
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103d && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
+
+    static bool IsSpeedPotionRecord(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 15 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903c && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffce && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103c && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 0x32 && item[28..].IndexOfAnyExcept((byte)0) < 0;
 
     static void CheckHeroismValueVariantSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {

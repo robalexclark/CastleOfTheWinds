@@ -1107,8 +1107,12 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103d && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
-    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
-        "010fd00700000000540232003c907800ceff0000" + "00003c10000032000000000000000000000000000000"));
+    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 15 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903c && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffce && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103c && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 0x32 && item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool MatchesExceptKnowledgeBit(ReadOnlySpan<byte> item, ReadOnlySpan<byte> expected)
     {
         if (item.Length != expected.Length || ((item[9] ^ expected[9]) & ~2) != 0) return false;
