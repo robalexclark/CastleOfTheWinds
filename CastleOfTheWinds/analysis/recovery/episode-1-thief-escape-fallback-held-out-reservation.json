@@ -64,7 +64,7 @@
     "status": "all-gameplay-comparisons-match",
     "casesPassed": 1,
     "randomDraws": 5,
-    "validatedByCommit": "673910d",
+    "validatedByCommit": "9ee9f73",
     "comparison": "Gameplay data, live records, messages, allocator next handle and ordered RNG match. The freed map-object block selected by DS:4960 retains native stale bytes; C# clears its released record. The block is no longer a logical map object."
   }
 }
