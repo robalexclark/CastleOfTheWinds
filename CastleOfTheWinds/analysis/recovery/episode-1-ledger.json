@@ -3754,7 +3754,8 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-equipment/10a8_01e0-FUN_10a8_01e0.c",
         "Runtime/WorldEffectQueue.cs",
-        "analysis/recovery/episode-1-effect-69-heal-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-heal-held-out-reservation.json",
+        "analysis/recovery/episode-1-effect-69-heal-index-14-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -3763,12 +3764,13 @@
         "WorldEffectContinuationSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x69 indices 1 through 0x23, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
+        "1080:070a case 0x69 indices 1 through 0x23 except recovered indices 0 and 0x0e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "883f0e9",
       "knownDivergences": [
-        "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered."
+        "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
+        "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered."
       ]
     },
     {

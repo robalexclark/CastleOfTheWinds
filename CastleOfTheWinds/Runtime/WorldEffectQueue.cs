@@ -26,8 +26,8 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter != 0) ||
-            pending.Any(effect => effect.Type == 0x69 && effect.Parameter != 0))
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 0x0e)) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 0x0e)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         return (current, pending);
     }
@@ -55,7 +55,7 @@ internal static class WorldEffectQueue
         Func<bool, string>? revealMap = null, Action? revealObjects = null)
     {
         var (current, pending) = Read(data, items, awardNextLevel is not null);
-        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter != 0)
+        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 0x0e))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if (revealMap is null && (current.Remaining != 0 && current.Type == 0x3a || pending.Any(effect => effect.Type == 0x3a)))
             throw new NotSupportedException("World map reveal requires an active level handler."); // recovery-guard: e1-world-expiry
@@ -80,8 +80,9 @@ internal static class WorldEffectQueue
         bool suspended; ushort remainingElapsed; bool hasResumableCurrent;
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
-            // Native 10a8:01e0 case0 maps effect index0 to 1080:070a type0x64 (20%, minimum8).
-            if (effect.Type == 0x69) effect = effect with { Type = 0x64, Parameter = 20, Arg0 = 8 };
+            // Native 10a8:01e0 maps indices0 and0x0e to healing callbacks with different limits.
+            if (effect.Type == 0x69)
+                effect = effect with { Type = 0x64, Parameter = effect.Parameter == 0 ? (ushort)20 : (ushort)40, Arg0 = effect.Parameter == 0 ? (ushort)8 : (ushort)16 };
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
             if (effect.Type == 0x8f)
             {

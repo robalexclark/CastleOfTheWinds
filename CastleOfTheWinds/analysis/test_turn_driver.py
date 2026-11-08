@@ -2027,6 +2027,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f"PASS held-out world-effect 0x69/index0: 4 states, {draws} ordered RNG draws, native/managed parity.")
 
+    def test_world_effect_69_index_14_uses_native_healing_dispatch(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-heal-index-14-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        source = self.traces[0]['before']
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source)
+                state['records'] = dict(source['records'])
+                data = bytearray.fromhex(source['data'])
+                struct.pack_into('<hh', data, 0x4cfc, case['health'], case['maximum'])
+                data[0xb6] = int(case['animation'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x0e, 0, 0)
+                state['data'] = data.hex()
+                input_state = dict(elapsed=600, stop=False)
+                if case['animation']:
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                native, _ = self.compare(dict(state=state, input=input_state))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertLessEqual(struct.unpack_from('<h', after, 0x4cfc)[0], case['maximum'])
+                self.assertIn('You feel healthier!', ' '.join(native['messages']))
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out world-effect 0x69/index0e: 4 states, {draws} ordered RNG draws, native/managed parity.")
+
     def test_world_effect_69_unrecovered_index_refuses_before_mutation(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])
