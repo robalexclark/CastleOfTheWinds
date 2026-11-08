@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x12-through-0x16-resistance",
+  "reservedAfterCommit": "e712b1e",
+  "status": "reserved-not-run",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "resist-fire-world-callback",
+      "callback": 18,
+      "resistance": 0,
+      "animation": false,
+      "seed": 225118637
+    },
+    {
+      "id": "resist-cold-world-callback",
+      "callback": 19,
+      "resistance": 32767,
+      "animation": true,
+      "seed": 1782991150
+    },
+    {
+      "id": "resist-lightning-world-callback",
+      "callback": 20,
+      "resistance": 98,
+      "animation": true,
+      "seed": 3480215602
+    },
+    {
+      "id": "resist-acid-world-callback",
+      "callback": 21,
+      "resistance": -1,
+      "animation": false,
+      "seed": 103579247
+    },
+    {
+      "id": "resist-fear-world-callback",
+      "callback": 22,
+      "resistance": 100,
+      "animation": true,
+      "seed": 2730018478
+    }
+  ],
+  "reservedBeforeDifferential": true,
+  "coverageTarget": "Cover all five dispatch values, signed/cap resistance strata, correct type35-39 timer insertion, animation gates and exact ordered RNG.",
+  "inputDefinition": "One frozen native world-effect state per resistance spell slot, with callback value, resistance value, animation flag and RNG seed fixed before implementation.",
+  "limitations": [
+    "Cases enter through current world-effect callback; queued world-effect promotion, full direct-cast route and failed GetDC remain unverified.",
+    "GDI pixels are presentation; gameplay data, logical records, messages and RNG are compared."
+  ]
+}

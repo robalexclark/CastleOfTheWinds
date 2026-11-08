@@ -890,13 +890,7 @@ internal sealed class LevelWorld
         return OriginalTextRecovery.Read(image, 0x2ba);
     }
     string ApplyResistanceSpell(ushort index, ushort duration)
-    {
-        int offset = 0x4918 + index * 2;
-        var change = ResistanceEffectRules.Change(index, unchecked((short)Word(offset)), 1, 1, CombatDataRecovery.ReadResistanceMessages(image));
-        ItemStore.Put(Data, offset, unchecked((ushort)change.Value));
-        PlayerExpiryQueue.InsertResistance(Data, items, duration, (ushort)(35 + index));
-        return PlayerExpiryQueue.FormatNotice(image, change.Notice);
-    }
+        => PlayerExpiryQueue.ApplyResistanceSpell(Data, items, image, index, duration);
     internal void NeutralizePoison()
     {
         TimedDamageQueue.RequireSupported(Data, items);

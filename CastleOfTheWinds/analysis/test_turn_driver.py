@@ -2362,6 +2362,40 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 4)
         print(f"PASS held-out world-effect 0x69/index8: {len(reservation['cases'])} resistance/queue cases, {draws} ordered RNG draws.")
 
+    def test_world_effect_69_indices_12_through_16_apply_resistances(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(self.traces[0]['before']); state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                data[0x4c57:0x4c59] = bytes((4, 9))
+                struct.pack_into('<H', data, 0x4eba, 0)
+                struct.pack_into('<H', data, 0x4154, 0)
+                struct.pack_into('<H', data, 0x4ce6, 0)
+                struct.pack_into('<5H', data, 0x4e1e, 0, 0, 0, 0, 0)
+                struct.pack_into('<H', data, 0x4d04, 7)
+                index = case['callback'] - 18
+                struct.pack_into('<h', data, 0x4918 + index * 2, case['resistance'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                data[0xb6] = int(case['animation']); data[0x4eb6] = 1
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, case['callback'], 0, 0)
+                state['data'] = data.hex()
+                input_state = dict(elapsed=600, stop=False)
+                allowed = ()
+                if case['animation']:
+                    input_state['animationClockCentiseconds'] = [0, 100, 200]
+                    allowed = (0x4140, 0x4141, 0x4142, 0x4143)
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                duration, effect_type, parameter = struct.unpack_from('<3H', after, 0x4e1e)
+                self.assertEqual((duration, effect_type, parameter), (17, 35 + index, 0xffff))
+        self.assertEqual(draws, sum(300 for case in reservation['cases'] if case['animation']))
+        print(f"PASS held-out world-effect 0x69/index12-16: {len(reservation['cases'])} resistance slots, {draws} ordered animation RNG draws.")
+
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

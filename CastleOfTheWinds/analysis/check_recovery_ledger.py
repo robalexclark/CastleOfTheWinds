@@ -147,6 +147,27 @@ def validate_detect_monsters_callback_reservation(reservation):
                 result.get('validatedByCommit'), 'Held-out Detect Monsters callback result is incomplete')
 
 
+def validate_resistance_callback_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'world-effect-0x69-index-0x12-through-0x16-resistance' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('reservedBeforeDifferential') and len(cases) == 5,
+            'Invalid held-out resistance callback corpus')
+    require([case.get('callback') for case in cases] == list(range(18, 23)) and
+            len({case.get('seed') for case in cases}) == 5 and
+            all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                type(case.get('resistance')) is int and -32768 <= case['resistance'] <= 32767 and
+                type(case.get('animation')) is bool for case in cases) and
+            any(case['animation'] for case in cases) and any(not case['animation'] for case in cases),
+            'Held-out resistance callback cases lack all five slots or animation gates')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 5 and
+                type(result.get('orderedRandomDraws')) is int and result['orderedRandomDraws'] > 0 and
+                result.get('validatedByCommit'), 'Held-out resistance callback result is incomplete')
+
+
 def validate_thief_escape_reservation(reservation):
     cases = reservation.get('cases', [])
     seeds = [case.get('seed') for case in cases]
@@ -449,6 +470,8 @@ def main(write=False):
     validate_shield_callback_reservation(shield_callback_reservation)
     detect_monsters_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json').read_text())
     validate_detect_monsters_callback_reservation(detect_monsters_callback_reservation)
+    resistance_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json').read_text())
+    validate_resistance_callback_reservation(resistance_callback_reservation)
     thief_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
     validate_thief_escape_reservation(thief_reservation)
     thief_topology_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json').read_text())
@@ -476,6 +499,7 @@ def main(write=False):
                         [case['seed'] for case in custom_reservation['cases']]]
     reserved_corpora.append([case['seed'] for case in shield_callback_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in detect_monsters_callback_reservation['cases']])
+    reserved_corpora.append([case['seed'] for case in resistance_callback_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in thief_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in clock_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in calendar_reservation['cases']])
@@ -487,6 +511,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in custom_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in shield_callback_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in detect_monsters_callback_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in resistance_callback_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in thief_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in clock_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in calendar_reservation['cases']], sources)

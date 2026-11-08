@@ -139,6 +139,15 @@ internal static class PlayerExpiryQueue
         InsertDetectMonsters(data, items, duration);
         return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
     }
+    internal static string ApplyResistanceSpell(byte[] data, ItemStore items, NeImage image, ushort index, ushort duration)
+    {
+        int offset = 0x4918 + index * 2;
+        var change = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)), 1, 1,
+            CombatDataRecovery.ReadResistanceMessages(image));
+        ItemStore.Put(data, offset, unchecked((ushort)change.Value));
+        InsertResistance(data, items, duration, (ushort)(35 + index));
+        return FormatNotice(image, change.Notice);
+    }
     internal static ushort BeginRuneOfReturn(byte[] data, ItemStore items, ref uint random)
     {
         if (PlayerCarries(data, items, 9, 8)) return 0x402;
