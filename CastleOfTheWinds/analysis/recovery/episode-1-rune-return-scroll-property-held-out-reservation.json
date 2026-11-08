@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "eb8c329",
     "result": "The native cached-floor return case accepted the reserved value and matched use and expiry behavior. The managed public session selected the cached destination and matched message, timer, RNG, clock and consumption."
   }
 }
