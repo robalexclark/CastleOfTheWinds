@@ -86,7 +86,7 @@
         "1058:0bbf nonterminating near-wrap target when the target is 0xffffffff and the 50-unit progression has even parity; the native loop cannot reach its stop condition. The managed path refuses atomically when no actor deadline can terminate it."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2cc1d07",
+      "lastVerifiedCommit": "4055841",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
