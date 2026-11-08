@@ -4426,7 +4426,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-release-verification",
+      "lastVerifiedCommit": "7dfdb46",
       "knownDivergences": [
         "The shared initiation operation is used by fountain and scroll item callers; callback 0x7f transition behavior and world producer integration remain separately tracked under e1-effect-127 and e1-world-expiry."
       ]
