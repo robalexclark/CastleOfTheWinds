@@ -5666,7 +5666,8 @@
         "evidence/ghidra/entity-thief-handler-episode-1.json.gz",
         "analysis/test_turn_driver.py",
         "analysis/native_episode_one.py",
-        "analysis/recovery/episode-1-thief-escape-held-out-reservation.json"
+        "analysis/recovery/episode-1-thief-escape-held-out-reservation.json",
+        "analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -5678,7 +5679,8 @@
       "knownDivergences": [
         "Cooldown expiry now preserves native inventory slot one without requiring a purse; the native differential covers a non-purse first slot. Currency theft now has native comparisons for denomination balances around the 10-percent floor and 200-unit cap, across low and high ordinary player attributes; item selection, purse formatting and escape fallback across all valid states remain incomplete.",
         "The turn-driver differential now executes all 16 existing thief-handler states through the native and managed schedulers, plus 12 parameterized RNG-seed variants across item theft, nested-item theft, coin theft and escape. The harness suppresses only the native inventory-menu API calls. These remain fixture-derived regressions, not held-out states or exhaustive inventory/map combinations.",
-        "Twelve reserved RNG seeds for the valid adjacent due-Thief escape state pass the committed native/managed differential: 12 cases, 44 ordered RNG draws, matching gameplay, records and messages. The batch varies seeds on the existing map/inventory scaffold; varied valid maps and inventory graphs remain open."
+        "Twelve reserved RNG seeds for the valid adjacent due-Thief escape state pass the committed native/managed differential: 12 cases, 44 ordered RNG draws, matching gameplay, records and messages. The batch varies seeds on the existing map/inventory scaffold; varied valid maps and inventory graphs remain open.",
+        "Three reserved nested-inventory permutations select all three occupied item indexes, with 9 ordered RNG draws and matching native/managed gameplay, logical records, and messages. Other inventory graphs and map states remain open."
       ],
       "status": "stub",
       "dependencies": [],

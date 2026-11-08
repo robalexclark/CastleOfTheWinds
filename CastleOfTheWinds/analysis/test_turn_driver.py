@@ -296,6 +296,48 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
                 self.assertGreater(len(native['randomDraws']), 0)
 
+    def test_reserved_thief_nested_inventory_orders_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json').read_text())
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])
+        source = trace['before']
+        source_data = bytes.fromhex(source['data'])
+        player = struct.unpack_from('<H', source_data, 0x4dea)[0]
+        player_record = bytes.fromhex(source['records'][str(player)])
+        backpack = struct.unpack_from('<H', player_record, 43 + 4 * 5)[0]
+        self.assertEqual(backpack, 0x6002)
+        selected, random_draws = set(), 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], seed=case['seed']):
+                state = dict(source)
+                state['records'] = dict(source['records'])
+                pack = bytearray.fromhex(state['records'][str(backpack)])
+                self.assertEqual(struct.unpack_from('<HH', pack, 36), (3, 3))
+                for index, handle in enumerate(case['slots']):
+                    struct.pack_into('<H', pack, 43 + index * 5, handle)
+                state['records'][str(backpack)] = pack.hex()
+                data = bytearray(source_data)
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+                random_draws += len(native['randomDraws'])
+                after = native['state']
+                thief = bytes.fromhex(after['records'][str(trace['actor'])])
+                thief_inventory = struct.unpack_from('<H', thief, 8)[0]
+                inventory = bytes.fromhex(after['records'][str(thief_inventory)])
+                inventory_count = struct.unpack_from('<H', inventory, 36)[0]
+                inventory_items = [struct.unpack_from('<H', inventory, 43 + index * 5)[0]
+                                   for index in range(inventory_count)]
+                selected_item = case['slots'][case['selectedIndex']]
+                self.assertIn(selected_item, inventory_items)
+                remaining_pack = bytes.fromhex(after['records'][str(backpack)])
+                remaining_count = struct.unpack_from('<H', remaining_pack, 36)[0]
+                remaining_items = [struct.unpack_from('<H', remaining_pack, 43 + index * 5)[0]
+                                   for index in range(remaining_count)]
+                self.assertNotIn(selected_item, remaining_items)
+                selected.add(selected_item)
+        self.assertEqual(len(selected), 3)
+        print(f'PASS held-out Thief nested inventory: three slot orders, {random_draws} ordered RNG draws, native state/message parity.')
+
     def test_custom_creature_handler_traces_run_through_native_and_managed_scheduler(self):
         paths = ('entity-glob-handler-episode-1.json.gz', 'entity-gruesome-troll-episode-1.json.gz',
                  'entity-giant-bat-episode-1.json.gz', 'entity-manticore-episode-1.json.gz')
