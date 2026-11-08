@@ -47,12 +47,13 @@ def hook(cpu,address,size,user):
    import xml.etree.ElementTree as ET
    exports=ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
    user_exports={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in exports}
-  name=user_exports[ordinal];purge={'LOADBITMAP':6,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12,'GETMENU':2,'GETSUBMENU':4,'CREATEMENU':0}[name]
-  assert name in ('LOADBITMAP','SETSCROLLRANGE','SETSCROLLPOS','INVALIDATERECT','SETRECT','GETMENU','GETSUBMENU','CREATEMENU'), ('unexpected user call',name)
+  name=user_exports[ordinal];purge={'LOADBITMAP':6,'LOADICON':6,'DRAWICON':8,'SETSCROLLRANGE':10,'SETSCROLLPOS':8,'INVALIDATERECT':8,'SETRECT':12,'GETMENU':2,'GETSUBMENU':4,'CREATEMENU':0,'UPDATEWINDOW':2}[name]
+  assert name in ('LOADBITMAP','LOADICON','DRAWICON','SETSCROLLRANGE','SETSCROLLPOS','INVALIDATERECT','SETRECT','GETMENU','GETSUBMENU','CREATEMENU','UPDATEWINDOW'), ('unexpected user call',name)
   # Inventory menu APIs only refresh presentation; the turn driver compares gameplay state separately.
   if name=='SETRECT':
    bottom,right,top,left,offset,selector=struct.unpack('<6H',cpu.mem_read(args,12));cpu.mem_write((selector<<4)+offset,struct.pack('<4H',left,top,right,bottom))
-  ret(purge,0x2cf0 if name=='GETMENU' else 0 if name in ('GETSUBMENU','CREATEMENU') else 0x1234 if name=='LOADBITMAP' else 1);return
+  ret(purge,0x2cf0 if name=='GETMENU' else 0 if name in ('GETSUBMENU','CREATEMENU') else 0x1234 if name=='LOADBITMAP' else 0x4000+struct.unpack('<H',cpu.mem_read(args,2))[0] if name=='LOADICON' else 1);return
+ if module==2 and ordinal==34:ret(20,1);return  # GDI BITBLT: Manticore animation only.
  assert module==1, ('unexpected import',module,ordinal)
  if ordinal==5:
   size,flags=struct.unpack('<HH',cpu.mem_read(args,4));assert flags==0x42 and size<=512
@@ -69,7 +70,8 @@ def hook(cpu,address,size,user):
 hook_handle=cpu.hook_add(UC_HOOK_CODE,hook)
 def call(number,entry,args):
  sentinel=segments[1]['address']+0xf000;cpu.mem_write(0xde000,struct.pack('<HH',0xf000,segments[1]['address']>>4)+struct.pack('<'+'H'*len(args),*args));cpu.reg_write(UC_X86_REG_SP,0xe000);cpu.reg_write(UC_X86_REG_BP,0xe800);cpu.reg_write(UC_X86_REG_CS,segments[number-1]['address']>>4)
- cpu.emu_start(segments[number-1]['address']+entry,sentinel,count=1000000)
+ try:cpu.emu_start(segments[number-1]['address']+entry,sentinel,count=1000000)
+ except Exception as error:raise RuntimeError(f"Native call {number}:{entry:04x} faulted at {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}, SP={cpu.reg_read(UC_X86_REG_SP):04x}: {error}") from error
  if cpu.reg_read(UC_X86_REG_CS)!=segments[1]['address']>>4 or cpu.reg_read(UC_X86_REG_IP)!=0xf000:
   raise RuntimeError(f"Native call did not return within its instruction budget at {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}")
 

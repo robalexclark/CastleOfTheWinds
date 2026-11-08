@@ -106,15 +106,16 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "1090:07a4 creature handler dispatch: account for every target and downstream action."
+        "1090:07a4: validate held-out scheduler states across the six custom dispatch targets, including varied valid wake/range/sight/time combinations and the Hrungnir story-mode callers. Existing thief/glob/troll/bat/manticore trace branches pass, but trace replay does not establish general behavior for these state combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "85da2cb",
       "knownDivergences": [
-        "Full native branch and held-out validation pending.",
+        "Full held-out branch validation pending.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
         "The development turn driver also executes original 10a0:1418 actor refresh and 10a0:1326 invalidation; native continuations reach both. Window API calls are still shimmed.",
-        "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories."
+        "Direct native/managed scheduler comparisons now cover all227 existing traces for Glob(10), Gruesome Troll(96), Giant Bat(96), and Manticore(25), including every recorded Manticore spike case. All gameplay data, logical records, RNG sequences and messages match; native drawing sets DS:4142 via1058:1e92/1f08 while the managed display shim leaves it zero. The exact byte difference is a presentation latch only. Manticore animation also uses Win16 UPDATEWINDOW, LOADICON, DRAWICON and GDI BITBLT shims; pixel behavior remains outside scope.",
+        "WorldSchedulerBoundarySelfTest enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; the direct melee step compares all96 template descriptors. Neither table enumeration nor trace replay establishes held-out scheduler combinations or all six custom dispatch targets across arbitrary valid states."
       ]
     },
     {

@@ -54,7 +54,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
-    def compare(self, request, managed_request=None):
+    def compare(self, request, managed_request=None, allowed_data_differences=()):
         global DENY_EVIDENCE_WRITES
         DENY_EVIDENCE_WRITES = True
         try:
@@ -67,9 +67,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['result'], managed['result'])
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
         self.assertEqual(native['messages'], managed['messages'])
-        # Logical records are compared independently of native allocator/stack backing bytes.
-        self.assertEqual(bytes.fromhex(native['state']['data'])[:0x6000],
-                         bytes.fromhex(managed['state']['data'])[:0x6000])
+        # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
+        native_data = bytes.fromhex(native['state']['data'])[:0x6000]
+        managed_data = bytes.fromhex(managed['state']['data'])[:0x6000]
+        data_differences = {index for index, (left, right) in enumerate(zip(native_data, managed_data)) if left != right}
+        self.assertEqual(data_differences, set(allowed_data_differences))
         self.assertEqual(native['state']['records'], managed['state']['records'])
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
@@ -103,6 +105,29 @@ class TurnDriverTest(unittest.TestCase):
                     struct.pack_into('<I', data, 0x4eb2, seed)
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+
+    def test_custom_creature_handler_traces_run_through_native_and_managed_scheduler(self):
+        paths = ('entity-glob-handler-episode-1.json.gz', 'entity-gruesome-troll-episode-1.json.gz',
+                 'entity-giant-bat-episode-1.json.gz', 'entity-manticore-episode-1.json.gz')
+        counts = {}
+        for filename in paths:
+            traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+            for index, trace in enumerate(traces):
+                # Native 1058:1e92/1f08 owns DS:4142 as a presentation-only draw latch.
+                allowed = {0x4142} if filename == 'entity-manticore-episode-1.json.gz' and trace['spiked'] else set()
+                input_state = dict(elapsed=1, stop=False)
+                if allowed: input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                with self.subTest(handler=filename, index=index, scenario=trace['scenario']):
+                    native, managed = self.compare(dict(state=trace['before'], input=input_state),
+                                                   allowed_data_differences=allowed)
+                    if allowed:
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4142], 1)
+                        self.assertEqual(bytes.fromhex(managed['state']['data'])[0x4142], 0)
+            counts[filename] = len(traces)
+        self.assertEqual(counts, {'entity-glob-handler-episode-1.json.gz': 10,
+                                  'entity-gruesome-troll-episode-1.json.gz': 96,
+                                  'entity-giant-bat-episode-1.json.gz': 96,
+                                  'entity-manticore-episode-1.json.gz': 25})
 
     def test_creature_turns_with_varied_rng_states(self):
         draw_counts = set()
