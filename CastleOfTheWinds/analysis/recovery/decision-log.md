@@ -1,3 +1,5 @@
+- 2026-11-08: Recovered Episode I Thief currency capacity warnings on both purse destinations by reusing the shared purse-admission formatter. A code-built native regression forces the Thief purse to capacity; native/managed warnings, fallback, records and RNG order match. Full Thief inventory and map dispatch remain stubbed.
+
 # Recovery decision log
 
 - 2026-11-08: Extended reserved Episode I Thief escape validation from seed-only variation to two map-topology variations. Native/managed comparisons pass across14 cases and50 ordered RNG draws, including actor relocation, messages and complete logical records. The cases wall off object-free terrain cells on opposite halves while preserving all occupied cells and both actors; broader maps and inventory graphs remain open.

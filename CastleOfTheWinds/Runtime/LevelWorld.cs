@@ -1572,7 +1572,8 @@ internal sealed class LevelWorld
                 uint share = Math.Min(200, Math.Max(1, quantity / 10));
                 ushort temporary = items.CreateThiefCoin((byte)(index + 1), share);
                 items.DebitThiefCoin(wallet, coins[index], share);
-                if (!items.StackThiefCoin(purse, temporary)) items.StackThiefCoin(wallet, temporary);
+                if (!items.StackThiefCoin(purse, temporary, PurseAdmissionWarning(purse)))
+                    items.StackThiefCoin(wallet, temporary, PurseAdmissionWarning(wallet));
                 items.Free(temporary);
             }
             if (stole)
@@ -1661,10 +1662,10 @@ internal sealed class LevelWorld
         ItemStore.Put(obj, 2, 0);
     }
 
-    void MergeInventories(ushort destination, ushort source)
+    Action<ushort>? PurseAdmissionWarning(ushort handle)
     {
-        byte[] purse = items.Record(destination);
-        Action<ushort>? warning = purse[0] == 16 && purse[1] == 13 ? id =>
+        byte[] purse = items.Record(handle);
+        return purse[0] == 16 && purse[1] == 13 ? id =>
         {
             string text = OriginalTextRecovery.Read(image, id);
             if (id is 0x2bd or 0x2be)
@@ -1680,8 +1681,10 @@ internal sealed class LevelWorld
             }
             combatMessages.Add(text);
         } : null;
-        _ = items.MergeOrdinaryInventories(destination, source, warning);
     }
+
+    void MergeInventories(ushort destination, ushort source) =>
+        _ = items.MergeOrdinaryInventories(destination, source, PurseAdmissionWarning(destination));
 
     void MoveEntity(ushort actor, EntityActionRoutine routine, byte[] definitions, Func<ushort, ushort> random)
     {

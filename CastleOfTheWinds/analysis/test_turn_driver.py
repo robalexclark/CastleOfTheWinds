@@ -282,6 +282,22 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_thief_currency_capacity_rejection_reports_purse_warning(self):
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == 'steal-coins')
+        state = dict(trace['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<I', data, 0x4eb2, 0x12345678)
+        actor = bytes.fromhex(state['records'][str(trace['actor'])])
+        inventory = struct.unpack_from('<H', actor, 8)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(inventory)]), 43)[0]
+        purse_record = bytearray.fromhex(state['records'][str(purse)])
+        struct.pack_into('<II', purse_record, 20, *struct.unpack_from('<II', purse_record, 12))
+        state['records'][str(purse)] = purse_record.hex()
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+        self.assertEqual(native['messages'], ["It's too heavy for your Purse"] * 3 + ['Your purse feels lighter...'])
+
     def test_reserved_thief_escape_seeds_match_native_scheduler(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
         self.assertEqual(len(reservation['cases']), 14)
