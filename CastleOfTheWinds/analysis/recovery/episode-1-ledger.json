@@ -338,7 +338,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "76975e1",
+      "lastVerifiedCommit": "d635a77",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -4143,7 +4143,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "78c9c47",
+      "lastVerifiedCommit": "d635a77",
       "knownDivergences": [
         "Native case 0x78 animates at the player position, removes every type32 entry from both timed lists, releases empty lists, and emits the purge message. Forty native spell casts cover queue combinations and mana/animation branches; unknown timed-list entries remain guarded under e1-timed-effects.",
         "World queue expiry is wired through the general callback; native differential covers hidden animation mode and both timed lists. Visible GDI animation/RNG timing remains outside this case."
