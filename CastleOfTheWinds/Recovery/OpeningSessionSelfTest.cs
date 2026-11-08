@@ -75,6 +75,7 @@ public static class OpeningSessionSelfTest
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
+        CheckGeneralEquipmentSlots(games[0]);
         CheckImmediateEquipmentCallbacks(games[0]);
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
@@ -233,6 +234,36 @@ public static class OpeningSessionSelfTest
             Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 0 && !string.IsNullOrWhiteSpace(removed.Message),
                 $"Equipment resistance callback {effectType} did not reverse its native delta and notice.");
         }
+    }
+    static void CheckGeneralEquipmentSlots(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+        uint random = 0x12345678;
+        byte[] NewItem(byte kind, byte subtype)
+        {
+            if (kind == 15) return ContainerFactoryRules.CreateEmpty(new(32, subtype, kind, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            byte[] item = new byte[22]; item[0] = kind; item[1] = subtype; item[8] = 3; item[9] = 1; return item;
+        }
+        ushort Add(byte kind, byte subtype)
+        {
+            ushort handle = items.Allocate(NewItem(kind, subtype));
+            Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare general equipment slot test.");
+            return handle;
+        }
+        ushort ring1 = Add(13, 0), ring2 = Add(13, 1), boots = Add(14, 0), belt = Add(15, 1);
+        Require(session.Snapshot().Bag.Where(item => item.Handle == ring1 || item.Handle == ring2 || item.Handle == boots || item.Handle == belt)
+                    .All(item => item.CanEquip), "Recovered rings, boots and belt were not exposed as equipable bag items.");
+        session.Equip(ring1); session.Equip(ring2); session.Equip(boots); session.Equip(belt);
+        var equipped = session.Snapshot().Equipment;
+        Require(equipped.Single(slot => slot.Slot == 3).Handle == ring1 && equipped.Single(slot => slot.Slot == 8).Handle == ring2 &&
+                equipped.Single(slot => slot.Slot == 9).Handle == boots && equipped.Single(slot => slot.Slot == 4) is { Label: "Belt", Handle: var beltHandle } && beltHandle == belt,
+            "Recovered equipment kind-to-slot routing differs from the native item transfer table.");
+        session.Unequip(3); session.Unequip(8); session.Unequip(9); session.Unequip(4);
+        Require(session.Snapshot().Equipment.Where(slot => slot.Slot is 3 or 4 or 8 or 9).All(slot => slot.Handle == 0) &&
+                session.Snapshot().Bag.Select(item => item.Handle).ToHashSet().IsSupersetOf([ring1, ring2, boots, belt]),
+            "Recovered ring, boot or belt could not be removed and returned to the bag.");
     }
     static void CheckKnownWaterPotion(NeImage image)
     {

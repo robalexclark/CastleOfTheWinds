@@ -588,12 +588,18 @@ public sealed class OpeningGameSession
             });
         }
     }
-    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (5, "Shield"), (6, "Gauntlets"), (10, "Amulet"), (12, "Helmet")];
-    static ushort GearSlot(byte kind) => kind switch { 5 => 10, 7 => 0, 10 => 1, 6 => 2, 8 => 5, 11 => 6, 9 => 12, _ => throw new NotSupportedException("This equipment kind is still being reconstructed.") }; // recovery-guard: e1-equipment
+    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (3, "Ring (slot 3)"), (4, "Belt"), (5, "Shield"), (6, "Gauntlets"), (8, "Ring (slot 8)"), (9, "Boots"), (10, "Amulet"), (12, "Helmet")];
+    static ushort[] GearSlotsFor(byte kind) => kind switch
+    {
+        5 => [10], 6 => [2], 7 => [0], 8 => [5], 9 => [12], 10 => [1], 11 => [6],
+        13 => [3, 8], 14 => [9], 15 => [4],
+        _ => throw new NotSupportedException("This equipment kind is still being reconstructed.") // recovery-guard: e1-equipment
+    };
     bool CanEquip(ushort handle)
     {
-        var item = items.Record(handle); if (item[0] is < 5 or > 11) return false; ushort slot = GearSlot(item[0]);
-        return items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect);
+        var item = items.Record(handle);
+        if ((item[0] < 5 || item[0] > 11) && item[0] is not (13 or 14 or 15)) return false;
+        return GearSlotsFor(item[0]).Any(slot => items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect));
     }
     public OpeningSnapshot Equip(ushort handle)
     {
@@ -604,8 +610,9 @@ public sealed class OpeningGameSession
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select equipment currently in your bag.", nameof(handle));
-            var item = items.Record(handle); ushort slot = GearSlot(item[0]);
-            if (items.PlayerSlot(slot) != 0) throw new ArgumentException("Remove the equipped item from that slot first.");
+            var item = items.Record(handle); ushort[] slots = GearSlotsFor(item[0]);
+            ushort slot = slots.FirstOrDefault(candidate => items.PlayerSlot(candidate) == 0);
+            if (!slots.Contains(slot) || items.PlayerSlot(slot) != 0) throw new ArgumentException("Remove the equipped item from that slot first.");
             if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
             ushort[] effects = [];

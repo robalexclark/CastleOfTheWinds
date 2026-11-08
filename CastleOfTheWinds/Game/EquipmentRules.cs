@@ -138,7 +138,7 @@ public static class EquipmentRules
 
     static void Validate(ReadOnlySpan<byte> item)
     {
-        if (item.Length < 12 || item[0] is < 5 or > 11 || item.Length < 12 + (item[10] & 15) * 10)
+        if (item.Length < 12 || item[0] is < 5 or > 11 and not (13 or 14 or 15) || item.Length < 12 + (item[10] & 15) * 10)
             throw new ArgumentException("Expected an ordinary equipment item with complete effect records.", nameof(item));
     }
 }

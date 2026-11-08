@@ -5623,7 +5623,10 @@
         "Game/EquipmentRules.cs",
         "Runtime/OpeningGameSession.cs",
         "Runtime/PlayerExpiryQueue.cs",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/equipment-12-14-factory-oracle-episode-1.json",
+        "Runtime/GeneratedItemFactory.cs",
+        "Game/ContainerFactoryRules.cs"
       ],
       "owningTests": [
         "EquipmentSelfTest",
@@ -5631,12 +5634,13 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "Held-out 1068:134c/1422 gear-kind, slot and curse strata remain unenumerated; immediate and scheduled effect families beyond the recovered records still require native producer integration."
+        "Differentially recover equip/unequip producer tuples from Episode I ring and boot factories across their real effect records, compatible ring-slot choices, curse flags and immediate/scheduled callback effects; current public slot coverage proves empty-effect ring/boot records and a factory belt container only."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Immediate resistance callback families35-45,61,63,70-73 and93 now use ResistanceEffectRules and emit native notice text; native differential tests cover apply/removal. Public session checks those callbacks and the prior descriptor/combat/defense callbacks. Gear-kind, slot and curse producer completeness remains open."
+        "Immediate resistance callback families35-45,61,63,70-73 and93 now use ResistanceEffectRules and emit native notice text; native differential tests cover apply/removal. Public session checks those callbacks and the prior descriptor/combat/defense callbacks. Gear-kind, slot and curse producer completeness remains open.",
+        "OpeningGameSession now exposes Episode I ring slots3/8, boots slot9 and belt slot4; a second ring fills the other ring slot. Factory-produced belt containers and empty-effect ring/boot transfers round-trip through the public session. Factory ring/boot effect records still refuse when their callback is not implemented."
       ]
     }
   ]

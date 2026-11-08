@@ -185,7 +185,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter. |
-| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Held-out 1068:134c/1422 gear-kind, slot and curse strata remain unenumerated; immediate and scheduled effect families beyond the recovered records still require native producer integration. |
+| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Differentially recover equip/unequip producer tuples from Episode I ring and boot factories across their real effect records, compatible ring-slot choices, curse flags and immediate/scheduled callback effects; current public slot coverage proves empty-effect ring/boot records and a factory belt container only. |
 
 ## Episode 2
 
