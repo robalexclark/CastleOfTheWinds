@@ -6,7 +6,8 @@ namespace CastleOfTheWinds.Runtime;
 internal static class DungeonLevelResumeBuilder
 {
     public static void Resume(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
-        IDictionary<byte, ushort> handles, uint savedClock, List<string> messages, Func<int>? animationClock = null)
+        IDictionary<byte, ushort> handles, uint savedClock, List<string> messages, Func<int>? animationClock = null,
+        Func<bool, string>? revealMap = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
@@ -26,7 +27,7 @@ internal static class DungeonLevelResumeBuilder
         }
         if (plan.EffectTicks != 0 && ItemStore.Word(data, 0x4de0) != 0)
             messages.AddRange(WorldEffectQueue.Advance(data, items, image, plan.EffectTicks,
-                unchecked((short)ItemStore.Word(data, 0x4cfc)), animationClock).Messages);
+                unchecked((short)ItemStore.Word(data, 0x4cfc)), animationClock, revealMap: revealMap).Messages);
         ushort currentRegistry = ItemStore.Word(data, 0x4eba);
         if (savedClock != 0 && currentRegistry != 0)
         {

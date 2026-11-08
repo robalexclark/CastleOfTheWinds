@@ -1314,7 +1314,7 @@ internal sealed class LevelWorld
     internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent);
+            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap);
         combatMessages.AddRange(result.Messages);
         if (result.Suspended)
         {
@@ -2071,7 +2071,7 @@ internal sealed class LevelWorld
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock);
+                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock, RevealMap);
                         World = World with { MapObjects = resumed };
                     }
                     else foreach (var obj in World.MapObjects.Values)

@@ -284,6 +284,7 @@
       "status": "stub",
       "dependencies": [
         "e1-effect-57",
+        "e1-effect-58",
         "e1-effect-60",
         "e1-effect-61",
         "e1-effect-62",
@@ -314,7 +315,8 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
-        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c"
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c"
       ],
       "owningTests": [
         "ExpiringEffectSelfTest",
@@ -322,7 +324,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39, 0x3c-0x40, 0x46-0x49 and 0x5d."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49 and 0x5d."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -344,7 +346,8 @@
         "World expiry type0x39 now shares the player/equipment inventory-weight rule; native current and pending queue tests cover wrapping dword boundaries and arbitrary ignored words. Other callback families and producer tuples remain unrecovered.",
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
-        "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices."
+        "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
+        "World expiry type0x3a now uses the active LevelWorld.RevealMap callback on both ordinary scheduler and cached-floor resume paths; current/pending comparisons cover the quadrant and whole-map parameter cases."
       ]
     },
     {

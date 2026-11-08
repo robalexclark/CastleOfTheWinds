@@ -1317,6 +1317,23 @@ class TurnDriverTest(unittest.TestCase):
                 actual = bytes.fromhex(native['state']['records'][str(player)])
                 self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + 20_000) & 0xffffffff)
 
+    def test_world_expiry_type3a_reveals_active_level_map(self):
+        for parameter in (0, 1, 2, 0xffff):
+            for queued in (False, True):
+                with self.subTest(parameter=parameter, queued=queued):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<5H', data, 0x4de0, 1, 0x3a, parameter, 0x1234, 0xabcd)
+                    if queued:
+                        handle = state['nextHandle']
+                        state['nextHandle'] += 2
+                        struct.pack_into('<H', data, 0x4154, handle)
+                        state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x3a, parameter, 0x1234, 0xabcd).hex()
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                    self.assertIn('You feel', ' '.join(native['messages']))
+
     def test_world_expiry_speed_and_fastness_match_native(self):
         cases = ((0, 0), (0x7fff, 1), (0x8000, 0xffff), (0xffff, 0x8000), (1, 0x7fff))
         for effect, offset in ((0x3c, 0x4d14), (0x40, 0x4d16)):
