@@ -2033,7 +2033,7 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native['nativeEffectDispatches'], [56])
 
     def test_equipment_resistance_callbacks_match_native_with_feedback(self):
-        indexes = {**{kind: kind - 35 for kind in range(35, 46)}, 61: 16, 63: 19,
+        indexes = {**{kind: kind - 35 for kind in range(35, 46)}, 61: 16, 62: 11, 63: 19,
                    70: 15, 71: 18, 72: 17, 73: 20, 93: 21}
         for effect_type, index in indexes.items():
             for subtract in (False, True):
@@ -2047,6 +2047,26 @@ class TurnDriverTest(unittest.TestCase):
                     after = bytes.fromhex(native['state']['data'])
                     self.assertEqual(struct.unpack_from('<h', after, 0x4918 + index * 2)[0], -1 if subtract else 1)
                     self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+
+    def test_reserved_effect_3e_callback_modes_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-3e-held-out-reservation.json').read_text())
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<h', data, 0x4918 + 11 * 2, case['resistance'])
+                state['data'] = data.hex()
+                request = dict(operation='equipment-weight-effect', state=state, input={
+                    'type': case['type'], 'subtract': case['subtract'], 'parameter': case['parameter'],
+                    'arg0': case['arg0'], 'arg1': case['arg1']})
+                native, _ = self.compare(request)
+                after = bytes.fromhex(native['state']['data'])
+                delta = case['parameter'] if case['parameter'] < 0x8000 else case['parameter'] - 0x10000
+                if case['subtract']: delta = -delta
+                expected = ((case['resistance'] + delta + 0x8000) & 0xffff) - 0x8000
+                self.assertEqual(struct.unpack_from('<h', after, 0x4918 + 11 * 2)[0], expected)
+                self.assertEqual(native['nativeEffectDispatches'], [case['type']])
+                self.assertEqual(native['randomDraws'], [])
 
     def test_reserved_resistance_callback_boundaries_match_native(self):
         total = 0

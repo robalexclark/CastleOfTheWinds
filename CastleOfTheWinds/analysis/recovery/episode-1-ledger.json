@@ -2513,34 +2513,37 @@
       "id": "e1-effect-62",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x3e",
+      "routine": "Effect callback case 0x3e (levitation resistance)",
       "entryPoints": [
-        "1080:070a case 0x3e -> 0a20"
+        "1080:070a case 0x3e -> 0a20",
+        "Game/EquipmentRules.ApplyPlain resistance callback"
       ],
       "callers": [
         "1080:0332 ordinary expiry",
-        "1080:070a dispatch",
-        "1080:146c resistance change"
+        "1080:070a equipment activation and removal dispatch",
+        "Episode I generated-item effect records (native kind15/subtype1 and kind16/subtype2 corpus)"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-equipment"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-3e-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "HealingItemUseSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x3e non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "f09c2f0",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Native effect 0x3e maps to resistance index 11 and uses the shared signed-word update and notice rules. Generated native item records include this effect; direct activation/removal modes and signed boundaries are compared in the held-out corpus."
       ]
     },
     {

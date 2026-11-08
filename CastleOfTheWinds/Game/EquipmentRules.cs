@@ -140,7 +140,7 @@ public static class EquipmentRules
         return supported;
     }
 
-    static bool ResistanceType(ushort type) => type is >= 35 and <= 45 or 61 or 63 or >= 70 and <= 73 or 93;
+    static bool ResistanceType(ushort type) => type is >= 35 and <= 45 or 61 or 63 or 62 or >= 70 and <= 73 or 93;
 
     static void Put(Span<byte> player, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(player[offset..], value);
 

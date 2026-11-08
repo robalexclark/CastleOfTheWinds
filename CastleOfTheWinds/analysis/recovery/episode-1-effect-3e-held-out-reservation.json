@@ -3,16 +3,64 @@
   "episode": 1,
   "operation": "1080:070a effect callback 0x3e direct resistance modes",
   "reservedAfterCommit": "b0eb943",
-  "status": "reserved",
+  "status": "validated",
   "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
   "cases": [
-    { "id": "effect-3e-add-positive", "type": 62, "subtract": false, "resistance": 0, "parameter": 1, "arg0": 4986, "arg1": 9425 },
-    { "id": "effect-3e-add-negative-word", "type": 62, "subtract": false, "resistance": 1, "parameter": 65535, "arg0": 4987, "arg1": 9426 },
-    { "id": "effect-3e-add-high-bit", "type": 62, "subtract": false, "resistance": -1, "parameter": 32768, "arg0": 4988, "arg1": 9427 },
-    { "id": "effect-3e-remove-positive", "type": 62, "subtract": true, "resistance": 32767, "parameter": 32767, "arg0": 4989, "arg1": 9428 },
-    { "id": "effect-3e-remove-high-bit", "type": 62, "subtract": true, "resistance": -32768, "parameter": 32768, "arg0": 4990, "arg1": 9429 }
+    {
+      "id": "effect-3e-add-positive",
+      "type": 62,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4986,
+      "arg1": 9425
+    },
+    {
+      "id": "effect-3e-add-negative-word",
+      "type": 62,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4987,
+      "arg1": 9426
+    },
+    {
+      "id": "effect-3e-add-high-bit",
+      "type": 62,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4988,
+      "arg1": 9427
+    },
+    {
+      "id": "effect-3e-remove-positive",
+      "type": 62,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4989,
+      "arg1": 9428
+    },
+    {
+      "id": "effect-3e-remove-high-bit",
+      "type": 62,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4990,
+      "arg1": 9429
+    }
   ],
   "coverageTarget": "Compare direct native and managed effect 0x3e add/remove modes over signed parameter boundaries, resistance wrapping, feedback messages, ignored descriptor words and RNG.",
   "reservedBeforeDifferential": true,
-  "comparisonExclusions": []
+  "comparisonExclusions": [],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 5,
+    "test": "analysis/test_turn_driver.py::test_reserved_effect_3e_callback_modes_match_native",
+    "companionTest": "test_equipment_resistance_callbacks_match_native_with_feedback",
+    "releaseBuild": "clean",
+    "result": "Native and managed type0x3e activation/removal match at resistance index11, including signed boundaries, messages, ignored descriptor words, records and zero RNG draws."
+  }
 }
