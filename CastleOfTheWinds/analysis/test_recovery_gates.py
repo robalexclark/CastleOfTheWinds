@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
+import check_recovery_ledger
+import check_recovery_admissions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -17,6 +19,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
         self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},
                         'e2-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1040:0bb6']}}
+
+    def test_repository_ledger_and_admission_audits_are_enforced(self):
+        check_recovery_ledger.main()
+        check_recovery_admissions.main()
 
     def test_ledger_rejects_invalid_status_missing_operation_and_missing_test(self):
         for field, value in [('status', 'finished'), ('missingOperations', []),
