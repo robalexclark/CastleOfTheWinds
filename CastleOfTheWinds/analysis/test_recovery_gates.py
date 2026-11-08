@@ -37,6 +37,7 @@ class RecoveryGatesTest(unittest.TestCase):
             else:
                 bad['entries'][0]['status'] = 'general'
                 bad['entries'][0]['missingOperations'] = []
+                bad['entries'][0]['lastVerifiedCommit'] = None
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(bad)
 

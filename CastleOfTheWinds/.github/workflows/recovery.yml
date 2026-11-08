@@ -1,0 +1,33 @@
+name: Recovery validation
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native differential dependency
+        run: |
+          python -m venv analysis/venv
+          analysis/venv/bin/python -m pip install unicorn==2.1.4
+      - name: Enforce default-suite runtime budget
+        run: python analysis/validate_recovery.py --suite default
+      - name: Run full Release and held-out differential suites
+        run: python analysis/validate_recovery.py --suite all
