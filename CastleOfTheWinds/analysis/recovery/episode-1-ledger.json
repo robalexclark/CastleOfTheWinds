@@ -3514,30 +3514,34 @@
       "id": "e1-effect-104",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x68",
+      "routine": "World effect callback 0x68: native spell learning",
       "entryPoints": [
         "1080:070a case 0x68 -> 0b72"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "captured-only",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/10a8_0000-FUN_10a8_0000.asm",
+        "evidence/ghidra/episode-1-timed-effects/10a8_0000-FUN_10a8_0000.c",
+        "evidence/ghidra/episode-1-startup-time/10a8_1e5c-FUN_10a8_1e5c.c"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py",
+        "SpellLearningSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x68 -> 1080:0b72: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x68 -> 1080:0b72: verify all valid producer and argument combinations beyond explicit and auto-select choices."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "5bea649",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native menu refresh is shimmed in the differential driver; the gameplay shortcut list and DS:081a menu count are compared.",
+        "Valid producers and argument modes beyond the tested explicit and auto-select choices remain unverified."
       ]
     },
     {
