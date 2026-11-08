@@ -17,5 +17,6 @@
     "result": "Native factory/use trace and public managed session match the noncanonical 32-bit item value; effect, expiry, message, identification, consumption, clock and RNG match.",
     "nativeEvidence": "evidence/ghidra/healing-item-use-episode-1.json.gz",
     "owningTest": "HealingItemUseSelfTest"
-  }
+  },
+  "implementationCommit": "0208dd5"
 }
