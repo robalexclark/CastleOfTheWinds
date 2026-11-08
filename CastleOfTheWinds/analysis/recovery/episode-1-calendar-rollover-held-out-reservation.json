@@ -112,7 +112,7 @@
     "status": "all-gameplay-comparisons-match",
     "casesPassed": 8,
     "randomDraws": 50,
-    "validatedByCommit": "766b3f0",
+    "validatedByCommit": "b5b3317",
     "limitations": [
       "All eight floor/difficulty/build strata match complete native/managed gameplay data, logical records, messages and RNG order through midnight/day-byte rollover and calendar spawn callbacks. Actor deadlines were beyond the advance target, so due creature turns during rollover remain untested."
     ]
