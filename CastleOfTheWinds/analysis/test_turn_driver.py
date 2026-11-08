@@ -1373,6 +1373,21 @@ class TurnDriverTest(unittest.TestCase):
             state['data'] = data.hex()
             self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
+    def test_fast_and_slow_timed_queues_advance_in_one_calendar_pass(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        slow, fast = state['nextHandle'], state['nextHandle'] + 2
+        state['nextHandle'] += 4
+        struct.pack_into('<HH', data, 0x504, slow, fast)
+        data[0x4c57], data[0x4c58] = 4, 9
+        struct.pack_into('<h', data, 0x4cfc, 17)
+        for handle, duration in ((slow, 1), (fast, 1)):
+            state['records'][str(handle)] = (struct.pack('<HH', 1, 1) +
+                struct.pack('<5H', duration, 0x20, 1, 0, 0)).hex()
+        state['data'] = data.hex()
+        self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),

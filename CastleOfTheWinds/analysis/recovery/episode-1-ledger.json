@@ -46,7 +46,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "42ee82c",
+      "lastVerifiedCommit": "949316c",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -72,7 +72,8 @@
         "Spell-choice commands now checkpoint mutable ExperienceProgress choices and completion state; a deferred Rune refusal restores the choice and supports retry. Broader external callbacks and other command failure modes remain unaudited.",
         "The reserved native/managed corpus passes all32 seeds over floors3-5, difficulties0-3 and three builds (781 turn comparisons, 1,854 RNG draws, 12 deaths); it derives from the prepared second-area setup, not clean-start characters, and does not prove the required effect, rollover and held-out operation combinations.",
         "The native constructor accepts reserved seeds/builds only when explicitly marked held-out-validation; ordinary development construction still refuses all reserved inputs.",
-        "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps."
+        "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
+        "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open."
       ]
     },
     {
