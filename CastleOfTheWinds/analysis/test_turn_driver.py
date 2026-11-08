@@ -571,6 +571,34 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreater(draws, 0, 'Reserved sensory branches did not exercise gameplay RNG')
         print(f"PASS held-out custom sensory branches: {len(reservation['cases'])} cases, {draws} native RNG draws.")
 
+    def test_reserved_troll_healing_timer_wrap_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-gruesome-troll-episode-1.json.gz').read_bytes()))['traces']
+        trace = traces[6]
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                clock = (struct.unpack_from('<I', data, 0x3cfa)[0] & 0xffff0000) | case['clockLow']
+                struct.pack_into('<I', data, 0x3cfa, clock)
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                state['data'] = data.hex()
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                struct.pack_into('<h', actor, 2, 29)
+                struct.pack_into('<H', actor, 30, case['timer'])
+                actor[10] |= 1
+                struct.pack_into('<I', actor, 14, (clock - 1) & 0xffffffff)
+                state['records'][str(trace['actor'])] = actor.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                self.assertEqual(struct.unpack_from('<h', after, 2)[0], case['expectedHealth'])
+                self.assertEqual(struct.unpack_from('<H', after, 30)[0], case['expectedTimer'])
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f"PASS held-out Troll timer rollover: {len(reservation['cases'])} clock/timer strata, {draws} ordered RNG draws.")
+
     def test_creature_turns_with_varied_rng_states(self):
         draw_counts = set()
         for index in (0, 3):

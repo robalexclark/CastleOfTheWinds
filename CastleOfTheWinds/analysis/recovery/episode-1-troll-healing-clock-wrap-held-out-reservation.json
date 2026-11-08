@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "gruesome-troll-low-word-healing-timer-wrap",
+  "status": "reserved",
+  "sourceTrace": "entity-gruesome-troll-episode-1.json.gz trace 6",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "troll-arm-across-wrap",
+      "clockLow": 65520,
+      "timer": 0,
+      "seed": 1,
+      "expectedHealth": 29,
+      "expectedTimer": 5
+    },
+    {
+      "id": "troll-pre-wrap-timer-after-wrap",
+      "clockLow": 5,
+      "timer": 65520,
+      "seed": 305419896,
+      "expectedHealth": 29,
+      "expectedTimer": 65520
+    },
+    {
+      "id": "troll-due-across-wrap",
+      "clockLow": 5,
+      "timer": 4,
+      "seed": 4294967295,
+      "expectedHealth": 30,
+      "expectedTimer": 24
+    },
+    {
+      "id": "troll-due-before-wrap",
+      "clockLow": 65520,
+      "timer": 65504,
+      "seed": 2271560481,
+      "expectedHealth": 30,
+      "expectedTimer": 65524
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, logical records, messages and ordered RNG around unsigned 16-bit healing-timer rollover; assert the timer arm, future-timer, and due-heal branches.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 10,
+    "finding": "The player action advances clock FFF0 to FFF1 before the Troll handler arms a zero timer, so the native deadline becomes 0005 after rollover."
+  }
+}
