@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "custom-creature-ranged-visible-due-turn",
+  "reservedAfterCommit": "8952b26",
+  "status": "reserved",
+  "cases": [
+    {
+      "id": "custom-ranged-01",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 1740248856,
+      "relativePlayerPosition": [
+        2,
+        0
+      ],
+      "active": true,
+      "due": true,
+      "visible": true
+    },
+    {
+      "id": "custom-ranged-02",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 2268856332,
+      "relativePlayerPosition": [
+        2,
+        0
+      ],
+      "active": true,
+      "due": true,
+      "visible": true
+    },
+    {
+      "id": "custom-ranged-03",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 3247018790,
+      "relativePlayerPosition": [
+        2,
+        0
+      ],
+      "active": true,
+      "due": true,
+      "visible": true
+    },
+    {
+      "id": "custom-ranged-04",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 2835490704,
+      "relativePlayerPosition": [
+        2,
+        0
+      ],
+      "active": true,
+      "due": true,
+      "visible": true
+    }
+  ],
+  "policy": "Reserved before adding the differential test. Do not tune rules to these cases; replace a case before any gameplay code change if a mismatch appears.",
+  "inputDefinition": "Start from trace index0 for the named existing native handler fixture; set the creature active and due, place the player two cells east within the visible viewport, use the reserved RNG seed, and run one scheduler unit.",
+  "coverageTarget": "One full native/managed state-input differential per custom handler on a due, awake, ranged, visible branch, including ordered RNG draws and all logical records.",
+  "limitations": [
+    "Existing native-captured map and actor records remain scaffolding. This corpus does not cover adjacent, blocked line-of-sight, asleep or non-due combinations."
+  ]
+}
