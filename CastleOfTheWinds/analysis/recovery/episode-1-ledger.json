@@ -5670,7 +5670,8 @@
         "analysis/recovery/episode-1-thief-escape-held-out-reservation.json",
         "analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json",
         "analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json",
-        "analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json"
+        "analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json",
+        "analysis/recovery/episode-1-thief-whole-purse-held-out-reservation.json"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -5684,7 +5685,8 @@
         "The turn-driver differential now executes all 16 existing thief-handler states through the native and managed schedulers, plus 12 parameterized RNG-seed variants across item theft, nested-item theft, coin theft and escape. The harness suppresses only the native inventory-menu API calls. These remain fixture-derived regressions, not held-out states or exhaustive inventory/map combinations.",
         "Twelve reserved RNG seeds for the valid adjacent due-Thief escape state pass the committed native/managed differential: 12 cases, 44 ordered RNG draws, matching gameplay, records and messages. Two further reserved map-topology inputs, with object-free west/east half-map regions changed to wall terrain, also match across 50 total ordered RNG draws. These still use the source inventory graph; other map layouts and inventory graphs remain open.",
         "Five reserved nested-inventory inputs cover three slot permutations and both occupied choices with one sparse hole; all five match native/managed gameplay, logical records, messages, and 15 ordered RNG draws. Other inventory graphs and map states remain open. Two additional reserved north/south wall-topology states match gameplay, logical records and messages across16 ordered RNG draws; broader maps and inventory graphs remain open.",
-        "One held-out zero-candidate placement state now matches native gameplay data, live map-object records, messages, allocator count and all five ordered RNG draws. Tier B range-specific justification: native retains stale bytes only in the released 8-byte map-object block named by DS:4960; managed zeroes that same free block. Its map-object index is absent from the live map table, the free handle and allocation count match, and any subsequent live record is reconstructed from all MapObjectRecord fields. Other maps, target collisions and inventory graphs remain open."
+        "One held-out zero-candidate placement state now matches native gameplay data, live map-object records, messages, allocator count and all five ordered RNG draws. Tier B range-specific justification: native retains stale bytes only in the released 8-byte map-object block named by DS:4960; managed zeroes that same free block. Its map-object index is absent from the live map table, the free handle and allocation count match, and any subsequent live record is reconstructed from all MapObjectRecord fields. Other maps, target collisions and inventory graphs remain open.",
+        "Two newly reserved slot-four inputs transfer the whole subtype-13 purse, including its child records, through the generic item-theft branch; native and managed gameplay, heap, messages and all four ordered RNG draws match. Other whole-item kinds, purse contents and capacity states remain open."
       ],
       "status": "stub",
       "dependencies": [],

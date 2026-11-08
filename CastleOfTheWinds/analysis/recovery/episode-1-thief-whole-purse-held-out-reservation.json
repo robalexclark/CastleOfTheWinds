@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "thief-whole-purse-item-transfer",
+  "status": "validated",
+  "sourceScenario": "steal-nested-item",
+  "inputDefinition": "Existing native before-state with the slot-four nested backpack replaced by the existing player purse from slot fourteen, and RNG seed varied. The reservation was made before the native/managed differential.",
+  "coverageTarget": "Verify the generic whole-item transfer branch for a nested purse record, including its children, across two seeds; compare gameplay, logical records, messages and ordered RNG draws.",
+  "cases": [
+    { "id": "thief-whole-purse-seed-318784844", "seed": 318784844 },
+    { "id": "thief-whole-purse-seed-2271560481", "seed": 2271560481 }
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 2,
+    "randomDraws": 4,
+    "limitations": [
+      "Covers the whole-item transfer of one valid subtype-13 purse record and its child records; other item kinds, purse contents and inventory capacity states remain open."
+    ]
+  }
+}

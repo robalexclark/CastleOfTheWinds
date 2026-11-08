@@ -445,6 +445,36 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(selected), 3)
         print(f'PASS held-out Thief nested inventory: five slot layouts, {random_draws} ordered RNG draws, native state/message parity.')
 
+    def test_reserved_thief_whole_purse_item_transfer_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-whole-purse-held-out-reservation.json').read_text())
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])
+        source = trace['before']
+        source_data = bytes.fromhex(source['data'])
+        player = struct.unpack_from('<H', source_data, 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(source['records'][str(player)]), 43 + 14 * 5)[0]
+        random_draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source)
+                state['records'] = dict(source['records'])
+                player_record = bytearray.fromhex(state['records'][str(player)])
+                struct.pack_into('<H', player_record, 43 + 4 * 5, purse)
+                struct.pack_into('<H', player_record, 43 + 14 * 5, 0)
+                state['records'][str(player)] = player_record.hex()
+                data = bytearray(source_data)
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+                random_draws += len(native['randomDraws'])
+                thief = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                inventory_handle = struct.unpack_from('<H', thief, 8)[0]
+                inventory = bytes.fromhex(native['state']['records'][str(inventory_handle)])
+                count = struct.unpack_from('<H', inventory, 36)[0]
+                children = [struct.unpack_from('<H', inventory, 43 + index * 5)[0] for index in range(count)]
+                self.assertIn(purse, children)
+        self.assertEqual(random_draws, 4)
+        print(f'PASS held-out Thief whole-purse transfer: {len(reservation["cases"])} seeds, {random_draws} ordered RNG draws, native state/message parity.')
+
     def test_custom_creature_handler_traces_run_through_native_and_managed_scheduler(self):
         paths = ('entity-glob-handler-episode-1.json.gz', 'entity-gruesome-troll-episode-1.json.gz',
                  'entity-giant-bat-episode-1.json.gz', 'entity-manticore-episode-1.json.gz')
