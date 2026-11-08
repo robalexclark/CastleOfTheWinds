@@ -28,7 +28,8 @@ public static class SchedulerTurnRules
         // The native unsigned clamp can take many iterations if a 50-unit step wraps before its target.
         bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
             (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
-        if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0) && !atomicCallbacks)
+        if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0) &&
+            !state.StableAwakeInactiveHandlers && !atomicCallbacks)
             throw new NotSupportedException("Native actor-present near-wrap stepping before the target is not recovered."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
@@ -69,11 +70,19 @@ public static class SchedulerTurnRules
                 if (finished) break;
                 activity |= nearby();
                 if ((stopOnActivity && activity != 0) || state.Clock >= target) finished = true;
-                else if (crossesWrapBeforeTarget && state.StableAwakeInactiveHandlers &&
-                         state.Entities.All(entity => entity.NextAction >= target))
+                else if (crossesWrapBeforeTarget && state.StableAwakeInactiveHandlers)
                 {
-                    state.Clock = target;
-                    finished = true;
+                    ulong stopStep = FirstStepAtLeast(state.Clock, target);
+                    ulong dueStep = state.Entities.Where(entity => entity.NextAction < target)
+                        .Select(entity => FirstStepAtLeast(state.Clock, entity.NextAction + 1u))
+                        .DefaultIfEmpty(ulong.MaxValue).Min();
+                    if (dueStep != ulong.MaxValue && (stopStep == ulong.MaxValue || dueStep <= stopStep))
+                    {
+                        if (dueStep > 1) state.Clock = ClockAfterSteps(state.Clock, dueStep - 1);
+                    }
+                    else if (stopStep == ulong.MaxValue)
+                        throw new NotSupportedException("Native near-wrap target has no reachable 50-unit clock tick."); // recovery-guard: e1-calendar
+                    else { state.Clock = target; finished = true; }
                 }
                 else if (crossesWrapBeforeTarget && atomicCallbacks)
                     throw new NotSupportedException("Native actor-present near-wrap continuation after an inactive first step is not recovered."); // recovery-guard: e1-calendar
@@ -91,4 +100,32 @@ public static class SchedulerTurnRules
         }
         return new(effectiveElapsed, activity, false, true);
     }
+
+    // The overflowing 50-unit clock is a modulo-2^32 progression. Skip only inert ticks,
+    // then invoke callbacks in roster order at the first tick after any actor deadline.
+    internal static ulong FirstStepAtLeast(uint clock, uint threshold)
+    {
+        // Dividing the even 50-unit steps by two gives 25; this is 25's inverse modulo 2^31.
+        const ulong Modulus = 1UL << 31, InverseStep = 0x428f5c29;
+        uint first = unchecked(clock + 50);
+        if (first >= threshold) return 1;
+        uint last = first + (uint)(((uint.MaxValue - first) / 50) * 50);
+        if (threshold <= last) return 1 + ((threshold - first + 49u) / 50u);
+
+        ulong start = (clock & 1) == 0 ? clock / 2u : (clock - 1u) / 2u;
+        ulong best = Modulus;
+        bool found = false;
+        for (ulong value = threshold; value <= uint.MaxValue; value++)
+        {
+            if ((value & 1) != (clock & 1)) continue;
+            ulong delta = ((value / 2u) + Modulus - start) % Modulus;
+            ulong step = delta * InverseStep % Modulus;
+            if (step == 0) step = Modulus;
+            found = true;
+            if (step < best) best = step;
+        }
+        return found ? best : ulong.MaxValue;
+    }
+
+    internal static uint ClockAfterSteps(uint clock, ulong steps) => (uint)((clock + steps * 50) & uint.MaxValue);
 }

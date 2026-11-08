@@ -55,6 +55,8 @@ public static class SchedulerTurnSelfTest
         CheckNearWrapRefusal();
         CheckNearWrapEmptyRegistry();
         CheckNearWrapNoDueDefaults();
+        CheckNearWrapDueDeadline();
+        CheckNearWrapClockOrbit();
         CheckInactiveHandlerEligibility(games[0]);
         Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
     }
@@ -97,6 +99,31 @@ public static class SchedulerTurnSelfTest
         Require(result.NativeSuccess && result.Elapsed == 30 && result.Activity == 0 && state.Clock == 0xfee &&
                 state.Entities[0].NextAction == 0xfee && actorCalls == 1 && nearbyCalls == 1 && refreshCalls == 1,
             "Inactive default handlers due after the wrapped target must fast-forward with native clock rebasing.");
+    }
+    static void CheckNearWrapDueDeadline()
+    {
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
+        state.Entities.Add(new(1, 100));
+        int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
+        var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
+        {
+            actorCalls++;
+            if (state.Clock == 102) { entity.NextAction = 200; return (ushort)1; }
+            return 0;
+        }, () => { nearbyCalls++; return 0; }, () => refreshCalls++);
+        Require(result.NativeSuccess && result.Elapsed == 150 && result.Activity == 1 && state.Clock == 102 &&
+                state.Entities[0].NextAction == 200 && actorCalls == 2 && nearbyCalls == 2 && refreshCalls == 1,
+            "Near-wrap fast-forward must invoke an awake actor at the first tick after its deadline.");
+    }
+    static void CheckNearWrapClockOrbit()
+    {
+        const uint target = 0xffffffee;
+        ulong step = SchedulerTurnRules.FirstStepAtLeast(2, target);
+        Require(step > 1 && SchedulerTurnRules.ClockAfterSteps(2, step) >= target &&
+                SchedulerTurnRules.ClockAfterSteps(2, step - 1) < target &&
+                SchedulerTurnRules.FirstStepAtLeast(2, uint.MaxValue) == ulong.MaxValue &&
+                SchedulerTurnRules.FirstStepAtLeast(3, uint.MaxValue) != ulong.MaxValue,
+            "Near-wrap modulo stepping must find the first reachable target tick and detect the unreachable parity case.");
     }
     static void CheckInactiveHandlerEligibility(NeImage image)
     {

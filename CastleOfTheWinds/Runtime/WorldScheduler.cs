@@ -35,6 +35,7 @@ internal static class WorldScheduler
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
         var turn = new SchedulerTurnState { Clock = ItemStore.Read32(data, 0x3cfa), Phase = data[0x4eb6], EntityStoragePresent = Word(0x4eba) != 0 };
         var entities = new Dictionary<ushort, ScheduledEntity>();
+        var stableHandlerByEntity = new Dictionary<ushort, (byte Species, bool Safe)>();
         if (turn.EntityStoragePresent)
         {
             byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
@@ -45,13 +46,19 @@ internal static class WorldScheduler
                 if (!entities.TryGetValue(id, out var entity)) entities.Add(id, entity = new(id, ItemStore.Read32(raw, 14)));
                 turn.Entities.Add(entity);
             }
-            // These handlers fall through without RNG or gameplay changes while awake and not due.
-            turn.StableAwakeInactiveHandlers = turn.Entities.All(entity =>
+            foreach (var pair in entities)
             {
-                byte[] raw = items.Record(entity.Id);
-                return (raw[10] & 1) != 0 && EntityDataRecovery.HasInactiveTurnHandler(world.Image, raw[1]);
-            });
+                byte species = items.Record(pair.Key)[1];
+                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasInactiveTurnHandler(world.Image, species)));
+            }
+            turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
         }
+        bool InactiveCallbacksAreStable() => turn.Entities.All(entity =>
+        {
+            byte[] raw = items.Record(entity.Id);
+            var handler = stableHandlerByEntity[entity.Id];
+            return (raw[10] & 1) != 0 && raw[1] == handler.Species && handler.Safe;
+        });
         var calendar = new SchedulerState
         {
             Day = data[0x4c52],
@@ -81,6 +88,7 @@ internal static class WorldScheduler
         {
             PublishClock(); bool activity = world.RunEntityTurn(entity.Id);
             entity.NextAction = ItemStore.Read32(items.Record(entity.Id), 14); turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
+            turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
             return activity ? (ushort)1 : (ushort)0;
         }
         ushort Nearby()

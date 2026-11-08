@@ -1,5 +1,6 @@
 """Differential checks over existing evidence; no evidence is generated or updated."""
 import gzip
+import hashlib
 import json
 import os
 import contextlib
@@ -2703,6 +2704,61 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<I', entity_after, 14)[0], 0xfff)
         self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
         print('PASS actor-present near-wrap with awake default handlers due after target: managed no-op fast-forward and clock rebase.')
+
+    def test_reserved_actor_present_near_wrap_due_actor(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-due-actor-reservation-v2.json').read_text())
+        state = dict(self.traces[reservation['baseTraceIndex']]['before'])
+        canonical = json.dumps(state, sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), reservation['baseStateSha256'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        roster = bytearray.fromhex(state['records'][str(registry)])
+        actor_id = struct.unpack_from('<H', roster, 4)[0]
+        struct.pack_into('<H', roster, 0, reservation['transform']['actorRosterCount'])
+        state['records'][str(registry)] = roster.hex()
+        actor = bytearray.fromhex(state['records'][str(actor_id)])
+        actor[10] |= 1
+        actor[23], actor[22] = reservation['transform']['actorPosition']
+        struct.pack_into('<I', actor, 14, reservation['transform']['actorNextAction'])
+        state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        data[0x4eb6] = 1
+        state['data'] = data.hex()
+        request = dict(state=state, input=dict(elapsed=reservation['transform']['elapsed'],
+                                               stop=reservation['transform']['stopOnActivity']))
+        native, managed = self.compare(request)
+        for result in (native, managed):
+            after = bytes.fromhex(result['state']['data'])
+            self.assertEqual(struct.unpack_from('<I', after, 0x3cfa)[0], 102)
+            self.assertEqual(struct.unpack_from('<H', after, 0x4eba)[0], registry)
+        self.assertNotEqual(native['result'], 1)
+        self.assertTrue(native['randomDraws'])
+        print('PASS reserved due-actor near-wrap scheduler state: native and managed activity, clock and RNG match.')
+
+    def test_unreachable_near_wrap_target_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        roster = bytes.fromhex(state['records'][str(registry)])
+        count = struct.unpack_from('<H', roster)[0]
+        for index in range(count):
+            actor_id = struct.unpack_from('<H', roster, 4 + index * 2)[0]
+            actor = bytearray.fromhex(state['records'][str(actor_id)])
+            actor[10] |= 1
+            struct.pack_into('<I', actor, 14, 0xffffffff)
+            state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
+        data[0x4d1d], data[0x4d1c] = 2, 2
+        data[0x4eb6] = 1
+        state['data'] = data.hex()
+        result = self.managed_step(dict(state=state, input=dict(elapsed=47, stop=True)))
+        self.assertEqual(result['evidenceReads'], [])
+        self.assertIn('no reachable 50-unit clock tick', result['unsupported'])
+        self.assertEqual(result['state'], state, 'Nonterminating native clock input must refuse without publishing partial scheduler state.')
+        print('PASS unreachable near-wrap target refuses atomically after proving no actor deadline can terminate the native loop.')
 
     def test_actor_present_near_wrap_inactive_custom_fallthrough_matches_native(self):
         fixtures = {'Giant Bat': 'entity-giant-bat-episode-1.json.gz',

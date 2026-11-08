@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "1058:0bbf actor-present near-wrap stepping with a due actor",
-  "status": "reserved-not-run",
+  "status": "retired-after-precondition-mismatch",
   "reservedAfterCommit": "cf2763e",
   "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
   "baseTraceIndex": 0,
@@ -22,5 +22,5 @@
     "native actor callback at the first 50-unit tick after its deadline",
     "ordered RNG, activity, actor record and clock rebase"
   ],
-  "limitations": "The reservation is a previously unused, parameterized state transform over a pre-existing native scheduler trace. It does not reserve a clean-start campaign trajectory or validate other actor handlers."
+  "retirementReason": "The player began within range of an active nearby object, so native activity stopped on the first wrapped step before the actor deadline. This did not exercise due-actor continuation."
 }
