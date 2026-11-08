@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x7d-group9-summon",
+  "reservedAfterCommit": "76a113c",
+  "reservedBeforeDifferential": true,
+  "status": "reserved-not-run",
+  "cases": [
+    {
+      "id": "world-7d-adjacent-control",
+      "traceIndex": 21,
+      "seed": 2317359820,
+      "elapsed": 1,
+      "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-closed-door-no-space-control",
+      "traceIndex": 22,
+      "seed": 165557409,
+      "elapsed": 1,
+      "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-fallback-search-control",
+      "traceIndex": 23,
+      "seed": 1924927968,
+      "elapsed": 1,
+      "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-no-space-control",
+      "traceIndex": 24,
+      "seed": 3341915216,
+      "elapsed": 1,
+      "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-adjacent-expiry",
+      "traceIndex": 21,
+      "seed": 339057677,
+      "elapsed": 600,
+      "expectedSpawn": true
+    },
+    {
+      "id": "world-7d-closed-door-no-space-expiry",
+      "traceIndex": 22,
+      "seed": 958151636,
+      "elapsed": 600,
+      "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-fallback-search-expiry",
+      "traceIndex": 23,
+      "seed": 2560137321,
+      "elapsed": 600,
+      "expectedSpawn": true
+    },
+    {
+      "id": "world-7d-no-space-expiry",
+      "traceIndex": 24,
+      "seed": 1325374018,
+      "elapsed": 600,
+      "expectedSpawn": false
+    }
+  ],
+  "inputDefinition": "Use each native Fountain placement before-state as spatial scaffolding; replace the current world effect with (remaining1,type0x7d,parameter0,arg00,arg10), set the reserved RNG seed and advance by case elapsed. One-unit cases are non-expiry controls; 600-unit cases expire the callback, which forces native entity-factory parameters (-1,9).",
+  "coverageTarget": "Compare callback placement, weighted group9 species selection, full entity factory/loot, actor and map registration, gameplay data, messages, allocator/heap records and ordered RNG across adjacent, fallback and no-space outcomes; controls must not expire.",
+  "policy": "Commit this reservation before gameplay edits. Do not tune against these before-states or seeds; if any input mismatch occurs, replace the corpus before changing summon logic.",
+  "limitations": [
+    "The map shapes come from existing fountain traces; they are not evidence that the group9 producer is normally reachable.",
+    "No-space MessageBox visuals are excluded; gameplay text and RNG remain compared."
+  ]
+}

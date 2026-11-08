@@ -223,6 +223,32 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(spawns, 2)
         print(f'PASS held-out world-effect 0x7c: {len(reservation["cases"])} placement outcomes, {spawns} Thieves, {draws} ordered RNG draws.')
 
+    def test_reserved_world_effect_7d_group9_summons_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/fountain-drink-episode-1.json.gz').read_bytes()))['traces']
+        draws = spawns = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                trace = traces[case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<HHHHH', data, 0x4de0, 1, 0x7d, 0, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                registry = struct.unpack_from('<H', after, 0x4eba)[0]
+                before_registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                before_count = struct.unpack_from('<H', bytes.fromhex(state['records'][str(before_registry)]), 0)[0] if before_registry else 0
+                after_count = struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 0)[0] if registry else 0
+                spawned = after_count == before_count + 1
+                self.assertEqual(spawned, case['expectedSpawn'])
+                spawns += spawned
+        self.assertEqual(spawns, 2)
+        print(f'PASS held-out world-effect 0x7d group9 summon: {len(reservation["cases"])} placement outcomes, {spawns} creatures, {draws} ordered RNG draws.')
+
     def test_reserved_scheduler_calendar_rollover_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}

@@ -146,6 +146,32 @@ def validate_world_effect_7c_reservation(reservation):
                 'World-effect 0x7c validation is incomplete')
 
 
+def validate_world_effect_7d_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'world-effect-0x7d-group9-summon' and
+            reservation.get('reservedBeforeDifferential') is True and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 8 and
+            {case.get('traceIndex') for case in cases} == {21, 22, 23, 24} and
+            {case.get('elapsed') for case in cases} == {1, 600} and
+            len({case.get('id') for case in cases}) == 8 and
+            all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                type(case.get('expectedSpawn')) is bool for case in cases) and
+            len({case['seed'] for case in cases}) == 8 and
+            all(not case['expectedSpawn'] for case in cases if case['elapsed'] == 1) and
+            {case['expectedSpawn'] for case in cases if case['elapsed'] == 600} == {True, False} and
+            reservation.get('inputDefinition') and reservation.get('coverageTarget') and
+            reservation.get('policy') and reservation.get('limitations'),
+            'Invalid world-effect 0x7d held-out reservation')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and result.get('spawnCases') == 2 and
+                type(result.get('orderedRandomDraws')) is int and result.get('validatedByCommit'),
+                'World-effect 0x7d validation is incomplete')
+
+
 def validate_shield_callback_reservation(reservation):
     cases = reservation.get('cases', [])
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
@@ -515,6 +541,8 @@ def main(write=False):
     validate_manticore_viewport_bypass_reservation(manticore_bypass_reservation)
     world_effect_7c_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json').read_text())
     validate_world_effect_7c_reservation(world_effect_7c_reservation)
+    world_effect_7d_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7d-held-out-reservation.json').read_text())
+    validate_world_effect_7d_reservation(world_effect_7d_reservation)
     shield_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-05-held-out-reservation.json').read_text())
     validate_shield_callback_reservation(shield_callback_reservation)
     detect_monsters_callback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json').read_text())
