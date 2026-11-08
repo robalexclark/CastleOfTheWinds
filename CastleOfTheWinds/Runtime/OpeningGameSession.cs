@@ -1058,8 +1058,11 @@ public sealed class OpeningGameSession
         0x5d,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
     static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("0208e803000000005402110069100000080000000000"));
     static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, DetectMonstersItem) || IsDetectMonstersScroll(item);
-    static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("0212080700000000540211003a100000010000000000")) ||
-        MatchesExceptKnowledgeBit(item, Convert.FromHexString("0226c40900000000540211003a100000020000000000"));
+    static bool IsMapMappingScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] is 18 or 38 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x103a && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == (item[1] == 18 ? 1 : 2) &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     static bool IsSpellLearningScroll(ReadOnlySpan<byte> item, ReadOnlySpan<byte> spells)
     {
         if (item.Length != 22 || item[0] != 2 || item[1] != 1 || item[6] != 0 || item[7] != 0 || item[8] != 0x54 || (item[9] & ~2) != 0 || item[10] != 0x11 || item[11] != 0 ||

@@ -309,7 +309,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 160) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and gain-level property variants are missing.");
+        if (count != 161) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Map scroll cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1202,7 +1202,8 @@ public static class HealingItemUseSelfTest
 
     static void CheckGainLevelValueVariantSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
-        JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
+        JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
+            candidate.GetProperty("subtype").GetUInt16() == 42 && candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
         PrepareGainLevelData(session.Data, trace, nativeSpellTable: true);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
@@ -1448,6 +1449,24 @@ public static class HealingItemUseSelfTest
             used.Clock - clockBefore != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore || used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle))
             throw new InvalidDataException($"Opening session Map {(subtype == 18 ? "Quadrant" : "Level")} scroll differs from native map reveal, identification, message, time or consumption.");
+
+        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45]);
+        uint variantFactoryRandom = 0; byte[] variantItem = ConsumableItemFactoryRules.Create(new(64, subtype, 2, 0), definitions, spells, ref variantFactoryRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(variantItem.AsSpan(2), 0x12345678);
+        ushort variantHandle = AttachItem(variantSession, image, variantItem); var variantBefore = variantSession.Snapshot();
+        int variantHeight = ItemStore.Word(variantSession.Data, 0x480), variantWidth = ItemStore.Word(variantSession.Data, 0x482);
+        byte[] variantMap = variantSession.Data.Slice(0xce2, variantHeight * 192).ToArray();
+        MapMappingRules.Reveal(variantMap, variantWidth, variantHeight, new(variantBefore.X, variantBefore.Y), image.Data(image.Segments[20]), subtype == 38);
+        int variantKnowledgeOffset = 0x3d7c + (subtype >> 3); byte variantKnowledge = variantSession.Data[variantKnowledgeOffset];
+        uint variantClock = ItemStore.Read32(variantSession.Data, 0x3cfa), variantRandom = ItemStore.Read32(variantSession.Data, 0x4eb2);
+        var variantUsed = variantSession.Use(variantHandle);
+        if (variantFactoryRandom != 0 || !variantBefore.Bag.Single(entry => entry.Handle == variantHandle).CanUse ||
+            !variantSession.Data.Slice(0xce2, variantMap.Length).SequenceEqual(variantMap) ||
+            variantSession.Data[variantKnowledgeOffset] != (byte)(variantKnowledge | (1 << (subtype & 7))) ||
+            variantUsed.Message != OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x385), StringComparison.Ordinal) ||
+            ItemStore.Read32(variantSession.Data, 0x4eb2) != variantRandom || variantUsed.Clock - variantClock != 100 ||
+            variantUsed.Bag.Any(entry => entry.Handle == variantHandle) || variantSession.ItemRecords.ContainsKey(variantHandle))
+            throw new InvalidDataException("Map scroll property variant did not reveal the map, identify and consume, and charge100 units.");
 
         byte[] malformed = item.ToArray(); malformed[16]++;
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();

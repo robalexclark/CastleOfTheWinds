@@ -152,6 +152,7 @@ map_cases = [
     dict(kind=38, width=64, height=64, playerX=39, playerY=39),
 ]
 cases.extend((2, map_case['kind'], 45, 45, None, None, map_case) for map_case in map_cases)
+cases.append((2, map_cases[0]['kind'], 45, 45, None, None, dict(map_cases[0], itemValue=0x12345678)))
 for map_case in (map_cases[0], map_cases[-1]):
     cases.append((2, map_case['kind'], 45, 45, None, None, dict(map_case, knowledgeByte=0)))
 attribute_cases = [
@@ -197,6 +198,7 @@ for case in cases:
     heroism_case = extra if isinstance(extra, dict) and 'heroismInitial' in extra else None
     speed_case = extra if isinstance(extra, dict) and 'speedInitial' in extra else None
     gain_level_case = extra if isinstance(extra, dict) and extra.get('gainLevel') else None
+    item_value_override = extra.get('itemValue') if isinstance(extra, dict) else None
     knowledge_byte = extra.get('knowledgeByte') if isinstance(extra, dict) else None
     amulet_case = isinstance(extra, dict) and extra.get('amulet')
     shield_layers = extra if isinstance(extra, int) else 0
@@ -212,8 +214,8 @@ for case in cases:
     factory_mode = 6 if amulet_case else 32 if kind == 20 else 64
     factory_level = 8 if amulet_case else 6 if kind == 20 else 0
     call(14, 0x07c2, [factory_mode, subtype, kind, factory_level]); item = cpu.reg_read(UC_X86_REG_AX)
-    if gain_level_case is not None and 'itemValue' in gain_level_case:
-        cpu.mem_write(0xd0000 + native['heap'][item][0] + 2, struct.pack('<I', gain_level_case['itemValue']))
+    if item_value_override is not None:
+        cpu.mem_write(0xd0000 + native['heap'][item][0] + 2, struct.pack('<I', item_value_override))
     if knowledge_byte is not None: cpu.mem_write(0xd0000 + native['heap'][item][0] + 9, bytes((knowledge_byte,)))
     factory_random_after = dword(0x4eb2)
     call(14, 0x0162, [1, 0xffff, bag, item]); assert cpu.reg_read(UC_X86_REG_AX) == 1
@@ -458,7 +460,7 @@ for case in cases:
                        maximumHealth=maximum_health_before_use,
                        maximumHealthAfter=word(0x4cfe),
                        manaBefore=mana_before, maximumMana=maximum_mana_before, itemHex=item_hex,
-                       itemValueOverride=gain_level_case.get('itemValue') if gain_level_case is not None else None,
+                       itemValueOverride=item_value_override,
                        healthAfter=word(0x4cfc), bagCountBefore=count_before, bagCountAfter=word_at(bag_after, 36),
                        manaAfter=struct.unpack('<h', cpu.mem_read(0xd0000 + 0x4d00, 2))[0],
                        maximumManaAfter=struct.unpack('<h', cpu.mem_read(0xd0000 + 0x4d02, 2))[0],
