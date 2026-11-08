@@ -312,7 +312,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 163) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map/Phase Door scroll cases are missing.");
+        if (count != 164) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based Gain Level/Shield/Map/Phase Door/Levitation scroll cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1487,6 +1487,7 @@ public static class HealingItemUseSelfTest
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 11, 2, 0), definitions, spells, ref random);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
         byte knowledge = session.Data[0x3d7d]; var start = ResistanceEffectRules.Change(11, 0, 1, 1, CombatDataRecovery.ReadResistanceMessages(image));
         var used = session.Use(handle);
@@ -1729,6 +1730,9 @@ public static class HealingItemUseSelfTest
         return true;
     }
     static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000"));
-    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
+    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 11 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 11 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
 }

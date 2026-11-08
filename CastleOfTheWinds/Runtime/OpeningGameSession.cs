@@ -1115,7 +1115,10 @@ public sealed class OpeningGameSession
     static readonly byte[] LevitationPotion = [0x01,0x01,0x90,0x01,0,0,0,0,0x54,0x02,0x32,0,0x3e,0x90,0x78,0,0xff,0xff,0,0,0,0,
         0x3e,0x10,0,0,0x01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
     static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);
-    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020b90010000000054021100691000000b0000000000"));
+    static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 11 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 11 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsLevitationItem(ReadOnlySpan<byte> item) => IsLevitationPotion(item) || IsLevitationScroll(item);
     static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
     // shortcut: only the captured level6 kind20/subtype1 record is recovered; add other effect145 items after their native arms are traced.
