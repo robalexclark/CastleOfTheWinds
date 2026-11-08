@@ -563,7 +563,7 @@ class TurnDriverTest(unittest.TestCase):
             self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
-        for effect_type in (*range(1, 8), 10):
+        for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
                                  (0xffff, 8), (5, 0xffff)):
                 with self.subTest(effect_type=effect_type, delta=delta, flags=flags):
@@ -583,7 +583,7 @@ class TurnDriverTest(unittest.TestCase):
             purpose='held-out-validation')))
         self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
         base = setup['state']
-        for effect_type in (*range(1, 8), 10):
+        for effect_type in (*range(1, 8), 10, 11, 12):
             with self.subTest(effect_type=effect_type):
                 state = dict(base)
                 data = bytearray.fromhex(state['data'])
