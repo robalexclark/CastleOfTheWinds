@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "episode": 1,
   "operation": "scheduler-calendar-rollover",
-  "reservedAfterCommit": "0d21f99",
+  "reservedAfterCommit": "0d8ae9c",
   "status": "reserved-not-run",
   "seeds": [
-    115235486,
-    768887972,
-    1976486359,
-    2551401531,
-    2652680786,
-    2768626496,
-    3840714866,
-    4272655055
+    888936570,
+    1382050255,
+    2373613468,
+    2627493682,
+    2912461121,
+    2952128994,
+    3595115698,
+    3949825431
   ],
   "floors": [
     3,
@@ -26,86 +26,86 @@
   ],
   "builds": [
     {
-      "name": "caster",
+      "name": "caster-fresh",
       "attributes": [
-        52,
-        53,
-        63,
-        62
+        50,
+        58,
+        62,
+        60
       ]
     },
     {
-      "name": "warrior",
+      "name": "warrior-fresh",
       "attributes": [
-        68,
-        62,
-        52,
-        48
+        65,
+        65,
+        50,
+        50
       ]
     }
   ],
   "cases": [
     {
       "id": "calendar-rollover-01",
-      "seed": 2768626496,
+      "seed": 3949825431,
       "floor": 3,
       "difficulty": 0,
-      "build": "caster"
+      "build": "caster-fresh"
     },
     {
       "id": "calendar-rollover-02",
-      "seed": 2652680786,
+      "seed": 2627493682,
       "floor": 3,
       "difficulty": 1,
-      "build": "warrior"
+      "build": "warrior-fresh"
     },
     {
       "id": "calendar-rollover-03",
-      "seed": 2551401531,
+      "seed": 888936570,
       "floor": 3,
       "difficulty": 2,
-      "build": "caster"
+      "build": "caster-fresh"
     },
     {
       "id": "calendar-rollover-04",
-      "seed": 3840714866,
+      "seed": 2912461121,
       "floor": 3,
       "difficulty": 3,
-      "build": "warrior"
+      "build": "warrior-fresh"
     },
     {
       "id": "calendar-rollover-05",
-      "seed": 4272655055,
+      "seed": 2952128994,
       "floor": 4,
       "difficulty": 0,
-      "build": "caster"
+      "build": "caster-fresh"
     },
     {
       "id": "calendar-rollover-06",
-      "seed": 1976486359,
+      "seed": 2373613468,
       "floor": 4,
       "difficulty": 1,
-      "build": "warrior"
+      "build": "warrior-fresh"
     },
     {
       "id": "calendar-rollover-07",
-      "seed": 115235486,
+      "seed": 3595115698,
       "floor": 4,
       "difficulty": 2,
-      "build": "caster"
+      "build": "caster-fresh"
     },
     {
       "id": "calendar-rollover-08",
-      "seed": 768887972,
+      "seed": 1382050255,
       "floor": 4,
       "difficulty": 3,
-      "build": "warrior"
+      "build": "warrior-fresh"
     }
   ],
-  "policy": "Do not inspect native or managed results for these reserved states until the implementation and differential test are committed.",
-  "inputDefinition": "Native-generated valid floor3/4 state from the exact reserved seed/build/difficulty; set day=255, clock components to23:59:59.9, advance65535 centiseconds, and put each live actor action deadline beyond the resulting world-clock target.",
-  "coverageTarget": "Eight fresh seeds cover both floors and all four difficulties with two distinct builds; compare complete gameplay state, logical records, messages and RNG order across midnight, day-byte wrap, minute recovery, and scheduler spawn checks.",
+  "policy": "Replacement for the inspected 65535-unit set, which was retired after a test-only expected-value assertion exposed 16-bit carry wrap. Do not inspect native or managed outputs for these inputs before the corrected differential is committed.",
+  "inputDefinition": "Native-generated valid floor3/4 state from the exact reserved seed/build/difficulty; set day=255 and clock components to23:59:59.9, advance10000 centiseconds (below the 16-bit carry wrap), and put each live actor action deadline beyond the resulting world-clock target.",
+  "coverageTarget": "Eight fresh seeds cover both floors and all four difficulties with two fresh builds; compare complete gameplay state, logical records, messages and RNG order across actual midnight/day-byte rollover, minute recovery and spawn-limit checks.",
   "limitations": [
-    "The actor deadlines are moved beyond the advance target to isolate calendar callbacks and avoid creature action branches. This does not validate actor turns during midnight rollover."
+    "Actor deadlines are moved beyond the advance target to isolate calendar callbacks and avoid creature action branches. The earlier retired set matched native/managed but failed its incorrect test expectation because fraction plus65535 wraps in a native word; it is not used as held-out validation."
   ]
 }
