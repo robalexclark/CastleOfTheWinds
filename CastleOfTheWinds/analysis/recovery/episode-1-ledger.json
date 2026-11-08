@@ -2508,7 +2508,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a91a8d6",
+      "lastVerifiedCommit": "05386bb",
       "knownDivergences": [
         "Native callback maps to resistance index 16 and uses the shared signed-word update and notice rules. Player and world expiry paths plus direct activation/removal modes are compared against native; the held-out corpus varies signed limits, current values, ignored descriptor words and RNG."
       ]
@@ -2583,7 +2583,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a91a8d6",
+      "lastVerifiedCommit": "05386bb",
       "knownDivergences": [
         "Native callback maps to resistance index 19 and uses the shared signed-word update and notice rules. Player and world expiry paths plus direct activation/removal modes are compared against native; the held-out corpus varies signed limits, current values, ignored descriptor words and RNG."
       ]
