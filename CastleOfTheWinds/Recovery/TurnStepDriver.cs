@@ -68,6 +68,25 @@ internal static class TurnStepDriver
                     input.GetProperty("charge").GetBoolean());
                 return Result(data, meleeItems.Records, meleeItems.NextHandle, 0, messages, draws, evidenceReads);
             }
+            if (operation == "creature-template-melee")
+            {
+                byte species = input.GetProperty("species").GetByte();
+                ushort descriptorIndex = input.GetProperty("descriptorIndex").GetUInt16();
+                bool charge = input.GetProperty("charge").GetBoolean();
+                if (!EntityDataRecovery.ReadTemplates(image).TryGetValue(species, out byte[]? template) || descriptorIndex >= template[18])
+                    throw new InvalidDataException("Unknown creature species or attack descriptor.");
+                ushort playerHandle = ItemStore.Word(data, 0x4dea);
+                if (!records.ContainsKey(playerHandle)) throw new InvalidDataException("Unresolved player inventory record.");
+                var meleePlayer = new RecoveredStartingPlayer(data, playerHandle, records, []);
+                var meleeWorld = new RecoveredOpeningGame(meleePlayer, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
+                var meleeItems = new ItemStore(meleeWorld, image, next);
+                byte[] actor = template.ToArray(); ushort actorHandle = meleeItems.Allocate(actor);
+                ItemStore.Put(actor, 28, actorHandle);
+                byte[] descriptor = actor.AsSpan(34 + descriptorIndex * 4, 4).ToArray();
+                List<string> messages = [];
+                EntityMeleeActions.Execute(data, meleeItems, actor, image, messages, descriptor, charge);
+                return Result(data, meleeItems.Records, meleeItems.NextHandle, 0, messages, draws, evidenceReads);
+            }
             if (operation == "equipment-weight-effect")
             {
                 ushort playerHandle = ItemStore.Word(data, 0x4dea);

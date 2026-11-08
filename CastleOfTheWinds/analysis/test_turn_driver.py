@@ -295,6 +295,29 @@ class TurnDriverTest(unittest.TestCase):
                         input=dict(actor=actor, descriptor=descriptor.hex(), charge=False)))
         self.assertEqual(len(seen), 20)
 
+    def test_direct_melee_matches_every_original_creature_template_descriptor(self):
+        native = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
+        code = native['segments'][19]['original']
+        species = []
+        species_count = struct.unpack_from('<H', code, 0x99c + 16 * 2)[0] + struct.unpack_from('<H', code, 0x276 + 16 * 2)[0]
+        for identifier in range(species_count):
+            pointer = struct.unpack_from('<H', code, 0xa96 + identifier * 2)[0]
+            if pointer:
+                length = 34 + code[pointer + 18] * 4
+                self.assertLessEqual(pointer + length, len(code))
+                self.assertEqual(code[pointer + 1], identifier)
+                species.append((identifier, code[pointer + 18]))
+        self.assertEqual(len(species), 51)
+        state = self.traces[0]['before']
+        cases = 0
+        for identifier, attacks in species:
+            for descriptor_index in range(attacks):
+                with self.subTest(species=identifier, descriptor=descriptor_index):
+                    self.compare(dict(operation='creature-template-melee', state=state,
+                        input=dict(species=identifier, descriptorIndex=descriptor_index, charge=False)))
+                    cases += 1
+        self.assertGreaterEqual(cases, len(species))
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']

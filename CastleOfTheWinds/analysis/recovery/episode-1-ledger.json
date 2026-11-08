@@ -148,10 +148,10 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares every one of the 20 distinct shipped descriptors present in scheduler traces, three state/input variants for each of the 36 effect indices with hit and miss asserted per index, and selected special-arm arithmetic boundaries. The other 31 templates and held-out valid creature states remain unverified."
+        "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation now compares all 96 shipped descriptors from all 51 templates once, three state/input variants for each of the 36 effect indices with hit and miss asserted per index, and selected special-arm arithmetic boundaries. Descriptor combinations across varied valid creature/player states and held-out valid creature states remain unverified."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "6994c33",
+      "lastVerifiedCommit": "02be20c",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Development differential turns cover special indices 23, 24, 26 and 27 at attacker health 1, 2, 17, 255 and 32767; remaining dispatch cases and held-out validation are not complete.",
@@ -160,7 +160,7 @@
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
         "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
-        "The parameterized direct melee differential now compares every one of the20 distinct shipped descriptors present in scheduler traces against native1090:2044. It also compares all36 1090:224c effect indices across three state/input variants, asserting hit and miss separately for each index while varying seed, hit byte, resistance (-1/0/1), and charge. Full data, logical records, RNG order and messages match. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. The remaining31 templates and held-out valid states remain unverified."
+        "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 on a valid player state. It also compares all36 1090:224c effect indices across three state/input variants, asserting hit and miss separately for each index while varying seed, hit byte, resistance (-1/0/1), and charge. Full data, logical records, RNG order and messages match. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Multiple valid state combinations and held-out creature states remain unverified."
       ]
     },
     {

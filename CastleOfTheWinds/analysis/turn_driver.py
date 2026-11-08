@@ -304,6 +304,29 @@ def step(request):
         descriptor_pointer = pointer + 34
         cpu.mem_write(0xd0000 + descriptor_pointer, bytes(descriptor))
         env['call'](19, 0x2044, [int(charge), descriptor_pointer, pointer])
+    elif operation == 'creature-template-melee':
+        inputs = request['input']
+        species, descriptor_index, charge = inputs.get('species'), inputs.get('descriptorIndex'), inputs.get('charge')
+        code = segments[19]['original']
+        if (type(species) is not int or not 0 <= species <= 255 or
+                type(descriptor_index) is not int or not 0 <= descriptor_index <= 255 or not isinstance(charge, bool)):
+            raise ValueError('Invalid creature template melee input')
+        pointer = struct.unpack_from('<H', code, 0xa96 + species * 2)[0]
+        if not pointer:
+            raise ValueError('Unknown creature species')
+        length = 34 + code[pointer + 18] * 4
+        if pointer + length > len(code) or code[pointer + 1] != species or descriptor_index >= code[pointer + 18]:
+            raise ValueError('Invalid creature template or attack descriptor')
+        actor = machine['next_handle']
+        machine['next_handle'] += 2
+        actor_pointer = reserve(length)
+        raw = bytearray(code[pointer:pointer + length])
+        struct.pack_into('<H', raw, 28, actor)
+        heap[actor] = (actor_pointer, length)
+        cpu.mem_write(0xd0000 + actor, struct.pack('<H', actor_pointer))
+        cpu.mem_write(0xd0000 + actor_pointer, bytes(raw))
+        descriptor_pointer = actor_pointer + 34 + descriptor_index * 4
+        env['call'](19, 0x2044, [int(charge), descriptor_pointer, actor_pointer])
     elif operation == 'equipment-weight-effect':
         inputs = request['input']
         if not isinstance(inputs.get('subtract'), bool):
@@ -337,7 +360,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
