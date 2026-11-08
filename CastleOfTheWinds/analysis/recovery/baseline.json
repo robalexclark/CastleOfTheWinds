@@ -6,16 +6,18 @@
   "errors": 0,
   "suiteExitCode": 0,
   "passGroups": 232,
-  "nativeDriverTests": null,
-  "wallClockSeconds": 268.873,
-  "suiteCommand": "dotnet run --no-build -c Release -- --self-test --suite all",
+  "nativeDriverTests": 146,
+  "wallClockSeconds": 460.5,
+  "suiteCommand": "python3 analysis/validate_recovery.py --suite all",
   "defaultSuitePassGroups": 230,
   "defaultSuiteSeconds": 61.979,
   "defaultSuiteBudgetSeconds": 90,
   "productionAudit": {
     "syntacticAdmissionEvidenceCandidateLines": 5295,
     "productionRefusalStatements": 1037,
+    "candidateInventory": "analysis/recovery/admission-baseline.json",
+    "guardInventoryScope": "analysis/recovery/guard-scope.json",
     "ratchetScope": "mechanical no-growth candidate inventory; full semantic admission and guard audit remains incomplete"
   },
-  "note": "Release build: 0 warnings and 0 errors. The managed all suite passed 232 groups in 268.873 seconds; native-driver batches were not run. The default suite passed 230 groups in 61.979 seconds, within the 90-second budget. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
+  "note": "Release validation passed 232 managed groups and 146 native differential tests in 460.5 seconds, within the 566.3-second all-suite budget; Release build had 0 warnings and 0 errors. The separately measured default suite passed 230 groups in 61.979 seconds, within the 90-second budget. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
 }
