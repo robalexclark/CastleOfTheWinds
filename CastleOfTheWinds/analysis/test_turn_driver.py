@@ -250,6 +250,31 @@ class TurnDriverTest(unittest.TestCase):
                     outcomes.add('miss' if any('miss' in message.lower() for message in native['messages']) else 'hit')
         self.assertEqual(outcomes, {'hit', 'miss'})
 
+    def test_direct_melee_special_arms_match_native_at_arithmetic_limits(self):
+        original = self.traces[0]['before']
+        registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        for index in (8, 9, 14, 23, 24, 26, 27, 33, 35):
+            for flags, hit_byte, damage_byte, resistance in ((1, 0x80, 0x01, -1), (0xff, 0x8f, 0xff, 1)):
+                with self.subTest(index=index, flags=flags, damage_byte=damage_byte, resistance=resistance):
+                    state = dict(original)
+                    state['records'] = dict(original['records'])
+                    entity = bytearray.fromhex(state['records'][str(actor)])
+                    entity[10], entity[11], entity[19], entity[20] = 15, 0, 0, 1
+                    struct.pack_into('<H', entity, 2, 0x7fff)
+                    state['records'][str(actor)] = entity.hex()
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x98, 2)
+                    struct.pack_into('<I', data, 0x4eb2, 0xffffffff)
+                    struct.pack_into('<I', data, 0x4d0a, 0xffffffff)
+                    struct.pack_into('<HH', data, 0x4cfc, 0x7fff, 0x7fff)
+                    struct.pack_into('<HH', data, 0x4d00, 0xffff, 0xffff)
+                    for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                    state['data'] = data.hex()
+                    descriptor = bytes((flags, index * 2, hit_byte, damage_byte)).hex()
+                    self.compare(dict(operation='creature-melee', state=state,
+                        input=dict(actor=actor, descriptor=descriptor, charge=False)))
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
