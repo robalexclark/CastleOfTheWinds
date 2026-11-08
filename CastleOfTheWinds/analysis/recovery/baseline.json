@@ -1,16 +1,16 @@
 {
-  "commit": "4f71c2067dc39db4328599f601af8587eae528ce",
-  "tag": "baseline-20261108.3",
+  "commit": "bf2cb01b946c5eec60dab42620a93aa8cd11889b",
+  "tag": "baseline-20261108.4",
   "configuration": "Release",
   "warnings": 0,
   "errors": 0,
   "suiteExitCode": 0,
   "passGroups": 232,
-  "nativeDriverTests": 117,
-  "wallClockSeconds": 429.189,
-  "suiteCommand": "python3 CastleOfTheWinds/analysis/validate_recovery.py --suite all",
+  "nativeDriverTests": null,
+  "wallClockSeconds": 276.356,
+  "suiteCommand": "dotnet run --no-build -c Release -- --self-test --suite all",
   "defaultSuitePassGroups": 230,
-  "defaultSuiteSeconds": 61.691,
-  "defaultSuiteBudgetSeconds": 90.06,
-  "note": "Release build: 0 warnings and 0 errors. The all suite passed 232 managed groups and 117 native driver tests in 429.189 seconds. The default suite passed 230 groups in 61.691 seconds. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
+  "defaultSuiteSeconds": 66.110,
+  "defaultSuiteBudgetSeconds": 90,
+  "note": "Release build: 0 warnings and 0 errors. The managed all suite passed 232 groups in 276.356 seconds; native-driver batches were not run. The default suite passed 230 groups in 66.110 seconds. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
 }
