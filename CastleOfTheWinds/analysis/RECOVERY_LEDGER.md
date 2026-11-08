@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 107, captured-only: 18, stub: 20, not-started: 33
+general: 107, captured-only: 18, stub: 21, not-started: 32
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ general: 107, captured-only: 18, stub: 20, not-started: 33
 | e1-effect-112 | 1080:070a | Effect callback case 0x70 | not-started | 1080:070a case 0x70 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-113 | 1080:070a | Effect callback case 0x71 | not-started | 1080:070a case 0x71 -> 1080:0bae: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-114 | 1080:070a | Effect callback case 0x72 | not-started | 1080:070a case 0x72 -> 1080:0bee: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-115 | 1080:070a | Effect callback case 0x73 | not-started | 1080:070a case 0x73 -> 1080:0c82: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-115 | 1080:070a | Effect callback case 0x73 | stub | 1080:070a case 0x73: verify all downstream caller modes and producer-generated Modifier2 states beyond the world-expiry and Restore Attributes item routes. |
 | e1-effect-116 | 1080:070a | Effect callback case 0x74 | general |  |
 | e1-effect-117 | 1080:070a | Effect callback case 0x75 | general |  |
 | e1-effect-118 | 1080:070a | Effect callback case 0x76 | general |  |

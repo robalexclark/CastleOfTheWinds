@@ -336,6 +336,44 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['messages'], [])
         self.assertEqual(response['evidenceReads'], [])
 
+    def test_world_effect_73_restores_all_negative_modifier2_attributes(self):
+        modifiers = ((0, 0, 0, 0), (-1, 0, 0, 0), (0, -5, 0, 0),
+                     (0, 0, -127, 0), (0, 0, 0, -128), (-1, -5, -127, -128))
+        for values in modifiers:
+            for queued in (False, True):
+                with self.subTest(modifiers=values, queued=queued):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    data[0x4cf4:0x4cf8] = bytes(value & 0xff for value in values)
+                    struct.pack_into('<HH', data, 0x4cfc, 1000, 1000)
+                    if queued:
+                        handle = state['nextHandle']
+                        state['nextHandle'] += 2
+                        struct.pack_into('<H', data, 0x4154, handle)
+                        state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x73, 0xffff, 0xabcd, 0x1234).hex()
+                        struct.pack_into('<5H', data, 0x4de0, 0, 0, 0, 0, 0)
+                    else:
+                        struct.pack_into('<5H', data, 0x4de0, 1, 0x73, 0xffff, 0xabcd, 0x1234)
+                    state['data'] = data.hex()
+                    self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
+    def test_world_attribute_recovery_keeps_same_tick_health_callback_order(self):
+        for current_type, pending_type in ((0x20, 0x73), (0x73, 0x20)):
+            with self.subTest(current=current_type, pending=pending_type):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                data[0x4cf4:0x4cf8] = bytes((0, 0, 0, 0xf6))
+                struct.pack_into('<HH', data, 0x4cfc, 1000, 1000)
+                struct.pack_into('<5H', data, 0x4de0, 1, current_type, 5, 0, 0)
+                handle = state['nextHandle']
+                state['nextHandle'] += 2
+                struct.pack_into('<H', data, 0x4154, handle)
+                state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, pending_type, 5, 0xabcd, 0x1234).hex()
+                state['data'] = data.hex()
+                self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
     def test_world_poison_expiry_matches_native_with_scheduler_health_sync(self):
         for health, damage, resistance in ((1, 1, 0), (2, 7, 0), (1200, 99, 0),
                                            (1, 99, 1), (1, 99, -1)):
