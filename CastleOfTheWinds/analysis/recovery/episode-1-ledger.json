@@ -49,7 +49,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5d84485",
+      "lastVerifiedCommit": "766b3f0",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -78,7 +78,7 @@
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
         "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior.",
-        "An eight-case replacement corpus is reserved to exercise actual midnight/day-byte rollover with a sub-65536 elapsed input; the earlier 65535-unit corpus was retired after a test-only expected-value failure exposed native 16-bit carry wrap. Replacement validation is pending."
+        "An eight-case reserved corpus covers floors3/4 and all difficulties at actual midnight/day-byte rollover with elapsed10000, also reaching calendar recovery and spawn callbacks. All eight native/managed cases match across50 ordered RNG draws. Actor deadlines isolate calendar behavior; due creature turns during rollover remain open. The earlier 65535-unit set was retired after exposing native 16-bit carry wrap in a test-only expectation."
       ]
     },
     {

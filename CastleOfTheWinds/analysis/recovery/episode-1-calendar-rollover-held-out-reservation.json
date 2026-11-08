@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "scheduler-calendar-rollover",
   "reservedAfterCommit": "0d8ae9c",
-  "status": "reserved-not-run",
+  "status": "validated",
   "seeds": [
     888936570,
     1382050255,
@@ -107,5 +107,14 @@
   "coverageTarget": "Eight fresh seeds cover both floors and all four difficulties with two fresh builds; compare complete gameplay state, logical records, messages and RNG order across actual midnight/day-byte rollover, minute recovery and spawn-limit checks.",
   "limitations": [
     "Actor deadlines are moved beyond the advance target to isolate calendar callbacks and avoid creature action branches. The earlier retired set matched native/managed but failed its incorrect test expectation because fraction plus65535 wraps in a native word; it is not used as held-out validation."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 8,
+    "randomDraws": 50,
+    "validatedByCommit": "766b3f0",
+    "limitations": [
+      "All eight floor/difficulty/build strata match complete native/managed gameplay data, logical records, messages and RNG order through midnight/day-byte rollover and calendar spawn callbacks. Actor deadlines were beyond the advance target, so due creature turns during rollover remain untested."
+    ]
+  }
 }
