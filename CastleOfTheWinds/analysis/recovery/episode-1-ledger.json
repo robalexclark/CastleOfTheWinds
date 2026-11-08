@@ -316,6 +316,7 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/check_dungeon_resume_world.py",
         "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c"
       ],
       "owningTests": [
@@ -347,7 +348,7 @@
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
         "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
-        "World expiry type0x3a now uses the active LevelWorld.RevealMap callback on both ordinary scheduler and cached-floor resume paths; current/pending comparisons cover the quadrant and whole-map parameter cases."
+        "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary scheduler paths. Cached-floor resume callback position still needs native state recovery."
       ]
     },
     {
