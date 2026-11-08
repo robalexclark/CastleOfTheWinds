@@ -368,6 +368,18 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertIn('you sense traps', ' '.join(native['messages']).lower())
 
+    def test_world_effect_65_clears_resistance_slot_fourteen(self):
+        for value, args in ((0, (0, 0, 0)), (1, (0xffff, 0x4321, 0x8765)),
+                            (0x8000, (0x1234, 0xabcd, 0xef01)), (0xffff, (0x7fff, 0xffff, 0x8000))):
+            with self.subTest(value=value):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x4934, value)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x65, *args)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4934)[0], 0)
+
     def test_world_attribute_recovery_keeps_same_tick_health_callback_order(self):
         for current_type, pending_type in ((0x20, 0x73), (0x73, 0x20)):
             with self.subTest(current=current_type, pending=pending_type):

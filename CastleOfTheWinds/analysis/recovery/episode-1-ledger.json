@@ -267,6 +267,7 @@
       "status": "stub",
       "dependencies": [
         "e1-effect-100",
+        "e1-effect-101",
         "e1-effect-115",
         "e1-effect-95",
         "e1-effect-140",
@@ -3428,9 +3429,13 @@
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
+        "analysis/test_turn_driver.py",
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py"
       ],
