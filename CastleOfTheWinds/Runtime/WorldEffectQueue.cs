@@ -34,7 +34,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49;
+    static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
     static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3c or 0x40 or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),

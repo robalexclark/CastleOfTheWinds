@@ -1594,7 +1594,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_resistance_effects_match_native(self):
         initial = self.traces[0]['before']
-        extra_indices = {0x3d: 16, 0x3e: 11, 0x3f: 19, 0x46: 15, 0x47: 18, 0x48: 17, 0x49: 20}
+        extra_indices = {0x3d: 16, 0x3e: 11, 0x3f: 19, 0x46: 15, 0x47: 18, 0x48: 17, 0x49: 20, 0x5d: 21}
         for effect in (*range(0x23, 0x2e), *extra_indices):
             index = effect - 0x23 if effect <= 0x2d else extra_indices[effect]
             for current, delta in ((0, 1), (1, 0xffff), (-1, 0x8000)):
