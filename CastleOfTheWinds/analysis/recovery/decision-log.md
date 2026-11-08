@@ -1,3 +1,5 @@
+- 2026-11-08: Retired the reserved Thief no-candidate fallback input after native execution showed zero 40/48 location draws; it did not enter escape placement and is not evidence. A replacement requires a native-confirmed escape input.
+- 2026-11-08: Revalidated the corrected recovery gates and Episode I native/managed turn-driver module: 24 gate tests and98 driver tests pass; the Release default suite passes230 groups in60.085s against the90.06s budget, with0 warnings/errors. The turn-pipeline held-out matrix remains prepared-start only and does not satisfy the milestone gate.
 - 2026-11-08: Two Thief escape topology inputs were reserved in commit `d3ad020` before execution. The north- and south-wall maps both match native across16 ordered RNG draws, full gameplay data, logical records and messages; they still use the source inventory graph.
 
 - 2026-11-08: Default Release suite passed230 groups in60.174s against the90.06s budget, with0 warnings/errors; Episode I turn-driver module passed97 tests in149.298s. The turn pipeline still has ledgered calendar/effect dispatch gaps and does not meet its full held-out corpus or admission-removal exit criteria.

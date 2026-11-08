@@ -130,6 +130,18 @@ def validate_thief_escape_reservation(reservation):
                 'Held-out Thief escape validation result is incomplete')
 
 
+def validate_thief_escape_fallback_reservation(reservation):
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'thief-escape-placement' and
+            reservation.get('status') == 'retired' and reservation.get('reservedAfterCommit') and
+            reservation.get('sourceScenario') == 'escape-and-arm-cooldown' and
+            len(reservation.get('cases', [])) == 1 and
+            reservation['cases'][0].get('id') == 'thief-escape-no-bounded-destination-fallback-held-out' and
+            reservation['cases'][0].get('seed') == 268435456 and reservation.get('retirementReason') and
+            reservation.get('retiredInputs'),
+            'Invalid retired Thief no-candidate input; it must not be treated as branch evidence')
+
+
 def validate_thief_escape_topology_reservation(reservation):
     cases = reservation.get('cases', [])
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
@@ -386,6 +398,8 @@ def main(write=False):
     validate_thief_escape_reservation(thief_reservation)
     thief_topology_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json').read_text())
     validate_thief_escape_topology_reservation(thief_topology_reservation)
+    thief_fallback_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json').read_text())
+    validate_thief_escape_fallback_reservation(thief_fallback_reservation)
     clock_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
     validate_clock_rebase_reservation(clock_reservation)
     calendar_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())

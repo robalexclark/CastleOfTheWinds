@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
+from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -104,6 +104,14 @@ class RecoveryGatesTest(unittest.TestCase):
         bad['cases'][0]['blockedRectangle'][2] = 64
         with self.assertRaises(ValueError):
             validate_thief_escape_topology_reservation(bad)
+
+    def test_thief_escape_fallback_rejected_as_branch_evidence_when_retired(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json').read_text())
+        validate_thief_escape_fallback_reservation(reservation)
+        bad = copy.deepcopy(reservation)
+        bad['status'] = 'validated'
+        with self.assertRaisesRegex(ValueError, 'must not be treated as branch evidence'):
+            validate_thief_escape_fallback_reservation(bad)
         bad = copy.deepcopy(reservation)
         bad['status'] = 'validated'
         bad['validation'] = {'status': 'all-gameplay-comparisons-match', 'casesPassed': 1,
