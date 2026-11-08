@@ -8,6 +8,20 @@
   "inputDefinition": "Use the existing native before-state and seed below. On the 48x40 floor, set every cell to wall terrain with no map-object index except the Thief origin, player tile and reserved landing cell; preserve the Thief origin object record and make the player and landing tiles terrain1. The landing cell is Manhattan distance greater than10 from the Thief.",
   "coverageTarget": "Force all nine native distance-limited escape attempts to select the sole remote landing tile, then exercise the unfiltered fallback scan. Compare gameplay data, logical records, messages and RNG draw order.",
   "cases": [
-    { "id": "thief-escape-nine-retries-then-fallback", "seed": 1511506142, "landingCell": [31, 4] }
+    {
+      "id": "thief-escape-nine-retries-then-fallback",
+      "seed": 318767104,
+      "landingCell": [
+        31,
+        4
+      ]
+    }
+  ],
+  "retiredInputs": [
+    {
+      "id": "thief-escape-nine-retries-then-fallback-seed-missed-escape",
+      "seed": 1511506142,
+      "reason": "Native Thief turn selected a non-escape action; only the initial 40/48 location draws were observed, so this input did not exercise the reserved operation."
+    }
   ]
 }
