@@ -14,7 +14,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78. |
-| e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants. |
+| e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | stub | 1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-2 | 1080:070a | Effect callback case 0x02 | stub | 1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-3 | 1080:070a | Effect callback case 0x03 | stub | 1080:070a case 0x03 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |

@@ -384,19 +384,20 @@
         "e1-player-expiry"
       ],
       "evidenceReferences": [
-        "analysis/check_healing_item_use.py",
-        "evidence/ghidra/healing-item-use-episode-1.json.gz",
-        "Runtime/OpeningGameSession.cs",
+        "Game/CurePoisonItemRules.cs",
         "Game/InvisibilityPotionRules.cs",
+        "Runtime/OpeningGameSession.cs",
+        "analysis/check_healing_item_use.py",
+        "analysis/recovery/episode-1-gain-level-property-held-out-reservation.json",
         "analysis/recovery/episode-1-item-admissions.json",
-        "Game/CurePoisonItemRules.cs"
+        "evidence/ghidra/healing-item-use-episode-1.json.gz"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants."
+        "1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "6786bb7",
@@ -410,7 +411,8 @@
         "Water, Potion of True Sight, Potion of Wraith Form, Potion of Heroism, Potion of Speed and Potion of Restore Attributes now ignore only the native knowledge bit while retaining their factory payload checks; other item-use admissions remain captured-only.",
         "Phase Door scroll use now ignores only item-record byte9 bit1; the native factory/use fixture and public session regression cover both values, including relocation, RNG, map, time and consumption.",
         "Native factory/use evidence and public-session admission checks now cover byte9 bit1 variants for Potion of Detect Monsters, Detect Monsters/Object/Traps/Shield/Phase Door/Rune of Return/Levitation/Map/Resistance/Spell Learning scrolls and Gain Level, in addition to the previously generalized potions. The item descriptor, time, messages, RNG and consumption were compared in the native traces; managed operation integration remains covered by the existing per-effect rules and session regressions.",
-        "Cure Poison potion and scroll now admit only the factory byte9 bit1 variation. Native use traces plus managed public-session tests cover both variants, including effect120, message, knowledge, timed-list cleanup, action time, RNG and item consumption."
+        "Cure Poison potion and scroll now admit only the factory byte9 bit1 variation. Native use traces plus managed public-session tests cover both variants, including effect120, message, knowledge, timed-list cleanup, action time, RNG and item consumption.",
+        "Gain Level potion admission now checks the kind/subtype and single direct effect-0x67 entry fields, not the recorded value bytes. A held-out native 1068:1522 case changes only the value to0x12345678 and matches progression, message, identification, consumption, 100-unit time and unchanged RNG; other exact-record admissions remain open."
       ]
     },
     {

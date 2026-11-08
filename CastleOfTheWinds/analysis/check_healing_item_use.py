@@ -183,6 +183,7 @@ cases.append((1, 9, 45, 45, None, None))
 cases.extend((1, 14, 45, 45, None, None, dict(heroismInitial=initial)) for initial in (-1, 0, 1))
 cases.append((1, 15, 45, 45, None, None, dict(speedInitial=100)))
 cases.append((1, 42, 45, 45, None, None, dict(gainLevel=True, seed=0x6a09e667)))
+cases.append((1, 42, 45, 45, None, None, dict(gainLevel=True, seed=0x6a09e667, itemValue=0x12345678)))
 for case in cases:
     if len(case) == 3:
         (kind, subtype, health, maximum, mana, maximum_mana), slow_effects, fast_effects = case
@@ -211,6 +212,8 @@ for case in cases:
     factory_mode = 6 if amulet_case else 32 if kind == 20 else 64
     factory_level = 8 if amulet_case else 6 if kind == 20 else 0
     call(14, 0x07c2, [factory_mode, subtype, kind, factory_level]); item = cpu.reg_read(UC_X86_REG_AX)
+    if gain_level_case is not None and 'itemValue' in gain_level_case:
+        cpu.mem_write(0xd0000 + native['heap'][item][0] + 2, struct.pack('<I', gain_level_case['itemValue']))
     if knowledge_byte is not None: cpu.mem_write(0xd0000 + native['heap'][item][0] + 9, bytes((knowledge_byte,)))
     factory_random_after = dword(0x4eb2)
     call(14, 0x0162, [1, 0xffff, bag, item]); assert cpu.reg_read(UC_X86_REG_AX) == 1
@@ -455,6 +458,7 @@ for case in cases:
                        maximumHealth=maximum_health_before_use,
                        maximumHealthAfter=word(0x4cfe),
                        manaBefore=mana_before, maximumMana=maximum_mana_before, itemHex=item_hex,
+                       itemValueOverride=gain_level_case.get('itemValue') if gain_level_case is not None else None,
                        healthAfter=word(0x4cfc), bagCountBefore=count_before, bagCountAfter=word_at(bag_after, 36),
                        manaAfter=struct.unpack('<h', cpu.mem_read(0xd0000 + 0x4d00, 2))[0],
                        maximumManaAfter=struct.unpack('<h', cpu.mem_read(0xd0000 + 0x4d02, 2))[0],

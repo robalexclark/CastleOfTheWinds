@@ -23,6 +23,8 @@ public static class HealingItemUseSelfTest
             bool hrungnirAmulet = kind == 5 && subtype == 10;
             byte[] item = hrungnirAmulet ? EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref random) :
                 kind == 20 ? Kind20ItemFactoryRules.Create((byte)subtype) : ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
+            if (trace.TryGetProperty("itemValueOverride", out JsonElement itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
+                BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), itemValueOverride.GetUInt32());
             if (trace.TryGetProperty("knowledgeByte", out JsonElement knowledgeByte) && knowledgeByte.ValueKind == JsonValueKind.Number) item[9] = knowledgeByte.GetByte();
             if (!item.SequenceEqual(nativeItem) || random != trace.GetProperty("factoryRandomAfter").GetUInt32()) throw new InvalidDataException($"Healing item kind{kind} subtype{subtype} factory record/RNG differs from native: managed={Convert.ToHexStringLower(item)}, native={Convert.ToHexStringLower(nativeItem)}.");
             if (knowledgeByte.ValueKind == JsonValueKind.Number)
@@ -54,7 +56,7 @@ public static class HealingItemUseSelfTest
             if (heroismPotion) CheckHeroismPotionFixture(games[0], trace);
             bool speedPotion = kind == 1 && subtype == 15 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("010fd00700000000540232003c907800ceff000000003c10000032000000000000000000000000000000"));
             if (speedPotion) CheckSpeedPotionFixture(games[0], trace);
-            bool gainLevelPotion = kind == 1 && subtype == 42 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("012aa086010000005402110067100000010001000000"));
+            bool gainLevelPotion = kind == 1 && subtype == 42 && IsGainLevelPotionRecord(item);
             bool waterPotion = kind == 1 && subtype == 0 && item.Length == 22 && item[0] == 1 && item[1] == 0 &&
                 item.AsSpan(2, 6).IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~2) == 0 && item[10] == 0x10 && item.AsSpan(11).IndexOfAnyExcept((byte)0) < 0;
             bool healing = HealingItemRules.TryRead(item, out _, out _), resistancePotion = kind == 1 && subtype == 7 && IsBanishingFearPotion(item);
@@ -307,7 +309,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 159) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants and resistance-mixture item-use cases missing.");
+        if (count != 160) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and gain-level property variants are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -322,6 +324,7 @@ public static class HealingItemUseSelfTest
         CheckHeroismPotionSession(games[0], definitions, spells, root);
         CheckSpeedPotionSession(games[0], definitions, spells, root);
         CheckGainLevelSession(games[0], definitions, spells, root);
+        CheckGainLevelValueVariantSession(games[0], definitions, spells, root);
         byte[] unsupported = Convert.FromHexString(root.GetProperty("traces")[0].GetProperty("itemHex").GetString()!);
         foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[0] = 2, raw => raw[1] = 3, raw => raw[8] &= 0x3f, raw => raw[10] = 0x12, raw => raw[14] = 0x50, raw => raw[16] = 0xff })
         {
@@ -1191,10 +1194,40 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Modified Elixir of Speed did not refuse before mutation.");
     }
 
+    static bool IsGainLevelPotionRecord(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+
+    static void CheckGainLevelValueVariantSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
+    {
+        JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        PrepareGainLevelData(session.Data, trace, nativeSpellTable: true);
+        uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+        byte[] item = ConsumableItemFactoryRules.Create(new(64, 42, 1, 0), definitions, spells, ref factoryRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
+        if (!IsGainLevelPotionRecord(item) || !item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
+            factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
+            throw new InvalidDataException("Gain Level property variant did not match the original factory record and native value input.");
+        ushort handle = AttachItem(session, image, item); var before = session.Snapshot(); var used = session.Use(handle);
+        if (!before.Bag.Single(entry => entry.Handle == handle).CanUse || used.SpellChoice is not null ||
+            used.Level != trace.GetProperty("playerLevelAfter").GetUInt16() || ItemStore.Read32(session.Data, 0x4d06) != trace.GetProperty("experienceAfter").GetUInt32() ||
+            ItemStore.Read32(session.Data, 0x4d0a) != trace.GetProperty("bestExperienceAfter").GetUInt32() ||
+            used.Health != trace.GetProperty("healthAfter").GetUInt16() || used.MaximumHealth != trace.GetProperty("maximumHealthAfter").GetUInt16() ||
+            used.Mana != trace.GetProperty("manaAfter").GetInt16() || used.MaximumMana != trace.GetProperty("maximumManaAfter").GetInt16() ||
+            ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32() ||
+            (session.Data[0x3d6c + (42 >> 3)] & (1 << (42 & 7))) == 0 || used.Bag.Any(entry => entry.Handle == handle) ||
+            session.ItemRecords.ContainsKey(handle) || used.Clock - before.Clock != 100 || used.Message != trace.GetProperty("messages")[0].GetProperty("text").GetString())
+            throw new InvalidDataException("Gain Level item property variant differs from native progression, consumption, message or action time.");
+    }
+
     static void CheckGainLevelSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 42 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
+            candidate.GetProperty("subtype").GetUInt16() == 42 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
+            (!candidate.TryGetProperty("itemValueOverride", out var value) || value.ValueKind == JsonValueKind.Null));
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
         PrepareGainLevelData(session.Data, trace, nativeSpellTable: true);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-gain-level-item-use-properties",
+  "reservedAfterCommit": "3a724ec",
+  "status": "reserved",
+  "cases": [
+    {
+      "id": "gain-level-subtype42-noncanonical-value",
+      "factory": "native 1070:07c2 mode64 kind1 subtype42",
+      "value": 305419896,
+      "rule": "Preserve the generated item type, subtype, flags and effect entry; vary only the stored 32-bit value before native 1068:1522 use."
+    }
+  ],
+  "policy": "Do not inspect this input's differential result until the managed admission rule is implemented. If native rejects the state, retire it and reserve a valid factory variation before changing the rule.",
+  "validation": null
+}
