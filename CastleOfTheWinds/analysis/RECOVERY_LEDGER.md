@@ -120,7 +120,7 @@ general: 116, captured-only: 25, stub: 20, not-started: 18
 | e1-effect-102 | 1080:070a | Effect callback case 0x66 | general |  |
 | e1-effect-103 | 1080:070a | World effect callback 0x67: award experience to next level | captured-only | DungeonLevelResumeBuilder catch-up has no interactive continuation for the 1058:1398 spell-choice dialog; that cached-floor expiry path remains explicitly guarded.; Recover the reachable timed-effect record combinations that dispatch 0x67 through the generic item/equipment record interpreter; static callsites pass record-driven types and current evidence proves only the kind1/subtype42 Potion of Gain Level route. |
 | e1-effect-104 | 1080:070a | World effect callback 0x68: native spell learning | captured-only | 1080:070a case 0x68 -> 1080:0b72: account for every reachable producer and its valid argument tuple. |
-| e1-effect-105 | 1080:070a | Effect callback case 0x69 | captured-only | 1080:070a case 0x69 indices 1 through 0x23 except recovered indices 0, 0x0c and 0x0e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects. |
+| e1-effect-105 | 1080:070a | Effect callback case 0x69 | captured-only | 1080:070a case 0x69 indices 1 through 0x23 except recovered indices 0, 0x0c, 0x0e and 0x1e, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects. |
 | e1-effect-106 | 1080:070a | World effect callback 0x6a: drain experience to current-level threshold | general |  |
 | e1-effect-107 | 1080:070a | Effect callback case 0x6b | general |  |
 | e1-effect-108 | 1080:070a | Effect callback case 0x6c | general |  |

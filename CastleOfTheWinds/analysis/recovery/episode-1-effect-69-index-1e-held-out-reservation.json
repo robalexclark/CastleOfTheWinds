@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x1e-full-healing",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "effect-69-index-1e-low-health",
+      "health": 1,
+      "maximum": 800,
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-1e-mid-health",
+      "health": 400,
+      "maximum": 1000,
+      "animation": true
+    },
+    {
+      "id": "effect-69-index-1e-near-maximum",
+      "health": 990,
+      "maximum": 1000,
+      "animation": false
+    },
+    {
+      "id": "effect-69-index-1e-over-maximum",
+      "health": 1200,
+      "maximum": 1200,
+      "animation": true
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, records, messages and RNG across low, midrange, near-maximum, clamped and animation paths for native full-heal index0x1e.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "orderedRandomDraws": 600,
+    "result": "Native and managed match gameplay state, logical records, messages and RNG across low, midrange, near-maximum and clamped health with animation on/off. An effect-free baseline verifies the native unsigned-word multiply wrap and minimum32."
+  }
+}
