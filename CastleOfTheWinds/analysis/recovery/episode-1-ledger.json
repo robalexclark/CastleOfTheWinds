@@ -3782,30 +3782,40 @@
         "1080:070a case 0x68 -> 0b72"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "1068:1522 item-use dispatcher",
+        "WorldEffectQueue.Advance",
+        "OpeningGameSession.Use"
       ],
-      "status": "captured-only",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/10a8_0000-FUN_10a8_0000.asm",
         "evidence/ghidra/episode-1-timed-effects/10a8_0000-FUN_10a8_0000.c",
-        "evidence/ghidra/episode-1-startup-time/10a8_1e5c-FUN_10a8_1e5c.c"
+        "evidence/ghidra/episode-1-startup-time/10a8_1e5c-FUN_10a8_1e5c.c",
+        "Game/SpellLearningRules.cs",
+        "Game/ConsumableItemFactoryRules.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/ConsumableItemFactorySelfTest.cs",
+        "Recovery/HealingItemUseSelfTest.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "SpellLearningSelfTest"
+        "SpellLearningSelfTest",
+        "ConsumableItemFactorySelfTest",
+        "HealingItemUseSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x68 -> 1080:0b72: account for every reachable producer and its valid argument tuple."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5bea649",
+      "lastVerifiedCommit": "pending-code-commit",
       "knownDivergences": [
-        "Native differential covers every explicit spell index 0..35, auto-select, already-known and non-learnable entries, no available auto-choice, and empty and full shortcut slots.",
-        "A reserved seed/build/floor prepared-start state passes the effect-expiry differential; native effect producers and their reachable argument tuples remain unaccounted for.",
-        "Native menu refresh is shimmed in the differential driver; the gameplay shortcut list and DS:081a menu count are compared."
+        "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ]
     },
     {

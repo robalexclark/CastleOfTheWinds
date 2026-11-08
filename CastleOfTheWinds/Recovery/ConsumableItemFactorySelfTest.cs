@@ -42,5 +42,36 @@ public static class ConsumableItemFactorySelfTest
         catch (ArgumentException) { rejected = true; }
         if (!rejected || guarded != 0x12345678) throw new InvalidDataException("Unavailable spell selection must reject without changing RNG.");
         Console.WriteLine("PASS spell-item availability: 8,192 native live-table selection cases and nonterminating-table rejection without RNG mutation.");
+        CheckSpellLearningProducers(games[0], definitions, StartingSpellRecovery.ReadTable(games[0]));
+    }
+
+    static void CheckSpellLearningProducers(NeImage image, byte[] definitions, byte[] spells)
+    {
+        List<(byte Kind, byte Subtype)> producers = [];
+        void Check(byte[] item)
+        {
+            for (int i = 0; i < (item[10] & 15); i++)
+                if ((BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(12 + i * 10)) & 0x3ff) == 0x68)
+                    producers.Add((item[0], item[1]));
+        }
+        uint random = 0x68123456;
+        for (ushort kind = 1; kind <= 2; kind++)
+            for (ushort subtype = 0; subtype < (kind == 1 ? 43 : 39); subtype++)
+                Check(ConsumableItemFactoryRules.Create(new(64, subtype, kind, 20), definitions, spells, ref random));
+        for (ushort kind = 5; kind <= 14; kind++)
+        {
+            ushort count = kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
+            if (kind == 6) continue;
+            for (ushort subtype = 0; subtype < count; subtype++)
+                Check(EffectItemFactoryRules.Create(new(64, subtype, kind, 20), definitions, ref random));
+        }
+        for (ushort kind = 3; kind <= 4; kind++)
+            for (ushort subtype = 0; subtype < (kind == 3 ? 20 : 7); subtype++)
+                Check(ChargedItemFactoryRules.Create(new(64, subtype, kind, 20), definitions, ref random));
+        for (ushort subtype = 0; subtype < 18; subtype++)
+            Check(WeaponFactoryRules.Create(new(64, subtype, 6, 20), definitions, ref random));
+        if (!producers.SequenceEqual([(Kind: (byte)2, Subtype: (byte)1)]))
+            throw new InvalidDataException("Spell-learning effect producers are not fully accounted for in Episode I item factories.");
+        Console.WriteLine("PASS Episode I spell-learning producer audit: all consumable, effect, charged and weapon factory subtypes reduce to kind2/subtype1.");
     }
 }
