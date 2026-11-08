@@ -61,10 +61,26 @@
       "seed": 1325374018,
       "elapsed": 600,
       "expectedSpawn": false
+    },
+    {
+      "id": "world-7d-group9-species49",
+      "traceIndex": 21,
+      "seed": 48366,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 49
+    },
+    {
+      "id": "world-7d-group9-species50",
+      "traceIndex": 21,
+      "seed": 55276,
+      "elapsed": 600,
+      "expectedSpawn": true,
+      "expectedSpecies": 50
     }
   ],
   "inputDefinition": "Use each native Fountain placement before-state as spatial scaffolding; replace the current world effect with (remaining1,type0x7d,parameter0,arg00,arg10), set the reserved RNG seed and advance by case elapsed. One-unit cases are non-expiry controls; 600-unit cases expire the callback, which forces native entity-factory parameters (-1,9).",
-  "coverageTarget": "Compare callback placement, weighted group9 species selection, full entity factory/loot, actor and map registration, gameplay data, messages, allocator/heap records and ordered RNG across adjacent, fallback and no-space outcomes; controls must not expire.",
+  "coverageTarget": "Compare callback placement, weighted group9 species selection, full entity factory/loot, actor and map registration, gameplay data, messages, allocator/heap records and ordered RNG across adjacent, fallback and no-space outcomes; controls must not expire. Include reserved seeds selecting group9 table indices7 and8.",
   "policy": "Commit this reservation before gameplay edits. Do not tune against these before-states or seeds; if any input mismatch occurs, replace the corpus before changing summon logic.",
   "limitations": [
     "The map shapes come from existing fountain traces; they are not evidence that the group9 producer is normally reachable.",
