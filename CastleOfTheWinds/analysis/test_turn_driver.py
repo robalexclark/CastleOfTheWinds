@@ -1053,6 +1053,44 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<h', after, 0x4cfc)[0], 99)
         print('PASS held-out level20 kind13 trap-to-scheduler continuation: native and managed slow poison tick match.')
 
+    def test_creature_melee_poison_queue_ticks_through_the_scheduler(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json').read_text())
+        case = reservation['case']
+        fixture = json.loads(gzip.decompress((ROOT / case['sourceEvidence']).read_bytes()))
+        trace = fixture['traces'][case['traceIndex']]
+        state = dict(trace['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, 0)
+        state['data'] = data.hex()
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
+        attack, _ = self.compare(dict(operation='creature-melee', state=state,
+            input=dict(actor=actor, descriptor=case['descriptor'], charge=False)))
+        attacked = bytes.fromhex(attack['state']['data'])
+        queue_handle = struct.unpack_from('<H', attacked, 0x504)[0]
+        self.assertNotEqual(queue_handle, 0)
+        queue = bytes.fromhex(attack['state']['records'][str(queue_handle)])
+        self.assertEqual(struct.unpack_from('<HH', queue), (1, 1))
+        self.assertEqual(struct.unpack_from('<5H', queue, 4), (1, 32, 1, 0, 0))
+        before_health = struct.unpack_from('<h', attacked, 0x4cfc)[0]
+        tick_state = dict(attack['state'])
+        tick_state['records'] = dict(tick_state['records'])
+        now = struct.unpack_from('<I', attacked, 0x3cfa)[0]
+        registry = struct.unpack_from('<H', attacked, 0x4eba)[0]
+        if registry:
+            creature_list = bytes.fromhex(tick_state['records'][str(registry)])
+            for index in range(struct.unpack_from('<H', creature_list)[0]):
+                actor_handle = struct.unpack_from('<H', creature_list, 4 + index * 2)[0]
+                actor = bytearray.fromhex(tick_state['records'][str(actor_handle)])
+                struct.pack_into('<I', actor, 14, (now + case['schedulerElapsed'] + 1) & 0xffffffff)
+                tick_state['records'][str(actor_handle)] = actor.hex()
+        tick, _ = self.compare(dict(state=tick_state, input=dict(elapsed=case['schedulerElapsed'], stop=False)))
+        after = bytes.fromhex(tick['state']['data'])
+        self.assertEqual(struct.unpack_from('<h', after, 0x4cfc)[0], before_health)
+        self.assertEqual(struct.unpack_from('<H', after, 0x504)[0], 0)
+        print('PASS held-out creature melee-to-scheduler continuation: native and managed type32 queue tick match.')
+
     def test_timed_type90_is_native_noop(self):
         for pointer, elapsed in ((0x506, 5), (0x504, 600)):
             state = dict(self.traces[0]['before'])

@@ -216,6 +216,22 @@ def validate_trap_poison_reservation(reservation):
                 validation.get('result') and validation.get('comparison'),
                 'Trap-to-scheduler validation result is incomplete')
 
+def validate_melee_poison_reservation(reservation):
+    case = reservation.get('case', {})
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'episode-one-creature-poison-attack-to-slow-damage-scheduler' and
+            reservation.get('status') in ('reserved', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('policy') and
+            case.get('sourceEvidence') == 'evidence/ghidra/default-creature-scheduler-episode-1.json.gz' and
+            case.get('traceIndex') == 0 and case.get('descriptor') == '030a8011' and
+            case.get('schedulerElapsed') == 600 and case.get('stateVariation') and
+            reservation.get('comparison'), 'Invalid creature-melee poison scheduler reservation')
+    if reservation['status'] == 'validated':
+        validation = reservation.get('validation', {})
+        require(reservation.get('implementationCommit') and validation.get('owningTest') and
+                validation.get('result') and validation.get('comparison'),
+                'Creature-melee poison scheduler validation result is incomplete')
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -327,6 +343,8 @@ def main(write=False):
     validate_custom_due_reservation(custom_due_reservation)
     trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
     validate_trap_poison_reservation(trap_poison_reservation)
+    melee_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json').read_text())
+    validate_melee_poison_reservation(melee_poison_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
