@@ -26,7 +26,7 @@ public static class ShieldSchedulerSelfTest
             var levels = new LevelWorld(world, items, games[0], handles);
             if (count == 0)
             {
-                ushort original = ItemStore.Word(data, 0x4e20); ItemStore.Put(data, 0x4e20, 25);
+                ushort original = ItemStore.Word(data, 0x4e20); ItemStore.Put(data, 0x4e20, 26);
                 byte[] guarded = data.ToArray(); bool rejected = false;
                 try { levels.AdvanceTurns(50); } catch (NotSupportedException) { rejected = true; }
                 if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException("Unsupported active expiry partially advanced time/state.");

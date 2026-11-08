@@ -1135,28 +1135,38 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x19",
       "entryPoints": [
-        "1080:070a case 0x19 -> 08f4"
+        "1080:070a case 0x19 -> 08f4",
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-melee"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1152-FUN_1080_1152.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_1100-FUN_1080_1100.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1100-FUN_1080_1100.c",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Game/CombatRules.cs"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x19 -> 1080:08f4: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x19 mode-1 direct removal of bonus rows keyed by 0x0100, 0x0002 and 0x0020, including producer and caller integration outside ordinary player-expiry mode-0 dispatch."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary player-expiry mode 0 is general: it appends three fixed rows (0x0100/0x0202/0, 0x0002/0x0303/0 and 0x0020/0x0404/0) to DS:4d70 and increments DS:4d26 for each. Native differential tests cover current and pending queue records, table counts0 and1, and varied unused record words.",
+        "Native mode 1 removes rows keyed by 0x0100, 0x0002 and 0x0020; direct removal is not connected to a managed producer."
       ]
     },
     {
