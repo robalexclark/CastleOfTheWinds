@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "3996e3c",
     "result": "The reserved native subtype3 value variant passes potion use and the type102 expiry route. The public managed session matches timer installation, identification, consumption, action time and RNG; expiry emits no gameplay message or other effect."
   }
 }
