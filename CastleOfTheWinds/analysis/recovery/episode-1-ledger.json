@@ -106,16 +106,16 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "1090:07a4: validate held-out scheduler states across the six custom dispatch targets, including varied valid wake/range/sight/time combinations and the Hrungnir story-mode callers. Existing thief/glob/troll/bat/manticore trace branches pass, but trace replay does not establish general behavior for these state combinations."
+        "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths, plus the connected-presenter continuation for unique Hrungnir story modes in 1090:0cd6. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "10d0fed",
+      "lastVerifiedCommit": "ee6313d",
       "knownDivergences": [
-        "Full held-out branch validation pending.",
+        "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations and the Hrungnir presenter continuation remain unresolved.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
         "The development turn driver also executes original 10a0:1418 actor refresh and 10a0:1326 invalidation; native continuations reach both. Window API calls are still shimmed.",
         "Direct native/managed scheduler comparisons now cover all227 existing traces for Glob(10), Gruesome Troll(96), Giant Bat(96), and Manticore(25), including every recorded Manticore spike case. All gameplay data, logical records, RNG sequences and messages match; native drawing sets DS:4142 via1058:1e92/1f08 while the managed display shim leaves it zero. The exact byte difference is a presentation latch only. Manticore animation also uses Win16 UPDATEWINDOW, LOADICON, DRAWICON and GDI BITBLT shims; pixel behavior remains outside scope.",
-        "A32-case held-out matrix is reserved and wired into the native step-driver tests for Glob, Gruesome Troll, Giant Bat and Manticore, varying RNG and player/actor state. Win16 RELEASECAPTURE is shimmed for a newly reached presentation path; reservation validation metadata is pending.",
+        "WorldSchedulerBoundarySelfTest enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; direct melee compares all96 shipped descriptors. These checks do not establish every due/wake/range/sight/time combination or close the remaining Hrungnir presenter path.",
         "WorldSchedulerBoundarySelfTest enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; the direct melee step compares all96 template descriptors. Neither table enumeration nor trace replay establishes held-out scheduler combinations or all six custom dispatch targets across arbitrary valid states."
       ]
     },

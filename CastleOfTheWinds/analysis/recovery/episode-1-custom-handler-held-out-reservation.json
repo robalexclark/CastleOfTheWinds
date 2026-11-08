@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "custom-creature-turn",
   "reservedAfterCommit": "b9b3675",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "custom-01",
@@ -423,5 +423,15 @@
     }
   ],
   "policy": "Run only after this reservation is committed; these state combinations are held out from behavior development.",
-  "limitations": "Captured before-state bytes provide valid template and map scaffolding; randomized RNG, player combat state, difficulty, fatigue and actor health form the reserved differential inputs."
+  "limitations": "Captured before-state bytes provide valid template and map scaffolding; randomized RNG, player combat state, difficulty, fatigue and actor health form the reserved differential inputs.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 32,
+    "randomDraws": 141,
+    "validatedByCommit": "ee6313d",
+    "limitations": [
+      "The input scaffold comes from existing native traces; this matrix reserves varied RNG/player/actor values, not new maps or arbitrary wake, sight and range combinations.",
+      "Manticore drawing latch DS:4142 remains the only permitted byte difference; presentation pixels are excluded."
+    ]
+  }
 }
