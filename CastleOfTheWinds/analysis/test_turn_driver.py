@@ -225,23 +225,30 @@ class TurnDriverTest(unittest.TestCase):
         original = self.traces[0]['before']
         registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]
         actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(registry)]), 4)[0]
+        outcomes = set()
         for index in range(36):
-            with self.subTest(index=index):
-                state = dict(original)
-                state['records'] = dict(original['records'])
-                entity = bytearray.fromhex(state['records'][str(actor)])
-                entity[10], entity[11], entity[19], entity[20] = 15, 0, 0, 1
-                struct.pack_into('<H', entity, 2, 600)
-                state['records'][str(actor)] = entity.hex()
-                data = bytearray.fromhex(state['data'])
-                struct.pack_into('<H', data, 0x98, 2)
-                struct.pack_into('<I', data, 0x4eb2, index * 0x12345 + 1)
-                struct.pack_into('<H', data, 0x4d0a, 5000)
-                struct.pack_into('<HH', data, 0x4cfc, 100, 120)
-                struct.pack_into('<HH', data, 0x4d00, 300, 500)
-                state['data'] = data.hex()
-                self.compare(dict(operation='creature-melee', state=state,
-                    input=dict(actor=actor, descriptor=bytes((3, index * 2, 0, 0x41)).hex(), charge=False)))
+            for seed, hit_byte, resistance, charge in ((0xffffffff, 0, -1, False), (0x12345678, 0x80, 0, True),
+                                                       (0xffffffff, 0x81, 1, False)):
+                with self.subTest(index=index, seed=seed, hit_byte=hit_byte, resistance=resistance, charge=charge):
+                    state = dict(original)
+                    state['records'] = dict(original['records'])
+                    entity = bytearray.fromhex(state['records'][str(actor)])
+                    entity[10], entity[11], entity[19], entity[20] = 15, 0, 0, 1
+                    struct.pack_into('<H', entity, 2, 600)
+                    state['records'][str(actor)] = entity.hex()
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x98, 2)
+                    struct.pack_into('<I', data, 0x4eb2, seed)
+                    struct.pack_into('<H', data, 0x4d0a, 5000)
+                    struct.pack_into('<HH', data, 0x4cfc, 100, 120)
+                    struct.pack_into('<HH', data, 0x4d00, 300, 500)
+                    struct.pack_into('<h', data, 0x4d0e, 0)
+                    for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, resistance)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='creature-melee', state=state,
+                        input=dict(actor=actor, descriptor=bytes((3, index * 2, hit_byte, 0x41)).hex(), charge=charge)))
+                    outcomes.add('miss' if any('miss' in message.lower() for message in native['messages']) else 'hit')
+        self.assertEqual(outcomes, {'hit', 'miss'})
 
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'

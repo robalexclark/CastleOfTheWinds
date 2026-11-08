@@ -46,7 +46,7 @@
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "42ee82c",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -148,7 +148,7 @@
         "WorldSchedulerBoundarySelfTest"
       ],
       "missingOperations": [
-        "Complete 1090:21b4/224c differential coverage across valid hit/miss inputs, non-default producer arms, damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation now compares one state-input for each of the 36 effect indices; selected special arms have additional execution assertions."
+        "Complete 1090:21b4/224c differential coverage across valid hit/miss inputs, non-default producer arms, damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation now compares three state/input variants for each of the 36 effect indices, including asserted hit and miss outcomes; selected special arms have additional execution assertions. Arithmetic limits and held-out valid creature states remain unverified."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -160,7 +160,7 @@
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
         "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
-        "The parameterized direct melee differential now compares all36 1090:224c effect indices once against native1090:2044 on a shared state/input interface. Separate assertions prove execution for effects8,14,27,33 and35; default switch cases and every index9 selector retain scheduler comparisons. This enumerates index entry points, not every valid tuple or hit branch."
+        "The parameterized direct melee differential now compares all36 1090:224c effect indices across three state/input variants against native1090:2044. The matrix varies seed, hit byte, resistance (-1/0/1), and charge, and asserts both hit and miss outcomes; full data, logical records, RNG order and messages match. Separate assertions prove execution for effects8,14,27,33 and35; this does not cover all arithmetic limits or held-out valid states."
       ]
     },
     {
