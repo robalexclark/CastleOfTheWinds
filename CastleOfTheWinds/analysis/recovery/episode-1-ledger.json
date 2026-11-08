@@ -198,7 +198,7 @@
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. General queue production and remaining callback branches are unresolved.",
-        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses."
+        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases."
       ]
     },
     {
@@ -243,7 +243,7 @@
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
         "Full native branch, producer and held-out validation pending.",
         "The native Rune trace selects floor6 from area2; managed now returns to a live generated and cached floor6 through a Rune-only route. The native fixture intercepts 1050:0494 and does not compare the cache loader's resulting map bytes.",
-        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
+        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
         "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
@@ -312,7 +312,7 @@
         "World type0x20 uses the shared mapped poison-damage rule and returns health to the scheduler calendar between fast and slow timed effects; native scheduler differentials cover health, damage, resistance, death and mixed-queue ordering.",
         "Effect 0x90 calls the native no-op 1088:24f8; development scheduler comparisons cover current expiry and pending promotion with varied arguments. Producer reachability and death cleanup remain unresolved.",
         "World-effect callback 0x8f now emits resource 0x33c and schedules its parameter as delayed action 0x39; native differential runs cover zero, equal, and long delays. Other mode-1 callbacks and producer tuples remain open.",
-        "The 166 raw native dispatch slots are inventoried; unlinked slots are not yet accounted for or assigned recovery statuses.",
+        "All 166 raw dispatch slots have ledger statuses and verified jump-table targets; callback behavior and producer reachability remain incomplete for non-general cases.",
         "World effect type0x64 now applies native health recovery for states outside its active visible-window animation path; that animation and its shared RNG side effects are guarded under e1-effect-100.",
         "World callback 0x73 now restores every negative Modifier2 attribute through 1080:118e and synchronizes scheduler health/max-health/mana after derived-stat changes; native tests cover current/pending entries and both type0x20 ordering permutations.",
         "World callback 0x5f now reuses the player trap-reveal rule; differential tests cover current world effects with varied arguments, matching map, message and RNG state."
