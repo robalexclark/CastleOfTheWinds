@@ -390,7 +390,9 @@
         "evidence/ghidra/episode-1-starter-casting/10a8_1112-FUN_10a8_1112.c",
         "analysis/recovery/episode-1-effect-69-index-08-held-out-reservation.json",
         "evidence/ghidra/episode-1-starter-casting/10a8_13a4-FUN_10a8_13a4.c",
-        "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json"
+        "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
+        "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -401,7 +403,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78 and the producer-backed 0x7c tuple (0,0)."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "74631c4",
@@ -4440,8 +4442,8 @@
         "0d08 pushes 0xffff,9 -> 1098:1158 -> 1098:1190 -> 1098:12a6"
       ],
       "callers": [
-        "1080:070a",
-        "1090:27de action 11 (no direct invocation found)"
+        "1080:070a generic dispatcher callers",
+        "1090:27de action 11 (not reached by its only recovered direct call)"
       ],
       "status": "not-started",
       "dependencies": [
@@ -4454,19 +4456,24 @@
         "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.asm",
         "evidence/ghidra/episode-1-entity-handlers/1090_1140-FUN_1090_1140.c",
         "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.asm",
-        "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c"
+        "evidence/ghidra/episode-1-entity-thief/1090_27de-FUN_1090_27de.c",
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c",
+        "evidence/ghidra/episode-1-starter-casting/10a8_01e0-FUN_10a8_01e0.c",
+        "Game/EffectItemFactoryRules.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1090:1140 -> 1090:27de: establish a reachable producer for action 11. The only recovered direct call passes action 8; do not implement callback 0x7d until an indirect caller or valid producer is found."
+        "Enumerate all data-driven callers of 1080:070a for producer records with effect type 0x7d. The only recovered direct 1090:27de invocation passes action8; its action11 branch selects a random group9 creature, but generic item/spell/equipment callers also pass data-sourced effect types."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Callback target forces parameters (-1,9), which selects a weighted random creature species from group9 before placement. The only recovered direct caller 1090:1140 invokes 1090:27de with action8, not action11; callback reachability remains unresolved."
+        "Callback target forces parameters (-1,9), selecting a weighted random group9 creature before placement. The only recovered direct 1090:27de call passes action8. The known Episode I effect-item factory table offsets contain no 0x7d row, but remaining data-driven producer tables and generic callers are not yet exhaustively checked."
       ]
     },
     {

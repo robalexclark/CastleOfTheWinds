@@ -14,7 +14,7 @@ general: 117, captured-only: 26, stub: 20, not-started: 16
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states. |
 | e1-timed-effect-record-validation | 1080:0618 | TimedDamageQueue unsupported record validation | stub | Determine semantics and provenance of Episode I timed queue records outside callback types0x20 and0x90, including externally authored or loaded records. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
-| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d and 0x78. |
+| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3f, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78 and the producer-backed 0x7c tuple (0,0). |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | stub | 1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-2 | 1080:070a | Effect callback case 0x02 | stub | 1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
@@ -140,7 +140,7 @@ general: 117, captured-only: 26, stub: 20, not-started: 16
 | e1-effect-122 | 1080:070a | Effect callback case 0x7a | general |  |
 | e1-effect-123 | 1080:070a | Effect callback case 0x7b | general |  |
 | e1-effect-124 | 1080:070a | Effect callback case 0x7c | captured-only | 1098:12a6: generalize native entity creation for 0x7c callback parameter and mode tuples beyond the sole recovered producer tuple (0,0). |
-| e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | 1090:1140 -> 1090:27de: establish a reachable producer for action 11. The only recovered direct call passes action 8; do not implement callback 0x7d until an indirect caller or valid producer is found. |
+| e1-effect-125 | 1080:070a | Effect callback case 0x7d | not-started | Enumerate all data-driven callers of 1080:070a for producer records with effect type 0x7d. The only recovered direct 1090:27de invocation passes action8; its action11 branch selects a random group9 creature, but generic item/spell/equipment callers also pass data-sourced effect types. |
 | e1-effect-126 | 1080:070a | Rune of Return initiation callback (0x7e) | general |  |
 | e1-effect-127 | 1080:070a | Effect callback case 0x7f | not-started | 1080:070a callback 0x7f -> 1050:0494: compare complete cached-floor transition state across every selector range and native cache payload class. |
 | e1-effect-128 | 1080:070a | Effect callback case 0x80 | general |  |
