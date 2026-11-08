@@ -1296,6 +1296,27 @@ class TurnDriverTest(unittest.TestCase):
                 actual = bytes.fromhex(native['state']['records'][str(player)])
                 self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + 20_000) & 0xffffffff)
 
+    def test_world_expiry_type39_adds_inventory_weight_with_dword_wrapping(self):
+        for weight, queued in ((0, False), (1, True), (0xfffffff0, False), (0xffffffff, True)):
+            with self.subTest(weight=weight, queued=queued):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                player = struct.unpack_from('<H', data, 0x4dea)[0]
+                inventory = bytearray.fromhex(state['records'][str(player)])
+                struct.pack_into('<I', inventory, 12, weight)
+                state['records'][str(player)] = inventory.hex()
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x39, 0xffff, 0x1234, 0xabcd)
+                if queued:
+                    handle = state['nextHandle']
+                    state['nextHandle'] += 2
+                    struct.pack_into('<H', data, 0x4154, handle)
+                    state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 1, 0x39, 0xffff, 0x1234, 0xabcd).hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                actual = bytes.fromhex(native['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<I', actual, 12)[0], (weight + 20_000) & 0xffffffff)
+
     def test_equipment_type39_adds_and_removes_inventory_weight(self):
         for weight, subtract, parameter in ((0, False, 0), (0xffffffff, False, 0xffff),
                                              (1, True, 0x1234), (0, True, 0x8000)):

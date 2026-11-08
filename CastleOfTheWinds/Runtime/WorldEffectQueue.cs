@@ -34,7 +34,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or >= 0x6e and <= 0x72 or 0x73 or >= 0x23 and <= 0x2d or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or >= 0x6e and <= 0x72 or 0x73 or >= 0x23 and <= 0x2d or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -78,6 +78,11 @@ internal static class WorldEffectQueue
             {
                 health = TimedPoisonDamage.Apply(data, image, effect.Parameter, health);
                 ItemStore.Put(data, 0x4cfc, unchecked((ushort)health));
+                return;
+            }
+            if (effect.Type == 0x39)
+            {
+                messages.Add(PlayerExpiryQueue.ChangeInventoryWeight(data, items, image, remove: false));
                 return;
             }
             if (effect.Type == 0x64)

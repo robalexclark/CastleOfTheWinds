@@ -283,6 +283,7 @@
       ],
       "status": "stub",
       "dependencies": [
+        "e1-effect-57",
         "e1-effect-100",
         "e1-effect-101",
         "e1-effect-115",
@@ -311,7 +312,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond the recovered 0x23-0x2d resistance range."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d and 0x39."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -329,7 +330,8 @@
         "World effect type0x64 now applies native health recovery for states outside its active visible-window animation path; that animation and its shared RNG side effects are guarded under e1-effect-100.",
         "World callback 0x73 now restores every negative Modifier2 attribute through 1080:118e and synchronizes scheduler health/max-health/mana after derived-stat changes; native tests cover current/pending entries and both type0x20 ordering permutations.",
         "World callback 0x5f now reuses the player trap-reveal rule; differential tests cover current world effects with varied arguments, matching map, message and RNG state.",
-        "World expiry types 0x23-0x2d now reuse the recovered 1080:146c ResistanceEffectRules mutation and message formatting. Native scheduler differentials cover every index, signed limits, and current plus pending entries; other callback families remain unrecovered."
+        "World expiry types 0x23-0x2d now reuse the recovered 1080:146c ResistanceEffectRules mutation and message formatting. Native scheduler differentials cover every index, signed limits, and current plus pending entries; other callback families remain unrecovered.",
+        "World expiry type0x39 now shares the player/equipment inventory-weight rule; native current and pending queue tests cover wrapping dword boundaries and arbitrary ignored words. Other callback families and producer tuples remain unrecovered."
       ]
     },
     {

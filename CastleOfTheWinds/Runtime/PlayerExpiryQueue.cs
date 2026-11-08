@@ -240,12 +240,7 @@ internal static class PlayerExpiryQueue
             else if (effect.Type == 56)
                 ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
             else if (effect.Type == 57)
-            {
-                ushort player = ItemStore.Word(data, 0x4dea);
-                byte[] inventory = items.Record(player);
-                ItemStore.Put32(inventory, 12, unchecked(ItemStore.Read32(inventory, 12) + 20_000));
-                messages.Add(OriginalTextRecovery.Read(image, 0x317));
-            }
+                messages.Add(ChangeInventoryWeight(data, items, image, remove: false));
             else if (effect.Type == 58)
             {
                 if (revealMap is null) throw new NotSupportedException("Map reveal expiry requires a level handler."); // recovery-guard: e1-player-expiry
@@ -374,5 +369,13 @@ internal static class PlayerExpiryQueue
         }
         if (template.IndexOf("%i", offset, StringComparison.Ordinal) >= 0) throw new InvalidDataException("Unsupported original resistance notice template.");
         text.Append(template.AsSpan(offset)); return text.ToString();
+    }
+
+    internal static string ChangeInventoryWeight(byte[] data, ItemStore items, NeImage image, bool remove)
+    {
+        byte[] inventory = items.Record(ItemStore.Word(data, 0x4dea));
+        uint delta = remove ? unchecked(0u - 20_000u) : 20_000u;
+        ItemStore.Put32(inventory, 12, unchecked(ItemStore.Read32(inventory, 12) + delta));
+        return OriginalTextRecovery.Read(image, remove ? (ushort)0x318 : (ushort)0x317);
     }
 }
