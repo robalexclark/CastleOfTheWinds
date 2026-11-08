@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "calendar mixed callback ordering and pending queue promotion",
   "reservedAfterCommit": "2e06ad9",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "mixed-turn-01",
@@ -332,5 +332,13 @@
   "coverageTarget": "Native/managed Tier A equality for callback order, expiry effects, queue promotion and release, messages, health, clock/calendar, actors, heap records and ordered RNG draws across six distinct world callbacks and all eight floor/difficulty/build strata.",
   "comparisonExclusions": [],
   "policy": "These exact callback tuples and their simultaneous player/world/timed queue states are reserved before differential execution. Do not inspect their native outcomes or tune rules from them before recording the reservation commit.",
-  "limitations": "Uses the existing prepared second-area native constructor and does not establish clean-character campaigns, every producer tuple, or all callback combinations."
+  "limitations": "Uses the existing prepared second-area native constructor and does not establish clean-character campaigns, every producer tuple, or all callback combinations.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 48,
+    "orderedRandomDraws": 2690,
+    "validatedByCommit": "2ff397c",
+    "test": "analysis/test_turn_driver.py::test_reserved_mixed_expiry_callbacks_and_queue_promotion_match_native",
+    "comparison": "Full gameplay data, logical records, messages, calendar, queue promotion/release and ordered RNG matched native across six callback tuples and eight reserved floor/difficulty/build strata."
+  }
 }

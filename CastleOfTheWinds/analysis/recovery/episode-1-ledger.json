@@ -59,7 +59,7 @@
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "14707fb",
+      "lastVerifiedCommit": "2ff397c",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -411,7 +411,8 @@
         "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
         "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
-        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -425,7 +426,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "14707fb",
+      "lastVerifiedCommit": "2ff397c",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -458,7 +459,8 @@
         "World callback 0x69 index5 now executes the shared Shield cap, effect insertion, defense/message update and native animation RNG; queue producer reachability and failed GetDC behavior remain unverified.",
         "World callback 0x69 index8 now performs the shared Detect Monsters resistance change and type93 expiry insertion; queued world-effect promotion and cached-floor resume parity remain unverified.",
         "World callback indices0x12..0x16 now apply five shared resistance spell callbacks with native animation RNG and expiry timers; queued promotion and cached-floor resume are unverified.",
-        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
+        "The new reserved mixed-expiry matrix passes 48 combinations with player/world queue promotion, both type32 damage lists and six world callbacks across eight floor/difficulty/build strata; broader producer tuple and callback coverage remains open."
       ]
     },
     {
