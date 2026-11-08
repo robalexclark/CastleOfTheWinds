@@ -2470,7 +2470,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "08e81e8",
+      "lastVerifiedCommit": "4cc674f",
       "knownDivergences": [
         "Native shared callback applies the signed parameter to the corresponding divisor, ignores Arg0/Arg1, and selects its sign-specific message. Equipment removal negates the parameter before dispatch. Mode comparisons cover both callback modes and signed-word boundaries."
       ]
@@ -2607,7 +2607,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "08e81e8",
+      "lastVerifiedCommit": "4cc674f",
       "knownDivergences": [
         "Native shared callback applies the signed parameter to the corresponding divisor, ignores Arg0/Arg1, and selects its sign-specific message. Equipment removal negates the parameter before dispatch. Mode comparisons cover both callback modes and signed-word boundaries."
       ]
