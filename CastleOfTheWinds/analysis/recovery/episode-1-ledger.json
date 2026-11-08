@@ -805,28 +805,38 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x0e",
       "entryPoints": [
-        "1080:070a case 0x0e -> 08d4"
+        "1080:070a case 0x0e -> 08d4",
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-melee"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1152-FUN_1080_1152.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1152-FUN_1080_1152.c",
+        "evidence/ghidra/episode-1-timed-effects/1080_1100-FUN_1080_1100.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1100-FUN_1080_1100.c",
+        "Runtime/PlayerExpiryQueue.cs",
+        "Game/CombatRules.cs"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x0e -> 1080:08d4: recover callback behavior and valid argument, mode and producer combinations."
+        "Integrate the native equipment effect-record interpreter for all reachable type 0x0e scheduled producer tuples; `OpeningGameSession` currently supports the immediate EquipmentRules path but not the complete 1068:134c/1422 scheduled record families."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary player-expiry mode 0 is general: it appends (Parameter, Arg0, Arg1) to DS:4d70 + count*6 and increments DS:4d26. Current and pending queue cases pass native differential checks across table counts and word boundaries.",
+        "Native mode 1 removal by Parameter is implemented for immediate equipment records by EquipmentRules; complete scheduled producer and item-record integration remains under e1-equipment."
       ]
     },
     {

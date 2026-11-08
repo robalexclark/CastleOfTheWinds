@@ -709,6 +709,41 @@ class TurnDriverTest(unittest.TestCase):
                          (0x1234, 0xabcd, 0x9876))
         self.assertIsNone(managed['unsupported'])
 
+    def test_player_expiry_type14_appends_combat_bonus_record(self):
+        for count, trait_mask, hit_bonus, damage_bonus in (
+            (0, 0x0001, 2, 3), (1, 0x8000, 0xffff, 0x7fff), (3, 0xffff, 0x8000, 0x1234)):
+            with self.subTest(count=count, trait_mask=trait_mask, hit_bonus=hit_bonus, damage_bonus=damage_bonus):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x4d26, count)
+                struct.pack_into('<5H', data, 0x4e1e, 1, 14, damage_bonus, trait_mask, hit_bonus)
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertEqual(native['nativeEffectDispatches'], [14])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], count + 1)
+                self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70 + count * 6),
+                                 (damage_bonus, trait_mask, hit_bonus))
+                self.assertIsNone(managed['unsupported'])
+
+    def test_player_expiry_type14_pending_record_appends_combat_bonus(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        handle = state['nextHandle']
+        state['nextHandle'] += 2
+        struct.pack_into('<H', data, 0x4ce6, handle)
+        struct.pack_into('<5H', data, 0x4e1e, 1, 71, 0xffff, 0, 0)
+        state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, 0, 14, 0x4321, 0x8765, 0x1234).hex()
+        struct.pack_into('<H', data, 0x4d26, 0)
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=1200, stop=False)))
+        self.assertIn(14, native['nativeEffectDispatches'])
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], 1)
+        self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), (0x4321, 0x8765, 0x1234))
+        self.assertIsNone(managed['unsupported'])
+
     def test_player_expiry_type38_pending_record(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])

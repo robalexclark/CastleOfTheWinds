@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 115, captured-only: 21, stub: 19, not-started: 23
+general: 115, captured-only: 22, stub: 19, not-started: 22
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ general: 115, captured-only: 21, stub: 19, not-started: 23
 | e1-effect-11 | 1080:070a | Effect callback case 0x0b | stub | 1080:070a case 0x0b direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-12 | 1080:070a | Effect callback case 0x0c | stub | 1080:070a case 0x0c direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-13 | 1080:070a | Effect callback case 0x0d | captured-only | 1080:070a case 0x0d mode-1 direct removal/reversal semantics and its producer routes outside ordinary player-expiry mode-0 dispatch. |
-| e1-effect-14 | 1080:070a | Effect callback case 0x0e | not-started | 1080:070a case 0x0e -> 1080:08d4: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-14 | 1080:070a | Effect callback case 0x0e | captured-only | Integrate the native equipment effect-record interpreter for all reachable type 0x0e scheduled producer tuples; `OpeningGameSession` currently supports the immediate EquipmentRules path but not the complete 1068:134c/1422 scheduled record families. |
 | e1-effect-15 | 1080:070a | Effect callback case 0x0f | general |  |
 | e1-effect-16 | 1080:070a | Effect callback case 0x10 | general |  |
 | e1-effect-17 | 1080:070a | Effect callback case 0x11 | general |  |
