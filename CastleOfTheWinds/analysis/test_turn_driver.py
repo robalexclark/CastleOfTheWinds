@@ -71,7 +71,8 @@ class TurnDriverTest(unittest.TestCase):
         native_data = bytes.fromhex(native['state']['data'])[:0x6000]
         managed_data = bytes.fromhex(managed['state']['data'])[:0x6000]
         data_differences = {index for index, (left, right) in enumerate(zip(native_data, managed_data)) if left != right}
-        self.assertEqual(data_differences, set(allowed_data_differences))
+        self.assertLessEqual(data_differences, set(allowed_data_differences),
+                             {index: (native_data[index], managed_data[index]) for index in data_differences})
         self.assertEqual(native['state']['records'], managed['state']['records'])
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
@@ -128,6 +129,43 @@ class TurnDriverTest(unittest.TestCase):
                                   'entity-gruesome-troll-episode-1.json.gz': 96,
                                   'entity-giant-bat-episode-1.json.gz': 96,
                                   'entity-manticore-episode-1.json.gz': 25})
+
+    def test_reserved_custom_handler_states_match_native_scheduler(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
+        files = {'glob': 'entity-glob-handler-episode-1.json.gz',
+                 'gruesome-troll': 'entity-gruesome-troll-episode-1.json.gz',
+                 'giant-bat': 'entity-giant-bat-episode-1.json.gz',
+                 'manticore': 'entity-manticore-episode-1.json.gz'}
+        traces = {handler: json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                  for handler, filename in files.items()}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], handler=case['handler'], seed=case['seed']):
+                trace = traces[case['handler']][case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<H', data, 0xa4, case['difficulty'])
+                struct.pack_into('<HH', data, 0x4cfc, case['playerHealth'], case['playerMaximum'])
+                struct.pack_into('<h', data, 0x4d0e, case['defense'])
+                data[0x4d28] = case['fatigue']
+                for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, case['resistance'])
+                state['data'] = data.hex()
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                actor_health = 1 if case['actorHealth'] == 'minimum' else struct.unpack_from('<H', actor, 4)[0]
+                struct.pack_into('<H', actor, 2, actor_health)
+                state['records'][str(trace['actor'])] = actor.hex()
+                input_state = dict(elapsed=1, stop=False)
+                allowed = ()
+                if case['handler'] == 'manticore':
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                    allowed = {0x4142}
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 32)
+        self.assertGreater(draws, 0)
+        print(f"PASS held-out custom handlers: 32 states across four handlers, {draws} native RNG draws.")
 
     def test_creature_turns_with_varied_rng_states(self):
         draw_counts = set()
