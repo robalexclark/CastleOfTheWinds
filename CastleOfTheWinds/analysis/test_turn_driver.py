@@ -1010,6 +1010,28 @@ class TurnDriverTest(unittest.TestCase):
         for index, result in outcomes.items():
             with self.subTest(index=index): self.assertEqual(result, {'hit', 'miss'})
 
+    def test_reserved_melee_index36_matches_native_switch_default(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-index36-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-glob-handler-episode-1.json.gz').read_bytes()))['traces']
+        trace = traces[0]
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                for slot in range(11): struct.pack_into('<h', data, 0x4918 + slot * 2, case['resistance'])
+                state['data'] = data.hex()
+                descriptor = bytes((case['flags'], 72, case['hitByte'], case['damageByte'])).hex()
+                native, _ = self.compare(dict(operation='creature-melee', state=state,
+                    input=dict(actor=trace['actor'], descriptor=descriptor, charge=case['charge'])))
+                draws += len(native['randomDraws'])
+                self.assertEqual(native['messages'], [])
+        self.assertGreater(draws, 0)
+        print(f"PASS held-out melee index36 native default: {len(reservation['cases'])} cases, {draws} ordered RNG draws.")
+
     def test_direct_melee_special_arms_match_native_at_arithmetic_limits(self):
         original = self.traces[0]['before']
         registry = struct.unpack_from('<H', bytes.fromhex(original['data']), 0x4eba)[0]

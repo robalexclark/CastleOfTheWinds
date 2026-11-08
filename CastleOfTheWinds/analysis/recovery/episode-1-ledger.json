@@ -181,7 +181,8 @@
         "analysis/check_entity_melee.py",
         "analysis/recovery/episode-1-melee-held-out-reservation.json",
         "Recovery/TurnStepDriver.cs",
-        "analysis/turn_driver.py"
+        "analysis/turn_driver.py",
+        "analysis/recovery/episode-1-melee-index36-held-out-reservation.json"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -201,7 +202,8 @@
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
         "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
-        "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 in two generated valid creature/player states per descriptor (192 comparisons). The matrix spans template creation health limits, player health and defense, resistance (-1/1), difficulties0/3, positions, and two RNG seeds. A separate32-case held-out corpus, reserved in commit3789cd2 before execution, passes after test commit49ae61f with86 RNG draws. The test compares full gameplay data, logical records, next-handle allocation, RNG order and messages. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Broader valid combinations remain unverified."
+        "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 in two generated valid creature/player states per descriptor (192 comparisons). The matrix spans template creation health limits, player health and defense, resistance (-1/1), difficulties0/3, positions, and two RNG seeds. A separate32-case held-out corpus, reserved in commit3789cd2 before execution, passes after test commit49ae61f with86 RNG draws. The test compares full gameplay data, logical records, next-handle allocation, RNG order and messages. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Broader valid combinations remain unverified.",
+        "A reserved four-case matrix targets attack kind index36, the final entry in the37-word native resistance table but outside the1090:224c effect switch. The managed admission and attack narrative now follow the native silent default; all4 held-out native comparisons pass, including complete state, records, messages and RNG. This does not close the wider melee combinations listed above."
       ]
     },
     {

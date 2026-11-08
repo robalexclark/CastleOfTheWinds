@@ -53,6 +53,7 @@ public static class EntityAttackTextRecovery
     public static bool IsNarrated(byte kind)
     {
         int index = kind >> 1;
+        if (index == Entries.Length) return true;
         // Native indices10..12 are silent on hits but keep the generic miss;19 emits only its extra sentence.
         return index < Entries.Length && (Entries[index].Verb != 0 || Entries[index].Extra != 0 || index is 10 or 11 or 12 or (>= 23 and <= 27));
     }
@@ -61,6 +62,7 @@ public static class EntityAttackTextRecovery
     public static string? ReadExtra(NeImage image, byte kind)
     {
         int index = kind >> 1;
+        if (index == Entries.Length) return null;
         if (index >= Entries.Length) throw new NotSupportedException("This creature attack needs additional message recovery.");
         ushort extra = Entries[index].Extra;
         return extra == 0 ? null : OriginalTextRecovery.Read(image, extra);
@@ -71,6 +73,7 @@ public static class EntityAttackTextRecovery
     public static string Read(NeImage image, byte species, byte kind, int hits, int repeats)
     {
         int index = kind >> 1;
+        if (index == Entries.Length) return string.Empty;
         if (index is >= 23 and <= 27 && (hits > 0 || repeats > 1))
         {
             string breathText = OriginalTextRecovery.Read(image, 0x2d);

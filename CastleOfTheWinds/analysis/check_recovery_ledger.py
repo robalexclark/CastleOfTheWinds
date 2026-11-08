@@ -70,6 +70,31 @@ def validate_melee_reservation(reservation):
                 result.get('validatedByCommit'), 'Held-out melee validation result is incomplete')
 
 
+def validate_melee_index36_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'creature-melee-native-effect-switch-upper-bound' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 4 and
+            len({case.get('id') for case in cases}) == 4 and
+            all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                case.get('descriptorIndex') == 36 and type(case.get('flags')) is int and
+                0 <= case['flags'] <= 255 and type(case.get('hitByte')) is int and
+                0 <= case['hitByte'] <= 255 and type(case.get('damageByte')) is int and
+                0 <= case['damageByte'] <= 255 and case.get('resistance') in (-1, 0, 1) and
+                type(case.get('charge')) is bool for case in cases) and
+            len({case['seed'] for case in cases}) == 4 and len({case['hitByte'] for case in cases}) >= 2 and
+            reservation.get('inputDefinition') and reservation.get('coverageTarget') and
+            reservation.get('policy') and reservation.get('limitations'),
+            'Invalid held-out melee index36 boundary reservation')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and type(result.get('orderedRandomDraws')) is int and
+                result.get('orderedRandomDraws') > 0 and result.get('validatedByCommit'),
+                'Held-out melee index36 validation is incomplete')
+
+
 def validate_custom_handler_reservation(reservation):
     handlers = {'glob': 10, 'gruesome-troll': 96, 'giant-bat': 96, 'manticore': 25}
     cases = reservation.get('cases', [])
@@ -661,6 +686,8 @@ def main(write=False):
     validate_reservation(reservation)
     melee_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-held-out-reservation.json').read_text())
     validate_melee_reservation(melee_reservation)
+    melee_index36_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-index36-held-out-reservation.json').read_text())
+    validate_melee_index36_reservation(melee_index36_reservation)
     custom_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
     validate_custom_handler_reservation(custom_reservation)
     manticore_bypass_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json').read_text())
