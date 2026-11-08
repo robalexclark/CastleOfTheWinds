@@ -2067,7 +2067,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_effect_6a_drains_experience_to_native_threshold(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-6a-held-out-reservation.json').read_text())
-        self.assertEqual(reservation['status'], 'reserved')
+        self.assertEqual(reservation['status'], 'validated')
         source = self.traces[0]['before']
         cases = reservation['cases'] + [{'id': 'effect-6a-level1-death-regression', 'level': 1, 'experience': 0}]
         for case in cases:
