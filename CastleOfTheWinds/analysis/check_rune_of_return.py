@@ -49,7 +49,7 @@ def native_hook(cpu, address, size, user):
 
 cpu.hook_del(hook_handle); hook_handle = cpu.hook_add(UC_HOOK_CODE, native_hook)
 
-def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_use=False, blocker_at_expiry=False):
+def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_use=False, blocker_at_expiry=False, item_value_override=None):
     global messages, freed, user_calls, transition_args
     cpu.mem_write(0, memory); native['heap'].clear(); native['heap'].update(copy.deepcopy(heap)); native['next_handle'] = next_handle
     native['refresh'][:] = refresh; messages = []; freed = []; user_calls = []; transition_args = []
@@ -63,7 +63,11 @@ def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_u
     cpu.mem_write(0xd0000 + 0x00b6, b'\0\0')
     player = word(0x4dea); player_pointer, player_size = native['heap'][player]
     bag = struct.unpack_from('<H', record(player), 43 + 13 * 5)[0]
-    call(14, 0x07c2, [64, 10, 2, 0]); scroll = cpu.reg_read(UC_X86_REG_AX); item_hex = record(scroll).hex()
+    call(14, 0x07c2, [64, 10, 2, 0]); scroll = cpu.reg_read(UC_X86_REG_AX)
+    if item_value_override is not None:
+        pointer, _ = native['heap'][scroll]
+        cpu.mem_write(0xd0000 + pointer + 2, struct.pack('<I', item_value_override))
+    item_hex = record(scroll).hex()
     call(14, 0x0162, [1, 0xffff, bag, scroll]); assert cpu.reg_read(UC_X86_REG_AX) == 1
     cpu.mem_write(0xd0000 + player_pointer + 0x3f, struct.pack('<H', bag))
 
@@ -91,11 +95,12 @@ def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_u
                         queueHandle=word(0x4ce6), messages=expiry_messages, transitionArgs=[list(args) for args in transition_args],
                         freed=freed[:], userCalls=user_calls[:])
     return dict(name=name, sourceLevel=source_level, cachedFloors=list(cached_floors), blockerAtUse=blocker_at_use,
-                blockerAtExpiry=blocker_at_expiry, seed=seed, randomBefore=random_before, clockBefore=clock_before,
+                blockerAtExpiry=blocker_at_expiry, seed=seed, itemValueOverride=item_value_override,
+                randomBefore=random_before, clockBefore=clock_before,
                 itemHex=item_hex, afterUse=after_use, afterExpiry=after_expiry)
 
 traces = [
-    run_case('level-0-returns-to-cached-floor-3', 0, cached_floors=(3,)),
+    run_case('level-0-returns-to-cached-floor-3', 0, cached_floors=(3,), item_value_override=0x12345678),
     run_case('active-level-3-returns-to-area-2', 3),
     run_case('area-2-returns-to-highest-cached-floor', 2, cached_floors=(3, 5)),
     run_case('area-2-native-selector-reaches-guarded-level-6', 2, cached_floors=(3, 6)),
@@ -109,7 +114,9 @@ expected = {
     'area-2-native-selector-reaches-guarded-level-6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
 }
 for trace in traces:
-    if trace['itemHex'] != '020ab00400000000540211007e100000000000000000': raise AssertionError('Native Rune item record changed.')
+    expected_item = bytearray.fromhex('020ab00400000000540211007e100000000000000000')
+    if trace['itemValueOverride'] is not None: struct.pack_into('<I', expected_item, 2, trace['itemValueOverride'])
+    if trace['itemHex'] != expected_item.hex(): raise AssertionError('Native Rune item record/value variant changed.')
     if trace['blockerAtUse']:
         if trace['afterUse']['messages'] != [dict(mode=1, text='The charge is absorbed by the helm!')] or trace['afterUse']['pendingFlag'] != 0 or trace['afterUse']['current'][:4] != '0000':
             raise AssertionError('Native carried-helm use guard changed.')

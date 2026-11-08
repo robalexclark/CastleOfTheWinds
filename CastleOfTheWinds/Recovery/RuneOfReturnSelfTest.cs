@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Buffers.Binary;
 using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
@@ -21,7 +22,10 @@ public static class RuneOfReturnSelfTest
 
         foreach (JsonElement trace in root.GetProperty("traces").EnumerateArray())
         {
-            if (trace.GetProperty("itemHex").GetString() != Convert.ToHexStringLower(rune)) throw new InvalidDataException("Rune of Return fixture item record changed.");
+            byte[] expectedItem = rune.ToArray();
+            if (trace.TryGetProperty("itemValueOverride", out var itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
+                BinaryPrimitives.WriteUInt32LittleEndian(expectedItem.AsSpan(2), itemValueOverride.GetUInt32());
+            if (trace.GetProperty("itemHex").GetString() != Convert.ToHexStringLower(expectedItem)) throw new InvalidDataException("Rune of Return fixture item record changed.");
             string name = trace.GetProperty("name").GetString()!;
             ushort source = trace.GetProperty("sourceLevel").GetUInt16();
             ushort expected = trace.GetProperty("afterExpiry").GetProperty("transitionArgs").GetArrayLength() == 0 ? (ushort)0 :
@@ -53,10 +57,13 @@ public static class RuneOfReturnSelfTest
         const uint seed = 0x6a09e667;
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
         ushort floor3 = 3; ItemStore.Put(session.Data, 0x3d8c + floor3 * 36, 0x4006);
-        ushort handle = AttachItem(session, image, rune);
-        if (!session.Snapshot().Bag.Single(item => item.Handle == handle).CanUse) throw new InvalidDataException("Exact Rune of Return record was not admitted by the item-use list.");
-        var used = session.Use(handle);
         var native = FixtureTrace(image, "level-0-returns-to-cached-floor-3"); JsonElement afterUse = native.GetProperty("afterUse");
+        byte[] item = rune.ToArray();
+        if (native.TryGetProperty("itemValueOverride", out var itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
+            BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), itemValueOverride.GetUInt32());
+        ushort handle = AttachItem(session, image, item);
+        if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse) throw new InvalidDataException("Property-based Rune of Return record was not admitted by the item-use list.");
+        var used = session.Use(handle);
         if (used.Message != afterUse.GetProperty("messages")[0].GetProperty("text").GetString() ||
             ItemStore.Read32(session.Data, 0x4eb2) != afterUse.GetProperty("random").GetUInt32() ||
             ItemStore.Read32(session.Data, 0x3cfa) != afterUse.GetProperty("clock").GetUInt32() ||

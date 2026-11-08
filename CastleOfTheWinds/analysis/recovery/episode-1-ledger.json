@@ -395,7 +395,8 @@
         "analysis/recovery/episode-1-shield-scroll-property-held-out-reservation.json",
         "analysis/recovery/episode-1-phase-door-scroll-property-held-out-reservation.json",
         "analysis/recovery/episode-1-levitation-scroll-property-held-out-reservation.json",
-        "analysis/recovery/episode-1-detect-monsters-scroll-property-held-out-reservation.json"
+        "analysis/recovery/episode-1-detect-monsters-scroll-property-held-out-reservation.json",
+        "analysis/recovery/episode-1-rune-return-scroll-property-held-out-reservation.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -422,7 +423,8 @@
         "Shield scroll subtype4 now admits by kind/subtype, usable flags and exact type0x69/parameter5 effect fields. A pre-reserved native factory item with value0x12345678 passes native item use; the public session matches the shield effect, animation gate, message, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only.",
         "Phase Door scroll subtype6 now admits by kind/subtype, usable flags and exact type0x69/parameter4 effect fields. A pre-reserved native factory item with value0x12345678 passes native relocation; the public session matches destination, map, RNG, time, identification and consumption, while a changed effect parameter refuses atomically. Other exact-record item-use branches remain captured-only.",
         "Levitation scroll subtype11 now admits by kind/subtype, usable flags and exact type0x69/parameter11 effect fields. A pre-reserved native factory item with value0x12345678 passes native use; the public session matches effect, type62 expiry scheduling, message, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only.",
-        "Detect Monsters scroll subtype8 now admits by kind/subtype, usable flags and exact type0x69/parameter8 effect fields. A pre-reserved native factory item with value0x12345678 passes native use; the public session matches animation completion, detection state, type93 expiry scheduling, message, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only."
+        "Detect Monsters scroll subtype8 now admits by kind/subtype, usable flags and exact type0x69/parameter8 effect fields. A pre-reserved native factory item with value0x12345678 passes native use; the public session matches animation completion, detection state, type93 expiry scheduling, message, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only.",
+        "Rune of Return scroll subtype10 now admits by kind/subtype, usable flags and exact type0x107e effect fields with empty arguments. A pre-reserved native cached-floor return with value0x12345678 passes native use and expiry; the managed public session matches selected destination, message, timer, RNG, clock and consumption. Other exact-record item-use branches remain captured-only."
       ]
     },
     {

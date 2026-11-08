@@ -1123,7 +1123,9 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 11 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsLevitationItem(ReadOnlySpan<byte> item) => IsLevitationPotion(item) || IsLevitationScroll(item);
-    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString("020ab00400000000540211007e100000000000000000"));
+    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 10 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x107e && item[14..].IndexOfAnyExcept((byte)0) < 0;
     // shortcut: only the captured level6 kind20/subtype1 record is recovered; add other effect145 items after their native arms are traced.
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));
     byte[] HrungnirAmuletRecord()
