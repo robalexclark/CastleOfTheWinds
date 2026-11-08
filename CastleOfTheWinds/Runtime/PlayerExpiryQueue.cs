@@ -226,17 +226,9 @@ internal static class PlayerExpiryQueue
             else if (DetectTraps(effect)) messages.Add(RevealTraps(data, image));
             else if (Type102(effect)) { } // Native1080:070a has no 0x66 case.
             else if (Speed(effect))
-            {
-                short delta = unchecked((short)effect.Parameter);
-                ItemStore.Put(data, 0x4d14, unchecked((ushort)(ItemStore.Word(data, 0x4d14) + delta)));
-                messages.Add(OriginalTextRecovery.Read(image, delta > 0 ? (ushort)0x2ba : (ushort)0x2b9));
-            }
+                messages.Add(ApplySpeedChange(data, image, effect, fastness: false));
             else if (Fastness(effect))
-            {
-                short delta = unchecked((short)effect.Parameter);
-                ItemStore.Put(data, 0x4d16, unchecked((ushort)(ItemStore.Word(data, 0x4d16) + delta)));
-                messages.Add(OriginalTextRecovery.Read(image, delta < 0 ? (ushort)0x2ba : (ushort)0x2b9));
-            }
+                messages.Add(ApplySpeedChange(data, image, effect, fastness: true));
             else if (effect.Type == 56)
                 ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
             else if (effect.Type == 57)
@@ -377,5 +369,14 @@ internal static class PlayerExpiryQueue
         uint delta = remove ? unchecked(0u - 20_000u) : 20_000u;
         ItemStore.Put32(inventory, 12, unchecked(ItemStore.Read32(inventory, 12) + delta));
         return OriginalTextRecovery.Read(image, remove ? (ushort)0x318 : (ushort)0x317);
+    }
+
+    internal static string ApplySpeedChange(byte[] data, NeImage image, TimedEffect effect, bool fastness)
+    {
+        short delta = unchecked((short)effect.Parameter);
+        ItemStore.Put(data, fastness ? 0x4d16 : 0x4d14,
+            unchecked((ushort)(ItemStore.Word(data, fastness ? 0x4d16 : 0x4d14) + delta)));
+        return OriginalTextRecovery.Read(image, fastness ? (delta < 0 ? (ushort)0x2ba : (ushort)0x2b9) :
+            (delta > 0 ? (ushort)0x2ba : (ushort)0x2b9));
     }
 }
