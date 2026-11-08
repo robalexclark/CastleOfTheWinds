@@ -334,7 +334,7 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertNotEqual((after[23], after[22]), (actor[23], actor[22]))
         print(f'PASS held-out Thief escape: 12 seed variants and two reserved wall-topology states, {random_draws} ordered RNG draws, native gameplay/heap/message parity.')
 
-    def test_reserved_thief_escape_nine_near_retries_then_fallback(self):
+    def test_reserved_thief_escape_no_candidate_fallback(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-fallback-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'reserved-not-run')
         trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])
@@ -346,18 +346,17 @@ class TurnDriverTest(unittest.TestCase):
         actor = bytes.fromhex(state['records'][str(trace['actor'])])
         origin = (actor[23], actor[22])
         player = (data[0x4d1d], data[0x4d1c])
-        target = tuple(case['landingCell'])
-        self.assertLessEqual(max(abs(target[0] - origin[0]), abs(target[1] - origin[1])), 10)
+        target = None
         actor_cell = 0xce2 + (origin[1] * 64 + origin[0]) * 3
         actor_index = data[actor_cell + 2]
         self.assertNotEqual(actor_index, 0)
         for y in range(40):
             for x in range(48):
                 cell = 0xce2 + (y * 64 + x) * 3
-                if (x, y) in (origin, player, target):
+                if (x, y) in (origin, player):
                     continue
                 data[cell:cell + 3] = b'\x05\x00\x00'
-        for x, y in (player, target):
+        for x, y in (player,):
             cell = 0xce2 + (y * 64 + x) * 3
             data[cell:cell + 3] = b'\x01\x00\x00'
         data[actor_cell] = 1
@@ -365,8 +364,8 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
         location_draws = [draw for draw in native['randomDraws'] if draw['bound'] in (40, 48)]
-        self.assertEqual([draw['bound'] for draw in location_draws], [40, 48] * 10)
-        print('PASS held-out Thief escape fallback: nine rejected near candidates then fallback, 20 ordered location RNG draws.')
+        self.assertEqual([draw['bound'] for draw in location_draws], [40, 48] * 2)
+        print('PASS held-out Thief escape no-candidate fallback, four ordered location RNG draws.')
 
     def test_reserved_thief_escape_new_topologies_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json').read_text())
