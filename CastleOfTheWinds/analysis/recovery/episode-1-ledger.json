@@ -41,7 +41,8 @@
         "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
         "evidence/ghidra/episode-1-opening-events/1088_0704-FUN_1088_0704.asm",
         "evidence/ghidra/episode-1-opening-events/1088_02b4-FUN_1088_02b4.asm",
-        "evidence/ghidra/episode-1-opening-events/1088_059c-FUN_1088_059c.asm"
+        "evidence/ghidra/episode-1-opening-events/1088_059c-FUN_1088_059c.asm",
+        "evidence/ghidra/episode-1-starter-targeting/10a8_0332-FUN_10a8_0332.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -53,7 +54,7 @@
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; current native evidence covers the reserved rollover strata and one combined mixed-event corpus only.",
         "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
-        "1000:019c special queued action0x29 continuation into 10a8:00e4 and pending values restored by 10b0:0ba6; reconcile valid save/window states with the public spell-target and session continuations."
+        "1000:019c/1038:04a4 queued action0x29 continuation into 10a8:0332 spell-target dispatch and pending action values restored by 10b0:0ba6; reconcile valid save/window states with the public spell-target session. This is a window/input continuation, distinct from delayed-time action0x39 consumed by LevelWorld.DispatchQueuedTime."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "14707fb",
