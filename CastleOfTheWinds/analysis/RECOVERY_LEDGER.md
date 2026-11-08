@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 108, captured-only: 18, stub: 20, not-started: 32
+general: 109, captured-only: 18, stub: 20, not-started: 31
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ general: 108, captured-only: 18, stub: 20, not-started: 32
 | e1-effect-98 | 1080:070a | Effect callback case 0x62 | general |  |
 | e1-effect-99 | 1080:070a | Effect callback case 0x63 | general |  |
 | e1-effect-100 | 1080:070a | Effect callback case 0x64 | stub | 1080:070a case 0x64 -> 10a8:2470: reproduce the visible-window DOS-clock animation and its shared RNG draw count/order when DS:00b6 is nonzero and DS:4eb6 is one. |
-| e1-effect-101 | 1080:070a | Effect callback case 0x65 | not-started | 1080:070a case 0x65 -> 1080:0b30: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-101 | 1080:070a | Effect callback case 0x65 | general |  |
 | e1-effect-102 | 1080:070a | Effect callback case 0x66 | general |  |
 | e1-effect-103 | 1080:070a | Effect callback case 0x67 | not-started | 1080:070a case 0x67 -> 1080:0b5a: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-104 | 1080:070a | Effect callback case 0x68 | not-started | 1080:070a case 0x68 -> 1080:0b72: recover callback behavior and valid argument, mode and producer combinations. |

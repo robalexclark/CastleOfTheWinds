@@ -57,13 +57,13 @@
         "World-effect callback 0x8f now queues native delayed action 0x39 and the step driver drains that action; differential coverage checks zero, equal, and long delays. Other queued actions and callback ordering remain open.",
         "Development turn comparisons execute 1048:057e status refresh and 1000:1e2e sound instructions, including reached calls; window APIs remain shimmed.",
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
-        "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0–3; these are not held-out states or exhaustive combinations.",
-        "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3–5; these are not clean starts or held-out trajectories.",
+        "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
+        "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
         "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; held-out validation now follows this prepared journey and is not a clean-start campaign test.",
         "Three newly seeded native procedural floors have managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts.",
         "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
-        "Development differential runs independent continuations of up to 32 turns for generated floors 3–5 across difficulties 0–3 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
+        "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
         "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
         "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
@@ -156,7 +156,7 @@
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
         "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
-        "The state-input differential validates every index9 selector4–19 across two hit-flag configurations per selector, including native no-op selectors8,9,13–19 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open."
+        "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open."
       ]
     },
     {
@@ -3425,7 +3425,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3439,13 +3439,11 @@
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x65 -> 1080:0b30: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "44cb7dd",
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Case 0x65 clears resistance slot14 by adding the negated current word through 1080:146c; callback descriptor words do not affect the result. Native differentials cover zero, signed-limit and all-one values with varied arguments."
       ]
     },
     {
@@ -5396,7 +5394,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "da562e0",
       "knownDivergences": [
-        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3–6 and 9–20), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7–8 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records."
+        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7\u20138 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records."
       ]
     },
     {
