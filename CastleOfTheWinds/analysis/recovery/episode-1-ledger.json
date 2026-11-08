@@ -3535,13 +3535,14 @@
         "SpellLearningSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x68 -> 1080:0b72: verify all valid producer and argument combinations beyond explicit and auto-select choices."
+        "1080:070a case 0x68 -> 1080:0b72: validate a held-out world state and all reachable producers for the explicit and automatic spell choices."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5bea649",
       "knownDivergences": [
-        "Native menu refresh is shimmed in the differential driver; the gameplay shortcut list and DS:081a menu count are compared.",
-        "Valid producers and argument modes beyond the tested explicit and auto-select choices remain unverified."
+        "Native differential covers every explicit spell index 0..35, auto-select, already-known spells, no available auto-choice, empty and full shortcut slots.",
+        "A separately reserved held-out native state and the reachable effect producers are not yet validated.",
+        "Native menu refresh is shimmed in the differential driver; the gameplay shortcut list and DS:081a menu count are compared."
       ]
     },
     {

@@ -392,27 +392,44 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4934)[0], 0)
 
     def test_world_effect_68_learns_specific_or_first_available_spell(self):
-        for parameter, known, full_slots in ((0, False, False), (0, True, False), (0xffff, False, False), (10, False, True)):
+        cases = [(parameter, False, False) for parameter in range(36)]
+        cases.extend(((0, True, False), (0xffff, False, False), (10, False, True)))
+        for parameter, known, full_slots in cases:
             with self.subTest(parameter=parameter, known=known, full_slots=full_slots):
                 state = dict(self.traces[0]['before'])
                 data = bytearray.fromhex(state['data'])
-                if known:
-                    data[0x63e] = 2
-                if full_slots:
+                source_cost = data[0x63a + parameter * 12 + 4] if parameter != 0xffff else 0xff
+                if not full_slots:
+                    struct.pack_into('<10h', data, 0x81c, *([-1] * 10))
+                    struct.pack_into('<H', data, 0x81a, 0)
+                else:
                     for index in range(10): struct.pack_into('<h', data, 0x81c + index * 2, index)
                     struct.pack_into('<H', data, 0x81a, 10)
+                already_known = known or source_cost != 0xff
+                if known:
+                    data[0x63a + parameter * 12 + 4] = 2
                 struct.pack_into('<5H', data, 0x4de0, 1, 0x68, parameter, 0x9876, 0xabcd)
                 state['data'] = data.hex()
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 result = bytes.fromhex(native['state']['data'])
                 selected = 0 if parameter == 0xffff else parameter
-                if known:
+                if already_known:
                     self.assertIn('already know', ' '.join(native['messages']).lower())
                 else:
-                    self.assertNotEqual(result[0x63e + selected * 12], 0xff)
+                    self.assertNotEqual(result[0x63a + selected * 12 + 4], 0xff)
                     self.assertIn('You learn the spell of', ' '.join(native['messages']))
-                if full_slots:
-                    self.assertEqual(struct.unpack_from('<H', result, 0x81a)[0], 10)
+                expected_count = 10 if full_slots else (0 if already_known else 1)
+                self.assertEqual(struct.unpack_from('<H', result, 0x81a)[0], expected_count)
+
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        for index in range(32): data[0x63a + index * 12 + 4] = 2
+        struct.pack_into('<10h', data, 0x81c, *([-1] * 10))
+        struct.pack_into('<H', data, 0x81a, 0)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x68, 0xffff, 0x9876, 0xabcd)
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertNotIn('You learn the spell of', ' '.join(native['messages']))
 
     def test_world_effect_72_restores_mana_with_native_signed_word_arithmetic(self):
         cases = ((100, 30000, 1, 0), (100, 30000, 10, 0), (29990, 30000, 100, 0), (10000, 30000, 0xffff, 0),

@@ -118,7 +118,7 @@ general: 115, captured-only: 19, stub: 19, not-started: 25
 | e1-effect-101 | 1080:070a | Effect callback case 0x65 | general |  |
 | e1-effect-102 | 1080:070a | Effect callback case 0x66 | general |  |
 | e1-effect-103 | 1080:070a | Effect callback case 0x67 | not-started | 1080:070a case 0x67 -> 1080:0b5a: recover callback behavior and valid argument, mode and producer combinations. |
-| e1-effect-104 | 1080:070a | World effect callback 0x68: native spell learning | captured-only | 1080:070a case 0x68 -> 1080:0b72: verify all valid producer and argument combinations beyond explicit and auto-select choices. |
+| e1-effect-104 | 1080:070a | World effect callback 0x68: native spell learning | captured-only | 1080:070a case 0x68 -> 1080:0b72: validate a held-out world state and all reachable producers for the explicit and automatic spell choices. |
 | e1-effect-105 | 1080:070a | Effect callback case 0x69 | not-started | 1080:070a case 0x69 -> 1080:0b7e: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-106 | 1080:070a | Effect callback case 0x6a | not-started | 1080:070a case 0x6a -> 1080:0b8c: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-107 | 1080:070a | Effect callback case 0x6b | general |  |
