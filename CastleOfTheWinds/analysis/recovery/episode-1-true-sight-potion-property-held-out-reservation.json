@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "71dcf24",
     "result": "The reserved native subtype9 value variant passes the use trace. The public managed session matches both True Sight effect records, status mutation, expiry entry, identification, consumption, action time and RNG."
   }
 }
