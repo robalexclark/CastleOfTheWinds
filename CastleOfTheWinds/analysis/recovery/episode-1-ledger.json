@@ -314,6 +314,7 @@
         "analysis/check_shield_scheduler.py",
         "analysis/recovery/episode-1-effect-dispatch.json",
         "analysis/test_turn_driver.py",
+        "evidence/ghidra/dungeon-resume-world-episode-1.json.gz",
         "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.c",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
@@ -324,6 +325,7 @@
         "evidence/ghidra/shield-scheduler-episode-1.json.gz"
       ],
       "owningTests": [
+        "DungeonResumeWorldSelfTest",
         "ExpiringEffectSelfTest",
         "ItemStoreSelfTest",
         "ObjectDetectionSelfTest",
@@ -354,9 +356,10 @@
         "World expiry types0x3c and0x40 now share the native player speed/fastness arithmetic and signed message selection. Current and pending queue differentials cover zero, positive and negative values and word wrapping; non-expiry caller modes and producer paths remain under e1-effect-60/e1-effect-64.",
         "World expiry types0x3d-0x3f and0x46-0x49 now share the native resistance mutation/message rule and contiguous player values. Native current/pending comparisons exercise mapped resistance indexes, signed parameter boundaries and message selection; other modes and producer routes remain under the callback entries.",
         "World expiry type0x5d now shares the generalized resistance rule at index21. The type's 10a8:2096 GDI animation is omitted per the presentation boundary; native current/pending comparisons cover data and notices.",
-        "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary scheduler paths. Cached-floor resume callback position still needs native state recovery.",
+        "World expiry type0x3a uses the active LevelWorld.RevealMap callback on ordinary turns and cached-floor resume; native 0714 quadrant and whole-map branches match map and text. Broader callback values and transition strata remain open.",
         "World expiry type0x5c now invokes the recovered active-floor object reveal, emits native text0x379 and preserves gameplay RNG; its expanding-circle GDI animation is excluded.",
-        "Development differential adds native scheduler case world-effect-object-reveal for type0x5c; map, message, queue, heap, clock and RNG are compared, with only the native 2096 GDI animation shimmed."
+        "Development differential adds native scheduler case world-effect-object-reveal for type0x5c; map, message, queue, heap, clock and RNG are compared, with only the native 2096 GDI animation shimmed.",
+        "Native dungeon-resume traces use full world dimensions DS:0482/0480; viewport dimensions DS:495e/4d68 are not valid reveal bounds."
       ]
     },
     {
@@ -2223,7 +2226,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "239c4e5",
       "knownDivergences": [
-        "Ordinary callback behavior is generalized: parameter 1 reveals the player quadrant; every other parameter reveals the full map. Native map and message comparisons cover four quadrants and full-map values."
+        "Ordinary callback behavior is generalized: parameter 1 reveals the player quadrant; every other parameter reveals the full map. Native ordinary-turn map/message comparisons cover four quadrants and full-map values; two 0714 cached-floor resume traces cover quadrant and whole-map cases."
       ]
     },
     {

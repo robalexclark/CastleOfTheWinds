@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
@@ -29,7 +30,21 @@ public static class DungeonResumeWorldSelfTest
             var store = new ItemStore(new(new(data, 0, records, Array.Empty<byte>()), (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects), image, before.GetProperty("nextHandle").GetUInt16());
             int previousCount = ItemStore.Word(store.Record(ItemStore.Word(data, 0x4eba)), 0);
             List<string> messages = [];
-            DungeonLevelResumeBuilder.Resume(image, data, store, objects, handles, trace.GetProperty("saved").GetUInt32(), messages);
+            string RevealMap(bool wholeLevel)
+            {
+                int width = ItemStore.Word(data, 0x482), height = ItemStore.Word(data, 0x480);
+                MapMappingRules.Reveal(data.AsSpan(0xce2, height * 64 * 3), width, height,
+                    new(data[0x4d1d], data[0x4d1c]), image.Data(image.Segments[20]), wholeLevel);
+                string template = OriginalTextRecovery.Read(image, 0x69);
+                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original map reveal template.");
+                return template.Replace("%i", OriginalTextRecovery.Read(image, 0x385), StringComparison.Ordinal);
+            }
+            DungeonLevelResumeBuilder.Resume(image, data, store, objects, handles, trace.GetProperty("saved").GetUInt32(), messages, revealMap: RevealMap);
+            if (trace.TryGetProperty("branchId", out var branchId) && branchId.GetString() is { } branch && branch.StartsWith("world-resume-map-reveal-", StringComparison.Ordinal))
+            {
+                string expectedMessage = "You feel " + OriginalTextRecovery.Read(image, 0x385) + "!";
+                if (!messages.Contains(expectedMessage)) throw new InvalidDataException($"Dungeon resume branch {branch} omitted the native map reveal message.");
+            }
             if (trace.TryGetProperty("effectCase", out _)) effectCases++;
             spawned += ItemStore.Word(store.Record(ItemStore.Word(data, 0x4eba)), 0) - previousCount;
             for (int offset = 0; offset < 0x6000; offset++)
@@ -72,7 +87,7 @@ public static class DungeonResumeWorldSelfTest
         if (!refused || !guardedData.SequenceEqual(guardedBefore) || guardedRecordsBefore.Count != guardedStore.Records.Count ||
             guardedRecordsBefore.Any(pair => !pair.Value.AsSpan().SequenceEqual(guardedStore.Record(pair.Key))))
             throw new InvalidDataException("Unsupported dungeon-return callback mutated state before refusing.");
-        if (cases != 562 || effectCases != 2 || spawned != 712 || deepLevelCases.Any(count => count != 40)) throw new InvalidDataException("Dungeon resume cases missing.");
-        Console.WriteLine($"PASS complete dungeon resume: {cases} native generated-world returns, including active local-effect expiry/countdown, 40 cases each for levels10–20, and {spawned} replenished creatures match actor healing/clocks, flags, exact globals/map, every retained heap and RNG/allocation order.");
+        if (cases != 564 || effectCases != 4 || spawned != 712 || deepLevelCases.Any(count => count != 40)) throw new InvalidDataException("Dungeon resume cases missing.");
+        Console.WriteLine($"PASS complete dungeon resume: {cases} native generated-world returns, including active local-effect expiry/countdown and quadrant/whole-map reveal, 40 cases each for levels10–20, and {spawned} replenished creatures match actor healing/clocks, flags, exact globals/map, every retained heap and RNG/allocation order.");
     }
 }
