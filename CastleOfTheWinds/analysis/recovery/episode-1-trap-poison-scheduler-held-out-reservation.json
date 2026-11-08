@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-level20-kind13-trap-to-slow-damage-scheduler",
+  "reservedAfterCommit": "61266b2",
+  "status": "reserved",
+  "cases": [
+    {
+      "id": "level20-kind13-trap-slow-tick",
+      "sourceEvidence": "evidence/ghidra/dungeon-trap13-level20-episode-1.json.gz",
+      "sourceCase": "native kind13 trap result",
+      "elapsed": 600,
+      "stateVariation": "Move every registered creature deadline beyond the elapsed interval so the differential isolates the trap-produced slow queue tick while retaining the original floor and logical records."
+    }
+  ],
+  "comparison": "Compare player/map/actors/effects/clock/messages/RNG draw sequence and all logical records after the native 1058:0bb0 scheduler call and managed turn-driver step.",
+  "policy": "This continuation is reserved before adding the differential test. Do not use its result to tune gameplay rules; replace the reservation if it exposes a mismatch."
+}
