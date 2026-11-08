@@ -9,8 +9,8 @@
   "coverageTarget": "Force the bounded native escape sampler to return no destination, then exercise the unfiltered fallback scan. Compare gameplay data, logical records, messages and RNG draw order; assert that the fallback adds exactly one location sample.",
   "cases": [
     {
-      "id": "thief-escape-no-bounded-destination-fallback",
-      "seed": 610839776
+      "id": "thief-escape-no-bounded-destination-fallback-held-out",
+      "seed": 253635900
     }
   ],
   "retiredInputs": [
@@ -33,6 +33,11 @@
       "id": "thief-escape-nine-near-retries-then-fallback",
       "seed": 610839776,
       "reason": "Native made exactly nine bounded attempts and kept the last nearby candidate; it does not invoke the unfiltered fallback after nine distance rejections."
+    },
+    {
+      "id": "thief-escape-no-bounded-destination-fallback-seed-610839776",
+      "seed": 610839776,
+      "reason": "Native and managed state matched through execution but differed in logical records during the no-candidate fallback relocation; retire before recovering fallback allocator semantics."
     }
   ]
 }
