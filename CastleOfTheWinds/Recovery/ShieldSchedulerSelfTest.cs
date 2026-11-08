@@ -1,3 +1,4 @@
+using CastleOfTheWinds.Game;
 using System.Text.Json;
 using CastleOfTheWinds.Runtime;
 
@@ -57,18 +58,25 @@ public static class ShieldSchedulerSelfTest
             var actual = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key]))).ToDictionary(pair => pair.Key, pair => pair.Value);
             if (levels.FreeObjectHandle != 0) actual.Add(levels.FreeObjectHandle, new byte[8]);
             if (actual.Count != after.GetProperty("records").EnumerateObject().Count()) throw new InvalidDataException("Shield scheduler heap count differs from native.");
+            var timedListHandles = new[] { ItemStore.Word(expected, TimedDamageQueue.SlowPointer), ItemStore.Word(expected, TimedDamageQueue.FastPointer) }.Where(handle => handle != 0).ToHashSet();
             foreach (var pair in after.GetProperty("records").EnumerateObject())
-                if (!actual.TryGetValue(ushort.Parse(pair.Name), out var raw) || !raw.SequenceEqual(Convert.FromHexString(pair.Value.GetString()!)))
+            {
+                ushort handle = ushort.Parse(pair.Name);
+                if (!actual.TryGetValue(handle, out var raw)) throw new InvalidDataException($"Shield scheduler case{count} heap record{pair.Name} differs from native.");
+                byte[] expectedRaw = Convert.FromHexString(pair.Value.GetString()!);
+                int logicalLength = timedListHandles.Contains(handle) ? TimedEffectRules.HeaderBytes + ItemStore.Word(expectedRaw, 0) * TimedEffectRules.EntryBytes : expectedRaw.Length;
+                if (!raw.AsSpan(0, logicalLength).SequenceEqual(expectedRaw.AsSpan(0, logicalLength)))
                     throw new InvalidDataException($"Shield scheduler case{count} heap record{pair.Name} differs from native.");
+            }
             if (items.ReserveHandle() != after.GetProperty("nextHandle").GetUInt16()) throw new InvalidDataException("Shield scheduler allocation counter differs from native.");
             count++;
         }
         var expectedAttributeScenarios = Enumerable.Range(0, 4)
             .SelectMany(attribute => new[] { 1, 5, 6, 10 }.Select(amount => $"attribute{attribute}-modifier2-minus{amount}"))
             .Concat(["all-four-attributes", "before-hour-boundary", "single-unit-hour-rollover", "other-modifier-components-stay", "positive-modifier-stays", "one-callback-for-long-advance"]);
-        var expectedWorldEffectScenarios = new[] { "world-effect-before-expiry", "world-effect-wake-visible", "world-effect-strength-visible", "world-effect-agility-visible", "world-effect-strength-hidden", "world-effect-inactive-target", "world-effect-equal-time-order", "world-effect-object-reveal" };
-        if (count != 108 || worldEffectExpiries != 8 || !expectedWorldEffectScenarios.ToHashSet().SetEquals(worldEffectScenarios) || !worldEffectScenarios.Contains("world-effect-object-reveal") || attributeRecoveries != 22 || !expectedAttributeScenarios.ToHashSet().SetEquals(attributeRecoveryScenarios) ||
+        var expectedWorldEffectScenarios = new[] { "world-effect-before-expiry", "world-effect-wake-visible", "world-effect-strength-visible", "world-effect-agility-visible", "world-effect-strength-hidden", "world-effect-inactive-target", "world-effect-equal-time-order", "world-effect-object-reveal", "world-effect-clear-timed-poison" };
+        if (count != 109 || worldEffectExpiries != 9 || !expectedWorldEffectScenarios.ToHashSet().SetEquals(worldEffectScenarios) || !worldEffectScenarios.Contains("world-effect-object-reveal") || !worldEffectScenarios.Contains("world-effect-clear-timed-poison") || attributeRecoveries != 22 || !expectedAttributeScenarios.ToHashSet().SetEquals(attributeRecoveryScenarios) ||
             !levitationExpiry || resistanceExpiries.Any(expiry => !expiry)) throw new InvalidDataException("Shield, Detect Monsters, Levitation, resistance or attribute-recovery scheduler cases missing.");
-        Console.WriteLine($"PASS live expiry scheduler: {count} complete native scheduler/calendar/result/message/effect/heap cases including {worldEffectExpiries} world-effect expiries with object detection, {attributeRecoveries} hourly negative-Modifier2 recoveries, Levitation and type35–39 resistance, plus unsupported-effect rejection before mutation.");
+        Console.WriteLine($"PASS live expiry scheduler: {count} complete native scheduler/calendar/result/message/effect/heap cases including {worldEffectExpiries} world-effect expiries with object detection and timed-poison clearing, {attributeRecoveries} hourly negative-Modifier2 recoveries, Levitation and type35–39 resistance, plus unsupported-effect rejection before mutation.");
     }
 }

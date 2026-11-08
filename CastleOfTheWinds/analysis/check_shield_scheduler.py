@@ -84,6 +84,10 @@ def world_effect_case(name,effects,elapsed=6000,visible=True,active=True):
  wc.mem_write(0,wmemory);wn['heap'].clear();wn['heap'].update(copy.deepcopy(wheap));wn['next_handle']=wnext
  for offset,length in ((0x4154,2),(0x4de0,10),(0x4ce6,2),(0x4e1e,10),(0x504,2),(0x506,2)):wc.mem_write(0xd0000+offset,bytes(length))
  wc.mem_write(0xd4c52,bytes(7));wc.mem_write(0xd4d28,bytes(1))
+ if 0x78 in effects:
+  wc.mem_write(0xd00b6,bytes(2))
+  for pointer in (0x504,0x506):
+   wcall(17,0x3e0,[0,0,0,32,5000,pointer]);wcall(17,0x3e0,[0,0,1,0x90,3000,pointer])
  target=wactor;registered=target if active else wother
  entity=bytearray(wrecord(target));now=struct.unpack('<I',wc.mem_read(0xd3cfa,4))[0];struct.pack_into('<I',entity,14,now+0x10000)
  if not visible:
@@ -107,8 +111,9 @@ world_effect_case('world-effect-strength-hidden',[0x8d],visible=False)
 world_effect_case('world-effect-inactive-target',[0x8c],active=False)
 world_effect_case('world-effect-equal-time-order',[0x8c,0x8d,0x8e])
 world_effect_case('world-effect-object-reveal',[0x5c])
+world_effect_case('world-effect-clear-timed-poison',[0x78])
 traces.extend(wtraces)
-result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1058:0bb0 scheduler/calendar,1058:0f56 hourly negative-Modifier2 recovery,1080:118e stat updates, and the real Shield, Detect Monsters, Levitation, type35-39 resistance and creature-targeted0x8c..0x8e callbacks execute with original strings. The72 Shield traces retain their native scheduler actors; the28 isolated player expiry/recovery cases clear the registry. Eight second-area traces cover the exact expiry boundary, visible/hidden narration, stale target, equal-time callback order and object reveal. Presentation/input shims and successful logical heap imports remain.','No cast animation, native targeted-item selection, dungeon spawning or Windows drawing claim.'])
+result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=['Actual1058:0bb0 scheduler/calendar,1058:0f56 hourly negative-Modifier2 recovery,1080:118e stat updates, and the real Shield, Detect Monsters, Levitation, type35-39 resistance and creature-targeted0x8c..0x8e callbacks execute with original strings. The72 Shield traces retain their native scheduler actors; the28 isolated player expiry/recovery cases clear the registry. Nine second-area traces cover the exact expiry boundary, visible/hidden narration, stale target, equal-time callback order, object reveal and timed-poison clearing. Presentation/input shims and successful logical heap imports remain.','No cast animation, native targeted-item selection, dungeon spawning or Windows drawing claim.'])
 output_path=root/'CastleOfTheWinds/evidence/ghidra/shield-scheduler-episode-1.json.gz'; temp_path=output_path.with_name(output_path.name+'.tmp')
 with gzip.open(temp_path,'wt') as output:json.dump(result,output,separators=(',',':'))
 temp_path.replace(output_path)
