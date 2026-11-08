@@ -4760,7 +4760,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f586912",
+      "lastVerifiedCommit": "f7bc209",
       "knownDivergences": [
         "Native callback 130 maps to mask 0x1000; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
@@ -4796,7 +4796,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f586912",
+      "lastVerifiedCommit": "f7bc209",
       "knownDivergences": [
         "Native callback 131 maps to mask 0x0800; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
@@ -4832,7 +4832,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f586912",
+      "lastVerifiedCommit": "f7bc209",
       "knownDivergences": [
         "Native callback 132 maps to mask 0x0200; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
@@ -4868,7 +4868,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f586912",
+      "lastVerifiedCommit": "f7bc209",
       "knownDivergences": [
         "Native callback 133 maps to mask 0x0001; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
@@ -4904,7 +4904,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f586912",
+      "lastVerifiedCommit": "f7bc209",
       "knownDivergences": [
         "Native callback 134 maps to mask 0x0010; activation appends (mask,0x0303,0), removal deletes the matching mask row and compacts later rows. The reserved native differential checks both modes and neighboring row preservation."
       ]
