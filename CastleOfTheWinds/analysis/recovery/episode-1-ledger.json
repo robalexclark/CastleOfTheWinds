@@ -1175,28 +1175,34 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x1a",
       "entryPoints": [
-        "1080:070a case 0x1a -> 093a"
+        "1080:070a case 0x1a -> 093a",
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-player-expiry",
+        "e1-melee"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_1152-FUN_1080_1152.asm",
+        "Runtime/PlayerExpiryQueue.cs",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x1a -> 1080:093a: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x1a mode-1 direct removal of combat row keyed by 0x0004, including producer and caller integration outside ordinary player-expiry mode-0 dispatch."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary player-expiry mode 0 appends (0x0004,0x0303,0) to DS:4d70 and increments DS:4d26. Current and pending native differential tests use varied unused record words and table counts0/1. Mode1 removal of the keyed row and producer integration are not connected."
       ]
     },
     {

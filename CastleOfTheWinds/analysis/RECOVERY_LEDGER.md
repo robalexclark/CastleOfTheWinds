@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 115, captured-only: 23, stub: 19, not-started: 21
+general: 115, captured-only: 24, stub: 19, not-started: 20
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ general: 115, captured-only: 23, stub: 19, not-started: 21
 | e1-effect-23 | 1080:070a | Effect callback case 0x17 | general |  |
 | e1-effect-24 | 1080:070a | Effect callback case 0x18 | general |  |
 | e1-effect-25 | 1080:070a | Effect callback case 0x19 | captured-only | 1080:070a case 0x19 mode-1 direct removal of bonus rows keyed by 0x0100, 0x0002 and 0x0020, including producer and caller integration outside ordinary player-expiry mode-0 dispatch. |
-| e1-effect-26 | 1080:070a | Effect callback case 0x1a | not-started | 1080:070a case 0x1a -> 1080:093a: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-26 | 1080:070a | Effect callback case 0x1a | captured-only | 1080:070a case 0x1a mode-1 direct removal of combat row keyed by 0x0004, including producer and caller integration outside ordinary player-expiry mode-0 dispatch. |
 | e1-effect-27 | 1080:070a | Effect callback case 0x1b | general |  |
 | e1-effect-28 | 1080:070a | Effect callback case 0x1c | general |  |
 | e1-effect-29 | 1080:070a | Effect callback case 0x1d | general |  |
