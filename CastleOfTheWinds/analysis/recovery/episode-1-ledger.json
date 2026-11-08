@@ -38,6 +38,7 @@
         "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
         "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
         "evidence/ghidra/episode-1-opening-events/1088_0704-FUN_1088_0704.asm",
         "evidence/ghidra/episode-1-opening-events/1088_02b4-FUN_1088_02b4.asm",

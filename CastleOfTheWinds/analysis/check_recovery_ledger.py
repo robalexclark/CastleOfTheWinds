@@ -426,6 +426,32 @@ def validate_calendar_rollover_reservation(reservation):
                 'Scheduler calendar-rollover validation result is incomplete')
 
 
+def validate_mixed_expiry_callbacks_reservation(reservation):
+    cases = reservation.get('cases', [])
+    variants = reservation.get('variants', [])
+    expected_world_types = {0x39, 0x3c, 0x40, 0x5d, 0x5f, 0x64}
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'calendar mixed callback ordering and pending queue promotion' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 8 and len(variants) == 6,
+            'Invalid mixed expiry callback reservation')
+    require({(case.get('floor'), case.get('difficulty')) for case in cases} ==
+            {(floor, difficulty) for floor in (3, 4) for difficulty in range(4)} and
+            len({case.get('seed') for case in cases}) == 8 and
+            {variant.get('worldCurrent', [None, None])[1] for variant in variants} == expected_world_types and
+            all(len(variant.get(key, [])) == 5 for variant in variants
+                for key in ('worldCurrent', 'worldPending', 'playerCurrent', 'playerPending', 'fastDamage', 'slowDamage')) and
+            reservation.get('stateSetup') and reservation.get('coverageTarget') and
+            reservation.get('comparisonExclusions') == [] and reservation.get('policy') and reservation.get('limitations'),
+            'Mixed expiry callback reservation lacks its strata, tuple matrix, or comparison contract')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) * len(variants) and
+                type(result.get('orderedRandomDraws')) is int and result.get('validatedByCommit'),
+                'Mixed expiry callback validation result is incomplete')
+
+
 def validate_custom_due_reservation(reservation):
     cases = reservation.get('cases', [])
     seeds = [case.get('seed') for case in cases]
@@ -634,6 +660,8 @@ def main(write=False):
     validate_clock_rebase_reservation(clock_reservation)
     calendar_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
     validate_calendar_rollover_reservation(calendar_reservation)
+    mixed_expiry_callbacks = json.loads((ROOT / 'analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json').read_text())
+    validate_mixed_expiry_callbacks_reservation(mixed_expiry_callbacks)
     custom_due_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
     validate_custom_due_reservation(custom_due_reservation)
     trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
