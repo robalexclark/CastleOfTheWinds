@@ -768,13 +768,16 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x0d",
       "entryPoints": [
-        "1080:070a case 0x0d -> 08a2"
+        "1080:070a case 0x0d -> 08a2",
+        "Player expiry: 1080:02e4 -> 1080:0332(mode 0) -> 1080:070a"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
@@ -787,12 +790,13 @@
         "DungeonTrapDispatchSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x0d -> 1080:08a2: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x0d mode-1 direct removal/reversal semantics and its producer routes outside ordinary player-expiry mode-0 dispatch."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Ordinary player-expiry mode 0 is general: type 0x0d writes Arg1, Arg0 and Parameter to DS:0090, DS:0092 and DS:0094. Current and pending queue cases with varied words pass native differential checks.",
+        "Direct mode 1 resets the descriptor to 2d1+0 in native code; producer and caller integration for that reverse path is not implemented."
       ]
     },
     {

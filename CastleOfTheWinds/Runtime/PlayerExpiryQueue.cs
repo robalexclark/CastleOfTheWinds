@@ -40,7 +40,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is >= 1 and <= 7 or 10 or 11 or 12 or 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is >= 1 and <= 7 or 10 or 11 or 12 or 13 or 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -167,6 +167,10 @@ internal static class PlayerExpiryQueue
                 if ((effect.Arg0 & 1) != 0) ItemStore.Put(data, 0x4d02, unchecked((ushort)(ItemStore.Word(data, 0x4d02) + delta)));
                 messages.Add(OriginalTextRecovery.Read(image, delta < 1 ? (ushort)0x28f : (ushort)0x3c7) +
                     " " + OriginalTextRecovery.Read(image, 0x1ad));
+            }
+            else if (effect.Type == 13)
+            {
+                ItemStore.Put(data, 0x90, effect.Arg1); ItemStore.Put(data, 0x92, effect.Arg0); ItemStore.Put(data, 0x94, effect.Parameter);
             }
             else if (Shield(effect))
             {

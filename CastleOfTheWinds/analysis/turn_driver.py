@@ -117,6 +117,7 @@ def step(request):
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     animation_clock_calls = animation_pixel_calls = 0
+    effect_dispatches = []
     clock_samples = request.get('input', {}).get('animationClockCentiseconds')
     if clock_samples is not None and (not clock_samples or any(type(value) is not int or not 0 <= value < 8640000 for value in clock_samples)):
         raise ValueError('Animation clock samples must be DOS centiseconds within one day')
@@ -133,6 +134,9 @@ def step(request):
 
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
+        if address == segments[16]['address'] + 0x70a:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            effect_dispatches.append(struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 14, 2))[0])
         if address == segments[11]['address'] + 0x1628:
             visibility_calls += 1
         if address == segments[20]['address'] + 0x1418:
@@ -308,6 +312,7 @@ def step(request):
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
                 nativeSpellChoices=native_spell_choices,
+                nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
 
 
