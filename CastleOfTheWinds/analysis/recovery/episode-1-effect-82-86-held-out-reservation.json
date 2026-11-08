@@ -87,6 +87,7 @@
     "casesPassed": 10,
     "test": "analysis/test_turn_driver.py::test_reserved_combat_row_callback_modes_match_native",
     "releaseBuild": "clean",
-    "result": "All five callbacks append their native fixed row on activation and remove it on removal; unrelated rows and order match native, with no RNG draws or messages."
+    "result": "All five callbacks append their native fixed row on activation and remove it on removal; unrelated rows and order match native, with no RNG draws or messages.",
+    "suite": "analysis/validate_recovery.py --suite regression: 205 groups, 60.872s, within 78.5s budget"
   }
 }
