@@ -2065,6 +2065,39 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('World-effect callback 0x69 index needs additional integration', result['unsupported'])
         self.assertEqual(result['state'], before)
 
+    def test_world_effect_6a_drains_experience_to_native_threshold(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-6a-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'reserved')
+        source = self.traces[0]['before']
+        cases = reservation['cases'] + [{'id': 'effect-6a-level1-death-regression', 'level': 1, 'experience': 0}]
+        for case in cases:
+            for parameter, arg0, arg1 in ((0, 0, 0), (0xffff, 0x8000, 0xffff)):
+                with self.subTest(case=case['id'], args=(parameter, arg0, arg1)):
+                    state = dict(source)
+                    state['records'] = dict(source['records'])
+                    data = bytearray.fromhex(source['data'])
+                    data[0x4c57:0x4c59] = bytes((4, 9))
+                    struct.pack_into('<H', data, 0x4eba, 0)
+                    struct.pack_into('<H', data, 0x4d04, case['level'])
+                    struct.pack_into('<II', data, 0x4d06, case['experience'], case['experience'])
+                    struct.pack_into('<5H', data, 0x4de0, 1, 0x6a, parameter, arg0, arg1)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x4d04)[0], case['level'])
+                    if case['level'] == 1:
+                        self.assertEqual(after[0x4eb6], 4)
+                    else:
+                        factor = ((struct.unpack_from('<H', data, 0x4c60)[0] - 1) *
+                                  struct.unpack_from('<H', data, 0xae)[0]) & 0xffff
+                        threshold = (factor + 30) & 0xffff
+                        for _ in range(case['level'] - 1):
+                            threshold = (threshold << 1) & 0xffffffff
+                        threshold = (threshold - ((factor + 40) & 0xffff)) & 0xffffffff
+                        self.assertEqual(struct.unpack_from('<I', after, 0x4d06)[0], (threshold + 1) & 0xffffffff)
+        self.assertEqual(len(reservation['cases']), 4)
+
     def test_world_effect_90_expiry_is_noop_for_varied_parameters(self):
         for args in ((0, 0, 0), (1, 2, 3), (0xffff, 0x8000, 0xffff)):
           for queued in (False, True):

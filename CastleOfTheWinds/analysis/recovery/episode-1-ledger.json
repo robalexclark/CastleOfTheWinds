@@ -3777,30 +3777,35 @@
       "id": "e1-effect-106",
       "nativeSegment": "1080",
       "nativeAddress": "070a",
-      "routine": "Effect callback case 0x6a",
+      "routine": "World effect callback 0x6a: drain experience to current-level threshold",
       "entryPoints": [
         "1080:070a case 0x6a -> 0b8c"
       ],
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "general",
+      "dependencies": [
+        "e1-world-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1058_12e2-FUN_1058_12e2.c",
+        "evidence/ghidra/episode-1-timed-effects/1058_14f8-FUN_1058_14f8.c",
+        "evidence/ghidra/episode-1-timed-effects/1058_155c-FUN_1058_155c.c",
+        "Game/ExperienceRules.cs",
+        "analysis/recovery/episode-1-effect-6a-held-out-reservation.json"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x6a -> 1080:0b8c: recover callback behavior and valid argument, mode and producer combinations."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
+        "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated."
       ]
     },
     {

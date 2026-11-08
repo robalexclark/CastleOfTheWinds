@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x6a-life-drain-threshold",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "reservedBeforeDifferential": true,
+  "cases": [
+    {
+      "id": "effect-6a-level3-low-xp",
+      "level": 3,
+      "experience": 500
+    },
+    {
+      "id": "effect-6a-level4-mid-xp",
+      "level": 4,
+      "experience": 1500
+    },
+    {
+      "id": "effect-6a-level6-high-xp",
+      "level": 6,
+      "experience": 30000
+    },
+    {
+      "id": "effect-6a-level8-high-xp",
+      "level": 8,
+      "experience": 1000000
+    }
+  ],
+  "coverageTarget": "Compare native and managed full gameplay state, logical records, messages and RNG across four held-out player levels and experience values; also include parameter extremes because the callback ignores its descriptor arguments.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 4,
+    "argumentVariantsPerCase": 2,
+    "orderedRandomDraws": 0,
+    "result": "All four reserved level/experience cases match native gameplay state, logical records, messages and RNG for zero and extreme descriptor arguments. Level1 death behavior additionally matches in a regression case."
+  }
+}

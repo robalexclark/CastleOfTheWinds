@@ -38,7 +38,7 @@ internal static class WorldEffectQueue
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x78 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -84,6 +84,13 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x69)
                 effect = effect with { Type = 0x64, Parameter = effect.Parameter == 0 ? (ushort)20 : (ushort)40, Arg0 = effect.Parameter == 0 ? (ushort)8 : (ushort)16 };
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
+            if (effect.Type == 0x6a)
+            {
+                foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(data))
+                    messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
+                health = unchecked((short)ItemStore.Word(data, 0x4cfc));
+                return;
+            }
             if (effect.Type == 0x8f)
             {
                 messages.Add(OriginalTextRecovery.Read(image, 0x33c));

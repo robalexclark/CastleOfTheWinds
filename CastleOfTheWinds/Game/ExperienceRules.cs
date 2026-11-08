@@ -120,6 +120,13 @@ public static class ExperienceRules
         return levels.ToArray();
     }
 
+    internal static ushort[] DrainLifeExperienceToThreshold(Span<byte> data)
+    {
+        uint experience = BinaryPrimitives.ReadUInt32LittleEndian(data[0x4d06..]);
+        uint threshold = LevelLossThreshold(Word(data, 0x4d04), Word(data, 0x4c60), Word(data, 0xae));
+        return DrainLifeExperience(data, unchecked((int)(experience - threshold - 1)));
+    }
+
     // Native1058:12e2 shifts level-1 times, unlike the separate level-up threshold.
     static uint LevelLossThreshold(ushort level, ushort pricingLevel, ushort difficulty)
     {
