@@ -217,6 +217,7 @@ class RecoveryGatesTest(unittest.TestCase):
             self.assertEqual(reservation['validation']['casesPassed'], 12)
             self.assertEqual(reservation['validation']['result'], 'all-gameplay-comparisons-match')
             self.assertEqual(reservation['validation']['orderedRandomDraws'], 0)
+            self.assertEqual(len(reservation['validation']['validatedByCommit']), 7)
 
     def test_world_effect_0d_expiry_reservation_is_validated(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json').read_text())

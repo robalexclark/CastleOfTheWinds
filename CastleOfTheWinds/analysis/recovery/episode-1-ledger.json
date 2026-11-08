@@ -246,7 +246,7 @@
         "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "14707fb",
+      "lastVerifiedCommit": "70db6cf",
       "knownDivergences": [
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
