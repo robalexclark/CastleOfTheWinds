@@ -21,12 +21,6 @@ internal static class WorldEffectQueue
             if (count > capacity || raw.Length != Math.Max(14, 4 + capacity * 10)) throw new InvalidDataException("Truncated world-effect queue.");
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
-        if ((current.Remaining != 0 && current.Type == 0x64 || pending.Any(effect => effect.Type == 0x64)) &&
-            data[0xb6] != 0 && data[0x4eb6] == 1)
-            throw new NotSupportedException("World health-recovery animation RNG and DOS-clock behavior need integration."); // recovery-guard: e1-effect-100
-        if ((current.Remaining != 0 && current.Type == 0x72 || pending.Any(effect => effect.Type == 0x72)) &&
-            data[0xb6] != 0 && data[0x4eb6] == 1)
-            throw new NotSupportedException("World mana-recovery animation RNG and DOS-clock behavior need integration."); // recovery-guard: e1-effect-114
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
         return (current, pending);
@@ -48,10 +42,22 @@ internal static class WorldEffectQueue
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
 
-    internal static (string[] Messages, short Health) Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, short health)
+    internal static (string[] Messages, short Health) Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count; List<string> messages = [];
         byte[] definitions = image.Data(image.Segments[20]);
+        Func<int> readAnimationClock = animationClock ?? (() => ClockCentiseconds(DateTime.Now));
+        void AnimateRecovery()
+        {
+            if (ItemStore.Word(data, 0xb6) == 0 || data[0x4eb6] != 1) return;
+            int start = readAnimationClock();
+            uint random = ItemStore.Read32(data, 0x4eb2);
+            do
+            {
+                _ = SpellAnimationRules.Batch(true, data[0x4d1d], data[0x4d1c], ref random);
+            } while (SpellAnimationRules.Continue(start, readAnimationClock()));
+            ItemStore.Put32(data, 0x4eb2, random);
+        }
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
@@ -70,6 +76,7 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x64)
             {
+                AnimateRecovery();
                 ushort maximum = ItemStore.Word(data, 0x4cfe);
                 ushort percent = unchecked((ushort)((uint)maximum * effect.Parameter)); percent /= 100;
                 ushort amount = Math.Max(effect.Arg0, percent);
@@ -109,6 +116,7 @@ internal static class WorldEffectQueue
                     messages.Add(OriginalTextRecovery.Read(image, 0x3d4));
                     return;
                 }
+                AnimateRecovery();
                 short percentage = unchecked((short)effect.Parameter);
                 short amount = unchecked((short)(unchecked((short)(maximum * percentage)) / 100));
                 short minimum = unchecked((short)effect.Arg0);
@@ -185,4 +193,6 @@ internal static class WorldEffectQueue
         Put(data, LocalEffect, current);
         return (messages.ToArray(), health);
     }
+
+    static int ClockCentiseconds(DateTime now) => ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
 }

@@ -324,17 +324,28 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertIn('You feel healthier!', native['messages'])
 
-    def test_world_effect_64_visible_animation_refuses_atomically(self):
-        state = dict(self.traces[0]['before'])
-        data = bytearray.fromhex(state['data'])
-        struct.pack_into('<5H', data, 0x4de0, 1, 0x64, 10, 0, 0)
-        state['data'] = data.hex()
-        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
-        self.assertIn('World health-recovery animation RNG and DOS-clock behavior', response['unsupported'])
-        self.assertEqual(response['state'], state)
-        self.assertEqual(response['randomDraws'], [])
-        self.assertEqual(response['messages'], [])
-        self.assertEqual(response['evidenceReads'], [])
+    def test_world_effect_64_visible_animation_matches_native_clock_and_rng_batches(self):
+        for samples, expected_batches in (((1000, 1100), 1), ((1000, 1099, 1100), 2),
+                                          ((8639999, 0, 99), 2)):
+            state = dict(self.traces[0]['before'])
+            data = bytearray.fromhex(state['data'])
+            data[0xb6], data[0x4eb6] = 1, 1
+            struct.pack_into('<HH', data, 0x4cfc, 20000, 30000)
+            struct.pack_into('<5H', data, 0x4de0, 1, 0x64, 10, 0, 0)
+            state['data'] = data.hex()
+            with self.subTest(samples=samples):
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False,
+                    animationClockCentiseconds=list(samples))))
+                baseline = dict(state=state, input=dict(elapsed=600, stop=False))
+                baseline_data = bytearray.fromhex(state['data'])
+                baseline_data[0xb6] = 0
+                baseline['state'] = dict(state)
+                baseline['state']['data'] = baseline_data.hex()
+                without_animation = step(baseline)
+                self.assertEqual(len(native['randomDraws']) - len(without_animation['randomDraws']), expected_batches * 300)
+                self.assertEqual(native['nativeAnimationPixelCalls'], expected_batches * 100)
+                self.assertEqual(native['nativeAnimationClockCalls'], expected_batches + 1)
+                self.assertIn('You feel healthier!', native['messages'])
 
     def test_world_effect_73_restores_all_negative_modifier2_attributes(self):
         modifiers = ((0, 0, 0, 0), (-1, 0, 0, 0), (0, -5, 0, 0),
@@ -394,19 +405,19 @@ class TurnDriverTest(unittest.TestCase):
                 state['data'] = data.hex()
                 self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
 
-    def test_world_effect_72_visible_animation_refuses_atomically(self):
+    def test_world_effect_72_visible_animation_matches_native_clock_and_rng(self):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])
         data[0xb6], data[0x4eb6] = 1, 1
         struct.pack_into('<HH', data, 0x4d00, 1000, 30000)
         struct.pack_into('<5H', data, 0x4de0, 1, 0x72, 100, 40, 0)
         state['data'] = data.hex()
-        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
-        self.assertIn('World mana-recovery animation RNG and DOS-clock behavior', response['unsupported'])
-        self.assertEqual(response['state'], state)
-        self.assertEqual(response['randomDraws'], [])
-        self.assertEqual(response['messages'], [])
-        self.assertEqual(response['evidenceReads'], [])
+        native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False,
+            animationClockCentiseconds=[8639999, 0, 99])))
+        self.assertEqual(len(native['randomDraws']), 648)
+        self.assertEqual(native['nativeAnimationPixelCalls'], 200)
+        self.assertEqual(native['nativeAnimationClockCalls'], 3)
+        self.assertIn('You feel full of mystic power!', native['messages'])
 
     def test_world_effects_6e_through_71_restore_negative_attribute_modifiers(self):
         for effect_type in range(0x6e, 0x72):

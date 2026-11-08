@@ -292,7 +292,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples, including active type0x64 animation states tracked by e1-effect-100."
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
@@ -3398,25 +3398,25 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-timed-effects/10a8_2470-FUN_10a8_2470.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-starter-animations/1010_0a38-FUN_1010_0a38.asm",
+        "Game/SpellAnimationRules.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x64 -> 10a8:2470: reproduce the visible-window DOS-clock animation and its shared RNG draw count/order when DS:00b6 is nonzero and DS:4eb6 is one."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "194a154",
       "knownDivergences": [
-        "The world-expiry callback reproduces the native low-word percentage arithmetic, unsigned minimum-heal selection, wrapped addition, max-health clamp and mode-one narrative when the visible-window animation path is inactive. Active animation states refuse atomically until DOS time and RNG effects are recovered."
+        "The visible-window path consumes the same ordered three RNG draws per pixel until the shared DOS centisecond clock reaches its native one-centisecond deadline; native and managed held clock streams match across one-batch, multi-batch and midnight rollover cases. The browser maps an active session window to an available virtual drawing surface; native GetDC allocation failure is not represented, and GDI handle identity and pixels remain presentation details."
       ]
     },
     {
@@ -3826,7 +3826,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3834,20 +3834,20 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-timed-effects/1058_1320-FUN_1058_1320.c",
         "evidence/ghidra/episode-1-timed-effects/10a8_2470-FUN_10a8_2470.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-starter-animations/1010_0a38-FUN_1010_0a38.asm",
+        "Game/SpellAnimationRules.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x72 calls 10a8:2470; recover its DOS-clock/shared-RNG behavior when the active visible-window condition holds."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "194a154",
       "knownDivergences": [
-        "Outside the active visible-window animation mode, callback case 0x72 restores mana using the native wrapped 16-bit product, signed division by100, signed minimum, wrapped addition, max-mana clamp, and original message. Active animation states refuse atomically under the named e1-effect-114 guard."
+        "The visible-window path consumes the same ordered three RNG draws per pixel until the shared DOS centisecond clock reaches its native one-centisecond deadline; native and managed held clock streams match across midnight rollover. The browser maps an active session window to an available virtual drawing surface; native GetDC allocation failure is not represented, and GDI handle identity and pixels remain presentation details."
       ]
     },
     {

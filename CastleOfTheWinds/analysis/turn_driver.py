@@ -112,6 +112,11 @@ def step(request):
     draws, messages = [], []
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
+    animation_clock_calls = animation_pixel_calls = 0
+    clock_samples = request.get('input', {}).get('animationClockCentiseconds')
+    if clock_samples is not None and (not clock_samples or any(type(value) is not int or not 0 <= value < 8640000 for value in clock_samples)):
+        raise ValueError('Animation clock samples must be DOS centiseconds within one day')
+    clock_index = 0
     original_hook = env['hook']
     ret = env['ret']
     cpu.hook_del(env['hook_handle'])
@@ -123,7 +128,7 @@ def step(request):
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
     def hook(cpu, address, size, user):
-        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls
+        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         if address == segments[11]['address'] + 0x1628:
             visibility_calls += 1
         if address == segments[20]['address'] + 0x1418:
@@ -135,6 +140,22 @@ def step(request):
         if address == segments[21]['address'] + 0x2096:
             drawing_calls += 1  # GDI-only animation; 10a8:2096 does not write gameplay state.
             ret(6)
+            return
+        if address == segments[2]['address'] + 0xa38:
+            animation_clock_calls += 1
+            if clock_samples is None:
+                raise ValueError('Active native animation requires explicit DOS clock samples')
+            if clock_index == len(clock_samples):
+                raise ValueError('Animation clock sample stream exhausted')
+            centiseconds = clock_samples[clock_index]
+            clock_index += 1
+            hour, centiseconds = divmod(centiseconds, 360000)
+            minute, centiseconds = divmod(centiseconds, 6000)
+            second, hundredth = divmod(centiseconds, 100)
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            target = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
+            cpu.mem_write(0xd0000 + target, bytes((hour, minute, second, hundredth)))
+            ret(0)
             return
         if address == segments[9]['address'] + 0x57e:
             status_calls += 1
@@ -159,6 +180,14 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
+            if module == 2 and ordinal in (31, 44, 54, 69):
+                purge = {31: 10, 44: 4, 54: 8, 69: 2}[ordinal]
+                if ordinal == 31: animation_pixel_calls += 1
+                ret(purge, 1 if ordinal in (44, 69) else 0)
+                return
+            if module == 3 and ordinal in (66, 68):
+                ret(2 if ordinal == 66 else 4, 1)
+                return
             if module == 1 and ordinal in (5, 6, 7):
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 args = 0xd0000 + sp + 4
@@ -245,7 +274,8 @@ def step(request):
     return dict(state=output, result=0 if operation == 'creature-effect-cleanup' else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX), messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
-                nativeSoundCalls=sound_calls)
+                nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
+                nativeAnimationPixelCalls=animation_pixel_calls)
 
 
 if __name__ == '__main__':

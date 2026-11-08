@@ -126,6 +126,11 @@ internal sealed class LevelWorld
     public RecoveredOpeningGame World { get; private set; }
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => handles;
     readonly Func<DateTime> readLocalClock;
+    int AnimationClock()
+    {
+        var now = readLocalClock();
+        return ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
+    }
     readonly Action<ushort, ushort>? presentStory;
     readonly Action<ushort, ushort>? presentMessageBox;
     readonly StartupTimeZone startupTimeZone;
@@ -1298,7 +1303,7 @@ internal sealed class LevelWorld
     }
     internal short AdvanceWorldEffects(ushort elapsed, short health)
     {
-        var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health);
+        var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock);
         combatMessages.AddRange(result.Messages);
         return result.Health;
     }
@@ -2019,7 +2024,7 @@ internal sealed class LevelWorld
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages);
+                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock);
                         World = World with { MapObjects = resumed };
                     }
                     else foreach (var obj in World.MapObjects.Values)

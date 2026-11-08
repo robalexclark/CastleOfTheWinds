@@ -80,7 +80,20 @@ internal static class TurnStepDriver
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
             var items = new ItemStore(world, image, next);
-            var levels = new LevelWorld(world, items, image, handles);
+            Func<DateTime>? readLocalClock = null;
+            if (input.TryGetProperty("animationClockCentiseconds", out var clockSamples))
+            {
+                int[] samples = clockSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray();
+                if (samples.Length == 0 || samples.Any(sample => sample is < 0 or >= 8640000))
+                    throw new ArgumentException("Animation clock samples must be DOS centiseconds within one day.");
+                int sampleIndex = 0;
+                readLocalClock = () =>
+                {
+                    if (sampleIndex == samples.Length) throw new InvalidOperationException("Animation clock sample stream exhausted.");
+                    return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
+                };
+            }
+            var levels = new LevelWorld(world, items, image, handles, readLocalClock);
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;
             ushort nativeResult = 0;
