@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x7c-thief-summon",
+  "reservedAfterCommit": "731a34b",
+  "status": "reserved-not-run",
+  "cases": [
+    { "id": "world-7c-adjacent", "traceIndex": 21, "seed": 2228390295, "expectedSpawn": true },
+    { "id": "world-7c-closed-door-no-space", "traceIndex": 22, "seed": 1535566602, "expectedSpawn": false },
+    { "id": "world-7c-fallback-search", "traceIndex": 23, "seed": 3242156450, "expectedSpawn": true },
+    { "id": "world-7c-no-space", "traceIndex": 24, "seed": 781235535, "expectedSpawn": false }
+  ],
+  "inputDefinition": "Use the reserved before-state for the named Fountain Thief placement shape, replace the current effect with (remaining1,type0x7c,parameter0,arg00,arg10), set its RNG seed, and advance one scheduler unit.",
+  "coverageTarget": "Compare native and managed callback expiry across adjacent placement, fallback map scan, closed-door rejection and no-space outcomes, including player data, actor/map records, messages, allocations and ordered RNG.",
+  "policy": "Reserved before running the differential. Do not tune summon logic to these traces; replace the corpus before gameplay edits if an input mismatch occurs.",
+  "limitations": [
+    "Existing fountain native maps and records provide valid spatial scaffolding. The callback tuple is the table-proven 0,0 producer shape; alternate parameter tuples remain unresolved."
+  ]
+}

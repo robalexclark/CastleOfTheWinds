@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
+from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -162,6 +162,14 @@ class RecoveryGatesTest(unittest.TestCase):
         bad['cases'][1]['seed'] = bad['cases'][0]['seed']
         with self.assertRaises(ValueError):
             validate_manticore_viewport_bypass_reservation(bad)
+
+    def test_world_effect_7c_reservation_covers_each_spawn_outcome(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json').read_text())
+        validate_world_effect_7c_reservation(reservation)
+        bad = copy.deepcopy(reservation)
+        bad['cases'][1]['traceIndex'] = bad['cases'][0]['traceIndex']
+        with self.assertRaises(ValueError):
+            validate_world_effect_7c_reservation(bad)
         bad = copy.deepcopy(reservation)
         bad['cases'][1]['playerOffset'] = [1, 0]
         bad['cases'][3]['playerOffset'] = [3, 0]
