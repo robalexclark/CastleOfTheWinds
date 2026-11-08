@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 140, captured-only: 15, stub: 22, not-started: 2
+general: 147, captured-only: 15, stub: 15, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -16,13 +16,13 @@ general: 140, captured-only: 15, stub: 22, not-started: 2
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
 | e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties. |
-| e1-effect-1 | 1080:070a | Effect callback case 0x01 | stub | 1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-2 | 1080:070a | Effect callback case 0x02 | stub | 1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-3 | 1080:070a | Effect callback case 0x03 | stub | 1080:070a case 0x03 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-4 | 1080:070a | Effect callback case 0x04 | stub | 1080:070a case 0x04 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-5 | 1080:070a | Effect callback case 0x05 | stub | 1080:070a case 0x05 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-6 | 1080:070a | Effect callback case 0x06 | stub | 1080:070a case 0x06 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-7 | 1080:070a | Effect callback case 0x07 | stub | 1080:070a case 0x07 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
+| e1-effect-1 | 1080:070a | Effect callback case 0x01 | general |  |
+| e1-effect-2 | 1080:070a | Effect callback case 0x02 | general |  |
+| e1-effect-3 | 1080:070a | Effect callback case 0x03 | general |  |
+| e1-effect-4 | 1080:070a | Effect callback case 0x04 | general |  |
+| e1-effect-5 | 1080:070a | Effect callback case 0x05 | general |  |
+| e1-effect-6 | 1080:070a | Effect callback case 0x06 | general |  |
+| e1-effect-7 | 1080:070a | Effect callback case 0x07 | general |  |
 | e1-effect-8 | 1080:070a | Effect callback case 0x08 | general |  |
 | e1-effect-9 | 1080:070a | Effect callback case 0x09 | general |  |
 | e1-effect-10 | 1080:070a | Effect callback case 0x0a | stub | 1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |

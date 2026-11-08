@@ -576,26 +576,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x01 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -609,26 +609,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x02 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -642,26 +642,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x03 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x03 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -675,26 +675,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x04 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x04 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -708,26 +708,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x05 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x05 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -741,26 +741,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x06 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x06 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
@@ -774,26 +774,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-equipment"
       ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-effect-1-7-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x07 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "9b8ee9f",
       "knownDivergences": [
-        "Immediate equipment activation and reversal now use the recovered 1080:118e arithmetic/message/attribute behavior; turn-driver differential covers both directions. Other 1080:070a caller modes and producer combinations remain open."
+        "Native and managed dispatcher case 0x07 match player expiry and equipment add/remove, including held-out signed-word and attribute-flag inputs. Factory/equipment producer reachability remains tracked under e1-equipment."
       ]
     },
     {
