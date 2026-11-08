@@ -250,7 +250,7 @@
         "Determine semantics and provenance of Episode I timed queue records outside callback types0x20 and0x90, including externally authored or loaded records."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3af832d",
       "knownDivergences": [
         "Native-generated ordinary-turn producers observed at 1090:224c and 1088:0b70 insert supported type32 records; unknown record callbacks remain atomically refused."
       ]

@@ -194,7 +194,7 @@
         "Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3af832d",
       "knownDivergences": [
         "Shared type0x20 damage insertion/ticking is used for recovered C2 poison and trap paths; unknown callback types refuse before mutation."
       ]
