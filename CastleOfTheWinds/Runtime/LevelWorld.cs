@@ -865,13 +865,7 @@ internal sealed class LevelWorld
         return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
     }
     string? ApplyLevitationSpell(ushort duration)
-    {
-        var change = ResistanceEffectRules.Change(11, unchecked((short)Word(0x492e)), 1, 1,
-            CombatDataRecovery.ReadResistanceMessages(image));
-        ItemStore.Put(Data, 0x492e, unchecked((ushort)change.Value));
-        PlayerExpiryQueue.InsertLevitation(Data, items, duration);
-        return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
-    }
+        => PlayerExpiryQueue.ApplyLevitationSpell(Data, items, image, duration);
     internal string ApplyResistancePotion(ushort type)
         => ApplyResistance(type, 1, 30, 1);
     internal string ApplyResistanceScroll(ushort type)

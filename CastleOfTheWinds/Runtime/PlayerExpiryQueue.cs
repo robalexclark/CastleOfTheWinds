@@ -123,6 +123,14 @@ internal static class PlayerExpiryQueue
         }
         return false;
     }
+    internal static string? ApplyLevitationSpell(byte[] data, ItemStore items, NeImage image, ushort duration, ushort messageMode = 1)
+    {
+        var change = ResistanceEffectRules.Change(11, unchecked((short)ItemStore.Word(data, 0x492e)), 1, messageMode,
+            CombatDataRecovery.ReadResistanceMessages(image));
+        ItemStore.Put(data, 0x492e, unchecked((ushort)change.Value));
+        InsertLevitation(data, items, duration);
+        return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
+    }
     internal static ushort BeginRuneOfReturn(byte[] data, ItemStore items, ref uint random)
     {
         if (PlayerCarries(data, items, 9, 8)) return 0x402;

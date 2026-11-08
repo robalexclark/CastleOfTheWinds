@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "world-effect-0x69-index-0x0b-levitation",
+  "reservedAfterCommit": "70547ab",
+  "status": "validated",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "effect-69-index-0b-first-resistance-change",
+      "elapsed": 600,
+      "playerLevel": 0,
+      "initialLevitationResistance": 0
+    },
+    {
+      "id": "effect-69-index-0b-resistance-wrap-level-three",
+      "elapsed": 600,
+      "playerLevel": 3,
+      "initialLevitationResistance": 32767
+    }
+  ],
+  "coverageTarget": "Compare native and managed world callback 0x69 index0x0b across different player levels and resistance boundaries, including player-expiry queue records, world-effect state, messages and ordered RNG.",
+  "reservedBeforeDifferential": true,
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 2,
+    "orderedRandomDraws": 96,
+    "result": "Native and managed match levitation resistance, native notification, type62 expiry tuple, logical records and RNG across zero-resistance and signed-word wrap inputs."
+  }
+}

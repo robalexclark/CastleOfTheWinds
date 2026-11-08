@@ -26,8 +26,8 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 9 or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e)) ||
-            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 9 or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e)))
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 9 or 0x0b or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e)) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 9 or 0x0b or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         return (current, pending);
     }
@@ -55,15 +55,15 @@ internal static class WorldEffectQueue
         Func<bool, string>? revealMap = null, Action? revealObjects = null)
     {
         var (current, pending) = Read(data, items, awardNextLevel is not null);
-        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 9 or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e))
+        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 9 or 0x0b or 0x0c or 0x0e or 0x1a or 0x1b or 0x1e))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if (revealMap is null && (current.Remaining != 0 && current.Type == 0x3a || pending.Any(effect => effect.Type == 0x3a)))
             throw new NotSupportedException("World map reveal requires an active level handler."); // recovery-guard: e1-world-expiry
         if (revealObjects is null && (current.Remaining != 0 && (current.Type == 0x5c || current.Type == 0x69 && current.Parameter == 1) ||
             pending.Any(effect => effect.Type == 0x5c || effect.Type == 0x69 && effect.Parameter == 1)))
             throw new NotSupportedException("World object reveal requires an active level handler."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && (current.Type == 0x7e || current.Type == 0x69 && current.Parameter == 0x1a) ||
-             pending.Any(effect => effect.Type == 0x7e || effect.Type == 0x69 && effect.Parameter == 0x1a)))
+        if ((current.Remaining != 0 && (current.Type == 0x7e || current.Type == 0x69 && current.Parameter is 0x0b or 0x1a) ||
+             pending.Any(effect => effect.Type == 0x7e || effect.Type == 0x69 && effect.Parameter is 0x0b or 0x1a)))
             PlayerExpiryQueue.RequireSupported(data, items);
         if ((current.Remaining != 0 && (current.Type == 0x78 || current.Type == 0x69 && current.Parameter == 0x0c) ||
              resumeAtCurrent && current.Type == 0x69 && current.Parameter == 0x0c ||
@@ -101,6 +101,12 @@ internal static class WorldEffectQueue
                     _ => effect
                 };
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
+            if (effect.Type == 0x69 && effect.Parameter == 0x0b)
+            {
+                string? notice = PlayerExpiryQueue.ApplyLevitationSpell(data, items, image, 15, messageMode: 0);
+                if (notice is not null) messages.Add(notice);
+                return;
+            }
             if (effect.Type == 0x7e)
             {
                 uint random = ItemStore.Read32(data, 0x4eb2);

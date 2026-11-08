@@ -2215,7 +2215,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_effect_69_index_09_reveals_traps(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-09-held-out-reservation.json').read_text())
-        self.assertEqual(reservation['status'], 'reserved')
+        self.assertEqual(reservation['status'], 'validated')
         source = self.traces[0]['before']; draws = 0
         for case in reservation['cases']:
             with self.subTest(case=case['id']):
@@ -2230,6 +2230,29 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
                 self.assertIn('trap', ' '.join(native['messages']).lower())
         print(f"PASS held-out world-effect 0x69/index9: {len(reservation['cases'])} RNG states, {draws} ordered RNG draws.")
+
+    def test_world_effect_69_index_0b_applies_levitation(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0b-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        source = self.traces[0]['before']; draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x4d04, case['playerLevel'])
+                struct.pack_into('<h', data, 0x492e, case['initialLevitationResistance'])
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 0x0b, 0, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)))
+                draws += len(native['randomDraws'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                expected_resistance = ((case['initialLevitationResistance'] + 1 + 0x8000) & 0xffff) - 0x8000
+                self.assertEqual(struct.unpack_from('<h', after, 0x492e)[0], expected_resistance)
+                duration, effect_type = struct.unpack_from('<HH', after, 0x4e1e)
+                self.assertEqual((duration, effect_type), (15, 62))
+                self.assertTrue(native['messages'])
+        print(f"PASS held-out world-effect 0x69/index0b: {len(reservation['cases'])} levitation strata, {draws} ordered RNG draws.")
 
     def test_world_effect_69_index_0c_clears_timed_poison(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-0c-held-out-reservation.json').read_text())
