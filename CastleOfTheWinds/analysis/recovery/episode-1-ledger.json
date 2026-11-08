@@ -3793,7 +3793,7 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1058_12e2-FUN_1058_12e2.c",
         "evidence/ghidra/episode-1-timed-effects/1058_14f8-FUN_1058_14f8.c",
-        "evidence/ghidra/episode-1-timed-effects/1058_155c-FUN_1058_155c.c",
+        "evidence/ghidra/episode-1-life-drain/1058_155c-FUN_1058_155c.c",
         "Game/ExperienceRules.cs",
         "analysis/recovery/episode-1-effect-6a-held-out-reservation.json"
       ],
@@ -3802,7 +3802,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "1a3fb48",
       "knownDivergences": [
         "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
         "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated."
