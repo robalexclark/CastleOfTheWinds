@@ -411,7 +411,7 @@
         "1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending",
+      "lastVerifiedCommit": "4c81129",
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
