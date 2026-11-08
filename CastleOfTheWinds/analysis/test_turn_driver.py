@@ -394,10 +394,8 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         native, managed = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)),
                                        allowed_freed_records={str(actor_map_handle)})
-        self.assertEqual(native['randomDraws'][0]['bound'], 3)
+        self.assertEqual([draw['bound'] for draw in native['randomDraws']], [3, 40, 48, 40, 48])
         self.assertEqual(native['randomDraws'][0]['value'], 0)
-        location_draws = [draw for draw in native['randomDraws'] if draw['bound'] in (40, 48)]
-        self.assertGreater(len(location_draws), 0)
         native_data = bytes.fromhex(native['state']['data'])
         self.assertEqual(struct.unpack_from('<H', native_data, 0x4960)[0], actor_map_handle)
         self.assertNotEqual(native['state']['records'][str(actor_map_handle)], bytes(8).hex())
