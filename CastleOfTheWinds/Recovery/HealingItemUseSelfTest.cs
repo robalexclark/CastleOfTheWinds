@@ -1089,6 +1089,19 @@ public static class HealingItemUseSelfTest
             used.Bag.Single(entry => entry.Handle == duplicate).Name == "Distillation of Invisibility";
         if (!sessionMatches) throw new InvalidDataException("Opening session Potion of Invisibility differs from native state, identification, time or consumption.");
 
+        byte[] propertyVariant = item.ToArray(); Array.Resize(ref propertyVariant, 52);
+        BinaryPrimitives.WriteUInt32LittleEndian(propertyVariant.AsSpan(2), 0x12345678);
+        propertyVariant[9] = 3; propertyVariant[10] = 0x42; propertyVariant[51] = 0xa5;
+        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45]);
+        ushort variantHandle = AttachItem(variantSession, image, propertyVariant);
+        var variantBefore = variantSession.Snapshot(); uint variantRandom = ItemStore.Read32(variantSession.Data, 0x4eb2);
+        var variantUsed = variantSession.Use(variantHandle);
+        if (!variantBefore.Bag.Single(entry => entry.Handle == variantHandle).CanUse || variantUsed.Message != "" ||
+            !variantUsed.Bag.All(entry => entry.Handle != variantHandle) || variantSession.ItemRecords.ContainsKey(variantHandle) ||
+            variantUsed.Clock - variantBefore.Clock != 100 || ItemStore.Read32(variantSession.Data, 0x4eb2) != variantRandom ||
+            !variantSession.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("invisibilityExpiry").GetProperty("currentBefore").GetString()!)))
+            throw new InvalidDataException("Property-equivalent Potion of Invisibility did not apply and consume its two effect records.");
+
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
         if (InvisibilityPotionRules.Matches(malformed)) throw new InvalidDataException("Modified Invisibility potion record was admitted.");
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();

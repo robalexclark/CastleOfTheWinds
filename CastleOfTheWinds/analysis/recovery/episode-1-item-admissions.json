@@ -1,12 +1,6 @@
 {
-  "scope": "Episode I item record comparisons in the session and invisibility rule; not a full production admission audit.",
+  "scope": "Remaining Episode I item record comparisons in the session; not a full production admission audit.",
   "rows": [
-    {
-      "path": "Game/InvisibilityPotionRules.cs",
-      "statement": "public static bool Matches(ReadOnlySpan<byte> item) => item.SequenceEqual(Record);",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
     {
       "path": "Runtime/OpeningGameSession.cs",
       "statement": "if (item.SequenceEqual(expected)) return true;",

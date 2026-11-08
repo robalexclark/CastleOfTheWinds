@@ -465,7 +465,8 @@
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
-        "The scoped item audit records direct, named-array and factory-record equality tests in OpeningGameSession and InvisibilityPotionRules; it does not cover other production paths or property-based admissions.",
+        "The scoped item audit records remaining whole-record comparisons in OpeningGameSession; it does not cover other production paths or property-based admissions.",
+        "Potion of Invisibility use now matches kind/subtype and its two recovered type0x47 effect records, allowing item value, knowledge, and valid effect-storage capacity to vary. The managed public-session regression checks a widened record and changed unused storage; altered-record native differential remains unverified.",
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
         "Ending confirmation now uses the command checkpoint. A deliberately unsupported kind-21 item tests rollback when response naming refuses after completion state changes; this is a refusal test, not native item-kind coverage.",
         "Water potion use now accepts the factory kind1/subtype0 payload when its original empty-effect fields match, independent of the item knowledge byte; remaining exact-record item-use branches remain captured-only.",
