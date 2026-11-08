@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "custom-creature-due-gating",
+  "reservedAfterCommit": "9e72830",
+  "status": "reserved-not-run",
+  "cases": [
+    {
+      "id": "custom-due-01",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 4283847520,
+      "due": false
+    },
+    {
+      "id": "custom-due-02",
+      "handler": "glob",
+      "traceIndex": 0,
+      "seed": 1756453661,
+      "due": true
+    },
+    {
+      "id": "custom-due-03",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 2464821277,
+      "due": false
+    },
+    {
+      "id": "custom-due-04",
+      "handler": "gruesome-troll",
+      "traceIndex": 0,
+      "seed": 2979931596,
+      "due": true
+    },
+    {
+      "id": "custom-due-05",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 2247566845,
+      "due": false
+    },
+    {
+      "id": "custom-due-06",
+      "handler": "giant-bat",
+      "traceIndex": 0,
+      "seed": 376613692,
+      "due": true
+    },
+    {
+      "id": "custom-due-07",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 361480839,
+      "due": false
+    },
+    {
+      "id": "custom-due-08",
+      "handler": "manticore",
+      "traceIndex": 0,
+      "seed": 2770768429,
+      "due": true
+    }
+  ],
+  "policy": "Do not use these handler/due/seed combinations to tune the turn rules. If a native/managed mismatch occurs, retire the failed case and reserve a replacement before changing gameplay code.",
+  "inputDefinition": "Existing native before-state for trace index0 for each custom handler; vary only the RNG seed, set the actor active, and set its next-action clock to either the current clock (due at the advanced tick) or the advanced clock (not due).",
+  "coverageTarget": "All four custom turn wrappers, both due and not-due at elapsed1, compare complete gameplay state, logical records, messages and ordered RNG draws across eight distinct reserved seeds.",
+  "limitations": [
+    "Map and actor records provide existing native-captured valid scaffolding; only RNG seed, active bit and due timestamp vary. Other wake, range, sight and time combinations remain open."
+  ]
+}
