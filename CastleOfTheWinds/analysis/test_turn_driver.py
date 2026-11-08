@@ -334,6 +334,36 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertNotEqual((after[23], after[22]), (actor[23], actor[22]))
         print(f'PASS held-out Thief escape: 12 seed variants and two reserved wall-topology states, {random_draws} ordered RNG draws, native gameplay/heap/message parity.')
 
+    def test_reserved_thief_escape_new_topologies_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'reserved-not-run')
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])
+        random_draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                left, top, right, bottom = case['blockedRectangle']
+                actor = bytes.fromhex(state['records'][str(trace['actor'])])
+                protected = {(data[0x4d1d], data[0x4d1c]), (actor[23], actor[22])}
+                changed = 0
+                for y in range(top, bottom + 1):
+                    for x in range(left, right + 1):
+                        if x >= 48 or y >= 40 or (x, y) in protected:
+                            continue
+                        cell = 0xce2 + (y * 64 + x) * 3
+                        if data[cell + 2] == 0:
+                            data[cell:cell + 2] = b'\x05\x00'
+                            changed += 1
+                self.assertGreater(changed, 0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+                random_draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 2)
+        print(f'PASS held-out Thief escape north/south topology: two reserved cases, {random_draws} ordered RNG draws, native gameplay/heap/message parity.')
+
     def test_reserved_thief_nested_inventory_orders_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-inventory-order-held-out-reservation.json').read_text())
         trace = next(item for item in self.thief_traces if item['scenario']['name'] == reservation['sourceScenario'])

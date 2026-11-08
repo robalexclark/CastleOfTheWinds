@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "thief-escape-placement",
+  "reservedAfterCommit": "c7566a9",
+  "status": "reserved-not-run",
+  "sourceScenario": "escape-and-arm-cooldown",
+  "inputDefinition": "Use the existing native before-state, set DS:4eb2 to the reserved seed, and turn object-free cells in the reserved north/south map rectangle into ordinary wall terrain. Preserve occupied cells, the Thief tile and the player tile.",
+  "coverageTarget": "Compare complete gameplay state, logical records, messages and ordered RNG draws for two held-out map topology variants covering the north and south halves of the existing valid floor.",
+  "cases": [
+    { "id": "thief-escape-north-wall", "seed": 1985229328, "blockedRectangle": [0, 0, 39, 18] },
+    { "id": "thief-escape-south-wall", "seed": 324508639, "blockedRectangle": [0, 21, 39, 39] }
+  ]
+}
