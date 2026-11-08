@@ -101,6 +101,27 @@ def validate_custom_handler_reservation(reservation):
                 result.get('validatedByCommit'), 'Held-out custom-handler validation result is incomplete')
 
 
+def validate_thief_escape_reservation(reservation):
+    cases = reservation.get('cases', [])
+    seeds = [case.get('seed') for case in cases]
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'thief-escape-placement' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('sourceScenario') == 'escape-and-arm-cooldown' and
+            len(cases) == 12, 'Invalid held-out Thief escape corpus')
+    require(all(case.get('id') for case in cases) and len({case['id'] for case in cases}) == len(cases) and
+            all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == len(cases),
+            'Held-out Thief escape corpus needs unique IDs and unsigned seeds')
+    require(reservation.get('coverageTarget') and reservation.get('inputDefinition'),
+            'Held-out Thief escape corpus lacks a defined comparison target')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and
+                result.get('casesPassed') == len(cases) and type(result.get('randomDraws')) is int and
+                result['randomDraws'] > 0 and result.get('validatedByCommit'),
+                'Held-out Thief escape validation result is incomplete')
+
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -202,15 +223,22 @@ def main(write=False):
     validate_melee_reservation(melee_reservation)
     custom_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-handler-held-out-reservation.json').read_text())
     validate_custom_handler_reservation(custom_reservation)
+    thief_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
+    validate_thief_escape_reservation(thief_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
             {case['seed'] for case in melee_reservation['cases']}.isdisjoint(case['seed'] for case in custom_reservation['cases']),
             'Custom-handler held-out seeds overlap another corpus')
+    reserved_corpora = [reservation['seeds'], [case['seed'] for case in melee_reservation['cases']],
+                        [case['seed'] for case in custom_reservation['cases']]]
+    require(all(set(seeds).isdisjoint(case['seed'] for case in thief_reservation['cases']) for seeds in reserved_corpora),
+            'Thief escape held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
     validate_reserved_literals(reservation['seeds'], sources)
     validate_reserved_literals([case['seed'] for case in melee_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in custom_reservation['cases']], sources)
+    validate_reserved_literals([case['seed'] for case in thief_reservation['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

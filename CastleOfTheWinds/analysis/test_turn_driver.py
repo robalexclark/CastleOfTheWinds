@@ -107,6 +107,20 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_reserved_thief_escape_seeds_match_native_scheduler(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
+        self.assertEqual(len(reservation['cases']), 12)
+        trace = next(item for item in self.thief_traces
+                     if item['scenario']['name'] == reservation['sourceScenario'])
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], seed=case['seed']):
+                state = dict(trace['before'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
+                self.assertGreater(len(native['randomDraws']), 0)
+
     def test_custom_creature_handler_traces_run_through_native_and_managed_scheduler(self):
         paths = ('entity-glob-handler-episode-1.json.gz', 'entity-gruesome-troll-episode-1.json.gz',
                  'entity-giant-bat-episode-1.json.gz', 'entity-manticore-episode-1.json.gz')

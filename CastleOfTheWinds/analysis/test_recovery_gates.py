@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
-from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals
+from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
@@ -82,6 +82,20 @@ class RecoveryGatesTest(unittest.TestCase):
             else: bad['status'] = 'passed'
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_custom_handler_reservation(bad)
+
+    def test_thief_escape_reservation_rejects_duplicate_seeds_and_incomplete_results(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
+        validate_thief_escape_reservation(reservation)
+        bad = copy.deepcopy(reservation)
+        bad['cases'][1]['seed'] = bad['cases'][0]['seed']
+        with self.assertRaises(ValueError):
+            validate_thief_escape_reservation(bad)
+        bad = copy.deepcopy(reservation)
+        bad['status'] = 'validated'
+        bad['validation'] = {'status': 'all-gameplay-comparisons-match', 'casesPassed': 11,
+                             'randomDraws': 1, 'validatedByCommit': 'deadbee'}
+        with self.assertRaises(ValueError):
+            validate_thief_escape_reservation(bad)
 
     def test_reserved_seed_literals_are_rejected_in_development_sources(self):
         seed = 0x1234abcd
