@@ -2649,6 +2649,48 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
         print('PASS actor-present near-wrap with awake default handlers due after target: managed no-op fast-forward and clock rebase.')
 
+    def test_actor_present_near_wrap_inactive_custom_fallthrough_matches_native(self):
+        fixtures = {'Giant Bat': 'entity-giant-bat-episode-1.json.gz',
+                    'Hrungnir': 'entity-hrungnir-episode-1.json.gz'}
+        for name, filename in fixtures.items():
+            with self.subTest(handler=name):
+                traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                trace = next(t for t in traces if t.get('activity', 0) == 0)
+                state = dict(trace['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                actor_id = trace['actor']
+                roster = bytearray.fromhex(state['records'][str(registry)])
+                struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
+                struct.pack_into('<H', roster, 4, actor_id)
+                state['records'][str(registry)] = roster.hex()
+                actor = bytearray.fromhex(state['records'][str(actor_id)])
+                actor[10] |= 1
+                struct.pack_into('<I', actor, 14, 0xffffffff)
+                state['records'][str(actor_id)] = actor.hex()
+                struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
+                data[0x4eb6] = 1
+                height, width = struct.unpack_from('<HH', data, 0x480)
+                radius = struct.unpack_from('<H', data, 0x4d20)[0]
+                object_words = [0] * 256
+                for index in range(1, 256):
+                    handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                    if handle:
+                        object_words[index] = struct.unpack_from('<H', bytes.fromhex(state['records'][str(handle)]), 0)[0]
+                indices = [data[0xce4 + i * 3] for i in range(height * 64)]
+                safe = next(((x, y) for y in range(height) for x in range(width)
+                             if not any(indices[yy * 64 + xx] and object_words[indices[yy * 64 + xx]]
+                                        for yy in range(max(0, y - radius), min(height, y + radius + 1))
+                                        for xx in range(max(0, x - radius), min(width, x + radius + 1)))), None)
+                self.assertIsNotNone(safe)
+                data[0x4d1d], data[0x4d1c] = safe
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=True)))
+                self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 2)
+                self.assertEqual(native['randomDraws'], [])
+        print('PASS inactive Giant Bat and Hrungnir near-wrap callbacks: native and managed fallthrough match at target.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
