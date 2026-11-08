@@ -3,11 +3,20 @@
   "episode": 1,
   "operation": "thief-escape-placement",
   "reservedAfterCommit": "ff41840",
-  "status": "retired-needs-replacement",
+  "status": "reserved-not-run",
   "sourceScenario": "escape-and-arm-cooldown",
-  "inputDefinition": "Use the existing native before-state and seed below. On the 48x40 floor, set every cell to wall terrain with no map-object index except the Thief origin, player tile and reserved landing cell; preserve the Thief origin object record and make the player and landing tiles terrain1. The landing cell is Manhattan distance greater than10 from the Thief.",
-  "coverageTarget": "Force all nine native distance-limited escape attempts to select the sole remote landing tile, then exercise the unfiltered fallback scan. Compare gameplay data, logical records, messages and RNG draw order.",
-  "cases": [],
+  "inputDefinition": "Use the existing native before-state and seed below. On the 48x40 floor, set every cell to wall terrain with no map-object index except the Thief origin, player tile and reserved near landing cell; preserve the Thief origin object record and make the player and landing tiles terrain1. The sole unoccupied landing cell is within ten cells of the Thief, so each distance-limited attempt rejects it and the ninth failure invokes the unfiltered fallback scan.",
+  "coverageTarget": "Force all nine native distance-limited escape attempts to reject the sole nearby landing tile, then exercise the unfiltered fallback scan. Compare gameplay data, logical records, messages and RNG draw order.",
+  "cases": [
+    {
+      "id": "thief-escape-nine-near-retries-then-fallback",
+      "seed": 610839776,
+      "landingCell": [
+        25,
+        19
+      ]
+    }
+  ],
   "retiredInputs": [
     {
       "id": "thief-escape-nine-retries-then-fallback-seed-missed-escape",
