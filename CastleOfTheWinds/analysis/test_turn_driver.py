@@ -2919,7 +2919,9 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 3, 0, 0)
                 state['data'] = data.hex()
                 result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
-                self.assertIn('World-effect target mode transition from the current phase needs recovery', result['unsupported'])
+                expected = ('World-effect target mode transition from the current phase needs recovery' if phase == 0 else
+                            'Phase-two target transition requires closing the active merchant at the current tile.')
+                self.assertIn(expected, result['unsupported'])
                 self.assertEqual(result['state'], state)
 
     def test_world_effect_69_target_from_phase_03_restores_view(self):
