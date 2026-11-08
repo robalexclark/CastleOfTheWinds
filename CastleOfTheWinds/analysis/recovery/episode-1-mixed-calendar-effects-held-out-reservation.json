@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "scheduler rollover with due creature, fast/slow effects, player expiry and world expiry",
   "reservedAfterCommit": "d1c8c73",
-  "status": "reserved",
+  "status": "validated",
   "seeds": [
     338213412,
     987612374,
@@ -102,5 +102,13 @@
   },
   "coverageTarget": "Compare full gameplay data, logical records, actor deadlines, simultaneous fast and slow damage queue expiry, player shield expiry, world fastness expiry, calendar midnight rollover, RNG draw order and messages across both floors and all difficulties.",
   "reservedBeforeDifferential": true,
-  "comparisonExclusions": []
+  "comparisonExclusions": [],
+  "sourceTrace": "native procedural dungeon constructor inputs reserved in this file; differential uses each native setup state",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 8,
+    "orderedRandomDraws": 58,
+    "test": "analysis/test_turn_driver.py::test_reserved_mixed_calendar_effects_and_due_creature_match_native",
+    "comparison": "Gameplay data, logical records, RNG order, messages, due actor deadlines, fast/slow timed effects, player shield expiry, world fastness expiry and midnight calendar match native across floors3/4 and difficulties0-3."
+  }
 }

@@ -36,7 +36,8 @@
         "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm",
         "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
-        "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json"
+        "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -79,7 +80,8 @@
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
         "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
         "A separately reserved twelve-case clock-rebase corpus covers all floor3-5/difficulty0-3 strata and three builds, comparing complete gameplay state, logical records, messages and RNG across the 0x1000 normalization branch. All12 pass; the case has no actor turns or RNG draws and does not establish ordinary midnight or long-campaign clock behavior.",
-        "A separate eight-case reserved corpus places one creature due at the rollover target on floors3/4 across every difficulty/build. Native and managed full state, records, messages, actor clock catch-up, calendar callbacks and 51 ordered RNG draws match. Other mixed callback and arbitrary actor-deadline combinations remain open."
+        "A separate eight-case reserved corpus places one creature due at the rollover target on floors3/4 across every difficulty/build. Native and managed full state, records, messages, actor clock catch-up, calendar callbacks and 51 ordered RNG draws match. Other mixed callback and arbitrary actor-deadline combinations remain open.",
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
       ]
     },
     {
@@ -111,7 +113,8 @@
         "analysis/recovery/episode-1-custom-sensory-held-out-reservation.json",
         "analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
-        "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json"
+        "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -137,7 +140,8 @@
         "A four-case reserved sensory corpus passes for Glob waking, wounded Gruesome Troll timer healing, sleeping Giant Bat wake, and blocked-sight Manticore. Native and managed full gameplay state, records, messages and 24 ordered RNG draws match. Captured maps and actor records remain scaffolding; broader arbitrary due/wake/range/sight/time combinations and other dispatch targets remain open.",
         "A four-case held-out Manticore viewport corpus passes two outside-range controls and two adjacent off-viewport inputs with bit0x80 set; one reserved seed reaches tailspikes. Full gameplay state, logical records, messages and 16 ordered RNG draws match native. Broader custom-handler combinations remain open.",
         "Due actor execution at actual midnight/day-byte rollover is covered in eight reserved floor/difficulty/build strata; other creature/calendar interleavings remain open.",
-        "A four-case held-out Gruesome Troll timer boundary matrix matches native across zero-timer arming, an unsigned future deadline, and due healing on both sides of low-word rollover. Ten ordered RNG draws and complete gameplay/heap state match. The player action advances clock FFF0 to FFF1 before the timer is armed, yielding deadline 0005; the broader custom-handler matrix remains open."
+        "A four-case held-out Gruesome Troll timer boundary matrix matches native across zero-timer arming, an unsigned future deadline, and due healing on both sides of low-word rollover. Ten ordered RNG draws and complete gameplay/heap state match. The player action advances clock FFF0 to FFF1 before the timer is armed, yielding deadline 0005; the broader custom-handler matrix remains open.",
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
       ]
     },
     {
@@ -210,7 +214,8 @@
         "analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json",
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
-        "analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json"
+        "analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json",
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
       "owningTests": [
         "TimedEffectSelfTest",
@@ -225,7 +230,8 @@
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
         "Held-out creature-melee continuation verifies native and managed insertion of one slow type32 record and its expiration through a 600-unit scheduler advance; both preserve player health in this case. This does not prove all producer combinations.",
-        "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation."
+        "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation.",
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
       ]
     },
     {
@@ -288,7 +294,8 @@
         "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
         "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c",
         "evidence/ghidra/episode-1-scroll-mapping/10a8_2f12-FUN_10a8_2f12.c",
-        "Runtime/PlayerExpiryQueue.cs"
+        "Runtime/PlayerExpiryQueue.cs",
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
       "owningTests": [
         "ShieldQueueSelfTest",
@@ -318,7 +325,8 @@
         "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
         "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; development boundary matrices and held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
         "Player expiry type0x0a now updates health/max-health and synchronizes scheduler vitals before subsequent calendar callbacks; native differential covers signed words and modifier flags.",
-        "Player expiry cases0x0b and0x0c now apply attack-stat and mana/max-mana updates with native messages; scheduler vitals are re-read before subsequent callbacks."
+        "Player expiry cases0x0b and0x0c now apply attack-stat and mana/max-mana updates with native messages; scheduler vitals are re-read before subsequent callbacks.",
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
       ]
     },
     {
@@ -392,7 +400,8 @@
         "evidence/ghidra/episode-1-starter-casting/10a8_13a4-FUN_10a8_13a4.c",
         "analysis/recovery/episode-1-effect-69-index-12-16-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-7c-held-out-reservation.json",
-        "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c"
+        "evidence/ghidra/episode-1-effect-7c-7d/1098_1190-FUN_1098_1190.c",
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -438,7 +447,8 @@
         "World callback index4 now routes through shared Phase Door destination planning for live and resumed floors; no-level-handler refusal is preflighted and atomic. Native GDI stock-selection bytes 0x4140-0x4143 remain a documented Tier C exclusion.",
         "World callback 0x69 index5 now executes the shared Shield cap, effect insertion, defense/message update and native animation RNG; queue producer reachability and failed GetDC behavior remain unverified.",
         "World callback 0x69 index8 now performs the shared Detect Monsters resistance change and type93 expiry insertion; queued world-effect promotion and cached-floor resume parity remain unverified.",
-        "World callback indices0x12..0x16 now apply five shared resistance spell callbacks with native animation RNG and expiry timers; queued promotion and cached-floor resume are unverified."
+        "World callback indices0x12..0x16 now apply five shared resistance spell callbacks with native animation RNG and expiry timers; queued promotion and cached-floor resume are unverified.",
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
       ]
     },
     {

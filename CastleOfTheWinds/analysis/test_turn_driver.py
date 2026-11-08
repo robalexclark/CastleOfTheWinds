@@ -357,6 +357,51 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 8)
         print(f"PASS held-out calendar rollover with due creature: 8 floor/difficulty/build strata, {draws} ordered RNG draws.")
 
+    def test_reserved_mixed_calendar_effects_and_due_creature_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json').read_text())
+        builds = {build['name']: build['attributes'] for build in reservation['builds']}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                setup = step(dict(operation='construct-dungeon', input=dict(seed=case['seed'], floor=case['floor'],
+                    difficulty=case['difficulty'], attributes=builds[case['build']], purchases=0,
+                    purpose='held-out-validation')))
+                self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+                state = setup['state']; state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                actor_list = bytes.fromhex(state['records'][str(registry)])
+                count = struct.unpack_from('<H', actor_list, 0)[0]
+                self.assertGreater(count, 0)
+                clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+                target = (clock + 10000) & 0xffffffff
+                due_actor = struct.unpack_from('<H', actor_list, 4)[0]
+                for i in range(count):
+                    actor = struct.unpack_from('<H', actor_list, 4 + i * 2)[0]
+                    raw = bytearray.fromhex(state['records'][str(actor)])
+                    struct.pack_into('<I', raw, 14, (target - 1) & 0xffffffff if actor == due_actor else (target + 100) & 0xffffffff)
+                    state['records'][str(actor)] = raw.hex()
+                data[0x4c52:0x4c59] = bytes((255, 23, 5, 9, 11, 4, 9))
+                struct.pack_into('<5H', data, 0x4e1e, 1, 3, 0xfffa, 0, 0)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x40, 0xffff, 0x1234, 0xabcd)
+                fast, slow = state['nextHandle'], state['nextHandle'] + 2
+                state['nextHandle'] += 4
+                struct.pack_into('<HH', data, 0x506, fast, slow)
+                state['records'][str(fast)] = struct.pack('<HH5H', 1, 1, 1, 0x20, 2, 0, 0).hex()
+                state['records'][str(slow)] = struct.pack('<HH5H', 1, 1, 1, 0x20, 3, 0, 0).hex()
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=10000, stop=False)))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(tuple(after[0x4c52:0x4c59]), (0, 0, 1, 6, 7, 4, 9))
+                self.assertEqual(struct.unpack_from('<H', after, 0x504)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x506)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4e1e)[0], 0)
+                self.assertIn('You feel faster', '\n'.join(native['messages']))
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 8)
+        print(f"PASS held-out mixed calendar and effects: 8 floor/difficulty strata, {draws} ordered RNG draws.")
+
     def test_reserved_scheduler_clock_rebase_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
