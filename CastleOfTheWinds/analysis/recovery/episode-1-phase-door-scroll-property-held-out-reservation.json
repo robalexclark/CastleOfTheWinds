@@ -14,7 +14,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "839fed9",
     "result": "The native 1068:1522 trace accepted the reserved value. The public managed relocation session matched destination state, map, RNG, action time, identification and consumption; an altered effect parameter refused atomically."
   }
 }
