@@ -790,13 +790,13 @@
         "DungeonTrapDispatchSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x0d mode-1 direct removal/reversal semantics and its producer routes outside ordinary player-expiry mode-0 dispatch."
+        "Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x0d, then verify both native modes through public equip/unequip."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Ordinary player-expiry mode 0 is general: type 0x0d writes Arg1, Arg0 and Parameter to DS:0090, DS:0092 and DS:0094. Current and pending queue cases with varied words pass native differential checks.",
-        "Direct mode 1 resets the descriptor to 2d1+0 in native code; producer and caller integration for that reverse path is not implemented."
+        "Immediate equipment mode 1 resets the descriptor to 2d1+0 through EquipmentRules and is covered by native differential and public session tests. Producer reachability across native gear, slot and curse strata remains under e1-equipment."
       ]
     },
     {
@@ -831,16 +831,17 @@
         "evidence/ghidra/episode-1-equipment/oracle.json"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Integrate the native equipment effect-record interpreter for all reachable type 0x0e scheduled producer tuples; `OpeningGameSession` currently supports the immediate EquipmentRules path but not the complete 1068:134c/1422 scheduled record families."
+        "Inventory held-out 1068:134c/1422 gear, slot, curse and item-record strata that produce type 0x0e, then verify each reachable scheduled tuple through public equip/unequip."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Ordinary player-expiry mode 0 is general: it appends (Parameter, Arg0, Arg1) to DS:4d70 + count*6 and increments DS:4d26. Current and pending queue cases pass native differential checks across table counts and word boundaries.",
-        "Native mode 1 removal by Parameter is implemented for immediate equipment records by EquipmentRules; complete scheduled producer and item-record integration remains under e1-equipment."
+        "Native mode 1 removal by Parameter is implemented for immediate equipment records by EquipmentRules. Public session scheduled enqueue is verified for type 0x0e; full native producer strata remain under e1-equipment."
       ]
     },
     {
@@ -2113,15 +2114,16 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.asm"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x38 producer reachability outside the ordinary player-expiry queue is not yet inventoried."
+        "Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x38 and verify public session queue insertion."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Native ordinary expiry adds the callback parameter to DS:4d0e as a wrapping word and ignores Arg0/Arg1. Differential tests cover current and zero-relative-delay pending queue records, carry/wrap boundaries, varied ignored words, and the ordinary turn path. Other producer reachability is not yet inventoried."
+        "Native ordinary expiry adds the callback parameter to DS:4d0e as a wrapping word and ignores Arg0/Arg1. Differential tests cover current and zero-relative-delay pending queue records, carry/wrap boundaries, varied ignored words, and the ordinary turn path. Public session scheduled enqueue covers the current known type matrix; complete producer reachability remains under e1-equipment."
       ]
     },
     {
@@ -5626,12 +5628,12 @@
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Native equipment transfer for remaining gear kinds and immediate/scheduled effect types beyond kind5/type57 and the generalized scheduled type0x19/type0x1a callbacks."
+        "Inventory held-out native 1068:134c/1422 gear kinds, slots and curse states, then recover every reachable immediate effect handler and scheduled producer tuple through public equip/unequip."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "591a18a",
       "knownDivergences": [
-        "Kind5 subtype1 Amulet/type57 and scheduled effects0x19/0x1a are connected to public equip/remove flows. Remaining equipment kinds and immediate/scheduled effect families are not fully integrated."
+        "Public equip/remove now exercises immediate callback types0x0d,0x0e,0x19,0x1a,0x38,0x39 and0x3a in addition to type57; the scheduled expiry matrix is exercised through session flows. Native producer completeness across gear kinds, slots and curse states remains open."
       ]
     }
   ]

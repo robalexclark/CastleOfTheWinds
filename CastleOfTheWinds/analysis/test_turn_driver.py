@@ -978,6 +978,50 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), initial[0])
         self.assertEqual(native['nativeEffectDispatches'], [26])
 
+    def test_equipment_descriptor_and_defense_callbacks_match_native(self):
+        for subtract in (False, True):
+            state = dict(self.traces[0]['before'])
+            data = bytearray.fromhex(state['data'])
+            struct.pack_into('<HHH', data, 0x90, 2, 1, 0)
+            state['data'] = data.hex()
+            native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                input=dict(type=13, subtract=subtract, parameter=0x3210, arg0=0x2345, arg1=0x4567)))
+            after = bytes.fromhex(native['state']['data'])
+            self.assertEqual(struct.unpack_from('<HHH', after, 0x90), (2, 1, 0) if subtract else (0x4567, 0x2345, 0x3210))
+            self.assertEqual(native['nativeEffectDispatches'], [13])
+
+            state = dict(self.traces[0]['before'])
+            data = bytearray.fromhex(state['data'])
+            if subtract:
+                rows = ((0x1111, 0x2222, 0x3333), (0x4567, 0x8888, 0x9999), (0xaaaa, 0xbbbb, 0xcccc))
+                struct.pack_into('<H', data, 0x4d26, len(rows))
+                for i, row in enumerate(rows): struct.pack_into('<HHH', data, 0x4d70 + i * 6, *row)
+            else:
+                struct.pack_into('<H', data, 0x4d26, 2)
+                struct.pack_into('<HHH', data, 0x4d70, 0x1111, 0x2222, 0x3333)
+                struct.pack_into('<HHH', data, 0x4d76, 0xaaaa, 0xbbbb, 0xcccc)
+            state['data'] = data.hex()
+            native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                input=dict(type=14, subtract=subtract, parameter=0x4567, arg0=0x1357, arg1=0x2468)))
+            after = bytes.fromhex(native['state']['data'])
+            self.assertEqual(native['nativeEffectDispatches'], [14])
+            self.assertEqual(struct.unpack_from('<H', after, 0x4d26)[0], 3 if not subtract else 2)
+            if not subtract:
+                self.assertEqual(struct.unpack_from('<HHH', after, 0x4d7c), (0x4567, 0x1357, 0x2468))
+            else:
+                self.assertEqual(struct.unpack_from('<HHH', after, 0x4d70), (0x1111, 0x2222, 0x3333))
+                self.assertEqual(struct.unpack_from('<HHH', after, 0x4d76), (0xaaaa, 0xbbbb, 0xcccc))
+
+            state = dict(self.traces[0]['before'])
+            data = bytearray.fromhex(state['data'])
+            struct.pack_into('<H', data, 0x4d0e, 0xfff0)
+            state['data'] = data.hex()
+            native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                input=dict(type=56, subtract=subtract, parameter=0x0022, arg0=0, arg1=0)))
+            after = bytes.fromhex(native['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0], 0xffce if subtract else 0x0012)
+            self.assertEqual(native['nativeEffectDispatches'], [56])
+
     def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
         for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):
             for current_remaining in (0, 200, 700):

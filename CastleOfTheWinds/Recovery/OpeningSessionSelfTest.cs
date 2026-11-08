@@ -75,6 +75,7 @@ public static class OpeningSessionSelfTest
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
+        CheckImmediateEquipmentCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon by normal movement and survive a save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
@@ -145,7 +146,10 @@ public static class OpeningSessionSelfTest
     }
     static void CheckScheduledEquipmentExpiry(NeImage image)
     {
-        foreach (ushort effectType in new ushort[] { 25, 26 })
+        ushort[] scheduledTypes = [.. Enumerable.Range(1, 7).Select(value => (ushort)value), 10, 11, 12, 13, 14, 25, 26,
+            .. Enumerable.Range(35, 5).Select(value => (ushort)value), 56, 57, 58, 60, 61, 62, 63, 64,
+            70, 71, 72, 73, 92, 93, 95, 102, 127];
+        foreach (ushort effectType in scheduledTypes)
         {
             var session = new OpeningGameSession(image, [45, 45, 45, 45]);
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -154,7 +158,9 @@ public static class OpeningSessionSelfTest
             byte[] weapon = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
             weapon[8] = 3; weapon[9] &= 0xf9; weapon[10] = 1;
             ItemStore.Put(weapon, 12, (ushort)(0x8c00 | effectType)); ItemStore.Put(weapon, 14, 150 * 4);
-            ItemStore.Put(weapon, 16, 0x9876); ItemStore.Put(weapon, 18, 0x1234); ItemStore.Put(weapon, 20, 0xabcd);
+            ItemStore.Put(weapon, 16, effectType == 3 ? (ushort)0xfffa : effectType == 127 ? (ushort)0 : effectType == 102 ? (ushort)0xffff : (ushort)0x9876);
+            ItemStore.Put(weapon, 18, effectType is 102 or 127 ? (ushort)0 : (ushort)0x1234);
+            ItemStore.Put(weapon, 20, effectType is 102 or 127 ? (ushort)0 : (ushort)0xabcd);
             ushort handle = items.Allocate(weapon);
             Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare scheduled equipment test.");
             session.Equip(handle);
@@ -167,6 +173,40 @@ public static class OpeningSessionSelfTest
             Require(ItemStore.Word(pending, 0) == 1 && ItemStore.Word(pending, 6) == effectType &&
                 ItemStore.Word(session.Data, 0x4d26) == 0,
                 "Equipping and removing scheduled combat equipment did not preserve the second native expiry record.");
+        }
+    }
+    static void CheckImmediateEquipmentCallbacks(NeImage image)
+    {
+        foreach (ushort effectType in new ushort[] { 13, 14, 25, 26, 56 })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
+            uint random = 0;
+            byte[] accessory = EffectItemFactoryRules.Create(new(64, 1, 5, 3), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            accessory[8] = 3; accessory[9] &= 0xf9; accessory[10] = 1;
+            ItemStore.Put(accessory, 12, (ushort)(0xc00 | effectType));
+            ItemStore.Put(accessory, 16, effectType == 14 ? (ushort)0x48 : effectType == 56 ? (ushort)0x22 : (ushort)0x3210);
+            ItemStore.Put(accessory, 18, 0x1234); ItemStore.Put(accessory, 20, 0xabcd);
+            if (effectType == 56) ItemStore.Put(session.Data, 0x4d0e, 0x1357);
+            ushort handle = items.Allocate(accessory);
+            Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare immediate equipment test.");
+            session.Equip(handle);
+            if (effectType == 13)
+                Require(ItemStore.Word(session.Data, 0x90) == 0xabcd && ItemStore.Word(session.Data, 0x92) == 0x1234 && ItemStore.Word(session.Data, 0x94) == 0x3210,
+                    "Immediate attack descriptor equip differs from native.");
+            else if (effectType == 14)
+                Require(ItemStore.Word(session.Data, 0x4d26) == 1 && ItemStore.Word(session.Data, 0x4d70) == 0x48,
+                    "Immediate conditional combat row equip differs from native.");
+            else if (effectType == 25) Require(ItemStore.Word(session.Data, 0x4d26) == 3, "Immediate combat preset equip differs from native.");
+            else if (effectType == 26) Require(ItemStore.Word(session.Data, 0x4d26) == 1, "Immediate combat callback equip differs from native.");
+            else Require(ItemStore.Word(session.Data, 0x4d0e) == 0x1379, "Immediate defense delta equip differs from native.");
+            session.Unequip(10);
+            if (effectType == 13)
+                Require(ItemStore.Word(session.Data, 0x90) == 2 && ItemStore.Word(session.Data, 0x92) == 1 && ItemStore.Word(session.Data, 0x94) == 0,
+                    "Immediate attack descriptor removal differs from native.");
+            else if (effectType is 14 or 25 or 26) Require(ItemStore.Word(session.Data, 0x4d26) == 0, "Immediate combat bonus removal differs from native.");
+            else Require(ItemStore.Word(session.Data, 0x4d0e) == 0x1357, "Immediate defense delta removal differs from native.");
         }
     }
     static void CheckKnownWaterPotion(NeImage image)

@@ -27,8 +27,8 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-effect-10 | 1080:070a | Effect callback case 0x0a | stub | 1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-11 | 1080:070a | Effect callback case 0x0b | stub | 1080:070a case 0x0b direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-12 | 1080:070a | Effect callback case 0x0c | stub | 1080:070a case 0x0c direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-13 | 1080:070a | Effect callback case 0x0d | captured-only | 1080:070a case 0x0d mode-1 direct removal/reversal semantics and its producer routes outside ordinary player-expiry mode-0 dispatch. |
-| e1-effect-14 | 1080:070a | Effect callback case 0x0e | captured-only | Integrate the native equipment effect-record interpreter for all reachable type 0x0e scheduled producer tuples; `OpeningGameSession` currently supports the immediate EquipmentRules path but not the complete 1068:134c/1422 scheduled record families. |
+| e1-effect-13 | 1080:070a | Effect callback case 0x0d | captured-only | Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x0d, then verify both native modes through public equip/unequip. |
+| e1-effect-14 | 1080:070a | Effect callback case 0x0e | captured-only | Inventory held-out 1068:134c/1422 gear, slot, curse and item-record strata that produce type 0x0e, then verify each reachable scheduled tuple through public equip/unequip. |
 | e1-effect-15 | 1080:070a | Effect callback case 0x0f | general |  |
 | e1-effect-16 | 1080:070a | Effect callback case 0x10 | general |  |
 | e1-effect-17 | 1080:070a | Effect callback case 0x11 | general |  |
@@ -70,7 +70,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-effect-53 | 1080:070a | Effect callback case 0x35 | general |  |
 | e1-effect-54 | 1080:070a | Effect callback case 0x36 | general |  |
 | e1-effect-55 | 1080:070a | Effect callback case 0x37 | general |  |
-| e1-effect-56 | 1080:070a | Effect callback case 0x38 | captured-only | 1080:070a case 0x38 producer reachability outside the ordinary player-expiry queue is not yet inventoried. |
+| e1-effect-56 | 1080:070a | Effect callback case 0x38 | captured-only | Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x38 and verify public session queue insertion. |
 | e1-effect-57 | 1080:070a | Effect callback case 0x39 | general |  |
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
@@ -185,7 +185,7 @@ general: 115, captured-only: 24, stub: 19, not-started: 20
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter. |
-| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Native equipment transfer for remaining gear kinds and immediate/scheduled effect types beyond kind5/type57 and the generalized scheduled type0x19/type0x1a callbacks. |
+| e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Inventory held-out native 1068:134c/1422 gear kinds, slots and curse states, then recover every reachable immediate effect handler and scheduled producer tuple through public equip/unequip. |
 
 ## Episode 2
 
