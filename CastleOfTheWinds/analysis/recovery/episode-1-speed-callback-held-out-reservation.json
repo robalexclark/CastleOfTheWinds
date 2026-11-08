@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1080:070a speed and fastness callback modes 0x3c/0x40",
+  "reservedAfterCommit": "1721acc",
+  "status": "reserved",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    { "id": "speed-add-mode0-positive", "type": 60, "subtract": false, "parameter": 123, "arg0": 17767, "arg1": 35243 },
+    { "id": "speed-remove-mode1-positive", "type": 60, "subtract": true, "parameter": 123, "arg0": 17767, "arg1": 35243 },
+    { "id": "fastness-add-mode0-negative-word", "type": 64, "subtract": false, "parameter": 65413, "arg0": 4660, "arg1": 43981 },
+    { "id": "fastness-remove-mode1-negative-word", "type": 64, "subtract": true, "parameter": 65413, "arg0": 4660, "arg1": 43981 }
+  ],
+  "coverageTarget": "Compare direct native and managed equipment dispatcher modes for callbacks 0x3c and 0x40, including signed parameter interpretation, divisor updates, messages, RNG and heap state.",
+  "reservedBeforeDifferential": true,
+  "comparisonExclusions": []
+}
