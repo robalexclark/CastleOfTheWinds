@@ -24,6 +24,9 @@ internal static class WorldEffectQueue
         if ((current.Remaining != 0 && current.Type == 0x64 || pending.Any(effect => effect.Type == 0x64)) &&
             data[0xb6] != 0 && data[0x4eb6] == 1)
             throw new NotSupportedException("World health-recovery animation RNG and DOS-clock behavior need integration."); // recovery-guard: e1-effect-100
+        if ((current.Remaining != 0 && current.Type == 0x72 || pending.Any(effect => effect.Type == 0x72)) &&
+            data[0xb6] != 0 && data[0x4eb6] == 1)
+            throw new NotSupportedException("World mana-recovery animation RNG and DOS-clock behavior need integration."); // recovery-guard: e1-effect-114
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
         return (current, pending);
@@ -34,7 +37,7 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
-    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or >= 0x6e and <= 0x71 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x20 or 0x5f or 0x64 or 0x65 or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || IsNativeNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -96,6 +99,26 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x65)
             {
                 ItemStore.Put(data, 0x4934, 0);
+                return;
+            }
+            if (effect.Type == 0x72)
+            {
+                short maximum = unchecked((short)ItemStore.Word(data, 0x4d02));
+                if (maximum < 0)
+                {
+                    messages.Add(OriginalTextRecovery.Read(image, 0x3d4));
+                    return;
+                }
+                short percentage = unchecked((short)effect.Parameter);
+                short amount = unchecked((short)(unchecked((short)(maximum * percentage)) / 100));
+                short minimum = unchecked((short)effect.Arg0);
+                if (amount < minimum) amount = minimum;
+                short mana = unchecked((short)ItemStore.Word(data, 0x4d00));
+                if (mana < 0 && percentage == 100) amount = unchecked((short)(maximum - mana));
+                short recovered = unchecked((short)(mana + amount));
+                if (recovered > maximum) recovered = maximum;
+                ItemStore.Put(data, 0x4d00, unchecked((ushort)recovered));
+                messages.Add("You feel " + OriginalTextRecovery.Read(image, 0x3c8) + "!");
                 return;
             }
             if (effect.Type is >= 0x6e and <= 0x71)

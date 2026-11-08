@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 113, captured-only: 18, stub: 20, not-started: 27
+general: 113, captured-only: 18, stub: 21, not-started: 26
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ general: 113, captured-only: 18, stub: 20, not-started: 27
 | e1-effect-111 | 1080:070a | Effect callback case 0x6f | general |  |
 | e1-effect-112 | 1080:070a | Effect callback case 0x70 | general |  |
 | e1-effect-113 | 1080:070a | Effect callback case 0x71 | general |  |
-| e1-effect-114 | 1080:070a | Effect callback case 0x72 | not-started | 1080:070a case 0x72 -> 1080:0bee: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-114 | 1080:070a | Effect callback case 0x72 | stub | 1080:070a case 0x72 calls 10a8:2470; recover its DOS-clock/shared-RNG behavior when the active visible-window condition holds. |
 | e1-effect-115 | 1080:070a | Effect callback case 0x73 | general |  |
 | e1-effect-116 | 1080:070a | Effect callback case 0x74 | general |  |
 | e1-effect-117 | 1080:070a | Effect callback case 0x75 | general |  |

@@ -276,7 +276,8 @@
         "e1-effect-110",
         "e1-effect-111",
         "e1-effect-112",
-        "e1-effect-113"
+        "e1-effect-113",
+        "e1-effect-114"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-starter-targeting/1058_0bb0-FUN_1058_0bb0.asm",
@@ -3825,23 +3826,28 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
+      "status": "stub",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-timed-effects/1058_1320-FUN_1058_1320.c",
+        "evidence/ghidra/episode-1-timed-effects/10a8_2470-FUN_10a8_2470.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x72 -> 1080:0bee: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x72 calls 10a8:2470; recover its DOS-clock/shared-RNG behavior when the active visible-window condition holds."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "Outside the active visible-window animation mode, callback case 0x72 restores mana using the native wrapped 16-bit product, signed division by100, signed minimum, wrapped addition, max-mana clamp, and original message. Active animation states refuse atomically under the named e1-effect-114 guard."
       ]
     },
     {

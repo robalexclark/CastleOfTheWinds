@@ -380,6 +380,34 @@ class TurnDriverTest(unittest.TestCase):
                 native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4934)[0], 0)
 
+    def test_world_effect_72_restores_mana_with_native_signed_word_arithmetic(self):
+        cases = ((100, 30000, 1, 0), (100, 30000, 10, 0), (29990, 30000, 100, 0), (10000, 30000, 0xffff, 0),
+                 (0xffff, 4000, 100, 0), (1000, 5000, 0xffff, 0x8000),
+                 (1000, 30000, 0, 0x7fff), (50, 0xffff, 100, 0))
+        for mana, maximum, parameter, minimum in cases:
+            with self.subTest(mana=mana, maximum=maximum, parameter=parameter, minimum=minimum):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                data[0xb6] = 0
+                struct.pack_into('<HH', data, 0x4d00, mana, maximum)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x72, parameter, minimum, 0x9876)
+                state['data'] = data.hex()
+                self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+
+    def test_world_effect_72_visible_animation_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        data[0xb6], data[0x4eb6] = 1, 1
+        struct.pack_into('<HH', data, 0x4d00, 1000, 30000)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x72, 100, 40, 0)
+        state['data'] = data.hex()
+        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertIn('World mana-recovery animation RNG and DOS-clock behavior', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+        self.assertEqual(response['messages'], [])
+        self.assertEqual(response['evidenceReads'], [])
+
     def test_world_effects_6e_through_71_restore_negative_attribute_modifiers(self):
         for effect_type in range(0x6e, 0x72):
             attribute = effect_type - 0x6e
