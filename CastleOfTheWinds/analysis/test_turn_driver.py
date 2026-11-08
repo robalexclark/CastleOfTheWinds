@@ -36,6 +36,7 @@ class TurnDriverTest(unittest.TestCase):
                                        stderr=subprocess.PIPE, text=True, cwd=ROOT)
         cls.traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/default-creature-scheduler-episode-1.json.gz').read_bytes()))['traces']
         cls.thief_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-thief-handler-episode-1.json.gz').read_bytes()))['traces']
+        cls.troll_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-gruesome-troll-episode-1.json.gz').read_bytes()))['traces']
 
     @classmethod
     def tearDownClass(cls):
@@ -678,6 +679,48 @@ class TurnDriverTest(unittest.TestCase):
         for index, trace in enumerate(self.traces):
             with self.subTest(index=index, species=trace['species']):
                 self.compare(dict(state=trace['before'], input=dict(elapsed=trace['elapsed'], stop=trace['stop'])))
+
+    def test_player_door_actions_compare_native_routines_and_scaled_scheduler(self):
+        trace = self.troll_traces[0]
+        source = trace['before']
+        data = bytearray.fromhex(source['data'])
+        player_x, player_y = data[0x4d1d], data[0x4d1c]
+        x, y = player_x + 1, player_y
+        self.assertLess(x, 64)
+        cell = 0xce2 + (y * 64 + x) * 3
+        cases = [(11, x, y, 0x10, 0, 0, 0x11), (22, x, y, 0x11, 0, 0, 0x10),
+                 (11, x, y, 0x01, 0, 0, 0x01), (11, player_x + 2, player_y, 0x10, 0, 0, 0x10),
+                 (22, player_x, player_y, 0x11, 0, 0, 0x11)]
+        for action, target_x, target_y, terrain, object_actor, object_contents, expected in cases:
+            with self.subTest(action=action, target=(target_x, target_y), terrain=terrain):
+                state = dict(source); state['records'] = dict(source['records'])
+                current = bytearray.fromhex(source['data'])
+                target_cell = 0xce2 + (target_y * 64 + target_x) * 3
+                current[target_cell] = terrain; current[target_cell + 2] = 0
+                if object_actor or object_contents:
+                    object_index = 1
+                    handle = struct.unpack_from('<H', current, 0x4960 + object_index * 2)[0]
+                    self.assertNotEqual(handle, 0)
+                    record = bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<HH', record, 0, object_actor, object_contents)
+                    state['records'][str(handle)] = record.hex(); current[target_cell + 2] = object_index
+                state['data'] = current.hex()
+                request = dict(operation='player-door', state=state,
+                               input=dict(action=action, x=target_x, y=target_y))
+                native, managed = self.compare(request)
+                self.assertEqual(bytes.fromhex(native['state']['data'])[target_cell], expected)
+                self.assertEqual(bytes.fromhex(managed['state']['data'])[target_cell], expected)
+        for object_actor, object_contents in ((trace['actor'], 0), (0, 1)):
+            with self.subTest(object_actor=object_actor, object_contents=object_contents):
+                state = dict(source); state['records'] = dict(source['records'])
+                current = bytearray.fromhex(source['data']); current[cell] = 0x11; current[cell + 2] = 1
+                handle = struct.unpack_from('<H', current, 0x4962,)[0]
+                self.assertNotEqual(handle, 0)
+                record = bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<HH', record, 0, object_actor, object_contents)
+                state['records'][str(handle)] = record.hex(); state['data'] = current.hex()
+                native, managed = self.compare(dict(operation='player-door', state=state, input=dict(action=22, x=x, y=y)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[cell], 0x11)
 
     def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
         for trace in self.thief_traces:

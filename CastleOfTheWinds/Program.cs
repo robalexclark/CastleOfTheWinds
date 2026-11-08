@@ -352,6 +352,13 @@ app.MapPost("/api/games/{id:guid}/move", (Guid id, GameMove request) =>
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/door", (Guid id, GameDoorInteraction request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.InteractDoor(request.Action, request.X, request.Y)); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/merchant/buy", (Guid id, GamePurchase request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -493,6 +500,7 @@ return 0;
 public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0);
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
+public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
 public sealed record GamePurchase(ushort Handle, ushort? Slot = null);
 public sealed record GameIdentificationConfirmation(bool? Proceed);

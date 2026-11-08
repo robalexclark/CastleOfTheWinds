@@ -257,6 +257,12 @@ def step(request):
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 ret(12, 1)
                 return
+            if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
+                ret(10, 0)
+                return
+            if module == 3 and ordinal == 71:  # SHOWCURSOR is presentation-only.
+                ret(2, 0)
+                return
             if module == 3 and ordinal in (66, 68):
                 ret(2 if ordinal == 66 else 4, 1)
                 return
@@ -296,7 +302,13 @@ def step(request):
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
     turn_result = None
-    if operation == 'turn':
+    if operation == 'player-door':
+        inputs = request['input']
+        action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
+        if type(action) is not int or action not in (11, 22) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
+            raise ValueError('Invalid player door input')
+        env['call'](9, 0x88e if action == 11 else 0x9d4, [x, y])
+    elif operation == 'turn':
         elapsed, stop = request['input']['elapsed'], request['input']['stop']
         if type(elapsed) is not int or not 0 <= elapsed <= 65535 or not isinstance(stop, bool):
             raise ValueError('Invalid turn input')
@@ -395,7 +407,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    result = 0 if operation in ('creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,

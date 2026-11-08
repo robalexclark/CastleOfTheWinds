@@ -250,6 +250,22 @@ public sealed class OpeningGameSession
             });
         }
     }
+    public OpeningSnapshot InteractDoor(ushort action, int x, int y)
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                RequireInput();
+                if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
+                if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before interacting with a door."); // recovery-guard: e1-calendar
+                levels.ClearMessages();
+                levels.QueueDoorAction(action, new((short)x, (short)y));
+                return SnapshotCore("");
+            });
+        }
+    }
     void RequirePlayerInputRoute(ushort action)
     {
         if (action is 9 or 10)

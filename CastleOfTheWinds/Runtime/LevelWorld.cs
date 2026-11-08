@@ -22,6 +22,7 @@ internal sealed class LevelWorld
     bool worldEffectSuspended;
     bool resumeWorldEffectAtCurrent;
     bool? resumedSchedulerResult;
+    MapPosition? queuedDoorTarget;
     int atomicDepth;
     List<string> combatMessages = new();
     internal IReadOnlyList<string> Messages => combatMessages;
@@ -1394,6 +1395,7 @@ internal sealed class LevelWorld
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAtCurrent = resumeWorldEffectAtCurrent;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
+        MapPosition? savedQueuedDoorTarget = queuedDoorTarget;
         var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
         var trace = OriginalRandomRules.Trace;
@@ -1422,6 +1424,7 @@ internal sealed class LevelWorld
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAtCurrent = savedResumeWorldEffectAtCurrent;
             resumedSchedulerResult = savedResumedSchedulerResult;
+            queuedDoorTarget = savedQueuedDoorTarget;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             throw;
@@ -1437,6 +1440,15 @@ internal sealed class LevelWorld
         if (!HasSpellChoice) DispatchQueuedTime();
         return result;
     });
+
+    internal void QueueDoorAction(ushort action, MapPosition target)
+    {
+        if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
+        if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
+        queuedDoorTarget = target;
+        ItemStore.Put(Data, 0x32c, action);
+        DispatchQueuedTime();
+    }
 
     internal void RestUntilHealed()
     {
@@ -1509,6 +1521,31 @@ internal sealed class LevelWorld
     {
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
+            if (Word(0x32c) is 11 or 22)
+            {
+                ushort action = Word(0x32c);
+                MapPosition target = queuedDoorTarget ?? throw new NotSupportedException("Queued door action requires its native cursor tile."); // recovery-guard: e1-calendar
+                ItemStore.Put(Data, 0x32c, 0); queuedDoorTarget = null;
+                var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+                int cell = 0xce2 + (target.Y * 64 + target.X) * 3;
+                byte objectIndex = Data[cell + 2];
+                byte[]? mapObject = objectIndex == 0 ? null : World.MapObjects.TryGetValue(objectIndex, out var found)
+                    ? found : throw new InvalidDataException("Queued door action has an unresolved map object.");
+                var change = PlayerDoorRules.Apply(action, origin, target, Data[cell], categoriesForDoor(Data[cell]),
+                    mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 0),
+                    mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 2));
+                Data[cell] = change.Terrain;
+                if (change.Message is ushort message) combatMessages.Add(OriginalTextRecovery.Read(image, message));
+                combatMessages.Add(OriginalTextRecovery.Read(image, 0x154));
+                ItemStore.Put(Data, 0x32a, 0);
+                if (change.Elapsed != 0)
+                {
+                    ushort doorElapsed = ActionCostRules.ScaleRatio(change.Elapsed, Word(0x4d16), Word(0x4d14));
+                    WorldScheduler.RequireSupported(this, items);
+                    WorldScheduler.Advance(this, items, doorElapsed, false, DispatchQueuedTime);
+                }
+                continue;
+            }
             if (Word(0x32c) is >= 1 and <= 8)
             {
                 ushort action = Word(0x32c);
@@ -1526,6 +1563,8 @@ internal sealed class LevelWorld
             finally { ItemStore.Put(Data, 0x4944, 0); }
         }
     }
+
+    byte categoriesForDoor(byte terrain) => image.Data(image.Segments[20])[0x10f + terrain * 4];
 
     internal NeImage Image => image;
     internal bool UsesSupportedEntityHandler(byte species) => EntityDataRecovery.UsesDefaultHandler(image, species) || species is 0 or 17 or 36 or 54 or 55 or 74;

@@ -49,7 +49,16 @@
         "evidence/ghidra/episode-1-life-drain/1088_0ab6-FUN_1088_0ab6.c",
         "evidence/ghidra/episode-1-opening-events/1040_113e-FUN_1040_113e.c",
         "Game/ShopEntryRules.cs",
-        "Runtime/OpeningGameSession.cs"
+        "Runtime/OpeningGameSession.cs",
+        "evidence/ghidra/episode-1-pickup/1040_088e-FUN_1040_088e.c",
+        "evidence/ghidra/episode-1-pickup/1040_09d4-FUN_1040_09d4.c",
+        "evidence/ghidra/episode-1-pickup/1058_02d2-FUN_1058_02d2.c",
+        "evidence/ghidra/episode-1-pickup/1058_10b8-FUN_1058_10b8.c",
+        "evidence/ghidra/episode-1-tiles/10a0_2210-FUN_10a0_2210.c",
+        "Game/PlayerDoorRules.cs",
+        "Runtime/LevelWorld.cs",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.c",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -65,13 +74,13 @@
         "1038:04a4 queued actions restored from the save record by 10b0:107a, beyond merchant-return directions1-8 and delayed-time action0x39; recover the reachable save-restored action values and their native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
         "1058:0bbf near-wrap continuation when the first wrapped 50-unit step produces no activity and any actor may wake, act before target, or use a custom handler; awake default handlers plus the inactive Giant Bat wrapper and Hrungnir default turn path are proven inert when their deadlines are all at or beyond target, after the first actor/nearby pass.",
-        "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending."
+        "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
+        "1040:0f6b queued player door actions0x0b/0x16 use the native cursor target; public interaction supplies a semantic tile coordinate, but door-state behavior over the full valid map object/category/content matrix and saved cursor-target continuation remain unverified."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5024693",
+      "lastVerifiedCommit": "a649e36",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
-        "All checked-in Episode I DS:032c writers are accounted for: 1040:0d12, 1088:02b4/059c/0704/0ab6 write the 1040:113e return direction; 1080:070a and 1090:224c enqueue 0x39; 10b0:0ba6 restores the saved word at 10b0:107a. This does not establish which values can occur in original saves or their gameplay continuation.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
         "Native melee producer traces now assert type32 parameters, ordered durations, capacity growth, and allocation/release across attacker health variants; exhaustive attack descriptors and held-out producers remain open.",
         "State-input turn drivers compare existing states and32 reserved trajectories across781 actions and32 floor/difficulty/build strata with1,854 ordered native RNG draws; all observed turns matched, but the starts use a prepared second-area setup and the full presentation-shim audit remains pending.",
@@ -103,7 +112,8 @@
         "The separate mixed-expiry reservation checks 48 combinations across six world callbacks, a current and pending player expiry, a current and pending world expiry, both damage queues, and midnight rollover; all 2690 ordered RNG draws match. The combined callback matrix does not close general calendar dispatch or producer coverage.",
         "Pending spell resume now follows the native 0x32c=0x29 -> 10a8:00e4 route using the saved spell slot; managed regression compares it to explicit casting from the same loaded save. No native-generated save with this pending state is currently in the corpus.",
         "A four-case held-out scheduler corpus varies two simultaneously due awake actors across floors3/4, difficulties0-3, and same or staggered deadlines. All full gameplay state, logical records, messages, actor deadlines, and 18 ordered RNG draws match native; mixed callback ordering and broader multi-actor combinations remain open.",
-        "The empty-registry near-wrap path performs the native first 50-unit step and nearby-object check, then fast-forwards only when the runtime read-only nearby predicate reports no activity. For registered actors, managed execution performs the same first wrapped actor/nearby pass inside LevelWorld's atomic command checkpoint: a native activity case matches at clock2 with four ordered RNG draws. If that pass is inactive, awake default handlers, Giant Bat wrappers, and Hrungnir default turn handlers with deadlines at or beyond target are inert until target by the recovered 0874 wake/due gates, so managed skips repeated callbacks and applies the native clock rebase. Native first-step comparisons now also cover the inactive Giant Bat wrapper and Hrungnir default turn path with future deadlines. The long no-activity native loop itself is not executed in differential tests; managed fast-forward remains covered by deterministic scheduler and state-input assertions. Other actor-present no-activity combinations remain atomically guarded."
+        "The empty-registry near-wrap path performs the native first 50-unit step and nearby-object check, then fast-forwards only when the runtime read-only nearby predicate reports no activity. For registered actors, managed execution performs the same first wrapped actor/nearby pass inside LevelWorld's atomic command checkpoint: a native activity case matches at clock2 with four ordered RNG draws. If that pass is inactive, awake default handlers, Giant Bat wrappers, and Hrungnir default turn handlers with deadlines at or beyond target are inert until target by the recovered 0874 wake/due gates, so managed skips repeated callbacks and applies the native clock rebase. Native first-step comparisons now also cover the inactive Giant Bat wrapper and Hrungnir default turn path with future deadlines. The long no-activity native loop itself is not executed in differential tests; managed fast-forward remains covered by deterministic scheduler and state-input assertions. Other actor-present no-activity combinations remain atomically guarded.",
+        "A full executable reference scan found 1040:0f6b writes DS:032c with the cursor tile when action0x0b/0x16 is pending; the earlier checked-in-writers inventory was incomplete. Native door routines now have a focused differential over representative success/refusal states, while the public API supplies a semantic cursor target and exhaustive door object/content cases remain open."
       ]
     },
     {
