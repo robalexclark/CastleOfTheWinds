@@ -4594,7 +4594,7 @@
         "1080:070a/1098:0e20: wildcard species with group above16 indexes beyond the native group tables; recover failure semantics for invalid explicit species IDs and species without templates. Explicit species0..255 with group values17..65534 now follows the native default initializer."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "589dfde",
+      "lastVerifiedCommit": "04f63d7",
       "knownDivergences": [
         "The reserved weighted tuple matches native across nine cases (six spawns,27 ordered RNG draws). Explicit species selectors with groups17,0x1234 and0xfffe follow the native default path and pass four held-out comparisons. Wildcard species with out-of-table groups and invalid species/template failure semantics remain explicitly guarded; cache restoration and presentation-only MessageBox visuals are outside this callback proof.",
         "Explicit species selectors whose ID has no native template are now refused in preflight under this ledger entry. Two such native callback attempts exceeded the emulator instruction budget, so their native failure semantics remain unrecovered; no equivalence is claimed."
