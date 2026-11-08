@@ -15,7 +15,7 @@
   ],
   "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
   "validation": {
-    "implementationCommit": "pending",
+    "implementationCommit": "1f6e033",
     "result": "The reserved native subtype29 value variant passes effect, attributes, derived stats, messages, identification, consumption, action time and RNG comparisons. The public managed session matches the varied-value native trace."
   }
 }
