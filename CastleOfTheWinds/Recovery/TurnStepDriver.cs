@@ -136,7 +136,7 @@ internal static class TurnStepDriver
             List<string> messagesForTarget = [];
             var levels = new LevelWorld(world, items, image, handles, readLocalClock, beginTargetSpell: index =>
             {
-                if (index != 2) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+                if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
                 messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
             });
             ItemStore.Put(data, 0x4960, freeHandle);

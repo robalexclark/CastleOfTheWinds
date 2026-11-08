@@ -2762,15 +2762,34 @@ class TurnDriverTest(unittest.TestCase):
         data = bytearray.fromhex(state['data'])
         for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4eba):
             struct.pack_into('<H', data, offset, 0)
-        struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 2, 0, 0)
-        state['data'] = data.hex()
-        native, managed = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
-        after = bytes.fromhex(managed['state']['data'])
-        self.assertEqual(struct.unpack_from('<H', after, 0x4eac)[0], struct.unpack_from('<H', bytes.fromhex(state['data']), 0x3d74)[0])
-        self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0x29)
-        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], 2)
-        self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
-        self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
+        for index in (2, 3, 6, 7, 13, 15, 16):
+            with self.subTest(index=index):
+                case = dict(state)
+                case_data = bytearray(data)
+                struct.pack_into('<5H', case_data, 0x4de0, 1, 0x69, index, 0, 0)
+                case['data'] = case_data.hex()
+                native, managed = self.compare(dict(state=case, input=dict(elapsed=600, stop=False)))
+                after = bytes.fromhex(managed['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x4eac)[0], struct.unpack_from('<H', bytes.fromhex(case['data']), 0x3d74)[0])
+                self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0x29)
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], index)
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
+                self.assertIn('Command Pending: Magic Spell', ' '.join(native['messages']))
+
+    def test_world_effect_69_target_phase_transition_refuses_atomically(self):
+        for phase in (0, 2, 3):
+            with self.subTest(phase=phase):
+                state = dict(self.traces[0]['before'])
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4eba):
+                    struct.pack_into('<H', data, offset, 0)
+                data[0x4eb6] = phase
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, 3, 0, 0)
+                state['data'] = data.hex()
+                result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertIn('World-effect target mode transition from the current phase needs recovery', result['unsupported'])
+                self.assertEqual(result['state'], state)
 
     def test_world_effect_69_index_01_reveals_floor_objects(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-01-held-out-reservation.json').read_text())
