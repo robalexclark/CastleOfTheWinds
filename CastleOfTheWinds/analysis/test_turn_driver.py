@@ -386,7 +386,7 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<5H', data, 0x4de0, 1, 0x40, 0xffff, 0x1234, 0xabcd)
                 fast, slow = state['nextHandle'], state['nextHandle'] + 2
                 state['nextHandle'] += 4
-                struct.pack_into('<HH', data, 0x506, fast, slow)
+                struct.pack_into('<HH', data, 0x504, slow, fast)
                 state['records'][str(fast)] = struct.pack('<HH5H', 1, 1, 1, 0x20, 2, 0, 0).hex()
                 state['records'][str(slow)] = struct.pack('<HH5H', 1, 1, 1, 0x20, 3, 0, 0).hex()
                 state['data'] = data.hex()
@@ -401,6 +401,54 @@ class TurnDriverTest(unittest.TestCase):
                 draws += len(native['randomDraws'])
         self.assertEqual(len(reservation['cases']), 8)
         print(f"PASS held-out mixed calendar and effects: 8 floor/difficulty strata, {draws} ordered RNG draws.")
+
+    def test_reserved_mixed_expiry_callbacks_and_queue_promotion_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json').read_text())
+        builds = {build['name']: build['attributes'] for build in json.loads(
+            (ROOT / 'analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json').read_text())['builds']}
+        draws = 0
+        for case in reservation['cases']:
+            setup = step(dict(operation='construct-dungeon', input=dict(seed=case['seed'], floor=case['floor'],
+                difficulty=case['difficulty'], attributes=builds[case['build']], purchases=0,
+                purpose='held-out-validation')))
+            self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+            for variant in reservation['variants']:
+                with self.subTest(case=case['id'], world=variant['worldCurrent'][1]):
+                    state = json.loads(json.dumps(setup['state']))
+                    data = bytearray.fromhex(state['data'])
+                    queue_revision = struct.unpack_from('<H', data, 0x508)[0]
+                    registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                    actors = bytes.fromhex(state['records'][str(registry)])
+                    target = (struct.unpack_from('<I', data, 0x3cfa)[0] + 10000) & 0xffffffff
+                    for index in range(struct.unpack_from('<H', actors)[0]):
+                        actor = struct.unpack_from('<H', actors, 4 + index * 2)[0]
+                        raw = bytearray.fromhex(state['records'][str(actor)])
+                        struct.pack_into('<I', raw, 14, (target + 100) & 0xffffffff)
+                        state['records'][str(actor)] = raw.hex()
+                    data[0x4c52:0x4c59] = bytes((255, 23, 5, 9, 11, 4, 9))
+                    struct.pack_into('<5H', data, 0x4e1e, *variant['playerCurrent'])
+                    struct.pack_into('<5H', data, 0x4de0, *variant['worldCurrent'])
+                    next_handle = state['nextHandle']
+                    slow, fast = next_handle, next_handle + 2
+                    state['nextHandle'] += 4
+                    struct.pack_into('<HH', data, 0x504, slow, fast)
+                    state['records'][str(slow)] = struct.pack('<HH5H', 1, 1, *variant['slowDamage']).hex()
+                    state['records'][str(fast)] = struct.pack('<HH5H', 1, 1, *variant['fastDamage']).hex()
+                    for offset, key in ((0x4ce6, 'playerPending'), (0x4154, 'worldPending')):
+                        handle = state['nextHandle']; state['nextHandle'] += 2
+                        struct.pack_into('<H', data, offset, handle)
+                        state['records'][str(handle)] = struct.pack('<HH5H', 1, 1, *variant[key]).hex()
+                    state['data'] = data.hex()
+                    request = dict(state=state, input=dict(elapsed=10000, stop=False,
+                        animationClockCentiseconds=list(range(0, 102400, 100))))
+                    native, _ = self.compare(request)
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual([struct.unpack_from('<H', after, pointer)[0]
+                                      for pointer in (0x4ce6, 0x4154, 0x504, 0x506)], [0, 0, 0, 0])
+                    self.assertEqual(struct.unpack_from('<H', after, 0x508)[0], queue_revision)
+                    draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']) * len(reservation['variants']), 48)
+        print(f"PASS held-out mixed expiry callbacks and queue promotion: 48 comparisons, {draws} ordered RNG draws.")
 
     def test_reserved_scheduler_clock_rebase_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
