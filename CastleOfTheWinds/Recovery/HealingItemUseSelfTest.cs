@@ -315,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 170) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 171) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -482,6 +482,7 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Opening session type-101 potion use differs from native resistance removal and identification.");
         var levitationSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint levitationRandom = 0;
         byte[] levitationItem = ConsumableItemFactoryRules.Create(new(64, 1, 1, 0), definitions, spells, ref levitationRandom);
+        BinaryPrimitives.WriteUInt32LittleEndian(levitationItem.AsSpan(2), 0x12345678);
         ushort levitationHandle = AttachItem(levitationSession, games[0], levitationItem), levitationDuplicate = AttachItem(levitationSession, games[0], levitationItem.ToArray());
         var levitationBefore = levitationSession.Snapshot(); byte levitationKnowledge = levitationSession.Data[0x3d6c];
         var levitated = levitationSession.Use(levitationHandle);
@@ -1821,7 +1822,12 @@ public static class HealingItemUseSelfTest
             if (index != 9 && item[index] != expected[index]) return false;
         return true;
     }
-    static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(Convert.FromHexString("0101900100000000540232003e907800ffff000000003e10000001000000000000000000000000000000"));
+    static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 1 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903e && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103e && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 11 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&

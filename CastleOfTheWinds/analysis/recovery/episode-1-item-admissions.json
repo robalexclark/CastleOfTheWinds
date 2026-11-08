@@ -9,12 +9,6 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsLevitationPotion(ReadOnlySpan<byte> item) => item.SequenceEqual(LevitationPotion);",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
       "statement": "static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.SequenceEqual(Kind20ItemFactoryRules.Create(1));",
       "ledgerId": "e1-item-record-admission",
       "expiresAt": "episode-1-items"

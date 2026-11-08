@@ -103,6 +103,7 @@ for subtype in (3, 9, 14, 15, 29):
     cases.append((1, subtype, 45, 45, None, None, variant))
 cases.append((1, 3, 45, 45, None, None, dict(itemValue=0x12345678)))
 cases.append((1, 15, 45, 45, None, None, dict(speedInitial=100, itemValue=0x12345678)))
+cases.append((1, 1, 45, 45, None, None, dict(itemValue=0x12345678)))
 cases.extend([
     ((1, 11, 45, 45, None, None), [], []),
     ((1, 11, 45, 45, None, None), [(1, 32, 6, 7, 8), (2, 32, 9, 10, 11), (3, 32, 12, 13, 14)], [(1, 32, 15, 16, 17), (2, 32, 18, 19, 20)]),

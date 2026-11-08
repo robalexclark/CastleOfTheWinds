@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-levitation-potion-use-properties",
+  "reservedAfterCommit": "d2be19f",
+  "status": "validated",
+  "cases": [
+    {
+      "id": "levitation-potion-subtype1-noncanonical-value",
+      "factory": "native 1070:07c2 mode64 kind1 subtype1",
+      "value": 305419896,
+      "rule": "Preserve the generated item type, subtype, flags and both effect entries; vary only the stored 32-bit value before native 1068:1522 use."
+    }
+  ],
+  "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
+  "validation": {
+    "result": "Native factory/use trace and public managed session match the noncanonical 32-bit item value; effect, expiry, message, identification, consumption, clock and RNG match.",
+    "nativeEvidence": "evidence/ghidra/healing-item-use-episode-1.json.gz",
+    "owningTest": "HealingItemUseSelfTest"
+  }
+}

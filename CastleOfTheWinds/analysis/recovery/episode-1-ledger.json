@@ -401,7 +401,8 @@
         "analysis/recovery/episode-1-true-sight-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-type102-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-heroism-potion-property-held-out-reservation.json",
-        "analysis/recovery/episode-1-speed-potion-property-held-out-reservation.json"
+        "analysis/recovery/episode-1-speed-potion-property-held-out-reservation.json",
+        "analysis/recovery/episode-1-levitation-potion-property-held-out-reservation.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -411,7 +412,7 @@
         "1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "4c81129",
+      "lastVerifiedCommit": "pending",
       "knownDivergences": [
         "Several Episode I potion and scroll admissions compare complete recorded item bytes; factory-generated variations can be refused.",
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
@@ -434,7 +435,8 @@
         "True Sight potion subtype9 now admits by kind/subtype, usable flags and its two exact 0x9049/0x1049 effect records; the stored value is not used for dispatch. A reserved native record with value0x12345678 and the managed public session match status mutation, expiry entry, identification, consumption, time and RNG. Other exact-record item-use branches remain captured-only.",
         "Type-102 potion subtype3 now admits by kind/subtype, usable flags and its exact 0x9066/0x1066 effect records, independent of stored value. The reserved native value0x12345678 case and public managed session match timer installation, identification, consumption, action time and RNG; expiry remains a native gameplay no-op. Other exact-record item-use branches remain captured-only.",
         "Heroism potion subtype14 now matches both native effect descriptors and flags while ignoring only the four value bytes; a reserved 0x12345678 native factory/use trace and public session match status, expiry, identification, consumption, action time and RNG.",
-        "Speed potion subtype15 now matches the factory descriptor, flags and both effect properties while allowing any 32-bit value; native and public managed sessions match the reserved 0x12345678 case."
+        "Speed potion subtype15 now matches the factory descriptor, flags and both effect properties while allowing any 32-bit value; native and public managed sessions match the reserved 0x12345678 case.",
+        "Levitation potion subtype1 now matches kind/subtype, usable flags and both type0x903e/0x103e effect records, allowing any 32-bit value; the reserved 0x12345678 native trace and public managed session match effect, expiry, message, identification, consumption, clock and RNG."
       ]
     },
     {
