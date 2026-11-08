@@ -77,6 +77,35 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
+    def test_reserved_scheduler_clock_rebase_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
+        builds = {build['name']: build['attributes'] for build in reservation['builds']}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], floor=case['floor'], difficulty=case['difficulty']):
+                setup = step(dict(operation='construct-dungeon', input=dict(seed=case['seed'], floor=case['floor'],
+                    difficulty=case['difficulty'], attributes=builds[case['build']], purchases=0,
+                    purpose='held-out-validation')))
+                self.assertEqual(setup['provenance'], 'reserved-held-out-prepared-setup')
+                state = setup['state']
+                state['records'] = dict(state['records'])
+                data = bytearray.fromhex(state['data'])
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                if registry:
+                    actors = state['records'][str(registry)]
+                    count = struct.unpack_from('<H', bytes.fromhex(actors), 0)[0]
+                    for index in range(count):
+                        actor = struct.unpack_from('<H', bytes.fromhex(actors), 4 + index * 2)[0]
+                        raw = bytearray.fromhex(state['records'][str(actor)])
+                        struct.pack_into('<I', raw, 14, 0xfffffff0)
+                        state['records'][str(actor)] = raw.hex()
+                struct.pack_into('<I', data, 0x3cfa, 0xffffeff0)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=50, stop=False)))
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 12)
+        print(f"PASS held-out scheduler clock rebase: 12 floor/difficulty/build strata, {draws} ordered RNG draws.")
+
     def test_rng_draw_sequence_including_zero_bound_and_unsigned_limits(self):
         for seed in (0, 1, 12345678, 0x7fffffff, 0xffffffff):
             for bound in (0, 1, 100, 65535):

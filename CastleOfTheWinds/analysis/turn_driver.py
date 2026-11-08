@@ -31,16 +31,23 @@ def construct_development_dungeon(request):
         raise ValueError('Invalid dungeon seed, floor, difficulty, attributes or purchase count')
     folder = Path(__file__).parent
     reservation = json.loads((folder / 'recovery/episode-1-held-out-reservation.json').read_text())
+    clock_reservation = json.loads((folder / 'recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
     purpose = inputs.get('purpose')
     if purpose not in (None, 'held-out-validation'):
         raise ValueError('Unknown dungeon-construction purpose')
     held_out = purpose == 'held-out-validation'
-    reserved_build = any(attributes == build['attributes'] for build in reservation['builds'])
+    reserved_builds = [build['attributes'] for source in (reservation, clock_reservation) for build in source['builds']]
+    reserved_seeds = set(reservation['seeds']) | {case['seed'] for case in clock_reservation['cases']}
     if held_out:
-        if (seed not in reservation['seeds'] or not reserved_build or floor not in reservation['floors'] or
-                difficulty not in reservation['difficulties']):
-            raise ValueError('Held-out validation requires reserved seed, build, floor and difficulty')
-    elif seed in reservation['seeds'] or reserved_build:
+        prepared_case = (seed in reservation['seeds'] and any(attributes == build for build in reserved_builds) and
+                         floor in reservation['floors'] and difficulty in reservation['difficulties'])
+        clock_case = any(case['seed'] == seed and case['floor'] == floor and case['difficulty'] == difficulty and
+                         attributes == next(build['attributes'] for build in clock_reservation['builds']
+                                            if build['name'] == case['build'])
+                         for case in clock_reservation['cases'])
+        if not (prepared_case or clock_case):
+            raise ValueError('Held-out validation requires an exact reserved seed, build, floor and difficulty')
+    elif seed in reserved_seeds or any(attributes == build for build in reserved_builds):
         raise ValueError('Reserved seeds and builds are validation-only')
     script = folder / 'check_dungeon_item_population.py'
     scope = {'__file__': str(script), '__name__': 'dungeon_development_setup',

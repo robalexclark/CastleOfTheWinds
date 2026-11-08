@@ -33,20 +33,22 @@
         "analysis/recovery/episode-1-held-out-reservation.json",
         "evidence/ghidra/dungeon-constructor-episode-1.json.gz",
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
-        "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm"
+        "evidence/ghidra/episode-1-application-window-init/1038_04a4-FUN_1038_04a4.asm",
+        "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
         "TurnDriverSelfTest",
         "analysis/test_turn_driver.py",
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
         "1058:0bb0 calendar event dispatch: complete callback dependency accounting and mixed-queue ordering.",
         "1000:019c and 1038:04a4 queued action dispatch and delayed scheduling for all reachable action cases."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "949316c",
+      "lastVerifiedCommit": "c72d192",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -73,7 +75,8 @@
         "The reserved native/managed corpus passes all32 seeds over floors3-5, difficulties0-3 and three builds (781 turn comparisons, 1,854 RNG draws, 12 deaths); it derives from the prepared second-area setup, not clean-start characters, and does not prove the required effect, rollover and held-out operation combinations.",
         "The native constructor accepts reserved seeds/builds only when explicitly marked held-out-validation; ordinary development construction still refuses all reserved inputs.",
         "OpeningSessionSelfTest drives three clean-start seeds through ordinary cabin-to-town-to-first-dungeon movement, fresh-process save reload and ordinary dungeon-to-town return; this proves one integration route, not the held-out scheduler corpus or closure of the listed dispatch gaps.",
-        "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open."
+        "A simultaneous fast/slow-list scheduler regression now runs with an active world-effect queue and both lists populated across a minute boundary; native and managed gameplay bytes, records, messages and RNG match. This confirms one combined queue state only; general producer and calendar callback coverage remain open.",
+        "A twelve-case reserved clock-rebase differential injects near-0xfffff000 time into native-constructed floors; validation is pending. This targets the 0x1000 normalization branch and does not establish ordinary midnight or long-campaign clock behavior."
       ]
     },
     {
