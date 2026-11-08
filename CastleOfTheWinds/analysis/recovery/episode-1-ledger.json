@@ -3802,7 +3802,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "1a3fb48",
+      "lastVerifiedCommit": "86a73a1",
       "knownDivergences": [
         "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
         "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated."
