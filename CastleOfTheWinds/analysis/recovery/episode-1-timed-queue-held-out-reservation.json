@@ -26,7 +26,7 @@
     "result": "all-gameplay-comparisons-match",
     "casesPassed": 12,
     "orderedRandomDraws": 0,
-    "validatedByCommit": "PENDING",
+    "validatedByCommit": "2d32e62",
     "limitations": [
       "The differential compares complete gameplay data, messages, result, ordered RNG and logical records. For compacted timed queues, only stale capacity-tail bytes are excluded; record count, capacity, live entries and record length must still match.",
       "The corpus exercises ordinary scheduler ticks over the existing level-two actor scaffold and synthetic valid queue records. It does not exhaust every native producer or establish queue behavior on every floor.",
