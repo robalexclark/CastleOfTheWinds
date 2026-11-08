@@ -42,6 +42,7 @@
   "validation": {
     "casesPassed": 4,
     "orderedRandomDraws": 24,
-    "result": "Native and managed gameplay state, logical records, messages, RNG sequence, wake state, Troll healing/timer and blocked-sight Manticore counter matched."
+    "result": "Native and managed gameplay state, logical records, messages, RNG sequence, wake state, Troll healing/timer and blocked-sight Manticore counter matched.",
+    "validatedByCommit": "2ef377b"
   }
 }
