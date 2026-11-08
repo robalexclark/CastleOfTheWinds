@@ -91,6 +91,7 @@
   "validation": {
     "casesPassed": 8,
     "orderedRandomDraws": 51,
-    "result": "All floor/difficulty strata matched native and managed state, records, messages, actor clock catch-up, midnight rollover, calendar callbacks, and RNG order."
+    "result": "All floor/difficulty strata matched native and managed state, records, messages, actor clock catch-up, midnight rollover, calendar callbacks, and RNG order.",
+    "validatedByCommit": "9392f7c"
   }
 }
