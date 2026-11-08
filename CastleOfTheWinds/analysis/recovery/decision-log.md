@@ -1,3 +1,5 @@
+- 2026-11-08: Two Thief escape topology inputs were reserved in commit `d3ad020` before execution. The north- and south-wall maps both match native across16 ordered RNG draws, full gameplay data, logical records and messages; they still use the source inventory graph.
+
 - 2026-11-08: Default Release suite passed230 groups in60.174s against the90.06s budget, with0 warnings/errors; Episode I turn-driver module passed97 tests in149.298s. The turn pipeline still has ledgered calendar/effect dispatch gaps and does not meet its full held-out corpus or admission-removal exit criteria.
 
 - 2026-11-08: The full Episode I native/managed turn-driver module passed after the Thief purse-capacity warning fix: 97 tests in149.298s. This includes the reserved turn, scheduler rollover, custom-handler, melee continuation, Thief escape and nested-inventory comparisons; it does not complete calendar/effect dispatch accounting or the turn-pipeline exit criteria.

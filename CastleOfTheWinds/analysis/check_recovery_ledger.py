@@ -130,6 +130,27 @@ def validate_thief_escape_reservation(reservation):
                 'Held-out Thief escape validation result is incomplete')
 
 
+def validate_thief_escape_topology_reservation(reservation):
+    cases = reservation.get('cases', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'thief-escape-placement' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('reservedAfterCommit') and reservation.get('sourceScenario') == 'escape-and-arm-cooldown' and
+            {case.get('id') for case in cases} == {'thief-escape-north-wall', 'thief-escape-south-wall'} and
+            all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff and
+                isinstance(case.get('blockedRectangle'), list) and len(case['blockedRectangle']) == 4 and
+                all(type(value) is int and 0 <= value < 64 for value in case['blockedRectangle']) and
+                case['blockedRectangle'][0] <= case['blockedRectangle'][2] and
+                case['blockedRectangle'][1] <= case['blockedRectangle'][3] for case in cases) and
+            reservation.get('coverageTarget') and reservation.get('inputDefinition'),
+            'Invalid held-out Thief topology corpus')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 2 and
+                result.get('randomDraws') == 16 and result.get('validatedByCommit'),
+                'Held-out Thief topology validation result is incomplete')
+
+
 
 def validate_clock_rebase_reservation(reservation):
     cases = reservation.get('cases', [])
@@ -363,6 +384,8 @@ def main(write=False):
     validate_custom_handler_reservation(custom_reservation)
     thief_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-held-out-reservation.json').read_text())
     validate_thief_escape_reservation(thief_reservation)
+    thief_topology_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-thief-escape-topology-held-out-reservation.json').read_text())
+    validate_thief_escape_topology_reservation(thief_topology_reservation)
     clock_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clock-rebase-held-out-reservation.json').read_text())
     validate_clock_rebase_reservation(clock_reservation)
     calendar_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
