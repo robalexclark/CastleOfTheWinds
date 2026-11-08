@@ -64,7 +64,7 @@ public static class SchedulerTurnSelfTest
         {
             SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { callbacks++; return 0; }, () => { callbacks++; return 0; }, () => callbacks++);
         }
-        catch (ArgumentOutOfRangeException error) when (error.ParamName == "elapsed") { rejected = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("actor-present near-wrap", StringComparison.Ordinal)) { rejected = true; }
         Require(rejected && callbacks == 0 && state.Clock == 0xffffffd0 && state.Phase == 2 && state.ActivityByte == 7 &&
                 state.Entities.Count == 1 && state.Entities[0].NextAction == 123,
             "Native near-wrap stepping refusal must be explicit and atomic.");

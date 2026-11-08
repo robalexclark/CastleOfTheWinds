@@ -2582,6 +2582,34 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 0)[0], 0)
         print('PASS empty actor registry near-wrap step: native nearby activity stops on the first wrapped 50-unit step.')
 
+    def test_actor_present_near_wrap_refusal_returns_unchanged_state(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
+        entity = bytearray.fromhex(state['records'][str(actor)])
+        entity[10] |= 1
+        struct.pack_into('<I', entity, 14, 0)
+        state['records'][str(actor)] = entity.hex()
+        data[0x4eb6] = 1
+        data[0x4d1d], data[0x4d1c] = entity[23] + 1, entity[22]
+        struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
+        state['data'] = data.hex()
+        request = dict(state=state, input=dict(elapsed=30, stop=True))
+        native = step(request)
+        native_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<I', native_data, 0x3cfa)[0], 2)
+        self.assertEqual(len(native['randomDraws']), 4)
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+        self.managed.stdin.flush()
+        managed = json.loads(self.managed.stdout.readline())
+        self.assertIn('actor-present near-wrap', managed['unsupported'])
+        self.assertEqual(managed['state']['data'], state['data'])
+        self.assertEqual(managed['state']['records'], state['records'])
+        self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
+        print('PASS actor-present near-wrap refusal returns its unchanged 64K state and logical heap; native first step reaches clock2 with four RNG draws.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),

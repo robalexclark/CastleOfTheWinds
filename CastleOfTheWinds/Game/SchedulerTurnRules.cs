@@ -28,7 +28,7 @@ public static class SchedulerTurnRules
         bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
             (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
         if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0))
-            throw new ArgumentOutOfRangeException(nameof(elapsed), "Unsupported native near-wrap stepping state."); // recovery-guard: e1-calendar
+            throw new NotSupportedException("Native actor-present near-wrap stepping before the target is not recovered."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
         uint step = stopOnActivity ? 50u : elapsed;
