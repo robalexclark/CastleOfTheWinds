@@ -1,5 +1,7 @@
 # Recovery decision log
 
+- 2026-11-08: Re-established the Release baseline at tested source checkpoint `9c3f659`, tagged `baseline-20261108.1` because `baseline-20261108` already names an earlier checkpoint. Build: 0 warnings/errors. The all suite passed 232 managed groups and 96 native driver tests in426.117s; default passed230 groups in72.048s. Recalibrated default/all budgets to90.06s/533s for25% headroom. Phase0 semantic admission and full guard audits remain incomplete.
+
 - 2026-11-08: Corrected three stale Episode I ledger notes: all166 effect-dispatch slots have matching statuses and jump-table targets, while callback behavior and producer reachability remain incomplete for non-general cases.
 
 - 2026-11-07: Approved the general-behavior recovery revision. Existing captures remain regressions; no new evidence was generated. Release baseline at source commit `4e6f933bcf2cb3903dd20ea8c0d9cc842aef1586`: 0 warnings, 0 errors, 231 managed self-test groups plus 28 native driver tests, 240.029 seconds total against the 254.08-second all-suite budget. Default-suite budget is 76.09 seconds; the recorded 60.87-second measurement predates this run.
