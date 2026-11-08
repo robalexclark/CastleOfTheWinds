@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-creature-poison-attack-to-slow-damage-scheduler",
+  "reservedAfterCommit": "8bb6d49",
+  "status": "reserved",
+  "case": {
+    "id": "default-creature-type5-slow-hit",
+    "sourceEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+    "traceIndex": 0,
+    "descriptor": "030a8011",
+    "schedulerElapsed": 600,
+    "stateVariation": "Use the native state-input harness state without fixture lookup; execute the same valid type5 hit descriptor in native and managed melee paths, then advance the shared slow queue by one minute."
+  },
+  "comparison": "Compare complete gameplay data, logical records, ordered RNG draws and messages after melee insertion and after the ordinary scheduler tick.",
+  "policy": "Reserved before adding the differential test. Do not tune gameplay rules to this case; replace the reservation if it exposes a mismatch."
+}
