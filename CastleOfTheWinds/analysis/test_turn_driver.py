@@ -2263,17 +2263,22 @@ class TurnDriverTest(unittest.TestCase):
     def test_equipment_immediate_callbacks_match_native_activation_and_removal(self):
         for effect_type in range(1, 8):
             for subtract in (False, True):
-                with self.subTest(effect_type=effect_type, subtract=subtract):
-                    state = dict(self.traces[0]['before'])
-                    data = bytearray.fromhex(state['data'])
-                    for offset, value in ((0x4d0e, 12), (0x4d10, 0xfffe), (0x4d12, 4)):
-                        struct.pack_into('<H', data, offset, value)
-                    for offset in (0x4ce8, 0x4cf0, 0x4cf4, 0x4cf8): data[offset:offset + 4] = bytes((12, 2, 1, 0))
-                    data[0x4cec:0x4cf0] = bytes((15, 16, 17, 18))
-                    state['data'] = data.hex()
-                    native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
-                        input=dict(type=effect_type, subtract=subtract, parameter=3, arg0=4, arg1=0x9876)))
-                    self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+                flags = (0,) if effect_type <= 2 else (0, 1, 2, 4, 8, 15)
+                for parameter in (0, 1, 0x7fff, 0x8000, 0xffff):
+                    for attribute_flags in flags:
+                        with self.subTest(effect_type=effect_type, subtract=subtract, parameter=parameter,
+                                          attribute_flags=attribute_flags):
+                            state = dict(self.traces[0]['before'])
+                            data = bytearray.fromhex(state['data'])
+                            for offset, value in ((0x4d0e, 12), (0x4d10, 0xfffe), (0x4d12, 4)):
+                                struct.pack_into('<H', data, offset, value)
+                            for offset in (0x4ce8, 0x4cf0, 0x4cf4, 0x4cf8): data[offset:offset + 4] = bytes((12, 2, 1, 0))
+                            data[0x4cec:0x4cf0] = bytes((15, 16, 17, 18))
+                            state['data'] = data.hex()
+                            native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                                input=dict(type=effect_type, subtract=subtract, parameter=parameter,
+                                           arg0=attribute_flags, arg1=0x9876)))
+                            self.assertEqual(native['nativeEffectDispatches'], [effect_type])
 
     def test_equipment_speed_and_fastness_modes_match_native(self):
         for effect_type, current_offset in ((60, 0x4d14), (64, 0x4d16)):
