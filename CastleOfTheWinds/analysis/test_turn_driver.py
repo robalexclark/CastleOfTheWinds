@@ -276,6 +276,25 @@ class TurnDriverTest(unittest.TestCase):
                     self.compare(dict(operation='creature-melee', state=state,
                         input=dict(actor=actor, descriptor=descriptor, charge=False)))
 
+    def test_direct_melee_matches_each_shipped_descriptor_in_native_species_traces(self):
+        seen = set()
+        for trace in self.traces:
+            species = trace['species']
+            if species in seen: continue
+            seen.add(species)
+            state = trace['before']
+            data = bytes.fromhex(state['data'])
+            records = state['records']
+            registry = struct.unpack_from('<H', data, 0x4eba)[0]
+            actor = struct.unpack_from('<H', bytes.fromhex(records[str(registry)]), 4)[0]
+            entity = bytes.fromhex(records[str(actor)])
+            for index in range(entity[18]):
+                descriptor = entity[34 + index * 4:38 + index * 4]
+                with self.subTest(species=species, descriptor=index, bytes=descriptor.hex()):
+                    self.compare(dict(operation='creature-melee', state=state,
+                        input=dict(actor=actor, descriptor=descriptor.hex(), charge=False)))
+        self.assertEqual(len(seen), 20)
+
     def test_existing_dungeon_scheduler_states_across_floors_and_difficulties(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
