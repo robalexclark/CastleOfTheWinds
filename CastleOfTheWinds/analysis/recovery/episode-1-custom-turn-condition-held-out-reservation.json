@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "custom creature wake, range, sight and due gating",
   "reservedAfterCommit": "379c80a",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "glob-sleeping-adjacent-due",
@@ -220,5 +220,12 @@
   "limitations": [
     "Existing native trace maps and actor records are scaffolding; this is a state-input differential, not a clean-floor campaign corpus.",
     "The matrix is limited to four selected condition combinations per custom handler and does not exhaust clock rollover, multiple simultaneous due actors, or every species descriptor."
-  ]
+  ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 16,
+    "orderedRandomDraws": 40,
+    "validatedByCommit": "99f5096",
+    "comparison": "All gameplay data, logical records, actor state, messages and ordered RNG draws match native across sleeping/awake, adjacent/ranged and clear/blocked sight cases for Glob, Gruesome Troll, Giant Bat and Manticore."
+  }
 }
