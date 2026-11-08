@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 107, captured-only: 18, stub: 19, not-started: 34
+general: 107, captured-only: 18, stub: 20, not-started: 33
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ general: 107, captured-only: 18, stub: 19, not-started: 34
 | e1-melee | 1090:224c | EntityMeleeActions | stub | 1090:21b4 hit/miss dispatch and 1090:224c non-default damage/effect arms still need general branch validation across descriptor and arithmetic limits. |
 | e1-timed-effects | 1080:070a | TimedDamageQueue | stub | 1080:03e0 queue producers and 1080:0618 tick/1080:070a mode-0 callbacks for fast/slow entries reachable during ordinary turns. |
 | e1-player-expiry | 1080:02e4 | PlayerExpiryQueue | stub | Producers for remaining player-effect records and level-transition expiry cases.; 1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state. |
-| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining mode-1 entity/world callback cases and all valid parameter tuples produced for the world queue. |
+| e1-world-expiry | 1080:02e4 | WorldEffectQueue | stub | 1080:070a remaining non-no-op callback cases and valid world-queue producer tuples, including active type0x64 animation states tracked by e1-effect-100. |
 | e1-item-record-admission | 1068:1522 | Episode I item-use dispatch | captured-only | 1068:1522 item-use dispatch and 1080:070a effect handling for valid items based on recovered item properties, including factory-generated variants. |
 | e1-effect-1 | 1080:070a | Effect callback case 0x01 | stub | 1080:070a case 0x01 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-2 | 1080:070a | Effect callback case 0x02 | stub | 1080:070a case 0x02 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
@@ -114,7 +114,7 @@ general: 107, captured-only: 18, stub: 19, not-started: 34
 | e1-effect-97 | 1080:070a | Effect callback case 0x61 | general |  |
 | e1-effect-98 | 1080:070a | Effect callback case 0x62 | general |  |
 | e1-effect-99 | 1080:070a | Effect callback case 0x63 | general |  |
-| e1-effect-100 | 1080:070a | Effect callback case 0x64 | not-started | 1080:070a case 0x64 -> 1080:0abe: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-100 | 1080:070a | Effect callback case 0x64 | stub | 1080:070a case 0x64 -> 10a8:2470: reproduce the visible-window DOS-clock animation and its shared RNG draw count/order when DS:00b6 is nonzero and DS:4eb6 is one. |
 | e1-effect-101 | 1080:070a | Effect callback case 0x65 | not-started | 1080:070a case 0x65 -> 1080:0b30: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-102 | 1080:070a | Effect callback case 0x66 | general |  |
 | e1-effect-103 | 1080:070a | Effect callback case 0x67 | not-started | 1080:070a case 0x67 -> 1080:0b5a: recover callback behavior and valid argument, mode and producer combinations. |

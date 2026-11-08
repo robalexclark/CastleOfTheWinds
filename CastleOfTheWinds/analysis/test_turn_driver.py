@@ -310,6 +310,32 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertGreaterEqual((after_clock - before_clock) & 0xffffffff, elapsed + delay)
                 self.assertIn('You fall asleep!', native['messages'])
 
+    def test_world_effect_64_restores_health_with_native_word_arithmetic(self):
+        for health, maximum, parameter, minimum in ((20000, 30000, 10, 0), (29995, 30000, 10, 1),
+                (20000, 30000, 0xffff, 0), (10000, 30000, 0x1234, 0x4567),
+                (30000, 30000, 0xffff, 1000)):
+            with self.subTest(health=health, maximum=maximum, parameter=parameter, minimum=minimum):
+                state = dict(self.traces[0]['before'])
+                data = bytearray.fromhex(state['data'])
+                data[0xb6] = 0  # Avoid the separate visible-window DOS-clock animation path.
+                struct.pack_into('<HH', data, 0x4cfc, health, maximum)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x64, parameter, minimum, 0x9876)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
+                self.assertIn('You feel healthier!', native['messages'])
+
+    def test_world_effect_64_visible_animation_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x64, 10, 0, 0)
+        state['data'] = data.hex()
+        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
+        self.assertIn('World health-recovery animation RNG and DOS-clock behavior', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+        self.assertEqual(response['messages'], [])
+        self.assertEqual(response['evidenceReads'], [])
+
     def test_world_poison_expiry_matches_native_with_scheduler_health_sync(self):
         for health, damage, resistance in ((1, 1, 0), (2, 7, 0), (1200, 99, 0),
                                            (1, 99, 1), (1, 99, -1)):
