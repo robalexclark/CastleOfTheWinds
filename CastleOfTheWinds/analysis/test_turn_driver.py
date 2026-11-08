@@ -209,7 +209,7 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<I', data, 0x4eb2, case['seed'])
                 struct.pack_into('<HHHHH', data, 0x4de0, 1, 0x7c, 0, 0, 0)
                 state['data'] = data.hex()
-                request = dict(state=state, input=dict(elapsed=1, stop=False))
+                request = dict(state=state, input=dict(elapsed=case['elapsed'], stop=False))
                 native, _ = self.compare(request)
                 draws += len(native['randomDraws'])
                 after_data = bytes.fromhex(native['state']['data'])

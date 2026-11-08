@@ -129,12 +129,13 @@ def validate_world_effect_7c_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'world-effect-0x7c-thief-summon' and
             reservation.get('status') in ('reserved-not-run', 'validated') and
-            reservation.get('reservedAfterCommit') and len(cases) == 4 and
+            reservation.get('reservedAfterCommit') and len(cases) == 8 and
             {case.get('traceIndex') for case in cases} == {21, 22, 23, 24} and
-            {case.get('expectedSpawn') for case in cases} == {True, False} and
-            len({case.get('id') for case in cases}) == 4 and
+            {case.get('elapsed') for case in cases} == {1, 600} and
+            {case.get('expectedSpawn') for case in cases if case['elapsed'] == 600} == {True, False} and
+            len({case.get('id') for case in cases}) == 8 and
             all(type(case.get('seed')) is int and 0 <= case['seed'] <= 0xffffffff for case in cases) and
-            len({case['seed'] for case in cases}) == 4 and reservation.get('inputDefinition') and
+            len({case['seed'] for case in cases}) == 8 and reservation.get('inputDefinition') and
             reservation.get('coverageTarget') and reservation.get('policy') and reservation.get('limitations'),
             'Invalid world-effect 0x7c held-out reservation')
     if reservation['status'] == 'validated':
