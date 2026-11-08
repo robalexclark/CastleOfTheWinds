@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "creature-melee",
   "reservedAfterCommit": "3789cd2",
-  "status": "reserved-awaiting-validation",
+  "status": "validated",
   "cases": [
     {
       "id": "melee-01",
@@ -454,9 +454,17 @@
       "playerY": 31
     }
   ],
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 32,
+    "randomDraws": 86,
+    "validatedByCommit": "49ae61f",
+    "limitations": [
+      "Cases use synthetic actors built from original creature templates and varied player states; they do not establish full campaign or clean-start behavior."
+    ]
+  },
   "limitations": [
-    "Native and managed rules have not been executed with these reserved inputs.",
     "Cases are synthetic states built from original creature templates; they do not claim clean-start campaign coverage.",
-    "Reserved values must not be used to tune gameplay code before their first held-out differential run."
+    "Reserved values were committed before test execution and remain regression-only inputs."
   ]
 }
