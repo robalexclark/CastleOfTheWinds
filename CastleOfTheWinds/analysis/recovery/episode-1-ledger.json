@@ -52,12 +52,14 @@
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest",
         "analysis/test_recovery_gates.py",
-        "ApplicationSaveSelfTest"
+        "ApplicationSaveSelfTest",
+        "SchedulerTurnSelfTest"
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
-        "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression."
+        "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
+        "1058:0bbf near-wrap stepping where a 50-unit stop-on-activity step wraps before an unwrapped target; recover callback-equivalent fast-forward behavior without changing actor/calendar order."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "a29577e",

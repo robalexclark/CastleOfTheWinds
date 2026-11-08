@@ -52,7 +52,21 @@ public static class SchedulerTurnSelfTest
             }
         }
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "62b0b95ec830a722e9c67c6453d93f88d0dddb6a7c80f2305a492102c2cee0f7", "Scheduler entity-loop differs from native execution.");
-        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native clock/callback/restart/phase/normalization cases.");
+        CheckNearWrapRefusal();
+        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native cases and atomic near-wrap refusal.");
+    }
+    static void CheckNearWrapRefusal()
+    {
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, Phase = 2, ActivityByte = 7 };
+        state.Entities.Add(new(1, 123)); int callbacks = 0; bool rejected = false;
+        try
+        {
+            SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { callbacks++; return 0; }, () => { callbacks++; return 0; }, () => callbacks++);
+        }
+        catch (ArgumentOutOfRangeException error) when (error.ParamName == "elapsed") { rejected = true; }
+        Require(rejected && callbacks == 0 && state.Clock == 0xffffffd0 && state.Phase == 2 && state.ActivityByte == 7 &&
+                state.Entities.Count == 1 && state.Entities[0].NextAction == 123,
+            "Native near-wrap stepping refusal must be explicit and atomic.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

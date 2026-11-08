@@ -304,6 +304,9 @@ class RecoveryGatesTest(unittest.TestCase):
         split = list(guards('throw\n  new\n  NotSupportedException("New callback");'))
         with self.assertRaises(ValueError):
             check_new_guards({'New.cs': split}, old, self.entries)
+        near_wrap = 'throw new ArgumentOutOfRangeException(nameof(elapsed), "Unsupported native near-wrap stepping state."); // recovery-guard: e1-calendar'
+        self.assertEqual(list(guards(near_wrap)), [near_wrap])
+        check_new_guards({'New.cs': [near_wrap]}, old, self.entries)
 
     def test_guard_must_reference_existing_entry(self):
         line = 'throw new NotSupportedException("Missing callback");'

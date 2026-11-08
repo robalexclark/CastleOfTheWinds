@@ -26,7 +26,7 @@ public static class SchedulerTurnRules
         ArgumentNullException.ThrowIfNull(nearby); ArgumentNullException.ThrowIfNull(refreshClock);
         // The native unsigned clamp can take billions of iterations if a 50-unit step wraps before its target.
         if (state.EntityStoragePresent && stopOnActivity && elapsed != 0 && (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(elapsed), "Unsupported native near-wrap stepping state.");
+            throw new ArgumentOutOfRangeException(nameof(elapsed), "Unsupported native near-wrap stepping state."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
         uint step = stopOnActivity ? 50u : elapsed;

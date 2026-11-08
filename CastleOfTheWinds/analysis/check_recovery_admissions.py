@@ -14,6 +14,7 @@ PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixt
                      r'GetManifestResourceStream|RecoveryEvidenceAccess\s*\.\s*Open\s*\(|evidence[/\\]|'
                      r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
 GUARD = re.compile(r'\bthrow\s+new\s+NotSupportedException\b')
+NEAR_WRAP_GUARD = re.compile(r'throw\s+new\s+ArgumentOutOfRangeException\(nameof\(elapsed\),\s*"Unsupported native near-wrap stepping state\."\)')
 
 
 def candidates(text):
@@ -53,6 +54,12 @@ def guards(text):
         line = text[start:end if end != -1 else len(text)].strip()
         if not line.startswith('//'):
             yield GUARD.sub('throw new NotSupportedException', line)
+    for match in NEAR_WRAP_GUARD.finditer(text):
+        start = text.rfind('\n', 0, match.start()) + 1
+        end = text.find('\n', match.end())
+        line = text[start:end if end != -1 else len(text)].strip()
+        if not line.startswith('//'):
+            yield line
 
 
 def check_guards(text, entries):
