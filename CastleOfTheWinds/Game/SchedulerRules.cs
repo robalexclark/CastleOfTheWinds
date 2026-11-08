@@ -21,14 +21,15 @@ public static class SchedulerRules
 {
     public static SchedulerAdvance Advance(SchedulerTurnState turn, SchedulerState calendar, ushort elapsed, bool stopOnActivity,
         Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action<SchedulerEvent, ushort> invoke,
-        Func<ushort> randomTwo, Action notifyActivity, Func<bool>? isSuspended = null, Action<Func<bool>>? onSuspended = null)
+        Func<ushort> randomTwo, Action notifyActivity, Func<bool>? isSuspended = null, Action<Func<bool>>? onSuspended = null,
+        bool nearbyStableWhenNoEntities = false)
     {
         ArgumentNullException.ThrowIfNull(calendar); ArgumentNullException.ThrowIfNull(invoke);
         ArgumentNullException.ThrowIfNull(randomTwo); ArgumentNullException.ThrowIfNull(notifyActivity);
         if ((isSuspended is null) != (onSuspended is null)) throw new ArgumentException("Suspension detection and continuation ownership must be supplied together.");
         ValidateCalendar(calendar);
         var result = SchedulerTurnRules.AdvanceEntities(turn, elapsed, stopOnActivity, act, nearby,
-            () => invoke(SchedulerEvent.RefreshClock, 3));
+            () => invoke(SchedulerEvent.RefreshClock, 3), nearbyStableWhenNoEntities);
         if (result.SkipCalendar) return new(result.Elapsed, result.Activity, result.NativeSuccess);
         bool suspended = false;
         Func<bool>? resumeCalendar = null;

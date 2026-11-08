@@ -53,7 +53,8 @@ public static class SchedulerTurnSelfTest
         }
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "62b0b95ec830a722e9c67c6453d93f88d0dddb6a7c80f2305a492102c2cee0f7", "Scheduler entity-loop differs from native execution.");
         CheckNearWrapRefusal();
-        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native cases and atomic near-wrap refusal.");
+        CheckNearWrapEmptyRegistry();
+        Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native cases, atomic actor near-wrap refusal, and empty-registry near-wrap.");
     }
     static void CheckNearWrapRefusal()
     {
@@ -67,6 +68,21 @@ public static class SchedulerTurnSelfTest
         Require(rejected && callbacks == 0 && state.Clock == 0xffffffd0 && state.Phase == 2 && state.ActivityByte == 7 &&
                 state.Entities.Count == 1 && state.Entities[0].NextAction == 123,
             "Native near-wrap stepping refusal must be explicit and atomic.");
+    }
+    static void CheckNearWrapEmptyRegistry()
+    {
+        foreach (ushort nearby in new ushort[] { 0, 1 })
+        {
+            var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true };
+            int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
+            var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { actorCalls++; return 0; },
+                () => { nearbyCalls++; return nearby; }, () => refreshCalls++, nearbyStableWhenNoEntities: true);
+            uint expectedClock = nearby == 0 ? 0x00000feeu : 0x00000002u;
+            ushort expectedElapsed = nearby == 0 ? (ushort)30 : (ushort)50;
+            Require(state.Clock == expectedClock && result.Elapsed == expectedElapsed && result.Activity == nearby &&
+                    actorCalls == 0 && nearbyCalls == 1 && refreshCalls == 1,
+                "Empty-registry near-wrap fast-forward differs from the native first-step and stable-neighborhood behavior.");
+        }
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

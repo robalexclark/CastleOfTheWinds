@@ -20,12 +20,14 @@ public static class SchedulerTurnRules
 {
     // Episode I 1058:0bbf..0d73. Callbacks supply actual entity actions and nearby checks; list changes require result bit 2.
     public static SchedulerTurn AdvanceEntities(SchedulerTurnState state, ushort elapsed, bool stopOnActivity,
-        Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action refreshClock)
+        Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action refreshClock, bool nearbyStableWhenNoEntities = false)
     {
         ArgumentNullException.ThrowIfNull(state); ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(nearby); ArgumentNullException.ThrowIfNull(refreshClock);
-        // The native unsigned clamp can take billions of iterations if a 50-unit step wraps before its target.
-        if (state.EntityStoragePresent && stopOnActivity && elapsed != 0 && (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue)
+        // The native unsigned clamp can take many iterations if a 50-unit step wraps before its target.
+        bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
+            (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
+        if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0))
             throw new ArgumentOutOfRangeException(nameof(elapsed), "Unsupported native near-wrap stepping state."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
@@ -35,6 +37,13 @@ public static class SchedulerTurnRules
         if (state.EntityStoragePresent)
         {
             bool finished = false;
+            if (crossesWrapBeforeTarget && nearbyStableWhenNoEntities && state.Entities.Count == 0)
+            {
+                state.Clock = Math.Min(unchecked(state.Clock + step), target);
+                activity |= nearby();
+                if (activity == 0) state.Clock = target;
+                finished = activity != 0 || state.Clock >= target;
+            }
             while (!finished)
             {
                 state.Clock = Math.Min(unchecked(state.Clock + step), target);

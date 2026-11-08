@@ -128,7 +128,7 @@ internal static class WorldScheduler
                 var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 2);
                 ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
             }, () => { }, () => calendarSuspended,
-            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume));
+            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume), nearbyStableWhenNoEntities: true);
         PublishState();
         return result;
     }

@@ -59,7 +59,7 @@
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued action cases outside merchant-return directions1-8 (produced by 1040:113e and dispatched by OpeningGameSession.CloseMerchant) and delayed-time action0x39 (produced by 1080:070a, 1090:224c and consumed by LevelWorld.DispatchQueuedTime); enumerate remaining reachable producers and action values.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
-        "1058:0bbf near-wrap stepping where a 50-unit stop-on-activity step wraps before an unwrapped target; recover callback-equivalent fast-forward behavior without changing actor/calendar order."
+        "1058:0bbf near-wrap stepping with one or more registered creature records; recover callback-equivalent behavior without changing actor/calendar order."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "a29577e",
@@ -95,7 +95,8 @@
         "The mixed-event held-out test originally wrote the fast/slow queue handles starting at DS:0506, placing the slow handle at DS:0508; corrected setup now writes slow at DS:0504 and fast at DS:0506. The corrected due-creature corpus matches eight strata and 58 RNG draws.",
         "The separate mixed-expiry reservation checks 48 combinations across six world callbacks, a current and pending player expiry, a current and pending world expiry, both damage queues, and midnight rollover; all 2690 ordered RNG draws match. The combined callback matrix does not close general calendar dispatch or producer coverage.",
         "Pending spell resume now follows the native 0x32c=0x29 -> 10a8:00e4 route using the saved spell slot; managed regression compares it to explicit casting from the same loaded save. No native-generated save with this pending state is currently in the corpus.",
-        "A four-case held-out scheduler corpus varies two simultaneously due awake actors across floors3/4, difficulties0-3, and same or staggered deadlines. All full gameplay state, logical records, messages, actor deadlines, and 18 ordered RNG draws match native; mixed callback ordering and broader multi-actor combinations remain open."
+        "A four-case held-out scheduler corpus varies two simultaneously due awake actors across floors3/4, difficulties0-3, and same or staggered deadlines. All full gameplay state, logical records, messages, actor deadlines, and 18 ordered RNG draws match native; mixed callback ordering and broader multi-actor combinations remain open.",
+        "The empty-registry near-wrap path now performs the native first 50-unit step and nearby-object check, then fast-forwards only when the runtime read-only nearby predicate reports no activity; actor-present near-wrap states remain guarded."
       ]
     },
     {

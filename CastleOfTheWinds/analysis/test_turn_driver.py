@@ -2564,6 +2564,24 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         self.compare(dict(state=state, input=dict(elapsed=600, stop=False)))
 
+    def test_empty_actor_registry_near_wrap_stops_on_nearby_activity(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        self.assertNotEqual(registry, 0)
+        roster = bytearray.fromhex(state['records'][str(registry)])
+        struct.pack_into('<H', roster, 0, 0)
+        state['records'][str(registry)] = roster.hex()
+        struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
+        state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(elapsed=30, stop=True)))
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<I', after, 0x3cfa)[0], 2)
+        self.assertEqual(struct.unpack_from('<H', after, 0x4eba)[0], registry)
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 0)[0], 0)
+        print('PASS empty actor registry near-wrap step: native nearby activity stops on the first wrapped 50-unit step.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
