@@ -20,14 +20,15 @@ public static class SchedulerTurnRules
 {
     // Episode I 1058:0bbf..0d73. Callbacks supply actual entity actions and nearby checks; list changes require result bit 2.
     public static SchedulerTurn AdvanceEntities(SchedulerTurnState state, ushort elapsed, bool stopOnActivity,
-        Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action refreshClock, bool nearbyStableWhenNoEntities = false)
+        Func<ScheduledEntity, ushort> act, Func<ushort> nearby, Action refreshClock, bool nearbyStableWhenNoEntities = false,
+        bool atomicCallbacks = false)
     {
         ArgumentNullException.ThrowIfNull(state); ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(nearby); ArgumentNullException.ThrowIfNull(refreshClock);
         // The native unsigned clamp can take many iterations if a 50-unit step wraps before its target.
         bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
             (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
-        if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0))
+        if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0) && !atomicCallbacks)
             throw new NotSupportedException("Native actor-present near-wrap stepping before the target is not recovered."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
@@ -68,6 +69,8 @@ public static class SchedulerTurnRules
                 if (finished) break;
                 activity |= nearby();
                 if ((stopOnActivity && activity != 0) || state.Clock >= target) finished = true;
+                else if (crossesWrapBeforeTarget && atomicCallbacks)
+                    throw new NotSupportedException("Native actor-present near-wrap continuation after an inactive first step is not recovered."); // recovery-guard: e1-calendar
             }
         }
         else state.Clock = target;

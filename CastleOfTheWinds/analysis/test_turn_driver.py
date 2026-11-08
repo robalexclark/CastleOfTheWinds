@@ -2582,7 +2582,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(registry)]), 0)[0], 0)
         print('PASS empty actor registry near-wrap step: native nearby activity stops on the first wrapped 50-unit step.')
 
-    def test_actor_present_near_wrap_refusal_returns_unchanged_state(self):
+    def test_actor_present_near_wrap_activity_matches_native(self):
         state = dict(self.traces[0]['before'])
         state['records'] = dict(state['records'])
         data = bytearray.fromhex(state['data'])
@@ -2597,18 +2597,52 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
         state['data'] = data.hex()
         request = dict(state=state, input=dict(elapsed=30, stop=True))
-        native = step(request)
+        native, managed = self.compare(request)
         native_data = bytes.fromhex(native['state']['data'])
         self.assertEqual(struct.unpack_from('<I', native_data, 0x3cfa)[0], 2)
         self.assertEqual(len(native['randomDraws']), 4)
-        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
-        self.managed.stdin.flush()
-        managed = json.loads(self.managed.stdout.readline())
-        self.assertIn('actor-present near-wrap', managed['unsupported'])
+        managed_data = bytes.fromhex(managed['state']['data'])
+        self.assertEqual(struct.unpack_from('<I', managed_data, 0x3cfa)[0], 2)
+        print('PASS actor-present near-wrap activity: first wrapped 50-unit step matches native gameplay, logical heap and four ordered RNG draws.')
+
+    def test_actor_present_near_wrap_inactive_first_step_refuses_atomically(self):
+        state = dict(self.traces[0]['before'])
+        state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        roster = bytearray.fromhex(state['records'][str(registry)])
+        count = struct.unpack_from('<H', roster, 0)[0]
+        self.assertGreater(count, 0)
+        actor_ids = [struct.unpack_from('<H', roster, 4 + i * 2)[0] for i in range(count)]
+        for actor_id in actor_ids:
+            entity = bytearray.fromhex(state['records'][str(actor_id)])
+            struct.pack_into('<I', entity, 14, 0xffffffff)
+            state['records'][str(actor_id)] = entity.hex()
+        data[0x4eb6] = 1
+        struct.pack_into('<I', data, 0x3cfa, 0xffffffd0)
+        height = struct.unpack_from('<H', data, 0x480)[0]
+        width = struct.unpack_from('<H', data, 0x482)[0]
+        radius = struct.unpack_from('<H', data, 0x4d20)[0]
+        object_words = [0] * 256
+        for index in range(1, 256):
+            handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+            if handle:
+                object_words[index] = struct.unpack_from('<H', bytes.fromhex(state['records'][str(handle)]), 0)[0]
+        indices = [data[0xce4 + i * 3] for i in range(height * 64)]
+        safe = next(((x, y) for y in range(height) for x in range(width)
+                     if not any(indices[yy * 64 + xx] and object_words[indices[yy * 64 + xx]]
+                                for yy in range(max(0, y - radius), min(height, y + radius + 1))
+                                for xx in range(max(0, x - radius), min(width, x + radius + 1)))), None)
+        self.assertIsNotNone(safe)
+        data[0x4d1d], data[0x4d1c] = safe
+        state['data'] = data.hex()
+        request = dict(state=state, input=dict(elapsed=30, stop=True))
+        managed = self.managed_step(request)
+        self.assertIn('inactive first step', managed['unsupported'])
         self.assertEqual(managed['state']['data'], state['data'])
         self.assertEqual(managed['state']['records'], state['records'])
         self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
-        print('PASS actor-present near-wrap refusal returns its unchanged 64K state and logical heap; native first step reaches clock2 with four RNG draws.')
+        print('PASS actor-present near-wrap inactive first step: named refusal restores the complete managed state and heap.')
 
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):

@@ -122,13 +122,15 @@ internal static class WorldScheduler
             byte[] time = [calendar.Day, calendar.Hour, calendar.TenMinutes, calendar.Minute, calendar.FiveSeconds, calendar.Second, calendar.Fraction]; time.CopyTo(data, 0x4c52);
             ItemStore.Put(data, 0x4cfc, unchecked((ushort)calendar.Health)); ItemStore.Put(data, 0x4d00, unchecked((ushort)calendar.Mana)); data[0x4eb7] = calendar.Flags;
         }
+        // AdvanceTurns owns the outer checkpoint, so an inactive probe can be rolled back before refusal.
         var result = SchedulerRules.Advance(turn, calendar, elapsed, stopOnActivity, Act, Nearby, Event,
             () =>
             {
                 var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 2);
                 ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
             }, () => { }, () => calendarSuspended,
-            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume), nearbyStableWhenNoEntities: true);
+            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume), nearbyStableWhenNoEntities: true,
+            atomicCallbacks: true);
         PublishState();
         return result;
     }
