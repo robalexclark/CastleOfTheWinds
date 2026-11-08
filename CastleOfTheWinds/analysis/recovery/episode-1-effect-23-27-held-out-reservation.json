@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "effect-callbacks-0x23-through-0x27-direct-and-expiry-resistance",
+  "reservedAfterCommit": "pending-reservation-commit",
+  "status": "reserved-not-run",
+  "cases": [
+    {
+      "id": "resistance-23-1",
+      "effectType": 35,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4986,
+      "arg1": 9425
+    },
+    {
+      "id": "resistance-23-2",
+      "effectType": 35,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4987,
+      "arg1": 9426
+    },
+    {
+      "id": "resistance-23-3",
+      "effectType": 35,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4988,
+      "arg1": 9427
+    },
+    {
+      "id": "resistance-23-4",
+      "effectType": 35,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4989,
+      "arg1": 9428
+    },
+    {
+      "id": "resistance-23-5",
+      "effectType": 35,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4990,
+      "arg1": 9429
+    },
+    {
+      "id": "resistance-24-1",
+      "effectType": 36,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4987,
+      "arg1": 9428
+    },
+    {
+      "id": "resistance-24-2",
+      "effectType": 36,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4988,
+      "arg1": 9429
+    },
+    {
+      "id": "resistance-24-3",
+      "effectType": 36,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4989,
+      "arg1": 9430
+    },
+    {
+      "id": "resistance-24-4",
+      "effectType": 36,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4990,
+      "arg1": 9431
+    },
+    {
+      "id": "resistance-24-5",
+      "effectType": 36,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4991,
+      "arg1": 9432
+    },
+    {
+      "id": "resistance-25-1",
+      "effectType": 37,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4988,
+      "arg1": 9431
+    },
+    {
+      "id": "resistance-25-2",
+      "effectType": 37,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4989,
+      "arg1": 9432
+    },
+    {
+      "id": "resistance-25-3",
+      "effectType": 37,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4990,
+      "arg1": 9433
+    },
+    {
+      "id": "resistance-25-4",
+      "effectType": 37,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4991,
+      "arg1": 9434
+    },
+    {
+      "id": "resistance-25-5",
+      "effectType": 37,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4992,
+      "arg1": 9435
+    },
+    {
+      "id": "resistance-26-1",
+      "effectType": 38,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4989,
+      "arg1": 9434
+    },
+    {
+      "id": "resistance-26-2",
+      "effectType": 38,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4990,
+      "arg1": 9435
+    },
+    {
+      "id": "resistance-26-3",
+      "effectType": 38,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4991,
+      "arg1": 9436
+    },
+    {
+      "id": "resistance-26-4",
+      "effectType": 38,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4992,
+      "arg1": 9437
+    },
+    {
+      "id": "resistance-26-5",
+      "effectType": 38,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4993,
+      "arg1": 9438
+    },
+    {
+      "id": "resistance-27-1",
+      "effectType": 39,
+      "subtract": false,
+      "resistance": 0,
+      "parameter": 1,
+      "arg0": 4990,
+      "arg1": 9437
+    },
+    {
+      "id": "resistance-27-2",
+      "effectType": 39,
+      "subtract": false,
+      "resistance": 1,
+      "parameter": 65535,
+      "arg0": 4991,
+      "arg1": 9438
+    },
+    {
+      "id": "resistance-27-3",
+      "effectType": 39,
+      "subtract": false,
+      "resistance": -1,
+      "parameter": 32768,
+      "arg0": 4992,
+      "arg1": 9439
+    },
+    {
+      "id": "resistance-27-4",
+      "effectType": 39,
+      "subtract": true,
+      "resistance": 32767,
+      "parameter": 32767,
+      "arg0": 4993,
+      "arg1": 9440
+    },
+    {
+      "id": "resistance-27-5",
+      "effectType": 39,
+      "subtract": true,
+      "resistance": -32768,
+      "parameter": 32768,
+      "arg0": 4994,
+      "arg1": 9441
+    }
+  ],
+  "inputDefinition": "Start from native turn-driver trace 0 before-state. For each effect type, set the corresponding resistance word at 0x4918 + (type-0x23)*2, then invoke native 1080:070a through equipment-weight-effect with the reserved subtract, parameter and arbitrary ignored argument words. Compare direct callback to managed behavior; paired queued-expiry cases use test_world_resistance_effects_match_native.",
+  "coverageTarget": "Five dispatch cases; positive, negative, signed-boundary and wrapped resistance arithmetic; both application directions; direct equipment mode plus current and pending expiry; compare gameplay bytes, feedback, callback dispatch and RNG.",
+  "policy": "Commit this reservation before native replay or changing tests or ledger status.",
+  "limitations": [
+    "The direct callback scaffold is native player state from trace index 0; only effect input and target resistance slot vary.",
+    "This corpus does not establish every item factory route; it targets the generic callback interface."
+  ]
+}
