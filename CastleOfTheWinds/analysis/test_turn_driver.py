@@ -1930,6 +1930,21 @@ class TurnDriverTest(unittest.TestCase):
                         input=dict(type=effect_type, subtract=subtract, parameter=3, arg0=4, arg1=0x9876)))
                     self.assertEqual(native['nativeEffectDispatches'], [effect_type])
 
+    def test_equipment_speed_and_fastness_modes_match_native(self):
+        for effect_type, current_offset in ((60, 0x4d14), (64, 0x4d16)):
+            for subtract, parameter in ((False, 123), (True, 123), (False, 0xff85), (True, 0xff85)):
+                with self.subTest(effect_type=effect_type, subtract=subtract, parameter=parameter):
+                    state = dict(self.traces[0]['before'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, current_offset, 0x3456)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='equipment-weight-effect', state=state,
+                        input=dict(type=effect_type, subtract=subtract, parameter=parameter, arg0=0x4567, arg1=0x89ab)))
+                    after = bytes.fromhex(native['state']['data'])
+                    delta = -parameter if subtract else parameter
+                    self.assertEqual(struct.unpack_from('<H', after, current_offset)[0], (0x3456 + delta) & 0xffff)
+                    self.assertEqual(native['nativeEffectDispatches'], [effect_type])
+
     def test_equipment_combat_callbacks_add_and_remove_native_rows(self):
         rows = {25: ((0x0100, 0x0202, 0), (2, 0x0303, 0), (0x20, 0x0404, 0)),
                 26: ((4, 0x0303, 0),)}

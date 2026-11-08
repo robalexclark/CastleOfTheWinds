@@ -158,10 +158,18 @@ internal static class PlayerExpiryQueue
     }
     internal static bool SupportsEquipmentEffect(EquipmentEffect effect) =>
         effect.Scheduled && Supported(new TimedEffect(effect.Duration, effect.Kind, effect.Parameter, effect.Arg0, effect.Arg1));
-    internal static bool SupportsEquipmentImmediate(EquipmentEffect effect) => !effect.Scheduled && effect.Kind is >= 1 and <= 7;
+    internal static bool SupportsEquipmentImmediate(EquipmentEffect effect) => !effect.Scheduled && (effect.Kind is >= 1 and <= 7 or 60 or 64);
     internal static void ApplyEquipmentImmediate(byte[] data, NeImage image, ItemStore items, EquipmentEffect effect, Action<string> message)
     {
         if (!SupportsEquipmentImmediate(effect)) throw new NotSupportedException("This immediate equipment callback needs additional effect integration."); // recovery-guard: e1-equipment
+        if (effect.Kind is 60 or 64)
+        {
+            short speedDelta = unchecked((short)(effect.Reverse == 0 ? effect.Parameter : -unchecked((short)effect.Parameter)));
+            ItemStore.Put(data, effect.Kind == 60 ? 0x4d14 : 0x4d16,
+                unchecked((ushort)(ItemStore.Word(data, effect.Kind == 60 ? 0x4d14 : 0x4d16) + speedDelta)));
+            message(OriginalTextRecovery.Read(image, effect.Kind == 60 ? speedDelta > 0 ? (ushort)0x2ba : (ushort)0x2b9 : speedDelta < 0 ? (ushort)0x2ba : (ushort)0x2b9));
+            return;
+        }
         short delta = unchecked((short)(effect.Reverse == 0 ? effect.Parameter : -unchecked((short)effect.Parameter)));
         if (effect.Kind is 1 or 2)
         {

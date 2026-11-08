@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 130, captured-only: 20, stub: 21, not-started: 8
+general: 132, captured-only: 18, stub: 21, not-started: 8
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -75,11 +75,11 @@ general: 130, captured-only: 20, stub: 21, not-started: 8
 | e1-effect-57 | 1080:070a | Effect callback case 0x39 | general |  |
 | e1-effect-58 | 1080:070a | Effect callback case 0x3a | general |  |
 | e1-effect-59 | 1080:070a | Effect callback case 0x3b | general |  |
-| e1-effect-60 | 1080:070a | Effect callback case 0x3c | captured-only | 1080:070a case 0x3c non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry. |
+| e1-effect-60 | 1080:070a | Effect callback case 0x3c | general |  |
 | e1-effect-61 | 1080:070a | Effect callback case 0x3d | captured-only | 1080:070a case 0x3d non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-62 | 1080:070a | Effect callback case 0x3e | captured-only | 1080:070a case 0x3e non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-63 | 1080:070a | Effect callback case 0x3f | captured-only | 1080:070a case 0x3f non-expiry modes and producer routes into 1080:146c. |
-| e1-effect-64 | 1080:070a | Effect callback case 0x40 | captured-only | 1080:070a case 0x40 non-expiry modes and producers: complete direct-dispatch behavior outside ordinary player expiry. |
+| e1-effect-64 | 1080:070a | Effect callback case 0x40 | general |  |
 | e1-effect-65 | 1080:070a | Effect callback case 0x41 | general |  |
 | e1-effect-66 | 1080:070a | Effect callback case 0x42 | general |  |
 | e1-effect-67 | 1080:070a | Effect callback case 0x43 | general |  |
