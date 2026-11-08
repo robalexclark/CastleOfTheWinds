@@ -198,6 +198,26 @@ class RecoveryGatesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_world_effect_7c_explicit_species_reservation(bad)
 
+    def test_timed_queue_reservation_is_fixed_and_well_formed(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-timed-queue-held-out-reservation.json').read_text())
+        self.assertTrue(reservation['reservedBeforeDifferential'])
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        cases = reservation['cases']
+        self.assertEqual(len(cases), 12)
+        self.assertEqual(len({case['id'] for case in cases}), 12)
+        self.assertEqual(len({case['seed'] for case in cases}), 12)
+        self.assertTrue(any(case['fast'] and case['slow'] for case in cases))
+        for case in cases:
+            self.assertEqual(set(case) & {'fast', 'slow'}, {'fast', 'slow'})
+            for effect in case['fast'] + case['slow']:
+                self.assertEqual(len(effect), 5)
+                self.assertGreater(effect[0], 0)
+                self.assertIn(effect[1], (0x20, 0x90))
+        if reservation['status'] == 'validated':
+            self.assertEqual(reservation['validation']['casesPassed'], 12)
+            self.assertEqual(reservation['validation']['result'], 'all-gameplay-comparisons-match')
+            self.assertEqual(reservation['validation']['orderedRandomDraws'], 0)
+
     def test_world_effect_0d_expiry_reservation_is_validated(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json').read_text())
         self.assertTrue(reservation['reservedBeforeDifferential'])

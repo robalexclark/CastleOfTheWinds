@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "timed-damage-queue-native-types-0x20-and-0x90",
+  "status": "validated",
+  "reservedBeforeDifferential": true,
+  "sourceEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "cases": [
+    { "id": "timed-fast-noop", "traceIndex": 0, "seed": 1200000001, "elapsed": 10, "difficulty": 0, "health": 1000, "resistance": 0, "fast": [[1,144,65535,17185,34661]], "slow": [] },
+    { "id": "timed-slow-noop", "traceIndex": 12, "seed": 1200000002, "elapsed": 600, "difficulty": 1, "health": 1000, "resistance": 0, "fast": [], "slow": [[1,144,0,4660,43981]] },
+    { "id": "timed-fast-damage-one", "traceIndex": 26, "seed": 1200000003, "elapsed": 10, "difficulty": 2, "health": 1000, "resistance": 0, "fast": [[1,32,1,0,0]], "slow": [] },
+    { "id": "timed-slow-damage-three", "traceIndex": 52, "seed": 1200000004, "elapsed": 600, "difficulty": 3, "health": 1000, "resistance": 0, "fast": [], "slow": [[1,32,3,0,0]] },
+    { "id": "timed-fast-overlap", "traceIndex": 82, "seed": 1200000005, "elapsed": 20, "difficulty": 0, "health": 1000, "resistance": 1, "fast": [[1,144,65535,22136,39612],[2,32,1,0,0]], "slow": [] },
+    { "id": "timed-slow-overlap", "traceIndex": 96, "seed": 1200000006, "elapsed": 1200, "difficulty": 1, "health": 1000, "resistance": -1, "fast": [], "slow": [[1,32,1,0,0],[2,144,65535,1,2],[4,32,3,0,0]] },
+    { "id": "timed-fast-and-slow-damage", "traceIndex": 110, "seed": 1200000007, "elapsed": 600, "difficulty": 2, "health": 1000, "resistance": 0, "fast": [[1,32,2,0,0]], "slow": [[1,32,3,0,0]] },
+    { "id": "timed-two-lists-mixed", "traceIndex": 128, "seed": 1200000008, "elapsed": 1200, "difficulty": 3, "health": 1000, "resistance": 2, "fast": [[1,144,65535,65535,32768],[2,32,1,0,0]], "slow": [[1,32,2,0,0],[2,144,0,0,0]] },
+    { "id": "timed-fast-retained", "traceIndex": 144, "seed": 1200000009, "elapsed": 10, "difficulty": 0, "health": 32767, "resistance": 0, "fast": [[5,144,65535,0,0]], "slow": [] },
+    { "id": "timed-slow-positive-bound", "traceIndex": 160, "seed": 1200000010, "elapsed": 600, "difficulty": 1, "health": 30000, "resistance": 0, "fast": [], "slow": [[1,32,32767,0,0]] },
+    { "id": "timed-fast-negative-bound", "traceIndex": 188, "seed": 1200000011, "elapsed": 10, "difficulty": 2, "health": 100, "resistance": 0, "fast": [[1,32,32768,0,0]], "slow": [] },
+    { "id": "timed-two-lists-death-order", "traceIndex": 220, "seed": 1200000012, "elapsed": 1200, "difficulty": 3, "health": 1, "resistance": -1, "fast": [[1,32,2,0,0],[2,144,65535,85,170]], "slow": [[1,32,32767,0,0],[2,32,1,0,0]] }
+  ],
+  "inputDefinition": "Copy each source before-state, set the reserved RNG seed, difficulty, player health and all eleven resistance words, advance every registered actor deadline beyond elapsed, install the listed fast/slow queue records with one new logical handle per nonempty list, and advance the ordinary scheduler by elapsed with stopOnActivity false. Each entry is [duration,type,parameter,arg0,arg1].",
+  "coverageTarget": "Twelve reserved native/managed comparisons across fast/slow/both lists, 0x20 damage and 0x90 no-op entries, overlap/order, retained entries, expiry, signed damage limits, health/death and difficulty. Compare complete gameplay bytes, logical records, messages, result and ordered RNG draws.",
+  "policy": "Reserved before differential execution. If any case mismatches, do not change the timed-effect rule to fit it; diagnose the native and managed operation first and replace the reservation before editing production logic.",
+  "validation": {
+    "result": "all-gameplay-comparisons-match",
+    "casesPassed": 12,
+    "orderedRandomDraws": 0,
+    "limitations": [
+      "The differential compares complete gameplay data, messages, result, ordered RNG and logical records. For compacted timed queues, only stale capacity-tail bytes are excluded; record count, capacity, live entries and record length must still match.",
+      "The corpus exercises ordinary scheduler ticks over the existing level-two actor scaffold and synthetic valid queue records. It does not exhaust every native producer or establish queue behavior on every floor."
+    ]
+  }
+}

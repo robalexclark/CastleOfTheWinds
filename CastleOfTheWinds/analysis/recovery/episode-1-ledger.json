@@ -234,11 +234,13 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
         "analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json",
-        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-timed-queue-held-out-reservation.json"
       ],
       "owningTests": [
         "TimedEffectSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
         "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states."
@@ -250,7 +252,9 @@
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
         "Held-out creature-melee continuation verifies native and managed insertion of one slow type32 record and its expiration through a 600-unit scheduler advance; both preserve player health in this case. This does not prove all producer combinations.",
         "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation.",
-        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
+        "A 12-case reserved native/managed matrix passes for fast, slow and overlapping lists, both supported callback types, compaction/expiry, retained entries, signed damage limits, death, four difficulty values and varied seeds. It uses level-two actor scaffolding and synthetic valid queue entries; other producer and floor combinations remain open.",
+        "Compacted native timed queues retain stale bytes beyond the live count. Differential comparison excludes only that capacity tail while requiring matching count, capacity, live entries and record length."
       ]
     },
     {

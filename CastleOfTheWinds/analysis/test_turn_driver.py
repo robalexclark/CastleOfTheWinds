@@ -1880,6 +1880,49 @@ class TurnDriverTest(unittest.TestCase):
             state['data'] = data.hex()
             native, _ = self.compare(dict(state=state, input=dict(elapsed=elapsed, stop=False)))
 
+    def test_reserved_timed_damage_queues_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-timed-queue-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['status'], 'validated')
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                source = self.traces[case['traceIndex']]['before']
+                state = dict(source); state['records'] = dict(source['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                struct.pack_into('<Hh', data, 0xa4, case['difficulty'], case['health'])
+                for index in range(11):
+                    struct.pack_into('<h', data, 0x4918 + index * 2, case['resistance'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                if registry:
+                    actors = bytes.fromhex(state['records'][str(registry)])
+                    for index in range(struct.unpack_from('<H', actors)[0]):
+                        handle = struct.unpack_from('<H', actors, 4 + index * 2)[0]
+                        actor = bytearray.fromhex(state['records'][str(handle)])
+                        struct.pack_into('<I', actor, 14, (now + case['elapsed'] + 1) & 0xffffffff)
+                        state['records'][str(handle)] = actor.hex()
+                next_handle = state['nextHandle']
+                queue_handles = set()
+                for pointer, name in ((0x506, 'fast'), (0x504, 'slow')):
+                    effects = case[name]
+                    if not effects:
+                        struct.pack_into('<H', data, pointer, 0)
+                        continue
+                    handle = next_handle; next_handle += 2
+                    queue_handles.add(str(handle))
+                    struct.pack_into('<H', data, pointer, handle)
+                    state['records'][str(handle)] = (struct.pack('<HH', len(effects), len(effects)) +
+                        b''.join(struct.pack('<5H', *(value & 0xffff for value in effect)) for effect in effects)).hex()
+                state['nextHandle'] = next_handle
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(state=state, input=dict(elapsed=case['elapsed'], stop=False)),
+                                         allowed_timed_tail_records=queue_handles)
+                draws += len(native['randomDraws'])
+        self.assertEqual(len(reservation['cases']), 12)
+        self.assertEqual(draws, reservation['validation']['orderedRandomDraws'])
+        print(f"PASS held-out timed queues: {len(reservation['cases'])} cases, {draws} ordered scheduler RNG draws.")
+
     def test_player_expiry_type38_adds_parameter_with_word_wrapping(self):
         for initial, parameter, arg0, arg1, elapsed in (
             (0, 0, 0, 0, 600), (1, 1, 0, 0, 600),
