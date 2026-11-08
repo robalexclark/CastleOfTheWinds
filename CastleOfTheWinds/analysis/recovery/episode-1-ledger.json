@@ -3837,7 +3837,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -3853,13 +3853,11 @@
         "HealingItemUseSelfTest",
         "LastingAttributeEffectSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x73: verify all downstream caller modes and producer-generated Modifier2 states beyond the world-expiry and Restore Attributes item routes."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "398b29e",
       "knownDivergences": [
-        "World-queue expiry applies the native complete-negative-Modifier2 recovery through the shared 1080:118e rule; current and pending entries, every attribute, signed modifier limits, and same-tick health-callback ordering match native. Other caller modes and producer reachability remain unverified."
+        "World-queue expiry applies the native complete-negative-Modifier2 recovery through 1080:118e; current and pending entries, every attribute, signed modifier limits, and same-tick health-callback ordering match native. Callback arguments are ignored as in the original switch case."
       ]
     },
     {
