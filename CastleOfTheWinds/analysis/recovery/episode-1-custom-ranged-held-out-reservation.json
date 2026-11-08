@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "custom-creature-ranged-visible-due-turn",
   "reservedAfterCommit": "8952b26",
-  "status": "reserved",
+  "status": "validated",
   "cases": [
     {
       "id": "custom-ranged-01",
@@ -63,5 +63,13 @@
   "coverageTarget": "One full native/managed state-input differential per custom handler on a due, awake, ranged, visible branch, including ordered RNG draws and all logical records.",
   "limitations": [
     "Existing native-captured map and actor records remain scaffolding. This corpus does not cover adjacent, blocked line-of-sight, asleep or non-due combinations."
-  ]
+  ],
+  "validation": {
+    "casesPassed": 4,
+    "orderedRandomDraws": 0,
+    "validatedByCommit": "pending",
+    "limitations": [
+      "All four named custom handler paths execute and advance their due actor clocks. No RNG draws occur on these selected branches. Existing captured maps/records are scaffolding; adjacent, blocked-sight, asleep and non-due branches remain open."
+    ]
+  }
 }

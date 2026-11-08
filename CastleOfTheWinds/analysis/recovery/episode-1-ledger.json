@@ -105,7 +105,8 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-entity-thief/10a0_1418-FUN_10a0_1418.c",
         "evidence/ghidra/episode-1-entity-hrungnir/10a0_1326-FUN_10a0_1326.c",
-        "analysis/recovery/episode-1-custom-due-held-out-reservation.json"
+        "analysis/recovery/episode-1-custom-due-held-out-reservation.json",
+        "analysis/recovery/episode-1-custom-ranged-held-out-reservation.json"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -117,7 +118,7 @@
         "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths, plus the connected-presenter continuation for unique Hrungnir story modes in 1090:0cd6. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "bb9c5c5",
+      "lastVerifiedCommit": "pending",
       "knownDivergences": [
         "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations and the Hrungnir presenter continuation remain unresolved.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
@@ -126,7 +127,8 @@
         "WorldSchedulerBoundarySelfTest enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; direct melee compares all96 shipped descriptors. These checks do not establish every due/wake/range/sight/time combination or close the remaining Hrungnir presenter path.",
         "WorldSchedulerBoundarySelfTest enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; the direct melee step compares all96 template descriptors. Neither table enumeration nor trace replay establishes held-out scheduler combinations or all six custom dispatch targets across arbitrary valid states.",
         "An eight-case held-out custom-handler corpus covers due/not-due scheduler boundaries for Glob, Gruesome Troll, Giant Bat and Manticore; all cases match native across45 ordered RNG draws. Existing captured maps/templates remain scaffolding; wake, range and sight combinations remain open.",
-        "The complete Episode I turn-driver module now passes86 tests; this incorporates all eight custom due-gate cases, the32 prepared-start seeds/781 actions/1,854 RNG draws, and the existing custom-handler corpus. Held-out due-gate cases still use existing native map/template scaffolds."
+        "The complete Episode I turn-driver module now passes86 tests; this incorporates all eight custom due-gate cases, the32 prepared-start seeds/781 actions/1,854 RNG draws, and the existing custom-handler corpus. Held-out due-gate cases still use existing native map/template scaffolds.",
+        "A separately reserved four-case native/managed corpus executes each custom wrapper on a due, awake, ranged and visible state; all clocks advance and complete state/records/messages/RNG match. These chosen branches draw no RNG; adjacent, blocked-sight, asleep and non-due combinations remain open."
       ]
     },
     {

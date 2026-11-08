@@ -109,6 +109,49 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(len(reservation['cases']), 8)
         print(f"PASS held-out custom due gates: 8 handler/due strata, {draws} ordered RNG draws.")
 
+    def test_reserved_custom_ranged_visible_turns_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-ranged-held-out-reservation.json').read_text())
+        files = {'glob': 'entity-glob-handler-episode-1.json.gz',
+                 'gruesome-troll': 'entity-gruesome-troll-episode-1.json.gz',
+                 'giant-bat': 'entity-giant-bat-episode-1.json.gz',
+                 'manticore': 'entity-manticore-episode-1.json.gz'}
+        traces = {handler: json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+                  for handler, filename in files.items()}
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], handler=case['handler'], seed=case['seed']):
+                trace = traces[case['handler']][case['traceIndex']]
+                state = dict(trace['before'])
+                state['records'] = dict(trace['before']['records'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<I', data, 0x4eb2, case['seed'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                actor = bytearray.fromhex(state['records'][str(trace['actor'])])
+                actor[10] |= 1
+                actor_x, actor_y = actor[23], actor[22]
+                player_x, player_y = actor_x + case['relativePlayerPosition'][0], actor_y + case['relativePlayerPosition'][1]
+                if not 0 <= player_x < 64 or not 0 <= player_y < 64:
+                    self.fail('Reserved ranged player position leaves the native floor.')
+                data[0x4d1d], data[0x4d1c] = player_x, player_y
+                player_cell = 0xce3 + (player_y * 64 + player_x) * 3
+                data[player_cell] |= 4
+                for offset, value in ((0x3d84, 0), (0x4dde, 63), (0x4be8, 0), (0x3cf6, 63)):
+                    struct.pack_into('<H', data, offset, value)
+                struct.pack_into('<I', actor, 14, (now - 1) & 0xffffffff)
+                state['records'][str(trace['actor'])] = actor.hex()
+                state['data'] = data.hex()
+                input_state = dict(elapsed=1, stop=False)
+                allowed = ()
+                if case['handler'] == 'manticore':
+                    input_state['animationClockCentiseconds'] = list(range(0, 102400, 100))
+                    allowed = {0x4142}
+                native, _ = self.compare(dict(state=state, input=input_state), allowed_data_differences=allowed)
+                draws += len(native['randomDraws'])
+                after_actor = bytes.fromhex(native['state']['records'][str(trace['actor'])])
+                self.assertGreaterEqual(struct.unpack_from('<I', after_actor, 14)[0], now)
+        self.assertEqual(len(reservation['cases']), 4)
+        print(f'PASS held-out ranged custom handlers: 4 due/awake/visible states, {draws} ordered RNG draws.')
+
     def test_reserved_scheduler_calendar_rollover_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json').read_text())
         builds = {build['name']: build['attributes'] for build in reservation['builds']}

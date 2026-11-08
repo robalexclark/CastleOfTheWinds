@@ -232,6 +232,26 @@ def validate_melee_poison_reservation(reservation):
                 validation.get('result') and validation.get('comparison'),
                 'Creature-melee poison scheduler validation result is incomplete')
 
+def validate_custom_ranged_reservation(reservation):
+    cases = reservation.get('cases', [])
+    handlers = {'glob', 'gruesome-troll', 'giant-bat', 'manticore'}
+    seeds = [case.get('seed') for case in cases]
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'custom-creature-ranged-visible-due-turn' and
+            reservation.get('status') in ('reserved', 'validated') and
+            reservation.get('reservedAfterCommit') and len(cases) == 4 and
+            {case.get('handler') for case in cases} == handlers and
+            len(set(seeds)) == 4 and all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and
+            all(case.get('traceIndex') == 0 and case.get('relativePlayerPosition') == [2, 0] and
+                case.get('active') is True and case.get('due') is True and case.get('visible') is True
+                for case in cases) and reservation.get('policy') and reservation.get('inputDefinition') and
+            reservation.get('coverageTarget') and reservation.get('limitations'),
+            'Invalid held-out ranged custom-creature corpus')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('casesPassed') == len(cases) and result.get('validatedByCommit') and
+                result.get('limitations'), 'Ranged custom-creature validation result is incomplete')
+
 def validate_reserved_literals(seeds, sources):
     reserved = set(seeds)
     number = re.compile(r'(?<!\w)(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)(?!\w)')
@@ -345,6 +365,8 @@ def main(write=False):
     validate_trap_poison_reservation(trap_poison_reservation)
     melee_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json').read_text())
     validate_melee_poison_reservation(melee_poison_reservation)
+    custom_ranged_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-ranged-held-out-reservation.json').read_text())
+    validate_custom_ranged_reservation(custom_ranged_reservation)
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in melee_reservation['cases']),
             'Melee held-out seeds overlap the prepared-start corpus')
     require(set(reservation['seeds']).isdisjoint(case['seed'] for case in custom_reservation['cases']) and
