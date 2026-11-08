@@ -1088,8 +1088,13 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
-        "0109d007000000005402320049907800ffff0000" + "00004910000001000000000000000000000000000000"));
+    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 9 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9049 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x1049 && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 &&
+        item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsType102Potion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(
         "01039001000000005402320066907800ffff0000" + "00006610000001000000000000000000000000000000"));
     static bool IsHeroismPotion(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Convert.FromHexString(

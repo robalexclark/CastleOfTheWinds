@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-true-sight-potion-use-properties",
+  "reservedAfterCommit": "58ab91b",
+  "status": "validated",
+  "cases": [
+    {
+      "id": "true-sight-subtype9-noncanonical-value",
+      "factory": "native 1070:07c2 mode64 kind1 subtype9",
+      "value": 305419896,
+      "rule": "Preserve the generated item type, subtype, flags and both effect entries; vary only the stored 32-bit value before native 1068:1522 use."
+    }
+  ],
+  "policy": "Do not inspect the differential until the property-based managed admission is implemented. If native rejects the state, retire the case and reserve a valid factory variation before changing the rule.",
+  "validation": {
+    "implementationCommit": "pending",
+    "result": "The reserved native subtype9 value variant passes the use trace. The public managed session matches both True Sight effect records, status mutation, expiry entry, identification, consumption, action time and RNG."
+  }
+}

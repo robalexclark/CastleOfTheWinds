@@ -51,7 +51,7 @@ public static class HealingItemUseSelfTest
             string[] resistanceMixtureMessages = resistanceMixture ? ResistanceMixtureMessages(games[0], trace, strongerResistance, weakerResistance) : [];
             bool invisibilityPotion = InvisibilityPotionRules.Matches(item);
             if (invisibilityPotion) CheckInvisibilityPotionFixture(games[0], trace);
-            bool trueSightPotion = kind == 1 && subtype == 9 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("0109d007000000005402320049907800ffff000000004910000001000000000000000000000000000000"));
+            bool trueSightPotion = kind == 1 && subtype == 9 && IsTrueSightPotionRecord(item);
             if (trueSightPotion) CheckTrueSightPotionFixture(games[0], trace);
             bool type102Potion = kind == 1 && subtype == 3 && MatchesExceptKnowledgeBit(item, Convert.FromHexString("01039001000000005402320066907800ffff000000006610000001000000000000000000000000000000"));
             if (type102Potion) CheckType102PotionFixture(games[0], trace);
@@ -315,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 166) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 167) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -1096,9 +1096,11 @@ public static class HealingItemUseSelfTest
     static void CheckTrueSightPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
-            candidate.GetProperty("subtype").GetUInt16() == 9 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
+            candidate.GetProperty("subtype").GetUInt16() == 9 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
+            candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
         var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 9, 1, 0), definitions, spells, ref random);
+        BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
         int knowledgeOffset = 0x3d6c + (9 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
         var used = session.Use(handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
@@ -1744,6 +1746,13 @@ public static class HealingItemUseSelfTest
         return handle;
     }
 
+    static bool IsTrueSightPotionRecord(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 9 &&
+        item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x32 && item[11] == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9049 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x1049 && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 &&
+        item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
