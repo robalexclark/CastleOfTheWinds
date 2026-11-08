@@ -4561,7 +4561,7 @@
         "1080:070a case 0x7f -> 1050:0494: execute native cache loading and compare complete gameplay/structural state for memory-cache, disk-cache and construct-on-miss payloads after each selector range."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "1b21d39",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
         "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The Unicorn native driver intercepts 1050:0494 before storage/loading, so native restoration and structural payload comparison remain unverified."

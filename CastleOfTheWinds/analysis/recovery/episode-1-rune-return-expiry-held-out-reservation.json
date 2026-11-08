@@ -76,6 +76,6 @@
     "cases": 6,
     "nativeSelectorAndExpiryAssertions": "pass",
     "nativeCachePayloadRestoration": "not established",
-    "validatedByCommit": "pending"
+    "validatedByCommit": "1b21d39"
   }
 }
