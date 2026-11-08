@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1080:070a equipment effect callbacks 0x82-0x86 conditional combat rows",
+  "reservedAfterCommit": "e3b02fe",
+  "status": "reserved",
+  "sourceTrace": "default-creature-scheduler-episode-1.json.gz trace 0",
+  "cases": [
+    {
+      "id": "effect-130-add",
+      "type": 130,
+      "subtract": false,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ],
+        [
+          4096,
+          771,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "effect-130-remove",
+      "type": 130,
+      "subtract": true,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          4096,
+          771,
+          0
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ]
+    },
+    {
+      "id": "effect-131-add",
+      "type": 131,
+      "subtract": false,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ],
+        [
+          2048,
+          771,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "effect-131-remove",
+      "type": 131,
+      "subtract": true,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          2048,
+          771,
+          0
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ]
+    },
+    {
+      "id": "effect-132-add",
+      "type": 132,
+      "subtract": false,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ],
+        [
+          512,
+          771,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "effect-132-remove",
+      "type": 132,
+      "subtract": true,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          512,
+          771,
+          0
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ]
+    },
+    {
+      "id": "effect-133-add",
+      "type": 133,
+      "subtract": false,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ],
+        [
+          1,
+          771,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "effect-133-remove",
+      "type": 133,
+      "subtract": true,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          1,
+          771,
+          0
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ]
+    },
+    {
+      "id": "effect-134-add",
+      "type": 134,
+      "subtract": false,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ],
+        [
+          16,
+          771,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "effect-134-remove",
+      "type": 134,
+      "subtract": true,
+      "rowsBefore": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          16,
+          771,
+          0
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ],
+      "rowsAfter": [
+        [
+          4369,
+          8738,
+          13107
+        ],
+        [
+          8737,
+          17476,
+          21845
+        ]
+      ]
+    }
+  ],
+  "coverageTarget": "Compare native and managed direct dispatcher add/remove behavior for all five callbacks, including exact row fields, preservation and compaction of adjacent rows, messages, RNG and logical heap state.",
+  "reservedBeforeDifferential": true,
+  "comparisonExclusions": []
+}
