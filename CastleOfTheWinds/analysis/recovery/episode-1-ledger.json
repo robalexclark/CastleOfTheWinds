@@ -245,7 +245,8 @@
         "Player callback 0x3a now routes through the existing general 10a8:2e56/2f12 map reveal rule; differential tests cover each player quadrant and full-map parameters with native map and message equality.",
         "Player callback type57 (dispatch case 0x39) now adds 20000 to the player inventory 32-bit weight and emits resource 0x317; native differential tests cover carry/wrap boundaries and arbitrary effect words.",
         "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
-        "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; development boundary matrices and held-out floor checks cover all seven, while other producers and Rune transition cases remain open."
+        "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; development boundary matrices and held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
+        "Player expiry type0x0a now updates health/max-health and synchronizes scheduler vitals before subsequent calendar callbacks; native differential covers signed words and modifier flags."
       ]
     },
     {
@@ -658,23 +659,26 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "not-started",
-      "dependencies": [],
+      "status": "stub",
+      "dependencies": [
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
-        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
-        "analysis/test_effect_dispatch.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x0a -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations."
+        "1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
-        "Only the source-bound jump-table target is known; callback behavior and gameplay reachability are not verified."
+        "PlayerExpiryQueue is implemented through the recovered 1080:118e health/max-health branch and compared across signed word and flag boundaries, including a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
       ]
     },
     {

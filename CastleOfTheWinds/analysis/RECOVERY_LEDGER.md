@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 107, captured-only: 18, stub: 16, not-started: 37
+general: 107, captured-only: 18, stub: 17, not-started: 36
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ general: 107, captured-only: 18, stub: 16, not-started: 37
 | e1-effect-7 | 1080:070a | Effect callback case 0x07 | stub | 1080:070a case 0x07 direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-8 | 1080:070a | Effect callback case 0x08 | general |  |
 | e1-effect-9 | 1080:070a | Effect callback case 0x09 | general |  |
-| e1-effect-10 | 1080:070a | Effect callback case 0x0a | not-started | 1080:070a case 0x0a -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-10 | 1080:070a | Effect callback case 0x0a | stub | 1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
 | e1-effect-11 | 1080:070a | Effect callback case 0x0b | not-started | 1080:070a case 0x0b -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-12 | 1080:070a | Effect callback case 0x0c | not-started | 1080:070a case 0x0c -> 1080:0882: recover callback behavior and valid argument, mode and producer combinations. |
 | e1-effect-13 | 1080:070a | Effect callback case 0x0d | not-started | 1080:070a case 0x0d -> 1080:08a2: recover callback behavior and valid argument, mode and producer combinations. |

@@ -40,7 +40,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is >= 1 and <= 7 or 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is >= 1 and <= 7 or 10 or 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -151,6 +151,13 @@ internal static class PlayerExpiryQueue
             else if (effect.Type is >= 4 and <= 7)
                 messages.AddRange(PlayerAttributeEffects.Apply(data, image, effect.Type - 4,
                     unchecked((short)effect.Parameter), effect.Arg0, items));
+            else if (effect.Type == 10)
+            {
+                short delta = unchecked((short)effect.Parameter);
+                ItemStore.Put(data, 0x4cfc, unchecked((ushort)(ItemStore.Word(data, 0x4cfc) + delta)));
+                if ((effect.Arg0 & 1) != 0) ItemStore.Put(data, 0x4cfe, unchecked((ushort)(ItemStore.Word(data, 0x4cfe) + delta)));
+                if ((effect.Arg0 & 4) != 0) ItemStore.Put(data, 0x4d2a, unchecked((ushort)(ItemStore.Word(data, 0x4d2a) + delta)));
+            }
             else if (Shield(effect))
             {
                 if (shieldText is null)
