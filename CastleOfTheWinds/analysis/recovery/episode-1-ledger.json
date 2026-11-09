@@ -6310,7 +6310,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "6ad23c54",
       "knownDivergences": [
-        "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified."
+        "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified.",
+        "A public Shield cast was saved to disk and loaded by a separate Release server process. The player's ten-byte 0x4e1e expiry-list record matched byte-for-byte after reload, and the saved/reloaded player spell, mana and equipped item names matched. This covers one active Shield effect only; story flags and a campaign progression save were not included in the same case."
       ]
     },
     {
