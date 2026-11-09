@@ -219,22 +219,23 @@ public static class ApplicationSaveSelfTest
                 throw new InvalidDataException($"Managed timed-effect list at {expectedList.GetProperty("dataPointer").GetString()} did not survive save/load (first={firstHandle:x4}/{(firstRecord is null ? "null" : Convert.ToHexStringLower(firstRecord))}, second={secondHandle:x4}/{(secondRecord is null ? "null" : Convert.ToHexStringLower(secondRecord))}, expected={Convert.ToHexStringLower(expectedRecord)}, count/capacity={count}/{capacity}).");
         }
 
-        var spellSource = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: 2);
-        byte[] spellSave = spellSource.EncodeApplicationSave();
-        byte[] explicitSpellSave = spellSave.ToArray();
-        int savedState = Word(spellSave, 12);
-        BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 17), 0x29);
-        BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 21), 2);
-        var resumedSpell = OpeningGameSession.RestoreApplicationSave(image, spellSave, 0x12345678);
-        var explicitSpell = OpeningGameSession.RestoreApplicationSave(image, explicitSpellSave, 0x12345678);
-        OpeningSnapshot explicitTarget = explicitSpell.CastSpell(2), resumedTarget = resumedSpell.Snapshot();
-        int spellDifference = Enumerable.Range(0, resumedSpell.Data.Length).FirstOrDefault(i => resumedSpell.Data[i] != explicitSpell.Data[i], -1);
-        if (spellDifference >= 0 ||
-            resumedTarget.Casting is not { Phase: "target", SpellIndex: 2 } ||
-            explicitTarget.Casting is not { Phase: "target", SpellIndex: 2 } ||
-            resumedTarget.Mana != explicitTarget.Mana || resumedTarget.Clock != explicitTarget.Clock)
-            throw new InvalidDataException($"Queued spell resume mismatch: difference=0x{spellDifference:x} {(spellDifference < 0 ? "-" : $"{resumedSpell.Data[spellDifference]:x2}/{explicitSpell.Data[spellDifference]:x2}")}, resumed={resumedTarget.Casting?.Phase}/{resumedTarget.Casting?.SpellIndex}, explicit={explicitTarget.Casting?.Phase}/{explicitTarget.Casting?.SpellIndex}, mana={resumedTarget.Mana}/{explicitTarget.Mana}, clock={resumedTarget.Clock}/{explicitTarget.Clock}.");
-        Console.WriteLine("PASS Episode I application-save pending spell action: queued action0x29 resumes spell-slot0x830 through the shared cast and target flow.");
+        for (int spell = 0; spell < 6; spell++)
+        {
+            byte[] spellSave = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: spell).EncodeApplicationSave();
+            byte[] explicitSpellSave = spellSave.ToArray();
+            int savedState = Word(spellSave, 12);
+            BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 17), 0x29);
+            BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 21), (ushort)spell);
+            var resumedSpell = OpeningGameSession.RestoreApplicationSave(image, spellSave, 0x12345678);
+            var explicitSpell = OpeningGameSession.RestoreApplicationSave(image, explicitSpellSave, 0x12345678);
+            OpeningSnapshot explicitCast = explicitSpell.CastSpell(spell), resumedCast = resumedSpell.Snapshot();
+            int difference = Enumerable.Range(0, resumedSpell.Data.Length).FirstOrDefault(i => resumedSpell.Data[i] != explicitSpell.Data[i], -1);
+            if (difference >= 0 || resumedCast.Casting?.Phase != explicitCast.Casting?.Phase ||
+                resumedCast.Casting?.SpellIndex != explicitCast.Casting?.SpellIndex ||
+                resumedCast.Mana != explicitCast.Mana || resumedCast.Clock != explicitCast.Clock)
+                throw new InvalidDataException($"Queued spell resume mismatch for spell{spell}: difference=0x{difference:x}, resumed={resumedCast.Casting?.Phase}/{resumedCast.Casting?.SpellIndex}, explicit={explicitCast.Casting?.Phase}/{explicitCast.Casting?.SpellIndex}, mana={resumedCast.Mana}/{explicitCast.Mana}, clock={resumedCast.Clock}/{explicitCast.Clock}.");
+        }
+        Console.WriteLine("PASS Episode I application-save pending spell action: queued action0x29 resumes all six starting spell slots through shared casting.");
     }
 
     static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)
