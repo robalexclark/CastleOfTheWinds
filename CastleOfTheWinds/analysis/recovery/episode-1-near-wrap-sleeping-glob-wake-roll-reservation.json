@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping Glob executes its custom RNG wake gate on near-wrap scheduler callbacks",
+  "reservedAfterCommit": "f6d60a59",
+  "status": "reserved-awaiting-validation",
+  "baseEvidence": "evidence/ghidra/entity-glob-handler-episode-1.json.gz",
+  "baseTraceIndex": 4,
+  "baseStateSha256": "6376c9a9add51369dddc130aae8c9b1454a461a2ec64a3a691d204b9f01d4a51",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      18,
+      18
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x634f90b2",
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare a sleeping Glob's custom range/line-of-sight RNG(2) wake gate over the wrapped callbacks and the first due activity, including exact ordered RNG and full gameplay state.",
+  "policy": "Reserve the independent RNG seed and custom Glob sleep branch before changing scheduler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 6,
+    "initialDraws": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        2
+      ]
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x0001",
+    "actorNextAction": "0x00000049",
+    "messages": [
+      "The Gelatinous Glob hits you!"
+    ],
+    "limitations": [
+      "One seed and adjacent Glob state; other wake failures, sight/range branches, floor-item layouts and custom sleepers remain open."
+    ]
+  },
+  "limitations": [
+    "One seed and one adjacent Glob state; other wake failures, sight/range branches, floor-item layouts and custom sleeping handlers remain open."
+  ]
+}

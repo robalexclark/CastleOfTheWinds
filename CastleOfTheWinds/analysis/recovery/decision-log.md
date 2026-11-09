@@ -27,3 +27,5 @@
 - 2026-11-09: Extended near-wrap event stepping to the Manticore sleeper branch when bit0x0200 suppresses its wake RNG. A reserved adjacent, in-range, visible Manticore plus due Goblin comparison matches full gameplay state, records, messages and two ordered RNG draws through clock102; RNG-eligible Manticore wake callbacks still execute every50 units. Other custom sleepers and long native no-activity runs remain open.
 
 - 2026-11-09: Reserved an independent RNG-eligible Manticore sleeper state adjacent to the player. Native and managed both wake at wrapped clock2, tailspike at clock52, and match full gameplay state, records, messages and14 ordered draws. Other Manticore wake sequences and custom sleepers remain open.
+
+- 2026-11-09: Enabled the recovered Glob species36 sleeping callback on the every-50-unit path. The reserved seed produces wake values0 then1, followed by the due adjacent attack; complete gameplay state, records, messages and six ordered RNG draws match native at clock52. Other Glob sleep states and custom sleepers remain open.

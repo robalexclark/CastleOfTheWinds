@@ -2856,6 +2856,37 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x28c)
         print('PASS reserved Glob near-wrap due sequence: full gameplay state and ordered RNG match through target.')
 
+    def test_sleeping_glob_rng_wake_callbacks_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-glob-wake-roll-reservation.json').read_text())
+        trace = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces'][reservation['baseTraceIndex']]
+        state = dict(trace['before']); canonical = json.dumps(state, sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), reservation['baseStateSha256'])
+        state['records'] = dict(state['records']); data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]; actor_id = trace['actor']
+        roster = bytearray.fromhex(state['records'][str(registry)])
+        struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
+        struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
+        actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] &= 0xfe
+        self.assertEqual(actor[1], 36, 'Reserved callback case must be the Glob dispatch.')
+        struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
+        state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        struct.pack_into('<I', data, 0x4eb2, int(reservation['transform']['randomSeed'], 16))
+        data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
+        data[0x4eb6] = 1; state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(
+            elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws'][:3]], [(2, 0), (2, 1), (3, 2)])
+        self.assertEqual(len(native['randomDraws']), 6)
+        self.assertTrue(after[10] & 1)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x49)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        self.assertEqual(native['messages'], ['The Gelatinous Glob hits you!'])
+        print('PASS reserved sleeping Glob fails one wake roll, wakes on the next callback, and acts with native RNG order.')
+
     def test_actor_present_pre_target_wrap_thief_theft_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-thief-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
