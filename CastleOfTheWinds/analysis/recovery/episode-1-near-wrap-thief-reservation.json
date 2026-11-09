@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "awake Thief no-due gating and adjacent item theft across a pre-target clock wrap",
+  "reservedAfterCommit": "d6ac7cc",
+  "status": "reserved",
+  "baseEvidence": "evidence/ghidra/entity-thief-handler-episode-1.json.gz",
+  "baseTraceIndex": 1,
+  "baseStateSha256": "357177ca6a8f1474b6d6f621b82dbb32cc0e7f793b7e35fa8b3183cd0f4646a0",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": true,
+    "playerPosition": [20, 20],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare the Thief's wrapped not-due callback and subsequent due theft against native full state, inventory records, messages, and ordered RNG draws.",
+  "policy": "Do not tune thief gameplay from this state. Retire it and reserve a replacement before changing code if the native differential diverges.",
+  "limitations": [
+    "One captured thief/player inventory state with one RNG path; other thief cooldown, nested inventory, escape and map combinations remain untested."
+  ]
+}

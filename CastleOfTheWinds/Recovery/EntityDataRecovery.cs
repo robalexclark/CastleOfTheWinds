@@ -30,7 +30,7 @@ public static class EntityDataRecovery
     public static bool HasInactiveTurnHandler(NeImage image, byte species) =>
         UsesDefaultHandler(image, species) || species is 54 or 74;
     public static bool HasStableNoDueTurnHandler(NeImage image, byte species) =>
-        HasInactiveTurnHandler(image, species) || species == 36;
+        HasInactiveTurnHandler(image, species) || species is 0 or 36;
     public static byte ReadAwarenessRange(NeImage image, byte species)
     {
         Validate(image); if (!ReadTemplates(image).ContainsKey(species)) throw new ArgumentOutOfRangeException(nameof(species));
