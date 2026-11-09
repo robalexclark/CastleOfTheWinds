@@ -59,6 +59,7 @@ public static class SchedulerTurnSelfTest
         CheckNearWrapDueDeadline();
         CheckPeriodicDeadline();
         CheckSleepingDeadlineSynchronization();
+        CheckWakeRollCallbacks();
         CheckNearWrapClockOrbit();
         CheckInactiveHandlerEligibility(games[0]);
         Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
@@ -169,6 +170,22 @@ public static class SchedulerTurnSelfTest
         Require(result.Activity == 0 && state.Clock == 0x00000fee && state.Entities[0].NextAction == 0x00000fee &&
                 sleepingCallbacks.SequenceEqual(new uint[] { 2, 0xffffffee }),
             $"Wake-suppressed sleeper target sync differs: result={result.Activity}, clock={state.Clock:x8}, next={state.Entities[0].NextAction:x8}, callbacks={string.Join(',', sleepingCallbacks.Select(value => value.ToString("x8")))}.");
+    }
+    static void CheckWakeRollCallbacks()
+    {
+        var state = new SchedulerTurnState
+        {
+            Clock = 0xffffffd0, EntityStoragePresent = true, EveryTickCallbacksSupported = true
+        };
+        state.Entities.Add(new(1, 100)); List<uint> callbacks = [];
+        var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
+        {
+            callbacks.Add(state.Clock); entity.NextAction = state.Clock;
+            return state.Clock == 52 ? (ushort)1 : (ushort)0;
+        }, () => 0, () => { });
+        Require(result.Activity == 1 && state.Clock == 52 && state.Entities[0].NextAction == 52 &&
+                callbacks.SequenceEqual(new uint[] { 2, 52 }),
+            "RNG-eligible sleeping handlers must retain every 50-unit callback until activity or target.");
     }
     static void CheckInactiveHandlerEligibility(NeImage image)
     {

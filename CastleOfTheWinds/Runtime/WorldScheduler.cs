@@ -87,6 +87,7 @@ internal static class WorldScheduler
                 pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingDefault(items.Record(pair.Key), isDefault);
             }
             turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
+            turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
         }
         bool CallbacksCanBeFastForwarded() => turn.Entities.All(entity =>
         {
@@ -94,6 +95,13 @@ internal static class WorldScheduler
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
                 (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingDefault(raw, handler.Default));
+        });
+        bool EveryTickCallbacksAreSupported() => turn.Entities.All(entity =>
+        {
+            byte[] raw = items.Record(entity.Id);
+            var handler = stableHandlerByEntity[entity.Id];
+            return raw[1] == handler.Species &&
+                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && handler.Default);
         });
         static uint? TrollHealingDeadline(byte[] entity, uint clock)
         {
@@ -140,6 +148,7 @@ internal static class WorldScheduler
             else { entity.PeriodicDeadline = null; entity.SynchronizesDeadlineWhileSleeping = false; }
             turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
             turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
+            turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
             return activity ? (ushort)1 : (ushort)0;
         }
         ushort Nearby()

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "default sleeping actor fails one native wake roll then wakes and acts on the next wrapped scheduler callback",
+  "reservedAfterCommit": "3865f16b",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "firstActorAwake": false,
+    "firstActorNextAction": "0x00000064",
+    "otherActorsAwake": true,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true,
+    "randomSeed": "0x00000005"
+  },
+  "coverageTarget": "Compare RNG order for a sleeping default actor whose first wake roll fails at clock2 and second succeeds at clock52, followed by its due turn and scheduler completion.",
+  "policy": "Reserve this separate RNG-eligible wake-roll branch before changing near-wrap continuation.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "validatedByCommit": "pending",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 6,
+    "wakeRolls": [
+      0,
+      1
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x000f",
+    "actorNextAction": "0x00000034",
+    "messages": [
+      "The Evil Warrior hits you!"
+    ],
+    "limitations": [
+      "One seed5 sequence with one failed then successful wake roll; extended consecutive-failure sequences and custom sleepers remain open."
+    ]
+  },
+  "limitations": [
+    "One species2 state with RNG seed5; extended wake-failure runs, other creature handlers and target paths remain open."
+  ]
+}

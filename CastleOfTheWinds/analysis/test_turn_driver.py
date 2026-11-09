@@ -3025,6 +3025,42 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x66)
         print('PASS reserved sleeping default actor without a wake draw across event steps before due Goblin attack.')
 
+    def test_sleeping_default_actor_wake_roll_fail_then_success(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-wake-roll-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
+        trace = traces[reservation['baseTraceIndex']]
+        state = dict(trace['before']); state['records'] = dict(state['records'])
+        data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        roster = bytes.fromhex(state['records'][str(registry)])
+        actor_ids = [struct.unpack_from('<H', roster, 4 + index * 2)[0]
+                     for index in range(struct.unpack_from('<H', roster)[0])]
+        for index, actor_id in enumerate(actor_ids):
+            actor = bytearray.fromhex(state['records'][str(actor_id)])
+            if index == 0:
+                actor[10] &= 0xfe
+                struct.pack_into('<I', actor, 14, int(reservation['transform']['firstActorNextAction'], 16))
+            else:
+                actor[10] |= 1
+                struct.pack_into('<I', actor, 14, int(reservation['transform']['otherActorsNextAction'], 16))
+            state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        struct.pack_into('<I', data, 0x4eb2, int(reservation['transform']['randomSeed'], 16))
+        data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
+        data[0x4eb6] = 1; state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(
+            elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
+        actor = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws'][:2]], [(2, 0), (2, 1)])
+        self.assertEqual(len(native['randomDraws']), 6)
+        self.assertTrue(struct.unpack_from('<H', actor, 10)[0] & 1)
+        self.assertEqual(struct.unpack_from('<I', actor, 14)[0], 0x34)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        self.assertEqual(native['messages'], ['The Evil Warrior hits you!'])
+        print('PASS reserved sleeping actor failed first wake roll, woke on next callback, and acted with native RNG order.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),

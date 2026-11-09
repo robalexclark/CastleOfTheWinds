@@ -12,7 +12,7 @@ public sealed class SchedulerTurnState
 {
     public uint Clock;
     public byte Phase, ActivityByte;
-    public bool EntityStoragePresent, StableEventSteppingHandlers;
+    public bool EntityStoragePresent, StableEventSteppingHandlers, EveryTickCallbacksSupported;
     public List<ScheduledEntity> Entities { get; } = [];
 }
 
@@ -31,7 +31,7 @@ public static class SchedulerTurnRules
         bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
             (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
         if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0) &&
-            !state.StableEventSteppingHandlers && !atomicCallbacks)
+            !state.StableEventSteppingHandlers && !state.EveryTickCallbacksSupported && !atomicCallbacks)
             throw new NotSupportedException("Native actor-present near-wrap stepping before the target is not recovered."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
@@ -92,7 +92,7 @@ public static class SchedulerTurnRules
                         throw new NotSupportedException("Native near-wrap target has no reachable 50-unit clock tick."); // recovery-guard: e1-calendar
                     else { state.Clock = target; finished = true; }
                 }
-                else if (crossesWrapBeforeTarget && atomicCallbacks)
+                else if (crossesWrapBeforeTarget && !state.EveryTickCallbacksSupported && atomicCallbacks)
                     throw new NotSupportedException("Native actor-present near-wrap continuation after an inactive first step is not recovered."); // recovery-guard: e1-calendar
             }
         }
