@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "wounded Gruesome Troll periodic healing during a pre-target clock wrap",
+  "reservedAfterCommit": "2779a14c",
+  "status": "reserved",
+  "baseEvidence": "evidence/ghidra/entity-gruesome-troll-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "4dd90605b9a79dd79dea7efe318edd0630b18fe38023d1617525d9a64f06b60a",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorHealth": 20,
+    "actorMaximumHealth": 30,
+    "actorTimer": 0,
+    "actorAwake": true,
+    "playerPosition": [20, 19],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare Troll timer arming at the first wrapped callback, periodic healing deadlines, and due actor behavior against native full state and ordered RNG.",
+  "policy": "Do not tune Troll healing or AI from this state. Retire it and reserve a replacement before changing code if the native differential diverges.",
+  "limitations": [
+    "One prepared actor/player state with one periodic timer sequence; low-word timer rollover and other actor/deadline combinations remain open."
+  ]
+}

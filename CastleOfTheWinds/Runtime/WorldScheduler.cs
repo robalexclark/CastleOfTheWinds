@@ -44,12 +44,13 @@ internal static class WorldScheduler
             {
                 ushort id = ItemStore.Word(list, 4 + i * 2); byte[] raw = items.Record(id);
                 if (!entities.TryGetValue(id, out var entity)) entities.Add(id, entity = new(id, ItemStore.Read32(raw, 14)));
+                entity.PeriodicDeadline = TrollHealingDeadline(raw, turn.Clock);
                 turn.Entities.Add(entity);
             }
             foreach (var pair in entities)
             {
                 byte species = items.Record(pair.Key)[1];
-                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasStableNoDueTurnHandler(world.Image, species)));
+                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasEventSteppingHandler(world.Image, species)));
             }
             turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
         }
@@ -59,6 +60,15 @@ internal static class WorldScheduler
             var handler = stableHandlerByEntity[entity.Id];
             return (raw[10] & 1) != 0 && raw[1] == handler.Species && handler.Safe;
         });
+        static uint? TrollHealingDeadline(byte[] entity, uint clock)
+        {
+            if (entity[1] != 17 || unchecked((short)ItemStore.Word(entity, 2)) >= unchecked((short)ItemStore.Word(entity, 4))) return null;
+            ushort timer = ItemStore.Word(entity, 30), now = (ushort)clock;
+            if (timer == 0 || timer == ushort.MaxValue) return null;
+            if (timer < now) return unchecked(clock + 1);
+            uint deadline = (clock & 0xffff0000) | ((uint)timer + 1);
+            return deadline > clock ? deadline : unchecked(deadline + 0x10000);
+        }
         var calendar = new SchedulerState
         {
             Day = data[0x4c52],
@@ -87,7 +97,13 @@ internal static class WorldScheduler
         ushort Act(ScheduledEntity entity)
         {
             PublishClock(); bool activity = world.RunEntityTurn(entity.Id);
-            entity.NextAction = ItemStore.Read32(items.Record(entity.Id), 14); turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
+            if (items.Records.TryGetValue(entity.Id, out byte[]? updated))
+            {
+                entity.NextAction = ItemStore.Read32(updated, 14);
+                entity.PeriodicDeadline = TrollHealingDeadline(updated, turn.Clock);
+            }
+            else entity.PeriodicDeadline = null;
+            turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
             turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
             return activity ? (ushort)1 : (ushort)0;
         }

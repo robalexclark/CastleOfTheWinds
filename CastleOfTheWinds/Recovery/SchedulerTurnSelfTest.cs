@@ -56,6 +56,7 @@ public static class SchedulerTurnSelfTest
         CheckNearWrapEmptyRegistry();
         CheckNearWrapNoDueDefaults();
         CheckNearWrapDueDeadline();
+        CheckPeriodicDeadline();
         CheckNearWrapClockOrbit();
         CheckInactiveHandlerEligibility(games[0]);
         Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
@@ -115,6 +116,20 @@ public static class SchedulerTurnSelfTest
                 state.Entities[0].NextAction == 200 && actorCalls == 2 && nearbyCalls == 2 && refreshCalls == 1,
             "Near-wrap fast-forward must invoke an awake actor at the first tick after its deadline.");
     }
+    static void CheckPeriodicDeadline()
+    {
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
+        state.Entities.Add(new(1, 100)); List<uint> clocks = [];
+        var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
+        {
+            clocks.Add(state.Clock);
+            if (state.Clock == 2) entity.PeriodicDeadline = 23;
+            else if (state.Clock == 52) entity.PeriodicDeadline = 53;
+            return state.Clock == 102 ? (ushort)1 : (ushort)0;
+        }, () => 0, () => { }, atomicCallbacks: true);
+        Require(result.Activity == 1 && state.Clock == 102 && clocks.SequenceEqual(new uint[] { 2, 52, 102 }),
+            "Event stepping must service periodic callbacks between actor deadlines.");
+    }
     static void CheckNearWrapClockOrbit()
     {
         const uint target = 0xffffffee;
@@ -136,6 +151,7 @@ public static class SchedulerTurnSelfTest
                 EntityDataRecovery.HasStableNoDueTurnHandler(image, 55) &&
                 !EntityDataRecovery.HasStableNoDueTurnHandler(image, 17),
             "Only native-verified custom no-due handlers may be admitted to near-wrap fast-forwarding.");
+        Require(EntityDataRecovery.HasEventSteppingHandler(image, 17), "The periodic Troll handler needs event-step integration.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

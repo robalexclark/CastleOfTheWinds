@@ -4,6 +4,7 @@ public sealed class ScheduledEntity(ushort id, uint nextAction)
 {
     public ushort Id { get; } = id;
     public uint NextAction = nextAction;
+    public uint? PeriodicDeadline;
 }
 
 public sealed class SchedulerTurnState
@@ -73,9 +74,14 @@ public static class SchedulerTurnRules
                 else if (crossesWrapBeforeTarget && state.StableAwakeInactiveHandlers)
                 {
                     ulong stopStep = FirstStepAtLeast(state.Clock, target);
-                    ulong dueStep = state.Entities.Where(entity => entity.NextAction < target)
-                        .Select(entity => FirstStepAtLeast(state.Clock, entity.NextAction + 1u))
-                        .DefaultIfEmpty(ulong.MaxValue).Min();
+                    ulong dueStep = state.Entities.Select(entity =>
+                    {
+                        ulong actorStep = entity.NextAction < target
+                            ? FirstStepAtLeast(state.Clock, entity.NextAction + 1u) : ulong.MaxValue;
+                        ulong periodicStep = entity.PeriodicDeadline is uint deadline && deadline <= target
+                            ? FirstStepAtLeast(state.Clock, deadline) : ulong.MaxValue;
+                        return Math.Min(actorStep, periodicStep);
+                    }).DefaultIfEmpty(ulong.MaxValue).Min();
                     if (dueStep != ulong.MaxValue && (stopStep == ulong.MaxValue || dueStep <= stopStep))
                     {
                         if (dueStep > 1) state.Clock = ClockAfterSteps(state.Clock, dueStep - 1);
