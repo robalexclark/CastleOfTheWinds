@@ -7,6 +7,8 @@ BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
 if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
+starting_spell=int(os.environ.get('COTW_STARTING_SPELL','4'))
+if starting_spell not in range(6):raise ValueError('COTW_STARTING_SPELL must be 0..5')
 attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
 if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
     raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
@@ -95,7 +97,7 @@ def fight_route_blocker(prefix,target,width,height,level):
     return (state['x'],state['y'],state['clock']) != start
 
 def enter_area3():
-    created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':4,'difficulty':difficulty})
+    created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
