@@ -108,9 +108,9 @@ class TurnDriverTest(unittest.TestCase):
                  'player-effect-cleanup-kill-episode-1.json.gz')
         for filename in paths:
             traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
-            for index in (0, 16, 48, 63, 64, 80, 95):
+            for index, trace in enumerate(traces):
                 with self.subTest(fixture=filename, index=index):
-                    state = dict(traces[index]['before'], records=dict(traces[index]['before']['records']))
+                    state = dict(trace['before'], records=dict(trace['before']['records']))
                     state['nextHandle'] = max(map(int, state['records'])) + 2
                     data = bytearray.fromhex(state['data'])
                     struct.pack_into('<H', data, 0x5ae, 0xffff)
