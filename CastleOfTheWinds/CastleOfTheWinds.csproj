@@ -3,12 +3,20 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <GameDistribution Condition="'$(GameDistribution)' == ''">false</GameDistribution>
+    <DefineConstants Condition="'$(GameDistribution)' == 'true'">$(DefineConstants);GAME_DISTRIBUTION</DefineConstants>
+    <DebugType Condition="'$(GameDistribution)' == 'true'">none</DebugType>
+    <BaseOutputPath Condition="'$(GameDistribution)' == 'true'">bin/GameDistribution/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <Content Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
     <None Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
     <Content Include="../castwind/castle1/CASTLE1.EXE" Link="castwind/castle1/CASTLE1.EXE" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../castwind/castle2/CASTLE2.EXE" Link="castwind/castle2/CASTLE2.EXE" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GameDistribution)' == 'true'">
+    <Compile Remove="Recovery/**/*SelfTest.cs" />
+    <Compile Remove="Recovery/SelfTest.cs;Recovery/TurnStepDriver.cs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="evidence/ghidra/episode-2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoSceneOracle.gz" />
@@ -26,7 +34,7 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_ledger.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/analysis/check_recovery_admissions.py&quot;" />
   </Target>
-  <Target Name="CheckCompiledRecoveryBoundary" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+  <Target Name="CheckCompiledRecoveryBoundary" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(GameDistribution)' != 'true'">
     <Exec Command="dotnet &quot;$(TargetPath)&quot; --check-recovery-boundary" />
   </Target>
 </Project>

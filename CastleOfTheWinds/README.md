@@ -18,7 +18,7 @@ dotnet run -- --export recovered-new
 
 Export requires a new directory and writes episode-one `opening-map.json` and `opening-scene.json`, manifests, ASCII candidates with file offsets, raw resource payloads, BMP/ICO wrappers, raw segments and relocation tables. Export paths are relative to this project directory when using `dotnet run`, even with `--project` from its parent. `recovered/` contains the initial completed export.
 
-If the application has been moved, start with `dotnet run -- --source /absolute/path/to/castwind`. The source directory must contain `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`. The default source resolution assumes the development build layout; a published standalone distribution is not configured.
+For a standalone distribution, publish with `dotnet publish -c Release -p:GameDistribution=true -o <new-directory>`. The output contains the app, browser assets, and the supplied executables under `castwind/`; it omits the recovery test harness and debug symbols. Run the published app from that directory. If the game files are stored elsewhere, pass `--source /absolute/path/to/castwind`, containing `castle1/CASTLE1.EXE` and `castle2/CASTLE2.EXE`.
 
 ## Evidence and current limits
 

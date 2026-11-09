@@ -5,11 +5,13 @@ using CastleOfTheWinds.Game;
 using System.Text.Json;
 using CastleOfTheWinds.Recovery;
 
+#if !GAME_DISTRIBUTION
 if (args is ["--check-recovery-boundary"])
 {
     try { RecoveryBoundarySelfTest.CheckProductionCalls(); return 0; }
     catch (InvalidDataException error) { Console.Error.WriteLine(error.Message); return 1; }
 }
+#endif
 
 var json = new JsonSerializerOptions { WriteIndented = true };
 string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
@@ -28,6 +30,7 @@ catch (Exception ex) when (ex is IOException or OverflowException or Unauthorize
     Console.Error.WriteLine($"Cannot recover game: {ex.Message}\nUse --source <directory containing castle1 and castle2>.");
     return 1;
 }
+#if !GAME_DISTRIBUTION
 if (args is ["--turn-driver"])
 {
     TurnStepDriver.Run(games[0]);
@@ -38,6 +41,8 @@ if (args is ["--self-test"] or ["--self-test", "--suite", _])
     SelfTest.Run(games, paths, args.Length == 3 ? args[2] : "all");
     return 0;
 }
+#endif
+#if !GAME_DISTRIBUTION
 if (args is ["--export", var directory])
 {
     string output = Path.GetFullPath(directory);
@@ -73,9 +78,14 @@ if (args is ["--export", var directory])
     }
     return 0;
 }
+#endif
 if (args.Length != 0 && args[0] != "--source")
 {
+#if GAME_DISTRIBUTION
+    Console.Error.WriteLine("Usage: CastleOfTheWinds [--source CASTWIND_DIRECTORY]");
+#else
     Console.Error.WriteLine("Usage: dotnet run [-- --self-test [--suite all|default|contract|regression|evidence] | --export NEW_DIRECTORY | --source CASTWIND_DIRECTORY]");
+#endif
     return 1;
 }
 var startupTimeZone = StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
