@@ -242,6 +242,9 @@ else:
             assert (scene6['width'],scene6['height'])==(64,64)
             assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
             assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
+            if os.environ.get('COTW_STOP_AFTER_LEVEL6')=='1':
+                print('PUBLIC_LEVEL6_SESSION '+prefix)
+                sys.exit(0)
             stair_encounters=0
             while True:
                 scene6=request(prefix+'/scene')['scene']
