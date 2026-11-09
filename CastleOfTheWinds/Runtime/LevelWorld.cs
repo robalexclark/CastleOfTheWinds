@@ -106,7 +106,9 @@ internal sealed class LevelWorld
         handles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach (ushort handle in handles.Values) items.Free(handle); // Object records now belong to World, not ItemStore.
         World = World with { Width = (short)Word(0x482), Height = (short)Word(0x480), MapObjects = restored.Objects };
+        ushort freeObject = Word(0x4960);
         WriteObjectTable();
+        ItemStore.Put(Data, 0x4960, freeObject);
         return restored.SavedClock;
     }
     internal void RestoreApplicationSave(byte level, byte[] activeCache,
@@ -152,7 +154,9 @@ internal sealed class LevelWorld
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         this.dispatchQueuedMovement = dispatchQueuedMovement;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
+        ushort freeObject = Word(0x4960);
         WriteObjectTable();
+        ItemStore.Put(Data, 0x4960, freeObject);
     }
     // Native1050:0694 dispatches metadata type2 to0a3a; 0a3a selects the fixed room table on level20.
     internal bool IsProcedural(ushort level) => (level is >= 3 and <= 6 or >= 10 and <= 20) && Word(0x3d86 + level * 36) == 2;

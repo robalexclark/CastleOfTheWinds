@@ -134,11 +134,14 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
     def test_reserved_clean_start_floor_turns_match_native(self):
-        if os.environ.get('COTW_SKIP_FROZEN_CLEAN_START') == '1':
-            self.skipTest('Frozen 12-case reservation already ran in the standalone native-driver gate')
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
         self.assertEqual(len(reservation['cases']), 12, 'The frozen reservation must remain exactly twelve cases.')
+        if (reservation['status'] == 'validated' and
+                reservation.get('validation', {}).get('action') == 'frozen-12-run-once'):
+            self.skipTest('Frozen 12-case reservation has already run; ordinary driver gates do not replay it')
+        if os.environ.get('COTW_SKIP_FROZEN_CLEAN_START') == '1':
+            self.skipTest('Frozen 12-case reservation is explicitly held for its one authorized run')
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
         outcomes = []
         for case in reservation['cases']:

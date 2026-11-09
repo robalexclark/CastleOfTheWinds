@@ -18,6 +18,7 @@ public static class OpeningSessionSelfTest
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
         CheckCleanStartClockDeterminism(games[0]);
+        CheckObjectFreeListSurvivesWorldConstruction(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
         CheckQueuedStairDispatch(games[0]);
         CheckAlternateMovementInputs(games[0]);
@@ -111,6 +112,19 @@ public static class OpeningSessionSelfTest
                     queued.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && handle == pair.Value &&
                     direct.MapObject(pair.Key).SequenceEqual(queued.MapObject(pair.Key))),
             "Queued action10 stair transition changed the logical heap differently from direct movement.");
+    }
+
+    static void CheckObjectFreeListSurvivesWorldConstruction(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        ushort freeHandle = session.NextHandle;
+        ItemStore.Put(session.Data, 0x4960, freeHandle);
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        var currentLevels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        var levels = new LevelWorld(currentLevels.World, items, image, session.ObjectHandles);
+        Require(levels.FreeObjectHandle == freeHandle && session.ObjectHandles.All(pair =>
+                ItemStore.Word(session.Data, 0x4960 + pair.Key * 2) == pair.Value),
+            "World construction discarded the native map-object free-list head.");
     }
 
     static void CheckCleanStartDungeonRoundTrip(NeImage image)
