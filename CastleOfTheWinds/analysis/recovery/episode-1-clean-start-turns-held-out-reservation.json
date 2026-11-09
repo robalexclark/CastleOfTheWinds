@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "clean-start-turns",
+  "reservedAfterCommit": "409e9e4b",
+  "status": "reserved-not-run",
+  "startingState": "fresh-character-normal-input-route",
+  "floors": [
+    3,
+    4,
+    5
+  ],
+  "difficulties": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "builds": [
+    {
+      "name": "clean-physical-a",
+      "attributes": [
+        62,
+        55,
+        60,
+        53
+      ]
+    },
+    {
+      "name": "clean-physical-b",
+      "attributes": [
+        51,
+        68,
+        57,
+        54
+      ]
+    },
+    {
+      "name": "clean-balanced-c",
+      "attributes": [
+        47,
+        59,
+        68,
+        56
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "floor3-difficulty0",
+      "floor": 3,
+      "difficulty": 0,
+      "seed": 258287785,
+      "build": "clean-physical-a"
+    },
+    {
+      "id": "floor3-difficulty1",
+      "floor": 3,
+      "difficulty": 1,
+      "seed": 814404327,
+      "build": "clean-physical-a"
+    },
+    {
+      "id": "floor3-difficulty2",
+      "floor": 3,
+      "difficulty": 2,
+      "seed": 801594711,
+      "build": "clean-physical-a"
+    },
+    {
+      "id": "floor3-difficulty3",
+      "floor": 3,
+      "difficulty": 3,
+      "seed": 4067504430,
+      "build": "clean-physical-a"
+    },
+    {
+      "id": "floor4-difficulty0",
+      "floor": 4,
+      "difficulty": 0,
+      "seed": 765888899,
+      "build": "clean-physical-b"
+    },
+    {
+      "id": "floor4-difficulty1",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 3388797614,
+      "build": "clean-physical-b"
+    },
+    {
+      "id": "floor4-difficulty2",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 1031144787,
+      "build": "clean-physical-b"
+    },
+    {
+      "id": "floor4-difficulty3",
+      "floor": 4,
+      "difficulty": 3,
+      "seed": 2758616151,
+      "build": "clean-physical-b"
+    },
+    {
+      "id": "floor5-difficulty0",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 536209178,
+      "build": "clean-balanced-c"
+    },
+    {
+      "id": "floor5-difficulty1",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 3171900064,
+      "build": "clean-balanced-c"
+    },
+    {
+      "id": "floor5-difficulty2",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 4138396362,
+      "build": "clean-balanced-c"
+    },
+    {
+      "id": "floor5-difficulty3",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 3346679311,
+      "build": "clean-balanced-c"
+    }
+  ],
+  "policy": "Do not use these seeds or builds to develop or tune the route, scheduler, creature, combat, or progression rules. Compare native and managed behavior only after the harness and operation rules are committed. If a case refuses or diverges, record the missing operation and retire the case before changing gameplay code.",
+  "comparison": [
+    "player",
+    "map",
+    "actors",
+    "inventory",
+    "effects",
+    "clock",
+    "messages",
+    "randomDraws",
+    "logicalRecords"
+  ],
+  "limitations": [
+    "One ordinary command is compared after the public route reaches each target floor; this is not a full campaign or all-branch corpus."
+  ]
+}
