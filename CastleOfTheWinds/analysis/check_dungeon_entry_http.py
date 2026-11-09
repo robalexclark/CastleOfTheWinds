@@ -1,5 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import contextlib,io,json,os,runpy,sys
+import contextlib,io,json,os,runpy,struct,sys,urllib.request
 from pathlib import Path
 from collections import deque
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -73,7 +73,17 @@ def fight_route_blocker(prefix,target,width,height,level):
 def enter_area3():
     created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':4,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
+    if os.environ.get('COTW_STARTER_GEAR')=='1':
+        for action in (6,7,7): state=request(prefix+'/move',{'action':action})
+        assert state['merchant'] is not None and state['wallet']==1500
+        for item in state['merchant']['stock'][:3]: state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+        for name,slot in (('Leather Armor',0),('Gauntlets',6),('Bracers',1)):
+            item=next(item for item in state['bag'] if item['name'].endswith(name))
+            state=request(prefix+'/equipment/equip',{'handle':item['handle']})
+        state=request(prefix+'/merchant/close',{})
+        for action in (3,3): state=request(prefix+'/move',{'action':action})
     for _ in range(40):
+        if state['area']==1: break
         state=request(prefix+'/move',{'action':1})
         if state['area']==1:break
     assert state['area']==1
@@ -212,12 +222,15 @@ def return_parchment_to_town(prefix,state):
             encounters+=1
             if encounters==64: return None
         if state['area']!=level-1:return None
-    path=route_to(prefix,(24,0),width=48,height=40,allow_doors=True)
-    if path is None:return None
-    for action in path:
-        state=request(prefix+'/move',{'action':action})
-        if state['deathReason'] or state['area']!=2:return None
-    state=request(prefix+'/move',{'action':9})
+    save=urllib.request.urlopen(BASE+prefix+'/save').read()
+    table=struct.unpack_from('<I',save,28)[0]
+    metadata=table+23*4+2*36+12
+    exits=[(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6)
+           if save[metadata+i*4+2]==1]
+    if len(exits)!=1:return None
+    approached=approach_target(prefix,exits[0],48,40,2)
+    if approached is None:return None
+    state=approached[0]
     return state if state['area']==1 and state['story'] is not None else None
 
 transition_refusals=[]
