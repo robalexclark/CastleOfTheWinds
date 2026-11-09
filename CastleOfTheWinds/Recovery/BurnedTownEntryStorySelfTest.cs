@@ -1153,8 +1153,8 @@ public static class BurnedTownEntryStorySelfTest
         byte[] beforeTownReturn = session.Data.ToArray(); string? townReturnTwoRefusal = null, townReturnThreeRefusal = null;
         try { levels.RequirePlayerRoute(1, 2); } catch (NotSupportedException error) { townReturnTwoRefusal = error.Message; }
         try { levels.RequirePlayerRoute(1, 3); } catch (NotSupportedException error) { townReturnThreeRefusal = error.Message; }
-        Require(townReturnTwoRefusal == "Level7's native town-return links do not yet have a recovered activation path." &&
-            townReturnThreeRefusal == "Level7's native town-return links do not yet have a recovered activation path." &&
+        Require(townReturnTwoRefusal == "Level7's native town-return activation operation is unrecovered." &&
+            townReturnThreeRefusal == "Level7's native town-return activation operation is unrecovered." &&
             session.Data.SequenceEqual(beforeTownReturn),
             "Level7 town-return refusal did not preserve game data.");
 

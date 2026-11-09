@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 147, captured-only: 15, stub: 15, not-started: 2
+general: 147, captured-only: 15, stub: 16, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -187,6 +187,7 @@ general: 147, captured-only: 15, stub: 15, not-started: 2
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | stub | 1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter. |
 | e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Differentially recover the complete 1068:134c/1422 producer matrix across native Episode I kind13/kind14 factory subtypes, enchantments, curse flags, compatible ring-slot choices and remaining scheduled/other callbacks; current session test covers mode-2 factory-produced ring and boot records, two ring destinations, and belt container transfer but does not establish the full native matrix. |
+| e1-level7-town-return | 1040:0000 | Level7 town-return activation | stub | Identify and recover the native player command, event or effect that activates level7 connection entries2/3 at terrain3 cells (22,10)/(22,11), including the town-cache transition. Native 1040:0000 checks connections for actions9/10 only when the player is already on terrain0x12; ordinary movement to these cells does not activate the link. |
 
 ## Episode 2
 

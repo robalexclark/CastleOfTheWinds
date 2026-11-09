@@ -2057,7 +2057,7 @@ internal sealed class LevelWorld
             (Word(0x96) == 20 && (entry is 2 or 3) && HasCachedLevel(19))))
             throw new NotSupportedException("Level19 is connected through level18's down stairs or level20's cached up stairs.");
         if (Word(0x96) == 7 && level == 1 && entry is 2 or 3)
-            throw new NotSupportedException("Level7's native town-return links do not yet have a recovered activation path.");
+            throw new NotSupportedException("Level7's native town-return activation operation is unrecovered."); // recovery-guard: e1-level7-town-return
         if (level == 1 && Word(0x3d86 + 36) == 1 && (Data[0x4eb7] & 8) == 0 && PlayerCarries(20, 1) &&
             (presentMessageBox is null || presentStory is null))
             throw new NotSupportedException("Town entry with the kind20/subtype1 parchment requires its native prompt and page2 presentation.");

@@ -6240,6 +6240,39 @@
       "knownDivergences": [
         "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where recovered. Public session checks ring slots3/8, boots9, belt4, and factory-produced kind13 ring and kind14 boot records. Native producer equivalence across all subtypes, enchantments, curse states, occupied-slot choices and remaining callbacks is still open."
       ]
+    },
+    {
+      "id": "e1-level7-town-return",
+      "nativeSegment": "1040",
+      "nativeAddress": "0000",
+      "routine": "Level7 town-return activation",
+      "entryPoints": [
+        "1040:0000 player movement; 1080:070a Rune of Return callback"
+      ],
+      "callers": [
+        "OpeningGameSession.MovePlayerInput",
+        "WorldScheduler"
+      ],
+      "status": "stub",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.asm",
+        "evidence/ghidra/episode-1-movement/1050_097a-FUN_1050_097a.asm",
+        "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.asm",
+        "evidence/ghidra/fixed-campaign-dungeons-episode-1.json.gz",
+        "Recovery/BurnedTownEntryStorySelfTest.cs"
+      ],
+      "owningTests": [
+        "BurnedTownEntryStorySelfTest"
+      ],
+      "missingOperations": [
+        "Identify and recover the native player command, event or effect that activates level7 connection entries2/3 at terrain3 cells (22,10)/(22,11), including the town-cache transition. Native 1040:0000 checks connections for actions9/10 only when the player is already on terrain0x12; ordinary movement to these cells does not activate the link."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "86ffd724",
+      "knownDivergences": [
+        "Level7 constructor records both town links, but their source cells are ordinary floor with no active map object. Native movement assembly demonstrates that ordinary walking does not trigger connection lookup there; 1050:0494 loader behavior alone does not establish an activation path."
+      ]
     }
   ]
 }
