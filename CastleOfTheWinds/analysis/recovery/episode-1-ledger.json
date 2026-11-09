@@ -91,7 +91,7 @@
         "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ff695e9",
+      "lastVerifiedCommit": "9ec4368",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -177,7 +177,7 @@
         "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths, plus the connected-presenter continuation for unique Hrungnir story modes in 1090:0cd6. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ff695e9",
+      "lastVerifiedCommit": "9ec4368",
       "knownDivergences": [
         "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations and the Hrungnir presenter continuation remain unresolved.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
