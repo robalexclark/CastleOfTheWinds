@@ -242,12 +242,13 @@ public static class OpeningSessionSelfTest
             return session;
         }
         var first = Create(firstClock); var second = Create(secondClock);
-        Require(first.Data.SequenceEqual(second.Data) && first.ItemRecords.Count == second.ItemRecords.Count &&
+        Require(firstClock.Reads > 0 && secondClock.Reads > 0 && first.Data.SequenceEqual(second.Data) &&
+                first.ItemRecords.Count == second.ItemRecords.Count &&
                 first.ItemRecords.All(pair => second.ItemRecords.TryGetValue(pair.Key, out var record) && pair.Value.SequenceEqual(record)) &&
                 first.ObjectHandles.Count == second.ObjectHandles.Count && first.ObjectHandles.All(pair =>
                     second.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && handle == pair.Value &&
                     first.MapObject(pair.Key).SequenceEqual(second.MapObject(pair.Key))),
-            "Same-seed clean-start generation changed with its wall-clock provider.");
+            "Same-seed clean-start generation changed or stopped using its injected fixed wall-clock providers.");
     }
 
     static void DriveCleanStartToFloor(NeImage image, OpeningGameSession session, ushort floor)
@@ -923,7 +924,8 @@ public static class OpeningSessionSelfTest
 
     sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        public int Reads { get; private set; }
+        public override DateTimeOffset GetUtcNow() { Reads++; return now; }
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
     sealed class MutableClock(DateTimeOffset now) : TimeProvider

@@ -1,11 +1,14 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import contextlib,io,os,runpy,sys
+import contextlib,io,json,os,runpy,sys
 from pathlib import Path
 from collections import deque
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
 if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
+attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
+if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
+    raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
 ANALYSIS=Path(__file__).resolve().parent
 with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(ANALYSIS/'check_opening_http.py'))
 request,directions,graphics=env['request'],env['directions'],env['graphics']
@@ -68,7 +71,7 @@ def fight_route_blocker(prefix,target,width,height,level):
     return (state['x'],state['y'],state['clock']) != start
 
 def enter_area3():
-    created=request('/api/games',{'attributes':[60,60,60,40],'female':False,'startingSpell':4,'difficulty':difficulty})
+    created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':4,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     for _ in range(40):
         state=request(prefix+'/move',{'action':1})
@@ -198,6 +201,25 @@ def approach_stair_with_phase_door(prefix,level,terrain):
         result=approach_stair(prefix,level,terrain)
     return result
 
+def return_parchment_to_town(prefix,state):
+    for level in range(6,2,-1):
+        encounters=0
+        while state['area']==level:
+            if approach_stair_with_phase_door(prefix,level,18) is None:
+                return None
+            state=request(prefix+'/move',{'action':9})
+            if state['deathReason'] or state['area']!=level: break
+            encounters+=1
+            if encounters==64: return None
+        if state['area']!=level-1:return None
+    path=route_to(prefix,(24,0),width=48,height=40,allow_doors=True)
+    if path is None:return None
+    for action in path:
+        state=request(prefix+'/move',{'action':action})
+        if state['deathReason'] or state['area']!=2:return None
+    state=request(prefix+'/move',{'action':9})
+    return state if state['area']==1 and state['story'] is not None else None
+
 transition_refusals=[]
 
 def descend(prefix,level,next_size):
@@ -242,6 +264,45 @@ else:
             assert (scene6['width'],scene6['height'])==(64,64)
             assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
             assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
+            if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
+                candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
+                            if (obj['state'][2] or obj['state'][3]) and not (obj['state'][0] or obj['state'][1])]
+                inspected=0
+                for point in candidates:
+                    path=route_to(prefix,point,width=64,height=64,allow_doors=True)
+                    if path is None: continue
+                    for action in path:
+                        state=request(prefix+'/move',{'action':action})
+                        if state['deathReason']:
+                            print('INCOMPLETE level6 item inspection: death before item tile '+str(point)+': '+state['deathReason'])
+                            sys.exit(0)
+                        if state['area']!=6: raise AssertionError(('Level6 item inspection left the floor',point,state['area']))
+                    state=request(prefix)['state']
+                    if (state['x'],state['y'])!=point: raise AssertionError(('HTTP route did not reach inspected item tile',point,(state['x'],state['y'])))
+                    inspected+=1
+                    for item in state['ground']:
+                        print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
+                        if 'parchment' in item['name'].casefold():
+                            for _ in range(len(state['ground'])):
+                                state=request(prefix+'/items/get')
+                                if any('parchment' in carried['name'].casefold() for carried in state['bag']):break
+                                if not state['ground']:break
+                            if any('parchment' in carried['name'].casefold() for carried in state['bag']):
+                                state=return_parchment_to_town(prefix,state)
+                                if state is not None:
+                                    prompt=state['story']
+                                    assert prompt['id']==0x36a
+                                    story=request(prefix+'/story/close',{})['story']
+                                    assert story is not None and story['id']==2
+                                    closed=request(prefix+'/story/close',{})
+                                    assert closed['story'] is None and closed['area']==1 and not any(
+                                        'parchment' in item['name'].casefold() for item in closed['bag'])
+                                    print('PASS public Level6 parchment pickup and town story prompt',story['id'])
+                                    sys.exit(0)
+                                print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
+                                sys.exit(0)
+                print('INCOMPLETE level6 item inspection: inspected %d reachable item-container tiles; no parchment was visible or usable.'%inspected)
+                sys.exit(0)
             if os.environ.get('COTW_STOP_AFTER_LEVEL6')=='1':
                 print('PUBLIC_LEVEL6_SESSION '+prefix)
                 sys.exit(0)
