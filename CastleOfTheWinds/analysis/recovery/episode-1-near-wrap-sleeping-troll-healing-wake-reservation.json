@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping wounded Troll heals before failed/successful wake rolls across wrapped scheduler callbacks",
+  "reservedAfterCommit": "9a2f2db9",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/entity-gruesome-troll-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "4dd90605b9a79dd79dea7efe318edd0630b18fe38023d1617525d9a64f06b60a",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorHealth": 20,
+    "actorMaximumHealth": 30,
+    "actorTimer": 0,
+    "actorAwake": false,
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x30000000",
+    "expectedWakeRolls": [
+      0,
+      1
+    ],
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare Troll healing at the initial wrapped tick and next due callback together with failed/successful wake rolls, actor action, and complete native state/RNG.",
+  "policy": "Reserve the wounded sleeping Troll timer/wake branch and independent RNG seed before changing scheduler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "validatedByCommit": "pending-implementation-commit",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 5,
+    "draws": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        100,
+        4
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        6,
+        3
+      ]
+    ],
+    "resultClock": "0x00000034",
+    "actorHealth": 21,
+    "actorTimer": "0x002a",
+    "actorFlags": "0x000f",
+    "actorNextAction": "0x00000039",
+    "messages": [
+      "The Gruesome Troll hits you!",
+      "You are vulnerable to the attack!"
+    ],
+    "limitations": [
+      "One seed and one wounded Troll state; timer rollover, other wake sequences, healing values and remaining custom handlers stay open."
+    ]
+  },
+  "limitations": [
+    "One seed and one wounded Troll state; timer rollover, other wake sequences, healing values and remaining custom handlers stay open."
+  ]
+}

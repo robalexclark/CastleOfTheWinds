@@ -2942,6 +2942,10 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
         actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] &= 0xfe
         self.assertEqual(actor[1], expected_species, 'Reserved callback case must match its custom dispatch.')
+        if 'actorHealth' in reservation['transform']:
+            struct.pack_into('<HH', actor, 2, reservation['transform']['actorHealth'],
+                             reservation['transform']['actorMaximumHealth'])
+            struct.pack_into('<H', actor, 30, reservation['transform']['actorTimer'])
         struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
         state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
@@ -2966,6 +2970,23 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x44)
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
         print('PASS reserved sleeping Giant Bat wakes, takes its due bite, then follows its flit gate with native RNG order.')
+
+    def test_sleeping_troll_healing_and_wake_callbacks_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-troll-healing-wake-reservation.json').read_text())
+        native, actor_id = self.compare_sleeping_custom_handler(reservation, 17)
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        expected_wake = [(2, value) for value in reservation['transform']['expectedWakeRolls']]
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws'][:2]], expected_wake)
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws']],
+                         [(2, 0), (2, 1), (100, 4), (6, 5), (6, 3)])
+        self.assertEqual(native['messages'], ['The Gruesome Troll hits you!', 'You are vulnerable to the attack!'])
+        self.assertEqual(struct.unpack_from('<h', after, 2)[0], 21)
+        self.assertEqual(struct.unpack_from('<H', after, 30)[0], 42)
+        self.assertTrue(after[10] & 1)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x39)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        print('PASS reserved sleeping Troll healing deadlines and failed/successful wake callbacks match native.')
 
     def test_actor_present_pre_target_wrap_manticore_tailspikes_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-manticore-reservation.json').read_text())
