@@ -37,9 +37,35 @@ internal static class WorldScheduler
         var entities = new Dictionary<ushort, ScheduledEntity>();
         var stableHandlerByEntity = new Dictionary<ushort, (byte Species, bool Safe, bool Default)>();
         var defaultHandlerBySpecies = new Dictionary<byte, bool>();
-        // Native0874's flags&0x201 gate skips its random wake roll when bit9 is set.
-        bool IsStableSleepingDefault(byte[] raw, bool isDefault) => (raw[10] & 1) == 0 &&
-            (ItemStore.Word(raw, 10) & 0x200) != 0 && isDefault;
+        var awarenessBySpecies = new Dictionary<byte, byte>();
+        byte[]? terrainDefinitions = null;
+        // A sleeping default callback with no possible wake draw only synchronizes NextAction.
+        bool IsStableSleepingDefault(byte[] raw, bool isDefault)
+        {
+            if ((raw[10] & 1) != 0 || !isDefault) return false;
+            ushort flags = ItemStore.Word(raw, 10);
+            if ((flags & 0x201) != 0) return true;
+            if (!awarenessBySpecies.TryGetValue(raw[1], out byte range))
+                awarenessBySpecies.Add(raw[1], range = EntityDataRecovery.ReadAwarenessRange(world.Image, raw[1]));
+            var origin = new MapPosition(raw[23], raw[22]);
+            var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
+            ushort distance = (ushort)MovementRules.GetDistance(origin, player);
+            if (distance >= range) return true;
+            if (terrainDefinitions is null)
+            {
+                byte[] code = world.Image.Data(world.Image.Segments[20]);
+                terrainDefinitions = Enumerable.Range(0, 256).Select(index => code[0x10e + index * 4]).ToArray();
+            }
+            byte[] definitions = terrainDefinitions;
+            bool lineOfSight = VisibilityRules.HasLineOfSight(origin, player, point =>
+            {
+                int tileOffset = 0xce2 + (point.Y * 64 + point.X) * 3;
+                return (definitions[data[tileOffset]] & 64) == 0;
+            });
+            int playerOffset = 0xce3 + (player.Y * 64 + player.X) * 3;
+            bool visible = lineOfSight && (distance < range || (data[playerOffset] & 4) != 0);
+            return !EntityActivationRules.CanAttemptWake(flags, distance, range, visible);
+        }
         if (turn.EntityStoragePresent)
         {
             byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);

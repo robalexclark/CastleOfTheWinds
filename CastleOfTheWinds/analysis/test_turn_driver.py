@@ -2973,8 +2973,14 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x66)
         print('PASS reserved sleeping default actor wakes at wrapped tick and continues through due action.')
 
-    def test_sleeping_default_actor_with_wake_suppression_flag(self):
-        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-no-wake-reservation.json').read_text())
+    def test_sleeping_default_actor_without_wake_random(self):
+        for reservation_name in ('episode-1-near-wrap-sleeping-no-wake-reservation.json',
+                                 'episode-1-near-wrap-sleeping-out-of-range-reservation.json'):
+            with self.subTest(reservation=reservation_name):
+                self.compare_sleeping_default_actor(reservation_name)
+
+    def compare_sleeping_default_actor(self, reservation_name):
+        reservation = json.loads((ROOT / 'analysis/recovery' / reservation_name).read_text())
         traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
         trace = traces[reservation['baseTraceIndex']]
         state = dict(trace['before']); state['records'] = dict(state['records'])
@@ -3011,12 +3017,13 @@ class TurnDriverTest(unittest.TestCase):
         final_data = bytes.fromhex(native['state']['data'])
         self.assertEqual(len(native['randomDraws']), 2)
         self.assertEqual(native['messages'], ['The Goblin hits you!'])
-        self.assertEqual(struct.unpack_from('<H', sleeping, 10)[0], 0x020e)
+        expected_flags = 0x000e | int(reservation['transform']['firstActorNoWakeFlag'], 16)
+        self.assertEqual(struct.unpack_from('<H', sleeping, 10)[0], expected_flags)
         self.assertEqual(struct.unpack_from('<I', sleeping, 14)[0], 0x66)
         goblin = bytes.fromhex(native['state']['records'][str(actor_ids[reservation['transform']['dueActorIndex']])])
         self.assertEqual(struct.unpack_from('<I', goblin, 14)[0], 0x96)
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x66)
-        print('PASS reserved sleeping default actor wake-suppression flag across event steps before due Goblin attack.')
+        print('PASS reserved sleeping default actor without a wake draw across event steps before due Goblin attack.')
 
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):

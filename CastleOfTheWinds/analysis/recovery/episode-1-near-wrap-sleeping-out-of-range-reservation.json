@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping default actor outside awareness range skips wake RNG and synchronizes scheduler clock during pre-target wrap",
+  "reservedAfterCommit": "955c8df7",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "firstActorAwake": false,
+    "firstActorNextAction": "0x00000064",
+    "firstActorNoWakeFlag": "0x0000",
+    "otherActorsAwake": true,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      29,
+      5
+    ],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true,
+    "dueActorIndex": 1,
+    "dueActorNextAction": "0x00000064",
+    "dueActorPosition": [
+      29,
+      4
+    ],
+    "playerCellSeen": true
+  },
+  "coverageTarget": "Compare the sleeping default actor outside its awareness range at wrapped and due-actor callbacks, proving no wake RNG is consumed and the later due Goblin retains native roster order.",
+  "policy": "Reserve the outside-awareness branch before changing the scheduler classifier.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "validatedByCommit": "pending",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 2,
+    "resultClock": "0x00000066",
+    "sleepingActorFlags": "0x000e",
+    "sleepingActorNextAction": "0x00000066",
+    "dueActorNextAction": "0x00000096",
+    "messages": [
+      "The Goblin hits you!"
+    ],
+    "limitations": [
+      "One out-of-range default sleeper before a due Goblin attack; blocked-sight and custom sleeping handler branches remain open."
+    ]
+  },
+  "limitations": [
+    "One out-of-range default sleeper and due Goblin branch; blocked sight and custom sleeping handlers remain unverified."
+  ]
+}

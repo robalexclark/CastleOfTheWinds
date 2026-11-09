@@ -14,7 +14,8 @@ public static class EntityActivationRules
         if (player.X is < 0 or > 255 || player.Y is < 0 or > 255) throw new ArgumentOutOfRangeException(nameof(player));
         ArgumentNullException.ThrowIfNull(random);
         bool visible = lineOfSight && (distance < awarenessRange || (playerCellFlags & 4) != 0);
-        if ((BinaryPrimitives.ReadUInt16LittleEndian(entity[10..]) & 0x201) == 0 && distance < awarenessRange && visible &&
+        ushort flags = BinaryPrimitives.ReadUInt16LittleEndian(entity[10..]);
+        if (CanAttemptWake(flags, distance, awarenessRange, visible) &&
             ((entity[10] & 128) != 0 || random(2) != 0)) entity[10] |= 1;
         if ((entity[10] & 1) == 0)
         {
@@ -24,6 +25,9 @@ public static class EntityActivationRules
         if (visible) { entity[24] = (byte)player.Y; entity[25] = (byte)player.X; }
         return new(visible, BinaryPrimitives.ReadUInt32LittleEndian(entity[14..]) < currentClock);
     }
+
+    public static bool CanAttemptWake(ushort flags, ushort distance, byte awarenessRange, bool visible) =>
+        (flags & 0x201) == 0 && distance < awarenessRange && visible;
 
     // Native1090:1452: positional capability query or flag80, followed by attack descriptor flags.
     public static bool HasSpecialAttack(ReadOnlySpan<byte> entity, bool positionAllows)
