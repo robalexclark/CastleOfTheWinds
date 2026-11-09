@@ -56,6 +56,12 @@ Full production guard accounting and operation-specific exception review remain
 Phase 0/milestone work. The current controls must not be described as satisfying
 those requirements already.
 
+The current Episode I turn path and direct callback files are also listed under
+`admissionFreeFiles` in `guard-scope.json`. The admission checker rejects any
+known fingerprint, seed, move-position, fixture or evidence-path candidate in
+those files. This syntactic gate currently reports zero candidates; semantic
+source review and fixture-lookup runtime detection are still required.
+
 ## Turn comparison drivers
 
 `dotnet CastleOfTheWinds/bin/Release/net10.0/CastleOfTheWinds.dll --turn-driver`

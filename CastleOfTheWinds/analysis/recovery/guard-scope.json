@@ -1,5 +1,18 @@
 {
   "note": "Initial enforced slice; whole-production guard accounting remains incomplete.",
+  "admissionFreeFiles": [
+    "Runtime/WorldScheduler.cs",
+    "Game/SchedulerTurnRules.cs",
+    "Game/SchedulerRules.cs",
+    "Game/EntityHandlerRules.cs",
+    "Game/EntityTurnRules.cs",
+    "Runtime/LevelWorld.cs",
+    "Runtime/EntityMeleeActions.cs",
+    "Runtime/TimedDamageQueue.cs",
+    "Runtime/WorldEffectQueue.cs",
+    "Runtime/PlayerExpiryQueue.cs",
+    "Runtime/EntityEffectCleanup.cs"
+  ],
   "files": {
     "Runtime/WorldScheduler.cs": "e1-calendar",
     "Runtime/EntityMeleeActions.cs": "e1-melee",

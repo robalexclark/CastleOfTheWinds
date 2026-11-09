@@ -163,6 +163,11 @@ def main():
     ids = set(entries)
     check_new_guards(guard_inventory(), baseline['guards'], entries)
     scope = json.loads((folder / 'guard-scope.json').read_text())
+    for path in scope.get('admissionFreeFiles', []):
+        require(path in {str(source.relative_to(ROOT)) for source in production_paths()},
+                f'Admission-free path is not production code: {path}')
+        require(not candidates((ROOT / path).read_text()),
+                f'Fingerprint/seed/position/evidence candidate remains in turn-path file {path}')
     require(scope['files'], 'Empty guard scope')
     for path, entry in scope['files'].items():
         require(entry in ids, f'Unknown scope entry: {entry}')
