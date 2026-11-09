@@ -6271,7 +6271,10 @@
       "dependencies": [],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.asm",
+        "evidence/ghidra/episode-1-movement/1050_09c4-FUN_1050_09c4.c",
+        "evidence/ghidra/episode-1-movement/1050_09c4-FUN_1050_09c4.asm",
         "evidence/ghidra/episode-1-movement/1050_097a-FUN_1050_097a.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.asm",
         "evidence/ghidra/fixed-campaign-dungeons-episode-1.json.gz",
         "Recovery/BurnedTownEntryStorySelfTest.cs"
