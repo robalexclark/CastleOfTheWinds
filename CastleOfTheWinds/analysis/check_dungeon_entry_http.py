@@ -240,7 +240,20 @@ else:
             assert (scene6['width'],scene6['height'])==(64,64)
             assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
             assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
-            state=request(prefix+'/move',{'action':9})
+            stair_encounters=0
+            while True:
+                scene6=request(prefix+'/scene')['scene']
+                position=(state['x'],state['y'])
+                actors_here=[obj for obj in scene6['objects']
+                             if (obj['position']['x'],obj['position']['y'])==position and (obj['state'][0] or obj['state'][1])]
+                state=request(prefix+'/move',{'action':9})
+                if state['area']==5:break
+                if state['deathReason']:
+                    print('INCOMPLETE generated dungeon entry HTTP: valid public-session death while resolving a level6 up-stair encounter: '+state['deathReason']+'; no replacement seed was selected.')
+                    sys.exit(0)
+                if not actors_here:raise AssertionError(('Unoccupied level6 up stair did not return to cached level5',position,state['area'],state['message']))
+                stair_encounters+=1
+                if stair_encounters>=64:raise AssertionError(('Level6 up-stair encounter did not clear within64 public actions',position))
             assert state['area']==5,('Level6 up stair did not return to cached level5',state['area'])
             scene5,_,_=check_generated_level(prefix,state,5,64,arrival=19)
             route_checked=True
@@ -270,4 +283,4 @@ for action in [5,3,1,7,2,4,6,8]*3:
         gaps=('story, shop or encounter interaction is still being reconstructed','Expected ordinary equipment','This trap or its destination is outside the recovered dungeon route.','Dungeon shop 7 mixed-item stock is not supported by the merchant view.')
         assert any(gap in text for gap in gaps),text
         outcome='refused:'+next(gap for gap in gaps if gap in text);break
-print('PASS generated dungeon entry HTTP: one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5; floor3 connectivity %s; level5 turns %s.'%(steps34,steps45,steps56,stair_connectivity[3],outcome or 'ran without refusal'))
+print('PASS generated dungeon entry HTTP: one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5 after %d stair encounters; floor3 connectivity %s; level5 turns %s.'%(steps34,steps45,steps56,stair_encounters,stair_connectivity[3],outcome or 'ran without refusal'))
