@@ -99,16 +99,9 @@ class TurnDriverTest(unittest.TestCase):
         actions = (*range(1, 9), *range(43, 51))
         for action in actions:
             request = dict(operation='queued-movement', input={'action': action}, state=state)
+            native, managed = self.compare(request)
             if action in (7, 49):
-                native = step(request)
-                managed = self.managed_step(request)
-                self.assertIn('interaction is still being reconstructed', managed['unsupported'])
-                self.assertEqual(managed['evidenceReads'], [])
-                self.assertEqual(managed['state'], state, 'Unrecovered interaction refusal mutated the input state')
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
-                self.assertNotEqual(native['state']['data'], state['data'], 'Native dispatcher did not execute the creature encounter')
-            else:
-                self.compare(request)
 
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())

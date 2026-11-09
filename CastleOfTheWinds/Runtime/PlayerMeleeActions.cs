@@ -10,11 +10,6 @@ internal static class PlayerMeleeActions
     {
         byte[] data = world.Player.Data, entity = items.Record(ItemStore.Word(world.MapObjects[index], 0));
         ushort weapon = items.PlayerSlot(2);
-        ushort level = ItemStore.Word(data, 0x96);
-        bool supportedDungeon = level is >= 3 and <= 9 && ItemStore.Word(data, 0x3d86 + level * 36) == (level <= 6 ? 2 : level - 3) ||
-            level is >= 10 and <= 20 && ItemStore.Word(data, 0x3d86 + level * 36) == 2;
-        if (!supportedDungeon && entity[1] is not (6 or 7 or 51))
-            throw new NotSupportedException("This bump attack requires additional weapon, creature or story behavior.");
         ushort secondary = weapon != 0 && items.Record(weapon)[1] == 17 ? items.PlayerSlot(7) : (ushort)0;
         byte[] code = image.Data(image.Segments[18]), weaponCode = image.Data(image.Segments[15]);
         ushort Word(int offset) => ItemStore.Word(data, offset);

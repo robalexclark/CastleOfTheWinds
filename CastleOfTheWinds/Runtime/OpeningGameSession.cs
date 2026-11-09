@@ -169,9 +169,7 @@ public sealed class OpeningGameSession
             var stair = EvaluateStair(action);
             if (stair.Route == MovementEntryRoute.Encounter)
             {
-                byte mapIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
-                byte species = items.Record(ItemStore.Word(levels.World.MapObjects[mapIndex], 0))[1];
-                return levels.IsSupportedDungeon(Word(0x96)) || species is 6 or 7 or 51;
+                return true;
             }
             return stair.Route == MovementEntryRoute.Stopped ||
                 stair.Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnterPlayerRoute(stairDestination, stairEntry);
@@ -180,7 +178,7 @@ public sealed class OpeningGameSession
         int offset = (target.Y * 64 + target.X) * 3;
         byte index = Map[offset + 2];
         if (index != 0 && BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]) != 0)
-            return items.Record(BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]))[1] is 6 or 7 or 51 || levels.IsSupportedDungeon(Word(0x96));
+            return true;
         if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12)
             return Word(0x96) == 16;
         if ((Map[offset + 1] & 1) == 0) return true;
