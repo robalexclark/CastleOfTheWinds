@@ -1570,6 +1570,19 @@
       "orderedRngDraws": 3,
       "evidence": "/tmp/cotw-clean-start-attempt13.log",
       "limitation": "Only four strata completed comparisons. Eight cases failed by route discovery or character death. Repeated clean-start route rotation was stopped; switch to direct native-state turn coverage for the milestone corpus."
+    },
+    {
+      "validatedByCommit": "957b57d8",
+      "outcome": "passed-prepared-native-state-comparison",
+      "casesMatched": 12,
+      "casesClassified": {
+        "expected-unreachable-map-compared": 1,
+        "reachable-map-compared": 11
+      },
+      "actionsCompared": 96,
+      "orderedRngDraws": 0,
+      "evidence": "analysis/test_turn_driver.py console output from the one frozen reservation run",
+      "limitation": "Prepared native dungeon states only; one pre-population unreachable stair map is classified and compared from its prepared state. No actor RNG branch was exercised."
     }
   ],
   "directNativeValidation": {
@@ -1585,7 +1598,7 @@
     "limitation": "This validates queued ordinary movement from isolated native floor states only. No actor RNG was drawn; clean-start route reachability and actor/scheduler branches remain separate gates."
   },
   "validation": {
-    "validatedByCommit": "fab14e09",
+    "validatedByCommit": "957b57d8",
     "action": "frozen-12-run-once",
     "casesPassed": 12,
     "actionsCompared": 96,
@@ -1613,7 +1626,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1643,7 +1656,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1673,7 +1686,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1703,7 +1716,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1733,7 +1746,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1763,7 +1776,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1793,7 +1806,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1823,7 +1836,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1853,7 +1866,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1883,7 +1896,7 @@
           ],
           "anyReachable": false
         },
-        "classification": "pre-population-stair-unreachable",
+        "classification": "expected-unreachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1913,7 +1926,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,
@@ -1943,7 +1956,7 @@
           ],
           "anyReachable": true
         },
-        "classification": "pre-population-stair-reachable",
+        "classification": "reachable-map-compared",
         "outcome": "prepared-native-state-parity",
         "deathObserved": false,
         "deathComparisons": 0,

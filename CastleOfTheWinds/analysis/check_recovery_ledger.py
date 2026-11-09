@@ -79,7 +79,10 @@ def validate_clean_start_turns_reservation(reservation):
                 result.get('actionsCompared', 0) >= len(cases) and result.get('randomDraws') is not None and
                 len(result.get('cases', [])) == len(cases) and
                 all(item.get('diagnostic') == 'DungeonTerrainSelfTest.Run pre-population stair BFS' and
-                    item.get('classification') in ('pre-population-stair-reachable', 'pre-population-stair-unreachable')
+                    isinstance(item.get('stairConnectivity', {}).get('anyReachable'), bool) and
+                    item.get('classification') in ('reachable-map-compared', 'expected-unreachable-map-compared',
+                                                    'valid-death-compared') and
+                    item.get('outcome') == 'prepared-native-state-parity'
                     for item in result['cases']),
                 'Clean-start validation result is incomplete')
     attempts = reservation.get('validationAttempts', [])
@@ -87,13 +90,20 @@ def validate_clean_start_turns_reservation(reservation):
     attempted_retirements = set()
     for attempt in attempts:
         ids = set(attempt.get('retiredCaseIds', []))
-        require(attempt.get('validatedByCommit') and attempt.get('outcome') == 'partial-with-retirements' and
-                attempt.get('casesMatched') + attempt.get('casesRetired') == 12 and
-                len(ids) == attempt.get('casesRetired') and ids <= retired_ids and
-                attempted_retirements.isdisjoint(ids) and attempt.get('actionsCompared', 0) > 0 and
+        require(attempt.get('validatedByCommit') and attempt.get('actionsCompared', 0) > 0 and
                 attempt.get('orderedRngDraws') is not None and attempt.get('evidence') and attempt.get('limitation'),
-                'Partial clean-start validation attempt lacks its retirement accounting')
-        attempted_retirements.update(ids)
+                'Clean-start validation attempt lacks provenance')
+        if attempt.get('outcome') == 'partial-with-retirements':
+            require(attempt.get('casesMatched') + attempt.get('casesRetired') == 12 and
+                    len(ids) == attempt.get('casesRetired') and ids <= retired_ids and
+                    attempted_retirements.isdisjoint(ids),
+                    'Partial clean-start validation attempt lacks its retirement accounting')
+            attempted_retirements.update(ids)
+        else:
+            classifications = attempt.get('casesClassified', {})
+            require(attempt.get('outcome') == 'passed-prepared-native-state-comparison' and
+                    attempt.get('casesMatched') == 12 and not ids and sum(classifications.values()) == 12,
+                    'Completed clean-start validation attempt lacks its per-case classification')
     require(attempted_retirements == retired_ids, 'Retired clean-start cases are missing from validation history')
 
 

@@ -108,12 +108,15 @@ class TurnDriverTest(unittest.TestCase):
             self.skipTest('Frozen 12-case reservation already ran in the standalone native-driver gate')
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        self.assertEqual(len(reservation['cases']), 12, 'The frozen reservation must remain exactly twelve cases.')
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
         outcomes = []
         for case in reservation['cases']:
             with self.subTest(case=case['id'], seed=case['seed']):
                 result = {'id': case['id'], 'seed': case['seed'], 'floor': case['floor'],
-                          'difficulty': case['difficulty'], 'diagnostic': 'DungeonTerrainSelfTest.Run pre-population stair BFS'}
+                          'difficulty': case['difficulty'],
+                          'diagnostic': 'DungeonTerrainSelfTest.Run pre-population stair BFS'}
+                stage = 'native-construction'
                 try:
                     prepared = step(dict(operation='construct-dungeon', input={
                         'seed': case['seed'], 'attributes': builds[case['build']],
@@ -130,6 +133,7 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(data[0x96], case['floor'])
                     self.assertEqual(struct.unpack_from('<H', data, 0x4c60)[0], case['difficulty'])
                     comparisons = draws = turns = deaths = 0
+                    stage = 'native-managed-movement-comparison'
                     for action in range(1, 9):
                         native, _ = self.compare(dict(operation='queued-movement', state=state,
                                                       input={'action': action}))
@@ -141,8 +145,12 @@ class TurnDriverTest(unittest.TestCase):
                     result.update(outcome='prepared-native-state-parity', deathObserved=deaths > 0,
                                   deathComparisons=deaths, comparisons=comparisons,
                                   orderedRandomDraws=draws, timeAdvancingActions=turns)
+                    result['classification'] = ('valid-death-compared' if deaths else
+                                                'expected-unreachable-map-compared' if not prepared['stairConnectivity']['anyReachable'] else
+                                                'reachable-map-compared')
                 except Exception as error:
-                    result.update(outcome='genuine-gameplay-mismatch-or-harness-error', detail=str(error))
+                    result.update(outcome='gameplay-mismatch' if stage == 'native-managed-movement-comparison'
+                                  else 'harness-error', failedStage=stage, detail=str(error))
                     outcomes.append(result)
                     continue
                 outcomes.append(result)
@@ -157,7 +165,7 @@ class TurnDriverTest(unittest.TestCase):
         reservation['status'] = 'validated' if passed else 'reserved-not-run'
         (ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').write_text(json.dumps(reservation, indent=2) + '\n')
         self.assertTrue(all(item['outcome'] == 'prepared-native-state-parity' for item in outcomes), outcomes)
-        unreachable = sum(item['classification'] == 'pre-population-stair-unreachable' for item in outcomes)
+        unreachable = sum(not item['stairConnectivity']['anyReachable'] for item in outcomes)
         print(f"Frozen held-out reservation: {len(outcomes)} native constructor states, {sum(item['comparisons'] for item in outcomes)} movement comparisons; {unreachable} cases have no pre-population walk-reachable down stair. Connectivity is diagnostic; all cases compare native and managed behavior from the prepared state.")
 
     def test_episode_one_player_encounters_run_through_queued_movement(self):

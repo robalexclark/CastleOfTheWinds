@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 148, captured-only: 15, stub: 16, not-started: 2
+general: 149, captured-only: 15, stub: 16, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -189,6 +189,7 @@ general: 148, captured-only: 15, stub: 16, not-started: 2
 | e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Differentially recover the complete 1068:134c/1422 producer matrix across native Episode I kind13/kind14 factory subtypes, enchantments, curse flags, compatible ring-slot choices and remaining scheduled/other callbacks; current session test covers mode-2 factory-produced ring and boot records, two ring destinations, and belt container transfer but does not establish the full native matrix. |
 | e1-level7-town-return | 1040:0000 | Level7 town-return activation | stub | Identify and recover the native player command, event or effect that activates level7 connection entries2/3 at terrain3 cells (22,10)/(22,11), including the town-cache transition. Native 1040:0000 checks connections for actions9/10 only when the player is already on terrain0x12; ordinary movement to these cells does not activate the link. |
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
+| e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
 
 ## Episode 2
 

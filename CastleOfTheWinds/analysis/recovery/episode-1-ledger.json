@@ -6311,6 +6311,44 @@
       "knownDivergences": [
         "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified."
       ]
+    },
+    {
+      "id": "e1-dungeon-generation-clock",
+      "nativeSegment": "1038",
+      "nativeAddress": "0a3a",
+      "routine": "DungeonLevelBuilder / original dungeon constructor seed handoff",
+      "entryPoints": [
+        "1038:0a3a",
+        "DungeonLevelBuilder.Create"
+      ],
+      "callers": [
+        "LevelWorld.Enter",
+        "OpeningSessionSelfTest.CreateCleanStartFloorSession",
+        "TurnStepDriver.Step(clean-start-state)"
+      ],
+      "status": "general",
+      "dependencies": [
+        "e1-dungeon-spawn"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/dungeon-constructor-episode-1.json.gz",
+        "Runtime/DungeonLevelBuilder.cs",
+        "Recovery/OpeningSessionSelfTest.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json"
+      ],
+      "owningTests": [
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "957b57d8",
+      "knownDivergences": [
+        "Clean-start managed floor construction pins the clock-derived generation seed input to FixedClock(1993-08-07 14:22:09 UTC); CheckCleanStartDungeonRoundTrip, CreateCleanStartFloorSession and managed clean-start-state use this provider. Native held-out construction accepts the same explicit seed and does not sample the wall clock. The determinism regression compares independently created fixed providers and complete player/map/item snapshots. Frozen twelve-case validation: 12/12 prepared native states and 96/96 movement comparisons matched; one pre-population map has no walk-reachable down stair and was compared from the prepared state. No actor RNG branch was drawn."
+      ]
     }
   ]
 }
