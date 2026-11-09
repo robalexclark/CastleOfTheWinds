@@ -120,6 +120,25 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
 
+    def test_public_level_six_rat_man_shield_death_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        data = bytes.fromhex(case['state']['data'])
+        records = {int(handle): bytes.fromhex(record) for handle, record in case['state']['records'].items()}
+        x, y = data[0x4d1d], data[0x4d1c]
+        cell = 0xce2 + ((y + 1) * 64 + x) * 3
+        object_index = data[cell + 2]
+        object_handle = struct.unpack_from('<H', data, 0x4960 + object_index * 2)[0]
+        actor_handle = struct.unpack_from('<H', records[object_handle])[0]
+        self.assertEqual(records[actor_handle][1], case['observed']['actorSpecies'])
+        native, managed = self.compare({'operation': 'queued-movement', 'input': {'action': case['action']}, 'state': case['state']})
+        for result in (native, managed):
+            data = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little', signed=True), case['observed']['health'])
+            self.assertEqual(data[0x4eb6], case['observed']['deathFlag'])
+            self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
+            self.assertEqual(result['messages'], case['observed']['messages'])
+
     def test_native_queued_movement_dispatch_matches_managed_session(self):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])

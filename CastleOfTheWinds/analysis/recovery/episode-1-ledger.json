@@ -242,6 +242,7 @@
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz",
+        "analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz",
         "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz"
       ],
       "owningTests": [
@@ -278,7 +279,8 @@
         "A reserved wounded Gruesome Troll pre-target near-wrap case matches periodic timer arming, two health recoveries, due attack, complete actor state and three ordered RNG draws. One timer sequence is covered; timer low-word rollover and other Troll states remain open.",
         "A reserved default species2 actor starts asleep, wakes on the first wrapped callback, and continues through a due turn. Full gameplay state and five ordered RNG draws match; sleepers that remain asleep and other wake configurations remain open.",
         "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state.",
-        "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup."
+        "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup.",
+        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission."
       ]
     },
     {
@@ -306,7 +308,8 @@
         "analysis/recovery/episode-1-melee-held-out-reservation.json",
         "Recovery/TurnStepDriver.cs",
         "analysis/turn_driver.py",
-        "analysis/recovery/episode-1-melee-index36-held-out-reservation.json"
+        "analysis/recovery/episode-1-melee-index36-held-out-reservation.json",
+        "analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -327,7 +330,8 @@
         "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
         "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 in two generated valid creature/player states per descriptor (192 comparisons). The matrix spans template creation health limits, player health and defense, resistance (-1/1), difficulties0/3, positions, and two RNG seeds. A separate32-case held-out corpus, reserved in commit3789cd2 before execution, passes after test commit49ae61f with86 RNG draws. The test compares full gameplay data, logical records, next-handle allocation, RNG order and messages. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Broader valid combinations remain unverified.",
-        "A reserved four-case matrix targets attack kind index36, the final entry in the37-word native resistance table but outside the1090:224c effect switch. The managed admission and attack narrative now follow the native silent default; all4 held-out native comparisons pass, including complete state, records, messages and RNG. This does not close the wider melee combinations listed above."
+        "A reserved four-case matrix targets attack kind index36, the final entry in the37-word native resistance table but outside the1090:224c effect switch. The managed admission and attack narrative now follow the native silent default; all4 held-out native comparisons pass, including complete state, records, messages and RNG. This does not close the wider melee combinations listed above.",
+        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission."
       ]
     },
     {
