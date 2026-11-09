@@ -125,6 +125,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "d44d8227",
       "knownDivergences": [
+        "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
         "Native melee producer traces now assert type32 parameters, ordered durations, capacity growth, and allocation/release across attacker health variants; exhaustive attack descriptors and held-out producers remain open.",
