@@ -102,10 +102,11 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 native = step(request)
                 managed = self.managed_step(request)
-                self.assertIn('story, shop or encounter interaction', managed['unsupported'])
+                self.assertIn('interaction is still being reconstructed', managed['unsupported'])
                 self.assertEqual(managed['evidenceReads'], [])
                 self.assertEqual(managed['state'], state, 'Unrecovered interaction refusal mutated the input state')
-                self.assertNotEqual(native['state']['data'], state['data'], 'Native dispatcher did not execute the story route')
+                self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
+                self.assertNotEqual(native['state']['data'], state['data'], 'Native dispatcher did not execute the creature encounter')
             else:
                 self.compare(request)
 
