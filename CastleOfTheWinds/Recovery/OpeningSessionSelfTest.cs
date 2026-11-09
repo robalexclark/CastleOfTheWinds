@@ -226,38 +226,42 @@ public static class OpeningSessionSelfTest
         {
             Require(++steps <= 4096, $"Clean-start route exceeded its action budget before floor{floor}.");
             var (route, stairAction) = FindDownStairRoute(image, session);
-            if (route.Length == 0)
+            bool fought = false;
+            foreach (ushort action in route)
             {
-                OpeningSnapshot beforeStair = session.Snapshot();
-                OpeningSnapshot entered = session.MovePlayerInput(stairAction);
-                while (entered.SpellChoice is { } choice)
-                    entered = session.ChooseSpell(choice.Choices[0].Index);
-                if (entered.Area == beforeStair.Area && entered.Clock != beforeStair.Clock)
-                    Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{beforeStair.Area}.");
-                else
-                    Require(entered.Area == beforeStair.Area + 1 && entered.Area <= floor,
-                        $"Clean-start stair route entered floor{entered.Area} from floor{beforeStair.Area}, expected floor{beforeStair.Area + 1}.");
+                OpeningSnapshot beforeStep = session.Snapshot();
+                MapPosition target = MovementRules.GetBoundedDestination(action,
+                    new(beforeStep.X, beforeStep.Y), (short)ItemStore.Word(session.Data, 0x482),
+                    (short)ItemStore.Word(session.Data, 0x480), 0)!.Value.Position;
+                int targetCell = 0xce2 + (target.Y * 64 + target.X) * 3;
+                if (session.Data[targetCell] == 0x10)
+                {
+                    OpeningSnapshot opened = session.InteractDoor(11, target.X, target.Y);
+                    while (opened.SpellChoice is { } choice)
+                        opened = session.ChooseSpell(choice.Choices[0].Index);
+                }
+                OpeningSnapshot afterStep = session.MovePlayerInput(action);
+                while (afterStep.SpellChoice is { } choice)
+                    afterStep = session.ChooseSpell(choice.Choices[0].Index);
+                if (afterStep.X == beforeStep.X && afterStep.Y == beforeStep.Y && afterStep.Clock != beforeStep.Clock)
+                {
+                    fought = true;
+                    Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{session.Snapshot().Area}.");
+                    break;
+                }
+            }
+            if (fought) continue;
+            OpeningSnapshot beforeStair = session.Snapshot();
+            OpeningSnapshot entered = session.MovePlayerInput(stairAction);
+            while (entered.SpellChoice is { } choice)
+                entered = session.ChooseSpell(choice.Choices[0].Index);
+            if (entered.Area == beforeStair.Area && entered.Clock != beforeStair.Clock)
+            {
+                Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{beforeStair.Area}.");
                 continue;
             }
-
-            ushort action = route[0];
-            OpeningSnapshot beforeStep = session.Snapshot();
-            MapPosition target = MovementRules.GetBoundedDestination(action,
-                new(beforeStep.X, beforeStep.Y), (short)ItemStore.Word(session.Data, 0x482),
-                (short)ItemStore.Word(session.Data, 0x480), 0)!.Value.Position;
-            int targetCell = 0xce2 + (target.Y * 64 + target.X) * 3;
-            if (session.Data[targetCell] == 0x10)
-            {
-                OpeningSnapshot opened = session.InteractDoor(11, target.X, target.Y);
-                while (opened.SpellChoice is { } choice)
-                    opened = session.ChooseSpell(choice.Choices[0].Index);
-                continue;
-            }
-            OpeningSnapshot afterStep = session.MovePlayerInput(action);
-            while (afterStep.SpellChoice is { } choice)
-                afterStep = session.ChooseSpell(choice.Choices[0].Index);
-            if (afterStep.X == beforeStep.X && afterStep.Y == beforeStep.Y && afterStep.Clock != beforeStep.Clock)
-                Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{session.Snapshot().Area}.");
+            Require(entered.Area == beforeStair.Area + 1 && entered.Area <= floor,
+                $"Clean-start stair route entered floor{entered.Area} from floor{beforeStair.Area}, expected floor{beforeStair.Area + 1}.");
         }
         Require(session.Snapshot().Area == floor, $"Clean-start route passed target floor{floor}.");
     }
