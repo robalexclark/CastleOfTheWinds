@@ -128,28 +128,28 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty2-replacement10",
+      "id": "floor4-difficulty2-replacement11",
       "floor": 4,
       "difficulty": 2,
-      "seed": 3498260860,
+      "seed": 47861041,
       "build": "clean-physical-b",
       "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement10",
+      "id": "floor5-difficulty2-replacement11",
       "floor": 5,
       "difficulty": 2,
-      "seed": 3331852613,
+      "seed": 1754164241,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement10",
+      "id": "floor5-difficulty3-replacement11",
       "floor": 5,
       "difficulty": 3,
-      "seed": 2546020639,
+      "seed": 2017922215,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
@@ -1006,6 +1006,42 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
       "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor4-difficulty2-replacement10",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 3498260860,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor5-difficulty2-replacement10",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 3331852613,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor5-difficulty3-replacement10",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 2546020639,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
     }
   ],
   "validationAttempts": [
@@ -1198,6 +1234,21 @@
       "orderedRngDraws": 36,
       "evidence": "/tmp/cotw-clean-start-attempt10.log",
       "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes died before their targets and were retired; fresh replacements were reserved before further changes."
+    },
+    {
+      "validatedByCommit": "c0127af4",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 9,
+      "casesRetired": 3,
+      "retiredCaseIds": [
+        "floor4-difficulty2-replacement10",
+        "floor5-difficulty2-replacement10",
+        "floor5-difficulty3-replacement10"
+      ],
+      "actionsCompared": 72,
+      "orderedRngDraws": 36,
+      "evidence": "/tmp/cotw-clean-start-attempt10.log",
+      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes ended in managed death and were retired; replacements are reserved before further changes."
     }
   ]
 }
