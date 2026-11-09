@@ -115,9 +115,11 @@ public static class ApplicationSaveSelfTest
     static void VerifyManagedLoad(NeImage image, string evidenceRoot)
     {
         var source = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678);
+        ItemStore.Put32(source.Data, 0x4eb2, 0x89abcdef);
+        source.Data[0x4eb7] = 0x18;
         OpeningSnapshot expected = source.Snapshot(); byte[] expectedMap = source.Data.Slice(0xce2, 0x3000).ToArray();
         byte[] save = source.EncodeApplicationSave();
-        var restored = OpeningGameSession.RestoreApplicationSave(image, save, 0x12345678);
+        var restored = OpeningGameSession.RestoreApplicationSave(image, save, 0xdeadbeef);
         OpeningSnapshot actual = restored.Snapshot();
         if (expected.X != actual.X || expected.Y != actual.Y || expected.Health != actual.Health || expected.MaximumHealth != actual.MaximumHealth ||
             expected.Mana != actual.Mana || expected.MaximumMana != actual.MaximumMana || expected.Level != actual.Level || expected.Clock != actual.Clock ||
@@ -125,7 +127,8 @@ public static class ApplicationSaveSelfTest
             !expected.Calendar.AsSpan().SequenceEqual(actual.Calendar) || !expected.Attributes.AsSpan().SequenceEqual(actual.Attributes) ||
             !expected.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse)).SequenceEqual(actual.Bag.Select(item => (item.Name, item.Price, item.CanEquip, item.CanSell, item.CanUse))) ||
             !expected.Equipment.Select(item => (item.Label, item.Name, item.CanRemove)).SequenceEqual(actual.Equipment.Select(item => (item.Label, item.Name, item.CanRemove))) ||
-            !expected.Spells.SequenceEqual(actual.Spells) || !expectedMap.AsSpan().SequenceEqual(restored.Data.Slice(0xce2, 0x3000)))
+            !expected.Spells.SequenceEqual(actual.Spells) || !expectedMap.AsSpan().SequenceEqual(restored.Data.Slice(0xce2, 0x3000)) ||
+            ItemStore.Read32(restored.Data, 0x4eb2) != 0x89abcdef || restored.Data[0x4eb7] != 0x18)
             throw new InvalidDataException("Managed native application-save load changed the opening player or map state.");
 
         byte[] nativeOpening = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-stream-episode-1.bin"));

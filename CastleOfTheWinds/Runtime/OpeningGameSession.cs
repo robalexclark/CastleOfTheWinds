@@ -128,6 +128,8 @@ public sealed class OpeningGameSession
         var world = new RecoveredOpeningGame(player, width, height, new Dictionary<byte, byte[]>());
         var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone);
         ItemStore.Put32(session.Data, 0x4eb2, randomSeed);
+        if (restored.RandomState is uint savedRandomState) ItemStore.Put32(session.Data, 0x4eb2, savedRandomState);
+        if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
         if (Word(session.Data, 0x32c) == 0x29)
         {

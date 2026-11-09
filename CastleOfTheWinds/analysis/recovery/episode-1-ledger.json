@@ -3,6 +3,37 @@
   "episode": 1,
   "entries": [
     {
+      "id": "e1-managed-save-continuation",
+      "nativeSegment": "10b0",
+      "nativeAddress": "0ba6",
+      "routine": "Managed continuation fields in native skipped save block",
+      "entryPoints": [
+        "10b0:01fe save writer",
+        "10b0:0ba6 save loader"
+      ],
+      "callers": [
+        "OpeningGameSession.EncodeApplicationSave",
+        "OpeningGameSession.RestoreApplicationSave"
+      ],
+      "status": "general",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
+        "Recovery/ApplicationSaveSelfTest.cs",
+        "Runtime/NativeApplicationSavePrefix.cs",
+        "Runtime/NativeApplicationSaveReader.cs"
+      ],
+      "owningTests": [
+        "ApplicationSaveSelfTest"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "6ad23c54",
+      "knownDivergences": [
+        "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified."
+      ]
+    },
+    {
       "id": "e1-calendar",
       "nativeSegment": "1058",
       "nativeAddress": "0bb0",

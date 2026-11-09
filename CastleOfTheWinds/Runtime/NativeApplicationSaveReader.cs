@@ -4,7 +4,8 @@ using CastleOfTheWinds.Game;
 namespace CastleOfTheWinds.Runtime;
 
 internal sealed record NativeApplicationSaveState(byte[] Data, Dictionary<ushort, byte[]> Items,
-    Dictionary<byte, byte[]> CachePayloads, Dictionary<byte, byte[]> MemoryCaches, Dictionary<ushort, byte[]> DiskCaches);
+    Dictionary<byte, byte[]> CachePayloads, Dictionary<byte, byte[]> MemoryCaches, Dictionary<ushort, byte[]> DiskCaches,
+    uint? RandomState, byte? StoryFlags);
 
 internal static class NativeApplicationSaveReader
 {
@@ -53,6 +54,12 @@ internal static class NativeApplicationSaveReader
         int shopsOffset = Word(file, 20), shopsEnd = Word(file, 24), cacheTableOffset = Word(file, 28);
         if (shopsOffset != cursor + 256 || shopsEnd < shopsOffset + 140 || cacheTableOffset != shopsEnd + 0xc6 || cacheTableOffset > file.Length)
             throw new InvalidDataException("Invalid native application-save merchant/window offsets.");
+        uint? randomState = null; byte? storyFlags = null;
+        if (file.AsSpan(cursor, 8).SequenceEqual("COTWCS01"u8))
+        {
+            randomState = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(cursor + 8));
+            storyFlags = file[cursor + 12];
+        }
         cursor = shopsOffset; Copy(0x522, 140);
         for (int shop = 0; shop < 10; shop++)
         {
@@ -141,7 +148,7 @@ internal static class NativeApplicationSaveReader
                 if (index != 0 && !level.Objects.ContainsKey(index)) throw new InvalidDataException("Native level cache map refers to a missing object record.");
             }
         }
-        return new(data, records, caches, memoryCaches, diskCaches);
+        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags);
 
         void Copy(int target, int length)
         {

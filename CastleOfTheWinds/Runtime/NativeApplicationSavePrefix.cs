@@ -5,6 +5,8 @@ namespace CastleOfTheWinds.Runtime;
 
 internal static class NativeApplicationSavePrefix
 {
+    static ReadOnlySpan<byte> ManagedStateMagic => "COTWCS01"u8;
+
     // Episode I 10b0:01fe writes these blocks before its variable level-cache payloads.
     // shortcut: nonempty Win16 window lists refuse until page/resource serialization is recovered.
     internal static byte[] Encode(ReadOnlySpan<byte> data, Func<ushort, byte[]> record, IReadOnlyDictionary<byte, byte[]> cachePayloads)
@@ -47,8 +49,12 @@ internal static class NativeApplicationSavePrefix
         output.Write(state);
         output.Write(data.Slice(0x4e1e, 10)); output.Write(data.Slice(0x4ce6, 2));
 
-        // Native 10b0:0ba6 seeks over this stack window-state block without reading it.
-        output.Write(new byte[256]);
+        // Native 10b0:0ba6 skips this block; keep C# continuation state here for fresh-process loads.
+        var managedState = new byte[256];
+        ManagedStateMagic.CopyTo(managedState);
+        BinaryPrimitives.WriteUInt32LittleEndian(managedState.AsSpan(8), BinaryPrimitives.ReadUInt32LittleEndian(data[0x4eb2..]));
+        managedState[12] = data[0x4eb7];
+        output.Write(managedState);
         ushort shopsOffset = checked((ushort)output.Position);
         output.Write(data.Slice(0x522, 140));
         for (int shop = 0; shop < 10; shop++)
