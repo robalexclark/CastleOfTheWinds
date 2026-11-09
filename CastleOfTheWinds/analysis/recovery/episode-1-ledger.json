@@ -187,7 +187,8 @@
         "The next run completed7 of12 strata (56 movement comparisons,9 ordered RNG draws); three floor5 searches found no route from floor4 and two encoded stair commands stayed on floor3 without time advancement. Those inputs were retired; fresh replacements were reserved before transition review.",
         "Clean-start traversal now takes one public movement/door/stair action per iteration and recomputes the path after every state transition. This prevents stale routes from assuming actor positions and doors remain fixed during turn callbacks; it is harness behavior only. Fresh cases were reserved before this change.",
         "Stepwise clean-start routing completed9 of12 strata (72 comparisons,5 ordered RNG draws), but still found no public floor4-to-stair route for three floor5 cases. Replanning after every turn does not resolve this. Fresh replacements are reserved; the actual route/transition boundary requires deeper diagnosis before gameplay expansion.",
-        "The one-action replan experiment regressed five unreserved floor5 clean-start probes to no-route at floor3. It is reverted; the prior batch route execution remains. The regression points to planner semantics rather than a safe integration improvement."
+        "The one-action replan experiment regressed five unreserved floor5 clean-start probes to no-route at floor3. It is reverted; the prior batch route execution remains. The regression points to planner semantics rather than a safe integration improvement.",
+        "Weighted Dijkstra was reverted after five unreserved development seeds consistently stopped at floor4; breadth-first path selection is restored because it had reached floor5 on these probes. Current reserved replacements are still pending against this route implementation."
       ]
     },
     {
