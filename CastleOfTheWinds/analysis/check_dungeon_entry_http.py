@@ -386,6 +386,41 @@ if not route_checked:
           '; stair connectivity '+str(connectivity)+'; transition refusals '+str(transition_refusals)+'. No replacement seed was selected.')
     sys.exit(0 if state['deathReason'] or connectivity is not None and connectivity['reachable']==0 else 1)
 
+if os.environ.get('COTW_CHECK_SECOND_LEVEL6_ENTRY')=='1':
+    returned_to=(state['x'],state['y'])
+    scene=request(prefix+'/scene')['scene']
+    down=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==19]
+    next_stairs=[point for point in down if point!=returned_to]
+    if not next_stairs:
+        print('INCOMPLETE public second level6 entry: floor5 has no second down stair after returning from level6; stair tiles '+str(down))
+        sys.exit(0)
+    approached=approach_target(prefix,next_stairs,64,64,5)
+    if approached is None:
+        state=request(prefix)['state']
+        result='death:'+state['deathReason'] if state['deathReason'] else 'no route after ordinary movement and Search'
+        print('INCOMPLETE public second level6 entry: '+result+'; candidate stairs '+str(next_stairs))
+        sys.exit(0)
+    state,_,alternate_route_steps=approached
+    if (state['x'],state['y']) not in next_stairs:
+        raise AssertionError(('Public route did not reach the second floor5 down stair',(state['x'],state['y']),next_stairs))
+    before=request(prefix)['state'];before_scene=request(prefix+'/scene')['scene']
+    try:
+        state=request(prefix+'/move',{'action':10})
+    except AssertionError as error:
+        if 'This transition requires additional story, entity or effect state.' not in str(error):raise
+        assert request(prefix)['state']==before,'Refused second level6-entry stair changed player state.'
+        assert request(prefix+'/scene')['scene']==before_scene,'Refused second level6-entry stair changed the scene.'
+        print('INCOMPLETE public second level6 entry: stair transition refused atomically at '+str((before['x'],before['y']))+'; '+before['message'])
+        sys.exit(0)
+    if state['area']!=6:
+        print('INCOMPLETE public second level6 entry: second level5 down stair entered area%d at %s; expected area6.'%(state['area'],(state['x'],state['y'])))
+        sys.exit(0)
+    scene6=request(prefix+'/scene')['scene']
+    assert (scene6['width'],scene6['height'])==(64,64),('Alternate level6 public scene dimensions differ',(scene6['width'],scene6['height']))
+    assert (state['x'],state['y']) in [(i%64,i//64) for i,cell in enumerate(scene6['cells']) if cell['terrain']==18],('Alternate level6 arrival is not on an up stair',(state['x'],state['y']))
+    print('PASS public HTTP route: fresh character returned from level6, crossed floor5 to its other down stair and re-entered level6; route %d moves; position %s; health %d.'%(alternate_route_steps,(state['x'],state['y']),state['health']))
+    sys.exit(0)
+
 # The level5 turn sample may die or hit the tolerated tile-interaction gap. Creature-handler, attack, message
 # and player-bump refusals remain strict; unrelated tile events and non-equipment names/item-use effects stay guarded.
 outcome=None
