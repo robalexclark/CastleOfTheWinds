@@ -13,7 +13,8 @@ if (args is ["--check-recovery-boundary"])
 
 var json = new JsonSerializerOptions { WriteIndented = true };
 string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
-string source = Path.Combine(root, "castwind");
+string publishedSource = Path.Combine(AppContext.BaseDirectory, "castwind");
+string source = Directory.Exists(publishedSource) ? publishedSource : Path.Combine(root, "castwind");
 string[] paths = [Path.Combine(source, "castle1/CASTLE1.EXE"), Path.Combine(source, "castle2/CASTLE2.EXE")];
 if (args.Length == 2 && args[0] == "--source")
 {
@@ -78,7 +79,7 @@ if (args.Length != 0 && args[0] != "--source")
     return 1;
 }
 var startupTimeZone = StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
-var builder = WebApplication.CreateBuilder([]);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory, WebRootPath = "wwwroot" });
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CASTLE_HTTP_URL") ?? "http://127.0.0.1:5080");
 var app = builder.Build();
 app.UseDefaultFiles();

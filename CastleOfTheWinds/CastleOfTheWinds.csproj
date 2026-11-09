@@ -7,6 +7,8 @@
   <ItemGroup>
     <Content Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
     <None Remove="recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**" />
+    <Content Include="../castwind/castle1/CASTLE1.EXE" Link="castwind/castle1/CASTLE1.EXE" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../castwind/castle2/CASTLE2.EXE" Link="castwind/castle2/CASTLE2.EXE" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="evidence/ghidra/episode-2-scene-oracle.json.gz" LogicalName="CastleOfTheWinds.EpisodeTwoSceneOracle.gz" />
