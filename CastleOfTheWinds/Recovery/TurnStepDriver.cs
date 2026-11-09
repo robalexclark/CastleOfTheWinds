@@ -26,6 +26,12 @@ internal static class TurnStepDriver
 
     internal static object Step(NeImage image, JsonElement request)
     {
+        if (request.TryGetProperty("operation", out var saveOperation) && saveOperation.GetString() == "application-save-state")
+        {
+            byte[] save = Convert.FromBase64String(request.GetProperty("input").GetProperty("save").GetString()!);
+            var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new DriverClock());
+            return ExportState(session);
+        }
         if (request.TryGetProperty("operation", out var operationName) && operationName.GetString() == "clean-start-state")
         {
             JsonElement input = request.GetProperty("input");
@@ -33,20 +39,7 @@ internal static class TurnStepDriver
             var session = OpeningSessionSelfTest.CreateCleanStartFloorSession(image,
                 input.GetProperty("seed").GetUInt32(), attributes,
                 input.GetProperty("difficulty").GetUInt16(), input.GetProperty("floor").GetUInt16());
-            var cleanRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
-            foreach (var pair in session.ObjectHandles) cleanRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
-            ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
-            if (freeObjectHandle != 0) cleanRecords.Add(freeObjectHandle, new byte[8]);
-            return new
-            {
-                state = new
-                {
-                    data = Convert.ToHexStringLower(session.Data),
-                    records = cleanRecords.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
-                    nextHandle = session.NextHandle
-                },
-                actions = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray()
-            };
+            return ExportState(session);
         }
         var state = request.GetProperty("state");
         byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
@@ -234,6 +227,7 @@ internal static class TurnStepDriver
                         if (!levels.HasSpellChoice && levels.ResumedSchedulerResult is bool resumed)
                             nativeResult = resumed ? (ushort)1 : (ushort)0;
                     }
+
                 }
             }
             catch (NotSupportedException error)
@@ -251,6 +245,31 @@ internal static class TurnStepDriver
             OriginalRandomRules.Trace = previousTrace;
             RecoveryEvidenceAccess.Trace = previousEvidenceTrace;
         }
+    }
+
+    static object ExportState(OpeningGameSession session)
+    {
+        var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var pair in session.ObjectHandles) records.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+        ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
+        if (freeObjectHandle != 0) records.Add(freeObjectHandle, new byte[8]);
+        return new
+        {
+            state = new
+            {
+                data = Convert.ToHexStringLower(session.Data),
+                records = records.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
+                nextHandle = session.NextHandle
+            },
+            actions = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray()
+        };
+    }
+
+    sealed class DriverClock : TimeProvider
+    {
+        static readonly DateTimeOffset Now = new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,

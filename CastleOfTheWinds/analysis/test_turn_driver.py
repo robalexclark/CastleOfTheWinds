@@ -1,5 +1,6 @@
 """Differential checks over existing evidence; no evidence is generated or updated."""
 import gzip
+import base64
 import hashlib
 import json
 import os
@@ -89,6 +90,13 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native_record, managed_record, handle)
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
+
+    def test_application_save_state_can_be_differentially_stepped(self):
+        save = (ROOT / 'evidence/ghidra/application-save-generated-level14-episode-1.bin').read_bytes()
+        restored = self.managed_step({'operation': 'application-save-state',
+                                      'input': {'save': base64.b64encode(save).decode('ascii')}})
+        request = {'operation': 'queued-movement', 'input': {'action': 1}, 'state': restored['state']}
+        self.compare(request)
 
     def test_native_queued_movement_dispatch_matches_managed_session(self):
         state = dict(self.traces[0]['before'])
