@@ -1897,10 +1897,9 @@ internal sealed class LevelWorld
         else if (current < 7) destination = 2;
         else if (current < 10)
         {
-            destination = 0;
+            destination = current;
             for (int floor = 10; floor <= 20; floor++)
                 if (Word(0x3d8c + floor * 36) != 0 || Word(0x3d8e + floor * 36) != 0) destination = floor;
-            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached deep-dungeon destination yet."); // recovery-guard: e1-player-expiry
         }
         else if (current < 21) destination = 9;
         else throw new NotSupportedException("Rune of Return is outside the recovered level range."); // recovery-guard: e1-player-expiry
@@ -1911,6 +1910,7 @@ internal sealed class LevelWorld
     {
         if (destination != RuneReturnDestination()) throw new InvalidDataException("Rune of Return destination changed before transition.");
         ushort current = Word(0x96);
+        if (destination == current) return;
         bool cachedDungeonReturn = current <= 2 && destination is >= 3 and <= 6 ||
             current is >= 7 and <= 9 && destination is >= 10 and <= 20 ||
             current is >= 10 and <= 20 && destination == 9;

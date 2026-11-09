@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Buffers.Binary;
+using System.Reflection;
 using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
@@ -29,7 +30,7 @@ public static class RuneOfReturnSelfTest
             if (trace.GetProperty("itemHex").GetString() != Convert.ToHexStringLower(expectedItem)) throw new InvalidDataException("Rune of Return fixture item record changed.");
             string name = trace.GetProperty("name").GetString()!;
             ushort source = trace.GetProperty("sourceLevel").GetUInt16();
-            ushort expected = trace.GetProperty("afterExpiry").GetProperty("transitionArgs").GetArrayLength() == 0 ? (ushort)0 :
+            ushort expected = trace.GetProperty("afterExpiry").GetProperty("transitionArgs").GetArrayLength() == 0 ? source :
                 trace.GetProperty("afterExpiry").GetProperty("transitionArgs")[0][2].GetUInt16();
             if (!trace.GetProperty("blockerAtUse").GetBoolean()) CheckNativeExpiryResult(trace, expected, games[0]);
             if (!trace.GetProperty("blockerAtUse").GetBoolean() && !trace.GetProperty("blockerAtExpiry").GetBoolean())
@@ -51,6 +52,7 @@ public static class RuneOfReturnSelfTest
         CheckItemUse(games[0], definitions, spells, rune);
         CheckCarriedHelmUse(games[0], definitions, rune);
         CheckUnsupportedUseRefuses(games[0], rune);
+        CheckUncachedFixedFloorUse(games[0], rune);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
         Console.WriteLine("PASS Rune of Return: native selector targets through floor20, Helm guards and live cached-floor returns through floor20.");
@@ -60,6 +62,7 @@ public static class RuneOfReturnSelfTest
     {
         JsonElement afterUse = trace.GetProperty("afterUse"), expired = trace.GetProperty("afterExpiry");
         bool blocked = trace.GetProperty("blockerAtExpiry").GetBoolean();
+        bool remainsHere = expectedDestination == trace.GetProperty("sourceLevel").GetUInt16();
         string expectedMessage = blocked ? "The charge is absorbed by the helm!" :
             OriginalTextRecovery.Read(image, 0x2b4);
         JsonElement messages = expired.GetProperty("messages");
@@ -68,9 +71,9 @@ public static class RuneOfReturnSelfTest
             expired.GetProperty("pendingFlag").GetUInt16() != 0 ||
             BinaryPrimitives.ReadUInt16LittleEndian(Convert.FromHexString(expired.GetProperty("current").GetString()!)) != 0 ||
             messages.GetArrayLength() != 1 || messages[0].GetProperty("text").GetString() != expectedMessage ||
-            expired.GetProperty("transitionArgs").GetArrayLength() != (blocked ? 0 : 1) ||
-            (!blocked && (expired.GetProperty("level").GetUInt16() != expectedDestination ||
-                expired.GetProperty("transitionArgs")[0][2].GetUInt16() != expectedDestination)))
+            expired.GetProperty("transitionArgs").GetArrayLength() != (blocked || remainsHere ? 0 : 1) ||
+            (!blocked && expired.GetProperty("level").GetUInt16() != expectedDestination) ||
+            (!blocked && !remainsHere && expired.GetProperty("transitionArgs")[0][2].GetUInt16() != expectedDestination))
             throw new InvalidDataException($"Native Rune of Return expiry callback state differs for {trace.GetProperty("name").GetString()}.");
     }
 
@@ -150,6 +153,20 @@ public static class RuneOfReturnSelfTest
                 recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out byte[]? record) || !record.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Rune of Return mutated an unsupported or destination-ambiguous use.");
         }
+    }
+
+    static void CheckUncachedFixedFloorUse(NeImage image, byte[] rune)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667);
+        ItemStore.Put(session.Data, 0x96, 7);
+        ushort handle = AttachItem(session, image, rune);
+        var used = session.Use(handle);
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        byte[] afterUse = session.Data.ToArray();
+        levels.EnterRuneReturn(levels.RuneReturnDestination());
+        if (used.Message != OriginalTextRecovery.Read(image, 0x2b3) || ItemStore.Word(session.Data, 0x96) != 7 ||
+            ItemStore.Word(session.Data, 0x508) != 1 || session.ItemRecords.ContainsKey(handle) || !session.Data.SequenceEqual(afterUse))
+            throw new InvalidDataException("Uncached level7 Rune of Return should consume and schedule normally, then expire without reloading the current floor.");
     }
 
     static void CheckExpiryTransitions(NeImage image, byte[] definitions)

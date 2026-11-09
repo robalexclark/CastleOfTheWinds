@@ -441,7 +441,7 @@
         "1050:0494 Rune return when its native-selected floor has no resolved session cache payload; refuse before committing expiry or transition state."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "14707fb",
+      "lastVerifiedCommit": "84dcedf4",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -459,7 +459,8 @@
         "Player expiry callback cases0x01-0x07 now use the shared native 1080:118e stat rule; development boundary matrices and held-out floor checks cover all seven, while other producers and Rune transition cases remain open.",
         "Player expiry type0x0a now updates health/max-health and synchronizes scheduler vitals before subsequent calendar callbacks; native differential covers signed words and modifier flags.",
         "Player expiry cases0x0b and0x0c now apply attack-stat and mana/max-mana updates with native messages; scheduler vitals are re-read before subsequent callbacks.",
-        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage."
+        "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
+        "Native 1080:070a starts the level7\u20139 Rune selector with the current area and leaves it unchanged when no cached floor10\u201320 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level."
       ]
     },
     {

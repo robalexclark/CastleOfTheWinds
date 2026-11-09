@@ -105,6 +105,7 @@ traces = [
     run_case('area-2-returns-to-highest-cached-floor', 2, cached_floors=(3, 5)),
     run_case('area-2-native-selector-reaches-guarded-level-6', 2, cached_floors=(3, 6)),
     run_case('fixed-floor8-selects-highest-cached-deep-floor20', 8, cached_floors=(10, 20)),
+    run_case('fixed-floor7-with-no-deep-cache-keeps-current-level', 7),
     run_case('heldout-start-selects-highest-shallow-floor6', 0, seed=0x741d2b93, cached_floors=(3, 6)),
     run_case('heldout-area2-selects-highest-shallow-floor6', 2, seed=0xe63a4197, cached_floors=(3, 5, 6)),
     run_case('heldout-fixed-floor-selects-deep-floor20', 8, seed=0x3284c6ef, cached_floors=(10, 12, 20)),
@@ -118,6 +119,7 @@ expected = {
     'area-2-returns-to-highest-cached-floor': (5, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'area-2-native-selector-reaches-guarded-level-6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'fixed-floor8-selects-highest-cached-deep-floor20': (20, 'You feel yourself yanked in a direction you didn\'t know existed!'),
+    'fixed-floor7-with-no-deep-cache-keeps-current-level': (7, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'heldout-start-selects-highest-shallow-floor6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'heldout-area2-selects-highest-shallow-floor6': (6, 'You feel yourself yanked in a direction you didn\'t know existed!'),
     'heldout-fixed-floor-selects-deep-floor20': (20, 'You feel yourself yanked in a direction you didn\'t know existed!'),
@@ -135,7 +137,8 @@ for trace in traces:
             raise AssertionError('Native carried-helm expiry guard changed.')
     else:
         target, message = expected[trace['name']]
-        if trace['afterUse']['messages'] != [dict(mode=1, text='You feel the air charge around you...')] or trace['afterExpiry']['messages'] != [dict(mode=1, text=message)] or trace['afterExpiry']['transitionArgs'] != [[0, 0, target]]:
+        expected_transition = [] if target == trace['sourceLevel'] else [[0, 0, target]]
+        if trace['afterUse']['messages'] != [dict(mode=1, text='You feel the air charge around you...')] or trace['afterExpiry']['messages'] != [dict(mode=1, text=message)] or trace['afterExpiry']['transitionArgs'] != expected_transition:
             raise AssertionError(f"Native Rune destination/message mismatch: {trace['name']}: use={trace['afterUse']}, expiry={trace['afterExpiry']}")
 
 result = dict(sourceSha256=hashlib.sha256(source).hexdigest(), traces=traces, limits=[

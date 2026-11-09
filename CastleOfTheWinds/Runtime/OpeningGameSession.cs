@@ -1038,7 +1038,7 @@ public sealed class OpeningGameSession
                 if (!levels.PlayerCarries(9, 8))
                 {
                     ushort destination = levels.RuneReturnDestination();
-                    levels.RequirePlayerRoute(destination, 0);
+                    if (destination != ItemStore.Word(Data, 0x96)) levels.RequirePlayerRoute(destination, 0);
                 }
                 message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
                 ItemStore.Put32(Data, 0x4eb2, random);
