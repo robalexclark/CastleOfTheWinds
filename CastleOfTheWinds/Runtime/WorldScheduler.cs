@@ -39,10 +39,10 @@ internal static class WorldScheduler
         var defaultHandlerBySpecies = new Dictionary<byte, bool>();
         var awarenessBySpecies = new Dictionary<byte, byte>();
         byte[]? terrainDefinitions = null;
-        // A sleeping default callback with no possible wake draw only synchronizes NextAction.
-        bool IsStableSleepingDefault(byte[] raw, bool isDefault)
+        // Recovered no-wake sleeper callbacks only synchronize NextAction.
+        bool IsStableSleepingNoWake(byte[] raw, bool supportedHandler)
         {
-            if ((raw[10] & 1) != 0 || !isDefault) return false;
+            if ((raw[10] & 1) != 0 || !supportedHandler) return false;
             ushort flags = ItemStore.Word(raw, 10);
             if ((flags & 0x201) != 0) return true;
             if (!awarenessBySpecies.TryGetValue(raw[1], out byte range))
@@ -84,7 +84,7 @@ internal static class WorldScheduler
                     defaultHandlerBySpecies.Add(species, isDefault = EntityDataRecovery.UsesDefaultHandler(world.Image, species));
                 stableHandlerByEntity.Add(pair.Key, (species,
                     EntityDataRecovery.HasEventSteppingHandler(world.Image, species), isDefault));
-                pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingDefault(items.Record(pair.Key), isDefault);
+                pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(items.Record(pair.Key), isDefault || species == 55);
             }
             turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
             turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
@@ -94,14 +94,14 @@ internal static class WorldScheduler
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
-                (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingDefault(raw, handler.Default));
+                (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingNoWake(raw, handler.Default || handler.Species == 55));
         });
         bool EveryTickCallbacksAreSupported() => turn.Entities.All(entity =>
         {
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
-                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && handler.Default);
+                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && (handler.Default || handler.Species == 55));
         });
         static uint? TrollHealingDeadline(byte[] entity, uint clock)
         {
@@ -143,7 +143,8 @@ internal static class WorldScheduler
             {
                 entity.NextAction = ItemStore.Read32(updated, 14);
                 entity.PeriodicDeadline = TrollHealingDeadline(updated, turn.Clock);
-                entity.SynchronizesDeadlineWhileSleeping = IsStableSleepingDefault(updated, stableHandlerByEntity[entity.Id].Default);
+                var handler = stableHandlerByEntity[entity.Id];
+                entity.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(updated, handler.Default || handler.Species == 55);
             }
             else { entity.PeriodicDeadline = null; entity.SynchronizesDeadlineWhileSleeping = false; }
             turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();

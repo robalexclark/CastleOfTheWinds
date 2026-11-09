@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping Manticore with wake-suppression bit skips wake RNG before a due roster Goblin acts",
+  "reservedAfterCommit": "909edd57",
+  "status": "reserved-awaiting-validation",
+  "baseEvidence": "evidence/ghidra/entity-manticore-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "0588238bfc7bc1f471aa161a101403ff1e9c92d72b4afcdee91f0bb72bb99ea2",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "manticoreAwake": false,
+    "manticoreNoWakeFlag": "0x0200",
+    "manticoreNextAction": "0x00000064",
+    "goblinIndex": 1,
+    "goblinAwake": true,
+    "goblinNextAction": "0x00000064",
+    "goblinPosition": [
+      29,
+      4
+    ],
+    "otherActorsAwake": false,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      29,
+      5
+    ],
+    "playerCellSeen": true,
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare the sleeping Manticore no-random early return, next-action synchronization, roster ordering, and later Goblin activity through the full scheduler turn.",
+  "policy": "Reserve the custom sleeping-handler branch before changing scheduler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 2,
+    "resultClock": "0x00000066",
+    "messages": [
+      "The Goblin hits you!",
+      "You are vulnerable to the attack!"
+    ],
+    "limitations": [
+      "One bit0x0200 Manticore no-wake state with a due Goblin; RNG-eligible Manticore wake states and other custom sleepers remain open."
+    ]
+  },
+  "limitations": [
+    "One Manticore no-wake state with a due Goblin ending the scheduler pass; random Manticore wake and other custom sleeping handlers remain open."
+  ]
+}
