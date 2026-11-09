@@ -39,6 +39,22 @@
         "end": "    internal (short Health, bool Suspended) AdvanceWorldEffects("
       },
       {
+        "start": "    MapPosition? FindFountainSummonPoint(ref uint random)",
+        "end": "    void SpawnSummonedCreature(MapPosition point, byte[] template, ushort group, ushort depth, ref uint random)"
+      },
+      {
+        "start": "    internal string[] BumpEntity(byte index)",
+        "end": "    void DropItemAtPlayer(ushort item)"
+      },
+      {
+        "start": "    void PresentLevel20HrungnirPage7()",
+        "end": "    internal string[] BumpAndAdvance(byte index)"
+      },
+      {
+        "start": "    bool HasNearbyRestInterruptEntity()",
+        "end": "    internal void SearchNearby()"
+      },
+      {
         "start": "    void DispatchQueuedTime()",
         "end": "    internal bool UsesSupportedEntityHandler("
       },

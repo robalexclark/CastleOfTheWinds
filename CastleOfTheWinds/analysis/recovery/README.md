@@ -45,7 +45,9 @@ Creature dispatch and death-effect cleanup are also scoped. For the large
 `LevelWorld` class, the guard checker covers the named queued-action, Hrungnir,
 thief, creature-movement, Rune-destination, player-expiry and timed-damage
 method ranges; it rejects missing or ambiguous range boundaries. It also covers
-`RequireNoSpellChoice`; other `LevelWorld` methods remain unaudited.
+`RequireNoSpellChoice`, fountain-summon placement, bump combat, Hrungnir story
+callbacks and the rest-interruption creature scan; other `LevelWorld` methods
+remain unaudited.
 `SchedulerTurnRules` and `ExperienceRules` are included as whole-file guard
 scopes.
 For enforced guards, each referenced entry must have an owner and a named

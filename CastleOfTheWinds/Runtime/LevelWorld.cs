@@ -328,7 +328,7 @@ internal sealed class LevelWorld
             }
             if (point == player) return false;
             if (point.X < 0 || point.X >= World.Width || point.Y < 0 || point.Y >= World.Height)
-                throw new NotSupportedException("The native fountain summon selected a cell outside the logical map.");
+                throw new NotSupportedException("The native fountain summon selected a cell outside the logical map."); // recovery-guard: e1-effect-124
             return true;
         }
 
@@ -687,7 +687,7 @@ internal sealed class LevelWorld
         {
             afterMode3 = PresentLevel20HrungnirPage7;
             if ((targetEntity[10] & 0x80) == 0 && Data[0x4d35] == 0 && HasVisibleHrungnir() && presentStory is null)
-                throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here.");
+                throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here."); // recovery-guard: e1-hrungnir
         }
         return PlayerMeleeActions.Run(World, items, image, index, killed =>
         {
@@ -781,12 +781,12 @@ internal sealed class LevelWorld
     void PresentLevel20HrungnirPage7()
     {
         if (Word(0x96) != 20 || Data[0x4d35] != 0 || !HasVisibleHrungnir()) return;
-        if (presentStory is null) throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here.");
+        if (presentStory is null) throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here."); // recovery-guard: e1-hrungnir
         PresentHrungnirStoryPage(7);
     }
     void PresentHrungnirStoryPage(ushort page)
     {
-        if (presentStory is null) throw new NotSupportedException($"Hrungnir story page{page} presentation is not connected here.");
+        if (presentStory is null) throw new NotSupportedException($"Hrungnir story page{page} presentation is not connected here."); // recovery-guard: e1-hrungnir
         Data[0x4d2e + page] = 1; presentStory(2, page);
     }
     internal string[] BumpAndAdvance(byte index)
@@ -1483,7 +1483,7 @@ internal sealed class LevelWorld
             byte[] entity = items.Record(ItemStore.Word(list, 4 + i * 2));
             if (entity.Length < 24) throw new InvalidDataException("Truncated creature record.");
             var position = new MapPosition(entity[23], entity[22]);
-            if (position.X >= 64 || position.Y >= 64) throw new NotSupportedException("Health-rest creature scan outside the native map is not recovered.");
+            if (position.X >= 64 || position.Y >= 64) throw new NotSupportedException("Health-rest creature scan outside the native map is not recovered."); // recovery-guard: e1-creatures
             bool visible = VisibilityRules.HasLineOfSight(position, player,
                 point => (graphics[0x10e + Data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 0x40) == 0);
             if (!visible) continue;
