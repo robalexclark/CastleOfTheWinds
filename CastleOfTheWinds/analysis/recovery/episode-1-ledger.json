@@ -6345,9 +6345,10 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "957b57d8",
+      "lastVerifiedCommit": "35e6aabc",
       "knownDivergences": [
-        "Clean-start managed floor construction pins the clock-derived generation seed input to FixedClock(1993-08-07 14:22:09 UTC); CheckCleanStartDungeonRoundTrip, CreateCleanStartFloorSession and managed clean-start-state use this provider. Native held-out construction accepts the same explicit seed and does not sample the wall clock. The determinism regression compares independently created fixed providers and complete player/map/item snapshots. Frozen twelve-case validation: 12/12 prepared native states and 96/96 movement comparisons matched; one pre-population map has no walk-reachable down stair and was compared from the prepared state. No actor RNG branch was drawn."
+        "Clean-start managed floor construction pins the clock-derived generation seed input to FixedClock(1993-08-07 14:22:09 UTC); CheckCleanStartDungeonRoundTrip, CreateCleanStartFloorSession and managed clean-start-state use this provider. Native held-out construction accepts the same explicit seed and does not sample the wall clock. The determinism regression compares independently created fixed providers and complete player/map/item snapshots. Frozen twelve-case validation: 12/12 prepared native states and 96/96 movement comparisons matched; one pre-population map has no walk-reachable down stair and was compared from the prepared state. No actor RNG branch was drawn.",
+        "Checkpoint 35e6aabc: Release build clean; managed all suite passed232 groups in270.922s; native driver passed170 tests in218.713s including this one frozen reservation run; combined validation passed37 recovery gates,3 effect tests,232 managed groups and169 native tests in479.362s under the593.94s budget (frozen reservation skipped on repeat)."
       ]
     }
   ]
