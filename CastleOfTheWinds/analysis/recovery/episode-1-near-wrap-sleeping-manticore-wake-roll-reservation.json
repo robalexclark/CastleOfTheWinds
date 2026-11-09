@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "sleeping in-range Manticore executes native wake RNG callbacks across near-wrap scheduling",
   "reservedAfterCommit": "26941f70",
-  "status": "reserved-awaiting-validation",
+  "status": "validated",
   "baseEvidence": "evidence/ghidra/entity-manticore-episode-1.json.gz",
   "baseTraceIndex": 0,
   "baseStateSha256": "0588238bfc7bc1f471aa161a101403ff1e9c92d72b4afcdee91f0bb72bb99ea2",
@@ -60,7 +60,9 @@
     ],
     "limitations": [
       "One independent seed; other Manticore wake sequences, positions and custom sleeping handlers remain open."
-    ]
+    ],
+    "validatedByCommit": "ef72e35c",
+    "owningTest": "test_sleeping_manticore_random_wake_callbacks"
   },
   "limitations": [
     "One RNG seed and one in-range visible Manticore state; other random wake sequences, Manticore positions and custom sleeping handlers remain open."
