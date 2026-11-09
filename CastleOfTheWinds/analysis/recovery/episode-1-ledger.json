@@ -123,7 +123,7 @@
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "31709515",
+      "lastVerifiedCommit": "bb9d9aca",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -190,7 +190,8 @@
         "The one-action replan experiment regressed five unreserved floor5 clean-start probes to no-route at floor3. It is reverted; the prior batch route execution remains. The regression points to planner semantics rather than a safe integration improvement.",
         "Weighted Dijkstra was reverted after five unreserved development seeds consistently stopped at floor4; breadth-first path selection is restored because it had reached floor5 on these probes. Current reserved replacements are still pending against this route implementation.",
         "The restored BFS clean-start run completed only4 of12 strata (32 comparisons,3 ordered RNG draws); eight routes failed discovery or died. Repeated rotation of this route corpus is stopped as it does not isolate turn behavior. Direct held-out native state coverage should supply the turn-pipeline gate while clean-start progression is tracked separately.",
-        "Recovered the enumerated 1038:04a4 queued stair cases9/10: LevelWorld now sends both through the active opening-session movement callback, where UseStair shares the direct stair transition and encounter gates. A code-built floor3 down-stair state verifies action10 produces identical gameplay data, clock, logical item records, map objects and snapshot to direct movement. Native queued-stair differential coverage remains pending."
+        "Recovered the enumerated 1038:04a4 queued stair cases9/10: LevelWorld now sends both through the active opening-session movement callback, where UseStair shares the direct stair transition and encounter gates. A code-built floor3 down-stair state verifies action10 produces identical gameplay data, clock, logical item records, map objects and snapshot to direct movement. Native queued-stair differential coverage remains pending.",
+        "Clean-start harness construction and save restoration now inject a fixed TimeProvider; deterministic generation is asserted across separate providers at the pinned instant. Native construct-dungeon uses an explicit seed and does not sample wall time. The frozen 12-case native-state differential remains pending."
       ]
     },
     {

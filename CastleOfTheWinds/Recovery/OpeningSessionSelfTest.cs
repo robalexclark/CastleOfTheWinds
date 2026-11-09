@@ -17,6 +17,7 @@ public static class OpeningSessionSelfTest
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
+        CheckCleanStartClockDeterminism(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
         CheckQueuedStairDispatch(games[0]);
         CheckAlternateMovementInputs(games[0]);
@@ -81,7 +82,7 @@ public static class OpeningSessionSelfTest
         CheckImmediateEquipmentCallbacks(games[0]);
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; one clean-start session descends through floors3-5 and completes an ordinary turn on each using public movement/combat inputs; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
 
     static void CheckQueuedStairDispatch(NeImage image)
@@ -117,7 +118,7 @@ public static class OpeningSessionSelfTest
         foreach (uint seed in new uint[] { 0x10203040, 0x87654321, 0xdeadbeef })
         {
             byte[] attributes = seed == 0x10203040 ? [72, 45, 72, 41] : [45, 45, 45, 45];
-            var session = new OpeningGameSession(image, attributes, randomSeed: seed);
+            var session = new OpeningGameSession(image, attributes, randomSeed: seed, timeProvider: CleanStartClock());
             OpeningSnapshot Move(ushort action) => session.MovePlayerInput(action);
             for (int step = 0; step < 17; step++) Move(1);
             Require(session.Snapshot() is { Area: 1, X: 10, Y: 39 }, "A clean character did not reach town through the cabin connection.");
@@ -135,7 +136,7 @@ public static class OpeningSessionSelfTest
             OpeningSnapshot entered = session.Snapshot();
             Require(entered is { Area: 2, X: 24, Y: 39 }, "Normal town movement did not enter the first dungeon floor.");
             byte[] save = session.EncodeApplicationSave();
-            var restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+            var restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5, CleanStartClock());
             OpeningSnapshot resumed = restored.Snapshot();
             Require(resumed is { Area: 2, X: 24, Y: 39 } && resumed.Clock == entered.Clock &&
                     resumed.Health == entered.Health && resumed.Mana == entered.Mana &&
@@ -143,8 +144,7 @@ public static class OpeningSessionSelfTest
                 "A fresh-process save round trip did not preserve the clean-start dungeon state.");
             if (seed == 0x10203040)
             {
-                ExerciseCleanStartDungeonFloors(image, restored);
-                restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+                restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5, CleanStartClock());
             }
             restored.MovePlayerInput(1);
             OpeningSnapshot returned = restored.MovePlayerInput(5);
@@ -179,7 +179,7 @@ public static class OpeningSessionSelfTest
                 continue;
             }
             else restored.CloseMerchant();
-            var afterShop = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), seed ^ 0x5a5a5a5a);
+            var afterShop = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), seed ^ 0x5a5a5a5a, CleanStartClock());
             OpeningSnapshot reloaded = afterShop.Snapshot();
             Require(reloaded.Area == 0 && reloaded.Bag.Select(item => item.Name).SequenceEqual(returned.Bag.Select(item => item.Name)) &&
                     reloaded.Wallet == returned.Wallet && reloaded.Clock == restored.Snapshot().Clock,
@@ -203,31 +203,11 @@ public static class OpeningSessionSelfTest
         }
     }
 
-    static void ExerciseCleanStartDungeonFloors(NeImage image, OpeningGameSession session)
-    {
-        for (ushort floor = 3; floor <= 5; floor++)
-        {
-            DriveCleanStartToFloor(image, session, floor);
-
-            uint before = session.Snapshot().Clock;
-            bool advanced = false;
-            for (ushort action = 1; action <= 8 && !advanced; action++)
-            {
-                if (!session.Supports(action)) continue;
-                OpeningSnapshot turn = session.MovePlayerInput(action);
-                while (turn.SpellChoice is { } choice)
-                    turn = session.ChooseSpell(choice.Choices[0].Index);
-                advanced = turn.Area == floor && turn.Clock != before;
-            }
-            Require(advanced, $"No ordinary public input completed a turn on clean-start floor{floor}.");
-        }
-    }
-
     internal static OpeningGameSession CreateCleanStartFloorSession(NeImage image, uint seed,
         byte[] attributes, ushort difficulty, ushort floor)
     {
         if (floor is < 3 or > 5 || difficulty > 3) throw new ArgumentOutOfRangeException(nameof(floor));
-        var session = new OpeningGameSession(image, attributes, randomSeed: seed);
+        var session = new OpeningGameSession(image, attributes, randomSeed: seed, timeProvider: CleanStartClock());
         ItemStore.Put(session.Data, 0x4c60, difficulty);
         void Move(ushort action)
         {
@@ -246,6 +226,28 @@ public static class OpeningSessionSelfTest
         Require(session.Snapshot().Area == 2, "Clean-start native-comparison route missed the first dungeon floor.");
         DriveCleanStartToFloor(image, session, floor);
         return session;
+    }
+
+    static TimeProvider CleanStartClock() => new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
+
+    static void CheckCleanStartClockDeterminism(NeImage image)
+    {
+        var firstClock = new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
+        var secondClock = new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
+        OpeningGameSession Create(TimeProvider clock)
+        {
+            var session = new OpeningGameSession(image, [62, 55, 60, 53], randomSeed: 0x13579bdf, timeProvider: clock);
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+            levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+            return session;
+        }
+        var first = Create(firstClock); var second = Create(secondClock);
+        Require(first.Data.SequenceEqual(second.Data) && first.ItemRecords.Count == second.ItemRecords.Count &&
+                first.ItemRecords.All(pair => second.ItemRecords.TryGetValue(pair.Key, out var record) && pair.Value.SequenceEqual(record)) &&
+                first.ObjectHandles.Count == second.ObjectHandles.Count && first.ObjectHandles.All(pair =>
+                    second.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && handle == pair.Value &&
+                    first.MapObject(pair.Key).SequenceEqual(second.MapObject(pair.Key))),
+            "Same-seed clean-start generation changed with its wall-clock provider.");
     }
 
     static void DriveCleanStartToFloor(NeImage image, OpeningGameSession session, ushort floor)

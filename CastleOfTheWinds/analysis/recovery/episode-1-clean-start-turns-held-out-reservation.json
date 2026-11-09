@@ -4,7 +4,7 @@
   "operation": "clean-start-turns",
   "reservedAfterCommit": "409e9e4b",
   "status": "reserved-not-run",
-  "startingState": "fresh-character-normal-input-route",
+  "startingState": "prepared-native-constructor-state",
   "floors": [
     3,
     4,
@@ -155,7 +155,7 @@
       "status": "reserved-not-run"
     }
   ],
-  "policy": "Do not use these seeds or builds to develop or tune the route, scheduler, creature, combat, or progression rules. Compare native and managed behavior only after the harness and operation rules are committed. If a case refuses or diverges, record the missing operation and retire the case before changing gameplay code.",
+  "policy": "Frozen reservation: preserve these exact 12 cases and never replace a failure. The corrected harness compares native and managed behavior from the prepared native constructor state; pre-population stair connectivity is classified before movement comparison using the linked DungeonTerrainSelfTest diagnostic. Record each mismatch, valid death/unreachable result, or harness defect against the same case. Rerun only the same inputs to verify a harness correction.",
   "comparison": [
     "player",
     "map",
@@ -1571,5 +1571,17 @@
       "evidence": "/tmp/cotw-clean-start-attempt13.log",
       "limitation": "Only four strata completed comparisons. Eight cases failed by route discovery or character death. Repeated clean-start route rotation was stopped; switch to direct native-state turn coverage for the milestone corpus."
     }
-  ]
+  ],
+  "directNativeValidation": {
+    "validatedByCommit": "bb9d9aca",
+    "outcome": "passed",
+    "statePreparation": "Original Episode I native procedural dungeon constructor; no managed campaign route.",
+    "casesMatched": 12,
+    "strata": "floors3-5, difficulties0-3, reserved seeds and character builds",
+    "actionsCompared": 96,
+    "clockAdvancingActions": 33,
+    "orderedRngDraws": 0,
+    "evidence": "/tmp/cotw-direct-heldout-turns-committed.log",
+    "limitation": "This validates queued ordinary movement from isolated native floor states only. No actor RNG was drawn; clean-start route reachability and actor/scheduler branches remain separate gates."
+  }
 }

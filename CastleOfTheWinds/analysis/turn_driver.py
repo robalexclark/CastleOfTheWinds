@@ -101,7 +101,38 @@ def construct_development_dungeon(request):
 
     scope['store_hook'].__globals__['hook'] = full_constructor_hook
     scope['call'](11, 0xa3a, [])
-    return {'state': scope['snapshot'](), 'provenance': 'reserved-held-out-prepared-setup' if held_out else 'prepared-development-setup'}
+    snapshot = scope['snapshot']()
+    data = bytes.fromhex(snapshot['data'])
+    metadata = 0x3d86 + floor * 36
+    graphics = bytes(cpu.mem_read(segments[20]['address'] + 0x10e, 1024))
+    definitions = graphics[::4]
+    start = (data[metadata + 13], data[metadata + 12])
+    pending, visited = [start], {start}
+    while pending:
+        x, y = pending.pop(0)
+        for action in range(1, 9):
+            dx, dy = {1:(0,-1), 2:(1,-1), 3:(1,0), 4:(1,1), 5:(0,1), 6:(-1,1), 7:(-1,0), 8:(-1,-1)}[action]
+            nx, ny = x + dx, y + dy
+            if (nx, ny) == (x, y) or not 0 <= nx < struct.unpack_from('<H', data, 0x482)[0] or not 0 <= ny < struct.unpack_from('<H', data, 0x480)[0] or (nx, ny) in visited:
+                continue
+            cell = 0xce2 + (ny * 64 + nx) * 3
+            tile, object_index = data[cell], data[cell + 2]
+            flags = definitions[tile]
+            appearance = flags & 0x3f
+            if appearance == 0x30:
+                appearance = data[0x4037 + tile]
+            can_enter = ((appearance != 0 and 103 <= tile <= 118 and object_index != 0) or flags & 0x80)
+            if tile != 0x10 and not can_enter:
+                continue
+            visited.add((nx, ny)); pending.append((nx, ny))
+    down_stairs = []
+    for connection in (2, 3):
+        link = metadata + 12 + connection * 4
+        point = (data[link + 1], data[link])
+        down_stairs.append({'x': point[0], 'y': point[1], 'walkReachable': point in visited})
+    return {'state': snapshot, 'provenance': 'reserved-held-out-prepared-setup' if held_out else 'prepared-development-setup',
+            'stairConnectivity': {'diagnostic': 'DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule',
+                                  'downStairs': down_stairs, 'anyReachable': any(stair['walkReachable'] for stair in down_stairs)}}
 
 
 def step(request):

@@ -47,7 +47,7 @@ def validate_clean_start_turns_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'clean-start-turns' and
             reservation.get('status') in ('reserved-not-run', 'validated') and
-            reservation.get('startingState') == 'fresh-character-normal-input-route' and
+            reservation.get('startingState') == 'prepared-native-constructor-state' and
             reservation.get('reservedAfterCommit') and len(cases) == 12 and len(builds) == 3,
             'Invalid clean-start turn reservation')
     require([build.get('name') for build in builds] == ['clean-physical-a', 'clean-physical-b', 'clean-balanced-c'] and
@@ -76,7 +76,11 @@ def validate_clean_start_turns_reservation(reservation):
     if reservation['status'] == 'validated':
         result = reservation.get('validation', {})
         require(result.get('validatedByCommit') and result.get('casesPassed') == len(cases) and
-                result.get('actionsCompared', 0) > 0 and result.get('randomDraws') is not None,
+                result.get('actionsCompared', 0) >= len(cases) and result.get('randomDraws') is not None and
+                len(result.get('cases', [])) == len(cases) and
+                all(item.get('diagnostic') == 'DungeonTerrainSelfTest.Run pre-population stair BFS' and
+                    item.get('classification') in ('pre-population-stair-reachable', 'pre-population-stair-unreachable')
+                    for item in result['cases']),
                 'Clean-start validation result is incomplete')
     attempts = reservation.get('validationAttempts', [])
     retired_ids = {case['id'] for case in retired}

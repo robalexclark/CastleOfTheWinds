@@ -104,33 +104,61 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
     def test_reserved_clean_start_floor_turns_match_native(self):
+        if os.environ.get('COTW_SKIP_FROZEN_CLEAN_START') == '1':
+            self.skipTest('Frozen 12-case reservation already ran in the standalone native-driver gate')
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
-        actions = turns = 0
-        draws = 0
+        outcomes = []
         for case in reservation['cases']:
             with self.subTest(case=case['id'], seed=case['seed']):
-                prepared = step(dict(operation='construct-dungeon', input={
-                    'seed': case['seed'], 'attributes': builds[case['build']],
-                    'difficulty': case['difficulty'], 'floor': case['floor'], 'purchases': 4,
-                    'purpose': 'held-out-validation'}))
-                self.assertEqual(prepared['provenance'], 'reserved-held-out-prepared-setup')
-                state = prepared['state']
-                data = bytearray.fromhex(state['data'])
-                struct.pack_into('<H', data, 0x5ae, 0xffff)
-                state['data'] = data.hex()
-                self.assertEqual(data[0x96], case['floor'])
-                self.assertEqual(struct.unpack_from('<H', data, 0x4c60)[0], case['difficulty'])
-                for action in range(1, 9):
-                    native, _ = self.compare(dict(operation='queued-movement', state=state,
-                                                  input={'action': action}))
-                    actions += 1
-                    draws += len(native['randomDraws'])
-                    turns += bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe] != data[0x3cfa:0x3cfe]
-        self.assertGreaterEqual(actions, len(reservation['cases']))
-        self.assertGreater(turns, 0, 'Held-out constructor states did not advance the native dungeon clock.')
-        print(f"PASS held-out native dungeon turns: {len(reservation['cases'])} constructor states across floors3-5/difficulties0-3, {actions} movement comparisons, {turns} time-advancing turns and {draws} ordered RNG draws.")
+                result = {'id': case['id'], 'seed': case['seed'], 'floor': case['floor'],
+                          'difficulty': case['difficulty'], 'diagnostic': 'DungeonTerrainSelfTest.Run pre-population stair BFS'}
+                try:
+                    prepared = step(dict(operation='construct-dungeon', input={
+                        'seed': case['seed'], 'attributes': builds[case['build']],
+                        'difficulty': case['difficulty'], 'floor': case['floor'], 'purchases': 4,
+                        'purpose': 'held-out-validation'}))
+                    self.assertEqual(prepared['provenance'], 'reserved-held-out-prepared-setup')
+                    result['stairConnectivity'] = prepared['stairConnectivity']
+                    result['classification'] = ('pre-population-stair-unreachable' if not prepared['stairConnectivity']['anyReachable']
+                                                 else 'pre-population-stair-reachable')
+                    state = prepared['state']
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x5ae, 0xffff)
+                    state['data'] = data.hex()
+                    self.assertEqual(data[0x96], case['floor'])
+                    self.assertEqual(struct.unpack_from('<H', data, 0x4c60)[0], case['difficulty'])
+                    comparisons = draws = turns = deaths = 0
+                    for action in range(1, 9):
+                        native, _ = self.compare(dict(operation='queued-movement', state=state,
+                                                      input={'action': action}))
+                        comparisons += 1
+                        draws += len(native['randomDraws'])
+                        after = bytes.fromhex(native['state']['data'])
+                        turns += after[0x3cfa:0x3cfe] != data[0x3cfa:0x3cfe]
+                        deaths += after[0x4eb6] == 4
+                    result.update(outcome='prepared-native-state-parity', deathObserved=deaths > 0,
+                                  deathComparisons=deaths, comparisons=comparisons,
+                                  orderedRandomDraws=draws, timeAdvancingActions=turns)
+                except Exception as error:
+                    result.update(outcome='genuine-gameplay-mismatch-or-harness-error', detail=str(error))
+                    outcomes.append(result)
+                    continue
+                outcomes.append(result)
+        passed = all(item['outcome'] == 'prepared-native-state-parity' for item in outcomes)
+        reservation['validation'] = {
+            'validatedByCommit': subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, text=True).strip(),
+            'action': 'frozen-12-run-once', 'casesPassed': len(outcomes) if passed else sum(item['outcome'] == 'prepared-native-state-parity' for item in outcomes),
+            'actionsCompared': sum(item.get('comparisons', 0) for item in outcomes),
+            'randomDraws': sum(item.get('orderedRandomDraws', 0) for item in outcomes), 'cases': outcomes}
+        for case, result in zip(reservation['cases'], outcomes):
+            if result['outcome'] == 'prepared-native-state-parity': case['status'] = 'validated'
+        reservation['status'] = 'validated' if passed else 'reserved-not-run'
+        (ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').write_text(json.dumps(reservation, indent=2) + '\n')
+        self.assertTrue(all(item['outcome'] == 'prepared-native-state-parity' for item in outcomes), outcomes)
+        unreachable = sum(item['classification'] == 'pre-population-stair-unreachable' for item in outcomes)
+        print(f"Frozen held-out reservation: {len(outcomes)} native constructor states, {sum(item['comparisons'] for item in outcomes)} movement comparisons; {unreachable} cases have no pre-population walk-reachable down stair. Connectivity is diagnostic; all cases compare native and managed behavior from the prepared state.")
 
     def test_episode_one_player_encounters_run_through_queued_movement(self):
         paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',

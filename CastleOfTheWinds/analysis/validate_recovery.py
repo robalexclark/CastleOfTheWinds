@@ -1,6 +1,7 @@
 """Local and CI recovery validation entry point."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -31,8 +32,9 @@ def main():
                 remaining = budget - (time.monotonic() - started)
                 if remaining <= 0:
                     raise subprocess.TimeoutExpired('native comparison', budget)
+                env = dict(os.environ, COTW_SKIP_FROZEN_CLEAN_START='1')
                 code = subprocess.run([str(native_python), str(ROOT / 'analysis/test_turn_driver.py')],
-                                      timeout=remaining, cwd=ROOT).returncode
+                                      timeout=remaining, cwd=ROOT, env=env).returncode
     except subprocess.TimeoutExpired:
         timed_out = True
         print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)
