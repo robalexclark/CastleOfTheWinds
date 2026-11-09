@@ -74,33 +74,6 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor3-difficulty3-replacement5",
-      "floor": 3,
-      "difficulty": 3,
-      "seed": 2061659454,
-      "build": "clean-physical-a",
-      "reservedAfterCommit": "53344eaa",
-      "status": "reserved-not-run"
-    },
-    {
-      "id": "floor4-difficulty0-replacement5",
-      "floor": 4,
-      "difficulty": 0,
-      "seed": 2451433002,
-      "build": "clean-physical-b",
-      "reservedAfterCommit": "53344eaa",
-      "status": "validated"
-    },
-    {
-      "id": "floor4-difficulty1-replacement5",
-      "floor": 4,
-      "difficulty": 1,
-      "seed": 209629280,
-      "build": "clean-physical-b",
-      "reservedAfterCommit": "53344eaa",
-      "status": "reserved-not-run"
-    },
-    {
       "id": "floor4-difficulty2-replacement5",
       "floor": 4,
       "difficulty": 2,
@@ -137,21 +110,48 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement5",
-      "floor": 5,
-      "difficulty": 2,
-      "seed": 3674440721,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "53344eaa",
+      "id": "floor3-difficulty3-replacement6",
+      "floor": 3,
+      "difficulty": 3,
+      "seed": 1698832007,
+      "build": "clean-physical-a",
+      "reservedAfterCommit": "422600a7",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement5",
+      "id": "floor4-difficulty0-replacement6",
+      "floor": 4,
+      "difficulty": 0,
+      "seed": 1972155514,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "422600a7",
+      "status": "validated"
+    },
+    {
+      "id": "floor4-difficulty1-replacement6",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 533287786,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "422600a7",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty2-replacement6",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 4117772216,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "422600a7",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty3-replacement6",
       "floor": 5,
       "difficulty": 3,
-      "seed": 985432217,
+      "seed": 2331161746,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "53344eaa",
+      "reservedAfterCommit": "422600a7",
       "status": "reserved-not-run"
     }
   ],
@@ -754,6 +754,66 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching the target floor; no native movement comparison completed.",
       "retiredAfterCommit": "53344eaa"
+    },
+    {
+      "id": "floor3-difficulty3-replacement5",
+      "floor": 3,
+      "difficulty": 3,
+      "seed": 2061659454,
+      "build": "clean-physical-a",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "422600a7"
+    },
+    {
+      "id": "floor4-difficulty0-replacement5",
+      "floor": 4,
+      "difficulty": 0,
+      "seed": 2451433002,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "422600a7"
+    },
+    {
+      "id": "floor4-difficulty1-replacement5",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 209629280,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "422600a7"
+    },
+    {
+      "id": "floor5-difficulty2-replacement5",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 3674440721,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "422600a7"
+    },
+    {
+      "id": "floor5-difficulty3-replacement5",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 985432217,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "422600a7"
     }
   ],
   "validationAttempts": [
@@ -865,6 +925,23 @@
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-attempt5.log",
       "limitation": "Five strata exposed native/managed blocked-movement message differences, five ended in managed death, and two route searches returned to floor3. All inputs were retired before movement-message or route changes."
+    },
+    {
+      "validatedByCommit": "422600a7",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 7,
+      "casesRetired": 5,
+      "retiredCaseIds": [
+        "floor3-difficulty3-replacement5",
+        "floor4-difficulty0-replacement5",
+        "floor4-difficulty1-replacement5",
+        "floor5-difficulty2-replacement5",
+        "floor5-difficulty3-replacement5"
+      ],
+      "actionsCompared": 56,
+      "orderedRngDraws": 59,
+      "evidence": "/tmp/cotw-clean-start-attempt6.log",
+      "limitation": "Seven strata passed all supported movement comparisons after blocked-message correction. Five routes ended in managed death before target floors and were retired; replacements were reserved before routing changes."
     }
   ]
 }
