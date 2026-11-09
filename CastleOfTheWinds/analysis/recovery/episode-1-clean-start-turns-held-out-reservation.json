@@ -92,24 +92,6 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty0-replacement9",
-      "floor": 5,
-      "difficulty": 0,
-      "seed": 1517247086,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "09aebcf5",
-      "status": "reserved-not-run"
-    },
-    {
-      "id": "floor5-difficulty1-replacement9",
-      "floor": 5,
-      "difficulty": 1,
-      "seed": 3720058830,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "09aebcf5",
-      "status": "reserved-not-run"
-    },
-    {
       "id": "floor4-difficulty0-replacement9",
       "floor": 4,
       "difficulty": 0,
@@ -117,15 +99,6 @@
       "build": "clean-physical-b",
       "reservedAfterCommit": "09aebcf5",
       "status": "validated"
-    },
-    {
-      "id": "floor4-difficulty1-replacement9",
-      "floor": 4,
-      "difficulty": 1,
-      "seed": 1172105931,
-      "build": "clean-physical-b",
-      "reservedAfterCommit": "09aebcf5",
-      "status": "reserved-not-run"
     },
     {
       "id": "floor4-difficulty2-replacement11",
@@ -137,21 +110,48 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement11",
+      "id": "floor5-difficulty0-replacement12",
       "floor": 5,
-      "difficulty": 2,
-      "seed": 1754164241,
+      "difficulty": 0,
+      "seed": 1314838951,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "c0127af4",
+      "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement11",
+      "id": "floor5-difficulty1-replacement12",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 2656067249,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor4-difficulty1-replacement12",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 1271608799,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty2-replacement12",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 2391424638,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty3-replacement12",
       "floor": 5,
       "difficulty": 3,
-      "seed": 2017922215,
+      "seed": 375979916,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "c0127af4",
+      "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     }
   ],
@@ -1042,6 +1042,66 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
       "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor5-difficulty0-replacement9",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 1517247086,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty1-replacement9",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 3720058830,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor4-difficulty1-replacement9",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 1172105931,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty2-replacement11",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 1754164241,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty3-replacement11",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 2017922215,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
     }
   ],
   "validationAttempts": [
@@ -1249,6 +1309,23 @@
       "orderedRngDraws": 36,
       "evidence": "/tmp/cotw-clean-start-attempt10.log",
       "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes ended in managed death and were retired; replacements are reserved before further changes."
+    },
+    {
+      "validatedByCommit": "7749205a",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 7,
+      "casesRetired": 5,
+      "retiredCaseIds": [
+        "floor5-difficulty0-replacement9",
+        "floor5-difficulty1-replacement9",
+        "floor4-difficulty1-replacement9",
+        "floor5-difficulty2-replacement11",
+        "floor5-difficulty3-replacement11"
+      ],
+      "actionsCompared": 56,
+      "orderedRngDraws": 9,
+      "evidence": "/tmp/cotw-clean-start-attempt11.log",
+      "limitation": "Seven strata completed comparisons. Five route/stair failures show the generated-floor traversal harness is not reliable enough to establish the full held-out turn gate; replacements are reserved before any architecture changes."
     }
   ]
 }
