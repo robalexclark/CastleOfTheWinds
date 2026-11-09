@@ -80,7 +80,7 @@ public static class OpeningSessionSelfTest
         CheckImmediateEquipmentCallbacks(games[0]);
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; one clean-start session descends through floors3-5 and completes an ordinary turn on each using public movement/combat inputs; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
 
     static void CheckCleanStartDungeonRoundTrip(NeImage image)
@@ -175,20 +175,51 @@ public static class OpeningSessionSelfTest
 
     static void ExerciseCleanStartDungeonFloors(NeImage image, OpeningGameSession session)
     {
-        var (route, stairAction) = FindDownStairRoute(image, session);
-        foreach (ushort action in route) session.MovePlayerInput(action);
-        OpeningSnapshot entered = session.MovePlayerInput(stairAction);
-        Require(entered.Area == 3, $"Clean-start stair route entered floor{entered.Area}, expected floor3.");
-
-        uint before = entered.Clock;
-        bool advanced = false;
-        for (ushort action = 1; action <= 8 && !advanced; action++)
+        for (ushort floor = 3; floor <= 5; floor++)
         {
-            if (!session.Supports(action)) continue;
-            OpeningSnapshot turn = session.MovePlayerInput(action);
-            advanced = turn.Area == 3 && turn.Clock != before;
+            int encounters = 0;
+            while (session.Snapshot().Area != floor)
+            {
+                var (route, stairAction) = FindDownStairRoute(image, session);
+                bool fought = false;
+                foreach (ushort action in route)
+                {
+                    OpeningSnapshot beforeStep = session.Snapshot();
+                    OpeningSnapshot afterStep = session.MovePlayerInput(action);
+                    while (afterStep.SpellChoice is { } choice)
+                        afterStep = session.ChooseSpell(choice.Choices[0].Index);
+                    if (afterStep.X == beforeStep.X && afterStep.Y == beforeStep.Y && afterStep.Clock != beforeStep.Clock)
+                    {
+                        fought = true;
+                        Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{session.Snapshot().Area}.");
+                        break;
+                    }
+                }
+                if (fought) continue;
+                OpeningSnapshot beforeStair = session.Snapshot();
+                OpeningSnapshot entered = session.MovePlayerInput(stairAction);
+                while (entered.SpellChoice is { } choice)
+                    entered = session.ChooseSpell(choice.Choices[0].Index);
+                if (entered.Area == beforeStair.Area && entered.Clock != beforeStair.Clock)
+                {
+                    Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{beforeStair.Area}.");
+                    continue;
+                }
+                Require(entered.Area == floor, $"Clean-start stair route entered floor{entered.Area}, expected floor{floor}.");
+            }
+
+            uint before = session.Snapshot().Clock;
+            bool advanced = false;
+            for (ushort action = 1; action <= 8 && !advanced; action++)
+            {
+                if (!session.Supports(action)) continue;
+                OpeningSnapshot turn = session.MovePlayerInput(action);
+                while (turn.SpellChoice is { } choice)
+                    turn = session.ChooseSpell(choice.Choices[0].Index);
+                advanced = turn.Area == floor && turn.Clock != before;
+            }
+            Require(advanced, $"No ordinary public input completed a turn on clean-start floor{floor}.");
         }
-        Require(advanced, "No ordinary public input completed a turn on clean-start floor3.");
     }
 
     static (ushort[] Route, ushort StairAction) FindDownStairRoute(NeImage image, OpeningGameSession session)
@@ -228,13 +259,12 @@ public static class OpeningSessionSelfTest
             byte index = session.Data[offset + 2]; byte[]? mapObject = index == 0 ? null : session.MapObject(index).ToArray();
             ushort? first = mapObject is null ? null : ItemStore.Word(mapObject, 0);
             ushort? second = mapObject is null ? null : ItemStore.Word(mapObject, 2);
-            if (first is > 0 && !destinations.ContainsKey(next)) continue;
             PlayerStep step = PlayerStepRules.Evaluate(action, current, width, height, session.Data[offset],
                 session.Data[offset + 1], index, first, second,
                 session.Data[0xce2 + (current.Y * 64 + current.X) * 3 + 1], 0,
                 ItemStore.Word(session.Data, 0x332), ItemStore.Word(session.Data, 0xb2), definitions, categories,
                 session.Data.Slice(0x4037, 256));
-            if (step.Route != PlayerStepRoute.Commit) continue;
+            if (step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter)) continue;
             previous[next] = (current, action);
             if (destinations.ContainsKey(next)) { found = next; break; }
             queue.Enqueue(next);
