@@ -4,6 +4,8 @@ from pathlib import Path
 from collections import deque
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
+difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
+if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
 ANALYSIS=Path(__file__).resolve().parent
 with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(ANALYSIS/'check_opening_http.py'))
 request,directions,graphics=env['request'],env['directions'],env['graphics']
@@ -66,7 +68,7 @@ def fight_route_blocker(prefix,target,width,height,level):
     return (state['x'],state['y'],state['clock']) != start
 
 def enter_area3():
-    created=request('/api/games',{'attributes':[60,60,60,40],'female':False,'startingSpell':4})
+    created=request('/api/games',{'attributes':[60,60,60,40],'female':False,'startingSpell':4,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     for _ in range(40):
         state=request(prefix+'/move',{'action':1})
@@ -283,4 +285,4 @@ for action in [5,3,1,7,2,4,6,8]*3:
         gaps=('story, shop or encounter interaction is still being reconstructed','Expected ordinary equipment','This trap or its destination is outside the recovered dungeon route.','Dungeon shop 7 mixed-item stock is not supported by the merchant view.')
         assert any(gap in text for gap in gaps),text
         outcome='refused:'+next(gap for gap in gaps if gap in text);break
-print('PASS generated dungeon entry HTTP: one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5 after %d stair encounters; floor3 connectivity %s; level5 turns %s.'%(steps34,steps45,steps56,stair_encounters,stair_connectivity[3],outcome or 'ran without refusal'))
+print('PASS generated dungeon entry HTTP: difficulty%d one public character; traversal area3->4 (%d moves)->5 (%d moves)->6 (%d moves); generated scenes/populations match; level6 returns through its recorded up stair to cached level5 after %d stair encounters; floor3 connectivity %s; level5 turns %s.'%(difficulty,steps34,steps45,steps56,stair_encounters,stair_connectivity[3],outcome or 'ran without refusal'))
