@@ -36,7 +36,7 @@
     "limitations": [
       "One Giant Bat source state and one blocked-sight geometry; other ranges, terrain blockers and wake branches remain open."
     ],
-    "validatedByCommit": "pending-implementation-commit",
+    "validatedByCommit": "6af064e1",
     "owningTest": "test_sleeping_giant_bat_blocked_sight_callbacks_match_native"
   },
   "limitations": [

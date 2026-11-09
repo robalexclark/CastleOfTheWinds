@@ -108,7 +108,7 @@
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "pending-implementation-commit",
+      "lastVerifiedCommit": "6af064e1",
       "knownDivergences": [
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
