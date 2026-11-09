@@ -16,7 +16,7 @@
     "elapsed": 30,
     "stopOnActivity": true
   },
-  "coverageTarget": "With a pre-wrap stop target, compare custom no-due Glob callbacks at clock2 and52, then its due activity at102, including full gameplay state, logical records, messages and ordered RNG.",
+  "coverageTarget": "With a pre-wrap stop target, compare the awake Glob's wrapped no-due callback and its successive due callbacks through scheduler completion, including full gameplay state, logical records, messages and ordered RNG.",
   "policy": "Do not use this reserved state to tune Glob behavior. Retire it and reserve a replacement before changing code if native and managed behavior diverges.",
   "validation": {
     "status": "all-gameplay-comparisons-match",
