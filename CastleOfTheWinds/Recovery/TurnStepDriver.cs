@@ -154,12 +154,22 @@ internal static class TurnStepDriver
                         if (session.Snapshot().SpellChoice is null) throw new ArgumentException("No pending spell choice for the scripted selection.");
                         session.ChooseSpell(choice);
                     }
+                OpeningSnapshot queueSnapshot = session.Snapshot();
+                var queueMessages = session.Messages.ToList();
+                string joinedMessages = string.Join("\r\n", queueMessages);
+                if (queueSnapshot.Message.Length != 0 && queueSnapshot.Message != joinedMessages)
+                {
+                    string suffix = "\r\n" + joinedMessages;
+                    if (joinedMessages.Length != 0 && queueSnapshot.Message.EndsWith(suffix, StringComparison.Ordinal))
+                        queueMessages.Insert(0, queueSnapshot.Message[..^suffix.Length]);
+                    else queueMessages.Add(queueSnapshot.Message);
+                }
                 var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
                 if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, new byte[8]);
-                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, session.Messages, draws,
-                    evidenceReads, queueUnsupported, session.Snapshot().Story?.Id);
+                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, draws,
+                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id);
             }
             var items = new ItemStore(world, image, next);
             Func<DateTime>? readLocalClock = null;
