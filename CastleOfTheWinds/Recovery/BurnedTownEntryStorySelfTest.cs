@@ -1147,6 +1147,8 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Data[level7TownReturnCell] == 3 && session.Data[level7TownReturnCell + 2] == 0 &&
             session.Data[level7TownReturnSecondCell] == 3 && session.Data[level7TownReturnSecondCell + 2] == 0,
             "Level7 town-return source cells are no longer ordinary floor without objects.");
+        _ = RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 7,
+            "Walked level7 application save with town-return metadata");
         Require(!levels.CanEnter(1, 2) && !levels.CanEnter(1, 3), "Unrecovered level7 town-return links became enterable.");
         byte[] beforeTownReturn = session.Data.ToArray(); string? townReturnTwoRefusal = null, townReturnThreeRefusal = null;
         try { levels.RequirePlayerRoute(1, 2); } catch (NotSupportedException error) { townReturnTwoRefusal = error.Message; }
