@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "custom Glob species36 due attack before a pre-wrap scheduler target",
+  "reservedAfterCommit": "af097ae",
+  "status": "reserved",
+  "baseEvidence": "evidence/ghidra/entity-glob-handler-episode-1.json.gz",
+  "baseTraceIndex": 4,
+  "baseStateSha256": "6376c9a9add51369dddc130aae8c9b1454a461a2ec64a3a691d204b9f01d4a51",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": true,
+    "playerPosition": [18, 18],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "With a pre-wrap stop target, compare custom no-due Glob callbacks at clock2 and52, then its due activity at102, including full gameplay state, logical records, messages and ordered RNG.",
+  "policy": "Do not use this reserved state to tune Glob behavior. Retire it and reserve a replacement before changing code if native and managed behavior diverges.",
+  "limitations": [
+    "One prepared native Glob state, one nearby-radius override and one RNG outcome; no general claim about other Glob states or custom handlers."
+  ]
+}

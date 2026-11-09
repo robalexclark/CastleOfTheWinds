@@ -2829,6 +2829,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['randomDraws'], [])
         print('PASS reserved Glob callback across clock rollover: inactive ticks2/52, due activity at102.')
 
+    def test_actor_present_pre_target_wrap_glob_dispatch_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-glob-event-step-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
+        trace = traces[reservation['baseTraceIndex']]
+        state = dict(trace['before']); canonical = json.dumps(state, sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), reservation['baseStateSha256'])
+        state['records'] = dict(state['records']); data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]; actor_id = trace['actor']
+        roster = bytearray.fromhex(state['records'][str(registry)])
+        struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
+        struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
+        actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] |= 1
+        struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
+        state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
+        data[0x4eb6] = 1; state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(
+            elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
+        self.assertEqual(native['result'], 0)
+        self.assertGreaterEqual(len(native['randomDraws']), 1)
+        self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x28c)
+        print('PASS reserved Glob near-wrap due sequence: full gameplay state and ordered RNG match through target.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
