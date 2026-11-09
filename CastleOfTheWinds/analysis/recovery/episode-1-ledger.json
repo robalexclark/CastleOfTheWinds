@@ -179,7 +179,8 @@
         "After silent blocked-movement correction, seven of twelve clean-start strata passed all supported movement comparisons (56 inputs, 59 ordered RNG draws). Five routes died before target floors and were retired; fresh replacements were reserved before route changes. This remains partial coverage, not the full multi-floor held-out exit criterion.",
         "The development clean-start route planner now minimizes movement cost with a large encounter penalty, preferring unoccupied paths while retaining encounters as a fallback. This addresses repeated forced combat in retired routes; fresh replacements were reserved before the planner change.",
         "Weighted clean-start routing improved the next held-out run to nine of twelve completed strata, with72 movement comparisons and21 ordered RNG draws. Three higher-floor routes still died and were retired before further route changes; fresh replacements are reserved.",
-        "A subsequent clean-start attempt completed10 of12 strata using80 movement comparisons and15 ordered RNG draws. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before stair/routing changes."
+        "A subsequent clean-start attempt completed10 of12 strata using80 movement comparisons and15 ordered RNG draws. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before stair/routing changes.",
+        "A repeated clean-start run regressed: only4 of12 strata completed (32 movement comparisons, zero RNG draws); eight reported no route from floor3 despite prior weighted-route passes. These inputs were retired before route-search diagnosis and replaced. Treat the planner as unstable until repeated execution is explained."
       ]
     },
     {

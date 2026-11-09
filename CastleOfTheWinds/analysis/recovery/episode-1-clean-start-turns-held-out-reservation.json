@@ -74,33 +74,6 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty3-replacement5",
-      "floor": 4,
-      "difficulty": 3,
-      "seed": 1283493603,
-      "build": "clean-physical-b",
-      "reservedAfterCommit": "53344eaa",
-      "status": "reserved-not-run"
-    },
-    {
-      "id": "floor5-difficulty0-replacement5",
-      "floor": 5,
-      "difficulty": 0,
-      "seed": 4123693932,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "53344eaa",
-      "status": "reserved-not-run"
-    },
-    {
-      "id": "floor5-difficulty1-replacement5",
-      "floor": 5,
-      "difficulty": 1,
-      "seed": 4248470449,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "53344eaa",
-      "status": "reserved-not-run"
-    },
-    {
       "id": "floor3-difficulty3-replacement6",
       "floor": 3,
       "difficulty": 3,
@@ -110,48 +83,75 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty0-replacement6",
+      "id": "floor4-difficulty3-replacement9",
+      "floor": 4,
+      "difficulty": 3,
+      "seed": 457197855,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty0-replacement9",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 1517247086,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty1-replacement9",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 3720058830,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor4-difficulty0-replacement9",
       "floor": 4,
       "difficulty": 0,
-      "seed": 1972155514,
+      "seed": 2832097642,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "422600a7",
+      "reservedAfterCommit": "09aebcf5",
       "status": "validated"
     },
     {
-      "id": "floor4-difficulty1-replacement6",
+      "id": "floor4-difficulty1-replacement9",
       "floor": 4,
       "difficulty": 1,
-      "seed": 533287786,
+      "seed": 1172105931,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "422600a7",
+      "reservedAfterCommit": "09aebcf5",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty2-replacement7",
+      "id": "floor4-difficulty2-replacement9",
       "floor": 4,
       "difficulty": 2,
-      "seed": 641423257,
+      "seed": 48526956,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "de292622",
+      "reservedAfterCommit": "09aebcf5",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement8",
+      "id": "floor5-difficulty2-replacement9",
       "floor": 5,
       "difficulty": 2,
-      "seed": 1093370172,
+      "seed": 2078811034,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "6eb7376c",
+      "reservedAfterCommit": "09aebcf5",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement8",
+      "id": "floor5-difficulty3-replacement9",
       "floor": 5,
       "difficulty": 3,
-      "seed": 782149839,
+      "seed": 1243948383,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "6eb7376c",
+      "reservedAfterCommit": "09aebcf5",
       "status": "reserved-not-run"
     }
   ],
@@ -874,6 +874,102 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching target floor5; no native movement comparison completed for this route.",
       "retiredAfterCommit": "6eb7376c"
+    },
+    {
+      "id": "floor4-difficulty3-replacement5",
+      "floor": 4,
+      "difficulty": 3,
+      "seed": 1283493603,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor5-difficulty0-replacement5",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 4123693932,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor5-difficulty1-replacement5",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 4248470449,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "53344eaa",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor4-difficulty0-replacement6",
+      "floor": 4,
+      "difficulty": 0,
+      "seed": 1972155514,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "422600a7",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor4-difficulty1-replacement6",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 533287786,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "422600a7",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor4-difficulty2-replacement7",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 641423257,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "de292622",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor5-difficulty2-replacement8",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 1093370172,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "6eb7376c",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor5-difficulty3-replacement8",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 782149839,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "6eb7376c",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "09aebcf5"
     }
   ],
   "validationAttempts": [
@@ -1031,6 +1127,26 @@
       "orderedRngDraws": 15,
       "evidence": "/tmp/cotw-clean-start-attempt8.log",
       "limitation": "Ten strata completed all supported movement comparisons. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before route changes."
+    },
+    {
+      "validatedByCommit": "09aebcf5",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 4,
+      "casesRetired": 8,
+      "retiredCaseIds": [
+        "floor4-difficulty3-replacement5",
+        "floor5-difficulty0-replacement5",
+        "floor5-difficulty1-replacement5",
+        "floor4-difficulty0-replacement6",
+        "floor4-difficulty1-replacement6",
+        "floor4-difficulty2-replacement7",
+        "floor5-difficulty2-replacement8",
+        "floor5-difficulty3-replacement8"
+      ],
+      "actionsCompared": 32,
+      "orderedRngDraws": 0,
+      "evidence": "/tmp/cotw-clean-start-attempt9.log",
+      "limitation": "Eight cases reported no route on floor3 despite successful prior weighted-route strata. They were retired before route-search diagnosis; four other strata completed comparisons."
     }
   ]
 }
