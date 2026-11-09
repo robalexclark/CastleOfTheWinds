@@ -2814,6 +2814,7 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
         struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
         actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] |= 1
+        self.assertEqual(actor[1], 36, 'Reserved callback case must be the Glob dispatch.')
         struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
         state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
@@ -2841,6 +2842,7 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
         struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
         actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] |= 1
+        self.assertEqual(actor[1], 36, 'Reserved callback case must be the Glob dispatch.')
         struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
         state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
@@ -2850,7 +2852,7 @@ class TurnDriverTest(unittest.TestCase):
         native, _ = self.compare(dict(state=state, input=dict(
             elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
         self.assertEqual(native['result'], 0)
-        self.assertGreaterEqual(len(native['randomDraws']), 1)
+        self.assertEqual(len(native['randomDraws']), 30)
         self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x28c)
         print('PASS reserved Glob near-wrap due sequence: full gameplay state and ordered RNG match through target.')
 
