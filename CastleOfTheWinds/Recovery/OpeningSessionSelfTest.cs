@@ -308,7 +308,7 @@ public static class OpeningSessionSelfTest
                 ItemStore.Word(session.Data, 0x332), ItemStore.Word(session.Data, 0xb2), definitions, categories,
                 session.Data.Slice(0x4037, 256));
             bool openableDoor = session.Data[offset] == 0x10 && first.GetValueOrDefault() == 0;
-            if (step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter) && !openableDoor) continue;
+            if (!destinations.ContainsKey(next) && step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter) && !openableDoor) continue;
             previous[next] = (current, action);
             if (destinations.ContainsKey(next)) { found = next; break; }
             queue.Enqueue(next);

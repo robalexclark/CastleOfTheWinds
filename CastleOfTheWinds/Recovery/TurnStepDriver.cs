@@ -146,15 +146,16 @@ internal static class TurnStepDriver
                 ushort action = input.GetProperty("action").GetUInt16();
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, null, null, handles, next);
                 string? queueUnsupported = null;
-                try { session.RunQueuedMovement(action); }
+                OpeningSnapshot? queueSnapshot = null;
+                try { queueSnapshot = session.RunQueuedMovement(action); }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
                 if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
                     foreach (int choice in queuedChoices.EnumerateArray().Select(value => value.GetInt32()))
                     {
                         if (session.Snapshot().SpellChoice is null) throw new ArgumentException("No pending spell choice for the scripted selection.");
-                        session.ChooseSpell(choice);
+                        queueSnapshot = session.ChooseSpell(choice);
                     }
-                OpeningSnapshot queueSnapshot = session.Snapshot();
+                queueSnapshot ??= session.Snapshot();
                 var queueMessages = session.Messages.ToList();
                 string joinedMessages = string.Join("\r\n", queueMessages);
                 if (queueSnapshot.Message.Length != 0 && queueSnapshot.Message != joinedMessages)
