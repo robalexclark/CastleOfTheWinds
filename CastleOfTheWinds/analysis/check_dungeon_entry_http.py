@@ -298,7 +298,7 @@ else:
                         print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
                         if 'parchment' in item['name'].casefold():
                             for _ in range(len(state['ground'])):
-                                state=request(prefix+'/items/get')
+                                state=request(prefix+'/items/get',{})
                                 if any('parchment' in carried['name'].casefold() for carried in state['bag']):break
                                 if not state['ground']:break
                             if any('parchment' in carried['name'].casefold() for carried in state['bag']):
