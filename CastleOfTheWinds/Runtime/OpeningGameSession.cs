@@ -35,6 +35,7 @@ public sealed class OpeningGameSession
     readonly byte[] spellDefinitions;
     readonly ushort[] titleIds;
     readonly object gate = new();
+    OpeningSnapshot? queuedMovementSnapshot;
     // shortcut: browser shows one story view; show modeless native pages in callback order until stacked windows are represented.
     StoryView? story;
     readonly Queue<StoryView> pendingStories = new();
@@ -261,8 +262,9 @@ public sealed class OpeningGameSession
         {
             return AtomicCommand(() =>
             {
+                queuedMovementSnapshot = null;
                 levels.QueueMovement(action);
-                return SnapshotCore("");
+                return queuedMovementSnapshot ?? SnapshotCore("");
             });
         }
     }
@@ -317,7 +319,7 @@ public sealed class OpeningGameSession
     void DispatchQueuedMovement(ushort action)
     {
         if (!System.Threading.Monitor.IsEntered(gate)) throw new InvalidOperationException("Queued movement must run inside an opening-session command.");
-        _ = MoveCore(action, false);
+        queuedMovementSnapshot = MoveCore(action, false);
     }
     OpeningSnapshot MoveCore(ushort action, bool requireInput)
     {
