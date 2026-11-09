@@ -7,10 +7,16 @@
     "Runtime/WorldEffectQueue.cs": "e1-world-expiry",
     "Runtime/PlayerExpiryQueue.cs": "e1-player-expiry",
     "Runtime/EntityEffectCleanup.cs": "e1-entity-cleanup",
-    "Game/EntityHandlerRules.cs": "e1-creatures"
+    "Game/EntityHandlerRules.cs": "e1-creatures",
+    "Game/SchedulerTurnRules.cs": "e1-calendar",
+    "Game/ExperienceRules.cs": "e1-effect-103"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [
+      {
+        "start": "    void RequireNoSpellChoice()",
+        "end": "    byte[] Data =>"
+      },
       {
         "start": "    void DispatchQueuedTime()",
         "end": "    internal bool UsesSupportedEntityHandler("

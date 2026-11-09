@@ -84,7 +84,7 @@ public static class ExperienceRules
     }
     public static void AwardWithoutLevelUp(Span<byte> data, ushort award)
     {
-        if (!CanAwardWithoutLevelUp(data, award)) throw new NotSupportedException("This experience award requires level-up integration.");
+        if (!CanAwardWithoutLevelUp(data, award)) throw new NotSupportedException("This experience award requires level-up integration."); // recovery-guard: e1-effect-103
         uint total = unchecked(BinaryPrimitives.ReadUInt32LittleEndian(data[0x4d06..]) + award);
         BinaryPrimitives.WriteUInt32LittleEndian(data[0x4d06..], total);
         if ((int)total > BinaryPrimitives.ReadInt32LittleEndian(data[0x4d0a..])) BinaryPrimitives.WriteUInt32LittleEndian(data[0x4d0a..], total);

@@ -33,7 +33,7 @@ internal sealed class LevelWorld
     internal bool? ResumedSchedulerResult => resumedSchedulerResult;
     internal ushort PendingSpellLevel => experience?.Level ?? 0;
     internal IReadOnlyList<int> PendingSpellChoices => experience?.Choices ?? Array.Empty<int>();
-    void RequireNoSpellChoice() { if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); }
+    void RequireNoSpellChoice() { if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); } // recovery-guard: e1-effect-103
     byte[] Data => World.Player.Data;
     ushort Word(int offset) => ItemStore.Word(Data, offset);
     bool HasCachedLevel(ushort level)

@@ -7,6 +7,8 @@
 - 2026-11-08: Reserved and compared four held-out Episode I scheduler states with two awake actors due in the same step. Same and staggered deadlines across floors3/4 and difficulties0-3 match native gameplay state, logical records, messages, actor deadlines and all18 ordered RNG draws; broader multi-actor/calendar combinations remain open.
 # 2026-11-08 — approved general-behavior recovery revision
 
+- 2026-11-09: Extended the first enforced guard slice to `SchedulerTurnRules`, `ExperienceRules`, and `LevelWorld.RequireNoSpellChoice`; the latter two unresolved level-up refusals cite `e1-effect-103`. Admission and ledger checks and Release build pass. This is guard accounting only; semantic production admission review, whole-production guard accounting and hard-coded fixture lookup audit remain open.
+
 - The approved scope is Episode I first, then Episode II; implementation starts with the Episode I common turn pipeline and the held-out differential gate.
 - Phase-zero baseline refresh: checkpoint `15500d1b31cc29bef333344973a8e568994bdf69`, tag `baseline-20261109`; canonical Release validation passed 37 recovery-gate tests, 3 effect-dispatch tests, 232 managed groups and 166 native turn-driver tests in 475.15s wall clock (465.95s budgeted suite interval). Release build had 0 warnings/errors. The separately measured `default` suite passed 230 groups in 70.51s. The 5295-candidate admission inventory and semantic guard audit remain incomplete, so Phase 0 has not exited.
 - Existing test categories and ledger schema are active. Existing captures are frozen regressions; no new evidence generation was used for the baseline.

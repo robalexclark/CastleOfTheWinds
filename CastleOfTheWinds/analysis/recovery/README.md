@@ -44,7 +44,9 @@ as appropriate; its shared preflight cites both.
 Creature dispatch and death-effect cleanup are also scoped. For the large
 `LevelWorld` class, the guard checker covers the named queued-action, Hrungnir,
 thief, creature-movement and Rune-destination method ranges; it rejects missing
-or ambiguous range boundaries. Other `LevelWorld` methods remain unaudited.
+or ambiguous range boundaries. It also covers `RequireNoSpellChoice`; other
+`LevelWorld` methods remain unaudited. `SchedulerTurnRules` and
+`ExperienceRules` are now included as whole-file guard scopes.
 For enforced guards, each referenced entry must have an owner and a named
 missing operation and must not be marked general. The check recognizes
 whitespace and line breaks between `throw`, `new` and `NotSupportedException`;
