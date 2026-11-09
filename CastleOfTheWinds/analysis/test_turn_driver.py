@@ -748,6 +748,22 @@ class TurnDriverTest(unittest.TestCase):
                 current[target_cell] = terrain; current[target_cell + 2] = 0; state['data'] = current.hex()
                 self.compare(dict(operation='player-door', state=state, input=dict(action=11, x=x, y=y)))
 
+    def test_queued_door_actions_dispatch_through_native_and_managed_sessions(self):
+        source = self.troll_traces[0]['before']
+        original = bytes.fromhex(source['data'])
+        x, y = original[0x4d1d] + 1, original[0x4d1c]
+        for action, terrain, expected in ((11, 0x10, 0x11), (22, 0x11, 0x10)):
+            with self.subTest(action=action, terrain=terrain):
+                state = dict(source, records=dict(source['records']))
+                data = bytearray(original)
+                cell = 0xce2 + (y * 64 + x) * 3
+                data[cell], data[cell + 2] = terrain, 0
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='queued-door', state=state,
+                                                    input=dict(action=action, x=x, y=y)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[cell], expected)
+                self.assertEqual(bytes.fromhex(managed['state']['data'])[cell], expected)
+
     def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
         for trace in self.thief_traces:
             with self.subTest(scenario=trace['scenario']['name']):

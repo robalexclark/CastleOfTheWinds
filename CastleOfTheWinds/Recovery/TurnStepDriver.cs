@@ -103,7 +103,7 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-movement" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -164,6 +164,12 @@ internal static class TurnStepDriver
                     var target = new MapPosition(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16());
                     if (action == 24) levels.RunAtomically(() => { levels.ToggleDoor(target); return 0; });
                     else levels.QueueDoorAction(action, target);
+                }
+                else if (operation == "queued-door")
+                {
+                    ushort action = input.GetProperty("action").GetUInt16();
+                    if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
+                    levels.QueueDoorAction(action, new MapPosition(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16()));
                 }
                 else if (operation == "creature-effect-cleanup")
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
