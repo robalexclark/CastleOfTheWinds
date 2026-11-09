@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "sleeping Glob executes its custom RNG wake gate on near-wrap scheduler callbacks",
   "reservedAfterCommit": "f6d60a59",
-  "status": "reserved-awaiting-validation",
+  "status": "validated",
   "baseEvidence": "evidence/ghidra/entity-glob-handler-episode-1.json.gz",
   "baseTraceIndex": 4,
   "baseStateSha256": "6376c9a9add51369dddc130aae8c9b1454a461a2ec64a3a691d204b9f01d4a51",
@@ -49,7 +49,9 @@
     ],
     "limitations": [
       "One seed and adjacent Glob state; other wake failures, sight/range branches, floor-item layouts and custom sleepers remain open."
-    ]
+    ],
+    "validatedByCommit": "e7f88f5c",
+    "owningTest": "test_sleeping_glob_rng_wake_callbacks_match_native"
   },
   "limitations": [
     "One seed and one adjacent Glob state; other wake failures, sight/range branches, floor-item layouts and custom sleeping handlers remain open."
