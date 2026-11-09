@@ -11,7 +11,7 @@ public static class PlayerMovementRules
     {
         if ((uint)origin.X > 63 || (uint)origin.Y > 63 || (uint)step.Destination.X > 63 || (uint)step.Destination.Y > 63)
             throw new ArgumentOutOfRangeException(nameof(step));
-        if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
+        if (action is not (>= 1 and <= 8 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
         if (step.Route == PlayerStepRoute.Encounter) throw new NotSupportedException("Encounter completion requires the recovered combat dispatcher.");
         if (step.Route == PlayerStepRoute.Commit && timeDivisor == 0) throw new ArgumentOutOfRangeException(nameof(timeDivisor));
         var requests = new List<MovementRequest>();

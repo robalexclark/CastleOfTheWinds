@@ -12,7 +12,7 @@ public static class PlayerStepRules
         ushort repeat, ushort mode, ushort option, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> categories,
         ReadOnlySpan<byte> dynamicAppearances)
     {
-        if (action is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(action));
+        if (action is not (>= 1 and <= 8 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
         if (width > 64 || height > 64) throw new ArgumentOutOfRangeException(nameof(width));
         if (definitions.Length < 132 || categories.Length < 132 || dynamicAppearances.Length < 132 || terrain >= definitions.Length || terrain >= categories.Length || terrain >= dynamicAppearances.Length)
             throw new ArgumentException("Expected episode-one terrain definitions and appearance state.");

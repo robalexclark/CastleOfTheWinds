@@ -1536,7 +1536,7 @@ internal sealed class LevelWorld
                 ApplyDoorAction(action, target);
                 continue;
             }
-            if (Word(0x32c) is >= 1 and <= 8)
+            if (Word(0x32c) is >= 1 and <= 8 or >= 43 and <= 50)
             {
                 ushort action = Word(0x32c);
                 if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar

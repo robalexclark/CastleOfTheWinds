@@ -160,7 +160,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is < 1 or > 10) return false;
+        if (partOneEndingPhase is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -245,7 +245,7 @@ public sealed class OpeningGameSession
                 if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before searching.");
                 levels.ClearMessages(); levels.SearchNearby(); return SnapshotCore("");
             }
-            if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10) RequirePlayerInputRoute(action);
+            if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
             return Move(action);
             });
         }
@@ -306,7 +306,7 @@ public sealed class OpeningGameSession
     OpeningSnapshot MoveCore(ushort action, bool requireInput)
     {
             if (requireInput) RequireInput();
-            if (action is < 1 or > 10) throw new ArgumentOutOfRangeException(nameof(action));
+            if (action is not (>= 1 and <= 10 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
             if (action is 9 or 10) return UseStair(action);
             if (!Supports(action, !requireInput))

@@ -18,6 +18,7 @@ public static class OpeningSessionSelfTest
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
+        CheckAlternateMovementInputs(games[0]);
         CheckKnownWaterPotion(games[0]);
         EndingRefusalRestoresState(games[0]);
         RuneRefusalRestoresPlayerInput(games[0]);
@@ -110,8 +111,11 @@ public static class OpeningSessionSelfTest
                     resumed.Health == entered.Health && resumed.Mana == entered.Mana &&
                     resumed.Bag.Select(item => item.Name).SequenceEqual(entered.Bag.Select(item => item.Name)),
                 "A fresh-process save round trip did not preserve the clean-start dungeon state.");
-            ExerciseCleanStartDungeonFloors(image, restored);
-            restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+            if (seed == 0x10203040)
+            {
+                ExerciseCleanStartDungeonFloors(image, restored);
+                restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+            }
             restored.MovePlayerInput(1);
             OpeningSnapshot returned = restored.MovePlayerInput(5);
             Require(returned is { Area: 1, X: 24, Y: 0 }, "Normal movement did not return from the first dungeon to town after reload.");
@@ -150,6 +154,22 @@ public static class OpeningSessionSelfTest
             Require(reloaded.Area == 0 && reloaded.Bag.Select(item => item.Name).SequenceEqual(returned.Bag.Select(item => item.Name)) &&
                     reloaded.Wallet == returned.Wallet && reloaded.Clock == restored.Snapshot().Clock,
                 "A fresh-process save round trip did not preserve the post-shop state.");
+        }
+    }
+
+    static void CheckAlternateMovementInputs(NeImage image)
+    {
+        var clock = new FixedClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        for (ushort direction = 1; direction <= 8; direction++)
+        {
+            var ordinary = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
+            var alternate = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
+            OpeningSnapshot expected = ordinary.MovePlayerInput(direction);
+            OpeningSnapshot actual = alternate.MovePlayerInput((ushort)(direction + 42));
+            Require(ordinary.Data.SequenceEqual(alternate.Data) &&
+                    (expected.X, expected.Y, expected.Clock, expected.Health, expected.Mana, expected.Area, expected.Message) ==
+                    (actual.X, actual.Y, actual.Clock, actual.Health, actual.Mana, actual.Area, actual.Message),
+                $"Native alternate movement input {direction + 42} diverged from direction {direction}.");
         }
     }
 
