@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -118,6 +119,10 @@ public static class SchedulerTurnSelfTest
     }
     static void CheckPeriodicDeadline()
     {
+        Require(WorldScheduler.NextTrollHealingDeadline(2, 22) == 52 && WorldScheduler.NextTrollHealingDeadline(52, 42) == 102 &&
+                WorldScheduler.NextTrollHealingDeadline(65500, 65502) == 131050 && WorldScheduler.NextTrollHealingDeadline(2, 65534) is null &&
+                WorldScheduler.NextTrollHealingDeadline(3, 65534) == 917503,
+            "Troll healing deadlines must follow the reachable low-word clock orbit, including parity limits.");
         var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
         state.Entities.Add(new(1, 100)); List<uint> clocks = [];
         var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>

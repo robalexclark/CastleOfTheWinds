@@ -66,8 +66,7 @@ internal static class WorldScheduler
             ushort timer = ItemStore.Word(entity, 30), now = (ushort)clock;
             if (timer == 0 || timer == ushort.MaxValue) return null;
             if (timer < now) return unchecked(clock + 1);
-            uint deadline = (clock & 0xffff0000) | ((uint)timer + 1);
-            return deadline > clock ? deadline : unchecked(deadline + 0x10000);
+            return NextTrollHealingDeadline(clock, timer);
         }
         var calendar = new SchedulerState
         {
@@ -164,5 +163,17 @@ internal static class WorldScheduler
             atomicCallbacks: true);
         PublishState();
         return result;
+    }
+
+    internal static uint? NextTrollHealingDeadline(uint clock, ushort timer)
+    {
+        // The timer is checked only on reachable +50 ticks; its low-word orbit preserves parity.
+        uint candidate = clock;
+        for (int step = 1; step <= 32768; step++)
+        {
+            candidate = unchecked(candidate + 50);
+            if ((ushort)candidate > timer) return candidate;
+        }
+        return null;
     }
 }
