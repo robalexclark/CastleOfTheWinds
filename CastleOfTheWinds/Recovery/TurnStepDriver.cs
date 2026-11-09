@@ -126,6 +126,12 @@ internal static class TurnStepDriver
                 string? queueUnsupported = null;
                 try { session.RunQueuedMovement(action); }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
+                if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
+                    foreach (int choice in queuedChoices.EnumerateArray().Select(value => value.GetInt32()))
+                    {
+                        if (session.Snapshot().SpellChoice is null) throw new ArgumentException("No pending spell choice for the scripted selection.");
+                        session.ChooseSpell(choice);
+                    }
                 var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);

@@ -103,9 +103,13 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
-    def test_episode_one_player_kill_states_run_through_queued_movement(self):
+    def test_episode_one_player_encounters_run_through_queued_movement(self):
         paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',
-                 'player-effect-cleanup-kill-episode-1.json.gz')
+                 'player-effect-cleanup-kill-episode-1.json.gz', 'player-dungeon-melee-episode-1.json.gz',
+                 'player-encounter-level-up-episode-1.json.gz', 'player-level-up-kill-episode-1.json.gz')
+        directions = {(-1, -1): 8, (0, -1): 1, (1, -1): 2, (-1, 0): 7,
+                      (1, 0): 3, (-1, 1): 6, (0, 1): 5, (1, 1): 4}
+        cases = 0
         for filename in paths:
             traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
             for index, trace in enumerate(traces):
@@ -114,24 +118,16 @@ class TurnDriverTest(unittest.TestCase):
                     state['nextHandle'] = max(map(int, state['records'])) + 2
                     data = bytearray.fromhex(state['data'])
                     struct.pack_into('<H', data, 0x5ae, 0xffff)
+                    actor = bytes.fromhex(state['records'][str(trace['actor'])])
+                    delta = (actor[23] - data[0x4d1d], actor[22] - data[0x4d1c])
+                    action = directions[delta]
+                    choices = [pause['choice'] for pause in trace.get('pauses', [])]
                     state['data'] = data.hex()
-                    self.compare(dict(operation='queued-movement', state=state, input={'action': 7}))
-        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/player-dungeon-melee-episode-1.json.gz').read_bytes()))['traces']
-        directions = {(-1, -1): 8, (0, -1): 1, (1, -1): 2, (-1, 0): 7,
-                      (1, 0): 3, (-1, 1): 6, (0, 1): 5, (1, 1): 4}
-        for index, trace in enumerate(traces):
-            with self.subTest(fixture='player-dungeon-melee-episode-1.json.gz', index=index,
-                              species=trace['species']):
-                state = dict(trace['before'], records=dict(trace['before']['records']))
-                state['nextHandle'] = max(map(int, state['records'])) + 2
-                data = bytearray.fromhex(state['data'])
-                struct.pack_into('<H', data, 0x5ae, 0xffff)
-                actor = bytes.fromhex(state['records'][str(trace['actor'])])
-                delta = (actor[23] - data[0x4d1d], actor[22] - data[0x4d1c])
-                action = directions[delta]
-                state['data'] = data.hex()
-                self.compare(dict(operation='queued-movement', state=state, input={'action': action}),
-                             allowed_data_differences=(0x4142,) if trace['species'] == 55 else ())
+                    self.compare(dict(operation='queued-movement', state=state,
+                                      input={'action': action, 'spellChoices': choices}),
+                                 allowed_data_differences=(0x4142,) if trace.get('species') == 55 else ())
+                    cases += 1
+        self.assertEqual(cases, 541)
 
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
