@@ -98,7 +98,8 @@
         "evidence/ghidra/player-level-up-kill-episode-1.json.gz",
         "evidence/ghidra/player-level20-story-episode-1.json.gz",
         "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json",
-        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz"
+        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz",
+        "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -124,7 +125,7 @@
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f98a0971",
+      "lastVerifiedCommit": "c3bec311",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -195,7 +196,8 @@
         "Recovered the enumerated 1038:04a4 queued stair cases9/10: LevelWorld now sends both through the active opening-session movement callback, where UseStair shares the direct stair transition and encounter gates. A code-built floor3 down-stair state verifies action10 produces identical gameplay data, clock, logical item records, map objects and snapshot to direct movement. Native queued-stair differential coverage remains pending.",
         "Clean-start harness construction and save restoration inject a fixed TimeProvider; two independent providers at the pinned instant produce identical player data, map, and item records. Native construct-dungeon accepts an explicit seed and does not sample wall time. Frozen 12-case differential passed from prepared native states: 96 movement comparisons, zero mismatches, zero ordered RNG draws; stair BFS classified one map unreachable before population, which was still compared.",
         "The corrected clean-start harness pins managed floor construction to independent FixedClock providers at the same validation instant; a deliberate different-instant probe changes generated terrain as expected from native clock-seeded generation. The frozen 12-case native-constructor corpus then matched all 96 movement comparisons; one pre-population map had no reachable down stair and was still compared.",
-        "At source checkpoint d44d8227, Release build passed with 0 warnings/errors; managed --suite all passed 232 groups in 271.503s; standalone native driver passed 169 tests with the one already-run frozen reservation skipped; validate_recovery.py --suite all passed 37 recovery gates, 3 effect-dispatch tests, 232 managed groups and 169 native tests in 475.465s under the 593.94s budget. The frozen 12-case reservation remains validated once at 12/12 states and 96/96 actions; do not rerun it. These gates do not close the remaining calendar/scheduler operation gaps or clean-start campaign integration."
+        "At source checkpoint d44d8227, Release build passed with 0 warnings/errors; managed --suite all passed 232 groups in 271.503s; standalone native driver passed 169 tests with the one already-run frozen reservation skipped; validate_recovery.py --suite all passed 37 recovery gates, 3 effect-dispatch tests, 232 managed groups and 169 native tests in 475.465s under the 593.94s budget. The frozen 12-case reservation remains validated once at 12/12 states and 96/96 actions; do not rerun it. These gates do not close the remaining calendar/scheduler operation gaps or clean-start campaign integration.",
+        "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup."
       ]
     },
     {
@@ -238,7 +240,8 @@
         "analysis/recovery/episode-1-near-wrap-sleeping-out-of-range-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
-        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz"
+        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz",
+        "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -250,7 +253,7 @@
         "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f98a0971",
+      "lastVerifiedCommit": "c3bec311",
       "knownDivergences": [
         "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations remain unresolved; the public Hrungnir story route is covered by BurnedTownEntryStorySelfTest.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
@@ -273,7 +276,8 @@
         "A reserved awake Manticore pre-target near-wrap case matches tailspikes, gameplay records, messages and12 RNG draws. Only DS:4142, the native display latch, is excluded; other Manticore states and custom handlers remain open.",
         "A reserved wounded Gruesome Troll pre-target near-wrap case matches periodic timer arming, two health recoveries, due attack, complete actor state and three ordered RNG draws. One timer sequence is covered; timer low-word rollover and other Troll states remain open.",
         "A reserved default species2 actor starts asleep, wakes on the first wrapped callback, and continues through a due turn. Full gameplay state and five ordered RNG draws match; sleepers that remain asleep and other wake configurations remain open.",
-        "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state."
+        "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state.",
+        "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup."
       ]
     },
     {
