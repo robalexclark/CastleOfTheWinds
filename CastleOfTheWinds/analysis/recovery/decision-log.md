@@ -131,3 +131,4 @@
 # 2026-11-09 — C# save continuation fields
 
 - The native Episode I loader at `10b0:0ba6` skips the 256-byte window-state region. C# now writes a marker, RNG continuation state and story flags there, and restores them only when the marker is present. Native save inputs without the marker retain prior load behavior. `ApplicationSaveSelfTest` checks changed-seed reload of these fields. Original-executable loading of C# output remains unverified.
+- Public HTTP save/load across two separate server processes preserved the marked RNG continuation bytes and story-flags byte in a second C# save. This used an ordinary new character, so it does not replace a full campaign save/load check; the Playwright browser transport closed, so no visual browser interaction was verified.
