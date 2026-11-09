@@ -178,7 +178,8 @@
         "Queued movement now suppresses the managed-only \"That way is blocked\" message when native dispatch stops without output; the public interactive path retains its message. This is based on five held-out queue comparisons and awaits fresh validation.",
         "After silent blocked-movement correction, seven of twelve clean-start strata passed all supported movement comparisons (56 inputs, 59 ordered RNG draws). Five routes died before target floors and were retired; fresh replacements were reserved before route changes. This remains partial coverage, not the full multi-floor held-out exit criterion.",
         "The development clean-start route planner now minimizes movement cost with a large encounter penalty, preferring unoccupied paths while retaining encounters as a fallback. This addresses repeated forced combat in retired routes; fresh replacements were reserved before the planner change.",
-        "Weighted clean-start routing improved the next held-out run to nine of twelve completed strata, with72 movement comparisons and21 ordered RNG draws. Three higher-floor routes still died and were retired before further route changes; fresh replacements are reserved."
+        "Weighted clean-start routing improved the next held-out run to nine of twelve completed strata, with72 movement comparisons and21 ordered RNG draws. Three higher-floor routes still died and were retired before further route changes; fresh replacements are reserved.",
+        "A subsequent clean-start attempt completed10 of12 strata using80 movement comparisons and15 ordered RNG draws. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before stair/routing changes."
       ]
     },
     {

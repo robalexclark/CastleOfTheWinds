@@ -137,21 +137,21 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement7",
+      "id": "floor5-difficulty2-replacement8",
       "floor": 5,
       "difficulty": 2,
-      "seed": 3667781457,
+      "seed": 1093370172,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "de292622",
+      "reservedAfterCommit": "6eb7376c",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement7",
+      "id": "floor5-difficulty3-replacement8",
       "floor": 5,
       "difficulty": 3,
-      "seed": 4284277777,
+      "seed": 782149839,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "de292622",
+      "reservedAfterCommit": "6eb7376c",
       "status": "reserved-not-run"
     }
   ],
@@ -850,6 +850,30 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
       "retiredAfterCommit": "de292622"
+    },
+    {
+      "id": "floor5-difficulty2-replacement7",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 3667781457,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "de292622",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The encoded down-stair input consumed a turn but stayed on floor4; no floor5 state was produced.",
+      "retiredAfterCommit": "6eb7376c"
+    },
+    {
+      "id": "floor5-difficulty3-replacement7",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 4284277777,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "de292622",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching target floor5; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "6eb7376c"
     }
   ],
   "validationAttempts": [
@@ -993,6 +1017,20 @@
       "orderedRngDraws": 21,
       "evidence": "/tmp/cotw-clean-start-attempt7.log",
       "limitation": "Weighted route search allowed nine strata to complete all supported movement comparisons. Three higher-floor routes ended in managed death and were retired; fresh replacements are reserved before any further routing change."
+    },
+    {
+      "validatedByCommit": "6eb7376c",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 10,
+      "casesRetired": 2,
+      "retiredCaseIds": [
+        "floor5-difficulty2-replacement7",
+        "floor5-difficulty3-replacement7"
+      ],
+      "actionsCompared": 80,
+      "orderedRngDraws": 15,
+      "evidence": "/tmp/cotw-clean-start-attempt8.log",
+      "limitation": "Ten strata completed all supported movement comparisons. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before route changes."
     }
   ]
 }
