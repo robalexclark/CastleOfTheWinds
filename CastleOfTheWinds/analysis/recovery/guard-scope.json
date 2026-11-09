@@ -18,6 +18,14 @@
         "end": "    byte[] Data =>"
       },
       {
+        "start": "    internal void AdvancePlayerExpiry(ushort elapsed)",
+        "end": "    internal void RecoverNegativeAttributes()"
+      },
+      {
+        "start": "    internal short AdvanceTimedDamage(ushort pointer, ushort steps, short health)",
+        "end": "    internal (short Health, bool Suspended) AdvanceWorldEffects("
+      },
+      {
         "start": "    void DispatchQueuedTime()",
         "end": "    internal bool UsesSupportedEntityHandler("
       },
