@@ -1222,18 +1222,25 @@ public static class BurnedTownEntryStorySelfTest
         var hrungnirRecord = sessionItems.Record(hrungnir[0]);
         var hrungnirPosition = new MapPosition(hrungnirRecord[23], hrungnirRecord[22]);
         var hrungnirApproach = new MapPosition(7, 51);
+        var hrungnirStoryPages = new List<ushort>();
         WalkDungeonRoute(session, games[0], hrungnirApproach, 20, "Level20's walk to Hrungnir", allowEncounters: true);
         for (int attacks = 0; sessionItems.Records.ContainsKey(hrungnir[0]); attacks++)
         {
             if (attacks == 64) throw new InvalidDataException("Hrungnir survived64 adjacent player attacks.");
-            while (session.Snapshot().Story is { Id: 7 or 8 }) session.CloseStory();
+            while (session.Snapshot().Story is { Id: 7 or 8 } pendingPage)
+            { hrungnirStoryPages.Add(pendingPage.Id); session.CloseStory(); }
             hrungnirRecord = sessionItems.Record(hrungnir[0]);
             hrungnirPosition = new(hrungnirRecord[23], hrungnirRecord[22]);
             ushort attack = Enumerable.Range(1, 8).Select(value => (ushort)value)
                 .FirstOrDefault(value => MovementRules.GetBoundedDestination(value, Position(session), levels.World.Width, levels.World.Height, 0)?.Position == hrungnirPosition);
             Require(attack != 0, "The player could not reach Hrungnir from the recorded adjacent level20 tile.");
-            Require(session.MovePlayerInput(attack).Area == 20, "The native Hrungnir encounter left level20.");
+            var encounter = session.MovePlayerInput(attack);
+            Require(encounter.Area == 20, "The native Hrungnir encounter left level20.");
+            while (encounter.Story is { Id: 7 or 8 } pendingPage)
+            { hrungnirStoryPages.Add(pendingPage.Id); encounter = session.CloseStory(); }
         }
+        Require(hrungnirStoryPages.Contains(7) && hrungnirStoryPages.Contains(8),
+            $"The public session did not present and dismiss Hrungnir's native story pages7–8 during combat: {string.Join(',', hrungnirStoryPages)}.");
         Require(session.Snapshot().Story is { Id: 10 }, "The native Hrungnir defeat page10 was not presented.");
         Require(session.CloseStory().Story is { Id: 11 } && session.CloseStory().Story is null,
             "The native Hrungnir defeat page10–11 sequence did not close in order.");
