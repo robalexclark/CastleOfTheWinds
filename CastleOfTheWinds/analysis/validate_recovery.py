@@ -1,4 +1,4 @@
-"""Local recovery validation entry point, also usable by a future CI runner."""
+"""Local and CI recovery validation entry point."""
 import argparse
 import json
 import subprocess
