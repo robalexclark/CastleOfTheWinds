@@ -124,7 +124,7 @@
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d44d8227",
+      "lastVerifiedCommit": "f98a0971",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -250,7 +250,7 @@
         "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "dfb9fd91",
+      "lastVerifiedCommit": "f98a0971",
       "knownDivergences": [
         "The reserved 32-case custom-handler matrix passes for Glob, Gruesome Troll, Giant Bat and Manticore across RNG, player health/maximum, defense, poison resistance, difficulty, fatigue and actor health; 141 native RNG draws match. Broader scheduler-state combinations remain unresolved; the public Hrungnir story route is covered by BurnedTownEntryStorySelfTest.",
         "The native turn driver executes 1058:1628 visibility instead of returning zero; one development continuation reaches it. Other native presentation shims remain unaudited.",
