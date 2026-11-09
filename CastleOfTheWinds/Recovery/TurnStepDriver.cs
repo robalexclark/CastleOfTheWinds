@@ -247,7 +247,7 @@ internal static class TurnStepDriver
         }
     }
 
-    static object ExportState(OpeningGameSession session)
+    internal static object ExportState(OpeningGameSession session)
     {
         var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach (var pair in session.ObjectHandles) records.Add(pair.Value, session.MapObject(pair.Key).ToArray());

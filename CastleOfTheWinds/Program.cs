@@ -508,6 +508,12 @@ app.MapGet("/api/{episode:int}/resource/{index:int}", (int episode, int index) =
         _ => Results.File(data, "application/octet-stream", $"resource-{index}.bin")
     };
 });
+#if !GAME_DISTRIBUTION
+if (Environment.GetEnvironmentVariable("COTW_DEV_STEP_STATE") == "1")
+    app.MapGet("/__dev/games/{id:guid}/step-state", (HttpContext context, Guid id) =>
+        context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address) && sessions.TryGetValue(id, out var session)
+            ? Results.Json(TurnStepDriver.ExportState(session)) : Results.NotFound());
+#endif
 app.Run();
 return 0;
 

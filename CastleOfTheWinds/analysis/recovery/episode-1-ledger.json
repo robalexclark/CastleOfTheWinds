@@ -97,7 +97,8 @@
         "evidence/ghidra/player-encounter-level-up-episode-1.json.gz",
         "evidence/ghidra/player-level-up-kill-episode-1.json.gz",
         "evidence/ghidra/player-level20-story-episode-1.json.gz",
-        "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json"
+        "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json",
+        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -236,7 +237,8 @@
         "analysis/recovery/episode-1-near-wrap-sleeping-no-wake-reservation.json",
         "analysis/recovery/episode-1-near-wrap-sleeping-out-of-range-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
-        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
