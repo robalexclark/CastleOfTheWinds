@@ -110,6 +110,11 @@ public static class OpeningSessionSelfTest
                     resumed.Health == entered.Health && resumed.Mana == entered.Mana &&
                     resumed.Bag.Select(item => item.Name).SequenceEqual(entered.Bag.Select(item => item.Name)),
                 "A fresh-process save round trip did not preserve the clean-start dungeon state.");
+            if (seed == 0x10203040)
+            {
+                ExerciseCleanStartDungeonFloors(image, restored);
+                restored = OpeningGameSession.RestoreApplicationSave(image, save, seed ^ 0xa5a5a5a5);
+            }
             restored.MovePlayerInput(1);
             OpeningSnapshot returned = restored.MovePlayerInput(5);
             Require(returned is { Area: 1, X: 24, Y: 0 }, "Normal movement did not return from the first dungeon to town after reload.");
@@ -149,6 +154,85 @@ public static class OpeningSessionSelfTest
                     reloaded.Wallet == returned.Wallet && reloaded.Clock == restored.Snapshot().Clock,
                 "A fresh-process save round trip did not preserve the post-shop state.");
         }
+    }
+
+    static void ExerciseCleanStartDungeonFloors(NeImage image, OpeningGameSession session)
+    {
+        for (ushort expectedFloor = 3; expectedFloor <= 4; expectedFloor++)
+        {
+            var (route, stairAction) = FindDownStairRoute(image, session);
+            foreach (ushort action in route) session.MovePlayerInput(action);
+            OpeningSnapshot entered = session.MovePlayerInput(stairAction);
+            Require(entered.Area == expectedFloor, $"Clean-start stair route entered floor{entered.Area}, expected floor{expectedFloor}.");
+
+            uint before = entered.Clock;
+            bool advanced = false;
+            for (ushort action = 1; action <= 8 && !advanced; action++)
+            {
+                if (!session.Supports(action)) continue;
+                OpeningSnapshot turn = session.MovePlayerInput(action);
+                advanced = turn.Area == expectedFloor && turn.Clock != before;
+            }
+            Require(advanced, $"No ordinary public input completed a turn on clean-start floor{expectedFloor}.");
+        }
+    }
+
+    static (ushort[] Route, ushort StairAction) FindDownStairRoute(NeImage image, OpeningGameSession session)
+    {
+        ushort area = session.Snapshot().Area;
+        int metadata = 0x3d86 + area * 36 + 12;
+        var destinations = new Dictionary<MapPosition, ushort>();
+        for (int index = 0; index < 6; index++)
+        {
+            int offset = metadata + index * 4;
+            ushort level = session.Data[offset + 2];
+            if (level <= area) continue;
+            byte x = session.Data[offset + 1], y = session.Data[offset];
+            int cell = 0xce2 + (y * 64 + x) * 3;
+            ushort action = session.Data[cell] == 18 ? (ushort)9 : session.Data[cell] == 19 ? (ushort)10 : (ushort)0;
+            if (action != 0) destinations[new MapPosition(x, y)] = action;
+        }
+        if (destinations.Count == 0) throw new InvalidDataException($"Clean-start area{area} has no encoded down-stair connection.");
+
+        byte[] graphics = image.Data(image.Segments[20]);
+        byte[] definitions = new byte[256], categories = new byte[256];
+        for (int i = 0; i < 256; i++)
+        {
+            definitions[i] = graphics[0x10e + i * 4]; categories[i] = graphics[0x10f + i * 4];
+        }
+        short width = (short)ItemStore.Word(session.Data, 0x482), height = (short)ItemStore.Word(session.Data, 0x480);
+        MapPosition start = new(session.Snapshot().X, session.Snapshot().Y);
+        var queue = new Queue<MapPosition>(); queue.Enqueue(start);
+        var previous = new Dictionary<MapPosition, (MapPosition Parent, ushort Action)> { [start] = (start, 0) };
+        MapPosition? found = null;
+        while (queue.TryDequeue(out MapPosition current) && found is null)
+        for (ushort action = 1; action <= 8; action++)
+        {
+            MapPosition next = MovementRules.GetBoundedDestination(action, current, width, height, 0)!.Value.Position;
+            if (next == current || previous.ContainsKey(next)) continue;
+            int offset = 0xce2 + (next.Y * 64 + next.X) * 3;
+            byte index = session.Data[offset + 2]; byte[]? mapObject = index == 0 ? null : session.MapObject(index).ToArray();
+            ushort? first = mapObject is null ? null : ItemStore.Word(mapObject, 0);
+            ushort? second = mapObject is null ? null : ItemStore.Word(mapObject, 2);
+            if (first is > 0 && !destinations.ContainsKey(next)) continue;
+            PlayerStep step = PlayerStepRules.Evaluate(action, current, width, height, session.Data[offset],
+                session.Data[offset + 1], index, first, second,
+                session.Data[0xce2 + (current.Y * 64 + current.X) * 3 + 1], 0,
+                ItemStore.Word(session.Data, 0x332), ItemStore.Word(session.Data, 0xb2), definitions, categories,
+                session.Data.Slice(0x4037, 256));
+            if (step.Route != PlayerStepRoute.Commit) continue;
+            previous[next] = (current, action);
+            if (destinations.ContainsKey(next)) { found = next; break; }
+            queue.Enqueue(next);
+        }
+        if (found is not MapPosition target) throw new InvalidDataException($"No public movement route reaches a down stair from clean-start area{area}.");
+        List<ushort> route = [];
+        while (target != start)
+        {
+            var link = previous[target]; route.Add(link.Action); target = link.Parent;
+        }
+        route.Reverse();
+        return (route.ToArray(), destinations[found.Value]);
     }
 
     static ushort[] FindConnectionRoute(NeImage image, OpeningGameSession session)
