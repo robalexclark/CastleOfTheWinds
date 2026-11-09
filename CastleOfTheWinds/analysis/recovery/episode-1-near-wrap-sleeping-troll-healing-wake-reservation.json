@@ -31,7 +31,7 @@
   "policy": "Reserve the wounded sleeping Troll timer/wake branch and independent RNG seed before changing scheduler admission.",
   "validation": {
     "status": "all-gameplay-comparisons-match",
-    "validatedByCommit": "pending-implementation-commit",
+    "validatedByCommit": "79857407",
     "casesPassed": 1,
     "comparisons": 1,
     "orderedRandomDraws": 5,
