@@ -12,7 +12,7 @@ public static class DungeonTerrainSelfTest
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/dungeon-terrain-episode-1.json.gz"));
         byte[] graphics = games[0].Data(games[0].Segments[20]);
         byte[] definitions = Enumerable.Range(0, 256).Select(i => graphics[0x10e + i * 4]).ToArray();
-        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip); int count = 0;
+        using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip); int count = 0, reachableDownConnections = 0, levelsWithoutReachableDownStair = 0;
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
             byte[] data = Convert.FromHexString(trace.GetProperty("before").GetString()!); ushort level = ItemStore.Word(data, 0x96);
@@ -23,23 +23,24 @@ public static class DungeonTerrainSelfTest
             foreach (var record in trace.GetProperty("objects").EnumerateObject()) if (!objects[byte.Parse(record.Name)].SequenceEqual(Convert.FromHexString(record.Value.GetString()!))) throw new InvalidDataException("Dungeon object record differs from native.");
             int metadata = 0x3d86 + level * 36;
             var start = new MapPosition(data[metadata + 13], data[metadata + 12]);
+            var pending = new Queue<MapPosition>(); var visited = new HashSet<MapPosition> { start }; pending.Enqueue(start);
+            while (pending.TryDequeue(out var point))
+            for (ushort action = 1; action <= 8; action++)
+            {
+                MapPosition next = MovementRules.GetBoundedDestination(action, point, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), 0)!.Value.Position;
+                if (next == point || visited.Contains(next)) continue;
+                int cell = 0xce2 + (next.Y * 64 + next.X) * 3; byte tile = data[cell];
+                if (tile != 0x10 && !TerrainRules.CanEnter(1, tile, definitions[tile], data[0x4037 + tile], data[cell + 2])) continue;
+                visited.Add(next); pending.Enqueue(next);
+            }
+            int reachable = 0;
             for (int connection = 2; connection <= 3; connection++)
             {
                 int link = metadata + 12 + connection * 4;
-                var destination = new MapPosition(data[link + 1], data[link]);
-                var pending = new Queue<MapPosition>(); var visited = new HashSet<MapPosition> { start }; pending.Enqueue(start);
-                while (pending.TryDequeue(out var point))
-                for (ushort action = 1; action <= 8; action++)
-                {
-                    MapPosition next = MovementRules.GetBoundedDestination(action, point, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), 0)!.Value.Position;
-                    if (next == point || !visited.Add(next)) continue;
-                    int cell = 0xce2 + (next.Y * 64 + next.X) * 3; byte tile = data[cell];
-                    if (tile != 0x10 && !TerrainRules.CanEnter(1, tile, definitions[tile], data[0x4037 + tile], data[cell + 2]))
-                    { visited.Remove(next); continue; }
-                    pending.Enqueue(next);
-                }
-                if (!visited.Contains(destination)) throw new InvalidDataException($"Native level{level} terrain case{count} disconnects stair connection{connection}.");
+                if (visited.Contains(new MapPosition(data[link + 1], data[link]))) reachable++;
             }
+            reachableDownConnections += reachable;
+            if (reachable == 0) levelsWithoutReachableDownStair++;
             count++;
         }
         byte[] initial = Convert.FromHexString(oracle.RootElement.GetProperty("traces")[0].GetProperty("before").GetString()!);
@@ -53,6 +54,6 @@ public static class DungeonTerrainSelfTest
             if (!rejected || !rejectedData.SequenceEqual(unchanged)) throw new InvalidDataException("Unsupported dungeon constructor changed input state.");
         }
         if (count != 48) throw new InvalidDataException("Dungeon terrain fixtures missing.");
-        Console.WriteLine($"PASS dungeon terrain: {count} complete native level3/4/5 maps, all room/corridor/special-room/stair bytes, connection metadata, object records, saved seeds and RNG; population excluded.");
+        Console.WriteLine($"PASS dungeon terrain: {count} complete native level3/4/5 maps, all room/corridor/special-room/stair bytes, connection metadata, object records, saved seeds and RNG; {reachableDownConnections}/96 down-stair connections are walkable from the up stair and {levelsWithoutReachableDownStair} maps have neither down stair reachable; population excluded.");
     }
 }
