@@ -71,7 +71,7 @@
     "limitations": [
       "One species2 flag80 sleeper with two due actors; other species and actor orderings remain open."
     ],
-    "validatedByCommit": "pending-implementation-commit",
+    "validatedByCommit": "8216e693",
     "owningTest": "test_sleeping_default_actor_flag80_bypasses_wake_rng"
   },
   "limitations": [
