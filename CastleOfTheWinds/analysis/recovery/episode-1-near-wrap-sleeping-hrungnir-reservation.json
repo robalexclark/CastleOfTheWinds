@@ -63,7 +63,7 @@
     "limitations": [
       "One unique species74 record, one seed and one boulder attack path; other Hrungnir and sleeper states remain open."
     ],
-    "validatedByCommit": "pending-implementation-commit",
+    "validatedByCommit": "935352be",
     "owningTest": "test_sleeping_hrungnir_default_callbacks_match_native"
   },
   "limitations": [
