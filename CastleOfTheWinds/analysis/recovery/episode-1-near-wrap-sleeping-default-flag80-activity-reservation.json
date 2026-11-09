@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "default sleeper flag80 deterministic wake and due activity across clock wrap",
+  "reservedAfterCommit": "f69be913",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "sleeperSpecies": 2,
+    "sleeperFlags": "0x0080",
+    "sleeperNextAction": "0x00000064",
+    "dueActorIndex": 1,
+    "dueActorPosition": [
+      20,
+      18
+    ],
+    "dueActorNextAction": "0x00000064",
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x33000001",
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare the flag80 deterministic wake bypass and first due action through the wrapped scheduler stop, including all gameplay state and RNG.",
+  "policy": "Reserve a terminating replacement after the no-activity native run exceeded the harness instruction budget.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 6,
+    "draws": [
+      [
+        100,
+        83
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        100,
+        68
+      ],
+      [
+        3,
+        0
+      ]
+    ],
+    "resultClock": "0x00000066",
+    "sleeperFlags": "0x008f",
+    "sleeperNextAction": "0x00000096",
+    "messages": [
+      "The Evil Warrior hits you!",
+      "The Goblin hits you!"
+    ],
+    "limitations": [
+      "One species2 flag80 sleeper with two due actors; other species and actor orderings remain open."
+    ],
+    "validatedByCommit": "pending-implementation-commit",
+    "owningTest": "test_sleeping_default_actor_flag80_bypasses_wake_rng"
+  },
+  "limitations": [
+    "One species2 flag80 sleeper with two due actors; other species and actor orderings remain open."
+  ]
+}

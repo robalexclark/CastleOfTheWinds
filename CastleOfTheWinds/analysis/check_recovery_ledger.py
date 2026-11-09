@@ -114,6 +114,28 @@ def validate_multiple_due_creatures_reservation(reservation):
                 'Multiple-due-creature validation result is incomplete')
 
 
+def validate_default_flag80_reservations(retired, validated):
+    require(retired.get('schemaVersion') == 1 and retired.get('episode') == 1 and
+            retired.get('operation') == 'default sleeper flag80 bypasses wake roll and proceeds through wrapped due turn' and
+            retired.get('status') == 'retired' and retired.get('reservedAfterCommit') and
+            retired.get('validation', {}).get('status') == 'retired-native-instruction-budget',
+            'Invalid retired default flag80 reservation')
+    transform = validated.get('transform', {})
+    require(validated.get('schemaVersion') == 1 and validated.get('episode') == 1 and
+            validated.get('operation') == 'default sleeper flag80 deterministic wake and due activity across clock wrap' and
+            validated.get('status') == 'validated' and validated.get('reservedAfterCommit') and
+            transform.get('sleeperFlags') == '0x0080' and transform.get('stopOnActivity') is True and
+            type(transform.get('randomSeed')) is str and transform.get('elapsed') == 30,
+            'Invalid validated default flag80 reservation')
+    result = validated.get('validation', {})
+    require(result.get('status') == 'all-gameplay-comparisons-match' and result.get('casesPassed') == 1 and
+            result.get('orderedRandomDraws') == 6 and
+            result.get('draws') == [[100, 83], [6, 1], [6, 1], [6, 0], [100, 68], [3, 0]] and
+            result.get('sleeperFlags') == '0x008f' and result.get('resultClock') == '0x00000066' and
+            result.get('validatedByCommit') and result.get('owningTest'),
+            'Validated default flag80 result is incomplete')
+
+
 def validate_custom_handler_reservation(reservation):
     handlers = {'glob': 10, 'gruesome-troll': 96, 'giant-bat': 96, 'manticore': 25}
     cases = reservation.get('cases', [])
@@ -796,6 +818,9 @@ def main(write=False):
     validate_effect_1_7_equipment_reservation(effect_1_7_reservation)
     custom_turn_conditions = json.loads((ROOT / 'analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json').read_text())
     validate_custom_turn_conditions_reservation(custom_turn_conditions)
+    default_flag80_retired = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-default-flag80-reservation.json').read_text())
+    default_flag80_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-default-flag80-activity-reservation.json').read_text())
+    validate_default_flag80_reservations(default_flag80_retired, default_flag80_reservation)
     trap_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-trap-poison-scheduler-held-out-reservation.json').read_text())
     validate_trap_poison_reservation(trap_poison_reservation)
     melee_poison_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json').read_text())
@@ -819,6 +844,7 @@ def main(write=False):
     reserved_corpora.append([case['seed'] for case in clock_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in calendar_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in custom_turn_conditions['cases']])
+    reserved_corpora.append([int(default_flag80_reservation['transform']['randomSeed'], 16)])
     require(all(set(seeds).isdisjoint(case['seed'] for case in custom_due_reservation['cases']) for seeds in reserved_corpora),
             'Custom due-gating held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
@@ -836,6 +862,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in calendar_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in custom_due_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in custom_turn_conditions['cases']], sources)
+    validate_reserved_literals([int(default_flag80_reservation['transform']['randomSeed'], 16)], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

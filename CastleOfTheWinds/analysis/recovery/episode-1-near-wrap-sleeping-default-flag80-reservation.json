@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "default sleeper flag80 bypasses wake roll and proceeds through wrapped due turn",
+  "reservedAfterCommit": "f69be913",
+  "status": "retired",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "sleeperSpecies": 2,
+    "sleeperFlags": "0x0080",
+    "sleeperNextAction": "0x00000064",
+    "dueActorIndex": 1,
+    "dueActorPosition": [
+      20,
+      18
+    ],
+    "dueActorNextAction": "0x00000064",
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x33000000",
+    "elapsed": 30,
+    "stopOnActivity": false
+  },
+  "coverageTarget": "Compare flag80 deterministic wake without RNG, its later due default action, second due actor ordering and complete native state across rollover.",
+  "policy": "Reserve the default handler's flag80 wake bypass before testing the scheduler branch.",
+  "validation": {
+    "status": "retired-native-instruction-budget",
+    "limitation": "Native stop=false run exceeded the Unicorn instruction budget before returning; no result was used to tune code."
+  },
+  "limitations": [
+    "Retired before implementation or validation because the native unbounded scheduler run exceeded its instruction budget."
+  ]
+}
