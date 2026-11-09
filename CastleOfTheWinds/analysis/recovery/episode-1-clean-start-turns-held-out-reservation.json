@@ -128,30 +128,30 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty2-replacement9",
+      "id": "floor4-difficulty2-replacement10",
       "floor": 4,
       "difficulty": 2,
-      "seed": 48526956,
+      "seed": 3498260860,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "09aebcf5",
+      "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement9",
+      "id": "floor5-difficulty2-replacement10",
       "floor": 5,
       "difficulty": 2,
-      "seed": 2078811034,
+      "seed": 3331852613,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "09aebcf5",
+      "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement9",
+      "id": "floor5-difficulty3-replacement10",
       "floor": 5,
       "difficulty": 3,
-      "seed": 1243948383,
+      "seed": 2546020639,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "09aebcf5",
+      "reservedAfterCommit": "c0127af4",
       "status": "reserved-not-run"
     }
   ],
@@ -970,6 +970,42 @@
       "outcome": "retired-route-finder-failure",
       "detail": "Weighted clean-start route search reported no route from floor3 to its encoded down stair; no native movement comparison completed.",
       "retiredAfterCommit": "09aebcf5"
+    },
+    {
+      "id": "floor4-difficulty2-replacement9",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 48526956,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor5-difficulty2-replacement9",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 2078811034,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
+    },
+    {
+      "id": "floor5-difficulty3-replacement9",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 1243948383,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed for this route.",
+      "retiredAfterCommit": "c0127af4"
     }
   ],
   "validationAttempts": [
@@ -1147,6 +1183,21 @@
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-attempt9.log",
       "limitation": "Eight cases reported no route on floor3 despite successful prior weighted-route strata. They were retired before route-search diagnosis; four other strata completed comparisons."
+    },
+    {
+      "validatedByCommit": "c0127af4",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 9,
+      "casesRetired": 3,
+      "retiredCaseIds": [
+        "floor4-difficulty2-replacement9",
+        "floor5-difficulty2-replacement9",
+        "floor5-difficulty3-replacement9"
+      ],
+      "actionsCompared": 72,
+      "orderedRngDraws": 36,
+      "evidence": "/tmp/cotw-clean-start-attempt10.log",
+      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes died before their targets and were retired; fresh replacements were reserved before further changes."
     }
   ]
 }
