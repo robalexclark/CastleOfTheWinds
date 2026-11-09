@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "sleeping Manticore with wake-suppression bit skips wake RNG before a due roster Goblin acts",
   "reservedAfterCommit": "909edd57",
-  "status": "reserved-awaiting-validation",
+  "status": "validated",
   "baseEvidence": "evidence/ghidra/entity-manticore-episode-1.json.gz",
   "baseTraceIndex": 0,
   "baseStateSha256": "0588238bfc7bc1f471aa161a101403ff1e9c92d72b4afcdee91f0bb72bb99ea2",
@@ -48,7 +48,9 @@
     ],
     "limitations": [
       "One adjacent, in-range and visible Manticore with bit0x0200 set before a due Goblin; RNG-eligible Manticore wake states and other custom sleepers remain open."
-    ]
+    ],
+    "validatedByCommit": "03f1a28f",
+    "owningTest": "test_sleeping_manticore_wake_suppression_before_due_roster_actor"
   },
   "limitations": [
     "One adjacent, in-range and visible Manticore no-wake state with a due Goblin ending the scheduler pass; RNG-eligible Manticore wake and other custom sleepers remain open."
