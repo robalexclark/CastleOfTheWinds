@@ -249,7 +249,7 @@ if not route_checked:
     state=request(prefix)['state']
     connectivity=stair_connectivity.get(state['area'])
     if state['deathReason']:
-        outcome='expected native death: '+state['deathReason']
+        outcome='observed public-session death (native comparison not performed): '+state['deathReason']
     elif connectivity is not None and connectivity['reachable']==0:
         outcome='expected unreachable map under the terrain-only stair BFS'
     else:
