@@ -247,12 +247,16 @@ public static class OpeningSessionSelfTest
     static void CheckCleanStartClockDeterminism(NeImage image)
     {
         var firstClock = new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
-        var secondClock = new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));
-        OpeningGameSession Create(TimeProvider clock)
+        var secondClock = new FixedClock(new DateTimeOffset(2026, 11, 9, 23, 58, 41, TimeSpan.Zero));
+        OpeningGameSession Create(TimeProvider wallClock)
         {
-            var session = new OpeningGameSession(image, [62, 55, 60, 53], randomSeed: 0x13579bdf, timeProvider: clock);
+            DateTimeOffset wallNow = wallClock.GetUtcNow();
+            var cleanStartClock = CleanStartClock();
+            var session = new OpeningGameSession(image, [62, 55, 60, 53], randomSeed: 0x13579bdf, timeProvider: cleanStartClock);
             var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
             levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+            Require(wallNow == wallClock.GetUtcNow() && cleanStartClock is FixedClock pinned && pinned.Reads > 0,
+                "The clean-start builder did not pin generation to its fixed clock instead of the caller's wall clock.");
             return session;
         }
         var first = Create(firstClock); var second = Create(secondClock);
