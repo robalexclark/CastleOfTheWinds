@@ -42,6 +42,7 @@
         "analysis/recovery/episode-1-near-wrap-thief-reservation.json",
         "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-near-wrap-troll-healing-reservation-v2.json",
+        "analysis/recovery/episode-1-near-wrap-sleeping-wake-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
@@ -92,7 +93,8 @@
         "A reserved pre-target near-wrap Glob state compares the awake no-due callback and successive due callbacks through scheduler completion, with full state and30 ordered RNG draws matching. It covers one species36 state only; other Glob states and custom handlers remain unverified.",
         "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open.",
         "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
-        "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. This validates one timer sequence; low-word timer rollover and broader Troll states remain open."
+        "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. This validates one timer sequence; low-word timer rollover and broader Troll states remain open.",
+        "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. Sleeping actors that do not wake on that callback remain guarded."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "dfb9fd91",
@@ -170,6 +172,7 @@
         "analysis/recovery/episode-1-near-wrap-thief-reservation.json",
         "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-near-wrap-troll-healing-reservation-v2.json",
+        "analysis/recovery/episode-1-near-wrap-sleeping-wake-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
@@ -205,6 +208,7 @@
         "A reserved awake Thief pre-target near-wrap case matches the no-due callback and subsequent adjacent theft, including complete gameplay state, inventory records, messages and three ordered RNG draws. Other Thief states and other custom handlers remain open.",
         "A reserved awake Manticore pre-target near-wrap case matches tailspikes, gameplay records, messages and12 RNG draws. Only DS:4142, the native display latch, is excluded; other Manticore states and custom handlers remain open.",
         "A reserved wounded Gruesome Troll pre-target near-wrap case matches periodic timer arming, two health recoveries, due attack, complete actor state and three ordered RNG draws. One timer sequence is covered; timer low-word rollover and other Troll states remain open.",
+        "A reserved default species2 actor starts asleep, wakes on the first wrapped callback, and continues through a due turn. Full gameplay state and five ordered RNG draws match; sleepers that remain asleep and other wake configurations remain open.",
         "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state."
       ]
     },

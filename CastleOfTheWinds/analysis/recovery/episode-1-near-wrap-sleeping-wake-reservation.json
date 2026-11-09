@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping default creature wake and due turn during pre-target clock wrap",
+  "reservedAfterCommit": "c50b2fa9",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "firstActorAwake": false,
+    "firstActorNextAction": "0x00000064",
+    "otherActorsAwake": true,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [20, 19],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare the sleeping actor's native wake roll on the wrapped first tick, event-stepped due action, and all other actor no-due behavior against native gameplay state and ordered RNG.",
+  "policy": "Do not tune creature wake or attack behavior from this state. Retire and reserve a replacement before changing code if native and managed diverge.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "validatedByCommit": "c50b2fa9",
+    "comparisons": 1,
+    "randomDraws": 5,
+    "observedClock": "0x66",
+    "limitations": [
+      "One species2 wake-on-first-tick state; sleeping actors that stay asleep and other wake configurations remain unverified."
+    ]
+  },
+  "limitations": [
+    "One default species2 wake state with three awake actors held not due; custom sleeping handlers, failed wake rolls and varied actor rosters remain open."
+  ]
+}

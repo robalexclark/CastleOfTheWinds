@@ -2941,6 +2941,38 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x66)
         print('PASS reserved Troll near-wrap periodic healing and due attack: full state and RNG match.')
 
+    def test_sleeping_default_actor_wakes_on_first_pre_target_wrap_step(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-wake-reservation.json').read_text())
+        traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
+        trace = traces[reservation['baseTraceIndex']]
+        state = dict(trace['before']); canonical = json.dumps(state, sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), reservation['baseStateSha256'])
+        state['records'] = dict(state['records']); data = bytearray.fromhex(state['data'])
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]; roster = bytearray.fromhex(state['records'][str(registry)])
+        count = struct.unpack_from('<H', roster)[0]
+        actor_ids = [struct.unpack_from('<H', roster, 4 + index * 2)[0] for index in range(count)]
+        for index, actor_id in enumerate(actor_ids):
+            actor = bytearray.fromhex(state['records'][str(actor_id)])
+            if index == 0:
+                actor[10] &= 0xfe
+                struct.pack_into('<I', actor, 14, int(reservation['transform']['firstActorNextAction'], 16))
+            else:
+                actor[10] |= 1
+                struct.pack_into('<I', actor, 14, int(reservation['transform']['otherActorsNextAction'], 16))
+            state['records'][str(actor_id)] = actor.hex()
+        struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
+        data[0x4eb6] = 1; state['data'] = data.hex()
+        native, _ = self.compare(dict(state=state, input=dict(
+            elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
+        first = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
+        self.assertEqual(len(native['randomDraws']), 5)
+        self.assertTrue(first[10] & 1)
+        self.assertEqual(struct.unpack_from('<I', first, 14)[0], 0x96)
+        self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['data']), 0x3cfa)[0], 0x66)
+        print('PASS reserved sleeping default actor wakes at wrapped tick and continues through due action.')
+
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):
             for delta, flags in ((0, 0), (1, 1), (0x7fff, 2), (0x8000, 4),
