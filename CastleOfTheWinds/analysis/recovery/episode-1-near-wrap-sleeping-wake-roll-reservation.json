@@ -26,7 +26,7 @@
   "policy": "Reserve this separate RNG-eligible wake-roll branch before changing near-wrap continuation.",
   "validation": {
     "status": "all-gameplay-comparisons-match",
-    "validatedByCommit": "pending",
+    "validatedByCommit": "6da13dc9",
     "casesPassed": 1,
     "comparisons": 1,
     "orderedRandomDraws": 6,
