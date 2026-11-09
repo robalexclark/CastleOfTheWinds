@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "sleeping Thief executes its recovered native wake gate on wrapped scheduler callbacks",
   "reservedAfterCommit": "ab89a73b",
-  "status": "reserved-awaiting-validation",
+  "status": "validated",
   "baseEvidence": "evidence/ghidra/entity-thief-handler-episode-1.json.gz",
   "baseTraceIndex": 1,
   "baseStateSha256": "357177ca6a8f1474b6d6f621b82dbb32cc0e7f793b7e35fa8b3183cd0f4646a0",
@@ -52,7 +52,9 @@
     "actorNextAction": "0x00000034",
     "limitations": [
       "One seed and one source inventory state; other wake sequences, cooldowns, escape branches and custom sleepers remain open."
-    ]
+    ],
+    "validatedByCommit": "fee2a42a",
+    "owningTest": "test_sleeping_thief_rng_wake_callbacks_match_native"
   },
   "limitations": [
     "One seed and one source inventory state; other wake sequences, cooldowns, escape branches and custom sleepers remain open."
