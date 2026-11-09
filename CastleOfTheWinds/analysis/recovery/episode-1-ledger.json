@@ -43,6 +43,7 @@
         "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-near-wrap-troll-healing-reservation-v2.json",
         "analysis/recovery/episode-1-near-wrap-sleeping-wake-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-sleeping-no-wake-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
@@ -86,7 +87,7 @@
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued actions restored from the save record by 10b0:107a, beyond merchant-return directions1-8 and delayed-time action0x39; recover the reachable save-restored action values and their native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
-        "1058:0bbf near-wrap continuation for sleeping actors. All awake creature handlers are event-stepped using actor deadlines plus the Gruesome Troll healing deadline; sleeping records remain guarded.",
+        "1058:0bbf near-wrap continuation for sleeping actors whose0874 wake gate may draw RNG, and custom sleeping handlers. Default-handler sleepers with the native0x0200 wake-suppression flag now event-step and synchronize next-action at actor events and target. The no-activity full-loop case exceeds native harness budget; wake-roll branches and custom sleepers remain guarded.",
         "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
         "1040:0f6b cursor-target semantics for queued player door actions0x0b/0x16: the public command supplies semantic coordinates, but saved cursor-target continuation and full map-object/category combinations for close-door remain unverified.",
         "1058:0bbf nonterminating near-wrap target when the target is 0xffffffff and the 50-unit progression has even parity; the native loop cannot reach its stop condition. The managed path refuses atomically when no actor deadline can terminate it.",
@@ -94,7 +95,7 @@
         "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open.",
         "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
         "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
-        "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. Sleeping actors that do not wake on that callback remain guarded."
+        "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c88e679b",
@@ -173,6 +174,7 @@
         "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-near-wrap-troll-healing-reservation-v2.json",
         "analysis/recovery/episode-1-near-wrap-sleeping-wake-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-sleeping-no-wake-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],

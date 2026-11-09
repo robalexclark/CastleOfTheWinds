@@ -5,13 +5,14 @@ public sealed class ScheduledEntity(ushort id, uint nextAction)
     public ushort Id { get; } = id;
     public uint NextAction = nextAction;
     public uint? PeriodicDeadline;
+    public bool SynchronizesDeadlineWhileSleeping;
 }
 
 public sealed class SchedulerTurnState
 {
     public uint Clock;
     public byte Phase, ActivityByte;
-    public bool EntityStoragePresent, StableAwakeInactiveHandlers;
+    public bool EntityStoragePresent, StableEventSteppingHandlers;
     public List<ScheduledEntity> Entities { get; } = [];
 }
 
@@ -30,7 +31,7 @@ public static class SchedulerTurnRules
         bool crossesWrapBeforeTarget = state.EntityStoragePresent && stopOnActivity && elapsed != 0 &&
             (ulong)state.Clock + elapsed <= uint.MaxValue && (ulong)state.Clock + 50 > uint.MaxValue;
         if (crossesWrapBeforeTarget && !(nearbyStableWhenNoEntities && state.Entities.Count == 0) &&
-            !state.StableAwakeInactiveHandlers && !atomicCallbacks)
+            !state.StableEventSteppingHandlers && !atomicCallbacks)
             throw new NotSupportedException("Native actor-present near-wrap stepping before the target is not recovered."); // recovery-guard: e1-calendar
         if (elapsed == 0) return new(0, 0, true, true);
         uint target = unchecked(state.Clock + elapsed);
@@ -71,16 +72,17 @@ public static class SchedulerTurnRules
                 if (finished) break;
                 activity |= nearby();
                 if ((stopOnActivity && activity != 0) || state.Clock >= target) finished = true;
-                else if (crossesWrapBeforeTarget && state.StableAwakeInactiveHandlers)
+                else if (crossesWrapBeforeTarget && state.StableEventSteppingHandlers)
                 {
                     ulong stopStep = FirstStepAtLeast(state.Clock, target);
                     ulong dueStep = state.Entities.Select(entity =>
                     {
-                        ulong actorStep = entity.NextAction < target
+                        ulong actorStep = !entity.SynchronizesDeadlineWhileSleeping && entity.NextAction < target
                             ? FirstStepAtLeast(state.Clock, entity.NextAction + 1u) : ulong.MaxValue;
                         ulong periodicStep = entity.PeriodicDeadline is uint deadline && deadline <= target
                             ? FirstStepAtLeast(state.Clock, deadline) : ulong.MaxValue;
-                        return Math.Min(actorStep, periodicStep);
+                        ulong syncStep = entity.SynchronizesDeadlineWhileSleeping ? stopStep : ulong.MaxValue;
+                        return Math.Min(Math.Min(actorStep, periodicStep), syncStep);
                     }).DefaultIfEmpty(ulong.MaxValue).Min();
                     if (dueStep != ulong.MaxValue && (stopStep == ulong.MaxValue || dueStep <= stopStep))
                     {

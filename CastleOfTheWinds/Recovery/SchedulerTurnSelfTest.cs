@@ -58,6 +58,7 @@ public static class SchedulerTurnSelfTest
         CheckNearWrapNoDueDefaults();
         CheckNearWrapDueDeadline();
         CheckPeriodicDeadline();
+        CheckSleepingDeadlineSynchronization();
         CheckNearWrapClockOrbit();
         CheckInactiveHandlerEligibility(games[0]);
         Console.WriteLine("PASS episode-one scheduler entity loop: 4,096 native-derived cases and active/inactive/empty-registry wrap paths.");
@@ -93,7 +94,7 @@ public static class SchedulerTurnSelfTest
     static void CheckNearWrapNoDueDefaults()
     {
         const uint target = 0xffffffee;
-        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableEventSteppingHandlers = true };
         state.Entities.Add(new(1, target));
         int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
         var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, _ => { actorCalls++; return 0; },
@@ -104,7 +105,7 @@ public static class SchedulerTurnSelfTest
     }
     static void CheckNearWrapDueDeadline()
     {
-        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableEventSteppingHandlers = true };
         state.Entities.Add(new(1, 100));
         int actorCalls = 0, nearbyCalls = 0, refreshCalls = 0;
         var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
@@ -123,7 +124,7 @@ public static class SchedulerTurnSelfTest
                 WorldScheduler.NextTrollHealingDeadline(65500, 65502) == 131050 && WorldScheduler.NextTrollHealingDeadline(2, 65534) is null &&
                 WorldScheduler.NextTrollHealingDeadline(3, 65534) == 917503,
             "Troll healing deadlines must follow the reachable low-word clock orbit, including parity limits.");
-        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableAwakeInactiveHandlers = true };
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableEventSteppingHandlers = true };
         state.Entities.Add(new(1, 100)); List<uint> clocks = [];
         var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
         {
@@ -144,6 +145,30 @@ public static class SchedulerTurnSelfTest
                 SchedulerTurnRules.FirstStepAtLeast(2, uint.MaxValue) == ulong.MaxValue &&
                 SchedulerTurnRules.FirstStepAtLeast(3, uint.MaxValue) != ulong.MaxValue,
             "Near-wrap modulo stepping must find the first reachable target tick and detect the unreachable parity case.");
+    }
+    static void CheckSleepingDeadlineSynchronization()
+    {
+        var state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableEventSteppingHandlers = true };
+        state.Entities.Add(new(1, 100) { SynchronizesDeadlineWhileSleeping = true });
+        state.Entities.Add(new(2, 100)); List<uint> sleepingCallbacks = [];
+        var result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
+        {
+            if (entity.Id == 1) { sleepingCallbacks.Add(state.Clock); entity.NextAction = state.Clock; }
+            return entity.Id == 2 && state.Clock == 102 ? (ushort)1 : (ushort)0;
+        }, () => 0, () => { });
+        Require(result.Activity == 1 && state.Clock == 102 && state.Entities[0].NextAction == 102 &&
+                sleepingCallbacks.SequenceEqual(new uint[] { 2, 102 }),
+            "Wake-suppressed sleepers must synchronize at the first relevant actor event.");
+
+        state = new SchedulerTurnState { Clock = 0xffffffd0, EntityStoragePresent = true, StableEventSteppingHandlers = true };
+        state.Entities.Add(new(1, uint.MaxValue) { SynchronizesDeadlineWhileSleeping = true }); sleepingCallbacks.Clear();
+        result = SchedulerTurnRules.AdvanceEntities(state, 30, true, entity =>
+        {
+            sleepingCallbacks.Add(state.Clock); entity.NextAction = state.Clock; return 0;
+        }, () => 0, () => { });
+        Require(result.Activity == 0 && state.Clock == 0x00000fee && state.Entities[0].NextAction == 0x00000fee &&
+                sleepingCallbacks.SequenceEqual(new uint[] { 2, 0xffffffee }),
+            $"Wake-suppressed sleeper target sync differs: result={result.Activity}, clock={state.Clock:x8}, next={state.Entities[0].NextAction:x8}, callbacks={string.Join(',', sleepingCallbacks.Select(value => value.ToString("x8")))}.");
     }
     static void CheckInactiveHandlerEligibility(NeImage image)
     {

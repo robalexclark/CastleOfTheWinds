@@ -35,7 +35,11 @@ internal static class WorldScheduler
         ushort spawn = Word(0x3d88 + Word(0x96) * 36);
         var turn = new SchedulerTurnState { Clock = ItemStore.Read32(data, 0x3cfa), Phase = data[0x4eb6], EntityStoragePresent = Word(0x4eba) != 0 };
         var entities = new Dictionary<ushort, ScheduledEntity>();
-        var stableHandlerByEntity = new Dictionary<ushort, (byte Species, bool Safe)>();
+        var stableHandlerByEntity = new Dictionary<ushort, (byte Species, bool Safe, bool Default)>();
+        var defaultHandlerBySpecies = new Dictionary<byte, bool>();
+        // Native0874's flags&0x201 gate skips its random wake roll when bit9 is set.
+        bool IsStableSleepingDefault(byte[] raw, bool isDefault) => (raw[10] & 1) == 0 &&
+            (ItemStore.Word(raw, 10) & 0x200) != 0 && isDefault;
         if (turn.EntityStoragePresent)
         {
             byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
@@ -50,15 +54,20 @@ internal static class WorldScheduler
             foreach (var pair in entities)
             {
                 byte species = items.Record(pair.Key)[1];
-                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasEventSteppingHandler(world.Image, species)));
+                if (!defaultHandlerBySpecies.TryGetValue(species, out bool isDefault))
+                    defaultHandlerBySpecies.Add(species, isDefault = EntityDataRecovery.UsesDefaultHandler(world.Image, species));
+                stableHandlerByEntity.Add(pair.Key, (species,
+                    EntityDataRecovery.HasEventSteppingHandler(world.Image, species), isDefault));
+                pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingDefault(items.Record(pair.Key), isDefault);
             }
-            turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
+            turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
         }
-        bool InactiveCallbacksAreStable() => turn.Entities.All(entity =>
+        bool CallbacksCanBeFastForwarded() => turn.Entities.All(entity =>
         {
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
-            return (raw[10] & 1) != 0 && raw[1] == handler.Species && handler.Safe;
+            return raw[1] == handler.Species &&
+                (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingDefault(raw, handler.Default));
         });
         static uint? TrollHealingDeadline(byte[] entity, uint clock)
         {
@@ -100,10 +109,11 @@ internal static class WorldScheduler
             {
                 entity.NextAction = ItemStore.Read32(updated, 14);
                 entity.PeriodicDeadline = TrollHealingDeadline(updated, turn.Clock);
+                entity.SynchronizesDeadlineWhileSleeping = IsStableSleepingDefault(updated, stableHandlerByEntity[entity.Id].Default);
             }
-            else entity.PeriodicDeadline = null;
+            else { entity.PeriodicDeadline = null; entity.SynchronizesDeadlineWhileSleeping = false; }
             turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
-            turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
+            turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
             return activity ? (ushort)1 : (ushort)0;
         }
         ushort Nearby()

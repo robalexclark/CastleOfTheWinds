@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping default actor wake suppression and scheduler clock synchronization during pre-target wrap",
+  "reservedAfterCommit": "b6f6fd8b",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "firstActorAwake": false,
+    "firstActorNextAction": "0x00000064",
+    "firstActorNoWakeFlag": "0x0200",
+    "otherActorsAwake": true,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      29,
+      5
+    ],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true,
+    "dueActorIndex": 1,
+    "dueActorNextAction": "0x00000064",
+    "dueActorPosition": [
+      29,
+      4
+    ],
+    "playerCellSeen": true
+  },
+  "coverageTarget": "Compare the wake-suppressed sleeper callback synchronization at each event-stepped tick before a due adjacent Goblin acts at clock102, including RNG and roster order.",
+  "policy": "Reserve this distinct flag-suppressed wake branch before implementation; do not tune wake logic from the result.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "validatedByCommit": "pending",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 2,
+    "resultClock": "0x00000066",
+    "sleepingActorFlags": "0x020e",
+    "sleepingActorNextAction": "0x00000066",
+    "dueActorNextAction": "0x00000096",
+    "messages": [
+      "The Goblin hits you!"
+    ],
+    "limitations": [
+      "Native differential covers final state at clock102 after due Goblin activity; native intermediate no-op callbacks are elided by managed event stepping.",
+      "Native no-activity full-loop run exceeds the harness instruction budget.",
+      "One default-species flag-suppressed branch only; failed random wake rolls and custom sleeping handlers remain unverified."
+    ]
+  },
+  "limitations": [
+    "One default-species flag-suppressed branch before a due Goblin attack; no-activity completion and custom sleeping handlers remain unverified."
+  ]
+}
