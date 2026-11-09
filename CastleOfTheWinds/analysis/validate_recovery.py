@@ -35,6 +35,12 @@ def main():
                 env = dict(os.environ, COTW_SKIP_FROZEN_CLEAN_START='1')
                 code = subprocess.run([str(native_python), str(ROOT / 'analysis/test_turn_driver.py')],
                                       timeout=remaining, cwd=ROOT, env=env).returncode
+                if code == 0 and args.suite == 'all':
+                    remaining = budget - (time.monotonic() - started)
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired('public save restart', budget)
+                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_public_save_restart.py')],
+                                          timeout=remaining, cwd=ROOT).returncode
     except subprocess.TimeoutExpired:
         timed_out = True
         print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)

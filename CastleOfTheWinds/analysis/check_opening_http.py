@@ -100,7 +100,7 @@ reopened=request('/api/games/'+merchant_id+'/move',{'action':7});assert len(reop
 request('/api/games/'+merchant_id+'/merchant/close',{})
 # Sales and gear must preserve ownership and reject stale handles atomically.
 def merchant_with_purchases():
-    game=request('/api/games',{'attributes':[45]*4,'female':False})
+    game=request('/api/games',{'attributes':[45]*4,'female':False,'startingSpell':5})
     prefix='/api/games/'+game['id']
     for action in (6,7,7): state=request(prefix+'/move',{'action':action})
     for _ in range(3): state=request(prefix+'/merchant/buy',{'handle':state['merchant']['stock'][0]['handle']})

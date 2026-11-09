@@ -26,7 +26,7 @@ jobs:
       - name: Install native differential dependency
         run: |
           python -m venv analysis/venv
-          analysis/venv/bin/python -m pip install unicorn==2.1.4
+          analysis/venv/bin/python -m pip install unicorn==2.1.4 pillow==13.0.0
       - name: Enforce default-suite runtime budget
         run: python analysis/validate_recovery.py --suite default
       - name: Run full Release and held-out differential suites

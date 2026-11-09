@@ -1,0 +1,134 @@
+"""Check a public Episode I save across an application-process restart."""
+import json
+import os
+import runpy
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DLL = ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'
+SOURCE = ROOT.parent / 'castwind'
+
+
+def port():
+    with socket.socket() as listener:
+        listener.bind(('127.0.0.1', 0))
+        return listener.getsockname()[1]
+
+
+def start_server():
+    address = f'http://127.0.0.1:{port()}'
+    environment = os.environ | {'CASTLE_HTTP_URL': address, 'Logging__LogLevel__Default': 'Warning'}
+    process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
+                               env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if process.poll() is not None:
+            raise RuntimeError(f'HTTP server exited with status {process.returncode}')
+        try:
+            request(address, '/api/episodes')
+            return process, address
+        except (OSError, RuntimeError):
+            time.sleep(0.1)
+    process.terminate()
+    process.wait(timeout=5)
+    raise TimeoutError('HTTP server did not become ready')
+
+
+def request(base, path, body=None, content_type='application/json', binary_response=False):
+    data = body
+    if content_type == 'application/json' and body is not None:
+        data = json.dumps(body).encode()
+    headers = {'Content-Type': content_type} if data is not None else {}
+    req = urllib.request.Request(base + path, data=data, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            payload = response.read()
+            return payload if binary_response else json.loads(payload)
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f'{path} returned HTTP {error.code}: {error.read()[:300]!r}') from error
+
+
+def stop_server(process):
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+def cache_levels(save):
+    offset = struct.unpack_from('<H', save, 28)[0]
+    return {level for level in range(22) if struct.unpack_from('<I', save, offset + level * 4)[0]}
+
+
+def effect(save):
+    state = struct.unpack_from('<H', save, 12)[0]
+    return struct.unpack_from('<5H', save, state + 64)
+
+
+def story_flags(save):
+    marker = save.find(b'COTWCS01')
+    if marker < 0:
+        raise AssertionError('Managed save continuation block is missing')
+    return save[marker + 12]
+
+
+first_process = second_process = None
+try:
+    first_process, first_base = start_server()
+    os.environ['CASTLE_HTTP_BASE'] = first_base
+    public = runpy.run_path(str(ROOT / 'analysis/check_opening_http.py'))
+    prefix = public['prefix']
+    before = request(first_base, prefix)['state']
+    assert before['area'] == 2 and before['bag'] and any(gear['handle'] for gear in before['equipment'])
+    scene_before = request(first_base, prefix + '/scene')['scene']
+
+    started = request(first_base, prefix + '/spells/cast', {'index': 5})
+    animation = started['casting']
+    assert animation and animation['spellIndex'] == 5 and animation['phase'] == 'animation'
+    time.sleep(1.05)
+    after_cast = request(first_base, prefix + '/spells/frame',
+                         {'castId': animation['id'], 'sequence': animation['sequence']})
+    assert after_cast['casting'] is None and after_cast['message'] == 'You feel protected!'
+    saved_state = after_cast
+
+    save = request(first_base, prefix + '/save', binary_response=True)
+finally:
+    if first_process is not None:
+        stop_server(first_process)
+
+assert len(save) > 128 and effect(save)[0] > 0 and effect(save)[1:3] == (3, 0xfffa)
+flags_before = story_flags(save)
+cached_before = cache_levels(save)
+assert {0, 1, 2}.issubset(cached_before), cached_before
+
+second_process, second_base = start_server()
+loaded = request(second_base, '/api/games/load', save, 'application/octet-stream')
+loaded_prefix = '/api/games/' + loaded['id']
+after = request(second_base, loaded_prefix)['state']
+assert after['area'] == saved_state['area'] and (after['x'], after['y']) == (saved_state['x'], saved_state['y'])
+for key in ('clock', 'health', 'maximumHealth', 'mana', 'maximumMana', 'level', 'wallet', 'bank', 'attributes', 'female'):
+    assert after[key] == saved_state[key], (key, saved_state[key], after[key])
+assert [(item['name'], item['price']) for item in after['bag']] == [(item['name'], item['price']) for item in saved_state['bag']]
+assert [(gear['slot'], gear['name']) for gear in after['equipment']] == [(gear['slot'], gear['name']) for gear in saved_state['equipment']]
+scene_after = request(second_base, loaded_prefix + '/scene')['scene']
+assert scene_after['width'] == scene_before['width'] and scene_after['height'] == scene_before['height']
+assert scene_after['cells'] == scene_before['cells']
+
+save_after = request(second_base, loaded_prefix + '/save', binary_response=True)
+assert effect(save_after) == effect(save) and story_flags(save_after) == flags_before
+assert cache_levels(save_after) >= cached_before
+print(json.dumps({'result': 'PASS fresh-process public Episode I save/load', 'area': after['area'],
+                  'position': [after['x'], after['y']], 'cachedLevels': sorted(cached_before),
+                  'inventoryItems': len(after['bag']), 'equippedItems': sum(gear['handle'] != 0 for gear in after['equipment']),
+                  'shieldRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after),
+                  'sceneCellsMatched': len(scene_after['cells'])}))
+stop_server(second_process)
+
