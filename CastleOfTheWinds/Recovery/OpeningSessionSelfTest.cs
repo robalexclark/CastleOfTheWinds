@@ -18,6 +18,7 @@ public static class OpeningSessionSelfTest
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
+        CheckQueuedStairDispatch(games[0]);
         CheckAlternateMovementInputs(games[0]);
         CheckKnownWaterPotion(games[0]);
         EndingRefusalRestoresState(games[0]);
@@ -80,7 +81,35 @@ public static class OpeningSessionSelfTest
         CheckImmediateEquipmentCallbacks(games[0]);
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
-        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; one clean-start session descends through floors3-5 and completes an ordinary turn on each using public movement/combat inputs; native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+        Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; one clean-start session descends through floors3-5 and completes an ordinary turn on each using public movement/combat inputs; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+
+    static void CheckQueuedStairDispatch(NeImage image)
+    {
+        OpeningGameSession CreateAtDownStair()
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678,
+                timeProvider: new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero)));
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+            levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
+            int link = 0x3d86 + 3 * 36 + 12 + 2 * 4;
+            session.Data[0x4d1c] = session.Data[0x4d1e] = session.Data[link];
+            session.Data[0x4d1d] = session.Data[0x4d1f] = session.Data[link + 1];
+            session.Data[0x4eb6] = 1;
+            return session;
+        }
+
+        var direct = CreateAtDownStair(); var queued = CreateAtDownStair();
+        OpeningSnapshot expected = direct.Move(10), actual = queued.RunQueuedMovement(10);
+        Require(expected.Area == 4 && actual.Area == expected.Area && actual.X == expected.X && actual.Y == expected.Y &&
+                actual.Clock == expected.Clock && actual.Message == expected.Message && direct.Data.SequenceEqual(queued.Data),
+            "Queued action10 did not use the shared down-stair transition.");
+        Require(direct.ItemRecords.Count == queued.ItemRecords.Count && direct.ItemRecords.All(pair =>
+                queued.ItemRecords.TryGetValue(pair.Key, out var record) && pair.Value.SequenceEqual(record)) &&
+                direct.ObjectHandles.Count == queued.ObjectHandles.Count && direct.ObjectHandles.All(pair =>
+                    queued.ObjectHandles.TryGetValue(pair.Key, out ushort handle) && handle == pair.Value &&
+                    direct.MapObject(pair.Key).SequenceEqual(queued.MapObject(pair.Key))),
+            "Queued action10 stair transition changed the logical heap differently from direct movement.");
     }
 
     static void CheckCleanStartDungeonRoundTrip(NeImage image)

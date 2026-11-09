@@ -1452,7 +1452,7 @@ internal sealed class LevelWorld
 
     internal void QueueMovement(ushort action)
     {
-        if (action is not (>= 1 and <= 8 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
+        if (action is not (>= 1 and <= 10 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
         if (Word(0x32c) != 0) throw new InvalidOperationException("A queued action is already pending.");
         ItemStore.Put(Data, 0x32c, action);
         DispatchQueuedTime();
@@ -1544,7 +1544,7 @@ internal sealed class LevelWorld
                 ApplyDoorAction(action, target);
                 continue;
             }
-            if (Word(0x32c) is >= 1 and <= 8 or >= 43 and <= 50)
+            if (Word(0x32c) is >= 1 and <= 10 or >= 43 and <= 50)
             {
                 ushort action = Word(0x32c);
                 if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar
