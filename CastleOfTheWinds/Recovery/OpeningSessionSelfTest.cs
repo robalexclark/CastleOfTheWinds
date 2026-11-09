@@ -290,14 +290,17 @@ public static class OpeningSessionSelfTest
         }
         short width = (short)ItemStore.Word(session.Data, 0x482), height = (short)ItemStore.Word(session.Data, 0x480);
         MapPosition start = new(session.Snapshot().X, session.Snapshot().Y);
-        var queue = new Queue<MapPosition>(); queue.Enqueue(start);
+        var queue = new PriorityQueue<MapPosition, int>(); queue.Enqueue(start, 0);
         var previous = new Dictionary<MapPosition, (MapPosition Parent, ushort Action)> { [start] = (start, 0) };
+        var costs = new Dictionary<MapPosition, int> { [start] = 0 };
         MapPosition? found = null;
-        while (queue.TryDequeue(out MapPosition current) && found is null)
+        while (queue.TryDequeue(out MapPosition current, out int cost))
+        {
+        if (destinations.ContainsKey(current)) { found = current; break; }
         for (ushort action = 1; action <= 8; action++)
         {
             MapPosition next = MovementRules.GetBoundedDestination(action, current, width, height, 0)!.Value.Position;
-            if (next == current || previous.ContainsKey(next)) continue;
+            if (next == current) continue;
             int offset = 0xce2 + (next.Y * 64 + next.X) * 3;
             byte index = session.Data[offset + 2]; byte[]? mapObject = index == 0 ? null : session.MapObject(index).ToArray();
             ushort? first = mapObject is null ? null : ItemStore.Word(mapObject, 0);
@@ -309,9 +312,12 @@ public static class OpeningSessionSelfTest
                 session.Data.Slice(0x4037, 256));
             bool openableDoor = session.Data[offset] == 0x10 && first.GetValueOrDefault() == 0;
             if (!destinations.ContainsKey(next) && step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter) && !openableDoor) continue;
+            int nextCost = cost + 1 + (step.Route == PlayerStepRoute.Encounter ? 1000 : 0);
+            if (costs.TryGetValue(next, out int knownCost) && knownCost <= nextCost) continue;
+            costs[next] = nextCost;
             previous[next] = (current, action);
-            if (destinations.ContainsKey(next)) { found = next; break; }
-            queue.Enqueue(next);
+            queue.Enqueue(next, nextCost);
+        }
         }
         if (found is not MapPosition target) throw new InvalidDataException($"No public movement route reaches a down stair from clean-start area{area}.");
         List<ushort> route = [];
