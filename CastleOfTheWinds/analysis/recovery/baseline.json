@@ -1,17 +1,20 @@
 {
-  "commit": "d3d78d18a9ff4dc9345387e5b9120390924bbd01",
-  "tag": "baseline-20261108.6",
+  "commit": "15500d1b31cc29bef333344973a8e568994bdf69",
+  "tag": "baseline-20261109",
   "configuration": "Release",
   "warnings": 0,
   "errors": 0,
   "suiteExitCode": 0,
   "passGroups": 232,
-  "nativeDriverTests": 146,
-  "wallClockSeconds": 460.5,
-  "suiteCommand": "python3 analysis/validate_recovery.py --suite all",
+  "nativeDriverTests": 166,
+  "recoveryGateTests": 37,
+  "effectDispatchTests": 3,
+  "wallClockSeconds": 475.15,
+  "suiteBudgetElapsedSeconds": 465.95,
+  "suiteCommand": "analysis/venv/bin/python analysis/validate_recovery.py --suite all",
   "defaultSuitePassGroups": 230,
-  "defaultSuiteSeconds": 61.979,
-  "defaultSuiteBudgetSeconds": 90,
+  "defaultSuiteSeconds": 70.51,
+  "defaultSuiteBudgetSeconds": 90.06,
   "productionAudit": {
     "syntacticAdmissionEvidenceCandidateLines": 5295,
     "productionRefusalStatements": 1037,
@@ -19,5 +22,5 @@
     "guardInventoryScope": "analysis/recovery/guard-scope.json",
     "ratchetScope": "mechanical no-growth candidate inventory; full semantic admission and guard audit remains incomplete"
   },
-  "note": "Release validation passed 232 managed groups and 146 native differential tests in 460.5 seconds, within the 566.3-second all-suite budget; Release build had 0 warnings and 0 errors. The separately measured default suite passed 230 groups in 61.979 seconds, within the 90-second budget. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior."
+  "note": "Canonical Release validation passed 37 recovery-gate tests, 3 effect-dispatch tests, 232 managed groups and 166 native turn-driver tests in 475.15 seconds wall clock; the validator's budgeted suite interval was 465.95 seconds. Both are under the 593.94-second all-suite budget. Release build had 0 warnings and 0 errors. The separately measured default suite passed 230 groups in 70.51 seconds, within the 90.06-second budget. This validates existing regressions and reserved prepared-start turns, not clean-start campaign behavior. The semantic production-admission and complete guard audits remain incomplete."
 }

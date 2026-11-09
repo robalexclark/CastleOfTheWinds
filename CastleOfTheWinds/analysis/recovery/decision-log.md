@@ -8,7 +8,7 @@
 # 2026-11-08 — approved general-behavior recovery revision
 
 - The approved scope is Episode I first, then Episode II; implementation starts with the Episode I common turn pipeline and the held-out differential gate.
-- Phase-zero baseline: commit `d3d78d18a9ff4dc9345387e5b9120390924bbd01`, tag `baseline-20261108.6`, Release build 0 warnings/errors, canonical `all` validation 232 managed groups + 146 native differential tests/460.5s, `default` 230 groups/61.979s. Budgets remain 566.3s for `all` and 90s for `default`.
+- Phase-zero baseline refresh: checkpoint `15500d1b31cc29bef333344973a8e568994bdf69`, tag `baseline-20261109`; canonical Release validation passed 37 recovery-gate tests, 3 effect-dispatch tests, 232 managed groups and 166 native turn-driver tests in 475.15s wall clock (465.95s budgeted suite interval). Release build had 0 warnings/errors. The separately measured `default` suite passed 230 groups in 70.51s. The 5295-candidate admission inventory and semantic guard audit remain incomplete, so Phase 0 has not exited.
 - Existing test categories and ledger schema are active. Existing captures are frozen regressions; no new evidence generation was used for the baseline.
 - Admission audit starting point: 5295 syntactic production candidates and 1037 refusal statements. The current ratchet is mechanical and incomplete; counts do not mean 5295 distinct gameplay admissions.
 - The calendar entry `e1-calendar` remains unresolved at native near-wrap continuation with actor records; guards stay until callback behavior and long-loop equivalence are proven.

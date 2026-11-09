@@ -4,10 +4,10 @@
     "contract": 78.5,
     "regression": 78.5,
     "evidence": 492,
-    "all": 566.3
+    "all": 593.94
   },
-  "defaultBaselineSeconds": 60.869,
-  "fullBaselineSeconds": 453.036,
+  "defaultBaselineSeconds": 70.51,
+  "fullBaselineSeconds": 475.15,
   "headroomPercent": 25,
-  "notes": "Default suite measured on 2026-11-08 at commit 50db2d0: 60.869 seconds (230 groups), within the 90.06-second limit; Release build had 0 warnings and 0 errors. Full Release validation measured at baseline-20261108.5 (commit 01ef2d7): 453.036 seconds, 232 managed self-test groups plus 138 native differential tests; the 566.3-second limit provides 25% headroom."
+  "notes": "Baseline checkpoint baseline-20261109 (commit 15500d1b31cc29bef333344973a8e568994bdf69), measured 2026-11-09. The canonical validator's budgeted suite interval was 465.95 seconds; outer wall clock including 37 recovery-gate tests, 3 effect-dispatch tests and Release build was 475.15 seconds. Release build had 0 warnings and 0 errors. Default: 230 groups in 70.51 seconds, under the 90.06-second budget. Limits provide at least 25% headroom."
 }
