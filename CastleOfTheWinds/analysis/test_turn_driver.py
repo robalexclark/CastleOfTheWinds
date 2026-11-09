@@ -2971,6 +2971,18 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
         print('PASS reserved sleeping Giant Bat wakes, takes its due bite, then follows its flit gate with native RNG order.')
 
+    def test_sleeping_giant_bat_blocked_sight_callbacks_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-bat-blocked-sight-reservation.json').read_text())
+        native, actor_id = self.compare_sleeping_custom_handler(reservation, 54)
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(native['randomDraws'], [])
+        self.assertEqual(struct.unpack_from('<H', after, 10)[0], 0x000e)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x0fee)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x0fee)
+        self.assertEqual(native['messages'], [])
+        print('PASS reserved sleeping Giant Bat blocked-sight callback matches native clock rebase without wake RNG.')
+
     def test_sleeping_troll_healing_and_wake_callbacks_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-troll-healing-wake-reservation.json').read_text())
         native, actor_id = self.compare_sleeping_custom_handler(reservation, 17)
@@ -3223,6 +3235,11 @@ class TurnDriverTest(unittest.TestCase):
         if 'randomSeed' in reservation['transform']:
             struct.pack_into('<I', data, 0x4eb2, int(reservation['transform']['randomSeed'], 16))
         data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        if reservation['transform'].get('blockSight'):
+            actor_x, actor_y = actor[23], actor[22]
+            player_x, player_y = reservation['transform']['playerPosition']
+            for x in range(actor_x + 1, player_x):
+                data[0xce2 + (player_y * 64 + x) * 3] = 0
         struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
         player_cell = 0xce3 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
         if reservation['transform']['playerCellSeen']:

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping Giant Bat blocked-sight near-wrap callbacks suppress wake RNG and synchronize its deadline",
+  "reservedAfterCommit": "81d8c247",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/entity-giant-bat-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "112d839d49197bae2db9fb10f0da444a9837aaae65d90c2afc109968e1894724",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      22,
+      19
+    ],
+    "blockSight": true,
+    "nearbyRadius": 0,
+    "randomSeed": "0x20005b1b",
+    "elapsed": 30,
+    "stopOnActivity": false
+  },
+  "coverageTarget": "Compare blocked-sight sleeper callbacks over rollover, including exact RNG suppression and actor deadline synchronization, against native.",
+  "policy": "Reserve a blocked-sight custom sleeper scheduler input before implementing its differential test.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 0,
+    "draws": [],
+    "resultClock": "0x00000fee",
+    "actorFlags": "0x000e",
+    "actorNextAction": "0x00000fee",
+    "messages": [],
+    "limitations": [
+      "One Giant Bat source state and one blocked-sight geometry; other ranges, terrain blockers and wake branches remain open."
+    ],
+    "validatedByCommit": "pending-implementation-commit",
+    "owningTest": "test_sleeping_giant_bat_blocked_sight_callbacks_match_native"
+  },
+  "limitations": [
+    "One Giant Bat source state and one blocked-sight geometry; other ranges, terrain blockers and wake branches remain open."
+  ]
+}

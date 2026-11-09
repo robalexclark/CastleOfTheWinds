@@ -35,3 +35,4 @@
 - 2026-11-09: Enabled sleeping Giant Bat callbacks across clock wrap. One reserved seed fails wake at clock2, succeeds at52, and matches the subsequent attack/flit RNG path, messages, actor state and all six draws. Other Bat combinations and Troll sleepers remain open.
 
 - 2026-11-09: Enabled sleeping Gruesome Troll callbacks on the every-50-unit path. The reserved wounded Troll arms its heal timer at the first wrapped callback, heals before failing/succeeding the next wake gate, then attacks; full state, messages and five ordered draws match native. Timer-edge and other Troll combinations remain open.
+- 2026-11-09: Reserved a blocked-sight sleeping Giant Bat near-wrap state before validation. Native and managed agree on zero wake RNG draws, unchanged sleeping flags, actor deadline and clock rebased to0x00000fee; broader terrain/range and no-activity-loop combinations remain open.
