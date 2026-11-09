@@ -89,7 +89,11 @@
         "analysis/recovery/episode-1-near-wrap-sleeping-default-flag80-reservation.json",
         "analysis/recovery/episode-1-near-wrap-sleeping-default-flag80-activity-reservation.json",
         "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.asm",
-        "evidence/ghidra/episode-1-entity-actions/1058_11ae-FUN_1058_11ae.asm"
+        "evidence/ghidra/episode-1-entity-actions/1058_11ae-FUN_1058_11ae.asm",
+        "analysis/check_player_step.py",
+        "analysis/check_player_movement.py",
+        "evidence/ghidra/player-step-oracle-episode-1.json",
+        "evidence/ghidra/player-movement-oracle-episode-1.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -153,7 +157,8 @@
         "Native action0x18 (1040:0aee) is a direct cursor action, not a DS:032c queued action. Managed behavior follows that separate route; it toggles open/closed doors, refuses the player tile, blocks actor-occupied tiles, ignores tile contents, and leaves DS:032c untouched. Native/managed open-door behavior now matches across all 256 terrain bytes and categories. Saved cursor-target continuation and exhaustive close/toggle map-object combinations remain open.",
         "Near-wrap stepping uses the modulo-2^32 50-unit clock orbit for awake default, Giant Bat, Hrungnir, Glob, Thief, Manticore, Troll and default sleepers whose native wake gate cannot draw RNG; RNG-eligible default sleepers run every 50-unit callback until they wake, cause activity or reach target. Reserved sleeping wake, wake-suppression, out-of-range and fail-then-success cases match native gameplay state, records, messages and ordered RNG. Extended failure sequences, blocked-sight scheduler differentials, other custom-handler combinations and native no-activity full-loop behavior remain open.",
         "An even clock plus the native 50-unit increment preserves even parity; with target0xffffffff no scheduler tick can satisfy the native unsigned stop comparison. Managed execution now identifies the nonterminating no-actor-deadline case and atomically refuses it. Inputs with actor deadlines are still stepped to those opportunities before refusal.",
-        "Native1038:04a4 routes queued codes0x2b-0x32 through1040:0000; its1058:11ae direction decoder maps them to the same eight adjacent steps as public inputs1-8. OpeningGameSession and the queued dispatcher now share that mapping; a regression compares all eight public input pairs. Other saved queue codes and native differential coverage of this callback remain open."
+        "Native1038:04a4 routes queued codes0x2b-0x32 through1040:0000; its1058:11ae direction decoder maps them to the same eight adjacent steps as public inputs1-8. OpeningGameSession and the queued dispatcher now share that mapping; a regression compares all eight public input pairs. Other saved queue codes and native differential coverage of this callback remain open.",
+        "Branch movement-alt-keypad-alias: expanded the deterministic native PlayerStep and PlayerMovement oracles to select both action ranges1-8 and43-50. The 8,192-case step oracle matches its prior native digest across 132 and256 tile values, showing identical movement decisions; the commit-level movement oracle digest updates because the queued UI invalidation request preserves the native action code. The public session pair regression still checks all eight state-equivalent actions. This does not execute the full1038:04a4 queued callback and leaves that native differential open."
       ]
     },
     {

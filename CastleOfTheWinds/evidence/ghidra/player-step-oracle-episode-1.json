@@ -7,6 +7,7 @@
   "limitations": [
     "Original adjacency, dispatcher bounds, door/occupant, terrain and running helpers execute through five in-memory far-call segment relocations.",
     "Only redraw is shimmed; input UI mode0098 zero. Stops before position commit or encounter; no scheduler/world observation/UI execution.",
-    "Raw tiles0..255, normalized positions/dimensions; no stairs actions or episode-two equivalence."
+    "Raw tiles0..255, normalized positions/dimensions; no stairs actions or episode-two equivalence.",
+    "Added alias inputs43..50 from native1058:11ae direction decoding."
   ]
 }

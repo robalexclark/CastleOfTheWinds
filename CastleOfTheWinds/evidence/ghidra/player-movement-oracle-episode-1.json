@@ -1,12 +1,13 @@
 {
   "cases": 8192,
-  "resultsSha256": "c0e58b3cab4ed39ee85ccdaa1f0d5572d70f9ce1bf090ee13a63affdce6a7878",
+  "resultsSha256": "6f9aea454021dfded0939f3d477c8cc49fdbcba8cba5bd7111bf6ce530d97d75",
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
   "codeSha256": "8e1d90f1f7fa9339135b638e694b6a55641cfafdd4e8d14ec0a30a081c5a6c4c",
   "encoding": "Exact LCG generator in script; current y,x,previous y,x bytes, destination cell3bytes,repeat uint16,event count uint16,ordered event kind byte + two uint16 args",
   "limitations": [
     "Original adjacency, dispatcher bounds, door/occupant, terrain and running helpers execute through eleven in-memory far-call segment relocations (dispatcher, time scalers and arithmetic helpers).",
     "Rendering/inspection/collection/scheduler boundaries logged; input UI mode0098 zero. Original position/view and time arithmetic execute with full-map view. No active occupants. Observation, pickup, rendering and scheduling are logged, not executed.",
-    "Raw tiles0..131, normalized positions/dimensions; no stairs actions or episode-two equivalence."
+    "Raw tiles0..131, normalized positions/dimensions; no stairs actions or episode-two equivalence.",
+    "Added alias inputs43..50 from native1058:11ae direction decoding; this harness does not test the full queued callback dispatcher."
   ]
 }

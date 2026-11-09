@@ -22,7 +22,7 @@ public static class PlayerMovementSelfTest
         for (int test = 0; test < 8192; test++)
         {
             short width = (short)(1 + Rand(64)), height = (short)(1 + Rand(64));
-            var origin = new MapPosition((short)Rand(width), (short)Rand(height)); ushort action = (ushort)(1 + Rand(8));
+            var origin = new MapPosition((short)Rand(width), (short)Rand(height)); int direction = Rand(16); ushort action = (ushort)(direction < 8 ? direction + 1 : direction + 35);
             byte terrain = (byte)Rand(132), flags = (byte)Rand(256), originFlags = (byte)Rand(256);
             ushort repeat = repeats[Rand(3)], mode = (ushort)Rand(2), option = (ushort)Rand(2);
             ushort? occupant = occupants[Rand(2)]; ushort second = (ushort)Rand(65536); dynamic[terrain] = (byte)Rand(256);
@@ -44,7 +44,7 @@ public static class PlayerMovementSelfTest
                 BinaryPrimitives.WriteUInt16LittleEndian(output[3..], request.Second); hash.AppendData(output[..5]);
             }
         }
-        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "c0e58b3cab4ed39ee85ccdaa1f0d5572d70f9ce1bf090ee13a63affdce6a7878", "Combined player movement requests differ from native execution.");
+        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "6f9aea454021dfded0939f3d477c8cc49fdbcba8cba5bd7111bf6ce530d97d75", "Combined player movement requests differ from native execution.");
         Console.WriteLine("PASS episode-one player movement: 8,192 native decision/position/time/request-order integration cases.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

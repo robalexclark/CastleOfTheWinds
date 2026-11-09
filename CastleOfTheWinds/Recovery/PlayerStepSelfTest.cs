@@ -27,7 +27,7 @@ public static class PlayerStepSelfTest
         for (int test = 0; test < 8192; test++)
         {
             short width = (short)(1 + Rand(64)), height = (short)(1 + Rand(64));
-            var origin = new MapPosition((short)Rand(width), (short)Rand(height)); ushort action = (ushort)(1 + Rand(8));
+            var origin = new MapPosition((short)Rand(width), (short)Rand(height)); int direction = Rand(16); ushort action = (ushort)(direction < 8 ? direction + 1 : direction + 35);
             byte terrain = (byte)Rand(tileCount), flags = (byte)Rand(256), originFlags = (byte)Rand(256);
             ushort repeat = repeats[Rand(3)], mode = (ushort)Rand(2), option = (ushort)Rand(2);
             ushort? occupant = occupants[Rand(4)]; ushort second = (ushort)Rand(65536); dynamic[terrain] = (byte)Rand(256);
