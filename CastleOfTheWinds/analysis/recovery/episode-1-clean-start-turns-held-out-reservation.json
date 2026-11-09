@@ -110,46 +110,46 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty0-replacement12",
+      "id": "floor5-difficulty0-replacement13",
       "floor": 5,
       "difficulty": 0,
-      "seed": 1314838951,
+      "seed": 2512029947,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty1-replacement12",
+      "id": "floor5-difficulty1-replacement13",
       "floor": 5,
       "difficulty": 1,
-      "seed": 2656067249,
+      "seed": 24051003,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty1-replacement12",
+      "id": "floor4-difficulty1-replacement13",
       "floor": 4,
       "difficulty": 1,
-      "seed": 1271608799,
+      "seed": 1371759588,
       "build": "clean-physical-b",
       "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement12",
+      "id": "floor5-difficulty2-replacement13",
       "floor": 5,
       "difficulty": 2,
-      "seed": 2391424638,
+      "seed": 3006538887,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement12",
+      "id": "floor5-difficulty3-replacement13",
       "floor": 5,
       "difficulty": 3,
-      "seed": 375979916,
+      "seed": 2271602741,
       "build": "clean-balanced-c",
       "reservedAfterCommit": "7749205a",
       "status": "reserved-not-run"
@@ -1102,6 +1102,66 @@
       "outcome": "retired-route-finder-failure",
       "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
       "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty0-replacement12",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 1314838951,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty1-replacement12",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 2656067249,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor4-difficulty1-replacement12",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 1271608799,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty2-replacement12",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 2391424638,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty3-replacement12",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 375979916,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "7749205a"
     }
   ],
   "validationAttempts": [
@@ -1326,6 +1386,23 @@
       "orderedRngDraws": 9,
       "evidence": "/tmp/cotw-clean-start-attempt11.log",
       "limitation": "Seven strata completed comparisons. Five route/stair failures show the generated-floor traversal harness is not reliable enough to establish the full held-out turn gate; replacements are reserved before any architecture changes."
+    },
+    {
+      "validatedByCommit": "d1451703",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 7,
+      "casesRetired": 5,
+      "retiredCaseIds": [
+        "floor5-difficulty0-replacement12",
+        "floor5-difficulty1-replacement12",
+        "floor4-difficulty1-replacement12",
+        "floor5-difficulty2-replacement12",
+        "floor5-difficulty3-replacement12"
+      ],
+      "actionsCompared": 56,
+      "orderedRngDraws": 9,
+      "evidence": "/tmp/cotw-clean-start-attempt11.log",
+      "limitation": "Seven strata completed comparisons. Five route/stair failures mean the generated-floor traversal harness cannot establish the complete held-out turn gate; replacements are reserved before architecture changes."
     }
   ]
 }
