@@ -269,14 +269,15 @@ else:
                             if (obj['state'][2] or obj['state'][3]) and not (obj['state'][0] or obj['state'][1])]
                 inspected=0
                 for point in candidates:
-                    path=route_to(prefix,point,width=64,height=64,allow_doors=True)
-                    if path is None: continue
-                    for action in path:
-                        state=request(prefix+'/move',{'action':action})
-                        if state['deathReason']:
-                            print('INCOMPLETE level6 item inspection: death before item tile '+str(point)+': '+state['deathReason'])
+                    approached=approach_target(prefix,point,64,64,6)
+                    if approached is None:
+                        failed=request(prefix)['state']
+                        if failed['deathReason']:
+                            print('INCOMPLETE level6 item inspection: death before item tile '+str(point)+': '+failed['deathReason'])
                             sys.exit(0)
-                        if state['area']!=6: raise AssertionError(('Level6 item inspection left the floor',point,state['area']))
+                        if failed['area']!=6: raise AssertionError(('Level6 item inspection left the floor',point,failed['area']))
+                        continue
+                    state,_,_=approached
                     state=request(prefix)['state']
                     if (state['x'],state['y'])!=point: raise AssertionError(('HTTP route did not reach inspected item tile',point,(state['x'],state['y'])))
                     inspected+=1
