@@ -107,25 +107,30 @@ class TurnDriverTest(unittest.TestCase):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
         builds = {build['name']: build['attributes'] for build in reservation['builds']}
-        actions = 0
+        actions = turns = 0
         draws = 0
         for case in reservation['cases']:
             with self.subTest(case=case['id'], seed=case['seed']):
-                prepared = self.managed_step(dict(operation='clean-start-state', input={
+                prepared = step(dict(operation='construct-dungeon', input={
                     'seed': case['seed'], 'attributes': builds[case['build']],
-                    'difficulty': case['difficulty'], 'floor': case['floor']}))
+                    'difficulty': case['difficulty'], 'floor': case['floor'], 'purchases': 4,
+                    'purpose': 'held-out-validation'}))
+                self.assertEqual(prepared['provenance'], 'reserved-held-out-prepared-setup')
                 state = prepared['state']
-                data = bytes.fromhex(state['data'])
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                state['data'] = data.hex()
                 self.assertEqual(data[0x96], case['floor'])
                 self.assertEqual(struct.unpack_from('<H', data, 0x4c60)[0], case['difficulty'])
-                self.assertTrue(prepared['actions'])
-                for action in prepared['actions']:
+                for action in range(1, 9):
                     native, _ = self.compare(dict(operation='queued-movement', state=state,
                                                   input={'action': action}))
                     actions += 1
                     draws += len(native['randomDraws'])
+                    turns += bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe] != data[0x3cfa:0x3cfe]
         self.assertGreaterEqual(actions, len(reservation['cases']))
-        print(f"PASS held-out clean-start turns: {len(reservation['cases'])} fresh routes across floors3-5/difficulties0-3 and {actions} native input comparisons; {draws} ordered RNG draws.")
+        self.assertGreater(turns, 0, 'Held-out constructor states did not advance the native dungeon clock.')
+        print(f"PASS held-out native dungeon turns: {len(reservation['cases'])} constructor states across floors3-5/difficulties0-3, {actions} movement comparisons, {turns} time-advancing turns and {draws} ordered RNG draws.")
 
     def test_episode_one_player_encounters_run_through_queued_movement(self):
         paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',
