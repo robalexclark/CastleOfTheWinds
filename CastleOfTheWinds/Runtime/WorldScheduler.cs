@@ -49,7 +49,7 @@ internal static class WorldScheduler
             foreach (var pair in entities)
             {
                 byte species = items.Record(pair.Key)[1];
-                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasInactiveTurnHandler(world.Image, species)));
+                stableHandlerByEntity.Add(pair.Key, (species, EntityDataRecovery.HasStableNoDueTurnHandler(world.Image, species)));
             }
             turn.StableAwakeInactiveHandlers = InactiveCallbacksAreStable();
         }

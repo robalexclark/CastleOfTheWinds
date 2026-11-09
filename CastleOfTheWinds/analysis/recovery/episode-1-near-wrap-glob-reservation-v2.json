@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "custom Glob turn callback at a due deadline across modulo clock rollover",
+  "reservedAfterCommit": "fa2a3f0",
+  "status": "reserved",
+  "baseEvidence": "evidence/ghidra/entity-glob-handler-episode-1.json.gz",
+  "baseTraceIndex": 4,
+  "baseStateSha256": "6376c9a9add51369dddc130aae8c9b1454a461a2ec64a3a691d204b9f01d4a51",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": true,
+    "playerPosition": [0, 0],
+    "elapsed": 306,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Native and managed state/input interface must match Glob callback behavior across wrapped clocks2,52 and102, including gameplay bytes, logical records, messages and ordered RNG draws.",
+  "policy": "Do not use this state to tune Glob gameplay. If native and managed behavior diverges, retire the reservation and reserve a replacement before changing the rule.",
+  "limitations": [
+    "One Glob state and one due deadline; this does not establish behavior for other Glob states or other custom handlers."
+  ]
+}

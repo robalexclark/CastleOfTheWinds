@@ -131,6 +131,10 @@ public static class SchedulerTurnSelfTest
             Require(EntityDataRecovery.HasInactiveTurnHandler(image, species), $"Recovered inactive species{species} turn handler was excluded from safe fast-forwarding.");
         foreach (byte species in new byte[] { 0, 17, 36, 55 })
             Require(!EntityDataRecovery.HasInactiveTurnHandler(image, species), $"Custom species{species} handler was incorrectly admitted to safe fast-forwarding.");
+        Require(EntityDataRecovery.HasStableNoDueTurnHandler(image, 17) &&
+                !EntityDataRecovery.HasStableNoDueTurnHandler(image, 36) &&
+                !EntityDataRecovery.HasStableNoDueTurnHandler(image, 55),
+            "Only native-verified custom no-due handlers may be admitted to near-wrap fast-forwarding.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

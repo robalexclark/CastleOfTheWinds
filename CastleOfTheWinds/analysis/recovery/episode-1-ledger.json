@@ -37,6 +37,7 @@
         "analysis/recovery/episode-1-clock-rebase-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-glob-reservation-v2.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
@@ -80,7 +81,7 @@
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued actions restored from the save record by 10b0:107a, beyond merchant-return directions1-8 and delayed-time action0x39; recover the reachable save-restored action values and their native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
-        "1058:0bbf near-wrap continuation when a callback may wake or mutate during an inactive tick, or uses a handler without a proven no-due path. Awake default, Giant Bat and Hrungnir handlers are event-stepped at the first native tick after each deadline; sleeping records and other custom handlers remain guarded.",
+        "1058:0bbf near-wrap continuation for sleeping actors and handlers without a proven no-due path. Awake default, Giant Bat, Hrungnir and Glob handlers are event-stepped at the first native tick after each deadline; remaining custom handlers stay guarded.",
         "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
         "1040:0f6b cursor-target semantics for queued player door actions0x0b/0x16: the public command supplies semantic coordinates, but saved cursor-target continuation and full map-object/category combinations for close-door remain unverified.",
         "1058:0bbf nonterminating near-wrap target when the target is 0xffffffff and the 50-unit progression has even parity; the native loop cannot reach its stop condition. The managed path refuses atomically when no actor deadline can terminate it."
@@ -156,6 +157,7 @@
         "analysis/recovery/episode-1-custom-turn-condition-held-out-reservation.json",
         "analysis/recovery/episode-1-manticore-viewport-bypass-held-out-reservation.json",
         "analysis/recovery/episode-1-calendar-rollover-due-actor-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-glob-reservation-v2.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
@@ -186,6 +188,7 @@
         "A four-case held-out Gruesome Troll timer boundary matrix matches native across zero-timer arming, an unsigned future deadline, and due healing on both sides of low-word rollover. Ten ordered RNG draws and complete gameplay/heap state match. The player action advances clock FFF0 to FFF1 before the timer is armed, yielding deadline 0005; the broader custom-handler matrix remains open.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
         "A new reserved16-case state-input matrix matches native for sleeping/awake, adjacent/ranged and clear/blocked sight branches across all four custom handlers, with40 ordered RNG draws. Other due deadlines, multiple actors, clock rollover and unique Hrungnir story presentation remain unresolved.",
+        "A reserved Glob near-wrap case matches native at wrapped clocks2 and52 and its due clock102, including complete gameplay state, logical records, messages and RNG. It proves one Glob no-due interval and due callback only; other Glob states, other custom handlers and arbitrary clock/deadline combinations remain open.",
         "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state."
       ]
     },
