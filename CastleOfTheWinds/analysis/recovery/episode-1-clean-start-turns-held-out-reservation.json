@@ -1585,7 +1585,7 @@
     "limitation": "This validates queued ordinary movement from isolated native floor states only. No actor RNG was drawn; clean-start route reachability and actor/scheduler branches remain separate gates."
   },
   "validation": {
-    "validatedByCommit": "66776c8f",
+    "validatedByCommit": "fab14e09",
     "action": "frozen-12-run-once",
     "casesPassed": 12,
     "actionsCompared": 96,

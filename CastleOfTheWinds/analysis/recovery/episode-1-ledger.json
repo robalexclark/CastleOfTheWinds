@@ -3,37 +3,6 @@
   "episode": 1,
   "entries": [
     {
-      "id": "e1-managed-save-continuation",
-      "nativeSegment": "10b0",
-      "nativeAddress": "0ba6",
-      "routine": "Managed continuation fields in native skipped save block",
-      "entryPoints": [
-        "10b0:01fe save writer",
-        "10b0:0ba6 save loader"
-      ],
-      "callers": [
-        "OpeningGameSession.EncodeApplicationSave",
-        "OpeningGameSession.RestoreApplicationSave"
-      ],
-      "status": "general",
-      "dependencies": [],
-      "evidenceReferences": [
-        "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
-        "Recovery/ApplicationSaveSelfTest.cs",
-        "Runtime/NativeApplicationSavePrefix.cs",
-        "Runtime/NativeApplicationSaveReader.cs"
-      ],
-      "owningTests": [
-        "ApplicationSaveSelfTest"
-      ],
-      "missingOperations": [],
-      "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "6ad23c54",
-      "knownDivergences": [
-        "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified."
-      ]
-    },
-    {
       "id": "e1-calendar",
       "nativeSegment": "1058",
       "nativeAddress": "0bb0",
@@ -6310,6 +6279,37 @@
       "knownDivergences": [
         "Level7 constructor records both town links, but their source cells are ordinary floor with no active map object. Native movement assembly demonstrates that ordinary walking does not trigger connection lookup there; 1050:0494 loader behavior alone does not establish an activation path.",
         "Episode I public campaign flow remains incomplete. The known named integration gap is still the unrecovered native activation for level7 town-return connection entries2/3 at terrain3 cells (22,10)/(22,11); movement dispatcher native routine 1040:0000 only checks connection links after stair actions on terrain0x12/0x13. Do not admit the transition or remove its guard without recovering the activating native command/event/effect and town-cache transition."
+      ]
+    },
+    {
+      "id": "e1-managed-save-continuation",
+      "nativeSegment": "10b0",
+      "nativeAddress": "0ba6",
+      "routine": "Managed continuation fields in native skipped save block",
+      "entryPoints": [
+        "10b0:01fe save writer",
+        "10b0:0ba6 save loader"
+      ],
+      "callers": [
+        "OpeningGameSession.EncodeApplicationSave",
+        "OpeningGameSession.RestoreApplicationSave"
+      ],
+      "status": "general",
+      "dependencies": [],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-startup-inputs/10b0_0ba6-FUN_10b0_0ba6.asm",
+        "Recovery/ApplicationSaveSelfTest.cs",
+        "Runtime/NativeApplicationSavePrefix.cs",
+        "Runtime/NativeApplicationSaveReader.cs"
+      ],
+      "owningTests": [
+        "ApplicationSaveSelfTest"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "6ad23c54",
+      "knownDivergences": [
+        "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified."
       ]
     }
   ]
