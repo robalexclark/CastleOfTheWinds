@@ -66,7 +66,8 @@ def validate_clean_start_turns_reservation(reservation):
     retired_seeds = [case.get('seed') for case in retired]
     require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in retired_seeds) and
             len(set(retired_seeds)) == len(retired_seeds) and set(seeds).isdisjoint(retired_seeds) and
-            all(case.get('outcome') in ('retired-managed-death-before-target', 'retired-gameplay-message-mismatch') and
+            all(case.get('outcome') in ('retired-managed-death-before-target', 'retired-gameplay-message-mismatch',
+                                        'retired-step-driver-message-mismatch', 'retired-route-finder-failure') and
                 case.get('retiredAfterCommit') and case.get('build') in {build['name'] for build in builds}
                 for case in retired), 'Invalid or reused retired clean-start case')
     require(reservation.get('comparison') == ['player', 'map', 'actors', 'inventory', 'effects', 'clock',
@@ -77,14 +78,19 @@ def validate_clean_start_turns_reservation(reservation):
         require(result.get('validatedByCommit') and result.get('casesPassed') == len(cases) and
                 result.get('actionsCompared', 0) > 0 and result.get('randomDraws') is not None,
                 'Clean-start validation result is incomplete')
-    if 'validationAttempt' in reservation:
-        attempt = reservation['validationAttempt']
+    attempts = reservation.get('validationAttempts', [])
+    retired_ids = {case['id'] for case in retired}
+    attempted_retirements = set()
+    for attempt in attempts:
+        ids = set(attempt.get('retiredCaseIds', []))
         require(attempt.get('validatedByCommit') and attempt.get('outcome') == 'partial-with-retirements' and
                 attempt.get('casesMatched') + attempt.get('casesRetired') == 12 and
-                attempt.get('casesRetired') == len(retired) and
-                attempt.get('actionsCompared', 0) > 0 and attempt.get('orderedRngDraws') is not None and
-                attempt.get('evidence') and attempt.get('limitation'),
+                len(ids) == attempt.get('casesRetired') and ids <= retired_ids and
+                attempted_retirements.isdisjoint(ids) and attempt.get('actionsCompared', 0) > 0 and
+                attempt.get('orderedRngDraws') is not None and attempt.get('evidence') and attempt.get('limitation'),
                 'Partial clean-start validation attempt lacks its retirement accounting')
+        attempted_retirements.update(ids)
+    require(attempted_retirements == retired_ids, 'Retired clean-start cases are missing from validation history')
 
 
 def validate_melee_reservation(reservation):
