@@ -6286,7 +6286,8 @@
       "lastVerifiedCommit": "86ffd724",
       "knownDivergences": [
         "Level7 constructor records both town links, but their source cells are ordinary floor with no active map object. Native movement assembly demonstrates that ordinary walking does not trigger connection lookup there; 1050:0494 loader behavior alone does not establish an activation path.",
-        "Episode I public campaign flow remains incomplete. The known named integration gap is still the unrecovered native activation for level7 town-return connection entries2/3 at terrain3 cells (22,10)/(22,11); movement dispatcher native routine 1040:0000 only checks connection links after stair actions on terrain0x12/0x13. Do not admit the transition or remove its guard without recovering the activating native command/event/effect and town-cache transition."
+        "Episode I public campaign flow remains incomplete. The known named integration gap is still the unrecovered native activation for level7 town-return connection entries2/3 at terrain3 cells (22,10)/(22,11); movement dispatcher native routine 1040:0000 only checks connection links after stair actions on terrain0x12/0x13. Do not admit the transition or remove its guard without recovering the activating native command/event/effect and town-cache transition.",
+        "Public HTTP gameplay at difficulty0 reached the level8 scene from a new character after the parchment story, burned-town visit, returned-town highway recovery and native level7 entry. From the arrival at (12,39), a scene-based movement diagnostic found 546 walk-reachable cells but no route to the north connection event at (12,0) or its adjacent cells. Two public Phase Door casts stayed in the southern component; mana was then zero. This is an unclassified campaign reachability/resource limit, not native differential evidence; no fixture or admission was added."
       ]
     },
     {
