@@ -1815,9 +1815,18 @@ public static class ApplicationSaveSelfTest
         int difference = Enumerable.Range(0, expectedLength).FirstOrDefault(index => !Skip(index) && encoded[index] != native[index], -1);
         if (difference >= 0)
             throw new InvalidDataException($"Managed application-save prefix differs from native offset {difference}: {encoded[difference]:x2} != {native[difference]:x2}.");
-        byte[] linkedRecords = data.ToArray(); linkedRecords[0x4ce6] = 1;
-        try { _ = NativeApplicationSavePrefix.Encode(linkedRecords, handle => records[handle], cachePayloads); throw new InvalidDataException("Unsupported application-save linked records were emitted."); }
-        catch (NotSupportedException) { }
+        byte[] pendingData = data.ToArray(); const ushort pendingHandle = 0xff00;
+        BinaryPrimitives.WriteUInt16LittleEndian(pendingData.AsSpan(0x4ce6), pendingHandle);
+        byte[] pendingRecord = new byte[44]; pendingRecord[0] = 1; pendingRecord[2] = 4;
+        new byte[] { 30, 0, 0x3e, 0, 0xff, 0xff }.CopyTo(pendingRecord, 4);
+        var pendingRecords = new Dictionary<ushort, byte[]>(records) { [pendingHandle] = pendingRecord };
+        byte[] pendingSave = NativeApplicationSavePrefix.Encode(pendingData, handle => pendingRecords[handle], cachePayloads);
+        var restoredPending = NativeApplicationSaveReader.Decode(pendingSave, pendingData);
+        ushort restoredPendingHandle = Word(restoredPending.Data, 0x4ce6);
+        if (!restoredPending.Items.TryGetValue(restoredPendingHandle, out byte[]? restoredPendingRecord) ||
+            restoredPendingRecord.Length != 14 || Word(restoredPendingRecord, 0) != 1 || Word(restoredPendingRecord, 2) != 1 ||
+            !restoredPendingRecord.AsSpan(4).SequenceEqual(pendingRecord.AsSpan(4, 10)))
+            throw new InvalidDataException("Application-save player expiry record did not survive a managed save/load round trip.");
         byte[] missingInventory = data.ToArray(); missingInventory.AsSpan(0x4dea, 2).Clear();
         try { _ = NativeApplicationSavePrefix.Encode(missingInventory, handle => records[handle], cachePayloads); throw new InvalidDataException("Missing application-save player inventory was emitted."); }
         catch (InvalidDataException ex) when (ex.Message.Contains("no player inventory", StringComparison.Ordinal)) { }

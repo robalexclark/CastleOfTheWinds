@@ -49,7 +49,19 @@ internal static class NativeApplicationSaveReader
         data[0x4c58] = state[10]; state.Slice(11, 4).CopyTo(data.AsSpan(0x3cfa)); cursor += 64;
         Copy(0x4e1e, 10); Copy(0x4ce6, 2);
         if (data[0x4eb6] != 1) throw new NotSupportedException("Native application saves only restore game phase 1.");
-        if (Word(data, 0x4ce6) != 0) throw new NotSupportedException("Application-save linked user records are not recovered.");
+        ushort expiryHandle = Word(data, 0x4ce6);
+        if (expiryHandle != 0)
+        {
+            if (file.Length - cursor < 4) throw new InvalidDataException("Truncated native player expiry-list header.");
+            int count = Word(file, cursor), capacity = Word(file, cursor + 2);
+            if (count > capacity) throw new InvalidDataException("Native player expiry count exceeds its capacity.");
+            int length = checked(Math.Max(1, count) * 10 + 4);
+            if (file.Length - cursor < length) throw new InvalidDataException("Truncated native player expiry-list entries.");
+            byte[] expiry = file.AsSpan(cursor, length).ToArray();
+            Put(expiry, 2, (ushort)count);
+            Put(data, 0x4ce6, Allocate(expiry));
+            cursor += length;
+        }
 
         int shopsOffset = Word(file, 20), shopsEnd = Word(file, 24), cacheTableOffset = Word(file, 28);
         if (shopsOffset != cursor + 256 || shopsEnd < shopsOffset + 140 || cacheTableOffset != shopsEnd + 0xc6 || cacheTableOffset > file.Length)

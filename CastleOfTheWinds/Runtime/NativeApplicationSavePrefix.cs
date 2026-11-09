@@ -14,8 +14,6 @@ internal static class NativeApplicationSavePrefix
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(cachePayloads);
-        if (Word(data, 0x4ce6) != 0)
-            throw new NotSupportedException("Application-save linked user records are not recovered.");
         for (int level = 0; level < 22; level++)
         {
             bool cached = Word(data, 0x3d8c + level * 36) != 0 || Word(data, 0x3d8e + level * 36) != 0;
@@ -48,6 +46,17 @@ internal static class NativeApplicationSavePrefix
         Put(state, 29, Word(data, 0x0480)); Put(state, 31, Word(data, 0x0482)); Put(state, 33, Word(data, 0x4c60));
         output.Write(state);
         output.Write(data.Slice(0x4e1e, 10)); output.Write(data.Slice(0x4ce6, 2));
+        ushort expiryHandle = Word(data, 0x4ce6);
+        if (expiryHandle != 0)
+        {
+            byte[] expiry = record(expiryHandle);
+            if (expiry.Length < 4) throw new InvalidDataException("Application-save player expiry-list header is truncated.");
+            int count = Word(expiry, 0), capacity = Word(expiry, 2);
+            if (count > capacity || expiry.Length != 4 + capacity * 10)
+                throw new InvalidDataException("Application-save player expiry-list count or capacity is invalid.");
+            int length = checked(Math.Max(1, count) * 10 + 4);
+            output.Write(expiry.AsSpan(0, length));
+        }
 
         // Native 10b0:0ba6 skips this block; keep C# continuation state here for fresh-process loads.
         var managedState = new byte[256];

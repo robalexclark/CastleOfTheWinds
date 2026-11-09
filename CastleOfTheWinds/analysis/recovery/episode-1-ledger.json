@@ -6311,7 +6311,7 @@
       "lastVerifiedCommit": "6ad23c54",
       "knownDivergences": [
         "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified.",
-        "A public Shield cast was saved to disk and loaded by a separate Release server process. The player's ten-byte 0x4e1e expiry-list record matched byte-for-byte after reload, and the saved/reloaded player spell, mana and equipped item names matched. A later save after area0-to-area1-to-area0 travel retained cache slots0/1 and the same active Shield record across a second process. This covers one active Shield effect and a cached first-area map; generated dungeon floors and story flags are not included in the same case."
+        "A public Shield cast was saved to disk and loaded by a separate Release server process. The player's ten-byte 0x4e1e expiry-list record matched byte-for-byte after reload, and the saved/reloaded player spell, mana and equipped item names matched. A later save after area0-to-area1-to-area0 travel retained cache slots0/1 and the same active Shield record across a second process. This covers one active Shield effect and a cached first-area map; generated dungeon floors and story flags are not included in the same case. The player pending expiry heap is serialized immediately after the current effect; fresh-process load rebuilds its capacity from the saved entry count. ApplicationSaveSelfTest checks a count-one queue with spare capacity through encode/decode and verifies compact record restoration."
       ]
     },
     {
