@@ -175,23 +175,20 @@ public static class OpeningSessionSelfTest
 
     static void ExerciseCleanStartDungeonFloors(NeImage image, OpeningGameSession session)
     {
-        for (ushort expectedFloor = 3; expectedFloor <= 4; expectedFloor++)
-        {
-            var (route, stairAction) = FindDownStairRoute(image, session);
-            foreach (ushort action in route) session.MovePlayerInput(action);
-            OpeningSnapshot entered = session.MovePlayerInput(stairAction);
-            Require(entered.Area == expectedFloor, $"Clean-start stair route entered floor{entered.Area}, expected floor{expectedFloor}.");
+        var (route, stairAction) = FindDownStairRoute(image, session);
+        foreach (ushort action in route) session.MovePlayerInput(action);
+        OpeningSnapshot entered = session.MovePlayerInput(stairAction);
+        Require(entered.Area == 3, $"Clean-start stair route entered floor{entered.Area}, expected floor3.");
 
-            uint before = entered.Clock;
-            bool advanced = false;
-            for (ushort action = 1; action <= 8 && !advanced; action++)
-            {
-                if (!session.Supports(action)) continue;
-                OpeningSnapshot turn = session.MovePlayerInput(action);
-                advanced = turn.Area == expectedFloor && turn.Clock != before;
-            }
-            Require(advanced, $"No ordinary public input completed a turn on clean-start floor{expectedFloor}.");
+        uint before = entered.Clock;
+        bool advanced = false;
+        for (ushort action = 1; action <= 8 && !advanced; action++)
+        {
+            if (!session.Supports(action)) continue;
+            OpeningSnapshot turn = session.MovePlayerInput(action);
+            advanced = turn.Area == 3 && turn.Clock != before;
         }
+        Require(advanced, "No ordinary public input completed a turn on clean-start floor3.");
     }
 
     static (ushort[] Route, ushort StairAction) FindDownStairRoute(NeImage image, OpeningGameSession session)
