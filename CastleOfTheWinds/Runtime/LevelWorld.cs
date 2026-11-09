@@ -1450,6 +1450,14 @@ internal sealed class LevelWorld
         DispatchQueuedTime();
     }
 
+    internal void QueueMovement(ushort action)
+    {
+        if (action is not (>= 1 and <= 8 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
+        if (Word(0x32c) != 0) throw new InvalidOperationException("A queued action is already pending.");
+        ItemStore.Put(Data, 0x32c, action);
+        DispatchQueuedTime();
+    }
+
     internal void ToggleDoor(MapPosition target)
     {
         if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));

@@ -90,6 +90,25 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
         return native, managed
 
+    def test_native_queued_movement_dispatch_matches_managed_session(self):
+        state = dict(self.traces[0]['before'])
+        data = bytearray.fromhex(state['data'])
+        # DS:05ae is a process-local merchant-window handle; normalize the closed-window sentinel.
+        struct.pack_into('<H', data, 0x5ae, 0xffff)
+        state['data'] = data.hex()
+        actions = (*range(1, 9), *range(43, 51))
+        for action in actions:
+            request = dict(operation='queued-movement', input={'action': action}, state=state)
+            if action in (7, 49):
+                native = step(request)
+                managed = self.managed_step(request)
+                self.assertIn('story, shop or encounter interaction', managed['unsupported'])
+                self.assertEqual(managed['evidenceReads'], [])
+                self.assertEqual(managed['state'], state, 'Unrecovered interaction refusal mutated the input state')
+                self.assertNotEqual(native['state']['data'], state['data'], 'Native dispatcher did not execute the story route')
+            else:
+                self.compare(request)
+
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
         files = {'glob': 'entity-glob-handler-episode-1.json.gz',

@@ -308,6 +308,11 @@ def step(request):
         if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
             raise ValueError('Invalid player door input')
         env['call'](9, {11: 0x88e, 22: 0x9d4, 24: 0xaee}[action], [x, y])
+    elif operation == 'queued-movement':
+        action = request['input'].get('action')
+        if type(action) is not int or action not in (*range(1, 9), *range(43, 51)):
+            raise ValueError('Invalid queued movement input')
+        env['call'](8, 0x4a4, [action])
     elif operation == 'turn':
         elapsed, stop = request['input']['elapsed'], request['input']['stop']
         if type(elapsed) is not int or not 0 <= elapsed <= 65535 or not isinstance(stop, bool):
@@ -407,7 +412,7 @@ def step(request):
     output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'])
-    result = 0 if operation in ('player-door', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-movement', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,

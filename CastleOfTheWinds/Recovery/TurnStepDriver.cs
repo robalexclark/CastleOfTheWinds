@@ -103,7 +103,7 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-movement" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -119,6 +119,19 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() == "queued-movement")
+            {
+                ushort action = input.GetProperty("action").GetUInt16();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, null, null, handles, next);
+                string? queueUnsupported = null;
+                try { session.RunQueuedMovement(action); }
+                catch (NotSupportedException error) { queueUnsupported = error.Message; }
+                var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
+                if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, new byte[8]);
+                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, session.Messages, draws, evidenceReads, queueUnsupported);
+            }
             var items = new ItemStore(world, image, next);
             Func<DateTime>? readLocalClock = null;
             if (input.TryGetProperty("animationClockCentiseconds", out var clockSamples))

@@ -65,6 +65,9 @@ public sealed class OpeningGameSession
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
+    internal IReadOnlyDictionary<byte, ushort> ObjectHandles => levels.ObjectHandles;
+    internal ushort NextHandle => items.NextHandle;
+    internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
     MapPosition Position => new(world.Player.Data[0x4d1d], world.Player.Data[0x4d1c]);
@@ -86,10 +89,10 @@ public sealed class OpeningGameSession
     }
 
     internal OpeningGameSession(NeImage image, RecoveredOpeningGame initial, bool female, TimeProvider? timeProvider, StartupTimeZone? startupTimeZone,
-        IReadOnlyDictionary<byte, ushort>? objectHandles = null)
+        IReadOnlyDictionary<byte, ushort>? objectHandles = null, ushort? nextHandle = null)
     {
         this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System; this.female = female;
-        items = new(initial, image);
+        items = new(initial, image, nextHandle);
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement);
@@ -247,6 +250,18 @@ public sealed class OpeningGameSession
             }
             if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
             return Move(action);
+            });
+        }
+    }
+
+    internal OpeningSnapshot RunQueuedMovement(ushort action)
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                levels.QueueMovement(action);
+                return SnapshotCore("");
             });
         }
     }
