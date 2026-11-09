@@ -31,3 +31,5 @@
 - 2026-11-09: Enabled the recovered Glob species36 sleeping callback on the every-50-unit path. The reserved seed produces wake values0 then1, followed by the due adjacent attack; complete gameplay state, records, messages and six ordered RNG draws match native at clock52. Other Glob sleep states and custom sleepers remain open.
 
 - 2026-11-09: Enabled Thief species0 sleepers on the every-50-unit near-wrap callback path. Two reserved seeds cover immediate wake and failed-then-success wake; both match native inventory, actor state, messages and RNG, including purse theft after wake. Other Thief states and Troll/Bat sleepers remain open.
+
+- 2026-11-09: Enabled sleeping Giant Bat callbacks across clock wrap. One reserved seed fails wake at clock2, succeeds at52, and matches the subsequent attack/flit RNG path, messages, actor state and all six draws. Other Bat combinations and Troll sleepers remain open.

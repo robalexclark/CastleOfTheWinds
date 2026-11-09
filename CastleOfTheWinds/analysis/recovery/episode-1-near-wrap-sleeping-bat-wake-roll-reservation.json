@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping Giant Bat uses default wake rolls and its custom due-turn gate across clock wrap",
+  "reservedAfterCommit": "6b795b1e",
+  "status": "reserved-awaiting-validation",
+  "baseEvidence": "evidence/ghidra/entity-giant-bat-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "112d839d49197bae2db9fb10f0da444a9837aaae65d90c2afc109968e1894724",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x20005b1b",
+    "expectedWakeRolls": [
+      0,
+      1
+    ],
+    "expectedBatFlitRoll": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare the failed/successful default wake gate, then the Giant Bat custom adjacent due-turn gate and following action with full native state and ordered RNG.",
+  "policy": "Reserve a new RNG seed and the sleeping custom Giant Bat callback before changing scheduler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 6,
+    "draws": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        100,
+        24
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        100,
+        0
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x000f",
+    "actorNextAction": "0x00000044",
+    "messages": [
+      "The Giant Bat bites you!",
+      "You are vulnerable to the attack!",
+      "The Giant Bat bites you!",
+      "You are vulnerable to the attack!"
+    ],
+    "limitations": [
+      "One seed and one adjacent Giant Bat state; other wake sequences, nonadjacent turns, flit moves and custom sleepers remain open."
+    ]
+  },
+  "limitations": [
+    "One seed and one adjacent Giant Bat source state; other wake sequences, nonadjacent bat turns, flit moves and custom sleepers remain open."
+  ]
+}

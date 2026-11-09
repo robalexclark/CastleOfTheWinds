@@ -101,7 +101,7 @@ internal static class WorldScheduler
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
-                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && (handler.Default || handler.Species is 0 or 36 or 55));
+                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && (handler.Default || handler.Species is 0 or 36 or 54 or 55));
         });
         static uint? TrollHealingDeadline(byte[] entity, uint clock)
         {

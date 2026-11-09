@@ -2918,7 +2918,7 @@ class TurnDriverTest(unittest.TestCase):
                                  'episode-1-near-wrap-sleeping-thief-failed-wake-roll-reservation.json'):
             with self.subTest(reservation=reservation_name):
                 reservation = json.loads((ROOT / 'analysis/recovery' / reservation_name).read_text())
-                native, actor_id = self.compare_sleeping_thief(reservation)
+                native, actor_id = self.compare_sleeping_custom_handler(reservation, 0)
                 after = bytes.fromhex(native['state']['records'][str(actor_id)])
                 final_data = bytes.fromhex(native['state']['data'])
                 expected_wake = [(2, value) for value in reservation['transform']['expectedWakeRolls']]
@@ -2931,7 +2931,7 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
         print('PASS reserved sleeping Thief wake callbacks, including failed-then-success, match native.')
 
-    def compare_sleeping_thief(self, reservation):
+    def compare_sleeping_custom_handler(self, reservation, expected_species):
         trace = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces'][reservation['baseTraceIndex']]
         state = dict(trace['before']); canonical = json.dumps(state, sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(hashlib.sha256(canonical).hexdigest(), reservation['baseStateSha256'])
@@ -2941,7 +2941,7 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH', roster, 0, 1, struct.unpack_from('<H', roster, 2)[0])
         struct.pack_into('<H', roster, 4, actor_id); state['records'][str(registry)] = roster.hex()
         actor = bytearray.fromhex(state['records'][str(actor_id)]); actor[10] &= 0xfe
-        self.assertEqual(actor[1], 0, 'Reserved callback case must be the Thief dispatch.')
+        self.assertEqual(actor[1], expected_species, 'Reserved callback case must match its custom dispatch.')
         struct.pack_into('<I', actor, 14, int(reservation['transform']['actorNextAction'], 16))
         state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
@@ -2952,6 +2952,20 @@ class TurnDriverTest(unittest.TestCase):
         native, _ = self.compare(dict(state=state, input=dict(
             elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
         return native, actor_id
+
+    def test_sleeping_giant_bat_wake_callbacks_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-bat-wake-roll-reservation.json').read_text())
+        native, actor_id = self.compare_sleeping_custom_handler(reservation, 54)
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws']],
+                         [(2, 0), (2, 1), (100, 24), (2, 0), (100, 0), (2, 1)])
+        self.assertEqual(native['messages'], ['The Giant Bat bites you!', 'You are vulnerable to the attack!',
+                                              'The Giant Bat bites you!', 'You are vulnerable to the attack!'])
+        self.assertEqual(struct.unpack_from('<H', after, 10)[0], 0x000f)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x44)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        print('PASS reserved sleeping Giant Bat wakes, takes its due bite, then follows its flit gate with native RNG order.')
 
     def test_actor_present_pre_target_wrap_manticore_tailspikes_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-manticore-reservation.json').read_text())
