@@ -315,6 +315,16 @@ else:
             assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
             assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
             if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
+                if starting_spell==1 and any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
+                    state=request(prefix+'/spells/cast',{'index':1})
+                    if state['casting'] is not None:
+                        cast_id=state['casting']['id'];sequence=state['casting']['sequence']
+                        for _ in range(40):
+                            state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
+                            if state['casting'] is None:break
+                            sequence=state['casting']['sequence']
+                    assert not state['deathReason'] and state['casting'] is None,('Detect Objects did not complete',state)
+                    scene6=request(prefix+'/scene')['scene']
                 candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
                             if (obj['state'][2] or obj['state'][3]) and not (obj['state'][0] or obj['state'][1])]
                 inspected=0
