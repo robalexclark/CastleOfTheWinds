@@ -57,7 +57,7 @@
     "limitations": [
       "One in-range blocked-sight default sleeper before a due Goblin; other terrain, range and wake-roll sequences remain open."
     ],
-    "validatedByCommit": "pending-implementation-commit",
+    "validatedByCommit": "665df653",
     "owningTest": "test_sleeping_default_actor_without_wake_random"
   },
   "limitations": [
