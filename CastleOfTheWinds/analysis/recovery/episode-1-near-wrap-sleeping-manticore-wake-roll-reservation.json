@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping in-range Manticore executes native wake RNG callbacks across near-wrap scheduling",
+  "reservedAfterCommit": "26941f70",
+  "status": "reserved-awaiting-validation",
+  "baseEvidence": "evidence/ghidra/entity-manticore-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "0588238bfc7bc1f471aa161a101403ff1e9c92d72b4afcdee91f0bb72bb99ea2",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "manticoreAwake": false,
+    "manticorePosition": [
+      28,
+      5
+    ],
+    "manticoreNextAction": "0x00000064",
+    "goblinIndex": 1,
+    "goblinAwake": true,
+    "goblinNextAction": "0x00000064",
+    "goblinPosition": [
+      29,
+      4
+    ],
+    "otherActorsAwake": false,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      29,
+      5
+    ],
+    "playerCellSeen": true,
+    "nearbyRadius": 0,
+    "randomSeed": "0x73a2196d",
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare a visible, adjacent Manticore with the wake-suppression bit clear, including ordered RNG draws on each eligible 50-unit callback and its subsequent scheduler activity.",
+  "policy": "Reserve an independent seed and the RNG-eligible Manticore wake branch before running the native differential.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 14,
+    "initialDraws": [
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        2
+      ]
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x000f",
+    "actorNextAction": "0x00000034",
+    "messages": [
+      "The Manticore attacks you 6 times and tailspikes hit you 6 times!",
+      "You are vulnerable to the attack!"
+    ],
+    "limitations": [
+      "One independent seed; other Manticore wake sequences, positions and custom sleeping handlers remain open."
+    ]
+  },
+  "limitations": [
+    "One RNG seed and one in-range visible Manticore state; other random wake sequences, Manticore positions and custom sleeping handlers remain open."
+  ]
+}

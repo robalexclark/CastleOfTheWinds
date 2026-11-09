@@ -3063,6 +3063,30 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_sleeping_manticore_wake_suppression_before_due_roster_actor(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-manticore-reservation.json').read_text())
+        native, actor_ids = self.compare_sleeping_manticore(reservation)
+        manticore = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(len(native['randomDraws']), 2)
+        self.assertEqual(native['messages'], ['The Goblin hits you!', 'You are vulnerable to the attack!'])
+        self.assertEqual(struct.unpack_from('<H', manticore, 10)[0] & 1, 0)
+        self.assertEqual(struct.unpack_from('<I', manticore, 14)[0], 0x66)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x66)
+        print('PASS reserved adjacent Manticore bit9 no-wake callback before due Goblin activity.')
+
+    def test_sleeping_manticore_random_wake_callbacks(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-manticore-wake-roll-reservation.json').read_text())
+        native, actor_ids = self.compare_sleeping_manticore(reservation)
+        actor = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws'][:2]], [(2, 1), (3, 2)])
+        self.assertEqual(len(native['randomDraws']), 14)
+        self.assertEqual(native['messages'], ['The Manticore attacks you 6 times and tailspikes hit you 6 times!', 'You are vulnerable to the attack!'])
+        self.assertTrue(struct.unpack_from('<H', actor, 10)[0] & 1)
+        self.assertEqual(struct.unpack_from('<I', actor, 14)[0], 0x34)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        print('PASS reserved in-range Manticore wakes on the first wrapped tick and tailspikes on its due turn with native RNG order.')
+
+    def compare_sleeping_manticore(self, reservation):
         traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
         trace = traces[reservation['baseTraceIndex']]
         state = dict(trace['before']); state['records'] = dict(state['records'])
@@ -3075,8 +3099,9 @@ class TurnDriverTest(unittest.TestCase):
             actor = bytearray.fromhex(state['records'][str(actor_id)])
             if index == 0:
                 actor[10] &= 0xfe
-                flags = struct.unpack_from('<H', actor, 10)[0] | int(reservation['transform']['manticoreNoWakeFlag'], 16)
-                struct.pack_into('<H', actor, 10, flags)
+                if 'manticoreNoWakeFlag' in reservation['transform']:
+                    flags = struct.unpack_from('<H', actor, 10)[0] | int(reservation['transform']['manticoreNoWakeFlag'], 16)
+                    struct.pack_into('<H', actor, 10, flags)
                 actor[23], actor[22] = reservation['transform']['manticorePosition']
                 struct.pack_into('<I', actor, 14, int(reservation['transform']['manticoreNextAction'], 16))
                 self.assertEqual(actor[1], 55)
@@ -3089,6 +3114,8 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<I', actor, 14, int(reservation['transform']['otherActorsNextAction'], 16))
             state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
+        if 'randomSeed' in reservation['transform']:
+            struct.pack_into('<I', data, 0x4eb2, int(reservation['transform']['randomSeed'], 16))
         data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
         struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
         player_cell = 0xce3 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
@@ -3098,14 +3125,7 @@ class TurnDriverTest(unittest.TestCase):
         native, _ = self.compare(dict(state=state, input=dict(
             elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])),
             allowed_data_differences=(0x4142,))
-        manticore = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
-        final_data = bytes.fromhex(native['state']['data'])
-        self.assertEqual(len(native['randomDraws']), 2)
-        self.assertEqual(native['messages'], ['The Goblin hits you!', 'You are vulnerable to the attack!'])
-        self.assertEqual(struct.unpack_from('<H', manticore, 10)[0] & 1, 0)
-        self.assertEqual(struct.unpack_from('<I', manticore, 14)[0], 0x66)
-        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x66)
-        print('PASS reserved sleeping Manticore wake-suppression callback before due Goblin activity.')
+        return native, actor_ids
 
     def test_player_expiry_native_stat_callbacks_one_through_seven(self):
         for effect_type in (*range(1, 8), 10, 11, 12):

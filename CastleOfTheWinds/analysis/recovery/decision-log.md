@@ -25,3 +25,5 @@
 - 2026-11-09: Replaced the immediate refusal after a failed default-sleeper wake roll with exact 50-unit callbacks while all handlers are recovered. The reserved seed5 case draws wake values0 then1, wakes at clock52, attacks, and matches all state, message and six ordered RNG draws. Custom sleeping handlers and long native no-activity runs remain open.
 
 - 2026-11-09: Extended near-wrap event stepping to the Manticore sleeper branch when bit0x0200 suppresses its wake RNG. A reserved adjacent, in-range, visible Manticore plus due Goblin comparison matches full gameplay state, records, messages and two ordered RNG draws through clock102; RNG-eligible Manticore wake callbacks still execute every50 units. Other custom sleepers and long native no-activity runs remain open.
+
+- 2026-11-09: Reserved an independent RNG-eligible Manticore sleeper state adjacent to the player. Native and managed both wake at wrapped clock2, tailspike at clock52, and match full gameplay state, records, messages and14 ordered draws. Other Manticore wake sequences and custom sleepers remain open.
