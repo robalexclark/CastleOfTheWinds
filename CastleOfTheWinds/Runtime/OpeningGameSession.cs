@@ -367,7 +367,7 @@ public sealed class OpeningGameSession
                 world.Player.Data[0x4d1c] = (byte)movement.Current.Y; world.Player.Data[0x4d1d] = (byte)movement.Current.X;
                 world.Player.Data[0x4d1e] = (byte)previous.Y; world.Player.Data[0x4d1f] = (byte)previous.X;
             }
-            string message = plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
+            string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
             foreach (var request in movement.Requests)
             {
                 if (request.Kind == MovementRequestKind.RevealRoom) RoomRevealRules.Reveal(Map, world.Width, world.Height, movement.Current, markers, definitions);
