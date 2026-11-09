@@ -83,75 +83,75 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty3-replacement9",
+      "id": "floor4-difficulty3-replacement15",
       "floor": 4,
       "difficulty": 3,
-      "seed": 457197855,
+      "seed": 3485885170,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "09aebcf5",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty0-replacement9",
+      "id": "floor4-difficulty0-replacement15",
       "floor": 4,
       "difficulty": 0,
-      "seed": 2832097642,
+      "seed": 1671705657,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "09aebcf5",
+      "reservedAfterCommit": "37c31d8d",
       "status": "validated"
     },
     {
-      "id": "floor4-difficulty2-replacement11",
+      "id": "floor4-difficulty2-replacement15",
       "floor": 4,
       "difficulty": 2,
-      "seed": 47861041,
+      "seed": 273753813,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "c0127af4",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty0-replacement13",
+      "id": "floor5-difficulty0-replacement15",
       "floor": 5,
       "difficulty": 0,
-      "seed": 2512029947,
+      "seed": 834419901,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "7749205a",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty1-replacement13",
+      "id": "floor4-difficulty1-replacement15",
       "floor": 4,
       "difficulty": 1,
-      "seed": 1371759588,
+      "seed": 1008175349,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "7749205a",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty1-replacement14",
+      "id": "floor5-difficulty1-replacement15",
       "floor": 5,
       "difficulty": 1,
-      "seed": 19109704,
+      "seed": 2389571270,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "e95a7e95",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement14",
+      "id": "floor5-difficulty2-replacement15",
       "floor": 5,
       "difficulty": 2,
-      "seed": 2919487379,
+      "seed": 462413647,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "e95a7e95",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement14",
+      "id": "floor5-difficulty3-replacement15",
       "floor": 5,
       "difficulty": 3,
-      "seed": 4057207347,
+      "seed": 3756036079,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "e95a7e95",
+      "reservedAfterCommit": "37c31d8d",
       "status": "reserved-not-run"
     }
   ],
@@ -1198,6 +1198,102 @@
       "outcome": "retired-route-finder-failure",
       "detail": "The stepwise route planner could not find a public route to the encoded down stair on floor4; no native movement comparison completed.",
       "retiredAfterCommit": "e95a7e95"
+    },
+    {
+      "id": "floor4-difficulty3-replacement9",
+      "floor": 4,
+      "difficulty": 3,
+      "seed": 457197855,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor4-difficulty0-replacement9",
+      "floor": 4,
+      "difficulty": 0,
+      "seed": 2832097642,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "09aebcf5",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor4-difficulty2-replacement11",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 47861041,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "c0127af4",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor5-difficulty0-replacement13",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 2512029947,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor4-difficulty1-replacement13",
+      "floor": 4,
+      "difficulty": 1,
+      "seed": 1371759588,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching the target floor; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor5-difficulty1-replacement14",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 19109704,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "e95a7e95",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor5-difficulty2-replacement14",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 2919487379,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "e95a7e95",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
+    },
+    {
+      "id": "floor5-difficulty3-replacement14",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 4057207347,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "e95a7e95",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed BFS route finder found no path to the encoded down stair; no native movement comparison completed.",
+      "retiredAfterCommit": "37c31d8d"
     }
   ],
   "validationAttempts": [
@@ -1454,6 +1550,26 @@
       "orderedRngDraws": 5,
       "evidence": "/tmp/cotw-clean-start-attempt12.log",
       "limitation": "Stepwise replanning completed nine strata but did not resolve three floor5 routes with no public route from floor4. These cases were retired and replaced before further changes; stair/route architecture remains open."
+    },
+    {
+      "validatedByCommit": "37c31d8d",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 4,
+      "casesRetired": 8,
+      "retiredCaseIds": [
+        "floor4-difficulty3-replacement9",
+        "floor4-difficulty0-replacement9",
+        "floor4-difficulty2-replacement11",
+        "floor5-difficulty0-replacement13",
+        "floor4-difficulty1-replacement13",
+        "floor5-difficulty1-replacement14",
+        "floor5-difficulty2-replacement14",
+        "floor5-difficulty3-replacement14"
+      ],
+      "actionsCompared": 32,
+      "orderedRngDraws": 3,
+      "evidence": "/tmp/cotw-clean-start-attempt13.log",
+      "limitation": "Only four strata completed comparisons. Eight cases failed by route discovery or character death. Repeated clean-start route rotation was stopped; switch to direct native-state turn coverage for the milestone corpus."
     }
   ]
 }

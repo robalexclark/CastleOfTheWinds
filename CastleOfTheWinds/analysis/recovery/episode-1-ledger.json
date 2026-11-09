@@ -188,7 +188,8 @@
         "Clean-start traversal now takes one public movement/door/stair action per iteration and recomputes the path after every state transition. This prevents stale routes from assuming actor positions and doors remain fixed during turn callbacks; it is harness behavior only. Fresh cases were reserved before this change.",
         "Stepwise clean-start routing completed9 of12 strata (72 comparisons,5 ordered RNG draws), but still found no public floor4-to-stair route for three floor5 cases. Replanning after every turn does not resolve this. Fresh replacements are reserved; the actual route/transition boundary requires deeper diagnosis before gameplay expansion.",
         "The one-action replan experiment regressed five unreserved floor5 clean-start probes to no-route at floor3. It is reverted; the prior batch route execution remains. The regression points to planner semantics rather than a safe integration improvement.",
-        "Weighted Dijkstra was reverted after five unreserved development seeds consistently stopped at floor4; breadth-first path selection is restored because it had reached floor5 on these probes. Current reserved replacements are still pending against this route implementation."
+        "Weighted Dijkstra was reverted after five unreserved development seeds consistently stopped at floor4; breadth-first path selection is restored because it had reached floor5 on these probes. Current reserved replacements are still pending against this route implementation.",
+        "The restored BFS clean-start run completed only4 of12 strata (32 comparisons,3 ordered RNG draws); eight routes failed discovery or died. Repeated rotation of this route corpus is stopped as it does not isolate turn behavior. Direct held-out native state coverage should supply the turn-pipeline gate while clean-start progression is tracked separately."
       ]
     },
     {
