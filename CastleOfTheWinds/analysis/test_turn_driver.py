@@ -106,7 +106,8 @@ class TurnDriverTest(unittest.TestCase):
     def test_episode_one_player_encounters_run_through_queued_movement(self):
         paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',
                  'player-effect-cleanup-kill-episode-1.json.gz', 'player-dungeon-melee-episode-1.json.gz',
-                 'player-encounter-level-up-episode-1.json.gz', 'player-level-up-kill-episode-1.json.gz')
+                 'player-encounter-level-up-episode-1.json.gz', 'player-level-up-kill-episode-1.json.gz',
+                 'player-level20-story-episode-1.json.gz')
         directions = {(-1, -1): 8, (0, -1): 1, (1, -1): 2, (-1, 0): 7,
                       (1, 0): 3, (-1, 1): 6, (0, 1): 5, (1, 1): 4}
         cases = 0
@@ -123,11 +124,14 @@ class TurnDriverTest(unittest.TestCase):
                     action = directions[delta]
                     choices = [pause['choice'] for pause in trace.get('pauses', [])]
                     state['data'] = data.hex()
-                    self.compare(dict(operation='queued-movement', state=state,
-                                      input={'action': action, 'spellChoices': choices}),
-                                 allowed_data_differences=(0x4142,) if trace.get('species') == 55 else ())
+                    native, managed = self.compare(dict(operation='queued-movement', state=state,
+                                                        input={'action': action, 'spellChoices': choices}),
+                                                   allowed_data_differences=(0x4142,) if trace.get('species') == 55 else ())
+                    if filename == 'player-level20-story-episode-1.json.gz':
+                        self.assertEqual([page['page'] for page in native['storyPages']], trace['pages'])
+                        self.assertEqual(managed['storyPage'], trace['pages'][0] if trace['pages'] else None)
                     cases += 1
-        self.assertEqual(cases, 541)
+        self.assertEqual(cases, 547)
 
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())

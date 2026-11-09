@@ -136,7 +136,8 @@ internal static class TurnStepDriver
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
                 if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, new byte[8]);
-                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, session.Messages, draws, evidenceReads, queueUnsupported);
+                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, session.Messages, draws,
+                    evidenceReads, queueUnsupported, session.Snapshot().Story?.Id);
             }
             var items = new ItemStore(world, image, next);
             Func<DateTime>? readLocalClock = null;
@@ -220,10 +221,11 @@ internal static class TurnStepDriver
     }
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
-        ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads, string? unsupported = null) => new
+        ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
+        string? unsupported = null, ushort? storyPage = null) => new
         {
             state = new { data = Convert.ToHexStringLower(data), records = records.ToDictionary(
                 pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)), nextHandle = next },
-            result, messages, randomDraws = draws, evidenceReads, unsupported
+            result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage
         };
 }

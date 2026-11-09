@@ -59,3 +59,4 @@
 
 - 2026-11-09: Queued movement now routes scripted native spell-learning choices through the existing OpeningGameSession continuation. Added 192 existing encounter/kill level-up traces; full gameplay state, retained records, messages and ordered RNG match across both corpora after rebuilding Release. These are regression captures, not held-out input; delayed action0x39 and saved spell continuation0x29 remain limited.
 - 2026-11-09: Full native turn-driver regression suite passed after the spell-choice queued-movement change: 169 tests in 201.601s. Release build passed with zero warnings/errors; the focused 541-case encounter regression is included in this suite.
+- 2026-11-09: Full native turn-driver regression suite passed after adding the native 1088:1aee story-window boundary shim and six queued level-20 story comparisons: 169 tests in 203.125s. Release build had zero warnings/errors; all six story page sequences and history bytes match the managed session.

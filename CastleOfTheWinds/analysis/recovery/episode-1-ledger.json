@@ -95,7 +95,8 @@
         "evidence/ghidra/player-step-oracle-episode-1.json",
         "evidence/ghidra/player-movement-oracle-episode-1.json",
         "evidence/ghidra/player-encounter-level-up-episode-1.json.gz",
-        "evidence/ghidra/player-level-up-kill-episode-1.json.gz"
+        "evidence/ghidra/player-level-up-kill-episode-1.json.gz",
+        "evidence/ghidra/player-level20-story-episode-1.json.gz"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -163,7 +164,8 @@
         "Branch movement-alt-keypad-alias: expanded the deterministic native PlayerStep and PlayerMovement oracles to select both action ranges1-8 and43-50. The 8,192-case step oracle matches its prior native digest across132 and256 tile values, showing identical movement decisions; the commit-level movement oracle digest updates because the queued UI invalidation request preserves the native action code. A native1038:04a4/managed queued-session regression compares all sixteen movement codes against a normalized closed merchant-window state; all sixteen match full data, heap, messages and ordered RNG, including codes7/49 which execute adjacent Evil Warrior encounters. Ordinary bump dispatch is limited to creature records; occupied stairs retain their native occupancy gate. This is one source state, not held-out combination coverage.",
         "Queued door dispatch now compares native1038:04a4 through its cursor-pick boundary with managed LevelWorld.QueueDoorAction for open and close on semantic tile targets; direct door-rule comparisons continue to cover broader target classes. Screen coordinate conversion and saved cursor continuation remain unverified.",
         "Existing native player-kill, floor-loot and effect-cleanup states now execute through queued movement;288 selected traces match full native/managed gameplay state, heap, messages and ordered RNG. A further61 existing dungeon-melee traces cover27 species across floors3,4,6,10,11,12 and19; all match except the specifically justified native Manticore display latch at DS:4142. These are existing captures, not held-out species coverage.",
-        "Queued-movement development driver now consumes scripted level-up choices through OpeningGameSession. 192 existing level-up encounter traces compare all gameplay bytes, logical records, ordered RNG and messages; one verified single trace and the complete focused set pass only against a freshly built Release binary. Held-out level-up builds and broader saved continuation states remain unverified."
+        "Queued-movement development driver now consumes scripted level-up choices through OpeningGameSession. 192 existing level-up encounter traces compare all gameplay bytes, logical records, ordered RNG and messages; one verified single trace and the complete focused set pass only against a freshly built Release binary. Held-out level-up builds and broader saved continuation states remain unverified.",
+        "Six existing level20 player-story encounter traces now run through queued movement; the native driver shims only1088:1aee window presentation while preserving all page-history bytes, and managed session page IDs, gameplay state, heap, messages and RNG match. These are regression captures, not held-out campaign routes."
       ]
     },
     {
@@ -6148,17 +6150,21 @@
         "evidence/ghidra/episode-1-entity-handlers/1090_0874-FUN_1090_0874.c",
         "evidence/ghidra/episode-1-player-melee-hostility/1090_0b14-FUN_1090_0b14.c",
         "evidence/ghidra/episode-1-player-melee-hostility/1090_2fbe-FUN_1090_2fbe.c",
-        "Recovery/BurnedTownEntryStorySelfTest.cs"
+        "Recovery/BurnedTownEntryStorySelfTest.cs",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/player-level20-story-episode-1.json.gz"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
-        "BurnedTownEntryStorySelfTest"
+        "BurnedTownEntryStorySelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
         "1090:0cd6 unique story-page integration when a LevelWorld has no connected presenter."
       ],
       "knownDivergences": [
-        "Modes1,2 and3 and the default-handler no-op modes are implemented from native branches; unique mode3 page7 is history-gated, while ordinary mode3 uses the default level20 visibility check. Isolated worlds without a story presenter still refuse atomically."
+        "Modes1,2 and3 and the default-handler no-op modes are implemented from native branches; unique mode3 page7 is history-gated, while ordinary mode3 uses the default level20 visibility check. Isolated worlds without a story presenter still refuse atomically.",
+        "The six level20 Hrungnir story capture states now pass through the public OpeningGameSession queued-movement route; resource text comes from the supplied executable and page-history bits match the native presentation-boundary oracle. The unpresented standalone LevelWorld still requires an explicit story presenter."
       ],
       "status": "stub",
       "dependencies": [],

@@ -136,7 +136,7 @@ def step(request):
         cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
-    draws, messages = [], []
+    draws, messages, story_pages = [], [], []
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
@@ -161,6 +161,15 @@ def step(request):
 
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
+        if address == segments[17]['address'] + 0x1aee:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
+            if mode != 2 or not 1 <= page < 16:
+                raise ValueError(f'Unsupported native story presentation mode/page: {mode}/{page}')
+            story_pages.append(dict(mode=mode, page=page, parent=parent))
+            cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
+            ret(6)
+            return
         if request.get('operation') == 'queued-door' and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
             x_pointer, y_pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
@@ -428,6 +437,7 @@ def step(request):
                   nextHandle=machine['next_handle'])
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
+                storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
