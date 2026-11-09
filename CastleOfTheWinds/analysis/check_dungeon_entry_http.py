@@ -1,5 +1,6 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
 import contextlib,io,json,os,runpy,struct,sys,urllib.request
+import tempfile
 from pathlib import Path
 from collections import deque
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -12,6 +13,29 @@ if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,
 ANALYSIS=Path(__file__).resolve().parent
 with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(ANALYSIS/'check_opening_http.py'))
 request,directions,graphics=env['request'],env['directions'],env['graphics']
+http_request=request
+last_public_step=None
+def request(path,body=None,expected=200):
+    global last_public_step
+    pre_state=None
+    if path.endswith('/move') and body is not None:
+        game_id=path.split('/')[3]
+        try: pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        except AssertionError: pass
+    result=http_request(path,body,expected)
+    if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
+        action=body.get('action')
+        operation='queued-movement' if type(action) is int and action in (*range(1,9),*range(43,51)) else 'unrecovered-player-input'
+        record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
+                'observedDeath':result['deathReason'],'publicAfter':result}
+        with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:
+            json.dump(record,output,separators=(',',':'));last_public_step=output.name
+        print('PUBLIC_DEATH_STATE',last_public_step,operation,action,result['deathReason'])
+    if isinstance(result,dict) and result.get('spellChoice') and not path.endswith('/spells/learn'):
+        choices=result['spellChoice']['choices']
+        selected=next((choice['index'] for choice in choices if choice['index']==0),choices[0]['index'])
+        result=http_request('/api/games/'+path.split('/')[3]+'/spells/learn',{'index':selected})
+    return result
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False):
@@ -216,26 +240,33 @@ def approach_stair_with_phase_door(prefix,level,terrain):
     return result
 
 def return_parchment_to_town(prefix,state):
+    def blocked(reason):
+        current=request(prefix)['state']
+        print('PARCHMENT_RETURN_BLOCK',json.dumps({'reason':reason,'area':current['area'],'position':[current['x'],current['y']],
+              'health':current['health'],'deathReason':current['deathReason'],'message':current['message']}))
+        return None
     for level in range(6,2,-1):
         encounters=0
         while state['area']==level:
             if approach_stair_with_phase_door(prefix,level,18) is None:
-                return None
+                return blocked('could not approach the up stair')
             state=request(prefix+'/move',{'action':9})
-            if state['deathReason'] or state['area']!=level: break
+            if state['deathReason']: return blocked('death while resolving the up stair encounter')
+            if state['area']!=level: break
             encounters+=1
-            if encounters==64: return None
-        if state['area']!=level-1:return None
+            if encounters==64: return blocked('64 stair attacks without transition')
+        if state['area']!=level-1:return blocked(f'up stair reached area {state["area"]}, expected {level-1}')
     save=urllib.request.urlopen(BASE+prefix+'/save').read()
     table=struct.unpack_from('<I',save,28)[0]
     metadata=table+23*4+2*36+12
     exits=[(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6)
            if save[metadata+i*4+2]==1]
-    if len(exits)!=1:return None
+    if len(exits)!=1:return blocked(f'found {len(exits)} town exits in the level2 cache')
     approached=approach_target(prefix,exits[0],48,40,2)
-    if approached is None:return None
+    if approached is None:return blocked('could not reach the level2 town exit')
     state=approached[0]
-    return state if state['area']==1 and state['story'] is not None else None
+    if state['area']!=1 or state['story'] is None:return blocked('town entry did not open the parchment story prompt')
+    return state
 
 transition_refusals=[]
 
