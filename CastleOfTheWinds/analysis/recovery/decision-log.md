@@ -36,3 +36,4 @@
 
 - 2026-11-09: Enabled sleeping Gruesome Troll callbacks on the every-50-unit path. The reserved wounded Troll arms its heal timer at the first wrapped callback, heals before failing/succeeding the next wake gate, then attacks; full state, messages and five ordered draws match native. Timer-edge and other Troll combinations remain open.
 - 2026-11-09: Reserved a blocked-sight sleeping Giant Bat near-wrap state before validation. Native and managed agree on zero wake RNG draws, unchanged sleeping flags, actor deadline and clock rebased to0x00000fee; broader terrain/range and no-activity-loop combinations remain open.
+- 2026-11-09: Added a reserved in-range blocked-sight default sleeper before a due Goblin across clock wrap. Native and managed match the full state, no wake draw, later ordered draws100:61 and3:0, roster order and clock0x66.

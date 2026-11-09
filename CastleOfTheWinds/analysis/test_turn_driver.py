@@ -3093,7 +3093,8 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_sleeping_default_actor_without_wake_random(self):
         for reservation_name in ('episode-1-near-wrap-sleeping-no-wake-reservation.json',
-                                 'episode-1-near-wrap-sleeping-out-of-range-reservation.json'):
+                                 'episode-1-near-wrap-sleeping-out-of-range-reservation.json',
+                                 'episode-1-near-wrap-sleeping-blocked-sight-reservation.json'):
             with self.subTest(reservation=reservation_name):
                 self.compare_sleeping_default_actor(reservation_name)
 
@@ -3124,6 +3125,11 @@ class TurnDriverTest(unittest.TestCase):
             state['records'][str(actor_id)] = actor.hex()
         struct.pack_into('<I', data, 0x3cfa, int(reservation['transform']['worldClock'], 16))
         data[0x4d1d], data[0x4d1c] = reservation['transform']['playerPosition']
+        if reservation['transform'].get('blockedSight'):
+            first_actor = bytearray.fromhex(state['records'][str(actor_ids[0])])
+            player_x, player_y = reservation['transform']['playerPosition']
+            for x in range(first_actor[23] + 1, player_x):
+                data[0xce2 + (player_y * 64 + x) * 3] = 0
         struct.pack_into('<H', data, 0x4d20, reservation['transform']['nearbyRadius'])
         player_cell = 0xce3 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
         if reservation['transform']['playerCellSeen']:
@@ -3133,6 +3139,8 @@ class TurnDriverTest(unittest.TestCase):
             elapsed=reservation['transform']['elapsed'], stop=reservation['transform']['stopOnActivity'])))
         sleeping = bytes.fromhex(native['state']['records'][str(actor_ids[0])])
         final_data = bytes.fromhex(native['state']['data'])
+        if reservation['transform'].get('blockedSight'):
+            self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws']], [(100, 61), (3, 0)])
         self.assertEqual(len(native['randomDraws']), 2)
         self.assertEqual(native['messages'], ['The Goblin hits you!'])
         expected_flags = 0x000e | int(reservation['transform']['firstActorNoWakeFlag'], 16)

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping default actor blocked-sight wake suppression before due Goblin activity across clock wrap",
+  "reservedAfterCommit": "acdd2078",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "8925767f41f18394bc00165fb92aed905f1290969452bb48d0b141e28b637efc",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "firstActorAwake": false,
+    "firstActorNextAction": "0x00000064",
+    "firstActorNoWakeFlag": "0x0000",
+    "otherActorsAwake": true,
+    "otherActorsNextAction": "0xffffffff",
+    "playerPosition": [
+      22,
+      19
+    ],
+    "blockedSight": true,
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true,
+    "dueActorIndex": 1,
+    "dueActorNextAction": "0x00000064",
+    "dueActorPosition": [
+      22,
+      18
+    ],
+    "playerCellSeen": true
+  },
+  "coverageTarget": "Compare a sleeping default actor in range but blocked from sight on every native scheduler callback before an adjacent due Goblin, verifying no wake RNG is consumed, actor ordering and complete state.",
+  "policy": "Reserve this distinct blocked-sight scheduler branch before adding its native differential test.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 2,
+    "draws": [
+      [
+        100,
+        61
+      ],
+      [
+        3,
+        0
+      ]
+    ],
+    "resultClock": "0x00000066",
+    "sleepingActorFlags": "0x000e",
+    "sleepingActorNextAction": "0x00000066",
+    "dueActorNextAction": "0x00000096",
+    "messages": [
+      "The Goblin hits you!"
+    ],
+    "limitations": [
+      "One in-range blocked-sight default sleeper before a due Goblin; other terrain, range and wake-roll sequences remain open."
+    ],
+    "validatedByCommit": "pending-implementation-commit",
+    "owningTest": "test_sleeping_default_actor_without_wake_random"
+  },
+  "limitations": [
+    "One in-range blocked-sight default sleeper before a due Goblin; other terrain, range and wake-roll sequences remain open."
+  ]
+}
