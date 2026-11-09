@@ -177,8 +177,11 @@ public sealed class OpeningGameSession
         var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
         int offset = (target.Y * 64 + target.X) * 3;
         byte index = Map[offset + 2];
-        if (index != 0 && BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]) != 0)
-            return true;
+        if (index != 0)
+        {
+            ushort occupant = BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
+            if (occupant != 0 && items.Record(occupant)[0] == 0x10) return true;
+        }
         if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12)
             return Word(0x96) == 16;
         if ((Map[offset + 1] & 1) == 0) return true;
