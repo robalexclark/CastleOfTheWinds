@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "species74 sleeping near-wrap callback follows default wake and due-turn path",
+  "reservedAfterCommit": "09f7e765",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/entity-hrungnir-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "65bd78bcb35449a1d36ff33f611ca91d34d8c20fa504f249e13ee059a1556aab",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      20,
+      19
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x31000000",
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Match species74's mode1 default-AI wake callbacks and due continuation across clock rollover, including complete state and ordered RNG.",
+  "policy": "Reserve a new seed and sleeping unique-species scheduler state before expanding handler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 6,
+    "draws": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        100,
+        88
+      ],
+      [
+        8,
+        4
+      ],
+      [
+        8,
+        5
+      ],
+      [
+        8,
+        6
+      ]
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x000f",
+    "actorNextAction": "0x00000034",
+    "messages": [
+      "Hrungnir throws a boulder at you and hits!",
+      "You are vulnerable to the attack!"
+    ],
+    "limitations": [
+      "One unique species74 record, one seed and one boulder attack path; other Hrungnir and sleeper states remain open."
+    ],
+    "validatedByCommit": "pending-implementation-commit",
+    "owningTest": "test_sleeping_hrungnir_default_callbacks_match_native"
+  },
+  "limitations": [
+    "One unique species74 record, one seed and one boulder attack path; other Hrungnir and sleeper states remain open."
+  ]
+}

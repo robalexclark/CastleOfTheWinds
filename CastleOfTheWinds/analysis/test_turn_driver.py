@@ -3000,6 +3000,19 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
         print('PASS reserved sleeping Troll healing deadlines and failed/successful wake callbacks match native.')
 
+    def test_sleeping_hrungnir_default_callbacks_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-hrungnir-reservation.json').read_text())
+        native, actor_id = self.compare_sleeping_custom_handler(reservation, 74)
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual([(draw['bound'], draw['value']) for draw in native['randomDraws']],
+                         [(2, 0), (2, 1), (100, 88), (8, 4), (8, 5), (8, 6)])
+        self.assertEqual(native['messages'], ['Hrungnir throws a boulder at you and hits!', 'You are vulnerable to the attack!'])
+        self.assertEqual(struct.unpack_from('<H', after, 10)[0], 0x000f)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x34)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
+        print('PASS reserved sleeping Hrungnir uses the default wake and due-turn path with native RNG order.')
+
     def test_actor_present_pre_target_wrap_manticore_tailspikes_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-manticore-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']

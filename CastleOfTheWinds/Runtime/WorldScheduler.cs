@@ -84,7 +84,7 @@ internal static class WorldScheduler
                     defaultHandlerBySpecies.Add(species, isDefault = EntityDataRecovery.UsesDefaultHandler(world.Image, species));
                 stableHandlerByEntity.Add(pair.Key, (species,
                     EntityDataRecovery.HasEventSteppingHandler(world.Image, species), isDefault));
-                pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(items.Record(pair.Key), isDefault || species == 55);
+                pair.Value.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(items.Record(pair.Key), isDefault || species is 55 or 74);
             }
             turn.StableEventSteppingHandlers = CallbacksCanBeFastForwarded();
             turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
@@ -94,14 +94,14 @@ internal static class WorldScheduler
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
-                (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingNoWake(raw, handler.Default || handler.Species == 55));
+                (((raw[10] & 1) != 0 && handler.Safe) || IsStableSleepingNoWake(raw, handler.Default || handler.Species is 55 or 74));
         });
         bool EveryTickCallbacksAreSupported() => turn.Entities.All(entity =>
         {
             byte[] raw = items.Record(entity.Id);
             var handler = stableHandlerByEntity[entity.Id];
             return raw[1] == handler.Species &&
-                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && (handler.Default || handler.Species is 0 or 17 or 36 or 54 or 55));
+                ((raw[10] & 1) != 0 && handler.Safe || (raw[10] & 1) == 0 && (handler.Default || handler.Species is 0 or 17 or 36 or 54 or 55 or 74));
         });
         static uint? TrollHealingDeadline(byte[] entity, uint clock)
         {
@@ -144,7 +144,7 @@ internal static class WorldScheduler
                 entity.NextAction = ItemStore.Read32(updated, 14);
                 entity.PeriodicDeadline = TrollHealingDeadline(updated, turn.Clock);
                 var handler = stableHandlerByEntity[entity.Id];
-                entity.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(updated, handler.Default || handler.Species == 55);
+                entity.SynchronizesDeadlineWhileSleeping = IsStableSleepingNoWake(updated, handler.Default || handler.Species is 55 or 74);
             }
             else { entity.PeriodicDeadline = null; entity.SynchronizesDeadlineWhileSleeping = false; }
             turn.Phase = data[0x4eb6]; turn.ActivityByte = data[0x4d28]; ReadVitals();
