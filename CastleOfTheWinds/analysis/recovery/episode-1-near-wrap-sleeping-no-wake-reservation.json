@@ -33,7 +33,7 @@
   "policy": "Reserve this distinct flag-suppressed wake branch before implementation; do not tune wake logic from the result.",
   "validation": {
     "status": "all-gameplay-comparisons-match",
-    "validatedByCommit": "pending",
+    "validatedByCommit": "cef60492",
     "casesPassed": 1,
     "comparisons": 1,
     "orderedRandomDraws": 2,
