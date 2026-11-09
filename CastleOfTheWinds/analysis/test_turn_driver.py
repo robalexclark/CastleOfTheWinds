@@ -116,6 +116,22 @@ class TurnDriverTest(unittest.TestCase):
                     struct.pack_into('<H', data, 0x5ae, 0xffff)
                     state['data'] = data.hex()
                     self.compare(dict(operation='queued-movement', state=state, input={'action': 7}))
+        traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/player-dungeon-melee-episode-1.json.gz').read_bytes()))['traces']
+        directions = {(-1, -1): 8, (0, -1): 1, (1, -1): 2, (-1, 0): 7,
+                      (1, 0): 3, (-1, 1): 6, (0, 1): 5, (1, 1): 4}
+        for index, trace in enumerate(traces):
+            with self.subTest(fixture='player-dungeon-melee-episode-1.json.gz', index=index,
+                              species=trace['species']):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                state['nextHandle'] = max(map(int, state['records'])) + 2
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                actor = bytes.fromhex(state['records'][str(trace['actor'])])
+                delta = (actor[23] - data[0x4d1d], actor[22] - data[0x4d1c])
+                action = directions[delta]
+                state['data'] = data.hex()
+                self.compare(dict(operation='queued-movement', state=state, input={'action': action}),
+                             allowed_data_differences=(0x4142,) if trace['species'] == 55 else ())
 
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
