@@ -41,6 +41,36 @@ def validate_reservation(reservation):
                 'Held-out validation result is incomplete')
 
 
+def validate_clean_start_turns_reservation(reservation):
+    cases = reservation.get('cases', [])
+    builds = reservation.get('builds', [])
+    require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
+            reservation.get('operation') == 'clean-start-turns' and
+            reservation.get('status') in ('reserved-not-run', 'validated') and
+            reservation.get('startingState') == 'fresh-character-normal-input-route' and
+            reservation.get('reservedAfterCommit') and len(cases) == 12 and len(builds) == 3,
+            'Invalid clean-start turn reservation')
+    require([build.get('name') for build in builds] == ['clean-physical-a', 'clean-physical-b', 'clean-balanced-c'] and
+            all(len(build.get('attributes', [])) == 4 and all(type(value) is int and 20 <= value <= 72 for value in build['attributes'])
+                and sum(build['attributes']) == 230 for build in builds),
+            'Invalid clean-start character builds')
+    seeds = [case.get('seed') for case in cases]
+    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 12,
+            'Clean-start reservation requires twelve distinct unsigned seeds')
+    require({(case.get('floor'), case.get('difficulty')) for case in cases} ==
+            {(floor, difficulty) for floor in (3, 4, 5) for difficulty in range(4)} and
+            all(case.get('build') == builds[case['floor'] - 3]['name'] for case in cases),
+            'Clean-start reservation must cover every floor/difficulty stratum with its assigned build')
+    require(reservation.get('comparison') == ['player', 'map', 'actors', 'inventory', 'effects', 'clock',
+            'messages', 'randomDraws', 'logicalRecords'] and reservation.get('policy') and reservation.get('limitations'),
+            'Clean-start reservation lacks comparison contract or limitations')
+    if reservation['status'] == 'validated':
+        result = reservation.get('validation', {})
+        require(result.get('validatedByCommit') and result.get('casesPassed') == len(cases) and
+                result.get('actionsCompared', 0) > 0 and result.get('randomDraws') is not None,
+                'Clean-start validation result is incomplete')
+
+
 def validate_melee_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('operation') == 'creature-melee' and
@@ -772,6 +802,8 @@ def summary(documents):
 def main(write=False):
     reservation = json.loads((ROOT / 'analysis/recovery/episode-1-held-out-reservation.json').read_text())
     validate_reservation(reservation)
+    clean_start_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
+    validate_clean_start_turns_reservation(clean_start_reservation)
     melee_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-held-out-reservation.json').read_text())
     validate_melee_reservation(melee_reservation)
     melee_index36_reservation = json.loads((ROOT / 'analysis/recovery/episode-1-melee-index36-held-out-reservation.json').read_text())
@@ -845,6 +877,10 @@ def main(write=False):
     reserved_corpora.append([case['seed'] for case in calendar_reservation['cases']])
     reserved_corpora.append([case['seed'] for case in custom_turn_conditions['cases']])
     reserved_corpora.append([int(default_flag80_reservation['transform']['randomSeed'], 16)])
+    clean_start_seeds = [case['seed'] for case in clean_start_reservation['cases']]
+    require(all(set(clean_start_seeds).isdisjoint(seeds) for seeds in reserved_corpora),
+            'Clean-start held-out seeds overlap another corpus')
+    reserved_corpora.append(clean_start_seeds)
     require(all(set(seeds).isdisjoint(case['seed'] for case in custom_due_reservation['cases']) for seeds in reserved_corpora),
             'Custom due-gating held-out seeds overlap another corpus')
     sources = {str(path.relative_to(ROOT)): path.read_text() for path in source_paths()}
@@ -863,6 +899,7 @@ def main(write=False):
     validate_reserved_literals([case['seed'] for case in custom_due_reservation['cases']], sources)
     validate_reserved_literals([case['seed'] for case in custom_turn_conditions['cases']], sources)
     validate_reserved_literals([int(default_flag80_reservation['transform']['randomSeed'], 16)], sources)
+    validate_reserved_literals([case['seed'] for case in clean_start_reservation['cases']], sources)
     paths = sorted((ROOT / 'analysis/recovery').glob('episode-*-ledger.json'))
     require(paths, 'No recovery ledgers found')
     documents = [json.loads(path.read_text()) for path in paths]

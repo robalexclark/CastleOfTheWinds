@@ -103,6 +103,30 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
+    def test_reserved_clean_start_floor_turns_match_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
+        self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
+        builds = {build['name']: build['attributes'] for build in reservation['builds']}
+        actions = 0
+        draws = 0
+        for case in reservation['cases']:
+            with self.subTest(case=case['id'], seed=case['seed']):
+                prepared = self.managed_step(dict(operation='clean-start-state', input={
+                    'seed': case['seed'], 'attributes': builds[case['build']],
+                    'difficulty': case['difficulty'], 'floor': case['floor']}))
+                state = prepared['state']
+                data = bytes.fromhex(state['data'])
+                self.assertEqual(data[0x96], case['floor'])
+                self.assertEqual(struct.unpack_from('<H', data, 0x4c60)[0], case['difficulty'])
+                self.assertTrue(prepared['actions'])
+                for action in prepared['actions']:
+                    native, _ = self.compare(dict(operation='queued-movement', state=state,
+                                                  input={'action': action}))
+                    actions += 1
+                    draws += len(native['randomDraws'])
+        self.assertGreaterEqual(actions, len(reservation['cases']))
+        print(f"PASS held-out clean-start turns: {len(reservation['cases'])} fresh routes across floors3-5/difficulties0-3 and {actions} native input comparisons; {draws} ordered RNG draws.")
+
     def test_episode_one_player_encounters_run_through_queued_movement(self):
         paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',
                  'player-effect-cleanup-kill-episode-1.json.gz', 'player-dungeon-melee-episode-1.json.gz',

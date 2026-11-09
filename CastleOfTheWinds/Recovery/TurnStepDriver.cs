@@ -26,6 +26,28 @@ internal static class TurnStepDriver
 
     internal static object Step(NeImage image, JsonElement request)
     {
+        if (request.TryGetProperty("operation", out var operationName) && operationName.GetString() == "clean-start-state")
+        {
+            JsonElement input = request.GetProperty("input");
+            byte[] attributes = input.GetProperty("attributes").EnumerateArray().Select(value => value.GetByte()).ToArray();
+            var session = OpeningSessionSelfTest.CreateCleanStartFloorSession(image,
+                input.GetProperty("seed").GetUInt32(), attributes,
+                input.GetProperty("difficulty").GetUInt16(), input.GetProperty("floor").GetUInt16());
+            var cleanRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var pair in session.ObjectHandles) cleanRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+            ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
+            if (freeObjectHandle != 0) cleanRecords.Add(freeObjectHandle, new byte[8]);
+            return new
+            {
+                state = new
+                {
+                    data = Convert.ToHexStringLower(session.Data),
+                    records = cleanRecords.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
+                    nextHandle = session.NextHandle
+                },
+                actions = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray()
+            };
+        }
         var state = request.GetProperty("state");
         byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
         if (data.Length != 65536) throw new InvalidDataException("Expected a complete 64K data segment.");

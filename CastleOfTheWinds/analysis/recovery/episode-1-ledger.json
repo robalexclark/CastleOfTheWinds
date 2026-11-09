@@ -96,7 +96,8 @@
         "evidence/ghidra/player-movement-oracle-episode-1.json",
         "evidence/ghidra/player-encounter-level-up-episode-1.json.gz",
         "evidence/ghidra/player-level-up-kill-episode-1.json.gz",
-        "evidence/ghidra/player-level20-story-episode-1.json.gz"
+        "evidence/ghidra/player-level20-story-episode-1.json.gz",
+        "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -165,7 +166,8 @@
         "Queued door dispatch now compares native1038:04a4 through its cursor-pick boundary with managed LevelWorld.QueueDoorAction for open and close on semantic tile targets; direct door-rule comparisons continue to cover broader target classes. Screen coordinate conversion and saved cursor continuation remain unverified.",
         "Existing native player-kill, floor-loot and effect-cleanup states now execute through queued movement;288 selected traces match full native/managed gameplay state, heap, messages and ordered RNG. A further61 existing dungeon-melee traces cover27 species across floors3,4,6,10,11,12 and19; all match except the specifically justified native Manticore display latch at DS:4142. These are existing captures, not held-out species coverage.",
         "Queued-movement development driver now consumes scripted level-up choices through OpeningGameSession. 192 existing level-up encounter traces compare all gameplay bytes, logical records, ordered RNG and messages; one verified single trace and the complete focused set pass only against a freshly built Release binary. Held-out level-up builds and broader saved continuation states remain unverified.",
-        "Six existing level20 player-story encounter traces now run through queued movement; the native driver shims only1088:1aee window presentation while preserving all page-history bytes, and managed session page IDs, gameplay state, heap, messages and RNG match. These are regression captures, not held-out campaign routes."
+        "Six existing level20 player-story encounter traces now run through queued movement; the native driver shims only1088:1aee window presentation while preserving all page-history bytes, and managed session page IDs, gameplay state, heap, messages and RNG match. These are regression captures, not held-out campaign routes.",
+        "A separate held-out reservation covers twelve clean-start public routes across floors3-5, difficulties0-3 and three new builds. A development state exporter now drives those routes with public movement, combat and door commands; the reserved native/managed differential cases are pending."
       ]
     },
     {

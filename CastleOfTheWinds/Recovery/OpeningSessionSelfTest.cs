@@ -87,7 +87,8 @@ public static class OpeningSessionSelfTest
     {
         foreach (uint seed in new uint[] { 0x10203040, 0x87654321, 0xdeadbeef })
         {
-            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+            byte[] attributes = seed == 0x10203040 ? [72, 45, 72, 41] : [45, 45, 45, 45];
+            var session = new OpeningGameSession(image, attributes, randomSeed: seed);
             OpeningSnapshot Move(ushort action) => session.MovePlayerInput(action);
             for (int step = 0; step < 17; step++) Move(1);
             Require(session.Snapshot() is { Area: 1, X: 10, Y: 39 }, "A clean character did not reach town through the cabin connection.");
@@ -177,36 +178,7 @@ public static class OpeningSessionSelfTest
     {
         for (ushort floor = 3; floor <= 5; floor++)
         {
-            int encounters = 0;
-            while (session.Snapshot().Area != floor)
-            {
-                var (route, stairAction) = FindDownStairRoute(image, session);
-                bool fought = false;
-                foreach (ushort action in route)
-                {
-                    OpeningSnapshot beforeStep = session.Snapshot();
-                    OpeningSnapshot afterStep = session.MovePlayerInput(action);
-                    while (afterStep.SpellChoice is { } choice)
-                        afterStep = session.ChooseSpell(choice.Choices[0].Index);
-                    if (afterStep.X == beforeStep.X && afterStep.Y == beforeStep.Y && afterStep.Clock != beforeStep.Clock)
-                    {
-                        fought = true;
-                        Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{session.Snapshot().Area}.");
-                        break;
-                    }
-                }
-                if (fought) continue;
-                OpeningSnapshot beforeStair = session.Snapshot();
-                OpeningSnapshot entered = session.MovePlayerInput(stairAction);
-                while (entered.SpellChoice is { } choice)
-                    entered = session.ChooseSpell(choice.Choices[0].Index);
-                if (entered.Area == beforeStair.Area && entered.Clock != beforeStair.Clock)
-                {
-                    Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{beforeStair.Area}.");
-                    continue;
-                }
-                Require(entered.Area == floor, $"Clean-start stair route entered floor{entered.Area}, expected floor{floor}.");
-            }
+            DriveCleanStartToFloor(image, session, floor);
 
             uint before = session.Snapshot().Clock;
             bool advanced = false;
@@ -220,6 +192,77 @@ public static class OpeningSessionSelfTest
             }
             Require(advanced, $"No ordinary public input completed a turn on clean-start floor{floor}.");
         }
+    }
+
+    internal static OpeningGameSession CreateCleanStartFloorSession(NeImage image, uint seed,
+        byte[] attributes, ushort difficulty, ushort floor)
+    {
+        if (floor is < 3 or > 5 || difficulty > 3) throw new ArgumentOutOfRangeException(nameof(floor));
+        var session = new OpeningGameSession(image, attributes, randomSeed: seed);
+        ItemStore.Put(session.Data, 0x4c60, difficulty);
+        void Move(ushort action)
+        {
+            OpeningSnapshot state = session.MovePlayerInput(action);
+            while (state.SpellChoice is { } choice) state = session.ChooseSpell(choice.Choices[0].Index);
+        }
+        for (int step = 0; step < 17; step++) Move(1);
+        foreach (ushort action in Enumerable.Repeat((ushort)1, 32)
+                     .Concat(new ushort[] { 3, 3, 1 })
+                     .Concat(Enumerable.Repeat((ushort)3, 6))
+                     .Concat(new ushort[] { 1 })
+                     .Concat(Enumerable.Repeat((ushort)3, 4))
+                     .Concat(new ushort[] { 1, 3, 3 })
+                     .Concat(Enumerable.Repeat((ushort)1, 4)))
+            Move(action);
+        Require(session.Snapshot().Area == 2, "Clean-start native-comparison route missed the first dungeon floor.");
+        DriveCleanStartToFloor(image, session, floor);
+        return session;
+    }
+
+    static void DriveCleanStartToFloor(NeImage image, OpeningGameSession session, ushort floor)
+    {
+        int encounters = 0;
+        while (session.Snapshot().Area < floor)
+        {
+            var (route, stairAction) = FindDownStairRoute(image, session);
+            bool fought = false;
+            foreach (ushort action in route)
+            {
+                OpeningSnapshot beforeStep = session.Snapshot();
+                MapPosition target = MovementRules.GetBoundedDestination(action,
+                    new(beforeStep.X, beforeStep.Y), (short)ItemStore.Word(session.Data, 0x482),
+                    (short)ItemStore.Word(session.Data, 0x480), 0)!.Value.Position;
+                int targetCell = 0xce2 + (target.Y * 64 + target.X) * 3;
+                if (session.Data[targetCell] == 0x10)
+                {
+                    OpeningSnapshot opened = session.InteractDoor(11, target.X, target.Y);
+                    while (opened.SpellChoice is { } choice)
+                        opened = session.ChooseSpell(choice.Choices[0].Index);
+                }
+                OpeningSnapshot afterStep = session.MovePlayerInput(action);
+                while (afterStep.SpellChoice is { } choice)
+                    afterStep = session.ChooseSpell(choice.Choices[0].Index);
+                if (afterStep.X == beforeStep.X && afterStep.Y == beforeStep.Y && afterStep.Clock != beforeStep.Clock)
+                {
+                    fought = true;
+                    Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{session.Snapshot().Area}.");
+                    break;
+                }
+            }
+            if (fought) continue;
+            OpeningSnapshot beforeStair = session.Snapshot();
+            OpeningSnapshot entered = session.MovePlayerInput(stairAction);
+            while (entered.SpellChoice is { } choice)
+                entered = session.ChooseSpell(choice.Choices[0].Index);
+            if (entered.Area == beforeStair.Area && entered.Clock != beforeStair.Clock)
+            {
+                Require(++encounters <= 128, $"Clean-start route exceeded encounter budget on floor{beforeStair.Area}.");
+                continue;
+            }
+            Require(entered.Area == beforeStair.Area + 1 && entered.Area <= floor,
+                $"Clean-start stair route entered floor{entered.Area} from floor{beforeStair.Area}, expected floor{beforeStair.Area + 1}.");
+        }
+        Require(session.Snapshot().Area == floor, $"Clean-start route passed target floor{floor}.");
     }
 
     static (ushort[] Route, ushort StairAction) FindDownStairRoute(NeImage image, OpeningGameSession session)
@@ -264,7 +307,8 @@ public static class OpeningSessionSelfTest
                 session.Data[0xce2 + (current.Y * 64 + current.X) * 3 + 1], 0,
                 ItemStore.Word(session.Data, 0x332), ItemStore.Word(session.Data, 0xb2), definitions, categories,
                 session.Data.Slice(0x4037, 256));
-            if (step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter)) continue;
+            bool openableDoor = session.Data[offset] == 0x10 && first.GetValueOrDefault() == 0;
+            if (step.Route is not (PlayerStepRoute.Commit or PlayerStepRoute.Encounter) && !openableDoor) continue;
             previous[next] = (current, action);
             if (destinations.ContainsKey(next)) { found = next; break; }
             queue.Enqueue(next);
