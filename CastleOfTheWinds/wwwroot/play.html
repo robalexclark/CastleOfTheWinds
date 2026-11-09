@@ -20,7 +20,7 @@
 <label>Constitution<input name="constitution" type="number" min="20" max="72" step="1" value="45" required></label>
 <label>Dexterity<input name="dexterity" type="number" min="20" max="72" step="1" value="45" required></label>
 </div>
-<div class="choices"><label>Character <select id="appearance"><option value="male">Male</option><option value="female">Female</option></select></label><label>Starting spell <select id="starting-spell" aria-label="Starting spell"><option>Loading…</option></select></label><strong id="remaining" aria-live="polite">50 points remaining</strong><button id="begin" type="submit">Begin</button></div>
+<div class="choices"><label>Character <select id="appearance"><option value="male">Male</option><option value="female">Female</option></select></label><label>Starting spell <select id="starting-spell" aria-label="Starting spell"><option>Loading…</option></select></label><label>Difficulty <select id="difficulty" aria-label="Difficulty"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><strong id="remaining" aria-live="polite">50 points remaining</strong><button id="begin" type="submit">Begin</button></div>
 </fieldset>
 </form>
 <section id="spell-choice" hidden role="dialog" aria-modal="true" aria-labelledby="spell-choice-title"><h2 id="spell-choice-title">Learn Spell</h2><label for="level-spell">Available Spells:</label><select id="level-spell" size="8"></select><button id="learn-spell" type="button">OK</button></section>

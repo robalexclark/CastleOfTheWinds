@@ -79,7 +79,7 @@ if (args.Length != 0 && args[0] != "--source")
 }
 var startupTimeZone = StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
 var builder = WebApplication.CreateBuilder([]);
-builder.WebHost.UseUrls("http://127.0.0.1:5080");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CASTLE_HTTP_URL") ?? "http://127.0.0.1:5080");
 var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -88,7 +88,7 @@ var episodeTwoSessions = new ConcurrentDictionary<Guid, EpisodeTwoStartSession>(
 object SessionResponse(Guid id, OpeningGameSession session)
 {
     var state = session.Snapshot();
-    return new { Id = id, State = state, AvatarResourceIndex = Images.GroupIconIndex(games[0], state.Female ? (ushort)324 : (ushort)323) };
+    return new { Id = id, State = state, Difficulty = ItemStore.Word(session.Data, 0x4c60), AvatarResourceIndex = Images.GroupIconIndex(games[0], state.Female ? (ushort)324 : (ushort)323) };
 }
 object EpisodeTwoSessionResponse(Guid id, EpisodeTwoStartSession session) => new { Id = id, State = session.Snapshot() };
 async Task<(byte[]? Bytes, IResult? Error)> ReadBoundedBody(HttpRequest request, string emptyMessage)
@@ -111,9 +111,12 @@ app.MapPost("/api/games", (GameCreation request) =>
     {
         if (request.Attributes is not { Length: 4 } || request.Attributes.Any(value => value is < 20 or > 72))
             return Results.BadRequest(new { Message = "Choose four attribute values between 20 and 72." });
+        if (request.Difficulty is < 0 or > 3)
+            return Results.BadRequest(new { Message = "Choose a difficulty from 0 through 3." });
         uint seed = StartupClockRules.Sample(() => DateTime.Now, startupTimeZone);
         var session = new OpeningGameSession(games[0], request.Attributes.Select(value => (byte)value).ToArray(), request.Female, request.StartingSpell, seed,
             startupTimeZone: startupTimeZone);
+        ItemStore.Put(session.Data, 0x4c60, checked((ushort)request.Difficulty));
         Guid id = Guid.NewGuid(); sessions[id] = session;
         return Results.Ok(SessionResponse(id, session));
     }
@@ -497,7 +500,7 @@ app.MapGet("/api/{episode:int}/resource/{index:int}", (int episode, int index) =
 app.Run();
 return 0;
 
-public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0);
+public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0, int Difficulty = 0);
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);

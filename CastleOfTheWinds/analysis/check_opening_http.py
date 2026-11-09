@@ -17,6 +17,10 @@ assert [choice['name'] for choice in choices]==['Heal Minor Wounds','Detect Obje
 for selection in range(6):
     selected=request('/api/games',{'attributes':[45]*4,'female':False,'startingSpell':selection})
     assert selected['state']['spells']==[{'index':selection,'name':choices[selection]['name'],'manaCost':1,'canCast':selection in (0,1,2,3,4,5)}]
+for difficulty in range(4):
+    selected=request('/api/games',{'attributes':[45]*4,'female':False,'difficulty':difficulty})
+    assert selected['difficulty']==difficulty
+for difficulty in (-1,4,65536): request('/api/games',{'attributes':[45]*4,'female':False,'difficulty':difficulty},400)
 no_choice=request('/api/games',{'attributes':[45]*4,'female':False});no_choice_prefix='/api/games/'+no_choice['id']
 assert no_choice['state']['spellChoice'] is None
 for body in ({},{'index':None},{'index':0},{'index':-1},{'index':36}):request(no_choice_prefix+'/spells/learn',body,400)
