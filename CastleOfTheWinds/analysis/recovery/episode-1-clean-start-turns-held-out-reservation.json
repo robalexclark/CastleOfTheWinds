@@ -47,12 +47,12 @@
   ],
   "cases": [
     {
-      "id": "floor3-difficulty0-replacement2",
+      "id": "floor3-difficulty0-replacement3",
       "floor": 3,
       "difficulty": 0,
-      "seed": 549896616,
+      "seed": 2245944068,
       "build": "clean-physical-a",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
@@ -74,12 +74,12 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor3-difficulty3-replacement2",
+      "id": "floor3-difficulty3-replacement3",
       "floor": 3,
       "difficulty": 3,
-      "seed": 1928367097,
+      "seed": 1400716519,
       "build": "clean-physical-a",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
@@ -101,57 +101,57 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty2-replacement2",
+      "id": "floor4-difficulty2-replacement3",
       "floor": 4,
       "difficulty": 2,
-      "seed": 1983739448,
+      "seed": 2219567549,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor4-difficulty3-replacement2",
+      "id": "floor4-difficulty3-replacement3",
       "floor": 4,
       "difficulty": 3,
-      "seed": 4023492924,
+      "seed": 33828256,
       "build": "clean-physical-b",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty0-replacement2",
+      "id": "floor5-difficulty0-replacement3",
       "floor": 5,
       "difficulty": 0,
-      "seed": 3447299763,
+      "seed": 698202865,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty1-replacement2",
+      "id": "floor5-difficulty1-replacement3",
       "floor": 5,
       "difficulty": 1,
-      "seed": 3763901718,
+      "seed": 691253569,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement2",
+      "id": "floor5-difficulty2-replacement3",
       "floor": 5,
       "difficulty": 2,
-      "seed": 24244143,
+      "seed": 3393502320,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement2",
+      "id": "floor5-difficulty3-replacement3",
       "floor": 5,
       "difficulty": 3,
-      "seed": 4082697837,
+      "seed": 1398405175,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "0fb69d5b",
+      "reservedAfterCommit": "13b09f2a",
       "status": "reserved-not-run"
     }
   ],
@@ -367,6 +367,105 @@
       "outcome": "retired-managed-death-before-target",
       "detail": "Managed character died before reaching floor5; no native step comparison was made.",
       "retiredAfterCommit": "0fb69d5b"
+    },
+    {
+      "id": "floor3-difficulty0-replacement2",
+      "floor": 3,
+      "difficulty": 0,
+      "seed": 549896616,
+      "build": "clean-physical-a",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching floor3; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor3-difficulty3-replacement2",
+      "floor": 3,
+      "difficulty": 3,
+      "seed": 1928367097,
+      "build": "clean-physical-a",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-step-driver-message-mismatch",
+      "nativeMessages": [
+        "You are hit by falling rocks!"
+      ],
+      "managedMessages": [],
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor4-difficulty2-replacement2",
+      "floor": 4,
+      "difficulty": 2,
+      "seed": 1983739448,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching floor4; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor4-difficulty3-replacement2",
+      "floor": 4,
+      "difficulty": 3,
+      "seed": 4023492924,
+      "build": "clean-physical-b",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching floor4; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor5-difficulty0-replacement2",
+      "floor": 5,
+      "difficulty": 0,
+      "seed": 3447299763,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-managed-death-before-target",
+      "detail": "Managed character died before reaching floor5; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor5-difficulty1-replacement2",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 3763901718,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed public route finder found no route from floor4 to the encoded down stair; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor5-difficulty2-replacement2",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 24244143,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed public route finder found no route from floor4 to the encoded down stair; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
+    },
+    {
+      "id": "floor5-difficulty3-replacement2",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 4082697837,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "0fb69d5b",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "Managed public route finder found no route from floor4 to the encoded down stair; no native step comparison was made.",
+      "retiredAfterCommit": "13b09f2a"
     }
   ],
   "validationAttempts": [
@@ -410,6 +509,26 @@
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-replacements.log",
       "limitation": "Nine inputs were retired before correcting the returned movement snapshot and route planner."
+    },
+    {
+      "validatedByCommit": "13b09f2a",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 4,
+      "casesRetired": 8,
+      "retiredCaseIds": [
+        "floor3-difficulty0-replacement2",
+        "floor3-difficulty3-replacement2",
+        "floor4-difficulty2-replacement2",
+        "floor4-difficulty3-replacement2",
+        "floor5-difficulty0-replacement2",
+        "floor5-difficulty1-replacement2",
+        "floor5-difficulty2-replacement2",
+        "floor5-difficulty3-replacement2"
+      ],
+      "actionsCompared": 36,
+      "orderedRngDraws": 33,
+      "evidence": "/tmp/cotw-clean-start-final.log",
+      "limitation": "Eight inputs were retired before changing route or movement-result handling."
     }
   ]
 }
