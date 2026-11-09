@@ -3077,6 +3077,7 @@ class TurnDriverTest(unittest.TestCase):
                 actor[10] &= 0xfe
                 flags = struct.unpack_from('<H', actor, 10)[0] | int(reservation['transform']['manticoreNoWakeFlag'], 16)
                 struct.pack_into('<H', actor, 10, flags)
+                actor[23], actor[22] = reservation['transform']['manticorePosition']
                 struct.pack_into('<I', actor, 14, int(reservation['transform']['manticoreNextAction'], 16))
                 self.assertEqual(actor[1], 55)
             elif index == reservation['transform']['goblinIndex']:
