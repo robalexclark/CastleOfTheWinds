@@ -265,8 +265,7 @@ def return_parchment_to_town(prefix,state):
            if save[metadata+i*4+2]==1]
     if len(exits)!=1:return blocked(f'found {len(exits)} town exits in the level2 cache')
     approached=approach_target(prefix,exits[0],48,40,2)
-    if approached is None:return blocked('could not reach the level2 town exit')
-    state=approached[0]
+    state=request(prefix)['state'] if approached is None else approached[0]
     if state['area']!=1 or state['story'] is None:return blocked('town entry did not open the parchment story prompt')
     return state
 
