@@ -28,6 +28,14 @@ public static class FixedCampaignDungeonSelfTest
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
             var items = new ItemStore(world, image, initialNextHandle);
             var recovered = FixedCampaignDungeonRecovery.Read(image, level);
+            if (level == 7)
+            {
+                int connections = 0x3d86 + level * 36 + 12;
+                if (!data.AsSpan(connections, 4).SequenceEqual(new byte[] { 10, 22, 1, 2 }) ||
+                    !data.AsSpan(connections + 4, 4).SequenceEqual(new byte[] { 11, 22, 1, 3 }) ||
+                    !data.AsSpan(connections + 8, 4).SequenceEqual(new byte[] { 0, 11, 8, 0 }))
+                    throw new InvalidDataException("Fixed level7 native town-return and north-exit connections changed.");
+            }
             if (level == 21)
             {
                 var exits = recovered.Objects.Where(obj => obj.State[5] >> 2 == 7).ToArray();
