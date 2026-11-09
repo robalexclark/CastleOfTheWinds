@@ -180,7 +180,7 @@ public sealed class OpeningGameSession
         if (index != 0)
         {
             ushort occupant = BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
-            if (occupant != 0 && items.Record(occupant)[0] == 0x10) return true;
+            if (occupant != 0) return true;
         }
         if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12)
             return Word(0x96) == 16;

@@ -103,6 +103,20 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
+    def test_episode_one_player_kill_states_run_through_queued_movement(self):
+        paths = ('player-kill-episode-1.json.gz', 'player-floor-loot-kill-episode-1.json.gz',
+                 'player-effect-cleanup-kill-episode-1.json.gz')
+        for filename in paths:
+            traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra' / filename).read_bytes()))['traces']
+            for index in (0, 16, 48, 63, 64, 80, 95):
+                with self.subTest(fixture=filename, index=index):
+                    state = dict(traces[index]['before'], records=dict(traces[index]['before']['records']))
+                    state['nextHandle'] = max(map(int, state['records'])) + 2
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x5ae, 0xffff)
+                    state['data'] = data.hex()
+                    self.compare(dict(operation='queued-movement', state=state, input={'action': 7}))
+
     def test_reserved_custom_handler_due_gates_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-custom-due-held-out-reservation.json').read_text())
         files = {'glob': 'entity-glob-handler-episode-1.json.gz',
