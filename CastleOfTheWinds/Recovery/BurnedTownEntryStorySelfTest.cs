@@ -145,6 +145,9 @@ public static class BurnedTownEntryStorySelfTest
         var reachedEight = session.MovePlayerInput(northExit);
         Require(reachedEight.Area == 8 && levels.CanEnter(7, 2) && levels.CanEnter(9, 0), "Level7 north exit did not enter floor8 with its cached return and native level9 route.");
         _ = session.Scene();
+        Require(reachedEight.X == 12 && reachedEight.Y == 39, "Level8 did not place the player at its native south entry.");
+        ushort[] northConnectionRoute = FindDungeonRoute(session, games[0], new(12, 1), allowEncounters: true);
+        Require(northConnectionRoute.Length != 0, "Level8's deterministic public-route map has no eight-direction route from its south entry to the north event approach.");
         ushort northExitToNine = MoveIntoEvent(session, new(12, 0));
         var reachedNine = session.MovePlayerInput(northExitToNine);
         Require(reachedNine.Area == 9 && reachedNine.X == 12 && reachedNine.Y == 23 && levels.CanEnter(8, 2),
