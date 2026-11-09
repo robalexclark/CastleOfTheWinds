@@ -195,6 +195,10 @@ def cast_phase_door(prefix):
     state=request(prefix+'/spells/cast',{'index':4})
     if state['casting'] is None:return state
     cast_id=state['casting']['id'];sequence=state['casting']['sequence']
+    if state['casting']['phase']=='confirmation':
+        state=request(prefix+'/spells/confirm',{'castId':cast_id,'proceed':True})
+        if state['casting'] is None:return state
+        sequence=state['casting']['sequence']
     for _ in range(40):
         state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
         if state['casting'] is None:return state
