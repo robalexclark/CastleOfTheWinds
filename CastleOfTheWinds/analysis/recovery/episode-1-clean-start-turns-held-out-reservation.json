@@ -119,15 +119,6 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty1-replacement13",
-      "floor": 5,
-      "difficulty": 1,
-      "seed": 24051003,
-      "build": "clean-balanced-c",
-      "reservedAfterCommit": "7749205a",
-      "status": "reserved-not-run"
-    },
-    {
       "id": "floor4-difficulty1-replacement13",
       "floor": 4,
       "difficulty": 1,
@@ -137,21 +128,30 @@
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty2-replacement13",
+      "id": "floor5-difficulty1-replacement14",
       "floor": 5,
-      "difficulty": 2,
-      "seed": 3006538887,
+      "difficulty": 1,
+      "seed": 19109704,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "7749205a",
+      "reservedAfterCommit": "e95a7e95",
       "status": "reserved-not-run"
     },
     {
-      "id": "floor5-difficulty3-replacement13",
+      "id": "floor5-difficulty2-replacement14",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 2919487379,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "e95a7e95",
+      "status": "reserved-not-run"
+    },
+    {
+      "id": "floor5-difficulty3-replacement14",
       "floor": 5,
       "difficulty": 3,
-      "seed": 2271602741,
+      "seed": 4057207347,
       "build": "clean-balanced-c",
-      "reservedAfterCommit": "7749205a",
+      "reservedAfterCommit": "e95a7e95",
       "status": "reserved-not-run"
     }
   ],
@@ -1162,6 +1162,42 @@
       "outcome": "retired-route-finder-failure",
       "detail": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed.",
       "retiredAfterCommit": "7749205a"
+    },
+    {
+      "id": "floor5-difficulty1-replacement13",
+      "floor": 5,
+      "difficulty": 1,
+      "seed": 24051003,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The stepwise route planner could not find a public route to the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "e95a7e95"
+    },
+    {
+      "id": "floor5-difficulty2-replacement13",
+      "floor": 5,
+      "difficulty": 2,
+      "seed": 3006538887,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The stepwise route planner could not find a public route to the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "e95a7e95"
+    },
+    {
+      "id": "floor5-difficulty3-replacement13",
+      "floor": 5,
+      "difficulty": 3,
+      "seed": 2271602741,
+      "build": "clean-balanced-c",
+      "reservedAfterCommit": "7749205a",
+      "status": "reserved-not-run",
+      "outcome": "retired-route-finder-failure",
+      "detail": "The stepwise route planner could not find a public route to the encoded down stair on floor4; no native movement comparison completed.",
+      "retiredAfterCommit": "e95a7e95"
     }
   ],
   "validationAttempts": [
@@ -1403,6 +1439,21 @@
       "orderedRngDraws": 9,
       "evidence": "/tmp/cotw-clean-start-attempt11.log",
       "limitation": "Seven strata completed comparisons. Five route/stair failures mean the generated-floor traversal harness cannot establish the complete held-out turn gate; replacements are reserved before architecture changes."
+    },
+    {
+      "validatedByCommit": "e95a7e95",
+      "outcome": "partial-with-retirements",
+      "casesMatched": 9,
+      "casesRetired": 3,
+      "retiredCaseIds": [
+        "floor5-difficulty1-replacement13",
+        "floor5-difficulty2-replacement13",
+        "floor5-difficulty3-replacement13"
+      ],
+      "actionsCompared": 72,
+      "orderedRngDraws": 5,
+      "evidence": "/tmp/cotw-clean-start-attempt12.log",
+      "limitation": "Stepwise replanning completed nine strata but did not resolve three floor5 routes with no public route from floor4. These cases were retired and replaced before further changes; stair/route architecture remains open."
     }
   ]
 }
