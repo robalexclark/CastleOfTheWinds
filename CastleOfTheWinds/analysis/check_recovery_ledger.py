@@ -55,12 +55,20 @@ def validate_clean_start_turns_reservation(reservation):
                 and sum(build['attributes']) == 230 for build in builds),
             'Invalid clean-start character builds')
     seeds = [case.get('seed') for case in cases]
-    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 12,
-            'Clean-start reservation requires twelve distinct unsigned seeds')
+    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in seeds) and len(set(seeds)) == 12 and
+            all(case.get('status') in ('reserved-not-run', 'validated') and case.get('reservedAfterCommit') for case in cases),
+            'Clean-start reservation requires twelve distinct, sourced unsigned seeds')
     require({(case.get('floor'), case.get('difficulty')) for case in cases} ==
             {(floor, difficulty) for floor in (3, 4, 5) for difficulty in range(4)} and
             all(case.get('build') == builds[case['floor'] - 3]['name'] for case in cases),
             'Clean-start reservation must cover every floor/difficulty stratum with its assigned build')
+    retired = reservation.get('retiredCases', [])
+    retired_seeds = [case.get('seed') for case in retired]
+    require(all(type(seed) is int and 0 <= seed <= 0xffffffff for seed in retired_seeds) and
+            len(set(retired_seeds)) == len(retired_seeds) and set(seeds).isdisjoint(retired_seeds) and
+            all(case.get('outcome') in ('retired-managed-death-before-target', 'retired-gameplay-message-mismatch') and
+                case.get('retiredAfterCommit') and case.get('build') in {build['name'] for build in builds}
+                for case in retired), 'Invalid or reused retired clean-start case')
     require(reservation.get('comparison') == ['player', 'map', 'actors', 'inventory', 'effects', 'clock',
             'messages', 'randomDraws', 'logicalRecords'] and reservation.get('policy') and reservation.get('limitations'),
             'Clean-start reservation lacks comparison contract or limitations')
@@ -69,6 +77,14 @@ def validate_clean_start_turns_reservation(reservation):
         require(result.get('validatedByCommit') and result.get('casesPassed') == len(cases) and
                 result.get('actionsCompared', 0) > 0 and result.get('randomDraws') is not None,
                 'Clean-start validation result is incomplete')
+    if 'validationAttempt' in reservation:
+        attempt = reservation['validationAttempt']
+        require(attempt.get('validatedByCommit') and attempt.get('outcome') == 'partial-with-retirements' and
+                attempt.get('casesMatched') + attempt.get('casesRetired') == 12 and
+                attempt.get('casesRetired') == len(retired) and
+                attempt.get('actionsCompared', 0) > 0 and attempt.get('orderedRngDraws') is not None and
+                attempt.get('evidence') and attempt.get('limitation'),
+                'Partial clean-start validation attempt lacks its retirement accounting')
 
 
 def validate_melee_reservation(reservation):
