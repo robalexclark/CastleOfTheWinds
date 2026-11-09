@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "species74 sleeper blocked sight skips wake RNG and synchronizes through near-wrap event stepping",
+  "reservedAfterCommit": "08ea4119",
+  "status": "validated",
+  "baseEvidence": "evidence/ghidra/entity-hrungnir-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "65bd78bcb35449a1d36ff33f611ca91d34d8c20fa504f249e13ee059a1556aab",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      22,
+      19
+    ],
+    "blockSight": true,
+    "nearbyRadius": 0,
+    "randomSeed": "0x32000000",
+    "elapsed": 30,
+    "stopOnActivity": false
+  },
+  "coverageTarget": "Compare no-wake Hrungnir mode1 callbacks and the distant target across clock rollover with exact full state and RNG.",
+  "policy": "Reserve blocked-sight unique-species state before validating sleeping fast-forward classification.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 0,
+    "draws": [],
+    "resultClock": "0x00000fee",
+    "actorFlags": "0x000e",
+    "actorNextAction": "0x00000fee",
+    "messages": [],
+    "limitations": [
+      "One species74 record, blocked-sight geometry and no-activity target; other ranges, terrains and Hrungnir states remain open."
+    ],
+    "validatedByCommit": "pending-implementation-commit",
+    "owningTest": "test_sleeping_hrungnir_blocked_sight_fast_forward_matches_native"
+  },
+  "limitations": [
+    "One species74 record, blocked-sight geometry and no-activity target; other ranges, terrains and Hrungnir states remain open."
+  ]
+}

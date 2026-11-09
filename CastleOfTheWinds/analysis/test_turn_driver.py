@@ -3013,6 +3013,18 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x34)
         print('PASS reserved sleeping Hrungnir uses the default wake and due-turn path with native RNG order.')
 
+    def test_sleeping_hrungnir_blocked_sight_fast_forward_matches_native(self):
+        reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-sleeping-hrungnir-blocked-sight-reservation.json').read_text())
+        native, actor_id = self.compare_sleeping_custom_handler(reservation, 74)
+        after = bytes.fromhex(native['state']['records'][str(actor_id)])
+        final_data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(native['randomDraws'], [])
+        self.assertEqual(native['messages'], [])
+        self.assertEqual(struct.unpack_from('<H', after, 10)[0], 0x000e)
+        self.assertEqual(struct.unpack_from('<I', after, 14)[0], 0x00000fee)
+        self.assertEqual(struct.unpack_from('<I', final_data, 0x3cfa)[0], 0x00000fee)
+        print('PASS reserved blocked-sight Hrungnir sleeper synchronizes at the native rebase without wake RNG.')
+
     def test_actor_present_pre_target_wrap_manticore_tailspikes_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-near-wrap-manticore-reservation.json').read_text())
         traces = json.loads(gzip.decompress((ROOT / reservation['baseEvidence']).read_bytes()))['traces']
