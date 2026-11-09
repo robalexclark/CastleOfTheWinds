@@ -40,6 +40,7 @@
         "analysis/recovery/episode-1-near-wrap-glob-reservation-v2.json",
         "analysis/recovery/episode-1-near-wrap-glob-event-step-reservation.json",
         "analysis/recovery/episode-1-near-wrap-thief-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-multiple-due-creatures-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
@@ -83,12 +84,13 @@
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
         "1038:04a4 queued actions restored from the save record by 10b0:107a, beyond merchant-return directions1-8 and delayed-time action0x39; recover the reachable save-restored action values and their native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
         "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 against held-out pending-spell save states; C# now resumes the recorded spell slot through OpeningGameSession.CastSpell, with a synthetic save-state bridge regression.",
-        "1058:0bbf near-wrap continuation for sleeping actors and handlers without a proven no-due path. Awake default, Giant Bat, Hrungnir, Glob and Thief handlers are event-stepped after their no-due callback; remaining custom handlers stay guarded.",
+        "1058:0bbf near-wrap continuation for sleeping actors and handlers without a proven no-due path. Awake default, Giant Bat, Hrungnir, Glob, Thief and Manticore handlers are event-stepped after their no-due callback; Gruesome Troll and sleeping handlers remain guarded.",
         "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
         "1040:0f6b cursor-target semantics for queued player door actions0x0b/0x16: the public command supplies semantic coordinates, but saved cursor-target continuation and full map-object/category combinations for close-door remain unverified.",
         "1058:0bbf nonterminating near-wrap target when the target is 0xffffffff and the 50-unit progression has even parity; the native loop cannot reach its stop condition. The managed path refuses atomically when no actor deadline can terminate it.",
         "A reserved pre-target near-wrap Glob state compares the awake no-due callback and successive due callbacks through scheduler completion, with full state and30 ordered RNG draws matching. It covers one species36 state only; other Glob states and custom handlers remain unverified.",
-        "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open."
+        "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open.",
+        "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "9ec4368",
@@ -164,6 +166,7 @@
         "analysis/recovery/episode-1-near-wrap-glob-reservation-v2.json",
         "analysis/recovery/episode-1-near-wrap-glob-event-step-reservation.json",
         "analysis/recovery/episode-1-near-wrap-thief-reservation.json",
+        "analysis/recovery/episode-1-near-wrap-manticore-reservation.json",
         "analysis/recovery/episode-1-troll-healing-clock-wrap-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
       ],
@@ -197,6 +200,7 @@
         "A prepared-state Glob rollover regression compares wrapped clocks2,52 and102 through the ordinary stepping path; it does not cover the pre-target near-wrap fast-forward gate.",
         "A reserved pre-target near-wrap Glob case matches native through no-due callbacks and later due activity, including full gameplay state, logical records, messages and30 ordered RNG draws. It validates this one Glob state only; other states and custom handlers remain open.",
         "A reserved awake Thief pre-target near-wrap case matches the no-due callback and subsequent adjacent theft, including complete gameplay state, inventory records, messages and three ordered RNG draws. Other Thief states and other custom handlers remain open.",
+        "A reserved awake Manticore pre-target near-wrap case matches tailspikes, gameplay records, messages and12 RNG draws. Only DS:4142, the native display latch, is excluded; other Manticore states and custom handlers remain open.",
         "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state."
       ]
     },

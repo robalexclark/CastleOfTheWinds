@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "awake Manticore species55 no-due gate followed by a due tailspike across pre-target wrap",
+  "reservedAfterCommit": "15a2ac8",
+  "status": "reserved",
+  "baseEvidence": "evidence/ghidra/entity-manticore-episode-1.json.gz",
+  "baseTraceIndex": 0,
+  "baseStateSha256": "0588238bfc7bc1f471aa161a101403ff1e9c92d72b4afcdee91f0bb72bb99ea2",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": true,
+    "playerPosition": [20, 19],
+    "nearbyRadius": 0,
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare Manticore awake no-due callback and due tailspike against native full gameplay state, actor records, messages, and ordered RNG.",
+  "policy": "Do not tune Manticore behavior from this state. Retire it and reserve a replacement before changing code if native and managed diverge.",
+  "limitations": [
+    "One prepared Manticore state and one RNG path; adjacent/offscreen, cooldown and alternative due branches remain untested."
+  ]
+}
