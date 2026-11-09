@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "sleeping Thief fails its initial wake RNG callback then wakes on the next wrapped callback",
+  "reservedAfterCommit": "ab89a73b",
+  "status": "reserved-awaiting-validation",
+  "baseEvidence": "evidence/ghidra/entity-thief-handler-episode-1.json.gz",
+  "baseTraceIndex": 1,
+  "baseStateSha256": "357177ca6a8f1474b6d6f621b82dbb32cc0e7f793b7e35fa8b3183cd0f4646a0",
+  "transform": {
+    "worldClock": "0xffffffd0",
+    "actorNextAction": "0x00000064",
+    "actorAwake": false,
+    "playerPosition": [
+      20,
+      20
+    ],
+    "nearbyRadius": 0,
+    "randomSeed": "0x10002d8c",
+    "expectedWakeRolls": [
+      0,
+      1
+    ],
+    "elapsed": 30,
+    "stopOnActivity": true
+  },
+  "coverageTarget": "Compare failed and successful Thief wake rolls at wrapped callbacks followed by its due action, with complete gameplay state and RNG order.",
+  "policy": "Reserve an independent seed whose first two native RNG(2) values are0 and1 before changing the scheduler admission.",
+  "validation": {
+    "status": "all-gameplay-comparisons-match",
+    "casesPassed": 1,
+    "comparisons": 1,
+    "orderedRandomDraws": 5,
+    "draws": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        100,
+        0
+      ]
+    ],
+    "messages": [
+      "You feel a tug on your purse"
+    ],
+    "resultClock": "0x00000034",
+    "actorFlags": "0x0001",
+    "actorNextAction": "0x00000034",
+    "limitations": [
+      "One seed and one source inventory state; other wake sequences, cooldowns, escape branches and custom sleepers remain open."
+    ]
+  },
+  "limitations": [
+    "One seed and one source inventory state; other wake sequences, cooldowns, escape branches and custom sleepers remain open."
+  ]
+}
