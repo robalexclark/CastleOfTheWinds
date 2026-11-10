@@ -1,5 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import contextlib,io,json,os,runpy,struct,subprocess,sys,time,urllib.request
+import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 import tempfile
 from pathlib import Path
 from collections import deque
@@ -18,9 +18,22 @@ attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
 if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
     raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
 ANALYSIS=Path(__file__).resolve().parent
-with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(ANALYSIS/'check_opening_http.py'))
-request,directions,graphics=env['request'],env['directions'],env['graphics']
-http_request=request
+directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+source=(ANALYSIS.parents[1]/'castwind/castle1/CASTLE1.EXE').read_bytes()
+ne=struct.unpack_from('<I',source,60)[0];table=ne+struct.unpack_from('<H',source,ne+34)[0];shift=struct.unpack_from('<H',source,ne+50)[0]
+sector,size=struct.unpack_from('<HH',source,table+20*8);graphics=source[sector<<shift:(sector<<shift)+size]
+def http_request(path,body=None,expected=200):
+    data=None if body is None else json.dumps(body).encode()
+    req=urllib.request.Request(BASE+path,data=data,headers={'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(req) as response:status,payload=response.status,response.read()
+    except urllib.error.HTTPError as error:status,payload=error.code,error.read()
+    assert status==expected,(path,status,payload)
+    if not payload.strip():return None
+    try:return json.loads(payload)
+    except json.JSONDecodeError:
+        if status>=400:return None
+        raise
 last_public_step=None
 death_comparisons=[]
 
@@ -120,8 +133,6 @@ def request(path,body=None,expected=200):
         selected=next((choice['index'] for choice in choices if preferred_spell is not None and choice['index']==int(preferred_spell)),choices[0]['index'])
         result=http_request('/api/games/'+path.split('/')[3]+'/spells/learn',{'index':selected})
     return result
-env['approach_target'].__globals__['request']=request
-assert env['approach_target'].__globals__['request'] is request
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False):
@@ -149,6 +160,20 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             if point in targets:path=route+[action];break
             seen.add(point);queue.append((point,route+[action]))
     return path
+
+def approach_target(prefix,target,width=48,height=40):
+    state=request(prefix)['state'];cells=request(prefix+'/scene')['scene']['cells']
+    start=(state['x'],state['y']);queue=deque([(start,[])]);seen={start}
+    while queue:
+        (x,y),path=queue.popleft()
+        for action,(dx,dy) in enumerate(directions,1):
+            point=(x+dx,y+dy)
+            if point==target:return path,action
+            if point in seen or not(0<=point[0]<width and 0<=point[1]<height):continue
+            cell=cells[point[1]*width+point[0]]
+            if cell['flags']&1 or not graphics[0x10e+cell['terrain']*4]&128:continue
+            seen.add(point);queue.append((point,path+[action]))
+    raise AssertionError(('No approach to fixed-area event',target))
 
 def fight_route_blocker(prefix,target,width,height,level):
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
@@ -214,7 +239,7 @@ def enter_area3():
         state=request(prefix+'/move',{'action':1})
         if state['area']==1:break
     assert state['area']==1
-    route,entry=env['approach_target']((state['x'],state['y']),(24,0))
+    route,entry=approach_target(prefix,(24,0))
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry});assert state['area']==2
 
