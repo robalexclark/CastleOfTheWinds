@@ -315,7 +315,7 @@ public static class HealingItemUseSelfTest
                 CheckTimedList(games[0], trace, "fast", TimedDamageQueue.FastPointer);
             }
         }
-        if (count != 171) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
+        if (count != 172) throw new InvalidDataException("Consumable, elemental resistance scroll, Phase Door scroll, parchment, Hrungnir amulet, Speed, knowledge-flag variants, resistance mixtures and property-based item cases are missing.");
         CheckWaterPotionSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollSession(games[0], definitions, spells, root);
         CheckPhaseDoorScrollKnowledgeVariant(games[0], definitions, spells, root);
@@ -332,6 +332,7 @@ public static class HealingItemUseSelfTest
         CheckSpeedPotionSession(games[0], definitions, spells, root);
         CheckGainLevelSession(games[0], definitions, spells, root);
         CheckGainLevelValueVariantSession(games[0], definitions, spells, root);
+        CheckHrungnirAmuletValueVariant(games[0], definitions);
         byte[] unsupported = Convert.FromHexString(root.GetProperty("traces")[0].GetProperty("itemHex").GetString()!);
         foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[0] = 2, raw => raw[1] = 3, raw => raw[8] &= 0x3f, raw => raw[10] = 0x12, raw => raw[14] = 0x50, raw => raw[16] = 0xff })
         {
@@ -556,7 +557,8 @@ public static class HealingItemUseSelfTest
         ushort amuletHandle = AttachItem(amuletSession, games[0], amulet); var amuletBefore = amuletSession.Snapshot();
         uint amuletRandomBefore = ItemStore.Read32(amuletSession.Data, 0x4eb2);
         var amuletTrace = root.GetProperty("traces").EnumerateArray().Single(trace =>
-            trace.GetProperty("kind").GetByte() == 5 && trace.GetProperty("subtype").GetUInt16() == 10);
+            trace.GetProperty("kind").GetByte() == 5 && trace.GetProperty("subtype").GetUInt16() == 10 &&
+            !trace.TryGetProperty("branchId", out _));
         var amuletUsed = amuletSession.Use(amuletHandle); byte[] amuletAfterRecord = amuletSession.ItemRecords[amuletHandle];
         byte[] nativeAmuletAfter = Convert.FromHexString(amuletTrace.GetProperty("itemAfterHex").GetString()!);
         if (!amuletBefore.Bag.Single(item => item.Handle == amuletHandle).CanUse || amuletBefore.Bag.Single(item => item.Handle == amuletHandle).Name != TableItemNameRecovery.ReadBaseName(games[0], amulet, amuletSession.Data) ||
@@ -1810,6 +1812,17 @@ public static class HealingItemUseSelfTest
             ItemStore.Put32(records[container], 16, unchecked(ItemStore.Read32(records[container], 16) + contribution.Word10));
         }
         return handle;
+    }
+
+    static void CheckHrungnirAmuletValueVariant(NeImage image, byte[] definitions)
+    {
+        uint random = 0;
+        byte[] amulet = EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref random);
+        BinaryPrimitives.WriteUInt32LittleEndian(amulet.AsSpan(2), 0x12345678);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        ushort handle = AttachItem(session, image, amulet);
+        if (!session.Snapshot().Bag.Single(item => item.Handle == handle).CanUse || session.Use(handle).Story is not { Id: 12 })
+            throw new InvalidDataException("A valid Hrungnir amulet was not admitted and used from its effect properties when only its stored value changed.");
     }
 
     static bool IsType102PotionRecord(ReadOnlySpan<byte> item) => item.Length == 42 && item[0] == 1 && item[1] == 3 &&

@@ -1,17 +1,4 @@
 {
-  "scope": "Remaining Episode I item record comparisons in the session; not a full production admission audit.",
-  "rows": [
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "if (item.SequenceEqual(expected)) return true;",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "return item.SequenceEqual(expected);",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items"
-    }
-  ]
+  "scope": "Whole-record Episode I item admissions in the session; property-specific checks of descriptor fields are not whole-record admissions.",
+  "rows": []
 }

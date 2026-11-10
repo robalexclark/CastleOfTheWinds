@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "episode-one-hrungnir-amulet-use-properties",
   "reservedAfterCommit": "59cac620",
-  "status": "reserved-not-run",
+  "status": "validated",
   "cases": [
     {
       "id": "e1-hrungnir-amulet-noncanonical-value",
@@ -12,5 +12,26 @@
       "rule": "Preserve kind, subtype, flags and generated effect records; change only the stored 32-bit item value before native 1068:1522 use."
     }
   ],
-  "policy": "Freeze this input before implementation. Do not replace it if native rejects it; classify native rejection as an invalid variation. Keep the case as a mismatch regression if native accepts it and managed admission refuses it."
+  "policy": "Freeze this input before implementation. Do not replace it if native rejects it; classify native rejection as an invalid variation. Keep the case as a mismatch regression if native accepts it and managed admission refuses it.",
+  "validation": {
+    "outcome": "native-managed-match",
+    "nativeOperation": "1068:1522",
+    "nativeResult": {
+      "itemHex": "050a78563412000087033200a6100000010000000000280c000001000000000000000000000000000000",
+      "itemAfterHex": "050a78563412000087033200911000000f0001000000280c000001000000000000000000000000000000",
+      "storyCall": {
+        "mode": 3,
+        "page": 12,
+        "parent": 4660
+      },
+      "storyHistoryBeforeHex": "00000000000000000000000000000000",
+      "storyHistoryAfterHex": "00000000000000000000000001000000",
+      "clockBefore": 1,
+      "clockAfter": 51,
+      "randomBefore": 0,
+      "randomAfter": 0,
+      "messages": []
+    },
+    "managedTest": "HealingItemUseSelfTest; matched CanUse, page12, retained transformed item and action time."
+  }
 }

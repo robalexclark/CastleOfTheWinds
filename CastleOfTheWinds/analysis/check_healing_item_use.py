@@ -130,6 +130,8 @@ cases.append((1, 42, 45, 45, None, None, dict(knowledgeByte=0, gainLevel=True, s
 cases.append((2, 15, 45, 45, None, None))
 cases.append(((2, 15, 45, 45, None, None), [(1, 32, 6, 7, 8), (2, 32, 9, 10, 11)], [(1, 32, 12, 13, 14)]))
 cases.append((5, 10, 45, 45, None, None, dict(amulet=True)))
+cases.append((5, 10, 45, 45, None, None,
+              dict(amulet=True, itemValue=0x12345678, branchId='e1-hrungnir-amulet-noncanonical-value')))
 trap_cases = [
     dict(width=48, height=48, playerX=24, playerY=24, seed=1244, traps=[(34,24,34,0x10),(35,24,61,0),(36,24,161,0xff)]),
     dict(width=48, height=48, playerX=24, playerY=24, seed=1867, traps=[(35,24,34,0x10)]),
@@ -209,6 +211,7 @@ for case in cases:
     speed_case = extra if isinstance(extra, dict) and 'speedInitial' in extra else None
     gain_level_case = extra if isinstance(extra, dict) and extra.get('gainLevel') else None
     item_value_override = extra.get('itemValue') if isinstance(extra, dict) else None
+    branch_id = extra.get('branchId') if isinstance(extra, dict) else None
     knowledge_byte = extra.get('knowledgeByte') if isinstance(extra, dict) else None
     amulet_case = isinstance(extra, dict) and extra.get('amulet')
     shield_layers = extra if isinstance(extra, int) else 0
@@ -527,6 +530,7 @@ for case in cases:
                        waterDataChanges=water_data_changes if water_data_before is not None else None,
                        animationCalls=[list(call) for call in animation_calls], updateCalls=update_calls[:],
                        phaseDoor=None if phase_door_before is None else dict(before=phase_door_before, after=phase_door_after)))
+    if branch_id is not None: traces[-1]['branchId'] = branch_id
     if amulet_case:
         story_calls.clear(); message_calls.clear()
         second_clock_before, second_random_before = dword(0x3cfa), dword(0x4eb2)
@@ -549,6 +553,7 @@ result = dict(sourceSha256=__import__('hashlib').sha256(source).hexdigest(), tra
 result['limits'].append('Three exact kind1/subtype14 Heroism traces execute effect61 against DS:4938 values -1/0/1, then compare the 30-unit type61/parameterffff expiry, final status word and empty message list.')
 result['limits'].append('One exact kind1/subtype15 Speed trace captures effect60 time-divisor changes, messages, item action time and the type60/parameterffce expiry from DS:4d14=100.')
 result['limits'].append('Fifteen exact kind2/subtype25..29 resistance-scroll traces execute 10a8:01e0/13a4 for effects35..39 at initial resistance -1/0/1; the native timer is player-level-plus-10, and scroll use messages are mode0.')
+result['limits'].append('Held-out e1-hrungnir-amulet-noncanonical-value changes only the factory item value before native1068:1522; the amulet branch follows the stored effect descriptors, opens page12, preserves the changed value, advances50 units and draws no gameplay RNG.')
 with gzip.open(root / 'CastleOfTheWinds/evidence/ghidra/healing-item-use-episode-1.json.gz', 'wt') as output:
     json.dump(result, output, separators=(',', ':'))
 print(json.dumps(result, indent=2))

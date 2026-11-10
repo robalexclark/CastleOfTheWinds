@@ -1213,12 +1213,13 @@ public sealed class OpeningGameSession
     }
     static bool MatchesHrungnirAmuletRecord(ReadOnlySpan<byte> item, byte[] expected)
     {
-        if (item.SequenceEqual(expected)) return true;
-        // Native10b0:22e6 restores only the stored effects and rebuilds the capacity nibble from their count.
         int count = expected[10] & 15;
-        Array.Resize(ref expected, count > 1 ? count * 10 + 12 : 22);
-        expected[10] = (byte)(count * 17);
-        return item.SequenceEqual(expected);
+        int capacity = item.Length >= 11 ? item[10] >> 4 : 0;
+        // Native use dispatch consumes the item flags and populated effects; value bytes do not select the amulet path.
+        return item.Length == 12 + capacity * 10 && capacity >= count && capacity <= 13 &&
+            (item[10] & 15) == count && item[..2].SequenceEqual(expected.AsSpan(0, 2)) &&
+            item[6..10].SequenceEqual(expected.AsSpan(6, 4)) && item[11] == expected[11] &&
+            item.Slice(12, count * 10).SequenceEqual(expected.AsSpan(12, count * 10));
     }
     bool IsHrungnirAmulet(ReadOnlySpan<byte> item) => MatchesHrungnirAmuletRecord(item, HrungnirAmuletRecord());
     bool IsActivatedHrungnirAmulet(ReadOnlySpan<byte> item)

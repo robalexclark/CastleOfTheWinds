@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 149, captured-only: 15, stub: 16, not-started: 2
+general: 150, captured-only: 15, stub: 16, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -190,6 +190,7 @@ general: 149, captured-only: 15, stub: 16, not-started: 2
 | e1-level7-town-return | 1040:0000 | Level7 town-return activation | stub | Identify and recover the native player command, event or effect that activates level7 connection entries2/3 at terrain3 cells (22,10)/(22,11), including the town-cache transition. Native 1040:0000 checks connections for actions9/10 only when the player is already on terrain0x12; ordinary movement to these cells does not activate the link. |
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
 | e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
+| e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |
 
 ## Episode 2
 

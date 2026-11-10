@@ -132,7 +132,8 @@ def check_record_admissions(expansion, entries, sources):
 
 def check_episode_one_item_admissions(rows, entries, sources):
     actual = {path: collections.Counter(line.strip() for line in text.splitlines()
-              if 'SequenceEqual(' in line and not line.lstrip().startswith('//'))
+              if re.search(r'\bitem\s*\.\s*SequenceEqual\s*\(', line) and
+              not line.lstrip().startswith('//'))
               for path, text in sources.items()}
     recorded = {path: collections.Counter() for path in sources}
     for row in rows:
