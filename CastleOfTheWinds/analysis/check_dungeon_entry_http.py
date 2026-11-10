@@ -366,14 +366,24 @@ def cast_phase_door(prefix):
     raise AssertionError('Phase Door animation did not complete through the public endpoint')
 
 def approach_stair_with_phase_door(prefix,level,terrain):
+    state=request(prefix)['state']
+    scene=request(prefix+'/scene')['scene']
+    stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
+    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                     spell['manaCost']<=state['mana']),None)
+    if state['area']==level and not state['deathReason'] and (state['x'],state['y']) not in stairs and \
+            stair_connectivity.get(level,{}).get('reachable')==0 and phase_door is not None:
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=level:return None
     result=approach_stair(prefix,level,terrain)
     while result is None:
         state=request(prefix)['state']
         if state['area']!=level:
             return None
-        if state['deathReason'] or not any(spell['index']==4 and spell['canCast'] for spell in state['spells']):
+        if state['deathReason'] or not any(spell['index']==4 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
             return None
-        cast_phase_door(prefix)
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=level:return None
         result=approach_stair(prefix,level,terrain)
     return result
 
