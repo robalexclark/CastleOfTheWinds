@@ -119,7 +119,7 @@ def record_healing_animation_death(game_id,spell_index,stage,before,after):
 def request(path,body=None,expected=200):
     global last_public_step
     pre_state=None
-    if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),*range(43,51)):
+    if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
         game_id=path.split('/')[3]
         player=http_request('/api/games/'+game_id)['state']
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
