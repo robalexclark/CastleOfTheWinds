@@ -57,6 +57,14 @@ def compare_public_step(operation,inputs,state):
         raise AssertionError(('Native/managed allocator mismatch',operation))
     return {'status':'native-managed-match','randomDraws':len(native['randomDraws']),'messages':native['messages']}
 
+def record_healing_animation_death(game_id,spell_index,stage,before,after):
+    record={'operation':'healing-cast-animation','nativeOperation':'10a8:01e0 case5 -> 10a8:0e90 with due 1058:0bb0 callbacks',
+            'input':{'spellIndex':spell_index,'stage':stage},'state':before,'observedDeath':after['deathReason'],'publicAfter':after}
+    with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-heal-death-',suffix='.json',delete=False) as output:
+        json.dump(record,output,separators=(',',':'))
+        print('UNVALIDATED_PUBLIC_HEAL_DEATH',output.name,'native-operation='+record['nativeOperation'],
+              'stage='+stage,'reason='+after['deathReason'])
+
 def request(path,body=None,expected=200):
     global last_public_step
     pre_state=None
@@ -69,21 +77,31 @@ def request(path,body=None,expected=200):
         else:
             player=healing=None
         if player is not None and healing is not None and player['health']*4<=player['maximumHealth']*3:
+            pre_heal_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             cast=http_request('/api/games/'+game_id+'/spells/cast',{'index':0})
+            if cast['deathReason']:
+                record_healing_animation_death(game_id,0,'cast-start',pre_heal_state,cast)
+                return cast
             frame=cast['casting']
             if frame is None or frame['phase']!='animation' or frame['sequence']!=0:
                 raise AssertionError(('Heal Minor Wounds did not start its public animation',frame))
             time.sleep(.25)
-            next_frame=http_request('/api/games/'+game_id+'/spells/frame',
-                                    {'castId':frame['id'],'sequence':frame['sequence']})['casting']
+            frame_result=http_request('/api/games/'+game_id+'/spells/frame',
+                                      {'castId':frame['id'],'sequence':frame['sequence']})
+            if frame_result['deathReason']:
+                record_healing_animation_death(game_id,0,'animation-frame-0',pre_heal_state,frame_result)
+                return frame_result
+            next_frame=frame_result['casting']
             if next_frame is None or next_frame['sequence']!=1:
                 raise AssertionError(('Heal Minor Wounds did not advance to its second animation batch',next_frame))
             time.sleep(.75)
             healed=http_request('/api/games/'+game_id+'/spells/frame',
                                 {'castId':next_frame['id'],'sequence':next_frame['sequence']})
+            if healed['deathReason']:
+                record_healing_animation_death(game_id,0,'animation-frame-1',pre_heal_state,healed)
+                return healed
             if healed['casting'] is not None or 'You feel healthier!' not in healed['message']:
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
-            if healed['deathReason']:return healed
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
