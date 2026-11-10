@@ -383,7 +383,7 @@
         "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2d32e62",
+      "lastVerifiedCommit": "25b152ec",
       "knownDivergences": [
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
@@ -6099,11 +6099,11 @@
       "owningTests": [
         "DungeonSchedulerSpawningSelfTest",
         "DungeonCreaturePopulationSelfTest",
-    "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f38463f2",
+      "lastVerifiedCommit": "25b152ec",
       "knownDivergences": [
         "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7\u20138 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records.",
         "The native level3/4/5 terrain regression now checks static up-stair to both down-stair connections for reachability across all48 native geometry cases. It found that the initial self-test implementation reversed Y/X in the start coordinate; the check was corrected and must pass before relying on its connectivity result.",
@@ -6112,8 +6112,8 @@
         "Two one-shot public HTTP journeys using Phase Door through existing endpoints reached floors3-6 and returned through cached floor5. One later floor5 turn sample ended in an observed public-session death to a Goblin Fighter; another completed without refusal. Native parity for those live sessions was not checked. An earlier one-shot ground-only route attempt had two terrain-only reachable stairs but did not find a route; it exposed a harness limitation, not a classified gameplay mismatch. The 24-attempt clock-seeded retry was removed. This remains integration evidence, not held-out native parity or complete campaign coverage. The corrected HTTP harness now requires the dev step-state endpoint; a fresh level6 Kobold death was directly replayed with matching native and managed gameplay bytes, records, allocator handle, messages and seven ordered RNG draws. Branch `e1-public-generated-floor-search-interrupted-by-lethal-creature-2026-11-10` exercises action42 through native1020:04a4/1028:16aa; full native/managed player-search replay matched and is owned by `analysis/test_turn_driver.py`.",
         "The HTTP integration harness requires the opt-in development step-state endpoint before movement; missing state export is an immediate harness error. A Detect Objects public route acquired the level6 parchment and returned alive to area3 but could not reach the up stair, so this is incomplete campaign-route evidence, not a death or gameplay mismatch.",
         "2026-11-09 validation checkpoint at 6b7f77f8: Release build zero warnings/errors, managed all suite passed232 groups in314.725s, and recovery all suite passed in519.782s under the593.94s budget with170 native driver tests; the already-run frozen12-case reservation was intentionally skipped in this repeat validation.",
-    "The public route BFS no longer treats the scene exploration flag as impassable terrain; it still executes movement only through public /move requests. Python compilation passed, and the existing native level3 save produced the same 13-step stair path with either flag rule. A new unseeded difficulty1 map was classified 0/2 terrain-reachable before actors, so it did not exercise this planner correction. The earlier 2/2 reachable map that exposed no route was not preserved; the correction remains unverified on that exact input and added no fixture.",
-    "The public HTTP traversal asserts active creatures only when it first validates a newly constructed floor. A floor continued from an existing game may be cleared; lack of living actors in that state is not a spawn mismatch."
+        "The public route BFS no longer treats the scene exploration flag as impassable terrain; it still executes movement only through public /move requests. Python compilation passed, and the existing native level3 save produced the same 13-step stair path with either flag rule. A new unseeded difficulty1 map was classified 0/2 terrain-reachable before actors, so it did not exercise this planner correction. The earlier 2/2 reachable map that exposed no route was not preserved; the correction remains unverified on that exact input and added no fixture.",
+        "The public HTTP traversal asserts active creatures only when it first validates a newly constructed floor. A floor continued from an existing game may be cleared; lack of living actors in that state is not a spawn mismatch."
       ]
     },
     {
@@ -6353,7 +6353,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3b67172d",
+      "lastVerifiedCommit": "25b152ec",
       "knownDivergences": [
         "C# saves place RNG continuation and Episode I story flags in the 256-byte window-state block skipped by the original loader. Native saves without the C# marker continue to use the caller-supplied seed and native serialized fields. Original-executable loading of C#-written saves is not verified.",
         "A public Shield cast was saved to disk and loaded by a separate Release server process. The player's ten-byte 0x4e1e expiry-list record matched byte-for-byte after reload, and the saved/reloaded player spell, mana and equipped item names matched. A later save after area0-to-area1-to-area0 travel retained cache slots0/1 and the same active Shield record across a second process. This covers one active Shield effect and a cached first-area map; generated dungeon floors and story flags are not included in the same case. The player pending expiry heap is serialized immediately after the current effect; fresh-process load rebuilds its capacity from the saved entry count. ApplicationSaveSelfTest checks a count-one queue with spare capacity through encode/decode and verifies compact record restoration. A public difficulty-0 level-6 C# save with one bag potion and equipped starter gear loaded in a separate fresh Release process: player fields, item names, map cells, actor roster positions and an ordinary blocked-down-stair result matched. Actor scheduler words were rebased by the cold loader and are not yet compared with native elapsed-time resume; story flags were not part of this save. The public restart integration test also covers a saved level-2 floor with cached levels0/1/2, bag/equipment, active Shield expiry and all1920 scene cells. Its story-flag byte is zero, so this case covers zero preservation only. A complementary check loads the existing native page15 winner save through the public API, re-encodes it in C#, then loads that C# save in a fresh Release process; storyFlagByte remains1 and the player fields, inventory, scene cells and cache slot0 match. Story flags, active effects and explored dungeon floors are not yet combined in one fresh-process save case.",
