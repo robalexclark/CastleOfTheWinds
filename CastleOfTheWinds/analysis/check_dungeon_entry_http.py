@@ -83,6 +83,7 @@ def request(path,body=None,expected=200):
                                 {'castId':next_frame['id'],'sequence':next_frame['sequence']})
             if healed['casting'] is not None or 'You feel healthier!' not in healed['message']:
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
+            if healed['deathReason']:return healed
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
@@ -121,8 +122,7 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
         (x,y),route=queue.popleft()
         for action,(dx,dy) in enumerate(directions,1):
             point=(x+dx,y+dy)
-            if point in targets:path=route+[action];break
-            if point in seen or point in actors and not allow_actors or not(0<=point[0]<width and 0<=point[1]<height):continue
+            if point in seen or not(0<=point[0]<width and 0<=point[1]<height) or point in actors and not allow_actors:continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             obj=objects.get(cell['objectIndex'],[]);kind=(obj[4]&0x7f) if len(obj)>4 else 0
             supported_event=allow_events and ((state['area']==8 and kind in (1,5)) or
@@ -130,6 +130,7 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
                  state['area']==17 and kind==18 or state['area']==20 and kind==13)))
             secret_open=point in open_secret if isinstance(open_secret,set) else point==open_secret
             if category==11 and not supported_event or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open or supported_event):continue
+            if point in targets:path=route+[action];break
             seen.add(point);queue.append((point,route+[action]))
     return path
 
@@ -221,7 +222,7 @@ continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 if continue_game_id:
     prefix='/api/games/'+continue_game_id
     state=request(prefix)['state']
-    if state['area']!=3:raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level3 campaign state.')
+    if state['area'] not in (3,4,5):raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level3-5 campaign state.')
 else:
     prefix,state=enter_area3()
 
@@ -239,6 +240,10 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     assert len(down)==2,('Generated level down-stair topology differs',level,down)
     assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
     assert scene['limitations']==[],scene['limitations']
+    blocked_target=next(((i%width,i//width) for i,cell in enumerate(cells)
+        if cell['terrain'] not in (16,25) and graphics[0x10f+cell['terrain']*4]!=11 and
+        not graphics[0x10e+cell['terrain']*4]&128),None)
+    assert blocked_target is not None and route_to(prefix,blocked_target,width,height) is None,('Route planner accepted an impassable target',blocked_target)
     start=(state['x'],state['y']) if arrival is not None else up[0]
     reachable={start};pending=deque([start])
     while pending:
@@ -254,8 +259,10 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
 
-arrival=None if continue_game_id else request(prefix+'/scene')['scene']['cells'][state['y']*48+state['x']]['terrain']
-scene,down,_=check_generated_level(prefix,state,3,48,arrival=arrival)
+level=state['area'] if continue_game_id else 3
+size={3:48,4:56,5:64}[level]
+arrival=None if continue_game_id else request(prefix+'/scene')['scene']['cells'][state['y']*size+state['x']]['terrain']
+scene,down,_=check_generated_level(prefix,state,level,size,arrival=arrival)
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
@@ -271,7 +278,9 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
         adjacent=[(xx,yy) for yy in range(max(0,y-1),min(height,y+2))
             for xx in range(max(0,x-1),min(width,x+2)) if (xx,yy)!=door]
         path=route_to(prefix,adjacent,width,height,allow_doors=True,allow_events=True)
-        if path is None:continue
+        if path is None:
+            if fight_route_blocker(prefix,adjacent,width,height,level):return True
+            continue
         for action in path:
             state=request(prefix+'/move',{'action':action})
             if state['deathReason'] or state['area']!=level:return False
@@ -535,107 +544,113 @@ def descend(prefix,level,next_size):
 
 route_checked=False
 last_failure='no actor-free route to the level3 down stair'
-first=descend(prefix,3,56)
-if first is None:
-    last_failure='no actor-free route from level3 to its down stair'
-else:
-    state,scene,steps34=first
+steps34=steps45=steps56=0
+if level==3:
+    first=descend(prefix,3,56)
+    if first is None:last_failure='no actor-free route from level3 to its down stair'
+    else:
+        state,scene,steps34=first
+        level=4
+if level==4:
     second=descend(prefix,4,64)
-    if second is None:
-        last_failure='no actor-free route from level4 to its down stair'
+    if second is None:last_failure='no actor-free route from level4 to its down stair'
     else:
         state,scene5,steps45=second
-        approached=approach_stair_with_phase_door(prefix,5,19)
-        if approached is None:
-            last_failure='no actor-free route from level5 to its level6 stair'
-        else:
-            state,scene5,steps56=approached
-            state=request(prefix+'/move',{'action':10})
-            assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
-            if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
-                if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
-                if next((spell['canCast'] for spell in state['spells'] if spell['index']==5),False):
-                    state=cast_shield(prefix)
-            scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
-            up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
-            down6=[cell for cell in cells6 if cell['terrain']==19]
-            assert (scene6['width'],scene6['height'])==(64,64)
-            assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
-            assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
-            if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
-                if any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
-                    state=request(prefix+'/spells/cast',{'index':1})
-                    if state['casting'] is not None:
-                        cast_id=state['casting']['id'];sequence=state['casting']['sequence']
-                        for _ in range(40):
-                            state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
-                            if state['casting'] is None:break
-                            sequence=state['casting']['sequence']
-                    assert not state['deathReason'] and state['casting'] is None,('Detect Objects did not complete',state)
-                    scene6=request(prefix+'/scene')['scene']
-                candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
-                            if obj['state'][2] or obj['state'][3]]
-                inspected=0
-                for point in candidates:
-                    approached=approach_target(prefix,point,64,64,6)
-                    if approached is None:
-                        failed=request(prefix)['state']
-                        if failed['deathReason']:
-                            print('INCOMPLETE level6 item inspection: death before item tile '+str(point)+': '+failed['deathReason'])
-                            sys.exit(0)
-                        if failed['area']!=6: raise AssertionError(('Level6 item inspection left the floor',point,failed['area']))
-                        continue
-                    state,_,_=approached
-                    state=request(prefix)['state']
-                    if (state['x'],state['y'])!=point: raise AssertionError(('HTTP route did not reach inspected item tile',point,(state['x'],state['y'])))
-                    inspected+=1
-                    for item in state['ground']:
-                        print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
-                        if 'parchment' in item['name'].casefold():
-                            for _ in range(len(state['ground'])):
-                                state=request(prefix+'/items/get',{})
-                                if any('parchment' in carried['name'].casefold() for carried in state['bag']):break
-                                if not state['ground']:break
-                            if any('parchment' in carried['name'].casefold() for carried in state['bag']):
-                                state=return_parchment_to_town(prefix,state)
-                                if state is not None:
-                                    prompt=state['story']
-                                    assert prompt['id']==0x36a
-                                    story=request(prefix+'/story/close',{})['story']
-                                    assert story is not None and story['id']==2
-                                    closed=request(prefix+'/story/close',{})
-                                    assert closed['story'] is None and closed['area']==1 and not any(
-                                        'parchment' in item['name'].casefold() for item in closed['bag'])
-                                    continued=continue_public_campaign_after_parchment(prefix,closed)
-                                    if continued is not None:
-                                        print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
-                                    else:
-                                        print('PASS public Level6 parchment pickup and town story prompt',story['id'])
-                                    sys.exit(0)
-                                print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
-                                sys.exit(0)
-                print('INCOMPLETE level6 item inspection: inspected %d reachable item-container tiles; no parchment was visible or usable.'%inspected)
-                sys.exit(0)
-            if os.environ.get('COTW_STOP_AFTER_LEVEL6')=='1':
-                print('PUBLIC_LEVEL6_SESSION '+prefix)
-                sys.exit(0)
-            stair_encounters=0
-            while True:
+        level=5
+if level==5:
+    approached=approach_stair_with_phase_door(prefix,5,19)
+    if approached is None:
+        last_failure='no actor-free route from level5 to its level6 stair'
+    else:
+        state,scene5,steps56=approached
+        state=request(prefix+'/move',{'action':10})
+        assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
+        if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
+            if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
+            if next((spell['canCast'] for spell in state['spells'] if spell['index']==5),False):
+                state=cast_shield(prefix)
+        scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
+        up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
+        down6=[cell for cell in cells6 if cell['terrain']==19]
+        assert (scene6['width'],scene6['height'])==(64,64)
+        assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
+        assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
+        if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
+            if any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
+                state=request(prefix+'/spells/cast',{'index':1})
+                if state['casting'] is not None:
+                    cast_id=state['casting']['id'];sequence=state['casting']['sequence']
+                    for _ in range(40):
+                        state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
+                        if state['casting'] is None:break
+                        sequence=state['casting']['sequence']
+                assert not state['deathReason'] and state['casting'] is None,('Detect Objects did not complete',state)
                 scene6=request(prefix+'/scene')['scene']
-                position=(state['x'],state['y'])
-                actors_here=[obj for obj in scene6['objects']
-                             if (obj['position']['x'],obj['position']['y'])==position and (obj['state'][0] or obj['state'][1])]
-                state=request(prefix+'/move',{'action':9})
-                if state['area']==5:break
-                if state['deathReason']:
-                    print('INCOMPLETE generated dungeon entry HTTP: valid public-session death while resolving a level6 up-stair encounter: '+state['deathReason']+'; no replacement seed was selected.')
-                    sys.exit(0)
-                if not actors_here:raise AssertionError(('Unoccupied level6 up stair did not return to cached level5',position,state['area'],state['message']))
-                stair_encounters+=1
-                if stair_encounters>=64:raise AssertionError(('Level6 up-stair encounter did not clear within64 public actions',position))
-            assert state['area']==5,('Level6 up stair did not return to cached level5',state['area'])
-            scene5,_,_=check_generated_level(prefix,state,5,64,arrival=19)
-            route_checked=True
+            candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
+                        if obj['state'][2] or obj['state'][3]]
+            inspected=0
+            for point in candidates:
+                approached=approach_target(prefix,point,64,64,6)
+                if approached is None:
+                    failed=request(prefix)['state']
+                    if failed['deathReason']:
+                        classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+                        print('EXPECTED OUTCOME (campaign incomplete): '+classification+' Level6 item-inspection death before tile '+str(point)+': '+failed['deathReason'])
+                        sys.exit(0)
+                    if failed['area']!=6: raise AssertionError(('Level6 item inspection left the floor',point,failed['area']))
+                    continue
+                state,_,_=approached
+                state=request(prefix)['state']
+                if (state['x'],state['y'])!=point: raise AssertionError(('HTTP route did not reach inspected item tile',point,(state['x'],state['y'])))
+                inspected+=1
+                for item in state['ground']:
+                    print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
+                    if 'parchment' in item['name'].casefold():
+                        for _ in range(len(state['ground'])):
+                            state=request(prefix+'/items/get',{})
+                            if any('parchment' in carried['name'].casefold() for carried in state['bag']):break
+                            if not state['ground']:break
+                        if any('parchment' in carried['name'].casefold() for carried in state['bag']):
+                            state=return_parchment_to_town(prefix,state)
+                            if state is not None:
+                                prompt=state['story']
+                                assert prompt['id']==0x36a
+                                story=request(prefix+'/story/close',{})['story']
+                                assert story is not None and story['id']==2
+                                closed=request(prefix+'/story/close',{})
+                                assert closed['story'] is None and closed['area']==1 and not any(
+                                    'parchment' in item['name'].casefold() for item in closed['bag'])
+                                continued=continue_public_campaign_after_parchment(prefix,closed)
+                                if continued is not None:
+                                    print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
+                                else:
+                                    print('PASS public Level6 parchment pickup and town story prompt',story['id'])
+                                sys.exit(0)
+                            print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
+                            sys.exit(0)
+            print('INCOMPLETE level6 item inspection: inspected %d reachable item-container tiles; no parchment was visible or usable.'%inspected)
+            sys.exit(0)
+        if os.environ.get('COTW_STOP_AFTER_LEVEL6')=='1':
+            print('PUBLIC_LEVEL6_SESSION '+prefix)
+            sys.exit(0)
+        stair_encounters=0
+        while True:
+            scene6=request(prefix+'/scene')['scene']
+            position=(state['x'],state['y'])
+            actors_here=[obj for obj in scene6['objects']
+                         if (obj['position']['x'],obj['position']['y'])==position and (obj['state'][0] or obj['state'][1])]
+            state=request(prefix+'/move',{'action':9})
+            if state['area']==5:break
+            if state['deathReason']:
+                classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+                print('EXPECTED OUTCOME (campaign incomplete): '+classification+' public-session death while resolving a level6 up-stair encounter: '+state['deathReason']+'; no replacement seed was selected.')
+                sys.exit(0)
+            if not actors_here:raise AssertionError(('Unoccupied level6 up stair did not return to cached level5',position,state['area'],state['message']))
+            stair_encounters+=1
+            if stair_encounters>=64:raise AssertionError(('Level6 up-stair encounter did not clear within64 public actions',position))
+        assert state['area']==5,('Level6 up stair did not return to cached level5',state['area'])
+        scene5,_,_=check_generated_level(prefix,state,5,64,arrival=19)
+        route_checked=True
 
 if not route_checked:
     state=request(prefix)['state']
