@@ -51,7 +51,7 @@ def cast_shield(prefix):
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
     return state
 
-def compare_public_step(operation,inputs,state):
+def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
@@ -72,15 +72,26 @@ def compare_public_step(operation,inputs,state):
         raise AssertionError(('Native/managed logical-record mismatch',operation))
     if native['state']['nextHandle']!=managed['state']['nextHandle']:
         raise AssertionError(('Native/managed allocator mismatch',operation))
+    if expected_state is not None:
+        expected_data=bytes.fromhex(expected_state['data'])[:0x6000]
+        if native_data!=expected_data:raise AssertionError(('Native/public gameplay-data mismatch',operation))
+        if native['state']['records']!=expected_state['records']:
+            raise AssertionError(('Native/public logical-record mismatch',operation))
+        if native['state']['nextHandle']!=expected_state['nextHandle']:
+            raise AssertionError(('Native/public allocator mismatch',operation))
+    if expected_messages is not None and native['messages']!=expected_messages:
+        raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
     return {'status':'native-managed-match','randomDraws':len(native['randomDraws']),'messages':native['messages']}
 
 def record_healing_animation_death(game_id,spell_index,stage,before,after):
     record={'operation':'healing-cast-animation','nativeOperation':'10a8:01e0 case5 -> 10a8:0e90 with due 1058:0bb0 callbacks',
-            'input':{'spellIndex':spell_index,'stage':stage},'state':before,'observedDeath':after['deathReason'],'publicAfter':after}
+            'input':{'spellIndex':spell_index,'stage':stage},'state':before,'observedDeath':after['deathReason'],'publicAfter':after,
+            'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
     with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-heal-death-',suffix='.json',delete=False) as output:
         json.dump(record,output,separators=(',',':'))
-        print('UNVALIDATED_PUBLIC_HEAL_DEATH',output.name,'native-operation='+record['nativeOperation'],
+        print('PUBLIC_HEAL_DEATH_STATE',output.name,'native-operation='+record['nativeOperation'],
               'stage='+stage,'reason='+after['deathReason'])
+    return record
 
 def request(path,body=None,expected=200):
     global last_public_step
@@ -108,11 +119,27 @@ def request(path,body=None,expected=200):
             next_frame=frame_result['casting']
             if next_frame is None or next_frame['sequence']!=1:
                 raise AssertionError(('Heal Minor Wounds did not advance to its second animation batch',next_frame))
+            pre_finish_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             time.sleep(.75)
             healed=http_request('/api/games/'+game_id+'/spells/frame',
                                 {'castId':next_frame['id'],'sequence':next_frame['sequence']})
             if healed['deathReason']:
-                record_healing_animation_death(game_id,0,'animation-frame-1',pre_heal_state,healed)
+                record=record_healing_animation_death(game_id,0,'animation-frame-1',pre_finish_state,healed)
+                data=bytearray.fromhex(pre_finish_state['data'])
+                health=int.from_bytes(data[0x4cfc:0x4cfe],'little')
+                maximum=int.from_bytes(data[0x4cfe:0x4d00],'little')
+                amount=max(8,((maximum*20)&0xffff)//100)
+                healed_health=min((health+amount)&0xffff,maximum)
+                factor=int.from_bytes(data[0x4d16:0x4d18],'little')
+                divisor=int.from_bytes(data[0x4d14:0x4d16],'little')
+                elapsed=max(1,((50*factor)&0xffffffff)//divisor)&0xffff
+                data[0x4cfc:0x4cfe]=healed_health.to_bytes(2,'little')
+                healing_state=dict(pre_finish_state,data=data.hex())
+                comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False},healing_state,
+                    expected_state=record['publicAfterStep'],
+                    expected_messages=healed['message'].split('\r\n')[1:])
+                death_comparisons.append(comparison)
+                print('PUBLIC_HEAL_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
                 return healed
             if healed['casting'] is not None or 'You feel healthier!' not in healed['message']:
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
