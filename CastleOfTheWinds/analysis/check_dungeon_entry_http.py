@@ -284,7 +284,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
         for action in path:
             state=request(prefix+'/move',{'action':action})
             if state['deathReason'] or state['area']!=level:return False
-        if starting_spell==5 and any(spell['index']==5 and spell['canCast'] for spell in state['spells']):
+        if starting_spell==5 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
             state=cast_shield(prefix)
             if state['deathReason'] or state['area']!=level:return False
             print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
@@ -567,7 +567,7 @@ if level==5:
         assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
         if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
             if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
-            if next((spell['canCast'] for spell in state['spells'] if spell['index']==5),False):
+        if next((spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells'] if spell['index']==5),False):
                 state=cast_shield(prefix)
         scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
         up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
