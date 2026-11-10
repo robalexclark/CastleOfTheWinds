@@ -118,7 +118,7 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -134,13 +134,19 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() == "queued-movement")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search")
             {
                 ushort action = input.GetProperty("action").GetUInt16();
+                if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, null, null, handles, next);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
-                try { queueSnapshot = session.RunQueuedMovement(action); }
+                try
+                {
+                    queueSnapshot = queueOperation.GetString() == "player-search"
+                        ? session.MovePlayerInput(action)
+                        : session.RunQueuedMovement(action);
+                }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
                 if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
                     foreach (int choice in queuedChoices.EnumerateArray().Select(value => value.GetInt32()))

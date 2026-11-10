@@ -363,9 +363,13 @@ def step(request):
         env['call'](9, {11: 0x88e, 22: 0x9d4, 24: 0xaee}[action], [x, y])
     elif operation == 'queued-movement':
         action = request['input'].get('action')
-        if type(action) is not int or action not in (*range(1, 9), *range(43, 51)):
+        if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
         env['call'](8, 0x4a4, [action])
+    elif operation == 'player-search':
+        if request['input'].get('action') != 42:
+            raise ValueError('Player search input must use action 42')
+        env['call'](8, 0x4a4, [42])
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')

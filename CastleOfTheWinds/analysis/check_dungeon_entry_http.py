@@ -26,7 +26,8 @@ def request(path,body=None,expected=200):
     result=http_request(path,body,expected)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
         action=body.get('action')
-        operation='queued-movement' if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input'
+        operation=('player-search' if action==42 else 'queued-movement'
+                   if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input')
         record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
                 'observedDeath':result['deathReason'],'publicAfter':result}
         with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:

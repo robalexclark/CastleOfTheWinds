@@ -120,6 +120,18 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
 
+    def test_public_search_interrupted_by_lethal_creature_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-public-search-interrupted-by-creature.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        native, managed = self.compare({'operation': 'player-search',
+                                        'input': {'action': case['action']}, 'state': case['state']})
+        for result in (native, managed):
+            data = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little', signed=True), case['observed']['health'])
+            self.assertEqual(data[0x4eb6], case['observed']['deathFlag'])
+            self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
+            self.assertEqual(result['messages'], case['observed']['messages'])
+
     def test_public_level_six_rat_man_shield_death_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz', 'rt') as stream:
             case = json.load(stream)
@@ -145,7 +157,7 @@ class TurnDriverTest(unittest.TestCase):
         # DS:05ae is a process-local merchant-window handle; normalize the closed-window sentinel.
         struct.pack_into('<H', data, 0x5ae, 0xffff)
         state['data'] = data.hex()
-        actions = (*range(1, 9), *range(43, 51))
+        actions = (*range(1, 11), *range(43, 51))
         for action in actions:
             request = dict(operation='queued-movement', input={'action': action}, state=state)
             native, managed = self.compare(request)
