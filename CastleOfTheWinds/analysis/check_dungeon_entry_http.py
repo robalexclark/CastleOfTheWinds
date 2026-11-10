@@ -1,5 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import contextlib,io,json,os,runpy,struct,sys,urllib.request
+import contextlib,io,json,os,runpy,struct,subprocess,sys,urllib.request
 import tempfile
 from pathlib import Path
 from collections import deque
@@ -17,6 +17,31 @@ with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(ANALYSIS/'
 request,directions,graphics=env['request'],env['directions'],env['graphics']
 http_request=request
 last_public_step=None
+death_comparisons=[]
+
+def compare_public_step(operation,inputs,state):
+    if operation=='unrecovered-player-input':
+        raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
+    request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
+    native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
+                                  text=True,capture_output=True,check=True)
+    managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
+                                   input=request_line,text=True,capture_output=True,check=True)
+    native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
+    if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
+    if managed['unsupported'] is not None or managed['evidenceReads']:
+        raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
+    for key in ('result','randomDraws','messages'):
+        if native[key]!=managed[key]:raise AssertionError(('Native/managed mismatch',key,native[key],managed[key]))
+    native_data=bytes.fromhex(native['state']['data'])[:0x6000]
+    managed_data=bytes.fromhex(managed['state']['data'])[:0x6000]
+    if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation))
+    if native['state']['records']!=managed['state']['records']:
+        raise AssertionError(('Native/managed logical-record mismatch',operation))
+    if native['state']['nextHandle']!=managed['state']['nextHandle']:
+        raise AssertionError(('Native/managed allocator mismatch',operation))
+    return {'status':'native-managed-match','randomDraws':len(native['randomDraws']),'messages':native['messages']}
+
 def request(path,body=None,expected=200):
     global last_public_step
     pre_state=None
@@ -33,6 +58,9 @@ def request(path,body=None,expected=200):
         with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:
             json.dump(record,output,separators=(',',':'));last_public_step=output.name
         print('PUBLIC_DEATH_STATE',last_public_step,operation,action,result['deathReason'])
+        comparison=compare_public_step(operation,record['input'],pre_state)
+        death_comparisons.append(comparison)
+        print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
     if isinstance(result,dict) and result.get('spellChoice') and not path.endswith('/spells/learn'):
         choices=result['spellChoice']['choices']
         selected=next((choice['index'] for choice in choices if choice['index']==0),choices[0]['index'])
@@ -233,6 +261,12 @@ def cast_phase_door(prefix):
     raise AssertionError('Phase Door animation did not complete through the public endpoint')
 
 def approach_stair_with_phase_door(prefix,level,terrain):
+    scene=request(prefix+'/scene')['scene']
+    stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain]
+    state=request(prefix)['state']
+    if route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True) is None and any(
+            spell['index']==4 and spell['canCast'] for spell in state['spells']):
+        cast_phase_door(prefix)
     result=approach_stair(prefix,level,terrain)
     while result is None:
         state=request(prefix)['state']
@@ -389,7 +423,8 @@ if not route_checked:
     state=request(prefix)['state']
     connectivity=stair_connectivity.get(state['area'])
     if state['deathReason']:
-        outcome='observed public-session death (native comparison not performed): '+state['deathReason']
+        classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+        outcome=classification+' public-session death: '+state['deathReason']
     elif connectivity is not None and connectivity['reachable']==0:
         outcome='expected unreachable map under the terrain-only stair BFS'
     else:

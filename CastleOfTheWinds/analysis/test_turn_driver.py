@@ -120,6 +120,18 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
 
+    def test_public_level_six_giant_rat_poison_death_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-giant-rat-poison-death.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        native, managed = self.compare({'operation': 'queued-movement',
+                                        'input': {'action': case['action']}, 'state': case['state']})
+        for result in (native, managed):
+            data = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little', signed=True), case['observed']['health'])
+            self.assertEqual(data[0x4eb6], case['observed']['deathFlag'])
+            self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
+            self.assertEqual(result['messages'], case['observed']['messages'])
+
     def test_public_search_interrupted_by_lethal_creature_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-search-interrupted-by-creature.json.gz', 'rt') as stream:
             case = json.load(stream)

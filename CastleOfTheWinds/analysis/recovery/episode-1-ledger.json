@@ -243,7 +243,8 @@
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz",
         "analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz",
-        "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz"
+        "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz",
+        "analysis/recovery/episode-1-public-level6-giant-rat-poison-death.json.gz"
       ],
       "owningTests": [
         "DefaultCreatureSchedulerSelfTest",
@@ -280,7 +281,8 @@
         "A reserved default species2 actor starts asleep, wakes on the first wrapped callback, and continues through a due turn. Full gameplay state and five ordered RNG draws match; sleepers that remain asleep and other wake configurations remain open.",
         "MoveEntity action callbacks are exhaustive: InlineWait and ScaleDelay are consumed inside EntityTurnRules, and the remaining five callback routines are handled by MoveEntity. Its former NotSupportedException was therefore an impossible managed-enum guard, not a missing native operation; unknown enum values now report invalid managed state.",
         "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup.",
-        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission."
+        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission.",
+        "Branch `e1-public-level6-giant-rat-poison-death-2026-11-10` exposes species51 Giant Rat poisoning after action5; gameplay data, logical records, next handle, both combat messages and four ordered RNG draws match native and managed. The generated-floor route's state exporter now runs both step drivers automatically for supported movement/Search deaths."
       ]
     },
     {
