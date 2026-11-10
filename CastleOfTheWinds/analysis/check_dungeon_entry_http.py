@@ -9,6 +9,8 @@ difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
 if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
 starting_spell=int(os.environ.get('COTW_STARTING_SPELL','4'))
 if starting_spell not in range(6):raise ValueError('COTW_STARTING_SPELL must be 0..5')
+starter_weapon=os.environ.get('COTW_STARTER_WEAPON','dagger')
+if starter_weapon not in ('dagger','hammer'):raise ValueError('COTW_STARTER_WEAPON must be dagger or hammer')
 preferred_spell=os.environ.get('COTW_PREFERRED_SPELL')
 if preferred_spell is not None and (not preferred_spell.isdigit() or int(preferred_spell) not in range(36)):
     raise ValueError('COTW_PREFERRED_SPELL must be a spell index from 0 through 35')
@@ -83,10 +85,11 @@ env['approach_target'].__globals__['request']=request
 assert env['approach_target'].__globals__['request'] is request
 stair_connectivity={}
 
-def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False):
+def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
+    objects={o['index']:o['state'] for o in scene['objects']}
     targets={target} if isinstance(target,tuple) else set(target)
     if not allow_actors:targets.difference_update(actors)
     origin=(state['x'],state['y'])
@@ -98,16 +101,19 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             point=(x+dx,y+dy)
             if point in targets:path=route+[action];break
             if point in seen or point in actors and not allow_actors or not(0<=point[0]<width and 0<=point[1]<height):continue
-            cell=cells[point[1]*width+point[0]]
-            terrain=cell['terrain']
+            cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
+            obj=objects.get(cell['objectIndex'],[]);kind=(obj[4]&0x7f) if len(obj)>4 else 0
+            supported_event=allow_events and ((state['area']==8 and kind in (1,5)) or
+                (state['area'] in range(3,21) and (1<=kind<=12 or kind==15 or
+                 state['area']==17 and kind==18 or state['area']==20 and kind==13)))
             secret_open=point in open_secret if isinstance(open_secret,set) else point==open_secret
-            if graphics[0x10f+terrain*4]==11 or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open):continue
+            if category==11 and not supported_event or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open or supported_event):continue
             seen.add(point);queue.append((point,route+[action]))
     return path
 
 def fight_route_blocker(prefix,target,width,height,level):
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
-    route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True)
+    route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True,allow_events=True)
     if route is None:return False
     state=request(prefix)['state'];position=(state['x'],state['y']);start=(state['x'],state['y'],state['clock']);blocker=None
     for action in route:
@@ -119,7 +125,7 @@ def fight_route_blocker(prefix,target,width,height,level):
         for x in range(max(0,blocker[0]-1),min(width,blocker[0]+2)):
             point=(x,y)
             if point==blocker or point in actors or graphics[0x10f+scene['cells'][y*width+x]['terrain']*4]==11:continue
-            path=route_to(prefix,point,width,height,allow_doors=True)
+            path=route_to(prefix,point,width,height,allow_doors=True,allow_events=True)
             if path is not None:candidates.append((len(path),point,path))
     if not candidates:return False
     _,_,path=min(candidates)
@@ -149,9 +155,18 @@ def enter_area3():
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
-        for item in state['merchant']['stock'][:3]: state=request(prefix+'/merchant/buy',{'handle':item['handle']})
-        for name,slot in (('Leather Armor',0),('Gauntlets',6),('Bracers',1)):
+        if starter_weapon=='hammer':
+            for name in ('Leather Armor','Hammer'):
+                item=next(item for item in state['merchant']['stock'] if item['name'].endswith(name))
+                state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+            equipment=(('Leather Armor',0),('Hammer',2))
+        else:
+            for item in state['merchant']['stock'][:3]: state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+            equipment=(('Leather Armor',0),('Gauntlets',6),('Bracers',1))
+        for name,slot in equipment:
             item=next(item for item in state['bag'] if item['name'].endswith(name))
+            if any(entry['slot']==slot and entry['handle'] for entry in state['equipment']):
+                state=request(prefix+'/equipment/unequip',{'slot':slot})
             state=request(prefix+'/equipment/equip',{'handle':item['handle']})
         state=request(prefix+'/merchant/close',{})
         for action in (3,3): state=request(prefix+'/move',{'action':action})
@@ -213,7 +228,7 @@ scene,down,_=check_generated_level(prefix,state,3,48)
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
-    route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors))
+    route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_events=True)
     if route is None:return False
     state=request(prefix)['state'];x,y=state['x'],state['y']
     path_doors=[]
@@ -224,13 +239,13 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
         x,y=door
         adjacent=[(xx,yy) for yy in range(max(0,y-1),min(height,y+2))
             for xx in range(max(0,x-1),min(width,x+2)) if (xx,yy)!=door]
-        path=route_to(prefix,adjacent,width,height,allow_doors=True)
+        path=route_to(prefix,adjacent,width,height,allow_doors=True,allow_events=True)
         if path is None:continue
         for action in path:
             state=request(prefix+'/move',{'action':action})
             if state['deathReason'] or state['area']!=level:return False
         opened=False
-        for _ in range(4):
+        for _ in range(32):
             state=request(prefix+'/move',{'action':42})
             if state['deathReason']:return False
             after=request(prefix+'/scene')['scene']
@@ -245,7 +260,7 @@ def approach_target(prefix,target,width,height,level):
     for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
         if state['deathReason']:return None
-        path=route_to(prefix,target,width,height,allow_doors=True)
+        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True)
         if path is None:
             if fight_route_blocker(prefix,target,width,height,level):continue
             if not search_secret_route(prefix,target,width,height,level,searched,scene):return None
@@ -279,15 +294,11 @@ def cast_phase_door(prefix):
     raise AssertionError('Phase Door animation did not complete through the public endpoint')
 
 def approach_stair_with_phase_door(prefix,level,terrain):
-    scene=request(prefix+'/scene')['scene']
-    stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain]
-    state=request(prefix)['state']
-    if route_to(prefix,stairs,scene['width'],scene['height'],allow_doors=True) is None and any(
-            spell['index']==4 and spell['canCast'] for spell in state['spells']):
-        cast_phase_door(prefix)
     result=approach_stair(prefix,level,terrain)
     while result is None:
         state=request(prefix)['state']
+        if state['area']!=level:
+            return None
         if state['deathReason'] or not any(spell['index']==4 and spell['canCast'] for spell in state['spells']):
             return None
         cast_phase_door(prefix)
@@ -323,20 +334,39 @@ def return_parchment_to_town(prefix,state):
     return state
 
 def walk_to_public_event(prefix,target):
-    scene=request(prefix+'/scene')['scene']
-    route=route_to(prefix,target,scene['width'],scene['height'],allow_doors=True)
-    if route is None:return None
     state=request(prefix)['state'];area=state['area']
-    for action in route:
-        state=request(prefix+'/move',{'action':action})
+    for _ in range(512):
+        scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
+        actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
+        x,y=state['x'],state['y']
+        if (x,y)==target:
+            candidates=[(action,(x+dx,y+dy)) for action,(dx,dy) in enumerate(directions,1)
+                        if 0<=x+dx<width and 0<=y+dy<height and (x+dx,y+dy) not in actors and
+                        graphics[0x10f+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]!=11 and
+                        graphics[0x10e+scene['cells'][(y+dy)*width+x+dx]['terrain']*4]&128]
+            if not candidates:return None
+            state=request(prefix+'/move',{'action':candidates[0][0]})
+            if state['deathReason'] or state['area']!=area:return state
+            continue
+        approaches=[]
+        for event_action,(dx,dy) in enumerate(directions,1):
+            point=(target[0]-dx,target[1]-dy)
+            if not(0<=point[0]<width and 0<=point[1]<height) or point in actors:continue
+            cell=scene['cells'][point[1]*width+point[0]];terrain=cell['terrain']
+            if graphics[0x10f+terrain*4]==11 or not(graphics[0x10e+terrain*4]&128 or terrain==16):continue
+            path=route_to(prefix,point,width,height,allow_doors=True,allow_events=True)
+            if path is not None:approaches.append((len(path),path,event_action))
+        if not approaches:return None
+        _,path,event_action=min(approaches)
+        state=request(prefix+'/move',{'action':path[0] if path else event_action})
         if state['deathReason'] or state['area']!=area:return state
-    return request(prefix)['state']
+        if not path:return state
+    raise AssertionError(('Public event approach step limit',area,target))
 
 def continue_public_campaign_after_parchment(prefix,state):
     def blocked(reason):
         print('INCOMPLETE public campaign continuation after parchment: '+reason)
         return None
-    state=request(prefix+'/story/close',{})
     if state['story'] is not None:return blocked('page2 did not close')
     save=urllib.request.urlopen(BASE+prefix+'/save').read();table=struct.unpack_from('<I',save,28)[0]
     metadata=table+23*4+36+12
@@ -363,8 +393,12 @@ def continue_public_campaign_after_parchment(prefix,state):
     while state['y']>9:
         state=request(prefix+'/move',{'action':1})
         if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the secret passage')
-    state=request(prefix+'/move',{'action':42})
-    if state['deathReason'] or state['area']!=9:return blocked('level9 Search did not complete')
+    door_cell=8*64+12
+    for _ in range(32):
+        if request(prefix+'/scene')['scene']['cells'][door_cell]['terrain']!=25:break
+        state=request(prefix+'/move',{'action':42})
+        if state['deathReason'] or state['area']!=9:return blocked('level9 Search stopped before revealing the secret passage')
+    else:return blocked('level9 secret passage was not revealed after32 Search inputs')
     state=request(prefix+'/move',{'action':1})
     if state['deathReason'] or state['area']!=9:return blocked('level9 first secret-door move failed')
     state=request(prefix+'/move',{'action':1})
