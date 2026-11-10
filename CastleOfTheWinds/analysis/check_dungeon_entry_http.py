@@ -492,7 +492,7 @@ def return_parchment_to_town(prefix,state):
     return state
 
 def walk_to_public_event(prefix,target):
-    state=request(prefix)['state'];area=state['area']
+    state=request(prefix)['state'];area=state['area'];searched=set()
     for _ in range(512):
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
         actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
@@ -506,15 +506,26 @@ def walk_to_public_event(prefix,target):
             state=request(prefix+'/move',{'action':candidates[0][0]})
             if state['deathReason'] or state['area']!=area:return state
             continue
-        approaches=[]
+        approaches=[];event_points=set()
         for event_action,(dx,dy) in enumerate(directions,1):
             point=(target[0]-dx,target[1]-dy)
-            if not(0<=point[0]<width and 0<=point[1]<height) or point in actors:continue
+            if not(0<=point[0]<width and 0<=point[1]<height):continue
             cell=scene['cells'][point[1]*width+point[0]];terrain=cell['terrain']
             if graphics[0x10f+terrain*4]==11 or not(graphics[0x10e+terrain*4]&128 or terrain==16):continue
+            event_points.add(point)
+            if point in actors:continue
             path=route_to(prefix,point,width,height,allow_doors=True,allow_events=True)
             if path is not None:approaches.append((len(path),path,event_action))
-        if not approaches:return None
+        if not approaches:
+            if search_secret_route(prefix,event_points,width,height,area,searched,scene):
+                state=request(prefix)['state']
+                if state['deathReason'] or state['area']!=area:return state
+                continue
+            if fight_route_blocker(prefix,event_points,width,height,area):
+                state=request(prefix)['state']
+                if state['deathReason'] or state['area']!=area:return state
+                continue
+            return None
         _,path,event_action=min(approaches)
         state=request(prefix+'/move',{'action':path[0] if path else event_action})
         if state['deathReason'] or state['area']!=area:return state
