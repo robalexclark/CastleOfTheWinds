@@ -378,6 +378,16 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             state=cast_shield(prefix)
             if state['deathReason'] or state['area']!=level:return False
             print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
+            if level>=18 and state['health']*2<=state['maximumHealth']:
+                potion=next((item for item in state['bag'] if item['canUse'] and 'potion' in item['name'].casefold()),None)
+                if potion is not None:
+                    before_health=state['health']
+                    state=http_request(prefix+'/items/use',{'handle':potion['handle']})
+                    print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
+                    if state['deathReason']:
+                        death_comparisons.append({'status':'unvalidated-item-use'})
+                        print('PUBLIC_POTION_DEATH_UNVALIDATED',state['deathReason'])
+                        return False
         opened=False
         for _ in range(32):
             state=request(prefix+'/move',{'action':42})
@@ -400,9 +410,9 @@ def approach_target(prefix,target,width,height,level):
             continue
         path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True)
         if path is None:
+            if search_secret_route(prefix,target,width,height,level,searched,scene):continue
             if fight_route_blocker(prefix,target,width,height,level):continue
-            if not search_secret_route(prefix,target,width,height,level,searched,scene):return None
-            continue
+            return None
         if not path:return state,scene,steps
         state=request(prefix+'/move',{'action':path[0]})
         if state['deathReason'] or state['area']!=level:return None
