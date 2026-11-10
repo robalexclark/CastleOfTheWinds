@@ -356,6 +356,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
     route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_actors=True,allow_events=True)
     if route is None:return False
+    attempted=False
     state=request(prefix)['state'];x,y=state['x'],state['y']
     path_doors=[]
     for action in route:
@@ -371,7 +372,8 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             continue
         for action in path:
             state=request(prefix+'/move',{'action':action})
-            if state['deathReason'] or state['area']!=level:return False
+            attempted=True
+            if state['deathReason'] or state['area']!=level:return True
         if starting_spell==5 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
             state=cast_shield(prefix)
             if state['deathReason'] or state['area']!=level:return False
@@ -379,13 +381,14 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
         opened=False
         for _ in range(32):
             state=request(prefix+'/move',{'action':42})
-            if state['deathReason']:return False
+            attempted=True
+            if state['deathReason']:return True
             after=request(prefix+'/scene')['scene']
             if after['cells'][y*width+x]['terrain']!=25:
                 opened=True;break
         searched.add(door)
         if opened:return True
-    return False
+    return attempted
 
 def approach_target(prefix,target,width,height,level):
     searched=set()
@@ -594,7 +597,16 @@ def continue_public_campaign_after_parchment(prefix,state):
             scene=request(prefix+'/scene')['scene']
             if scene['limitations']:return blocked(f'level{level} scene limitation: {scene["limitations"]}')
             if approach_stair_with_phase_door(prefix,level,19) is None:
-                return blocked(f'could not approach a level{level} down stair')
+                current=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
+                if current['deathReason']:
+                    classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+                    print(f'EXPECTED OUTCOME (campaign incomplete): {classification} death on level{level} while approaching a down stair: {current["deathReason"]}')
+                    return None
+                stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==19]
+                routes=[route_to(prefix,stair,scene['width'],scene['height'],allow_doors=True,allow_events=True) for stair in stairs]
+                connectivity={point:None if path is None else len(path) for point,path in zip(stairs,routes)}
+                return blocked(f'could not approach a level{level} down stair from ({current["x"]},{current["y"]}), '
+                               f'hp {current["health"]}, death {current["deathReason"]}, routes {connectivity}')
             state=request(prefix+'/move',{'action':10})
             if state['deathReason']:return blocked(f'died on level{level}: {state["deathReason"]}')
             if state['area']==level+1:break
@@ -754,7 +766,7 @@ if level==6:
                     if continued is not None:
                         print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
                     else:
-                        print('PASS public Level6 parchment pickup and town story prompt',story['id'])
+                        print('REACHED public Level6 parchment pickup and town story prompt',story['id'],'; campaign continuation incomplete')
                     sys.exit(0)
                 print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
                 sys.exit(0)
