@@ -132,3 +132,33 @@ print(json.dumps({'result': 'PASS fresh-process public Episode I save/load', 'ar
                   'sceneCellsMatched': len(scene_after['cells'])}))
 stop_server(second_process)
 
+native_page15 = (ROOT / 'evidence/ghidra/application-save-page15-winner-episode-1.bin').read_bytes()
+third_process, third_base = start_server()
+original_loaded = request(third_base, '/api/games/load', native_page15, 'application/octet-stream')
+original_prefix = '/api/games/' + original_loaded['id']
+original_state = request(third_base, original_prefix)['state']
+original_scene = request(third_base, original_prefix + '/scene')['scene']
+story_save = request(third_base, original_prefix + '/save', binary_response=True)
+assert story_flags(story_save) & 1, 'Original Part One save did not retain its nonzero story flag after C# save.'
+story_cached = cache_levels(story_save)
+stop_server(third_process)
+
+fourth_process, fourth_base = start_server()
+story_reloaded = request(fourth_base, '/api/games/load', story_save, 'application/octet-stream')
+story_prefix = '/api/games/' + story_reloaded['id']
+story_after = request(fourth_base, story_prefix)['state']
+for key in ('area', 'x', 'y', 'clock', 'health', 'maximumHealth', 'mana', 'maximumMana', 'level',
+            'wallet', 'bank', 'attributes', 'female'):
+    assert story_after[key] == original_state[key], (key, original_state[key], story_after[key])
+assert [(item['name'], item['price']) for item in story_after['bag']] == [
+    (item['name'], item['price']) for item in original_state['bag']]
+story_scene_after = request(fourth_base, story_prefix + '/scene')['scene']
+assert story_scene_after['cells'] == original_scene['cells']
+story_save_after = request(fourth_base, story_prefix + '/save', binary_response=True)
+assert story_flags(story_save_after) == story_flags(story_save) and cache_levels(story_save_after) >= story_cached
+print(json.dumps({'result': 'PASS fresh-process public Part One story-save/load', 'area': story_after['area'],
+                  'position': [story_after['x'], story_after['y']], 'storyFlagByte': story_flags(story_save_after),
+                  'cachedLevels': sorted(story_cached), 'inventoryItems': len(story_after['bag']),
+                  'sceneCellsMatched': len(story_scene_after['cells'])}))
+stop_server(fourth_process)
+
