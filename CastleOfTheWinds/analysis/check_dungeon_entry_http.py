@@ -51,6 +51,28 @@ def cast_shield(prefix):
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
     return state
 
+def cast_magic_arrow_at_adjacent_actor(prefix,state):
+    if state['health']*4>state['maximumHealth']*3:return state
+    spell=next((spell for spell in state['spells'] if spell['index']==3 and spell['canCast'] and
+                spell['manaCost']<=state['mana']),None)
+    if spell is None:return state
+    scene=http_request(prefix+'/scene')['scene']
+    actors=[obj for obj in scene['objects'] if (obj['state'][0] or obj['state'][1]) and
+            max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1]
+    if not actors:return state
+    actor=min(actors,key=lambda obj:(obj['position']['y'],obj['position']['x']))
+    cast=request(prefix+'/spells/cast',{'index':3})
+    frame=cast['casting']
+    if cast['deathReason'] or frame is None or frame['phase']!='target':return cast
+    cast=request(prefix+'/spells/target',{'castId':frame['id'],'x':actor['position']['x'],'y':actor['position']['y']})
+    while cast['casting'] is not None and cast['casting']['phase']=='animation':
+        frame=cast['casting']
+        cast=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    if cast['deathReason']:return cast
+    print('PUBLIC_MAGIC_ARROW',actor.get('name','adjacent actor'),(actor['position']['x'],actor['position']['y']),
+          'health',state['health'],'->',cast['health'],'mana',state['mana'],'->',cast['mana'])
+    return cast
+
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
@@ -100,6 +122,13 @@ def request(path,body=None,expected=200):
     if path.endswith('/move') and body is not None:
         game_id=path.split('/')[3]
         player=http_request('/api/games/'+game_id)['state']
+        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
+                         spell['manaCost']<=player['mana']),None)
+        if phase_door is not None and player['health']*2<=player['maximumHealth']:
+            escaped=cast_phase_door('/api/games/'+game_id)
+            return escaped
+        player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
+        if player['deathReason']:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
         if player is not None and healing is not None and player['health']*4<=player['maximumHealth']*3:
