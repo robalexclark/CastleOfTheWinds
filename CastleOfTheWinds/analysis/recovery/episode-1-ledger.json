@@ -6226,7 +6226,8 @@
       ],
       "knownDivergences": [
         "Modes1,2 and3 and the default-handler no-op modes are implemented from native branches; unique mode3 page7 is history-gated, while ordinary mode3 uses the default level20 visibility check. Isolated worlds without a story presenter still refuse atomically.",
-        "The six level20 Hrungnir story capture states now pass through the public OpeningGameSession queued-movement route; resource text comes from the supplied executable and page-history bits match the native presentation-boundary oracle. The unpresented standalone LevelWorld still requires an explicit story presenter."
+        "The six level20 Hrungnir story capture states now pass through the public OpeningGameSession queued-movement route; resource text comes from the supplied executable and page-history bits match the native presentation-boundary oracle. The unpresented standalone LevelWorld still requires an explicit story presenter.",
+        "The public HTTP continuation probe now follows ordinary stair transitions from level10 through level20, routes across the level20 actor/item positions, and exercises amulet pages12-15 plus the ending response through public endpoints. This new continuation has not yet been reached by a public campaign run. A separate fresh difficulty0 run with [72,72,66,20], Shield and purchased hammer/leather armor died to a Goblin Fighter on level4 Search; native and managed matched the exact pre-action state, messages and3 ordered RNG draws. The level3 pre-population diagnostic had classified both down stairs as walk-reachable. This is a valid death, not an unresolved Hrungnir operation or route-search failure. No seed, fixture, reservation or production admission changed."
       ],
       "status": "stub",
       "dependencies": [],

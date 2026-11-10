@@ -260,6 +260,9 @@ def approach_target(prefix,target,width,height,level):
     for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
         if state['deathReason']:return None
+        if state['story'] is not None:
+            request(prefix+'/story/close',{})
+            continue
         path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True)
         if path is None:
             if fight_route_blocker(prefix,target,width,height,level):continue
@@ -363,6 +366,41 @@ def walk_to_public_event(prefix,target):
         if not path:return state
     raise AssertionError(('Public event approach step limit',area,target))
 
+def finish_public_part_one(prefix,state):
+    def blocked(reason):
+        current=request(prefix)['state']
+        print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
+        return None
+    scene=request(prefix+'/scene')['scene']
+    targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+             if len(obj['state'])>3 and any(obj['state'][:4])}
+    for point in sorted(targets,key=lambda p:(p[1],p[0])):
+        if approach_target(prefix,point,scene['width'],scene['height'],20) is None:
+            state=request(prefix)['state']
+            if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')
+            continue
+        state=request(prefix)['state']
+        for _ in range(len(state['ground'])):
+            state=request(prefix+'/items/get',{})
+        amulet=next((item for item in state['bag'] if 'amulet' in item['name'].casefold()),None)
+        if amulet is None:continue
+        state=request(prefix+'/items/use',{'handle':amulet['handle']})
+        if state['story'] is None or state['story']['id']!=12:return blocked('amulet did not open page12')
+        for page in (13,14):
+            state=request(prefix+'/story/close',{})
+            if state['story'] is None or state['story']['id']!=page:return blocked(f'amulet story did not advance to page{page}')
+        state=request(prefix+'/story/close',{})
+        if state['story'] is not None:return blocked('first amulet story window did not close')
+        state=request(prefix+'/items/use',{'handle':amulet['handle']})
+        if state['story'] is None or state['story']['id']!=15:return blocked('second amulet use did not open page15')
+        state=request(prefix+'/story/close',{})
+        if state['ending'] is None or state['ending']['phase']!='save':return blocked('page15 did not open the ending save flow')
+        state=request(prefix+'/story/ending',{'result':1})
+        if state['ending'] is not None or state['deathReason'] is None:return blocked('successful save response did not complete Part One')
+        print('PASS public Episode I campaign: new character -> Part One winner')
+        return state
+    return blocked('Level20 actor and item routes did not yield Hrungnir amulet')
+
 def continue_public_campaign_after_parchment(prefix,state):
     def blocked(reason):
         print('INCOMPLETE public campaign continuation after parchment: '+reason)
@@ -407,7 +445,21 @@ def continue_public_campaign_after_parchment(prefix,state):
         state=request(prefix+'/move',{'action':1})
         if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the down stair')
     state=request(prefix+'/move',{'action':10})
-    return state if state['area']==10 else blocked('level9 down stair did not enter level10')
+    if state['area']!=10:return blocked('level9 down stair did not enter level10')
+    for level in range(10,20):
+        if state['area']!=level:return blocked(f'expected level{level}, reached {state["area"]}')
+        for _ in range(64):
+            scene=request(prefix+'/scene')['scene']
+            if scene['limitations']:return blocked(f'level{level} scene limitation: {scene["limitations"]}')
+            if approach_stair_with_phase_door(prefix,level,19) is None:
+                return blocked(f'could not approach a level{level} down stair')
+            state=request(prefix+'/move',{'action':10})
+            if state['deathReason']:return blocked(f'died on level{level}: {state["deathReason"]}')
+            if state['area']==level+1:break
+            if state['area']!=level:return blocked(f'level{level} stair reached unexpected area{state["area"]}')
+        else:return blocked(f'level{level} stair remained occupied after64 attacks')
+    if state['area']!=20:return blocked('level19 down stair did not enter level20')
+    return finish_public_part_one(prefix,state)
 
 transition_refusals=[]
 
