@@ -22,12 +22,11 @@ def request(path,body=None,expected=200):
     pre_state=None
     if path.endswith('/move') and body is not None:
         game_id=path.split('/')[3]
-        try: pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-        except AssertionError: pass
+        pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
         action=body.get('action')
-        operation='queued-movement' if type(action) is int and action in (*range(1,9),*range(43,51)) else 'unrecovered-player-input'
+        operation='queued-movement' if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input'
         record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
                 'observedDeath':result['deathReason'],'publicAfter':result}
         with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:
@@ -99,6 +98,7 @@ def fight_route_blocker(prefix,target,width,height,level):
 def enter_area3():
     created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
+    http_request('/__dev/games/'+created['id']+'/step-state')
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500

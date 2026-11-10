@@ -6073,7 +6073,8 @@
         "evidence/ghidra/episode-1-world/1098_133a-FUN_1098_133a.c",
         "Runtime/DungeonCreaturePopulationBuilder.cs",
         "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz",
-        "analysis/check_second_area.py"
+        "analysis/check_second_area.py",
+        "analysis/check_dungeon_entry_http.py"
       ],
       "owningTests": [
         "DungeonSchedulerSpawningSelfTest",
@@ -6089,6 +6090,7 @@
         "A static graph check over the48 exact native terrain constructor cases finds65/96 individual down-stair endpoints and at least one endpoint in39/48 maps reachable from the generated up stair; nine geometries have neither endpoint walk-reachable before population. This is native pre-population terrain evidence only: spell/teleport traversal and actor/trap population are excluded, so it does not prove the complete floor is unwinnable. The clean-start route harness uses walking/combat/doors and can fail on those geometries.",
         "A fresh difficulty0 character was driven through the public browser/HTTP path into a native-generated level3. The original terrain-definition predicate, applied from its up stair to both terrain19 endpoints, classified both down stairs unreachable. This matches the known native unreachable-geometry class; no seed was retained or replaced. Secret-door and spell traversal were not exercised, so this does not prove the full floor is unwinnable.",
         "Two one-shot public HTTP journeys using Phase Door through existing endpoints reached floors3-6 and returned through cached floor5. One later floor5 turn sample ended in an observed public-session death to a Goblin Fighter; another completed without refusal. Native parity for those live sessions was not checked. An earlier one-shot ground-only route attempt had two terrain-only reachable stairs but did not find a route; it exposed a harness limitation, not a classified gameplay mismatch. The 24-attempt clock-seeded retry was removed. This remains integration evidence, not held-out native parity or complete campaign coverage.",
+        "The HTTP integration harness requires the opt-in development step-state endpoint before movement; missing state export is an immediate harness error. A Detect Objects public route acquired the level6 parchment and returned alive to area3 but could not reach the up stair, so this is incomplete campaign-route evidence, not a death or gameplay mismatch.",
         "2026-11-09 validation checkpoint at 6b7f77f8: Release build zero warnings/errors, managed all suite passed232 groups in314.725s, and recovery all suite passed in519.782s under the593.94s budget with170 native driver tests; the already-run frozen12-case reservation was intentionally skipped in this repeat validation."
       ]
     },
