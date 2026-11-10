@@ -9,6 +9,9 @@ difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
 if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
 starting_spell=int(os.environ.get('COTW_STARTING_SPELL','4'))
 if starting_spell not in range(6):raise ValueError('COTW_STARTING_SPELL must be 0..5')
+preferred_spell=os.environ.get('COTW_PREFERRED_SPELL')
+if preferred_spell is not None and (not preferred_spell.isdigit() or int(preferred_spell) not in range(36)):
+    raise ValueError('COTW_PREFERRED_SPELL must be a spell index from 0 through 35')
 attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
 if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
     raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
@@ -73,7 +76,7 @@ def request(path,body=None,expected=200):
         print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
     if isinstance(result,dict) and result.get('spellChoice') and not path.endswith('/spells/learn'):
         choices=result['spellChoice']['choices']
-        selected=next((choice['index'] for choice in choices if choice['index']==0),choices[0]['index'])
+        selected=next((choice['index'] for choice in choices if preferred_spell is not None and choice['index']==int(preferred_spell)),choices[0]['index'])
         result=http_request('/api/games/'+path.split('/')[3]+'/spells/learn',{'index':selected})
     return result
 env['approach_target'].__globals__['request']=request
@@ -368,7 +371,7 @@ else:
             assert len(up6)==2 and not down6,('Level6 stair topology differs',up6,len(down6))
             assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
             if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
-                if starting_spell==1 and any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
+                if any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
                     state=request(prefix+'/spells/cast',{'index':1})
                     if state['casting'] is not None:
                         cast_id=state['casting']['id'];sequence=state['casting']['sequence']
