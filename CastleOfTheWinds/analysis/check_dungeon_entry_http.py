@@ -382,7 +382,7 @@ else:
                     assert not state['deathReason'] and state['casting'] is None,('Detect Objects did not complete',state)
                     scene6=request(prefix+'/scene')['scene']
                 candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
-                            if (obj['state'][2] or obj['state'][3]) and not (obj['state'][0] or obj['state'][1])]
+                            if obj['state'][2] or obj['state'][3]]
                 inspected=0
                 for point in candidates:
                     approached=approach_target(prefix,point,64,64,6)
