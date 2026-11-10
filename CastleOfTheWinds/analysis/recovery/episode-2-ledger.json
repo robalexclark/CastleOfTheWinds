@@ -33,7 +33,7 @@
         "1088:0e74 compatible-bitmap selection and composition where it affects scene or gameplay state."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "91db8368",
+      "lastVerifiedCommit": "f6022c5e",
       "knownDivergences": [
         "Existing scene paths select captured operations using world-state hashes and player position.",
         "Development builds retain the oracle reads for regression work; GameDistribution builds omit the embedded oracle resources and refuse Episode II scene requests with this ledger operation until native 1088:03e0 composition is general. No Episode II scene recovery is claimed."
