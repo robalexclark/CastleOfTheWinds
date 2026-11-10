@@ -66,6 +66,8 @@ def request(path,body=None,expected=200):
         selected=next((choice['index'] for choice in choices if choice['index']==0),choices[0]['index'])
         result=http_request('/api/games/'+path.split('/')[3]+'/spells/learn',{'index':selected})
     return result
+env['approach_target'].__globals__['request']=request
+assert env['approach_target'].__globals__['request'] is request
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False):
