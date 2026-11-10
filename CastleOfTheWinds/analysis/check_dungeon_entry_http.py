@@ -62,6 +62,28 @@ def request(path,body=None,expected=200):
     pre_state=None
     if path.endswith('/move') and body is not None:
         game_id=path.split('/')[3]
+        if starting_spell==0:
+            player=http_request('/api/games/'+game_id)['state']
+            healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
+                          spell['manaCost']<=player['mana']),None)
+        else:
+            player=healing=None
+        if player is not None and healing is not None and player['health']*4<=player['maximumHealth']*3:
+            cast=http_request('/api/games/'+game_id+'/spells/cast',{'index':0})
+            frame=cast['casting']
+            if frame is None or frame['phase']!='animation' or frame['sequence']!=0:
+                raise AssertionError(('Heal Minor Wounds did not start its public animation',frame))
+            time.sleep(.25)
+            next_frame=http_request('/api/games/'+game_id+'/spells/frame',
+                                    {'castId':frame['id'],'sequence':frame['sequence']})['casting']
+            if next_frame is None or next_frame['sequence']!=1:
+                raise AssertionError(('Heal Minor Wounds did not advance to its second animation batch',next_frame))
+            time.sleep(.75)
+            healed=http_request('/api/games/'+game_id+'/spells/frame',
+                                {'castId':next_frame['id'],'sequence':next_frame['sequence']})
+            if healed['casting'] is not None or 'You feel healthier!' not in healed['message']:
+                raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
+            print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
@@ -195,7 +217,13 @@ def enter_area3():
     assert state['area']==3,state['area']
     return prefix,state
 
-prefix,state=enter_area3()
+continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
+if continue_game_id:
+    prefix='/api/games/'+continue_game_id
+    state=request(prefix)['state']
+    if state['area']!=3:raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level3 campaign state.')
+else:
+    prefix,state=enter_area3()
 
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
@@ -224,11 +252,12 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
 
-scene,down,_=check_generated_level(prefix,state,3,48)
+arrival=request(prefix+'/scene')['scene']['cells'][state['y']*48+state['x']]['terrain']
+scene,down,_=check_generated_level(prefix,state,3,48,arrival=arrival)
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
-    route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_events=True)
+    route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_actors=True,allow_events=True)
     if route is None:return False
     state=request(prefix)['state'];x,y=state['x'],state['y']
     path_doors=[]
@@ -314,7 +343,7 @@ def return_parchment_to_town(prefix,state):
         print('PARCHMENT_RETURN_BLOCK',json.dumps({'reason':reason,'area':current['area'],'position':[current['x'],current['y']],
               'health':current['health'],'deathReason':current['deathReason'],'message':current['message']}))
         return None
-    for level in range(6,2,-1):
+    for level in range(state['area'],2,-1):
         encounters=0
         while state['area']==level:
             if approach_stair_with_phase_door(prefix,level,18) is None:
@@ -462,6 +491,24 @@ def continue_public_campaign_after_parchment(prefix,state):
     return finish_public_part_one(prefix,state)
 
 transition_refusals=[]
+
+if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
+    if not continue_game_id:raise ValueError('COTW_CONTINUE_PARCHMENT requires COTW_CONTINUE_GAME_ID')
+    if not any('parchment' in item['name'].casefold() for item in state['bag']):
+        raise ValueError('COTW_CONTINUE_PARCHMENT requires the parchment in the public campaign inventory')
+    state=return_parchment_to_town(prefix,state)
+    if state is not None:
+        if state['story'] is None or state['story']['id']!=0x36a:
+            raise AssertionError(('Parchment return did not open the first town story prompt',state))
+        state=request(prefix+'/story/close',{})
+        if state['story'] is None or state['story']['id']!=2:
+            raise AssertionError(('Parchment story did not advance to page2',state))
+        state=request(prefix+'/story/close',{})
+        if state['story'] is not None or state['area']!=1:
+            raise AssertionError(('Parchment story did not return to town',state))
+        if continue_public_campaign_after_parchment(prefix,state) is not None:
+            print('PASS public campaign: held parchment -> town story -> Level20 Part One ending')
+    sys.exit(0)
 
 def descend(prefix,level,next_size):
     approached=approach_stair_with_phase_door(prefix,level,19)
