@@ -371,7 +371,8 @@
         "evidence/ghidra/episode-1-combat/1090_224c-FUN_1090_224c.asm",
         "analysis/recovery/episode-1-melee-poison-scheduler-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
-        "analysis/recovery/episode-1-timed-queue-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-queue-held-out-reservation.json",
+        "analysis/recovery/episode-1-public-heal-animation-huge-ogre-death.json.gz"
       ],
       "owningTests": [
         "TimedEffectSelfTest",
@@ -390,7 +391,8 @@
         "General for native-generated ordinary-turn queues containing type0x20 damage or type0x90 no-op entries. Unsupported or external record types are tracked under e1-timed-effect-record-validation.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
         "A 12-case reserved native/managed matrix passes for fast, slow and overlapping lists, both supported callback types, compaction/expiry, retained entries, signed damage limits, four difficulty values and varied seeds. It does not assert that every fixture reaches the death transition. It uses level-two actor scaffolding and synthetic valid queue entries; other producer and floor combinations remain open.",
-        "Compacted native timed queues retain stale bytes beyond the live count. Differential comparison excludes only that capacity tail while requiring matching count, capacity, live entries and record length."
+        "Compacted native timed queues retain stale bytes beyond the live count. Differential comparison excludes only that capacity tail while requiring matching count, capacity, live entries and record length.",
+        "A newly exposed public Heal Minor Wounds final-animation branch is retained in analysis/recovery/episode-1-public-heal-animation-huge-ogre-death.json.gz: after applying the native heal amount, the 50-centisecond completion turn runs due Kobold and Huge Ogre callbacks, kills the player, and matches the public post-state, all7 ordered RNG draws, messages, logical records, allocator, and level-cache payloads. This verifies one composite scheduler state, not every cast/queue combination."
       ]
     },
     {

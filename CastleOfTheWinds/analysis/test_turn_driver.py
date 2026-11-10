@@ -89,6 +89,9 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.assertEqual(native_record, managed_record, handle)
         self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
+        native_caches = native['state'].get('levelCaches') or {'memory': {}, 'disk': {}}
+        managed_caches = managed['state'].get('levelCaches') or {'memory': {}, 'disk': {}}
+        self.assertEqual(native_caches, managed_caches)
         return native, managed
 
     def test_application_save_state_can_be_differentially_stepped(self):
@@ -195,6 +198,30 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(after[0x4eb6], case['observed']['deathFlag'])
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
+
+    def test_public_heal_animation_due_creature_death_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-public-heal-animation-huge-ogre-death.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        before = case['animation']['preFinishState']
+        turn_state = case['turn']['state']
+        before_data = bytes.fromhex(before['data']); turn_data = bytes.fromhex(turn_state['data'])
+        self.assertEqual({index for index, (left, right) in enumerate(zip(before_data, turn_data)) if left != right},
+                         {0x4cfc}, 'The final Heal frame should only update the player health before its timed callback.')
+        native, managed = self.compare({'operation': 'turn',
+                                        'input': {'elapsed': case['turn']['elapsed'], 'stop': False},
+                                        'state': turn_state})
+        for result in (native, managed):
+            actual = result['state']; data = bytes.fromhex(actual['data'])
+            expected = case['expected']
+            self.assertEqual(data[:0x6000], bytes.fromhex(expected['state']['data'])[:0x6000])
+            self.assertEqual(actual['records'], expected['state']['records'])
+            self.assertEqual(actual['nextHandle'], expected['state']['nextHandle'])
+            self.assertEqual(actual.get('levelCaches'), expected['state'].get('levelCaches'))
+            self.assertEqual(result['result'], expected['result'])
+            self.assertEqual(result['randomDraws'], expected['randomDraws'])
+            self.assertEqual(result['messages'], expected['messages'])
+            self.assertEqual(data[0x4eb6], 4)
+            self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little', signed=True), 0)
 
     def test_native_queued_movement_dispatch_matches_managed_session(self):
         state = dict(self.traces[0]['before'])

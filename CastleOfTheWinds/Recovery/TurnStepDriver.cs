@@ -193,6 +193,7 @@ internal static class TurnStepDriver
                 if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
                 messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
             });
+            levels.RestoreStepCachePayloads(memoryCaches, diskCaches);
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;
             ushort nativeResult = 0;
@@ -246,7 +247,8 @@ internal static class TurnStepDriver
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, new byte[8]);
-            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.Concat(messagesForTarget).ToArray(), draws, evidenceReads, unsupported);
+            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.Concat(messagesForTarget).ToArray(), draws, evidenceReads, unsupported,
+                levelCaches: levels.StepCachePayloads);
         }
         finally
         {
