@@ -69,7 +69,7 @@ def request(path,body=None,expected=200):
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False):
-    """Walkable BFS over the explored scene, treating creature cells as blocked."""
+    """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     targets={target} if isinstance(target,tuple) else set(target)
@@ -86,7 +86,7 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             cell=cells[point[1]*width+point[0]]
             terrain=cell['terrain']
             secret_open=point in open_secret if isinstance(open_secret,set) else point==open_secret
-            if cell['flags']&1 or graphics[0x10f+terrain*4]==11 or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open):continue
+            if graphics[0x10f+terrain*4]==11 or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open):continue
             seen.add(point);queue.append((point,route+[action]))
     return path
 
