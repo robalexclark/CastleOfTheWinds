@@ -39,11 +39,15 @@ death_comparisons=[]
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
-    if frame is None or frame['phase']!='animation' or frame['sequence']!=0:
+    if frame is None or frame['phase']!='animation':
         raise AssertionError(('Shield cast did not start through the public endpoint',frame))
-    time.sleep(1.02)
-    state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':0})
-    if state['casting'] is not None or 'You feel protected!' not in state['message']:
+    for _ in range(40):
+        time.sleep(1.02 if frame['sequence']==0 else .25)
+        state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+        if state['deathReason'] or state['casting'] is None:break
+        frame=state['casting']
+    else:raise AssertionError('Shield animation did not finish through the public endpoint')
+    if state['deathReason'] or state['casting'] is not None or 'You feel protected!' not in state['message']:
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
     return state
 
@@ -209,6 +213,24 @@ def fight_route_blocker(prefix,target,width,height,level):
     # A due actor can invalidate the planned approach; let the caller replan after any state progress.
     return (state['x'],state['y'],state['clock']) != start
 
+def enter_area3_from_area2(prefix,state):
+    if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
+    # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
+    for _ in range(12):
+        state=request(prefix)['state']
+        assert not state['deathReason'],state['deathReason']
+        path=route_to(prefix,(29,3));assert path is not None,('No route to the cave mouth',(state['x'],state['y']))
+        for action in path:
+            state=request(prefix+'/move',{'action':action})
+            assert not state['deathReason'],state['deathReason']
+        if (state['x'],state['y'])==(29,3):break
+    assert (state['x'],state['y'])==(29,3)
+    assert request(prefix+'/scene')['scene']['cells'][3*48+29]['terrain']==19
+    assert request(prefix+'/move',{'action':9})['message']=='No stairs up here'
+    state=request(prefix+'/move',{'action':10})
+    assert state['area']==3,state['area']
+    return prefix,state
+
 def enter_area3():
     created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
@@ -235,35 +257,22 @@ def enter_area3():
         state=request(prefix+'/merchant/close',{})
         for action in (3,3): state=request(prefix+'/move',{'action':action})
     for _ in range(40):
-        if state['area']==1: break
+        if state['area']==1:break
         state=request(prefix+'/move',{'action':1})
         if state['area']==1:break
     assert state['area']==1
     route,entry=approach_target(prefix,(24,0))
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry});assert state['area']==2
-
-    # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
-    for _ in range(12):
-        state=request(prefix)['state']
-        assert not state['deathReason'],state['deathReason']
-        path=route_to(prefix,(29,3));assert path is not None,('No route to the cave mouth',(state['x'],state['y']))
-        for action in path:
-            state=request(prefix+'/move',{'action':action})
-            assert not state['deathReason'],state['deathReason']
-        if (state['x'],state['y'])==(29,3):break
-    assert (state['x'],state['y'])==(29,3)
-    assert request(prefix+'/scene')['scene']['cells'][3*48+29]['terrain']==19
-    assert request(prefix+'/move',{'action':9})['message']=='No stairs up here'
-    state=request(prefix+'/move',{'action':10})
-    assert state['area']==3,state['area']
-    return prefix,state
+    return enter_area3_from_area2(prefix,state)
 
 continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 if continue_game_id:
     prefix='/api/games/'+continue_game_id
     state=request(prefix)['state']
-    if state['area'] not in (3,4,5,6):raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level3-6 campaign state.')
+    if state['area']==2:
+        prefix,state=enter_area3_from_area2(prefix,state)
+    elif state['area'] not in (3,4,5,6):raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state.')
 else:
     prefix,state=enter_area3()
 if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix)
@@ -286,7 +295,7 @@ def check_generated_level(prefix,state,level,size,arrival=18):
         if cell['terrain'] not in (16,25) and graphics[0x10f+cell['terrain']*4]!=11 and
         not graphics[0x10e+cell['terrain']*4]&128),None)
     assert blocked_target is not None and route_to(prefix,blocked_target,width,height) is None,('Route planner accepted an impassable target',blocked_target)
-    start=(state['x'],state['y']) if arrival is not None else up[0]
+    start=(state['x'],state['y'])
     reachable={start};pending=deque([start])
     while pending:
         x,y=pending.popleft()
@@ -296,7 +305,9 @@ def check_generated_level(prefix,state,level,size,arrival=18):
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain']
             if terrain!=16 and not(graphics[0x10e+terrain*4]&128):continue
             reachable.add(point);pending.append(point)
-    connectivity={'diagnostic':'terrain-only stair BFS (actors, traps and secret search excluded)','downStairs':down,
+    connectivity={'diagnostic':'terrain-only stair BFS from the live player position (actors, traps and secret search excluded)',
+                  'start':start,'upStairs':up,'downStairs':down,
+                  'reachableUp':sum(stair in reachable for stair in up),
                   'reachable':sum(stair in reachable for stair in down)}
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
@@ -564,6 +575,30 @@ def continue_public_campaign_after_parchment(prefix,state):
     return finish_public_part_one(prefix,state)
 
 transition_refusals=[]
+
+if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':
+    if state['area']!=3:raise ValueError('COTW_RETURN_AFTER_LEVEL3 requires a campaign that entered level3.')
+    if starting_spell==5 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
+        state=cast_shield(prefix)
+    for _ in range(64):
+        current=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
+        up={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18}
+        approached=(current,scene,0) if (current['x'],current['y']) in up else approach_stair_with_phase_door(prefix,3,18)
+        if approached is None:
+            current=request(prefix)['state']
+            print('INCOMPLETE vertical slice: could not approach the Level3 up stair: '+json.dumps({
+                'position':[current['x'],current['y']],'health':current['health'],'deathReason':current['deathReason'],
+                'message':current['message'],'connectivity':stair_connectivity.get(3)}))
+            sys.exit(0)
+        state=request(prefix+'/move',{'action':9})
+        if state['area']==2:
+            print('PASS public vertical slice: existing town session -> Level3 -> cached return to town.')
+            sys.exit(0)
+        if state['deathReason']:
+            print('INCOMPLETE vertical slice: native game death before return: '+state['deathReason'])
+            sys.exit(0)
+    print('INCOMPLETE vertical slice: Level3 up stair remained occupied after64 public actions.')
+    sys.exit(0)
 
 if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
     if not continue_game_id:raise ValueError('COTW_CONTINUE_PARCHMENT requires COTW_CONTINUE_GAME_ID')

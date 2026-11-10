@@ -25,7 +25,8 @@ def port():
 
 def start_server():
     address = f'http://127.0.0.1:{port()}'
-    environment = os.environ | {'CASTLE_HTTP_URL': address, 'Logging__LogLevel__Default': 'Warning'}
+    environment = os.environ | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
+                                'COTW_TEST_NOW': '1993-08-07T14:22:09+00:00', 'Logging__LogLevel__Default': 'Warning'}
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
@@ -86,19 +87,21 @@ try:
     first_process, first_base = start_server()
     os.environ['CASTLE_HTTP_BASE'] = first_base
     public = runpy.run_path(str(ROOT / 'analysis/check_opening_http.py'))
-    prefix = public['prefix']
+    route_env = os.environ | {'CASTLE_HTTP_BASE': first_base, 'COTW_DIFFICULTY': '0', 'COTW_STARTING_SPELL': '5',
+                              'COTW_ATTRIBUTES': '[72,20,72,66]', 'COTW_STARTER_GEAR': '1',
+                              'COTW_STARTER_WEAPON': 'dagger', 'COTW_RETURN_AFTER_LEVEL3': '1',
+                              'COTW_REPORT_GAME_ID': '1'}
+    route = subprocess.run([str(ROOT / 'analysis/venv/bin/python'), str(ROOT / 'analysis/check_dungeon_entry_http.py')],
+                           cwd=ROOT, env=route_env, text=True, capture_output=True)
+    if route.returncode or 'PASS public vertical slice:' not in route.stdout:
+        raise AssertionError('Public town->Level3->town vertical slice did not complete: ' + route.stdout + route.stderr)
+    prefix = next(line.split(' ', 1)[1] for line in route.stdout.splitlines() if line.startswith('PUBLIC_GAME_ID '))
     before = request(first_base, prefix)['state']
+    if not before['bag']:
+        before = request(first_base, prefix + '/equipment/unequip', {'slot': 1})
     assert before['area'] == 2 and before['bag'] and any(gear['handle'] for gear in before['equipment'])
     scene_before = request(first_base, prefix + '/scene')['scene']
-
-    started = request(first_base, prefix + '/spells/cast', {'index': 5})
-    animation = started['casting']
-    assert animation and animation['spellIndex'] == 5 and animation['phase'] == 'animation'
-    time.sleep(1.05)
-    after_cast = request(first_base, prefix + '/spells/frame',
-                         {'castId': animation['id'], 'sequence': animation['sequence']})
-    assert after_cast['casting'] is None and after_cast['message'] == 'You feel protected!'
-    saved_state = after_cast
+    saved_state = request(first_base, prefix)['state']
 
     save = request(first_base, prefix + '/save', binary_response=True)
     with tempfile.NamedTemporaryFile(prefix='cotw-managed-save-', suffix='.sav', delete=False) as saved_file:
@@ -111,7 +114,7 @@ finally:
 assert len(save) > 128 and effect(save)[0] > 0 and effect(save)[1:3] == (3, 0xfffa)
 flags_before = story_flags(save)
 cached_before = cache_levels(save)
-assert {0, 1, 2}.issubset(cached_before), cached_before
+assert {0, 1, 2, 3}.issubset(cached_before), cached_before
 
 second_process, second_base = start_server()
 loaded = request(second_base, '/api/games/load', managed_save_path.read_bytes(), 'application/octet-stream')

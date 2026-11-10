@@ -89,6 +89,12 @@ if (args.Length != 0 && args[0] != "--source")
     return 1;
 }
 var startupTimeZone = StartupClockRules.ParseTimeZone(Environment.GetEnvironmentVariable("TZ"));
+#if !GAME_DISTRIBUTION
+TimeProvider timeProvider = Environment.GetEnvironmentVariable("COTW_TEST_NOW") is { } testNow
+    ? new FixedTimeProvider(DateTimeOffset.Parse(testNow)) : TimeProvider.System;
+#else
+TimeProvider timeProvider = TimeProvider.System;
+#endif
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory, WebRootPath = "wwwroot" });
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CASTLE_HTTP_URL") ?? "http://127.0.0.1:5080");
 var app = builder.Build();
@@ -124,9 +130,9 @@ app.MapPost("/api/games", (GameCreation request) =>
             return Results.BadRequest(new { Message = "Choose four attribute values between 20 and 72." });
         if (request.Difficulty is < 0 or > 3)
             return Results.BadRequest(new { Message = "Choose a difficulty from 0 through 3." });
-        uint seed = StartupClockRules.Sample(() => DateTime.Now, startupTimeZone);
+        uint seed = StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
         var session = new OpeningGameSession(games[0], request.Attributes.Select(value => (byte)value).ToArray(), request.Female, request.StartingSpell, seed,
-            startupTimeZone: startupTimeZone);
+            timeProvider: timeProvider, startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System);
         ItemStore.Put(session.Data, 0x4c60, checked((ushort)request.Difficulty));
         Guid id = Guid.NewGuid(); sessions[id] = session;
         return Results.Ok(SessionResponse(id, session));
@@ -316,8 +322,9 @@ app.MapPost("/api/games/load", async (HttpRequest request) =>
     if (error is not null) return error;
     try
     {
-        uint seed = StartupClockRules.Sample(() => DateTime.Now, startupTimeZone);
-        var session = OpeningGameSession.RestoreApplicationSave(games[0], bytes!, seed, startupTimeZone: startupTimeZone);
+        uint seed = StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
+        var session = OpeningGameSession.RestoreApplicationSave(games[0], bytes!, seed, timeProvider: timeProvider,
+            startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System);
         Guid id = Guid.NewGuid(); var response = SessionResponse(id, session);
         sessions[id] = session;
         return Results.Ok(response);
@@ -536,3 +543,11 @@ public sealed record GameCastFrame(Guid? CastId, int? Sequence);
 public sealed record GameSpellTarget(Guid? CastId, int? X, int? Y);
 public sealed record GameCastIdentity(Guid? CastId);
 public sealed record GameEndingResult(int? Result);
+
+#if !GAME_DISTRIBUTION
+sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+}
+#endif

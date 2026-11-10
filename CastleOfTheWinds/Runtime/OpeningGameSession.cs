@@ -40,6 +40,7 @@ public sealed class OpeningGameSession
     StoryView? story;
     readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
+    readonly TimeProvider animationTimeProvider;
     CastingView? casting;
     (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
@@ -52,7 +53,7 @@ public sealed class OpeningGameSession
     MapPosition? completedTargetPosition;
     int AnimationClock()
     {
-        var now = timeProvider.GetLocalNow();
+        var now = animationTimeProvider.GetLocalNow();
         return ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
     }
     void RequireInput()
@@ -78,8 +79,8 @@ public sealed class OpeningGameSession
     ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(Data[offset..]);
 
     public OpeningGameSession(NeImage image, byte[] attributes, bool female = false, int startingSpell = 0, uint randomSeed = 0, TimeProvider? timeProvider = null,
-        StartupTimeZone? startupTimeZone = null)
-        : this(image, CreateInitial(image, attributes, startingSpell), female, timeProvider, startupTimeZone)
+        StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null)
+        : this(image, CreateInitial(image, attributes, startingSpell), female, timeProvider, startupTimeZone, animationTimeProvider: animationTimeProvider)
     {
         items.CreditAdmittedQuantity(0, 1500);
         ItemStore.Put32(world.Player.Data, 0x4eb2, randomSeed);
@@ -93,9 +94,10 @@ public sealed class OpeningGameSession
     }
 
     internal OpeningGameSession(NeImage image, RecoveredOpeningGame initial, bool female, TimeProvider? timeProvider, StartupTimeZone? startupTimeZone,
-        IReadOnlyDictionary<byte, ushort>? objectHandles = null, ushort? nextHandle = null)
+        IReadOnlyDictionary<byte, ushort>? objectHandles = null, ushort? nextHandle = null, TimeProvider? animationTimeProvider = null)
     {
         this.image = image; this.timeProvider = timeProvider ?? TimeProvider.System; this.female = female;
+        this.animationTimeProvider = animationTimeProvider ?? this.timeProvider;
         items = new(initial, image, nextHandle);
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
@@ -116,7 +118,7 @@ public sealed class OpeningGameSession
     }
 
     internal static OpeningGameSession RestoreApplicationSave(NeImage image, ReadOnlySpan<byte> save, uint randomSeed = 0,
-        TimeProvider? timeProvider = null, StartupTimeZone? startupTimeZone = null)
+        TimeProvider? timeProvider = null, StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null)
     {
         if (save.Length < 136) throw new InvalidDataException("Truncated native application-save attributes.");
         if (BinaryPrimitives.ReadUInt16LittleEndian(save) == 0x7777 && save[2] == 1 && save[3] <= 1)
@@ -129,7 +131,8 @@ public sealed class OpeningGameSession
         short width = checked((short)ItemStore.Word(restored.Data, 0x482)), height = checked((short)ItemStore.Word(restored.Data, 0x480));
         var player = new RecoveredStartingPlayer(restored.Data, ItemStore.Word(restored.Data, 0x4dea), restored.Items, Array.Empty<byte>());
         var world = new RecoveredOpeningGame(player, width, height, new Dictionary<byte, byte[]>());
-        var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone);
+        var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone,
+            animationTimeProvider: animationTimeProvider);
         ItemStore.Put32(session.Data, 0x4eb2, randomSeed);
         if (restored.RandomState is uint savedRandomState) ItemStore.Put32(session.Data, 0x4eb2, savedRandomState);
         if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
