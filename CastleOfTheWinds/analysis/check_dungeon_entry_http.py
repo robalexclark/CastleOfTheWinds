@@ -72,6 +72,15 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state):
     return cast
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
+    try:
+        return _compare_public_step(operation,inputs,state,expected_state,expected_messages)
+    except Exception as error:
+        # Preserve exact replay inputs only on failure; never write a campaign capture implicitly.
+        print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
+              'state':state,'publicAfterStep':expected_state},separators=(',',':')),flush=True)
+        raise
+
+def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
