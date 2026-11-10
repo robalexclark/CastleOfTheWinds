@@ -6,6 +6,7 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -100,6 +101,9 @@ try:
     saved_state = after_cast
 
     save = request(first_base, prefix + '/save', binary_response=True)
+    with tempfile.NamedTemporaryFile(prefix='cotw-managed-save-', suffix='.sav', delete=False) as saved_file:
+        managed_save_path = Path(saved_file.name)
+        saved_file.write(save)
 finally:
     if first_process is not None:
         stop_server(first_process)
@@ -110,7 +114,7 @@ cached_before = cache_levels(save)
 assert {0, 1, 2}.issubset(cached_before), cached_before
 
 second_process, second_base = start_server()
-loaded = request(second_base, '/api/games/load', save, 'application/octet-stream')
+loaded = request(second_base, '/api/games/load', managed_save_path.read_bytes(), 'application/octet-stream')
 loaded_prefix = '/api/games/' + loaded['id']
 after = request(second_base, loaded_prefix)['state']
 assert after['area'] == saved_state['area'] and (after['x'], after['y']) == (saved_state['x'], saved_state['y'])
@@ -128,9 +132,10 @@ assert cache_levels(save_after) >= cached_before
 print(json.dumps({'result': 'PASS fresh-process public Episode I save/load', 'area': after['area'],
                   'position': [after['x'], after['y']], 'cachedLevels': sorted(cached_before),
                   'inventoryItems': len(after['bag']), 'equippedItems': sum(gear['handle'] != 0 for gear in after['equipment']),
-                  'shieldRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after),
+                  'shieldRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after), 'source': 'disk',
                   'sceneCellsMatched': len(scene_after['cells'])}))
 stop_server(second_process)
+managed_save_path.unlink()
 
 native_page15 = (ROOT / 'evidence/ghidra/application-save-page15-winner-episode-1.bin').read_bytes()
 third_process, third_base = start_server()
@@ -141,10 +146,13 @@ original_scene = request(third_base, original_prefix + '/scene')['scene']
 story_save = request(third_base, original_prefix + '/save', binary_response=True)
 assert story_flags(story_save) & 1, 'Original Part One save did not retain its nonzero story flag after C# save.'
 story_cached = cache_levels(story_save)
+with tempfile.NamedTemporaryFile(prefix='cotw-story-save-', suffix='.sav', delete=False) as saved_file:
+    story_save_path = Path(saved_file.name)
+    saved_file.write(story_save)
 stop_server(third_process)
 
 fourth_process, fourth_base = start_server()
-story_reloaded = request(fourth_base, '/api/games/load', story_save, 'application/octet-stream')
+story_reloaded = request(fourth_base, '/api/games/load', story_save_path.read_bytes(), 'application/octet-stream')
 story_prefix = '/api/games/' + story_reloaded['id']
 story_after = request(fourth_base, story_prefix)['state']
 for key in ('area', 'x', 'y', 'clock', 'health', 'maximumHealth', 'mana', 'maximumMana', 'level',
@@ -158,7 +166,8 @@ story_save_after = request(fourth_base, story_prefix + '/save', binary_response=
 assert story_flags(story_save_after) == story_flags(story_save) and cache_levels(story_save_after) >= story_cached
 print(json.dumps({'result': 'PASS fresh-process public Part One story-save/load', 'area': story_after['area'],
                   'position': [story_after['x'], story_after['y']], 'storyFlagByte': story_flags(story_save_after),
-                  'cachedLevels': sorted(story_cached), 'inventoryItems': len(story_after['bag']),
+                  'cachedLevels': sorted(story_cached), 'inventoryItems': len(story_after['bag']), 'source': 'disk',
                   'sceneCellsMatched': len(story_scene_after['cells'])}))
 stop_server(fourth_process)
+story_save_path.unlink()
 
