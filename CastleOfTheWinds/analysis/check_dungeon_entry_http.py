@@ -100,6 +100,7 @@ def request(path,body=None,expected=200):
             if healed['casting'] is not None or 'You feel healthier!' not in healed['message']:
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
+            player=healed
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
@@ -640,31 +641,29 @@ if level==6:
             state=request(prefix)['state']
             if (state['x'],state['y'])!=point: raise AssertionError(('HTTP route did not reach inspected item tile',point,(state['x'],state['y'])))
             inspected+=1
-            for item in state['ground']:
+            ground=state['ground']
+            for item in ground:
                 print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
-                if 'parchment' in item['name'].casefold():
-                    for _ in range(len(state['ground'])):
-                        state=request(prefix+'/items/get',{})
-                        if any('parchment' in carried['name'].casefold() for carried in state['bag']):break
-                        if not state['ground']:break
-                    if any('parchment' in carried['name'].casefold() for carried in state['bag']):
-                        state=return_parchment_to_town(prefix,state)
-                        if state is not None:
-                            prompt=state['story']
-                            assert prompt['id']==0x36a
-                            story=request(prefix+'/story/close',{})['story']
-                            assert story is not None and story['id']==2
-                            closed=request(prefix+'/story/close',{})
-                            assert closed['story'] is None and closed['area']==1 and not any(
-                                'parchment' in item['name'].casefold() for item in closed['bag'])
-                            continued=continue_public_campaign_after_parchment(prefix,closed)
-                            if continued is not None:
-                                print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
-                            else:
-                                print('PASS public Level6 parchment pickup and town story prompt',story['id'])
-                            sys.exit(0)
-                        print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
-                        sys.exit(0)
+            for _ in range(len(ground)):
+                state=request(prefix+'/items/get',{})
+            if any('parchment' in item['name'].casefold() for item in state['bag']):
+                state=return_parchment_to_town(prefix,state)
+                if state is not None:
+                    prompt=state['story']
+                    assert prompt['id']==0x36a
+                    story=request(prefix+'/story/close',{})['story']
+                    assert story is not None and story['id']==2
+                    closed=request(prefix+'/story/close',{})
+                    assert closed['story'] is None and closed['area']==1 and not any(
+                        'parchment' in item['name'].casefold() for item in closed['bag'])
+                    continued=continue_public_campaign_after_parchment(prefix,closed)
+                    if continued is not None:
+                        print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
+                    else:
+                        print('PASS public Level6 parchment pickup and town story prompt',story['id'])
+                    sys.exit(0)
+                print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
+                sys.exit(0)
         print('INCOMPLETE level6 item inspection: inspected %d reachable item-container tiles; no parchment was visible or usable.'%inspected)
         sys.exit(0)
     if os.environ.get('COTW_STOP_AFTER_LEVEL6')=='1':
