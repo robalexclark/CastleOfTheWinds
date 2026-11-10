@@ -167,6 +167,35 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
 
+    def test_public_level_sixteen_cave_bear_death_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level16-cave-bear-lethal-move.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        state = case['state']; data = bytes.fromhex(state['data'])
+        records = {int(handle): bytes.fromhex(record) for handle, record in state['records'].items()}
+        player_x, player_y = data[0x4d1d], data[0x4d1c]
+        species = set()
+        for cell in range(64 * 64):
+            object_index = data[0xce2 + cell * 3 + 2]
+            object_handle = struct.unpack_from('<H', data, 0x4960 + object_index * 2)[0]
+            map_object = records.get(object_handle)
+            if map_object is None: continue
+            actor_handle = struct.unpack_from('<H', map_object)[0]
+            actor = records.get(actor_handle)
+            if actor is not None and len(actor) >= 38:
+                species.add(actor[1])
+                if actor[1] == case['observed']['actorSpecies']:
+                    self.assertLessEqual(max(abs(actor[23] - player_x), abs(actor[22] - player_y)), 1)
+        self.assertIn(case['observed']['actorSpecies'], species)
+        self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], case['observed']['area'])
+        native, managed = self.compare({'operation': 'queued-movement',
+                                        'input': {'action': case['action']}, 'state': state})
+        for result in (native, managed):
+            after = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(after[0x4cfc:0x4cfe], 'little', signed=True), case['observed']['health'])
+            self.assertEqual(after[0x4eb6], case['observed']['deathFlag'])
+            self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
+            self.assertEqual(result['messages'], case['observed']['messages'])
+
     def test_native_queued_movement_dispatch_matches_managed_session(self):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])

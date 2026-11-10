@@ -319,7 +319,8 @@
         "Recovery/TurnStepDriver.cs",
         "analysis/turn_driver.py",
         "analysis/recovery/episode-1-melee-index36-held-out-reservation.json",
-        "analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz"
+        "analysis/recovery/episode-1-public-level6-rat-man-lethal-move.json.gz",
+        "analysis/recovery/episode-1-public-level16-cave-bear-lethal-move.json.gz"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -341,7 +342,8 @@
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
         "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 in two generated valid creature/player states per descriptor (192 comparisons). The matrix spans template creation health limits, player health and defense, resistance (-1/1), difficulties0/3, positions, and two RNG seeds. A separate32-case held-out corpus, reserved in commit3789cd2 before execution, passes after test commit49ae61f with86 RNG draws. The test compares full gameplay data, logical records, next-handle allocation, RNG order and messages. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Broader valid combinations remain unverified.",
         "A reserved four-case matrix targets attack kind index36, the final entry in the37-word native resistance table but outside the1090:224c effect switch. The managed admission and attack narrative now follow the native silent default; all4 held-out native comparisons pass, including complete state, records, messages and RNG. This does not close the wider melee combinations listed above.",
-        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission."
+        "A fresh public level6 species11 Rat-Man branch blocks the player strike with its shield, counterattacks lethally, and matches native queued movement: death flag4, health-3, both messages,15 ordered RNG draws, all gameplay bytes and logical records. The regression owns this newly exposed public branch; it adds no runtime admission.",
+        "A public difficulty0 Level16 species59 Cave Bear lethal queued-movement branch is retained in episode-1-public-level16-cave-bear-lethal-move.json.gz and passes native/managed parity; this single case does not close the broader descriptor/state matrix."
       ]
     },
     {

@@ -296,12 +296,14 @@ def enter_area3():
     return enter_area3_from_area2(prefix,state)
 
 continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
+continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
 if continue_game_id:
     prefix='/api/games/'+continue_game_id
     state=request(prefix)['state']
     if state['area']==2:
         prefix,state=enter_area3_from_area2(prefix,state)
-    elif state['area'] not in (3,4,5,6):raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state.')
+    elif state['area'] not in (3,4,5,6) and not (continue_after_parchment_return and state['area']==1):
+        raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state or the parchment-return checkpoint.')
 else:
     prefix,state=enter_area3()
 if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix)
@@ -341,9 +343,11 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
 
-level=state['area'] if continue_game_id else 3
-size={3:48,4:56,5:64,6:64}[level]
-if level==6:
+level=3 if continue_after_parchment_return else state['area'] if continue_game_id else 3
+size=48 if continue_after_parchment_return else {3:48,4:56,5:64,6:64}[level]
+if continue_after_parchment_return:
+    scene=request(prefix+'/scene')['scene'];down=[]
+elif level==6:
     scene=request(prefix+'/scene')['scene']
     up=[cell for cell in scene['cells'] if cell['terrain']==18]
     down=[cell for cell in scene['cells'] if cell['terrain']==19]
@@ -635,6 +639,14 @@ def continue_public_campaign_after_parchment(prefix,state):
         else:return blocked(f'level{level} stair remained occupied after64 attacks')
     if state['area']!=20:return blocked('level19 down stair did not enter level20')
     return finish_public_part_one(prefix,state)
+
+if continue_after_parchment_return:
+    if state['health']<state['maximumHealth']:state=request(prefix+'/move',{'action':59})
+    if state['mana']<state['maximumMana']:state=request(prefix+'/move',{'action':80})
+    if state['deathReason'] or state['story'] is not None:raise AssertionError(('Invalid public campaign continuation state',state))
+    result=continue_public_campaign_after_parchment(prefix,state)
+    if result is not None:print('PASS public campaign continuation: parchment story -> Part One ending')
+    sys.exit(0)
 
 transition_refusals=[]
 
