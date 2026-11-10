@@ -322,6 +322,59 @@ def return_parchment_to_town(prefix,state):
     if state['area']!=1 or state['story'] is None:return blocked('town entry did not open the parchment story prompt')
     return state
 
+def walk_to_public_event(prefix,target):
+    scene=request(prefix+'/scene')['scene']
+    route=route_to(prefix,target,scene['width'],scene['height'],allow_doors=True)
+    if route is None:return None
+    state=request(prefix)['state'];area=state['area']
+    for action in route:
+        state=request(prefix+'/move',{'action':action})
+        if state['deathReason'] or state['area']!=area:return state
+    return request(prefix)['state']
+
+def continue_public_campaign_after_parchment(prefix,state):
+    def blocked(reason):
+        print('INCOMPLETE public campaign continuation after parchment: '+reason)
+        return None
+    state=request(prefix+'/story/close',{})
+    if state['story'] is not None:return blocked('page2 did not close')
+    save=urllib.request.urlopen(BASE+prefix+'/save').read();table=struct.unpack_from('<I',save,28)[0]
+    metadata=table+23*4+36+12
+    burned=[(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6) if save[metadata+i*4+2]==21]
+    if len(burned)!=1:return blocked(f'found {len(burned)} burnt-town connection tiles in the public save')
+    state=walk_to_public_event(prefix,burned[0])
+    if state is None or state['area']!=21 or state['story'] is None or state['story']['id']!=3:
+        return blocked('burnt-town entry did not reach page3')
+    state=request(prefix+'/story/close',{})
+    if state['story'] is None or state['story']['id']!=4:return blocked('burnt-town page3 did not advance to page4')
+    state=request(prefix+'/story/close',{})
+    if state['story'] is not None:return blocked('burnt-town page4 did not close')
+    state=walk_to_public_event(prefix,(13,0))
+    if state is None or state['area']!=1:return blocked('return from burnt town to the first town failed')
+    state=walk_to_public_event(prefix,(0,22))
+    if state is None or state['area']!=7 or state['story'] is None or state['story']['id']!=0x36b:
+        return blocked('highway recovery did not reach level7 page0x36b')
+    state=request(prefix+'/story/close',{})
+    if state['story'] is not None:return blocked('level7 page0x36b did not close')
+    state=walk_to_public_event(prefix,(11,0))
+    if state is None or state['area']!=8:return blocked('level7 event did not enter level8')
+    state=walk_to_public_event(prefix,(12,0))
+    if state is None or state['area']!=9:return blocked('level8 event did not enter level9')
+    while state['y']>9:
+        state=request(prefix+'/move',{'action':1})
+        if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the secret passage')
+    state=request(prefix+'/move',{'action':42})
+    if state['deathReason'] or state['area']!=9:return blocked('level9 Search did not complete')
+    state=request(prefix+'/move',{'action':1})
+    if state['deathReason'] or state['area']!=9:return blocked('level9 first secret-door move failed')
+    state=request(prefix+'/move',{'action':1})
+    if state['deathReason'] or state['area']!=9:return blocked('level9 second secret-door move failed')
+    while state['y']>3:
+        state=request(prefix+'/move',{'action':1})
+        if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the down stair')
+    state=request(prefix+'/move',{'action':10})
+    return state if state['area']==10 else blocked('level9 down stair did not enter level10')
+
 transition_refusals=[]
 
 def descend(prefix,level,next_size):
@@ -414,7 +467,11 @@ else:
                                     closed=request(prefix+'/story/close',{})
                                     assert closed['story'] is None and closed['area']==1 and not any(
                                         'parchment' in item['name'].casefold() for item in closed['bag'])
-                                    print('PASS public Level6 parchment pickup and town story prompt',story['id'])
+                                    continued=continue_public_campaign_after_parchment(prefix,closed)
+                                    if continued is not None:
+                                        print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
+                                    else:
+                                        print('PASS public Level6 parchment pickup and town story prompt',story['id'])
                                     sys.exit(0)
                                 print('INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
                                 sys.exit(0)
