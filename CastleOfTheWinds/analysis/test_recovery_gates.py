@@ -324,6 +324,12 @@ class RecoveryGatesTest(unittest.TestCase):
                 self.assertEqual(candidates(line), [line])
         self.assertEqual(candidates('// Native evidence/ghidra reference'), [])
 
+    def test_public_campaign_probe_does_not_save_each_death_as_a_fixture(self):
+        source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertNotIn('NamedTemporaryFile', source)
+        self.assertNotIn('PUBLIC_DEATH_STATE', source)
+        self.assertIn('PUBLIC_DEATH', source)
+
     def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
         migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',
                      'expiresAt': 'episode-2-complete', 'changes': ['existing call moved']}

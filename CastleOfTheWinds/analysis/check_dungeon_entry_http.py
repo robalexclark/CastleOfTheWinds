@@ -1,6 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
-import tempfile
 from pathlib import Path
 from collections import deque
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
@@ -34,7 +33,6 @@ def http_request(path,body=None,expected=200):
     except json.JSONDecodeError:
         if status>=400:return None
         raise
-last_public_step=None
 death_comparisons=[]
 
 def cast_shield(prefix):
@@ -110,14 +108,11 @@ def record_healing_animation_death(game_id,spell_index,stage,before,after):
     record={'operation':'healing-cast-animation','nativeOperation':'10a8:01e0 case5 -> 10a8:0e90 with due 1058:0bb0 callbacks',
             'input':{'spellIndex':spell_index,'stage':stage},'state':before,'observedDeath':after['deathReason'],'publicAfter':after,
             'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
-    with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-heal-death-',suffix='.json',delete=False) as output:
-        json.dump(record,output,separators=(',',':'))
-        print('PUBLIC_HEAL_DEATH_STATE',output.name,'native-operation='+record['nativeOperation'],
-              'stage='+stage,'reason='+after['deathReason'])
+    print('PUBLIC_HEAL_DEATH', 'native-operation='+record['nativeOperation'],
+          'stage='+stage,'reason='+after['deathReason'])
     return record
 
 def request(path,body=None,expected=200):
-    global last_public_step
     pre_state=None
     if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
         game_id=path.split('/')[3]
@@ -184,9 +179,7 @@ def request(path,body=None,expected=200):
         record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
                 'observedDeath':result['deathReason'],'publicAfter':result,
                 'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
-        with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:
-            json.dump(record,output,separators=(',',':'));last_public_step=output.name
-        print('PUBLIC_DEATH_STATE',last_public_step,operation,action,result['deathReason'])
+        print('PUBLIC_DEATH',operation,action,result['deathReason'])
         comparison=compare_public_step(operation,record['input'],pre_state,expected_state=record['publicAfterStep'])
         death_comparisons.append(comparison)
         print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
