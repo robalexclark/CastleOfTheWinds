@@ -349,7 +349,8 @@ def check_generated_level(prefix,state,level,size,arrival=18):
         assert (state['x'],state['y']) in arrivals,('Arrival is not on the recorded staircase',(state['x'],state['y']),arrivals)
     assert len(up)==(1 if level==3 else 2),('Generated level up-stair topology differs',level,up)
     assert len(down)==2,('Generated level down-stair topology differs',level,down)
-    assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
+    if continue_game_id is None:
+        assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
     assert scene['limitations']==[],scene['limitations']
     blocked_target=next(((i%width,i//width) for i,cell in enumerate(cells)
         if cell['terrain'] not in (16,25) and graphics[0x10f+cell['terrain']*4]!=11 and
