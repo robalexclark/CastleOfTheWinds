@@ -119,7 +119,7 @@ def record_healing_animation_death(game_id,spell_index,stage,before,after):
 def request(path,body=None,expected=200):
     global last_public_step
     pre_state=None
-    if path.endswith('/move') and body is not None:
+    if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),*range(43,51)):
         game_id=path.split('/')[3]
         player=http_request('/api/games/'+game_id)['state']
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
@@ -566,6 +566,17 @@ def walk_to_public_event(prefix,target):
         if not path:return state
     raise AssertionError(('Public event approach step limit',area,target))
 
+def rest_in_town(prefix,state):
+    if state['area']!=1:return state
+    if state['health']<state['maximumHealth']:
+        state=request(prefix+'/move',{'action':59})
+    if state['deathReason']:return state
+    if state['mana']<state['maximumMana']:
+        state=request(prefix+'/move',{'action':80})
+    print('PUBLIC_TOWN_REST','health',state['health'],'/',state['maximumHealth'],
+          'mana',state['mana'],'/',state['maximumMana'])
+    return state
+
 def finish_public_part_one(prefix,state):
     def blocked(reason):
         current=request(prefix)['state']
@@ -606,6 +617,8 @@ def continue_public_campaign_after_parchment(prefix,state):
         print('INCOMPLETE public campaign continuation after parchment: '+reason)
         return None
     if state['story'] is not None:return blocked('page2 did not close')
+    state=rest_in_town(prefix,state)
+    if state['deathReason']:return blocked('death during the public town rest after parchment return')
     save=urllib.request.urlopen(BASE+prefix+'/save').read();table=struct.unpack_from('<I',save,28)[0]
     metadata=table+23*4+36+12
     burned=[(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6) if save[metadata+i*4+2]==21]
@@ -619,6 +632,8 @@ def continue_public_campaign_after_parchment(prefix,state):
     if state['story'] is not None:return blocked('burnt-town page4 did not close')
     state=walk_to_public_event(prefix,(13,0))
     if state is None or state['area']!=1:return blocked('return from burnt town to the first town failed')
+    state=rest_in_town(prefix,state)
+    if state['deathReason']:return blocked('death during the public town rest after burnt-town return')
     state=walk_to_public_event(prefix,(0,22))
     if state is None or state['area']!=7 or state['story'] is None or state['story']['id']!=0x36b:
         return blocked('highway recovery did not reach level7 page0x36b')
