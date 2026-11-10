@@ -651,6 +651,7 @@ if level==6:
             scene6=request(prefix+'/scene')['scene']
         candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
                     if obj['state'][2] or obj['state'][3]]
+        candidates.sort(key=lambda point:(len(path) if (path:=route_to(prefix,point,64,64,allow_doors=True,allow_events=True)) is not None else 1<<30,point[1],point[0]))
         inspected=0
         for point in candidates:
             approached=approach_target(prefix,point,64,64,6)
@@ -671,6 +672,10 @@ if level==6:
                 print('LEVEL6_GROUND_ITEM',point,item['handle'],item['name'])
             for _ in range(len(ground)):
                 state=request(prefix+'/items/get',{})
+            for handle in [item['handle'] for item in state['bag']]:
+                item=next((item for item in request(prefix)['state']['bag'] if item['handle']==handle),None)
+                if item is not None and item['canEquip']:
+                    state=request(prefix+'/equipment/equip',{'handle':handle})
             if any('parchment' in item['name'].casefold() for item in state['bag']):
                 state=return_parchment_to_town(prefix,state)
                 if state is not None:
