@@ -81,7 +81,8 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
             raise AssertionError(('Native/public allocator mismatch',operation))
     if expected_messages is not None and native['messages']!=expected_messages:
         raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
-    return {'status':'native-managed-match','randomDraws':len(native['randomDraws']),'messages':native['messages']}
+    return {'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
+            'randomDraws':len(native['randomDraws']),'messages':native['messages']}
 
 def record_healing_animation_death(game_id,spell_index,stage,before,after):
     record={'operation':'healing-cast-animation','nativeOperation':'10a8:01e0 case5 -> 10a8:0e90 with due 1058:0bb0 callbacks',
@@ -152,11 +153,12 @@ def request(path,body=None,expected=200):
         operation=('player-search' if action==42 else 'queued-movement'
                    if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input')
         record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
-                'observedDeath':result['deathReason'],'publicAfter':result}
+                'observedDeath':result['deathReason'],'publicAfter':result,
+                'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
         with tempfile.NamedTemporaryFile('w',encoding='utf-8',prefix='cotw-public-death-',suffix='.json',delete=False) as output:
             json.dump(record,output,separators=(',',':'));last_public_step=output.name
         print('PUBLIC_DEATH_STATE',last_public_step,operation,action,result['deathReason'])
-        comparison=compare_public_step(operation,record['input'],pre_state)
+        comparison=compare_public_step(operation,record['input'],pre_state,expected_state=record['publicAfterStep'])
         death_comparisons.append(comparison)
         print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
     if isinstance(result,dict) and result.get('spellChoice') and not path.endswith('/spells/learn'):
