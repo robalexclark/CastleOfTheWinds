@@ -1,5 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import contextlib,io,json,os,runpy,struct,subprocess,sys,urllib.request
+import contextlib,io,json,os,runpy,struct,subprocess,sys,time,urllib.request
 import tempfile
 from pathlib import Path
 from collections import deque
@@ -18,6 +18,16 @@ request,directions,graphics=env['request'],env['directions'],env['graphics']
 http_request=request
 last_public_step=None
 death_comparisons=[]
+
+def cast_shield(prefix):
+    state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
+    if frame is None or frame['phase']!='animation' or frame['sequence']!=0:
+        raise AssertionError(('Shield cast did not start through the public endpoint',frame))
+    time.sleep(1.02)
+    state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':0})
+    if state['casting'] is not None or not state['message'].endswith('You feel protected!'):
+        raise AssertionError(('Shield cast did not complete through the public endpoint',state))
+    return state
 
 def compare_public_step(operation,inputs,state):
     if operation=='unrecovered-player-input':
@@ -130,6 +140,9 @@ def enter_area3():
     created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     http_request('/__dev/games/'+created['id']+'/step-state')
+    if os.environ.get('COTW_PRECAST_SHIELD')=='1':
+        if starting_spell!=5:raise ValueError('COTW_PRECAST_SHIELD requires COTW_STARTING_SPELL=5')
+        state=cast_shield(prefix)
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
@@ -344,6 +357,10 @@ else:
             state,scene5,steps56=approached
             state=request(prefix+'/move',{'action':10})
             assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
+            if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
+                if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
+                if next((spell['canCast'] for spell in state['spells'] if spell['index']==5),False):
+                    state=cast_shield(prefix)
             scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
             up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
             down6=[cell for cell in cells6 if cell['terrain']==19]
