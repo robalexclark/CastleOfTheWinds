@@ -2,6 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
@@ -17,7 +18,6 @@ attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
 if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
     raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
 ANALYSIS=Path(__file__).resolve().parent
-directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
 source=(ANALYSIS.parents[1]/'castwind/castle1/CASTLE1.EXE').read_bytes()
 ne=struct.unpack_from('<I',source,60)[0];table=ne+struct.unpack_from('<H',source,ne+34)[0];shift=struct.unpack_from('<H',source,ne+50)[0]
 sector,size=struct.unpack_from('<HH',source,table+20*8);graphics=source[sector<<shift:(sector<<shift)+size]
@@ -264,6 +264,17 @@ def fight_route_blocker(prefix,target,width,height,level):
     # A due actor can invalidate the planned approach; let the caller replan after any state progress.
     return (state['x'],state['y'],state['clock']) != start
 
+def clear_adjacent_actors(prefix,level):
+    for _ in range(16):
+        state=request(prefix)['state']
+        if state['deathReason'] or state['area']!=level:return False
+        scene=request(prefix+'/scene')['scene']
+        attack=adjacent_actor_action(state,scene['objects'])
+        if attack is None:return True
+        state=request(prefix+'/move',{'action':attack})
+        if state['deathReason'] or state['area']!=level:return False
+    return False
+
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
@@ -417,6 +428,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
                         return False
         opened=False
         for _ in range(32):
+            if not clear_adjacent_actors(prefix,level):return True
             state=request(prefix+'/move',{'action':42})
             attempted=True
             if state['deathReason']:return True
