@@ -554,11 +554,11 @@ def continue_public_campaign_after_parchment(prefix,state):
     if state['deathReason'] or state['area']!=9:return blocked('level9 first secret-door move failed')
     state=request(prefix+'/move',{'action':1})
     if state['deathReason'] or state['area']!=9:return blocked('level9 second secret-door move failed')
-    while state['y']>3:
-        state=request(prefix+'/move',{'action':1})
-        if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the down stair')
+    approached=approach_stair_with_phase_door(prefix,9,19)
+    if approached is None:return blocked('level9 down stair route made no progress through ordinary movement, combat and Search')
+    state,_,_=approached
     state=request(prefix+'/move',{'action':10})
-    if state['area']!=10:return blocked('level9 down stair did not enter level10')
+    if state['deathReason'] or state['area']!=10:return blocked('level9 down stair did not enter level10')
     for level in range(10,20):
         if state['area']!=level:return blocked(f'expected level{level}, reached {state["area"]}')
         for _ in range(64):
