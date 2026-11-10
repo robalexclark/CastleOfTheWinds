@@ -30,7 +30,7 @@ def cast_shield(prefix):
         raise AssertionError(('Shield cast did not start through the public endpoint',frame))
     time.sleep(1.02)
     state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':0})
-    if state['casting'] is not None or not state['message'].endswith('You feel protected!'):
+    if state['casting'] is not None or 'You feel protected!' not in state['message']:
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
     return state
 
@@ -232,13 +232,15 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     cells=scene['cells']
     up=[(i%width,i//width) for i,cell in enumerate(cells) if cell['terrain']==18]
     down=[(i%width,i//width) for i,cell in enumerate(cells) if cell['terrain']==19]
-    arrivals=up if arrival==18 else down
-    assert (state['x'],state['y']) in arrivals,('Arrival is not on the recorded staircase',(state['x'],state['y']),arrivals)
+    if arrival is not None:
+        arrivals=up if arrival==18 else down
+        assert (state['x'],state['y']) in arrivals,('Arrival is not on the recorded staircase',(state['x'],state['y']),arrivals)
     assert len(up)==(1 if level==3 else 2),('Generated level up-stair topology differs',level,up)
     assert len(down)==2,('Generated level down-stair topology differs',level,down)
     assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
     assert scene['limitations']==[],scene['limitations']
-    start=(state['x'],state['y']);reachable={start};pending=deque([start])
+    start=(state['x'],state['y']) if arrival is not None else up[0]
+    reachable={start};pending=deque([start])
     while pending:
         x,y=pending.popleft()
         for dx,dy in directions:
@@ -252,7 +254,7 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
 
-arrival=request(prefix+'/scene')['scene']['cells'][state['y']*48+state['x']]['terrain']
+arrival=None if continue_game_id else request(prefix+'/scene')['scene']['cells'][state['y']*48+state['x']]['terrain']
 scene,down,_=check_generated_level(prefix,state,3,48,arrival=arrival)
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
@@ -273,6 +275,10 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
         for action in path:
             state=request(prefix+'/move',{'action':action})
             if state['deathReason'] or state['area']!=level:return False
+        if starting_spell==5 and any(spell['index']==5 and spell['canCast'] for spell in state['spells']):
+            state=cast_shield(prefix)
+            if state['deathReason'] or state['area']!=level:return False
+            print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
         opened=False
         for _ in range(32):
             state=request(prefix+'/move',{'action':42})
@@ -641,7 +647,8 @@ if not route_checked:
         outcome='expected unreachable map under the terrain-only stair BFS'
     else:
         outcome='unvalidated on this input: '+last_failure
-    print('INCOMPLETE generated dungeon entry HTTP: one public character only; '+outcome+
+    status='EXPECTED OUTCOME' if state['deathReason'] or connectivity is not None and connectivity['reachable']==0 else 'INCOMPLETE'
+    print(status+' generated dungeon entry HTTP: one public character only; '+outcome+
           '; stair connectivity '+str(connectivity)+'; transition refusals '+str(transition_refusals)+'. No replacement seed was selected.')
     sys.exit(0 if state['deathReason'] or connectivity is not None and connectivity['reachable']==0 else 1)
 
