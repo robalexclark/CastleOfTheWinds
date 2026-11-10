@@ -783,6 +783,9 @@ if level==6:
                     closed=request(prefix+'/story/close',{})
                     assert closed['story'] is None and closed['area']==1 and not any(
                         'parchment' in item['name'].casefold() for item in closed['bag'])
+                    if os.environ.get('COTW_STOP_AFTER_PARCHMENT_RETURN')=='1':
+                        print('PASS public parchment return checkpoint: story closed, parchment consumed, game remains playable')
+                        sys.exit(0)
                     continued=continue_public_campaign_after_parchment(prefix,closed)
                     if continued is not None:
                         print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')

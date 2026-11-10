@@ -82,6 +82,24 @@ def story_flags(save):
     return save[marker + 12]
 
 
+def cast_shield(base, prefix):
+    state = request(base, prefix + '/spells/cast', {'index': 5})
+    frame = state['casting']
+    if frame is None or frame['phase'] != 'animation':
+        raise AssertionError(('Shield cast did not start through the public endpoint', frame))
+    for _ in range(40):
+        time.sleep(1.02 if frame['sequence'] == 0 else .25)
+        state = request(base, prefix + '/spells/frame', {'castId': frame['id'], 'sequence': frame['sequence']})
+        if state['deathReason'] or state['casting'] is None:
+            break
+        frame = state['casting']
+    else:
+        raise AssertionError('Shield animation did not finish through the public endpoint')
+    if state['deathReason'] or state['casting'] is not None or 'You feel protected!' not in state['message']:
+        raise AssertionError(('Shield cast did not complete through the public endpoint', state))
+    return state
+
+
 first_process = second_process = None
 try:
     first_process, first_base = start_server()
@@ -89,17 +107,25 @@ try:
     public = runpy.run_path(str(ROOT / 'analysis/check_opening_http.py'))
     route_env = os.environ | {'CASTLE_HTTP_BASE': first_base, 'COTW_DIFFICULTY': '0', 'COTW_STARTING_SPELL': '5',
                               'COTW_ATTRIBUTES': '[72,20,72,66]', 'COTW_STARTER_GEAR': '1',
-                              'COTW_STARTER_WEAPON': 'dagger', 'COTW_RETURN_AFTER_LEVEL3': '1',
+                              'COTW_STARTER_WEAPON': 'dagger', 'COTW_INSPECT_LEVEL6_ITEMS': '1',
+                              'COTW_CAST_SHIELD_LEVEL6': '1',
+                              'COTW_STOP_AFTER_PARCHMENT_RETURN': '1',
                               'COTW_REPORT_GAME_ID': '1'}
     route = subprocess.run([str(ROOT / 'analysis/venv/bin/python'), str(ROOT / 'analysis/check_dungeon_entry_http.py')],
                            cwd=ROOT, env=route_env, text=True, capture_output=True)
-    if route.returncode or 'PASS public vertical slice:' not in route.stdout:
-        raise AssertionError('Public town->Level3->town vertical slice did not complete: ' + route.stdout + route.stderr)
+    if route.returncode or 'PASS public parchment return checkpoint:' not in route.stdout:
+        raise AssertionError('Public parchment pickup, return and story flow did not complete: ' + route.stdout + route.stderr)
     prefix = next(line.split(' ', 1)[1] for line in route.stdout.splitlines() if line.startswith('PUBLIC_GAME_ID '))
     before = request(first_base, prefix)['state']
     if not before['bag']:
         before = request(first_base, prefix + '/equipment/unequip', {'slot': 1})
-    assert before['area'] == 2 and before['bag'] and any(gear['handle'] for gear in before['equipment'])
+    assert before['area'] == 1 and before['bag'] and any(gear['handle'] for gear in before['equipment'])
+    if before['health'] < before['maximumHealth']:
+        before = request(first_base, prefix + '/move', {'action': 59})
+    if before['mana'] < before['maximumMana']:
+        before = request(first_base, prefix + '/move', {'action': 80})
+    assert before['deathReason'] is None and before['health'] == before['maximumHealth'] and before['mana'] == before['maximumMana'], before
+    before = cast_shield(first_base, prefix)
     scene_before = request(first_base, prefix + '/scene')['scene']
     saved_state = request(first_base, prefix)['state']
 
@@ -114,7 +140,8 @@ finally:
 assert len(save) > 128 and effect(save)[0] > 0 and effect(save)[1:3] == (3, 0xfffa)
 flags_before = story_flags(save)
 cached_before = cache_levels(save)
-assert {0, 1, 2, 3}.issubset(cached_before), cached_before
+assert flags_before & 8, f'Public parchment progression flag was not retained: {flags_before:#04x}'
+assert {0, 1, 2, 3, 4, 5, 6}.issubset(cached_before), cached_before
 
 second_process, second_base = start_server()
 loaded = request(second_base, '/api/games/load', managed_save_path.read_bytes(), 'application/octet-stream')
@@ -132,7 +159,7 @@ assert scene_after['cells'] == scene_before['cells']
 save_after = request(second_base, loaded_prefix + '/save', binary_response=True)
 assert effect(save_after) == effect(save) and story_flags(save_after) == flags_before
 assert cache_levels(save_after) >= cached_before
-print(json.dumps({'result': 'PASS fresh-process public Episode I save/load', 'area': after['area'],
+print(json.dumps({'result': 'PASS fresh-process public Episode I campaign save/load', 'area': after['area'],
                   'position': [after['x'], after['y']], 'cachedLevels': sorted(cached_before),
                   'inventoryItems': len(after['bag']), 'equippedItems': sum(gear['handle'] != 0 for gear in after['equipment']),
                   'shieldRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after), 'source': 'disk',
