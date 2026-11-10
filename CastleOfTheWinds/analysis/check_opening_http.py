@@ -11,7 +11,11 @@ def request(path, body=None, expected=200):
         with urllib.request.urlopen(req) as response: status,payload=response.status,response.read()
     except urllib.error.HTTPError as error: status,payload=error.code,error.read()
     assert status==expected,(path,status,payload)
-    return json.loads(payload) if payload else None
+    if not payload.strip():return None
+    try:return json.loads(payload)
+    except json.JSONDecodeError:
+        if status>=400:return None
+        raise
 choices=request('/api/1/starting-spells')
 assert [choice['name'] for choice in choices]==['Heal Minor Wounds','Detect Objects','Light','Magic Arrow','Phase Door','Shield']
 for selection in range(6):
