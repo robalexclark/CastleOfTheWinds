@@ -11,8 +11,8 @@ import runpy
 import struct
 import sys
 from pathlib import Path
-from unicorn import UC_HOOK_CODE
-from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
+from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
+from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP
 
 
 def construct_development_dungeon(request):
@@ -153,6 +153,35 @@ def step(request):
         raise ValueError('Next handle must be aligned and above retained records')
     machine['next_handle'] = next_handle
     heap = machine['heap']
+    global_segment, global_pointer_next, global_handle_next = 0xe000, 0x1000, 0x4000
+    global_blocks = {}
+    level_caches = request['state'].get('levelCaches', {'memory': {}, 'disk': {}})
+
+    def reserve_global(size):
+        nonlocal global_pointer_next
+        if size < 0 or global_pointer_next + size > 0x10000:
+            raise NotImplementedError('Win16 global-cache arena is exhausted')
+        pointer = global_pointer_next
+        global_pointer_next = (pointer + size + 1) & ~1
+        return pointer
+
+    def restore_global(handle, raw):
+        pointer = reserve_global(len(raw))
+        global_blocks[handle] = [pointer, len(raw), 0]
+        cpu.mem_write((global_segment << 4) + pointer, raw)
+
+    for kind, base in (('memory', 0x3d8c), ('disk', 0x3d8e)):
+        for key, encoded in level_caches.get(kind, {}).items():
+            if kind == 'memory':
+                index = int(key)
+                handle = struct.unpack('<H', data[base + index * 36:base + index * 36 + 2])[0]
+            else:
+                handle = int(key)
+                index = next((level for level in range(22)
+                              if struct.unpack('<H', data[base + level * 36:base + level * 36 + 2])[0] == handle), None)
+            if not handle or index is None:
+                raise ValueError(f'{kind} level-cache payload has no native handle/token reference: {key}')
+            restore_global(handle, bytes.fromhex(encoded))
 
     def reserve(size, excluding=None):
         pointer = max(0x7000, machine['next_handle'] + 2)
@@ -192,11 +221,31 @@ def step(request):
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
 
+    def set_clock_result(function):
+        if function == 0x2a:
+            cpu.reg_write(UC_X86_REG_CX, 1993)
+            cpu.reg_write(UC_X86_REG_DX, (8 << 8) | 7)
+            cpu.reg_write(UC_X86_REG_AX, 6)  # Saturday, 1993-08-07.
+        elif function == 0x2c:
+            cpu.reg_write(UC_X86_REG_CX, (14 << 8) | 22)
+            cpu.reg_write(UC_X86_REG_DX, 9 << 8)
+            cpu.reg_write(UC_X86_REG_AX, 0)
+        else:
+            raise NotImplementedError(f'Unrecovered DOS clock function {function:#04x}')
+
+    def interrupt(cpu, number, user):
+        if number != 0x21:
+            raise NotImplementedError(f'Unrecovered native interrupt {number:#04x}')
+        set_clock_result(cpu.reg_read(UC_X86_REG_AX) >> 8)
+
+    cpu.hook_add(UC_HOOK_INTR, interrupt)
+
     def random_state():
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
+        nonlocal global_handle_next
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
@@ -297,6 +346,11 @@ def step(request):
             if module == 1 and ordinal == 132:  # GETWINFLAGS is a Win16 presentation/platform query.
                 ret(0)
                 return
+            if module == 1 and ordinal == 102:  # DOS3CALL clock queries use the managed driver's pinned local time.
+                function = cpu.reg_read(UC_X86_REG_AX) >> 8
+                set_clock_result(function)
+                ret(0, cpu.reg_read(UC_X86_REG_AX))
+                return
             if module == 2 and ordinal in (4, 19, 20, 23, 31, 44, 54, 69):
                 lengths = {4: 4, 19: 6, 20: 6, 23: 18, 31: 10, 44: 4, 54: 8, 69: 2}
                 purge = lengths[ordinal]
@@ -318,6 +372,60 @@ def step(request):
                 return
             if module == 3 and ordinal in (66, 68):
                 ret(2 if ordinal == 66 else 4, 1)
+                return
+            if module == 1 and ordinal in (15, 16, 17, 18, 19, 20):
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                args = 0xd0000 + sp + 4
+                if ordinal == 15:
+                    size, high, flags = struct.unpack('<3H', cpu.mem_read(args, 6))
+                    if size == 0 or high != 0 or flags != 0x42:
+                        raise NotImplementedError(f'Unrecovered GlobalAlloc form: {size}, {high}, {flags:#x}')
+                    occupied_cache_handles = {struct.unpack_from('<H', data, 0x3d8c + level * 36)[0]
+                                              for level in range(22)}
+                    while global_handle_next in global_blocks or global_handle_next in occupied_cache_handles:
+                        global_handle_next += 2
+                    handle = global_handle_next
+                    global_handle_next += 2
+                    pointer = reserve_global(size)
+                    global_blocks[handle] = [pointer, size, 0]
+                    cpu.mem_write((global_segment << 4) + pointer, bytes(size))
+                    ret(6, handle)
+                elif ordinal == 16:
+                    flags, size, high, handle = struct.unpack('<4H', cpu.mem_read(args, 8))
+                    if size == 0 or high != 0 or flags != 0x42 or handle not in global_blocks:
+                        raise NotImplementedError('Unrecovered GlobalReAlloc form')
+                    pointer, old_size, locks = global_blocks[handle]
+                    if locks: raise ValueError('GlobalReAlloc while locked')
+                    raw = bytes(cpu.mem_read((global_segment << 4) + pointer, min(size, old_size)))
+                    new_pointer = reserve_global(size)
+                    cpu.mem_write((global_segment << 4) + new_pointer, raw + bytes(max(0, size - old_size)))
+                    global_blocks[handle] = [new_pointer, size, 0]
+                    ret(8, handle)
+                elif ordinal == 17:
+                    handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if handle not in global_blocks: raise ValueError(f'GlobalFree of unknown handle {handle:#x}')
+                    if global_blocks[handle][2]: raise ValueError('GlobalFree while locked')
+                    del global_blocks[handle]
+                    ret(2, 0)
+                elif ordinal == 18:
+                    handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if handle not in global_blocks: raise ValueError(f'GlobalLock of unknown handle {handle:#x}')
+                    pointer, size, locks = global_blocks[handle]
+                    global_blocks[handle][2] += 1
+                    ret(2, pointer)
+                    cpu.reg_write(UC_X86_REG_DX, global_segment)
+                elif ordinal == 19:
+                    handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if handle not in global_blocks or global_blocks[handle][2] == 0:
+                        raise ValueError(f'GlobalUnlock without a matching lock: {handle:#x}')
+                    global_blocks[handle][2] -= 1
+                    ret(2, int(global_blocks[handle][2] != 0))
+                else:
+                    handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if handle not in global_blocks: raise ValueError(f'GlobalSize of unknown handle {handle:#x}')
+                    size = global_blocks[handle][1]
+                    cpu.reg_write(UC_X86_REG_DX, size >> 16)
+                    ret(2, size & 0xffff)
                 return
             if module == 1 and ordinal in (5, 6, 7):
                 sp = cpu.reg_read(UC_X86_REG_SP)
@@ -472,9 +580,19 @@ def step(request):
         if address != actual or pending_random:
             raise RuntimeError('Incomplete native RNG call trace')
         draws.append(dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX)))
-    output = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(),
+    output_data = bytes(cpu.mem_read(0xd0000, 65536))
+    cache_output = {'memory': {}, 'disk': {}}
+    for index in range(22):
+        memory_handle, disk_token = struct.unpack_from('<2H', output_data, 0x3d8c + index * 36)
+        if memory_handle in global_blocks:
+            pointer, size, _locks = global_blocks[memory_handle]
+            cache_output['memory'][str(index)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+        if disk_token in global_blocks:
+            pointer, size, _locks = global_blocks[disk_token]
+            cache_output['disk'][str(disk_token)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+    output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
-                  nextHandle=machine['next_handle'])
+                  nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,

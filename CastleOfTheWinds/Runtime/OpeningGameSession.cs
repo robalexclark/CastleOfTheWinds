@@ -67,6 +67,9 @@ public sealed class OpeningGameSession
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => levels.ObjectHandles;
+    internal object? StepCachePayloads => levels.StepCachePayloads;
+    internal void RestoreStepCachePayloads(IReadOnlyDictionary<byte, byte[]> memory, IReadOnlyDictionary<ushort, byte[]> disk) =>
+        levels.RestoreStepCachePayloads(memory, disk);
     internal ushort NextHandle => items.NextHandle;
     internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];

@@ -95,8 +95,12 @@ class TurnDriverTest(unittest.TestCase):
         save = (ROOT / 'evidence/ghidra/application-save-generated-level14-episode-1.bin').read_bytes()
         restored = self.managed_step({'operation': 'application-save-state',
                                       'input': {'save': base64.b64encode(save).decode('ascii')}})
+        self.assertTrue(restored['state'].get('levelCaches', {}).get('memory') or
+                        restored['state'].get('levelCaches', {}).get('disk'),
+                        'Application-save state export omitted its cached floors')
         request = {'operation': 'queued-movement', 'input': {'action': 1}, 'state': restored['state']}
-        self.compare(request)
+        native, managed = self.compare(request)
+        self.assertEqual(native['state'].get('levelCaches'), managed['state'].get('levelCaches'))
 
     def test_public_level_six_goblin_death_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz', 'rt') as stream:

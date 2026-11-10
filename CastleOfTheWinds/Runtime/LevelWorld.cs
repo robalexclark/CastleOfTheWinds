@@ -134,6 +134,17 @@ internal sealed class LevelWorld
     }
     public RecoveredOpeningGame World { get; private set; }
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => handles;
+    internal object? StepCachePayloads => cache.Count == 0 && diskCache.Count == 0 ? null : new
+    {
+        memory = cache.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
+        disk = diskCache.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value))
+    };
+    internal void RestoreStepCachePayloads(IReadOnlyDictionary<byte, byte[]> memoryCaches,
+        IReadOnlyDictionary<ushort, byte[]> diskCaches)
+    {
+        foreach (var (level, payload) in memoryCaches) cache.Add(level, payload);
+        foreach (var (token, payload) in diskCaches) diskCache.Add(token, payload);
+    }
     readonly Func<DateTime> readLocalClock;
     int AnimationClock()
     {
