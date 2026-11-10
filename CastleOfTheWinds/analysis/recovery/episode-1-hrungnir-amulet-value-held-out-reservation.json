@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "episode-one-hrungnir-amulet-use-properties",
+  "reservedAfterCommit": "59cac620",
+  "status": "reserved-not-run",
+  "cases": [
+    {
+      "id": "e1-hrungnir-amulet-noncanonical-value",
+      "factory": "native 1070:07c2 mode6 level8 kind5 subtype10",
+      "value": 305419896,
+      "rule": "Preserve kind, subtype, flags and generated effect records; change only the stored 32-bit item value before native 1068:1522 use."
+    }
+  ],
+  "policy": "Freeze this input before implementation. Do not replace it if native rejects it; classify native rejection as an invalid variation. Keep the case as a mismatch regression if native accepts it and managed admission refuses it."
+}

@@ -658,7 +658,8 @@
         "analysis/recovery/episode-1-heroism-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-speed-potion-property-held-out-reservation.json",
         "analysis/recovery/episode-1-levitation-potion-property-held-out-reservation.json",
-        "Game/Kind20ItemFactoryRules.cs"
+        "Game/Kind20ItemFactoryRules.cs",
+        "analysis/recovery/episode-1-hrungnir-amulet-value-held-out-reservation.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -697,7 +698,8 @@
         "Level-six story parchment use now matches kind20/subtype1 and effect145 descriptor properties, accepting expanded native effect storage while refusing a changed effect parameter."
       ],
       "notes": [
-        "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added."
+        "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
+        "Held out e1-hrungnir-amulet-noncanonical-value after commit 59cac620; the changed 32-bit value is reserved for one native 1068:1522 comparison before implementation. No result has been inspected."
       ]
     },
     {
