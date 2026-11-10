@@ -243,6 +243,7 @@ if continue_game_id:
     if state['area'] not in (3,4,5,6):raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level3-6 campaign state.')
 else:
     prefix,state=enter_area3()
+if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix)
 
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
@@ -591,6 +592,7 @@ if level==5:
         state=request(prefix+'/move',{'action':10})
         assert state['area']==6,('Recorded level-five stair did not enter level6',state['area'])
         entered_level6=True
+        level=6
 if level==6:
     if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
         if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
@@ -691,7 +693,7 @@ if not route_checked:
         outcome='unvalidated on this input: '+last_failure
     status='EXPECTED OUTCOME' if state['deathReason'] or connectivity is not None and connectivity['reachable']==0 else 'INCOMPLETE'
     print(status+' generated dungeon entry HTTP: one public character only; '+outcome+
-          '; stair connectivity '+str(connectivity)+'; transition refusals '+str(transition_refusals)+'. No replacement seed was selected.')
+          f'; final area {state["area"]} at ({state["x"]},{state["y"]}), health {state["health"]}, message {state["message"]!r}; stair connectivity '+str(connectivity)+'; transition refusals '+str(transition_refusals)+'. No replacement seed was selected.')
     sys.exit(0 if state['deathReason'] or connectivity is not None and connectivity['reachable']==0 else 1)
 
 if os.environ.get('COTW_CHECK_SECOND_LEVEL6_ENTRY')=='1':
