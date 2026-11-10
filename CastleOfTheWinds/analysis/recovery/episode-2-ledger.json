@@ -19,21 +19,24 @@
       "dependencies": [],
       "evidenceReferences": [
         "evidence/ghidra/episode-2-scene-oracle.json.gz",
-        "Recovery/EpisodeTwoSceneGraphicsRecovery.cs"
+        "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
+        "Recovery/RecoveryEvidenceAccess.cs",
+        "analysis/check_distribution.py"
       ],
       "owningTests": [
         "RecoveryEvidenceSelfTest",
-        "EpisodeTwoGeneratedLevelMovementSelfTest"
+        "EpisodeTwoGeneratedLevelMovementSelfTest",
+        "analysis/check_distribution.py"
       ],
       "missingOperations": [
         "1088:03e0 scene ordering and 1088:089e terrain/entity/item composition for arbitrary valid world states.",
         "1088:0e74 compatible-bitmap selection and composition where it affects scene or gameplay state."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "91db8368",
       "knownDivergences": [
         "Existing scene paths select captured operations using world-state hashes and player position.",
-        "Embedded resource reads are now observable debt; no Episode II gameplay recovery is claimed."
+        "Development builds retain the oracle reads for regression work; GameDistribution builds omit the embedded oracle resources and refuse Episode II scene requests with this ledger operation until native 1088:03e0 composition is general. No Episode II scene recovery is claimed."
       ]
     },
     {

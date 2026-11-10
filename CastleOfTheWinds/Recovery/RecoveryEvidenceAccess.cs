@@ -11,7 +11,9 @@ internal static class RecoveryEvidenceAccess
     {
 #if !GAME_DISTRIBUTION
         Trace?.Invoke(name);
-#endif
         return typeof(RecoveryEvidenceAccess).Assembly.GetManifestResourceStream(name);
+#else
+        return null;
+#endif
     }
 }

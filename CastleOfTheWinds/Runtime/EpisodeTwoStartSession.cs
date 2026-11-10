@@ -8479,7 +8479,11 @@ public sealed class EpisodeTwoStartSession
 
     public RecoveredSceneGraphics Scene()
     {
+#if GAME_DISTRIBUTION
+        throw new NotSupportedException("Episode II scene composition still needs native 1088:03e0 recovery in published builds."); // recovery-guard: e2-scene-composition
+#else
         lock (gate) return EpisodeTwoSceneGraphicsRecovery.Read(image, world);
+#endif
     }
 
     EpisodeTwoSessionSnapshot ReadState()
