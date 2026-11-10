@@ -694,6 +694,9 @@
         "Speed potion subtype15 now matches the factory descriptor, flags and both effect properties while allowing any 32-bit value; native and public managed sessions match the reserved 0x12345678 case.",
         "Levitation potion subtype1 now matches kind/subtype, usable flags and both type0x903e/0x103e effect records, allowing any 32-bit value; the reserved 0x12345678 native trace and public managed session match effect, expiry, message, identification, consumption, clock and RNG.",
         "Level-six story parchment use now matches kind20/subtype1 and effect145 descriptor properties, accepting expanded native effect storage while refusing a changed effect parameter."
+      ],
+      "notes": [
+        "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added."
       ]
     },
     {
