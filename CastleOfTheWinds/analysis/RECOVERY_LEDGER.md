@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 150, captured-only: 15, stub: 16, not-started: 2
+general: 150, captured-only: 16, stub: 16, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -191,6 +191,7 @@ general: 150, captured-only: 15, stub: 16, not-started: 2
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
 | e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
 | e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |
+| e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
 
 ## Episode 2
 

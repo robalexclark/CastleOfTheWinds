@@ -364,6 +364,9 @@ def step(request):
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 ret(12, 1)
                 return
+            if module == 3 and ordinal == 109:  # PEEKMESSAGE: the step interface has no queued window input.
+                ret(12, 0)
+                return
             if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
                 ret(10, 0)
                 return
@@ -478,6 +481,10 @@ def step(request):
         if request['input'].get('action') != 42:
             raise ValueError('Player search input must use action 42')
         env['call'](8, 0x4a4, [42])
+    elif operation == 'health-rest':
+        if request['input'] != {}:
+            raise ValueError('Health rest takes no input fields')
+        env['call'](8, 0x0f62, [])
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -593,7 +600,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     return dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

@@ -84,6 +84,7 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     for key in ('result','randomDraws','messages'):
+        if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
         if native[key]!=managed[key]:raise AssertionError(('Native/managed mismatch',key,native[key],managed[key]))
     native_data=bytes.fromhex(native['state']['data'])[:0x6000]
     managed_data=bytes.fromhex(managed['state']['data'])[:0x6000]
@@ -112,7 +113,20 @@ def record_healing_animation_death(game_id,spell_index,stage,before,after):
           'stage='+stage,'reason='+after['deathReason'])
     return record
 
+def rest_for_health(prefix):
+    game_id=prefix.split('/')[-1]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    before_health=int.from_bytes(bytes.fromhex(before['data'])[0x4cfc:0x4cfe],'little',signed=True)
+    result=http_request(prefix+'/move',{'action':59})
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('health-rest',{},before,expected_state=after)
+    print('PUBLIC_HEALTH_REST',before_health,'->',result['health'],'/',result['maximumHealth'],
+          'native/managed/public',comparison['status'],'RNG',comparison['randomDraws'])
+    return result
+
 def request(path,body=None,expected=200):
+    if path.endswith('/move') and body is not None and body.get('action')==59:
+        return rest_for_health('/api/games/'+path.split('/')[3])
     pre_state=None
     if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
         game_id=path.split('/')[3]
@@ -170,6 +184,20 @@ def request(path,body=None,expected=200):
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
             player=healed
+            if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth']:
+                player=rest_for_health('/api/games/'+game_id)
+                if player['deathReason']:return player
+        if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1':
+            attack=adjacent_actor_action(player,http_request('/api/games/'+game_id+'/scene')['scene']['objects'])
+            if attack is not None and attack!=body['action']:
+                before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                result=http_request(path,{'action':attack},expected)
+                after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                comparison=compare_public_step('queued-movement',{'action':attack},before,expected_state=after)
+                if result.get('deathReason'):death_comparisons.append(comparison)
+                print('PUBLIC_ADJACENT_ATTACK',attack,result['health'],result['deathReason'],comparison['status'],
+                      'RNG',comparison['randomDraws'])
+                return result
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
@@ -328,6 +356,20 @@ def enter_area3():
     state=request(prefix+'/move',{'action':entry});assert state['area']==2
     return enter_area3_from_area2(prefix,state)
 
+def cast_phase_door(prefix):
+    state=request(prefix+'/spells/cast',{'index':4})
+    if state['casting'] is None:return state
+    cast_id=state['casting']['id'];sequence=state['casting']['sequence']
+    if state['casting']['phase']=='confirmation':
+        state=request(prefix+'/spells/confirm',{'castId':cast_id,'proceed':True})
+        if state['casting'] is None:return state
+        sequence=state['casting']['sequence']
+    for _ in range(40):
+        state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
+        if state['casting'] is None:return state
+        sequence=state['casting']['sequence']
+    raise AssertionError('Phase Door animation did not complete through the public endpoint')
+
 continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
 if continue_game_id:
@@ -466,22 +508,14 @@ def approach_stair(prefix,level,terrain):
         assert (state['x'],state['y']) in stairs
     return result
 
-def cast_phase_door(prefix):
-    state=request(prefix+'/spells/cast',{'index':4})
-    if state['casting'] is None:return state
-    cast_id=state['casting']['id'];sequence=state['casting']['sequence']
-    if state['casting']['phase']=='confirmation':
-        state=request(prefix+'/spells/confirm',{'castId':cast_id,'proceed':True})
-        if state['casting'] is None:return state
-        sequence=state['casting']['sequence']
-    for _ in range(40):
-        state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
-        if state['casting'] is None:return state
-        sequence=state['casting']['sequence']
-    raise AssertionError('Phase Door animation did not complete through the public endpoint')
-
+rested_levels=set()
 def approach_stair_with_phase_door(prefix,level,terrain):
     state=request(prefix)['state']
+    if state['area']==level and level not in rested_levels:
+        rested_levels.add(level)
+        if state['health']<state['maximumHealth']:
+            state=rest_for_health(prefix)
+            if state['deathReason'] or state['area']!=level:return None
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and

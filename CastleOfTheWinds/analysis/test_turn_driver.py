@@ -67,7 +67,9 @@ class TurnDriverTest(unittest.TestCase):
         managed = self.managed_step(managed_request or request)
         self.assertIsNone(managed['unsupported'])
         self.assertEqual(managed['evidenceReads'], [], 'Managed step performed a runtime evidence lookup')
-        self.assertEqual(native['result'], managed['result'])
+        # 1038:0f62 leaves AX from its final Win16 presentation call; the player dispatcher ignores it.
+        if request.get('operation') != 'health-rest':
+            self.assertEqual(native['result'], managed['result'])
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
         self.assertEqual(native['messages'], managed['messages'])
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
@@ -104,6 +106,19 @@ class TurnDriverTest(unittest.TestCase):
         request = {'operation': 'queued-movement', 'input': {'action': 1}, 'state': restored['state']}
         native, managed = self.compare(request)
         self.assertEqual(native['state'].get('levelCaches'), managed['state'].get('levelCaches'))
+
+    def test_health_rest_matches_native_from_existing_oracle_state(self):
+        with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        trace = next(item for item in traces if item['name'] == 'recover-two-to-three')
+        records = trace['recordsBefore']
+        state = {'data': trace['before'], 'records': records,
+                 'nextHandle': max(map(int, records), default=0x5ffe) + 2}
+        native, managed = self.compare({'operation': 'health-rest', 'input': {}, 'state': state})
+        data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little'), 3)
+        self.assertEqual(int.from_bytes(data[0x3cfa:0x3cfe], 'little') -
+                         int.from_bytes(bytes.fromhex(trace['before'])[0x3cfa:0x3cfe], 'little'), 600)
 
     def test_public_level_six_goblin_death_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz', 'rt') as stream:

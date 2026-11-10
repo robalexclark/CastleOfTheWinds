@@ -6477,6 +6477,43 @@
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG."
       ]
+    },
+    {
+      "id": "e1-health-rest",
+      "nativeSegment": "1038",
+      "nativeAddress": "0f62",
+      "routine": "Rest until healed",
+      "entryPoints": [
+        "1038:0f62"
+      ],
+      "callers": [
+        "Player action 59; OpeningGameSession.MovePlayerInput"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-creatures"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-health-rest-oracle.json.gz",
+        "Recovery/OpeningHealthRestSelfTest.cs",
+        "Runtime/LevelWorld.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_dungeon_entry_http.py"
+      ],
+      "owningTests": [
+        "OpeningHealthRestSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "943a7d75",
+      "knownDivergences": [
+        "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered."
+      ]
     }
   ]
 }
