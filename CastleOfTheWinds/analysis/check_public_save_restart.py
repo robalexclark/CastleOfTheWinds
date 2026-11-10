@@ -26,7 +26,8 @@ def port():
 def start_server():
     address = f'http://127.0.0.1:{port()}'
     environment = os.environ | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
-                                'COTW_TEST_NOW': '1993-08-07T14:22:09+00:00', 'Logging__LogLevel__Default': 'Warning'}
+                                'COTW_TEST_NOW': '1993-08-07T14:22:09+00:00', 'Logging__LogLevel__Default': 'Warning',
+                                'DOTNET_USE_POLLING_FILE_WATCHER': '1'}
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
