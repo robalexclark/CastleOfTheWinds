@@ -87,6 +87,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if operation=='queued-movement':
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
+        inputs.setdefault('localDateTime',os.environ.get('COTW_TEST_NOW','1993-08-07T14:22:09+00:00'))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)

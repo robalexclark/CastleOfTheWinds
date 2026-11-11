@@ -5,6 +5,7 @@ imports/routines fail explicitly. This is a development harness, not a runtime
 engine or a claim that the inherited presentation shims are gameplay-independent.
 """
 import contextlib
+from datetime import datetime, timezone
 import io
 import json
 import runpy
@@ -234,15 +235,17 @@ def step(request):
             bp = saved_bp
         return callers
 
+    clock_text = request.get('input', {}).get('localDateTime', '1993-08-07T14:22:09+00:00')
+    local_now = datetime.fromisoformat(clock_text.replace('Z', '+00:00')).astimezone(timezone.utc)
+
     def set_clock_result(function):
         if function == 0x2a:
-            cpu.reg_write(UC_X86_REG_CX, 1993)
-            cpu.reg_write(UC_X86_REG_DX, (8 << 8) | 7)
-            cpu.reg_write(UC_X86_REG_AX, 6)  # Saturday, 1993-08-07.
+            cpu.reg_write(UC_X86_REG_CX, local_now.year)
+            cpu.reg_write(UC_X86_REG_DX, (local_now.month << 8) | local_now.day)
+            cpu.reg_write(UC_X86_REG_AX, (local_now.weekday() + 1) % 7)
         elif function == 0x2c:
-            cpu.reg_write(UC_X86_REG_CX, (14 << 8) | 22)
-            cpu.reg_write(UC_X86_REG_DX, 9 << 8)
-            cpu.reg_write(UC_X86_REG_AX, 0)
+            cpu.reg_write(UC_X86_REG_CX, (local_now.hour << 8) | local_now.minute)
+            cpu.reg_write(UC_X86_REG_DX, (local_now.second << 8) | (local_now.microsecond // 10000))
         else:
             raise NotImplementedError(f'Unrecovered DOS clock function {function:#04x}')
 

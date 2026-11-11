@@ -139,7 +139,9 @@ internal static class TurnStepDriver
             {
                 ushort action = input.GetProperty("action").GetUInt16();
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                var sessionClock = input.TryGetProperty("localDateTime", out var localDateTime)
+                    ? DateTimeOffset.Parse(localDateTime.GetString()!) : (DateTimeOffset?)null;
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null, handles, next);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
@@ -278,10 +280,10 @@ internal static class TurnStepDriver
         return new { state, actions = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray() };
     }
 
-    sealed class DriverClock : TimeProvider
+    sealed class DriverClock(DateTimeOffset? now = null) : TimeProvider
     {
-        static readonly DateTimeOffset Now = new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
-        public override DateTimeOffset GetUtcNow() => Now;
+        static readonly DateTimeOffset DefaultNow = new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => (now ?? DefaultNow).ToUniversalTime();
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
