@@ -276,8 +276,9 @@ def request(path,body=None,expected=200):
                 player=rest_for_health('/api/games/'+game_id)
                 if player['deathReason']:return player
         if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1':
-            attack=adjacent_actor_action(player,http_request('/api/games/'+game_id+'/scene')['scene']['objects'])
-            if attack is not None and attack!=body['action']:
+            for _ in range(16):
+                attack=adjacent_actor_action(player,http_request('/api/games/'+game_id+'/scene')['scene']['objects'])
+                if attack is None or attack==body['action']:break
                 before=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 result=http_request(path,{'action':attack},expected)
                 result,spell_choices=select_pending_spells(game_id,result)
@@ -286,7 +287,9 @@ def request(path,body=None,expected=200):
                 if result.get('deathReason'):death_comparisons.append(comparison)
                 print('PUBLIC_ADJACENT_ATTACK',attack,result['health'],result['deathReason'],comparison['status'],
                       'RNG',comparison['randomDraws'])
-                return result
+                if result.get('deathReason'):return result
+                player=result
+            else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     spell_choices=[]
