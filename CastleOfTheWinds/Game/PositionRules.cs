@@ -7,6 +7,14 @@ public sealed record PositionUpdate(MapPosition Current, MapPosition Previous, M
 
 public static class PositionRules
 {
+    // Native dungeon-entry positioning keeps four extra scroll cells when the map exceeds the client view.
+    public static short ScrollExtent(short mapSize, short viewSize)
+    {
+        if (mapSize is < 1 or > 64 || viewSize < 1 || viewSize > mapSize)
+            throw new ArgumentOutOfRangeException(nameof(viewSize));
+        return (short)(mapSize > viewSize ? Math.Min(64, mapSize + 4) : mapSize);
+    }
+
     // Episode I 1040:0444 and 056c. Flags use the original 64-cell row stride.
     public static PositionUpdate Commit(MapPosition previous, MapPosition destination, short width, short height,
         MapView view, ReadOnlySpan<byte> flags, ushort rawOption, ushort force)

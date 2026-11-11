@@ -4120,14 +4120,19 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-starter-casting/10a8_136c-FUN_10a8_136c.c",
         "evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz",
-        "Recovery/OpeningIdentifySelfTest.cs"
+        "Recovery/OpeningIdentifySelfTest.cs",
+        "Game/PositionRules.cs",
+        "Recovery/PositionSelfTest.cs",
+        "analysis/check_dungeon_entry_http.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py",
         "WorldEffectContinuationSelfTest",
-        "OpeningIdentifySelfTest"
+        "OpeningIdentifySelfTest",
+        "PositionSelfTest",
+        "OpeningPhaseDoorSelfTest"
       ],
       "missingOperations": [
         "1080:070a case 0x69 indices 0x0a, 0x11, 0x17, 0x18, 0x19, 0x1c, 0x1d, 0x1f, 0x20, 0x21, 0x22 and 0x23, including their 10a8:01e0 callbacks, valid arguments, producer paths and gameplay state effects.",
@@ -4152,7 +4157,8 @@
         "Indices0x12..0x16 now reuse the shared resistance-slot arithmetic, type35..39 expiry insertion and healing animation RNG batch rule for all five native resistance callbacks. Five held-out slots across signed/cap inputs and animation gates match native (900 ordered draws); queued promotion, failed GetDC and direct-cast integration remain unverified.",
         "Index2 invokes native10a8:07b4 to enter the Light target prompt without consuming scheduler time. Managed callback writes the native target state, message and calendar boundary; the synthetic branch from the scheduler trace matches full gameplay state, logical records, message and RNG in test_world_effect_69_index_02_starts_light_target.",
         "Indices2,3,6,7,0x0d,0x0f and0x10 enter native target routine10a8:07b4. For phases1 and3, managed dispatch matches target state and prompt, with phase3 restoring saved viewport coordinates and dimensions before switching to phase1. Seven phase1 and one phase3 active-effect native/managed comparisons match gameplay data, records, messages and RNG; seven queued-effect cases also match promotion to the current slot and the later target prompt. Phase0 still has an unrecovered scheduler-phase interaction. Phase2 exits the active merchant through1088:0ab6 and queues return movement before target input; managed dispatch now uses the normal session movement core. The combined native route still needs differential validation. The earlier description of action0x0006 as a spell continuation was incorrect.",
-        "10a8:01e0 index0x11 calls10a8:136c, which selects control0x19 and ORs7 into item byte9 only when its curse mask equals4. The public Remove Curse command already accepts an explicit carried-item handle, applies the same mutation after600 centiseconds, and matches the native spell trace. Queue-only index0x11 continuation still lacks recovered selector ownership; the native step harness does not yet shim the Win16 MakeProcInstance path."
+        "10a8:01e0 index0x11 calls10a8:136c, which selects control0x19 and ORs7 into item byte9 only when its curse mask equals4. The public Remove Curse command already accepts an explicit carried-item handle, applies the same mutation after600 centiseconds, and matches the native spell trace. Queue-only index0x11 continuation still lacks recovered selector ownership; the native step harness does not yet shim the Win16 MakeProcInstance path.",
+        "Native 1050:0494 uses a scroll extent of map size plus four cells when the map exceeds the client view, capped at64. Phase Door relocation and trapdoor positioning now share that extent and pad the row flags to it; PositionSelfTest covers extent boundaries and recentering, and the public HTTP area2 Phase Door probe completes. Native Phase Door cast parity is covered by72 cast cases and two held-out callback RNG states, but the exact area2 viewport integration has not been compared end-to-end against native."
       ]
     },
     {

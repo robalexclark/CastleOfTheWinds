@@ -429,6 +429,11 @@ def enter_area3():
     route,entry=approach_target(prefix,(24,0))
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry});assert state['area']==2
+    if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
+        state=cast_phase_door(prefix)
+        if state['area']!=2 or state['deathReason'] or state['casting'] is not None:
+            raise AssertionError(('Public area2 Phase Door did not complete',state))
+        return prefix,state
     return enter_area3_from_area2(prefix,state)
 
 def cast_phase_door(prefix):
@@ -456,6 +461,9 @@ if continue_game_id:
         raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state or the parchment-return checkpoint.')
 else:
     prefix,state=enter_area3()
+if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
+    print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
+    sys.exit(0)
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
     scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']

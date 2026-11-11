@@ -668,10 +668,13 @@ internal sealed class LevelWorld
     {
         byte[] graphics = image.Data(image.Segments[20]);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
-        byte[] flags = Enumerable.Range(0, World.Height * 64).Select(row => map[row * 3 + 1]).ToArray();
         var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
-        var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags, Word(0xb4), 1);
+        short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
+        short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);
+        byte[] flags = new byte[scrollHeight * 64];
+        for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
+        var position = PositionRules.Commit(origin, destination, scrollWidth, scrollHeight, view, flags, Word(0xb4), 1);
         VisibilityRules.MarkNearby(map, World.Width, World.Height, destination, Word(0x4d20));
         int cell = (destination.Y * 64 + destination.X) * 3;
         if ((map[cell + 1] & 8) != 0)
@@ -1135,10 +1138,13 @@ internal sealed class LevelWorld
                 return index != 0 && (ItemStore.Word(World.MapObjects[index], 0) != 0 || code[0x10f + Data[offset] * 4] == 11);
             }, ref random);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
-        byte[] flags = Enumerable.Range(0, World.Height * 64).Select(index => map[index * 3 + 1]).ToArray();
         var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
-        var position = PositionRules.Commit(origin, target, World.Width, World.Height, view, flags, Word(0xb4), 1);
+        short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
+        short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);
+        byte[] flags = new byte[scrollHeight * 64];
+        for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
+        var position = PositionRules.Commit(origin, target, scrollWidth, scrollHeight, view, flags, Word(0xb4), 1);
         VisibilityRules.MarkNearby(map, World.Width, World.Height, target, Word(0x4d20));
         if ((map[(target.Y * 64 + target.X) * 3 + 1] & 8) != 0)
         {
@@ -2176,8 +2182,8 @@ internal sealed class LevelWorld
                     ushort clientWidth = Word(0x495e), clientHeight = Word(0x4d68);
                     short viewWidth = (short)Math.Min(Math.Min((int)clientWidth, (int)mapWidth), 48);
                     short viewHeight = (short)Math.Min(Math.Min((int)clientHeight, (int)mapHeight), 40);
-                    short scrollWidth = (short)(mapWidth > viewWidth ? Math.Min(64, mapWidth + 4) : mapWidth);
-                    short scrollHeight = (short)(mapHeight > viewHeight ? Math.Min(64, mapHeight + 4) : mapHeight);
+                    short scrollWidth = PositionRules.ScrollExtent(mapWidth, viewWidth);
+                    short scrollHeight = PositionRules.ScrollExtent(mapHeight, viewHeight);
                     short viewLeft = (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
                     short viewTop = (short)Math.Min(Word(0x4be8), scrollHeight - viewHeight);
                     var mapView = new MapView(viewLeft, viewTop, viewWidth, viewHeight, (short)Word(0x336), (short)Word(0x334),
