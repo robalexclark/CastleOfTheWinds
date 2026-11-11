@@ -208,7 +208,7 @@ def request(path,body=None,expected=200):
         if player['deathReason']:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
-        if player is not None and healing is not None and player['health']*4<=player['maximumHealth']*3:
+        if player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
             pre_heal_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             cast=http_request('/api/games/'+game_id+'/spells/cast',{'index':0})
             if cast['deathReason']:
