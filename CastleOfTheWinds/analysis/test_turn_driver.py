@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles, is_container_record
+from campaign_route_rules import canonicalize_record_handles, is_container_record, is_synchronous_healing_item
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -274,6 +274,20 @@ class TurnDriverTest(unittest.TestCase):
                                        logical_heap_handles=True)
         self.assertEqual(native['messages'], ['Nothing happens...'])
         self.assertEqual(native['state']['records'], managed['state']['records'])
+
+    def test_campaign_healing_item_filter_matches_native_factory_records(self):
+        with gzip.open(ROOT / 'evidence/ghidra/healing-item-use-episode-1.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        healing = {(1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31)}
+        checked = set()
+        for trace in traces:
+            item = (trace['kind'], trace['subtype'])
+            if item in healing:
+                self.assertTrue(is_synchronous_healing_item(bytes.fromhex(trace['itemHex'])), item)
+                checked.add(item)
+        self.assertEqual(checked, healing)
+        water = next(trace for trace in traces if (trace['kind'], trace['subtype']) == (1, 0))
+        self.assertFalse(is_synchronous_healing_item(bytes.fromhex(water['itemHex'])))
 
     def test_application_save_state_can_be_differentially_stepped(self):
         save = (ROOT / 'evidence/ghidra/application-save-generated-level14-episode-1.bin').read_bytes()

@@ -1,7 +1,16 @@
 """Pure movement decisions shared by the public campaign probe and its tests."""
 from datetime import datetime,timezone
+import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
+
+def is_synchronous_healing_item(raw):
+    healing={(1,2):(20,8),(1,10):(40,16),(1,16):(60,24),(1,27):(100,32),(2,5):(20,8),(2,31):(40,16)}
+    percentage,minimum=healing.get((raw[0],raw[1]),(0,0)) if len(raw)>=2 else (0,0)
+    return len(raw)==22 and percentage!=0 and raw[10]==0x11 and raw[8]&0x14==0x14 and raw[8]&0xc0==0x40 and \
+        raw[13]==0x10 and struct.unpack_from('<H',raw,12)[0]&0x3ff==100 and \
+        struct.unpack_from('<HH',raw,16)==(percentage,minimum) and struct.unpack_from('<H',raw,14)[0]==0 and \
+        struct.unpack_from('<H',raw,20)[0]==0
 
 
 def native_comparison_clock_matches(host, expected_utc):

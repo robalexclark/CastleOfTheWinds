@@ -652,6 +652,7 @@
         "Game/InvisibilityPotionRules.cs",
         "Runtime/OpeningGameSession.cs",
         "analysis/check_healing_item_use.py",
+        "analysis/campaign_route_rules.py",
         "analysis/test_turn_driver.py",
         "analysis/recovery/episode-1-gain-level-property-held-out-reservation.json",
         "analysis/recovery/episode-1-map-scroll-property-held-out-reservation.json",

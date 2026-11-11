@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -90,6 +90,22 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
         print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
               'state':state,'publicAfterStep':expected_state},separators=(',',':')),flush=True)
         raise
+
+def use_item_and_compare(prefix,handle):
+    game_id=prefix.split('/')[-1]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    raw=bytes.fromhex(before['records'][str(handle)])
+    if not is_synchronous_healing_item(raw):
+        raise ValueError('Public campaign differential only drives the six synchronous healing-item records.')
+    result=http_request(prefix+'/items/use',{'handle':handle})
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    expected_messages=result['message'].split('\r\n') if result['message'] else []
+    comparison=compare_public_step('item-use',{'handle':handle},before,expected_state=after,
+                                   expected_messages=expected_messages)
+    if result['deathReason']:death_comparisons.append(comparison)
+    print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
+          result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'])
+    return result
 
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     if operation=='unrecovered-player-input':
@@ -599,14 +615,15 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             if state['deathReason'] or state['area']!=level:return False
             print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
             if level>=18 and state['health']*2<=state['maximumHealth']:
-                potion=next((item for item in state['bag'] if item['canUse'] and 'potion' in item['name'].casefold()),None)
+                dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                potion=next((item for item in state['bag'] if item['canUse'] and
+                    is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
                 if potion is not None:
                     before_health=state['health']
-                    state=http_request(prefix+'/items/use',{'handle':potion['handle']})
+                    state=use_item_and_compare(prefix,potion['handle'])
                     print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
                     if state['deathReason']:
-                        death_comparisons.append({'status':'unvalidated-item-use'})
-                        print('PUBLIC_POTION_DEATH_UNVALIDATED',state['deathReason'])
+                        print('EXPECTED OUTCOME (campaign incomplete): native/managed/public item-use parity; '+state['deathReason'])
                         return False
         opened=False
         for _ in range(32):
