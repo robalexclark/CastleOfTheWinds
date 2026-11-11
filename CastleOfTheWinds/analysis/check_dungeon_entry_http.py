@@ -485,8 +485,22 @@ def cast_phase_door(prefix):
         if state['casting'] is None:return state
         sequence=state['casting']['sequence']
     for _ in range(40):
+        before_finish=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state'] if sequence==31 else None
         state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
-        if state['casting'] is None:return state
+        if state['casting'] is None:
+            if before_finish is not None:
+                data=bytes.fromhex(before_finish['data'])
+                factor=int.from_bytes(data[0x4d16:0x4d18],'little')
+                divisor=int.from_bytes(data[0x4d14:0x4d16],'little')
+                elapsed=max(1,((50*factor)&0xffffffff)//divisor)&0xffff
+                game_id=prefix.split('/')[-1]
+                after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False},before_finish,
+                                               expected_state=after)
+                if state['deathReason']:death_comparisons.append(comparison)
+                print('PUBLIC_PHASE_DOOR_SCHEDULER',state['deathReason'] or 'survived',
+                      comparison['status'],'RNG',comparison['randomDraws'])
+            return state
         sequence=state['casting']['sequence']
     raise AssertionError('Phase Door animation did not complete through the public endpoint')
 
