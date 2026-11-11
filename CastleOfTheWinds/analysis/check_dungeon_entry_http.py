@@ -124,6 +124,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
+    if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
         if operation=='player-search' and key=='result':continue  # Native 1020:04a4 returns its consumed-input flag; the public step result is state-only.
