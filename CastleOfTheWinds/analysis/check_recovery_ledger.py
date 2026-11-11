@@ -99,6 +99,19 @@ def validate_clean_start_turns_reservation(reservation):
                     attempted_retirements.isdisjoint(ids),
                     'Partial clean-start validation attempt lacks its retirement accounting')
             attempted_retirements.update(ids)
+        elif attempt.get('outcome') == 'partial-with-failures':
+            cases = attempt.get('cases', [])
+            failed = {case.get('id') for case in cases if case.get('outcome') != 'prepared-native-state-parity'}
+            classifications = attempt.get('casesClassified', {})
+            require(len(cases) == len(reservation['cases']) and
+                    {case.get('id') for case in cases} == {case['id'] for case in reservation['cases']} and
+                    attempt.get('casesMatched', 0) + attempt.get('casesFailed', 0) == len(cases) and
+                    failed == set(attempt.get('failedCaseIds', [])) and failed and
+                    sum(classifications.values()) == len(cases) and attempt.get('limitation'),
+                    'Failed clean-start reservation cases lack explicit, non-retiring classifications')
+            require(all(case.get('classification') in ('reachable-map-compared', 'expected-unreachable-map-compared',
+                                                       'valid-death-compared', 'gameplay-mismatch', 'harness-error')
+                        for case in cases), 'Clean-start failure has an unknown classification')
         else:
             classifications = attempt.get('casesClassified', {})
             require(attempt.get('outcome') == 'passed-prepared-native-state-comparison' and

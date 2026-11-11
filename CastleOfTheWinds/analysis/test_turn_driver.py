@@ -20,11 +20,86 @@ ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
 
 
+def normalize_level_cache_spare_slots(encoded):
+    """Clear only inactive container slots whose native bytes survive from freed heap records."""
+    data = bytearray.fromhex(encoded) if isinstance(encoded, str) else bytearray(encoded)
+    offset = 16
+    if int.from_bytes(data[14:16], 'little'):
+        count = int.from_bytes(data[offset:offset + 2], 'little')
+        offset += max(14, 4 + count * 10)
+    for _ in range(3):
+        cells = 0
+        while cells < 4096:
+            if offset + 2 > len(data) or data[offset] == 0 or cells + data[offset] > 4096:
+                raise AssertionError('Invalid cached map RLE while normalizing inactive item slots')
+            cells += data[offset]
+            offset += 2
+    table = offset
+    offset += 512
+
+    def read_inventory():
+        nonlocal offset
+        start = offset
+        if offset + 10 > len(data): raise AssertionError('Truncated cached inventory record')
+        container = bool(data[offset + 9] & 128)
+        count = (int.from_bytes(data[offset + 36:offset + 38], 'little') if container else data[offset + 10] & 15)
+        size = (max(45, (count + 8) * 5) if container else (count * 10 + 12 if count > 1 else 22))
+        if offset + size > len(data): raise AssertionError('Truncated cached inventory record')
+        record = bytearray(data[offset:offset + size])
+        offset += size
+        name = int.from_bytes(record[6:8], 'little')
+        if name:
+            if offset >= len(data): raise AssertionError('Truncated cached item name')
+            offset += 1 + data[offset]
+            if offset > len(data): raise AssertionError('Truncated cached item name')
+        if container:
+            capacity = int.from_bytes(record[38:40], 'little')
+            if count > capacity: raise AssertionError('Invalid cached container count')
+            for index in range(count):
+                child = int.from_bytes(record[43 + index * 5:45 + index * 5], 'little')
+                if child: read_inventory()
+            spare_start = 40 + count * 5
+            record[spare_start:] = bytes(size - spare_start)
+            data[start:start + size] = record
+
+    for index in range(1, 256):
+        if int.from_bytes(data[table + index * 2:table + index * 2 + 2], 'little') == 0: continue
+        if offset + 8 > len(data): raise AssertionError('Truncated cached map object')
+        obj = data[offset:offset + 8]
+        offset += 8
+        actor = int.from_bytes(obj[0:2], 'little')
+        if actor:
+            if offset + 19 > len(data): raise AssertionError('Truncated cached creature')
+            actor_start = offset
+            size = max(38, 34 + data[offset + 18] * 4)
+            if offset + size > len(data): raise AssertionError('Truncated cached creature attacks')
+            actor_record = data[offset:offset + size]
+            offset += size
+            if int.from_bytes(actor_record[8:10], 'little'): read_inventory()
+        if int.from_bytes(obj[2:4], 'little'): read_inventory()
+    if len(data) - offset > 4 or any(data[offset:]):
+        raise AssertionError('Unexpected cached level tail while normalizing inactive item slots')
+    return data.hex()
+
+
 def evidence_write_guard(event, args):
     if DENY_EVIDENCE_WRITES and event == 'open' and isinstance(args[0], (str, bytes, os.PathLike)):
         path = Path(os.fsdecode(args[0])).resolve()
         if path.is_relative_to(ROOT / 'evidence') and args[2] & (os.O_WRONLY | os.O_RDWR):
             raise RuntimeError('Native step attempted to write evidence: ' + str(path))
+
+
+def normalize_level_caches(caches):
+    if not caches:
+        return None
+    normalized = dict(caches)
+    for kind in ('memory', 'disk'):
+        normalized[kind] = {key: normalize_level_cache_spare_slots(value)
+                            for key, value in normalized.get(kind, {}).items()}
+    if normalized.get('nextCacheHandle', 0x4000) == 0x4000 and normalized.get('nextDiskCacheToken', 1) == 1:
+        normalized.pop('nextCacheHandle', None)
+        normalized.pop('nextDiskCacheToken', None)
+    return normalized
 
 
 sys.addaudithook(evidence_write_guard)
@@ -57,8 +132,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=()):
+    def test_cache_comparison_ignores_only_unused_container_slots(self):
+        cache = bytearray(16)
+        for _ in range(3): cache.extend(bytes((255, 0)) * 16 + bytes((16, 0)))
+        table = len(cache); cache.extend(bytes(512))
+        struct.pack_into('<H', cache, table + 2, 0x6000)
+        struct.pack_into('<H', cache, table + 4, 0x6002)
+        cache.extend(bytes((0, 0, 2, 0, 0, 0, 0, 0)))
+        empty = bytearray(45); empty[0] = 15; empty[9] = 128; empty[43:45] = b'\x0a\x62'
+        cache.extend(empty)
+        cache.extend(bytes((0, 0, 2, 0, 0, 0, 0, 0)))
+        active = bytearray(45); active[0] = 15; active[9] = 128
+        struct.pack_into('<HH', active, 36, 1, 1)
+        struct.pack_into('<H', active, 43, 0x6004)
+        cache.extend(active)
+        item = bytearray(22); item[0] = 1; cache.extend(item)
+        normalized = bytes.fromhex(normalize_level_cache_spare_slots(cache))
+        empty_start = table + 512 + 8
+        active_start = empty_start + 45 + 8
+        self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
+        self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
+
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False):
         global DENY_EVIDENCE_WRITES
+        allowed_freed_records = {int(handle) for handle in allowed_freed_records}
+        allowed_timed_tail_records = {int(handle) for handle in allowed_timed_tail_records}
         DENY_EVIDENCE_WRITES = True
         try:
             native = step(request)
@@ -73,26 +171,104 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
         self.assertEqual(native['messages'], managed['messages'])
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
-        native_data = bytes.fromhex(native['state']['data'])[:0x6000]
-        managed_data = bytes.fromhex(managed['state']['data'])[:0x6000]
+        native_data = bytearray.fromhex(native['state']['data'])[:0x6000]
+        managed_data = bytearray.fromhex(managed['state']['data'])[:0x6000]
+        native_records = {int(handle): bytearray.fromhex(record) for handle, record in native['state']['records'].items()}
+        managed_records = {int(handle): bytearray.fromhex(record) for handle, record in managed['state']['records'].items()}
+        native_next, managed_next = native['state']['nextHandle'], managed['state']['nextHandle']
+        if logical_heap_handles:
+            initial = request['state']['records']
+            initial_handles = set(map(int, initial))
+            native_new = sorted(set(native_records) - initial_handles)
+            managed_new = sorted(set(managed_records) - initial_handles)
+            self.assertEqual(len(native_new), len(managed_new), 'Native and managed retained different record counts')
+            first = max(initial_handles, default=0x5ffe) + 2
+            native_handles = {handle: handle for handle in initial_handles}
+            managed_handles = {handle: handle for handle in initial_handles}
+            native_handles.update((handle, first + index * 2) for index, handle in enumerate(native_new))
+            managed_handles.update((handle, first + index * 2) for index, handle in enumerate(managed_new))
+
+            def canonicalize_handles(data, records, handles):
+                for offset in range(0x4960, 0x4b60, 2):
+                    value = int.from_bytes(data[offset:offset + 2], 'little')
+                    if value in handles:
+                        data[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+                for offset in (0x4154, 0x4de0, 0x4dea, 0x4eba):
+                    value = int.from_bytes(data[offset:offset + 2], 'little')
+                    if value in handles:
+                        data[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+                canonical_records = {}
+                for handle, record in records.items():
+                    canonical_handle = handles.get(handle, handle)
+                    container_children = set()
+                    if len(record) >= 45 and record[9] & 0x80:
+                        count = int.from_bytes(record[36:38], 'little')
+                        container_children = {43 + index * 5 for index in range(count)}
+                    for offset in range(0, len(record) - 1, 2):
+                        if offset in container_children:
+                            continue
+                        value = int.from_bytes(record[offset:offset + 2], 'little')
+                        if value in handles:
+                            record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+                    # Native LocalAlloc stores container child handles as low-byte indices.
+                    if len(record) >= 45 and record[9] & 0x80:
+                        count = int.from_bytes(record[36:38], 'little')
+                        for index in range(count):
+                            offset = 43 + index * 5
+                            value = int.from_bytes(record[offset:offset + 2], 'little')
+                            if value == 0: continue
+                            if value in handles:
+                                record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+                                continue
+                            raise AssertionError(f'Unresolved container child handle {value:#06x}')
+                    canonical_records[canonical_handle] = record
+                return canonical_records
+
+            native_records = canonicalize_handles(native_data, native_records, native_handles)
+            managed_records = canonicalize_handles(managed_data, managed_records, managed_handles)
+            # 10b0:1c8e leaves its temporary save-buffer cursor/handle in DS:0xcc6-0xccb;
+            # 1010:279a leaves its once-per-process timezone initialization sentinel at DS:0xcd4.
+            for start, end in ((0xcc6, 0xccc), (0xcd4, 0xcd6)):
+                native_data[start:end] = managed_data[start:end]
+            native_next = managed_next = first + len(native_new) * 2
+        else:
+            native_records = {int(handle): bytearray.fromhex(record) for handle, record in native['state']['records'].items()}
+            managed_records = {int(handle): bytearray.fromhex(record) for handle, record in managed['state']['records'].items()}
         data_differences = {index for index, (left, right) in enumerate(zip(native_data, managed_data)) if left != right}
         self.assertLessEqual(data_differences, set(allowed_data_differences),
                              {index: (native_data[index], managed_data[index]) for index in data_differences})
-        for handle in set(native['state']['records']) | set(managed['state']['records']):
+        for handle in set(native_records) | set(managed_records):
             if handle not in allowed_freed_records:
-                native_record = native['state']['records'].get(handle)
-                managed_record = managed['state']['records'].get(handle)
+                native_record = native_records.get(handle)
+                managed_record = managed_records.get(handle)
                 if handle in allowed_timed_tail_records and native_record is not None and managed_record is not None:
-                    native_record = bytes.fromhex(native_record); managed_record = bytes.fromhex(managed_record)
+                    native_record = bytes(native_record); managed_record = bytes(managed_record)
                     count, capacity = struct.unpack_from('<HH', native_record)
                     self.assertEqual(struct.unpack_from('<HH', managed_record), (count, capacity), handle)
                     self.assertEqual(len(native_record), len(managed_record), handle)
                     self.assertEqual(native_record[:4 + count * 10], managed_record[:4 + count * 10], handle)
+                elif (native_record is not None and managed_record is not None and len(native_record) >= 45 and
+                      len(managed_record) == len(native_record) and native_record[9] & 0x80 and managed_record[9] & 0x80):
+                    count, capacity = struct.unpack_from('<HH', native_record, 36)
+                    self.assertEqual(struct.unpack_from('<HH', managed_record, 36), (count, capacity), handle)
+                    # Container spare slots are overwritten on append; only live child entries are state.
+                    self.assertEqual(native_record[:43 + count * 5], managed_record[:43 + count * 5], handle)
                 else:
-                    self.assertEqual(native_record, managed_record, handle)
-        self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
+                    self.assertEqual(native_record, managed_record, {
+                        'handle': handle,
+                        'nativeLength': None if native_record is None else len(native_record),
+                        'managedLength': None if managed_record is None else len(managed_record),
+                        'nativeFlags': None if native_record is None or len(native_record) < 10 else native_record[9],
+                        'managedFlags': None if managed_record is None or len(managed_record) < 10 else managed_record[9],
+                        'differences': [] if native_record is None or managed_record is None else
+                            [(offset, native_record[offset], managed_record[offset]) for offset in range(min(len(native_record), len(managed_record)))
+                             if native_record[offset] != managed_record[offset]][:12]
+                    })
+        self.assertEqual(native_next, managed_next)
         native_caches = native['state'].get('levelCaches') or {'memory': {}, 'disk': {}}
         managed_caches = managed['state'].get('levelCaches') or {'memory': {}, 'disk': {}}
+        native_caches = normalize_level_caches(native_caches)
+        managed_caches = normalize_level_caches(managed_caches)
         self.assertEqual(native_caches, managed_caches)
         return native, managed
 
@@ -130,6 +306,16 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(data[0x4eb6], case['observed']['deathFlag'])
             self.assertEqual(len(result['randomDraws']), case['observed']['randomDraws'])
             self.assertEqual(result['messages'], case['observed']['messages'])
+
+    def test_public_stair_entry_advances_destination_scheduler(self):
+        case = json.loads((ROOT / 'analysis/recovery/episode-1-public-stair-entry-scheduler.json').read_text())
+        native, managed = self.compare(case, logical_heap_handles=True)
+        before = bytes.fromhex(case['state']['data'])
+        for result in (native, managed):
+            data = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(data[0x3cfa:0x3cfe], 'little') -
+                             int.from_bytes(before[0x3cfa:0x3cfe], 'little'), 25)
+            self.assertEqual(int.from_bytes(data[0x96:0x98], 'little'), 3)
 
     def test_public_level_six_kobold_death_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz', 'rt') as stream:
@@ -231,7 +417,8 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(data[:0x6000], bytes.fromhex(expected['state']['data'])[:0x6000])
             self.assertEqual(actual['records'], expected['state']['records'])
             self.assertEqual(actual['nextHandle'], expected['state']['nextHandle'])
-            self.assertEqual(actual.get('levelCaches'), expected['state'].get('levelCaches'))
+            self.assertEqual(normalize_level_caches(actual.get('levelCaches')),
+                             normalize_level_caches(expected['state'].get('levelCaches')))
             self.assertEqual(result['result'], expected['result'])
             self.assertEqual(result['randomDraws'], expected['randomDraws'])
             self.assertEqual(result['messages'], expected['messages'])
@@ -255,7 +442,8 @@ class TurnDriverTest(unittest.TestCase):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
         self.assertEqual(len(reservation['cases']), 12, 'The frozen reservation must remain exactly twelve cases.')
-        if (reservation['status'] == 'validated' and
+        if (os.environ.get('COTW_RUN_FROZEN_CLEAN_START') != '1' and
+                reservation['status'] == 'validated' and
                 reservation.get('validation', {}).get('action') == 'frozen-12-run-once'):
             self.skipTest('Frozen 12-case reservation has already run; ordinary driver gates do not replay it')
         if os.environ.get('COTW_SKIP_FROZEN_CLEAN_START') == '1':
@@ -301,13 +489,33 @@ class TurnDriverTest(unittest.TestCase):
                                                 'reachable-map-compared')
                 except Exception as error:
                     result.update(outcome='gameplay-mismatch' if stage == 'native-managed-movement-comparison'
-                                  else 'harness-error', failedStage=stage, detail=str(error))
+                                  else 'harness-error', failedStage=stage, detail=str(error),
+                                  classification='gameplay-mismatch' if stage == 'native-managed-movement-comparison'
+                                  else 'harness-error')
                     outcomes.append(result)
                     continue
                 outcomes.append(result)
         passed = all(item['outcome'] == 'prepared-native-state-parity' for item in outcomes)
+        revision = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, text=True).strip()
+        cases_classified = {}
+        for item in outcomes:
+            cases_classified[item['classification']] = cases_classified.get(item['classification'], 0) + 1
+        attempt = {
+            'validatedByCommit': revision,
+            'outcome': 'passed-prepared-native-state-comparison' if passed else 'partial-with-failures',
+            'casesMatched': sum(item['outcome'] == 'prepared-native-state-parity' for item in outcomes),
+            'casesFailed': sum(item['outcome'] != 'prepared-native-state-parity' for item in outcomes),
+            'failedCaseIds': [item['id'] for item in outcomes if item['outcome'] != 'prepared-native-state-parity'],
+            'casesClassified': cases_classified,
+            'actionsCompared': sum(item.get('comparisons', 0) for item in outcomes),
+            'orderedRngDraws': sum(item.get('orderedRandomDraws', 0) for item in outcomes),
+            'evidence': 'analysis/test_turn_driver.py one-time frozen reservation run',
+            'limitation': ('Prepared native dungeon states only; this does not validate clean-start campaign routing.'
+                           if passed else 'Failed cases remain reserved and unretired; classify each mismatch or harness limitation before any rerun.'),
+            'cases': outcomes}
+        reservation.setdefault('validationAttempts', []).append(attempt)
         reservation['validation'] = {
-            'validatedByCommit': subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, text=True).strip(),
+            'validatedByCommit': revision,
             'action': 'frozen-12-run-once', 'casesPassed': len(outcomes) if passed else sum(item['outcome'] == 'prepared-native-state-parity' for item in outcomes),
             'actionsCompared': sum(item.get('comparisons', 0) for item in outcomes),
             'randomDraws': sum(item.get('orderedRandomDraws', 0) for item in outcomes), 'cases': outcomes}

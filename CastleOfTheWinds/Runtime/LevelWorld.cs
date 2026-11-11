@@ -134,16 +134,24 @@ internal sealed class LevelWorld
     }
     public RecoveredOpeningGame World { get; private set; }
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => handles;
-    internal object? StepCachePayloads => cache.Count == 0 && diskCache.Count == 0 ? null : new
+    internal object? StepCachePayloads => cache.Count == 0 && diskCache.Count == 0 &&
+        nextCacheHandle == 0x4000 && nextDiskCacheToken == 1 ? null : new
     {
         memory = cache.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
-        disk = diskCache.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value))
+        disk = diskCache.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)),
+        nextCacheHandle,
+        nextDiskCacheToken
     };
     internal void RestoreStepCachePayloads(IReadOnlyDictionary<byte, byte[]> memoryCaches,
-        IReadOnlyDictionary<ushort, byte[]> diskCaches)
+        IReadOnlyDictionary<ushort, byte[]> diskCaches, ushort restoredNextCacheHandle = 0x4000,
+        ushort restoredNextDiskCacheToken = 1)
     {
+        if (restoredNextCacheHandle < 0x4000 || (restoredNextCacheHandle & 1) != 0 || restoredNextDiskCacheToken == 0)
+            throw new InvalidDataException("Invalid level-cache allocator cursor.");
         foreach (var (level, payload) in memoryCaches) cache.Add(level, payload);
         foreach (var (token, payload) in diskCaches) diskCache.Add(token, payload);
+        nextCacheHandle = restoredNextCacheHandle;
+        nextDiskCacheToken = restoredNextDiskCacheToken;
     }
     readonly Func<DateTime> readLocalClock;
     int AnimationClock()
@@ -2163,8 +2171,34 @@ internal sealed class LevelWorld
                     handles = area.Objects.ToDictionary(obj => obj.Index, _ => items.ReserveHandle()); WriteObjectTable(); break;
                 case LevelTransitionCall.Position:
                     Data.AsSpan(0x4d1c, 2).CopyTo(Data.AsSpan(0x4d1e)); Data[0x4d1d] = (byte)request.A; Data[0x4d1c] = (byte)request.B;
-                    foreach (var (offset, value) in new (int, ushort)[] { (0x495e, (ushort)World.Width), (0x4d68, (ushort)World.Height), (0x3d84, 0), (0x4be8, 0), (0x4dde, (ushort)World.Width), (0x3cf6, (ushort)World.Height) }) ItemStore.Put(Data, offset, value);
-                    VisibilityRules.MarkNearby(Data.AsSpan(0xce2, World.Height * 64 * 3), World.Width, World.Height, new((short)request.A, (short)request.B), Word(0x4d20));
+                    var entryPoint = new MapPosition((short)request.A, (short)request.B);
+                    short mapWidth = (short)Word(0x482), mapHeight = (short)Word(0x480);
+                    short viewWidth = (short)Math.Min((int)mapWidth, 48), viewHeight = (short)Math.Min((int)mapHeight, 40);
+                    short scrollWidth = (short)(mapWidth > viewWidth ? Math.Min(64, mapWidth + 4) : mapWidth);
+                    short scrollHeight = (short)(mapHeight > viewHeight ? Math.Min(64, mapHeight + 4) : mapHeight);
+                    short viewLeft = (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
+                    short viewTop = (short)Math.Min(Word(0x4be8), scrollHeight - viewHeight);
+                    var mapView = new MapView(viewLeft, viewTop, viewWidth, viewHeight, (short)Word(0x336), (short)Word(0x334),
+                        (short)Word(0x33a), (short)Word(0x338));
+                    byte[] viewMap = Data.AsSpan(0xce2, mapHeight * 64 * 3).ToArray();
+                    byte[] viewFlags = Enumerable.Range(0, scrollHeight * 64)
+                        .Select(index => index / 64 < mapHeight ? viewMap[index * 3 + 1] : (byte)0).ToArray();
+                    var position = PositionRules.Commit(entryPoint, entryPoint, scrollWidth, scrollHeight, mapView, viewFlags, Word(0xb4), 1);
+                    var entryMap = Data.AsSpan(0xce2, mapHeight * 64 * 3);
+                    foreach (var (offset, value) in new (int, ushort)[] {
+                        (0x495e, (ushort)position.View.Width), (0x4d68, (ushort)position.View.Height),
+                        (0x3d84, (ushort)position.View.Left), (0x4be8, (ushort)position.View.Top),
+                        (0x4dde, (ushort)(position.View.Left + position.View.Width)),
+                        (0x3cf6, (ushort)(position.View.Top + position.View.Height)) }) ItemStore.Put(Data, offset, value);
+                    VisibilityRules.MarkNearby(entryMap, mapWidth, mapHeight, entryPoint, Word(0x4d20));
+                    int entryCell = (entryPoint.Y * 64 + entryPoint.X) * 3;
+                    if ((entryMap[entryCell + 1] & 8) != 0)
+                    {
+                        byte[] roomGraphics = image.Data(image.Segments[20]);
+                        byte[] markers = Enumerable.Range(0, 256).Select(index => roomGraphics[0x10d + index * 4]).ToArray();
+                        byte[] definitions = Enumerable.Range(0, 256).Select(index => roomGraphics[0x10e + index * 4]).ToArray();
+                        RoomRevealRules.Reveal(entryMap, mapWidth, mapHeight, entryPoint, markers, definitions);
+                    }
                     break;
                 case LevelTransitionCall.EnterStory:
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;

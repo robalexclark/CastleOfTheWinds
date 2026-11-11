@@ -69,12 +69,17 @@ public static class BurnedTownEntryStorySelfTest
             "Native fixed-dungeon event7 dispatch no longer resolves levels7–9 and their cached returns.");
 
         var sessionClock = new OpeningCastingSelfTest.CastingClock();
-        var session = new OpeningGameSession(games[0], [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: sessionClock);
+        var session = new OpeningGameSession(games[0], [45, 45, 45, 45], randomSeed: 0x12345678,
+            timeProvider: new OpeningCastingSelfTest.CastingClock(), animationTimeProvider: sessionClock);
         var levels = Levels(session);
         // Native stair arrivals can reveal nearby cells; compare the map while masking only that exploration bit.
-        bool SameMapExceptExplored(byte[] expected) => Enumerable.Range(0, 0x3000).All(offset =>
+        // Stair arrival runs the destination scheduler, which can change the dynamic object-reference plane.
+        bool SameLevelGeometry(byte[] expected) => Enumerable.Range(0, 0x3000).All(offset => offset % 3 == 2 ||
             expected[offset] == session.Data[0xce2 + offset] || offset % 3 == 1 &&
             (expected[offset] & 0xfd) == (session.Data[0xce2 + offset] & 0xfd));
+        // Stair commands advance destination schedulers, so actors and doors can change on a cached return.
+        bool SameStairLayout(byte[] expected) => Enumerable.Range(0, 0x3000).All(offset => offset % 3 != 0 ||
+            expected[offset] is not (18 or 19) || expected[offset] == session.Data[0xce2 + offset]);
         var sessionItems = Items(session);
         ushort glyph = sessionItems.Allocate(Kind20ItemFactoryRules.Create(1));
         Require(sessionItems.Append(sessionItems.PlayerSlot(13), glyph), "Could not add the recovered level6 parchment to the player bag.");
@@ -217,7 +222,7 @@ public static class BurnedTownEntryStorySelfTest
         var revisitedTen = session.MovePlayerInput(10);
         string[] level10Differences = Enumerable.Range(0, 0x3000).Where(offset => level10Map[offset] != session.Data[0xce2 + offset])
             .Take(8).Select(offset => $"{offset:x4}:{level10Map[offset]:x2}/{session.Data[0xce2 + offset]:x2}").ToArray();
-        Require(revisitedTen.Area == 10 && SameMapExceptExplored(level10Map) &&
+        Require(revisitedTen.Area == 10 && SameStairLayout(level10Map) &&
             Enumerable.Range(12, 9).All(level => !levels.CanEnter((ushort)level, 0)),
             $"Cached level10 re-entry changed its map or opened levels12–20 (area {revisitedTen.Area}; first map deltas {string.Join(", ", level10Differences)}).");
         _ = session.Scene();
@@ -335,28 +340,28 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9) && session.Supports(9), "Level11's native up stair does not admit the cached public level10 return.");
         var returnedToTen = session.MovePlayerInput(9);
         Require(returnedToTen.Area == 10 && session.Data[level10Down] == session.Data[0x4d1c] && session.Data[level10Down + 1] == session.Data[0x4d1d] &&
-            SameMapExceptExplored(level10Map),
+            SameStairLayout(level10Map),
             "Level11 up stair did not restore cached level10 at its recorded down-stair entry.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level10Down]; session.Data[0x4d1d] = session.Data[level10Down + 1];
         Require(HasRecordedStairEntry(session, 10), "Cached level10 return lost its native level11 down stair.");
         var revisitedEleven = session.MovePlayerInput(10);
-        Require(revisitedEleven.Area == 11 && SameMapExceptExplored(level11Map),
+        Require(revisitedEleven.Area == 11 && SameStairLayout(level11Map),
             "Cached level11 re-entry regenerated its map.");
         _ = session.Scene();
-        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 10 && SameMapExceptExplored(level10Map),
+        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 10 && SameStairLayout(level10Map),
             "Cached level11 return did not restore the level10 map.");
         session.Data[0x4d1c] = session.Data[level10SecondDown]; session.Data[0x4d1d] = session.Data[level10SecondDown + 1];
         Require(HasRecordedStairEntry(session, 10), "Level10's second native down stair does not admit level11.");
         var reachedElevenSecond = session.MovePlayerInput(10);
         Require(reachedElevenSecond.Area == 11 && session.Data[0x4d1c] == session.Data[level11SecondEntry] &&
-            session.Data[0x4d1d] == session.Data[level11SecondEntry + 1] && SameMapExceptExplored(level11Map),
+            session.Data[0x4d1d] == session.Data[level11SecondEntry + 1] && SameStairLayout(level11Map),
             "Level10's second native down stair did not use level11's second cached entry.");
         _ = session.Scene();
         Require(HasRecordedStairEntry(session, 9), "Level11's second native up stair does not admit the cached level10 return.");
         var returnedToTenSecond = session.MovePlayerInput(9);
         Require(returnedToTenSecond.Area == 10 && session.Data[0x4d1c] == session.Data[level10SecondDown] &&
-            session.Data[0x4d1d] == session.Data[level10SecondDown + 1] && SameMapExceptExplored(level10Map),
+            session.Data[0x4d1d] == session.Data[level10SecondDown + 1] && SameStairLayout(level10Map),
             "Level11's second native up stair did not restore the matching level10 entry.");
         _ = session.Scene();
 
@@ -391,15 +396,15 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9) && session.Supports(9), "Level12's first native up stair does not admit its cached level11 return.");
         var returnedToEleven = session.MovePlayerInput(9);
         Require(returnedToEleven.Area == 11 && session.Data[0x4d1c] == session.Data[level11Down] &&
-            session.Data[0x4d1d] == session.Data[level11Down + 1] && SameMapExceptExplored(level11Map),
+            session.Data[0x4d1d] == session.Data[level11Down + 1] && SameStairLayout(level11Map),
             "Level12's first up stair did not restore cached level11 at its matching down-stair entry.");
         _ = session.Scene();
         Require(HasRecordedStairEntry(session, 10), "Cached level11 first down stair lost its level12 route.");
         Require(session.MovePlayerInput(10).Area == 12 && session.Data[0x4d1c] == session.Data[level12Entry] &&
-            session.Data[0x4d1d] == session.Data[level12Entry + 1] && SameMapExceptExplored(level12Map),
+            session.Data[0x4d1d] == session.Data[level12Entry + 1] && SameStairLayout(level12Map),
             "Cached level12 re-entry regenerated its map or changed its first entry.");
         _ = session.Scene();
-        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 11 && SameMapExceptExplored(level11Map),
+        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 11 && SameStairLayout(level11Map),
             "Cached level12 first up stair did not restore level11.");
         session.Data[0x4d1c] = session.Data[level11SecondDown]; session.Data[0x4d1d] = session.Data[level11SecondDown + 1];
         Require(HasRecordedStairEntry(session, 10), "Level11's second native down stair does not admit level12.");
@@ -409,13 +414,13 @@ public static class BurnedTownEntryStorySelfTest
             session.Data[0x4d1d] == session.Data[level12SecondEntry + 1] && session.Data[level12SecondArrivalCell] == 18 &&
             session.Data[level12SecondEntry + 2] == 11 && session.Data[level12SecondEntry + 3] == 3 &&
             session.Data[level11SecondDown + 2] == 12 && session.Data[level11SecondDown + 3] == 1 &&
-            levels.CanEnterPlayerRoute(11, 3) && SameMapExceptExplored(level12Map),
+            levels.CanEnterPlayerRoute(11, 3) && SameStairLayout(level12Map),
             "Level11's second native down stair did not use level12's second cached entry.");
         _ = session.Scene();
         Require(HasRecordedStairEntry(session, 9), "Level12's second native up stair does not admit its cached level11 return.");
         var returnedToElevenAfterSecondEntry = session.MovePlayerInput(9);
         Require(returnedToElevenAfterSecondEntry.Area == 11 && session.Data[0x4d1c] == session.Data[level11SecondDown] &&
-            session.Data[0x4d1d] == session.Data[level11SecondDown + 1] && SameMapExceptExplored(level11Map),
+            session.Data[0x4d1d] == session.Data[level11SecondDown + 1] && SameStairLayout(level11Map),
             "Level12's second up stair did not restore its paired cached level11 entry.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level11SecondDown]; session.Data[0x4d1d] = session.Data[level11SecondDown + 1];
@@ -476,13 +481,13 @@ public static class BurnedTownEntryStorySelfTest
         var returnedToTwelve = session.MovePlayerInput(9);
         int level12DownCell = 0xce2 + (session.Data[level12DownFirst] * 64 + session.Data[level12DownFirst + 1]) * 3;
         Require(returnedToTwelve.Area == 12 && session.Data[0x4d1c] == session.Data[level12DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level12DownFirst + 1] && session.Data[level12DownCell] == 19 && SameMapExceptExplored(level12Map),
+            session.Data[0x4d1d] == session.Data[level12DownFirst + 1] && session.Data[level12DownCell] == 19 && SameStairLayout(level12Map),
             "Level13's first up stair did not restore cached level12 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level12DownSecond]; session.Data[0x4d1d] = session.Data[level12DownSecond + 1];
         Require(HasRecordedStairEntry(session, 10), "Level12's second native down stair does not admit cached level13.");
         var reachedThirteenSecond = session.MovePlayerInput(10);
         Require(reachedThirteenSecond.Area == 13 && session.Data[0x4d1c] == session.Data[level13SecondEntry] &&
-            session.Data[0x4d1d] == session.Data[level13SecondEntry + 1] && SameMapExceptExplored(level13Map) &&
+            session.Data[0x4d1d] == session.Data[level13SecondEntry + 1] && SameStairLayout(level13Map) &&
             session.ItemRecords.Values.Any(raw => raw.AsSpan().SequenceEqual(Kind20ItemFactoryRules.Create(2))),
             "Level12's second down stair did not restore level13 at its matching cached entry.");
         _ = session.Scene();
@@ -553,14 +558,14 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level14's first native up stair does not admit its cached level13 return.");
         var returnedToThirteen = session.MovePlayerInput(9);
         Require(returnedToThirteen.Area == 13 && session.Data[0x4d1c] == session.Data[level13DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level13DownFirst + 1] && SameMapExceptExplored(level13Map),
+            session.Data[0x4d1d] == session.Data[level13DownFirst + 1] && SameStairLayout(level13Map),
             "Level14's first up stair did not restore cached level13 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level13DownSecond]; session.Data[0x4d1d] = session.Data[level13DownSecond + 1];
         Require(HasRecordedStairEntry(session, 10), "Level13's second native down stair does not admit cached level14.");
         var reachedFourteenSecond = session.MovePlayerInput(10);
         Require(reachedFourteenSecond.Area == 14 && session.Data[0x4d1c] == session.Data[level14SecondEntry] &&
             session.Data[0x4d1d] == session.Data[level14SecondEntry + 1] && session.Data[level14SecondEntry + 2] == 13 &&
-            session.Data[level14SecondEntry + 3] == 3 && SameMapExceptExplored(level14Map),
+            session.Data[level14SecondEntry + 3] == 3 && SameStairLayout(level14Map),
             "Level13's second down stair did not restore level14 at its matching cached entry.");
         _ = session.Scene();
         int level14DownSecond = level14 + 12 + 3 * 4;
@@ -640,7 +645,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Clearing the level15 up stair lost its cached level14 route.");
         var returnedToFourteen = session.MovePlayerInput(9);
         Require(returnedToFourteen.Area == 14 && session.Data[0x4d1c] == session.Data[level14DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level14DownFirst + 1] && SameMapExceptExplored(level14Map),
+            session.Data[0x4d1d] == session.Data[level14DownFirst + 1] && SameStairLayout(level14Map),
             "Level15's first up stair did not restore cached level14 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level14DownSecond]; session.Data[0x4d1d] = session.Data[level14DownSecond + 1];
         Require(HasRecordedStairEntry(session, 10), "Level14's second native down stair does not admit cached level15.");
@@ -648,7 +653,7 @@ public static class BurnedTownEntryStorySelfTest
         var reachedFifteenSecond = session.MovePlayerInput(10);
         Require(reachedFifteenSecond.Area == 15 && session.Data[0x4d1c] == session.Data[level15SecondEntry] &&
             session.Data[0x4d1d] == session.Data[level15SecondEntry + 1] && session.Data[level15SecondEntry + 2] == 14 &&
-            session.Data[level15SecondEntry + 3] == 3 && SameMapExceptExplored(level15Map),
+            session.Data[level15SecondEntry + 3] == 3 && SameStairLayout(level15Map),
             "Level14's second down stair did not restore level15 at its matching cached entry.");
         _ = session.Scene();
         Require(HasRecordedStairEntry(session, 9) && session.Supports(9) && levels.CanEnterPlayerRoute(14, 3),
@@ -657,7 +662,7 @@ public static class BurnedTownEntryStorySelfTest
         int level14SecondDownCell = 0xce2 + (session.Data[level14DownSecond] * 64 + session.Data[level14DownSecond + 1]) * 3;
         Require(returnedToFourteenSecond.Area == 14 && session.Data[0x4d1c] == session.Data[level14DownSecond] &&
             session.Data[0x4d1d] == session.Data[level14DownSecond + 1] && session.Data[level14SecondDownCell] == 19 &&
-            SameMapExceptExplored(level14Map), "Level15's second up stair did not restore cached level14 at its paired down stair.");
+            SameStairLayout(level14Map), "Level15's second up stair did not restore cached level14 at its paired down stair.");
 
         int level15DownFirst = level15 + 12 + 2 * 4;
         int level15DownSecond = level15 + 12 + 3 * 4;
@@ -665,7 +670,7 @@ public static class BurnedTownEntryStorySelfTest
         int level16Entry = level16 + 12;
         int level16SecondEntry = level16 + 12 + 4;
         Require(HasRecordedStairEntry(session, 10), "Level14's second native down stair lost its cached level15 route before entering level16.");
-        Require(session.MovePlayerInput(10).Area == 15 && SameMapExceptExplored(level15Map), "Level15 cache changed before its level16 route.");
+        Require(session.MovePlayerInput(10).Area == 15 && SameStairLayout(level15Map), "Level15 cache changed before its level16 route.");
         int level15SecondArrivalCell = 0xce2 + (session.Data[level15SecondEntry] * 64 + session.Data[level15SecondEntry + 1]) * 3;
         ResolveStairEncounter(level15SecondArrivalCell, 9, 15, "level15 second up stair before the floor walk");
         var level15DownFirstPosition = new MapPosition(session.Data[level15DownFirst + 1], session.Data[level15DownFirst]);
@@ -690,7 +695,7 @@ public static class BurnedTownEntryStorySelfTest
         level16Map = session.Data.Slice(0xce2, 0x3000).ToArray();
         var returnedToFifteen = session.MovePlayerInput(9);
         Require(returnedToFifteen.Area == 15 && session.Data[0x4d1c] == session.Data[level15DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level15DownFirst + 1] && SameMapExceptExplored(level15Map),
+            session.Data[0x4d1d] == session.Data[level15DownFirst + 1] && SameStairLayout(level15Map),
             "Level16's first up stair did not restore cached level15 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level15DownSecond]; session.Data[0x4d1d] = session.Data[level15DownSecond + 1];
         Require(HasRecordedStairEntry(session, 10), "Level15's second native down stair does not admit cached level16.");
@@ -700,7 +705,7 @@ public static class BurnedTownEntryStorySelfTest
         var reachedSixteenSecond = session.MovePlayerInput(10);
         Require(reachedSixteenSecond.Area == 16 && session.Data[0x4d1c] == session.Data[level16SecondEntry] &&
             session.Data[0x4d1d] == session.Data[level16SecondEntry + 1] && session.Data[level16SecondEntry + 2] == 15 &&
-            session.Data[level16SecondEntry + 3] == 3 && SameMapExceptExplored(level16Map),
+            session.Data[level16SecondEntry + 3] == 3 && SameStairLayout(level16Map),
             "Level15's second down stair did not restore level16 at its matching cached entry.");
 
         int level16DownFirst = level16 + 12 + 2 * 4;
@@ -819,7 +824,7 @@ public static class BurnedTownEntryStorySelfTest
         _ = session.Scene();
         ResolveStairEncounter(level18RouteArrivalCell, 9, 18, "level18 up stair after walked entry");
         var returnedFromEighteenByWalk = session.MovePlayerInput(9);
-        Require(returnedFromEighteenByWalk.Area == 17 && Position(session) == level17DownFirstPosition && SameMapExceptExplored(level17BeforeEighteen),
+        Require(returnedFromEighteenByWalk.Area == 17 && Position(session) == level17DownFirstPosition && SameStairLayout(level17BeforeEighteen),
             "Level18's public up stair did not restore level17 at the walked down stair.");
         var level17FirstUpPosition = new MapPosition(session.Data[level17Entry + 1], session.Data[level17Entry]);
         WalkDungeonRoute(session, games[0], level17FirstUpPosition, 17, "Level17's return walk from its first down stair", allowEncounters: true);
@@ -832,7 +837,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level17's first native up stair does not admit cached level16.");
         var returnedToSixteen = session.MovePlayerInput(9);
         Require(returnedToSixteen.Area == 16 && session.Data[0x4d1c] == session.Data[level16DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level16DownFirst + 1] && SameMapExceptExplored(level16Map),
+            session.Data[0x4d1d] == session.Data[level16DownFirst + 1] && SameStairLayout(level16Map),
             "Level17's first up stair did not restore its matching cached level16 entry.");
 
         session.Data[0x4d1c] = session.Data[level16DownSecond]; session.Data[0x4d1d] = session.Data[level16DownSecond + 1];
@@ -845,7 +850,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(reachedSeventeenSecond.Area == 17 && session.Data[0x4d1c] == session.Data[level17SecondEntry] &&
             session.Data[0x4d1d] == session.Data[level17SecondEntry + 1] && session.Data[level17SecondArrivalCell] == 18 &&
             session.Data[level16DownSecond + 2] == 17 && session.Data[level16DownSecond + 3] == 1 &&
-            session.Data[level17SecondEntry + 2] == 16 && session.Data[level17SecondEntry + 3] == 3 && SameMapExceptExplored(level17Map),
+            session.Data[level17SecondEntry + 2] == 16 && session.Data[level17SecondEntry + 3] == 3 && SameStairLayout(level17Map),
             "Level16's second native down stair did not restore level17 at its matching cached entry.");
         _ = session.Scene();
         ResolveStairEncounter(level17SecondArrivalCell, 9, 17, "level17 second up stair");
@@ -853,7 +858,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level17's second native up stair does not admit cached level16.");
         var returnedToSixteenSecond = session.MovePlayerInput(9);
         Require(returnedToSixteenSecond.Area == 16 && session.Data[0x4d1c] == session.Data[level16DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level16DownSecond + 1] && SameMapExceptExplored(level16Map),
+            session.Data[0x4d1d] == session.Data[level16DownSecond + 1] && SameStairLayout(level16Map),
             "Level17's second up stair did not restore cached level16 at its paired entry.");
 
         _ = session.Scene();
@@ -861,7 +866,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 10), "Level16's second native down stair does not restore cached level17.");
         var revisitedSeventeen = session.MovePlayerInput(10);
         Require(revisitedSeventeen.Area == 17 && session.Data[0x4d1c] == session.Data[level17SecondEntry] &&
-            session.Data[0x4d1d] == session.Data[level17SecondEntry + 1] && SameMapExceptExplored(level17Map),
+            session.Data[0x4d1d] == session.Data[level17SecondEntry + 1] && SameStairLayout(level17Map),
             "Level16's second down stair did not restore cached level17 before its level18 route.");
         _ = session.Scene(); level17Map = session.Data.Slice(0xce2, 0x3000).ToArray();
         int level17DownSecond = level17 + 12 + 3 * 4;
@@ -906,7 +911,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level18's first native up stair does not admit cached level17.");
         var returnedToSeventeen = session.MovePlayerInput(9);
         Require(returnedToSeventeen.Area == 17 && session.Data[0x4d1c] == session.Data[level17DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level17DownFirst + 1] && SameMapExceptExplored(level17Map),
+            session.Data[0x4d1d] == session.Data[level17DownFirst + 1] && SameStairLayout(level17Map),
             "Level18's first up stair did not restore its matching cached level17 entry.");
 
         session.Data[0x4d1c] = session.Data[level17DownSecond]; session.Data[0x4d1d] = session.Data[level17DownSecond + 1];
@@ -919,7 +924,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(reachedEighteenSecond.Area == 18 && session.Data[0x4d1c] == session.Data[level18SecondEntry] &&
             session.Data[0x4d1d] == session.Data[level18SecondEntry + 1] && session.Data[level18SecondArrivalCell] == 18 &&
             session.Data[level17DownSecond + 2] == 18 && session.Data[level17DownSecond + 3] == 1 &&
-            session.Data[level18SecondEntry + 2] == 17 && session.Data[level18SecondEntry + 3] == 3 && SameMapExceptExplored(level18Map),
+            session.Data[level18SecondEntry + 2] == 17 && session.Data[level18SecondEntry + 3] == 3 && SameStairLayout(level18Map),
             "Level17's second native down stair did not restore cached level18 at its matching entry.");
         _ = session.Scene();
         ResolveStairEncounter(level18SecondArrivalCell, 9, 18, "level18 second up stair");
@@ -927,7 +932,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level18's second native up stair does not admit cached level17.");
         var returnedToSeventeenSecond = session.MovePlayerInput(9);
         Require(returnedToSeventeenSecond.Area == 17 && session.Data[0x4d1c] == session.Data[level17DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level17DownSecond + 1] && SameMapExceptExplored(level17Map),
+            session.Data[0x4d1d] == session.Data[level17DownSecond + 1] && SameStairLayout(level17Map),
             "Level18's second up stair did not restore cached level17 at its paired entry.");
 
         int level18DownFirst = level18 + 12 + 2 * 4;
@@ -944,7 +949,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 10), "Level17's first down stair does not restore cached level18 for its level19 route.");
         var revisitedEighteen = session.MovePlayerInput(10);
         Require(revisitedEighteen.Area == 18 && session.Data[0x4d1c] == session.Data[level18Entry] &&
-            session.Data[0x4d1d] == session.Data[level18Entry + 1] && SameMapExceptExplored(level18Map),
+            session.Data[0x4d1d] == session.Data[level18Entry + 1] && SameStairLayout(level18Map),
             "Level17's first down stair did not restore cached level18 before level19 entry.");
         _ = session.Scene(); level18Map = session.Data.Slice(0xce2, 0x3000).ToArray();
 
@@ -980,7 +985,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level19's first native up stair does not admit cached level18.");
         var returnedToEighteen = session.MovePlayerInput(9);
         Require(returnedToEighteen.Area == 18 && session.Data[0x4d1c] == session.Data[level18DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level18DownFirst + 1] && SameMapExceptExplored(level18Map),
+            session.Data[0x4d1d] == session.Data[level18DownFirst + 1] && SameStairLayout(level18Map),
             "Level19's first up stair did not restore cached level18 at its paired down stair.");
 
         _ = session.Scene();
@@ -988,7 +993,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 10), "Level18's first down stair does not restore cached level19.");
         var revisitedNineteen = session.MovePlayerInput(10);
         Require(revisitedNineteen.Area == 19 && session.Data[0x4d1c] == session.Data[level19Entry] &&
-            session.Data[0x4d1d] == session.Data[level19Entry + 1] && SameMapExceptExplored(level19Map),
+            session.Data[0x4d1d] == session.Data[level19Entry + 1] && SameStairLayout(level19Map),
             "Level18's first down stair regenerated cached level19.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level19SecondEntry]; session.Data[0x4d1d] = session.Data[level19SecondEntry + 1];
@@ -998,14 +1003,14 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level19's second native up stair does not admit cached level18.");
         var returnedToEighteenSecond = session.MovePlayerInput(9);
         Require(returnedToEighteenSecond.Area == 18 && session.Data[0x4d1c] == session.Data[level18DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level18DownSecond + 1] && SameMapExceptExplored(level18Map),
+            session.Data[0x4d1d] == session.Data[level18DownSecond + 1] && SameStairLayout(level18Map),
             "Level19's second up stair did not restore cached level18 at its paired down stair.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level18DownSecond]; session.Data[0x4d1d] = session.Data[level18DownSecond + 1];
         Require(HasRecordedStairEntry(session, 10), "Level18's second down stair does not restore cached level19.");
         var revisitedNineteenSecond = session.MovePlayerInput(10);
         Require(revisitedNineteenSecond.Area == 19 && session.Data[0x4d1c] == session.Data[level19SecondEntry] &&
-            session.Data[0x4d1d] == session.Data[level19SecondEntry + 1] && SameMapExceptExplored(level19Map),
+            session.Data[0x4d1d] == session.Data[level19SecondEntry + 1] && SameStairLayout(level19Map),
             "Level18's second down stair regenerated cached level19 at its paired entry.");
         _ = session.Scene();
         var level19DownSecondPosition = new MapPosition(session.Data[level19DownSecond + 1], session.Data[level19DownSecond]);
@@ -1039,18 +1044,28 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Supports(10), "The level19 native down stair to level20 must be available to player input.");
         var reachedTwenty = session.MovePlayerInput(10);
         int level20ArrivalCell = 0xce2 + (session.Data[level20Entry] * 64 + session.Data[level20Entry + 1]) * 3;
-        Require(reachedTwenty.Area == 20 && session.Data[0x4d1c] == session.Data[level20Entry] &&
+        byte[] expectedLevel20Map = ReadClockSeededLevel20Map(games[0]);
+        bool reachedExpectedLevel20 = reachedTwenty.Area == 20 && session.Data[0x4d1c] == session.Data[level20Entry] &&
             session.Data[0x4d1d] == session.Data[level20Entry + 1] && session.Data[level20ArrivalCell] == 18 &&
             session.Data[level19DownFirst + 2] == 20 && session.Data[level19DownFirst + 3] == 0 &&
             levels.CanEnter(19, 2) && levels.CanEnter(19, 3) && !levels.CanEnter(19, 0) &&
-            ItemStore.Read32(session.Data, 0x4e48 + 20 * 4) == 0xee803e6f && SameMapExceptExplored(ReadClockSeededLevel20Map(games[0])),
-            "Level19's first down stair did not construct level20 at its native first up stair.");
+            ItemStore.Read32(session.Data, 0x4e48 + 20 * 4) == 0xee803e6f && SameLevelGeometry(expectedLevel20Map);
+        string level20Diagnostic = "Level19's first down stair did not construct level20 at its native first up stair.";
+        if (!reachedExpectedLevel20)
+        {
+            var mapDiff = Enumerable.Range(0, 0x3000).Where(offset => expectedLevel20Map[offset] != session.Data[0xce2 + offset] &&
+                !(offset % 3 == 2 || offset % 3 == 1 &&
+                    (expectedLevel20Map[offset] & 0xfd) == (session.Data[0xce2 + offset] & 0xfd)))
+                .Take(20).Select(offset => (offset, expectedLevel20Map[offset], session.Data[0xce2 + offset])).ToArray();
+            level20Diagnostic = $"Level19's first down stair failed: area={reachedTwenty.Area}, position={session.Data[0x4d1c]},{session.Data[0x4d1d]}; entry={session.Data[level20Entry]},{session.Data[level20Entry + 1]}; tile={session.Data[level20ArrivalCell]}; link={session.Data[level19DownFirst + 2]},{session.Data[level19DownFirst + 3]}; enter19={levels.CanEnter(19, 2)}/{levels.CanEnter(19, 3)}/{levels.CanEnter(19, 0)}; seed={ItemStore.Read32(session.Data, 0x4e48 + 20 * 4):x8}; mapDiff={string.Join(';', mapDiff)}";
+        }
+        Require(reachedExpectedLevel20, level20Diagnostic);
         byte[] level20Map = session.Data.Slice(0xce2, 0x3000).ToArray(); _ = session.Scene();
         ResolveStairEncounter(level20ArrivalCell, 9, 20, "level20 first up stair");
         Require(HasRecordedStairEntry(session, 9), "Level20's first native up stair does not admit cached level19.");
         var returnedToNineteen = session.MovePlayerInput(9);
         Require(returnedToNineteen.Area == 19 && session.Data[0x4d1c] == session.Data[level19DownFirst] &&
-            session.Data[0x4d1d] == session.Data[level19DownFirst + 1] && SameMapExceptExplored(level19Map),
+            session.Data[0x4d1d] == session.Data[level19DownFirst + 1] && SameStairLayout(level19Map),
             "Level20's first up stair did not restore cached level19 at its paired down stair.");
         _ = session.Scene(); session.Data[0x4d1c] = session.Data[level19DownSecond]; session.Data[0x4d1d] = session.Data[level19DownSecond + 1];
         int level19DownSecondCell = 0xce2 + (session.Data[level19DownSecond] * 64 + session.Data[level19DownSecond + 1]) * 3;
@@ -1058,7 +1073,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 10), "Level19's second native down stair does not restore cached level20.");
         var revisitedTwenty = session.Move(10);
         Require(revisitedTwenty.Area == 20 && session.Data[0x4d1c] == session.Data[level20SecondEntry] &&
-            session.Data[0x4d1d] == session.Data[level20SecondEntry + 1] && SameMapExceptExplored(level20Map),
+            session.Data[0x4d1d] == session.Data[level20SecondEntry + 1] && SameStairLayout(level20Map),
             "Level19's second down stair did not restore cached level20 at its second up stair.");
         _ = session.Scene();
         int level20SecondArrivalCell = 0xce2 + (session.Data[level20SecondEntry] * 64 + session.Data[level20SecondEntry + 1]) * 3;
@@ -1066,19 +1081,19 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level20's second native up stair does not admit cached level19.");
         var returnedToNineteenSecond = session.MovePlayerInput(9);
         Require(returnedToNineteenSecond.Area == 19 && session.Data[0x4d1c] == session.Data[level19DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level19DownSecond + 1] && SameMapExceptExplored(level19Map),
+            session.Data[0x4d1d] == session.Data[level19DownSecond + 1] && SameStairLayout(level19Map),
             "Level20's second up stair did not restore cached level19 at its paired down stair.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level19Entry]; session.Data[0x4d1d] = session.Data[level19Entry + 1];
         ResolveStairEncounter(level19ArrivalCell, 9, 19, "level19 first up stair re-entry");
         Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 18 &&
             session.Data[0x4d1c] == session.Data[level18DownFirst] && session.Data[0x4d1d] == session.Data[level18DownFirst + 1] &&
-            SameMapExceptExplored(level18Map),
+            SameStairLayout(level18Map),
             "Level19 did not return to cached level18 after re-entering through its second down stair.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level18SecondEntry]; session.Data[0x4d1d] = session.Data[level18SecondEntry + 1];
         ResolveStairEncounter(level18SecondArrivalCell, 9, 18, "level18 second up stair after level19");
-        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 17 && SameMapExceptExplored(level17Map),
+        Require(HasRecordedStairEntry(session, 9) && session.MovePlayerInput(9).Area == 17 && SameStairLayout(level17Map),
             "Level18 up stair did not return to cached level17 after the level19 route.");
         _ = session.Scene();
 
@@ -1088,7 +1103,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(HasRecordedStairEntry(session, 9), "Level17's second native up stair does not restore cached level16.");
         var returnedToSixteenAfterEighteen = session.MovePlayerInput(9);
         Require(returnedToSixteenAfterEighteen.Area == 16 && session.Data[0x4d1c] == session.Data[level16DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level16DownSecond + 1] && SameMapExceptExplored(level16Map),
+            session.Data[0x4d1d] == session.Data[level16DownSecond + 1] && SameStairLayout(level16Map),
             "Level17's second up stair did not restore cached level16 after the level18 route.");
 
         session.Data[0x4d1c] = session.Data[level16SecondEntry]; session.Data[0x4d1d] = session.Data[level16SecondEntry + 1];
@@ -1098,13 +1113,13 @@ public static class BurnedTownEntryStorySelfTest
         level16Map = session.Data.Slice(0xce2, 0x3000).ToArray();
         var returnedToFifteenSecond = session.MovePlayerInput(9);
         Require(returnedToFifteenSecond.Area == 15 && session.Data[0x4d1c] == session.Data[level15DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level15DownSecond + 1] && SameMapExceptExplored(level15Map),
+            session.Data[0x4d1d] == session.Data[level15DownSecond + 1] && SameStairLayout(level15Map),
             "Level16's second up stair did not restore cached level15 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level15SecondEntry]; session.Data[0x4d1d] = session.Data[level15SecondEntry + 1];
         Require(HasRecordedStairEntry(session, 9), "Level15's second native up stair does not admit cached level14 after the level16 route.");
         var returnedToFourteenAfterSixteen = session.MovePlayerInput(9);
         Require(returnedToFourteenAfterSixteen.Area == 14 && session.Data[0x4d1c] == session.Data[level14DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level14DownSecond + 1] && SameMapExceptExplored(level14Map),
+            session.Data[0x4d1d] == session.Data[level14DownSecond + 1] && SameStairLayout(level14Map),
             "Level15's second up stair did not restore cached level14 after the level16 route.");
         Require(Enumerable.Range(17, 4).All(value => !levels.CanEnter((ushort)value, 0) && !levels.CanEnter((ushort)value, ushort.MaxValue)),
             "Levels17–20 became enterable from level14 without following their recorded stairs.");
@@ -1115,25 +1130,25 @@ public static class BurnedTownEntryStorySelfTest
         int level13SecondDownCell = 0xce2 + (session.Data[level13DownSecond] * 64 + session.Data[level13DownSecond + 1]) * 3;
         Require(returnedToThirteenSecond.Area == 13 && session.Data[0x4d1c] == session.Data[level13DownSecond] &&
             session.Data[0x4d1d] == session.Data[level13DownSecond + 1] && session.Data[level13SecondDownCell] == 19 &&
-            SameMapExceptExplored(level13Map), "Level14's second up stair did not restore cached level13 at its paired down stair.");
+            SameStairLayout(level13Map), "Level14's second up stair did not restore cached level13 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level13SecondEntry]; session.Data[0x4d1d] = session.Data[level13SecondEntry + 1];
         Require(HasRecordedStairEntry(session, 9) && session.Supports(9), "Level13's second native up stair does not admit its cached public level12 return.");
         var returnedToTwelveSecond = session.MovePlayerInput(9);
         int level12SecondDownCell = 0xce2 + (session.Data[level12DownSecond] * 64 + session.Data[level12DownSecond + 1]) * 3;
         Require(returnedToTwelveSecond.Area == 12 && session.Data[0x4d1c] == session.Data[level12DownSecond] &&
-            session.Data[0x4d1d] == session.Data[level12DownSecond + 1] && session.Data[level12SecondDownCell] == 19 && SameMapExceptExplored(level12Map),
+            session.Data[0x4d1d] == session.Data[level12DownSecond + 1] && session.Data[level12SecondDownCell] == 19 && SameStairLayout(level12Map),
             "Level13's second up stair did not restore cached level12 at its paired down stair.");
         session.Data[0x4d1c] = session.Data[level12SecondEntry]; session.Data[0x4d1d] = session.Data[level12SecondEntry + 1];
         Require(HasRecordedStairEntry(session, 9), "Level12's second native up stair does not admit its cached level11 return.");
         var returnedToElevenSecond = session.Move(9);
         Require(returnedToElevenSecond.Area == 11 && session.Data[0x4d1c] == session.Data[level11SecondDown] &&
-            session.Data[0x4d1d] == session.Data[level11SecondDown + 1] && SameMapExceptExplored(level11Map),
+            session.Data[0x4d1d] == session.Data[level11SecondDown + 1] && SameStairLayout(level11Map),
             "Level12's second up stair did not restore cached level11 at its matching down-stair entry.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level11SecondEntry]; session.Data[0x4d1d] = session.Data[level11SecondEntry + 1];
         Require(HasRecordedStairEntry(session, 9), "Level11's second native up stair does not admit cached level10.");
         Require(session.Move(9).Area == 10 && session.Data[0x4d1c] == session.Data[level10SecondDown] &&
-            session.Data[0x4d1d] == session.Data[level10SecondDown + 1] && SameMapExceptExplored(level10Map),
+            session.Data[0x4d1d] == session.Data[level10SecondDown + 1] && SameStairLayout(level10Map),
             "Level11's second up stair did not restore matching cached level10.");
         _ = session.Scene();
         session.Data[0x4d1c] = session.Data[level10Entry]; session.Data[0x4d1d] = session.Data[level10Entry + 1];

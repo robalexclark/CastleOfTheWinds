@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 151, captured-only: 16, stub: 16, not-started: 2
+general: 152, captured-only: 16, stub: 16, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -193,6 +193,7 @@ general: 151, captured-only: 16, stub: 16, not-started: 2
 | e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |
 | e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |
+| e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |
 
 ## Episode 2
 

@@ -69,8 +69,9 @@ public sealed class OpeningGameSession
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => levels.ObjectHandles;
     internal object? StepCachePayloads => levels.StepCachePayloads;
-    internal void RestoreStepCachePayloads(IReadOnlyDictionary<byte, byte[]> memory, IReadOnlyDictionary<ushort, byte[]> disk) =>
-        levels.RestoreStepCachePayloads(memory, disk);
+    internal void RestoreStepCachePayloads(IReadOnlyDictionary<byte, byte[]> memory, IReadOnlyDictionary<ushort, byte[]> disk,
+        ushort nextCacheHandle = 0x4000, ushort nextDiskCacheToken = 1) =>
+        levels.RestoreStepCachePayloads(memory, disk, nextCacheHandle, nextDiskCacheToken);
     internal ushort NextHandle => items.NextHandle;
     internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];
@@ -449,6 +450,8 @@ public sealed class OpeningGameSession
         levels.RequireCanEnter(destination, entry);
         ushort companion = levels.DetachStairCompanion(action == 9);
         levels.Enter(destination, entry, companion);
+        ushort stairElapsed = ActionCostRules.ScalePercent(50, Word(0x4d18));
+        levels.AdvanceTurns(ActionCostRules.ScaleRatio(stairElapsed, Word(0x4d16), Word(0x4d14)));
         return SnapshotCore("");
     }
 

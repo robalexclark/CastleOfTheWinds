@@ -12,7 +12,7 @@ import struct
 import sys
 from pathlib import Path
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
-from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP
+from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
 
 def construct_development_dungeon(request):
@@ -153,9 +153,10 @@ def step(request):
         raise ValueError('Next handle must be aligned and above retained records')
     machine['next_handle'] = next_handle
     heap = machine['heap']
-    global_segment, global_pointer_next, global_handle_next = 0xe000, 0x1000, 0x4000
-    global_blocks = {}
+    global_segment, global_pointer_next = 0xe000, 0x1000
     level_caches = request['state'].get('levelCaches', {'memory': {}, 'disk': {}})
+    global_handle_next = level_caches.get('nextCacheHandle', 0x4000)
+    global_blocks = {}
 
     def reserve_global(size):
         nonlocal global_pointer_next
@@ -202,6 +203,7 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
+    allocation_trace = [] if request.get('traceLocalAllocations') else None
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
@@ -220,6 +222,17 @@ def step(request):
 
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+
+    def allocation_caller():
+        ss = cpu.reg_read(UC_X86_REG_SS) << 4
+        bp = cpu.reg_read(UC_X86_REG_BP)
+        callers = []
+        for _ in range(4):
+            saved_bp, ip, cs = struct.unpack('<3H', cpu.mem_read(ss + bp, 6))
+            callers.append(f'{cs:04x}:{ip:04x}')
+            if saved_bp <= bp or saved_bp > 0xfff0: break
+            bp = saved_bp
+        return callers
 
     def set_clock_result(function):
         if function == 0x2a:
@@ -443,6 +456,8 @@ def step(request):
                     heap[handle] = (pointer, length)
                     cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
                     cpu.mem_write(0xd0000 + pointer, bytes(length))
+                    if allocation_trace is not None:
+                        allocation_trace.append(dict(operation='alloc', handle=handle, length=length, caller=allocation_caller()))
                     ret(4, handle)
                 elif ordinal == 6:
                     flags, length, handle = struct.unpack('<3H', cpu.mem_read(args, 6))
@@ -454,9 +469,13 @@ def step(request):
                     heap[handle] = (pointer, length)
                     cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
                     cpu.mem_write(0xd0000 + pointer, raw + bytes(max(0, length-old)))
+                    if allocation_trace is not None:
+                        allocation_trace.append(dict(operation='realloc', handle=handle, oldLength=old, length=length, caller=allocation_caller()))
                     ret(6, handle)
                 else:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if allocation_trace is not None:
+                        allocation_trace.append(dict(operation='free', handle=handle, caller=allocation_caller()))
                     del heap[handle]
                     cpu.mem_write(0xd0000 + handle, bytes(2))
                     ret(2, 0)
@@ -597,11 +616,14 @@ def step(request):
         if disk_token in global_blocks:
             pointer, size, _locks = global_blocks[disk_token]
             cache_output['disk'][str(disk_token)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+    next_disk_cache = level_caches.get('nextDiskCacheToken', 1)
+    if cache_output['memory'] or cache_output['disk'] or global_handle_next != 0x4000 or next_disk_cache != 1:
+        cache_output.update(nextCacheHandle=global_handle_next, nextDiskCacheToken=next_disk_cache)
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    return dict(state=output, result=result, messages=messages, randomDraws=draws,
+    result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
@@ -609,6 +631,9 @@ def step(request):
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
+    if allocation_trace is not None:
+        result_data['localAllocationTrace'] = allocation_trace
+    return result_data
 
 
 if __name__ == '__main__':

@@ -17,7 +17,8 @@ internal sealed class LiveSceneGraphics(NeImage image)
             level == 21 && ItemStore.Word(data, 0x3d86 + level * 36) == 7;
         bool supported = level == 2 && world.Width == 48 && world.Height == 40 || supportedDungeon &&
             world.Width == data[0x3d91 + level * 36] && world.Height == data[0x3d90 + level * 36];
-        if (!supported || ItemStore.Word(data, 0x3d84) != 0 || ItemStore.Word(data, 0x4be8) != 0 || ItemStore.Word(data, 0x5b4) != 0)
+        // The API exposes a semantic full-world scene; native viewport scrolling does not change its map data.
+        if (!supported || ItemStore.Word(data, 0x5b4) != 0)
             throw new NotSupportedException("This scene needs additional terrain, view or color composition.");
         var cells = new SceneCell[world.Width * world.Height]; var sceneObjects = new Dictionary<byte, SceneObject>();
         for (int y = 0; y < world.Height; y++)

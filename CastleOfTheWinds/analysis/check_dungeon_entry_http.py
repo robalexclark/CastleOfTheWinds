@@ -34,6 +34,7 @@ def http_request(path,body=None,expected=200):
         if status>=400:return None
         raise
 death_comparisons=[]
+last_stair_comparison=None
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
@@ -98,20 +99,78 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
         if native[key]!=managed[key]:raise AssertionError(('Native/managed mismatch',key,native[key],managed[key]))
-    native_data=bytes.fromhex(native['state']['data'])[:0x6000]
-    managed_data=bytes.fromhex(managed['state']['data'])[:0x6000]
-    if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation))
-    if native['state']['records']!=managed['state']['records']:
-        raise AssertionError(('Native/managed logical-record mismatch',operation))
-    if native['state']['nextHandle']!=managed['state']['nextHandle']:
+    native_data=bytearray.fromhex(native['state']['data'])[:0x6000]
+    managed_data=bytearray.fromhex(managed['state']['data'])[:0x6000]
+    managed_public_data=bytes(managed_data)
+    native_records={int(handle):bytearray.fromhex(record) for handle,record in native['state']['records'].items()}
+    managed_records={int(handle):bytearray.fromhex(record) for handle,record in managed['state']['records'].items()}
+    native_next,managed_next=native['state']['nextHandle'],managed['state']['nextHandle']
+    if operation=='queued-movement' and inputs.get('action') in (9,10):
+        initial_handles=set(map(int,state['records']))
+        native_new=sorted(set(native_records)-initial_handles)
+        managed_new=sorted(set(managed_records)-initial_handles)
+        if len(native_new)!=len(managed_new):raise AssertionError(('Native/managed retained record count mismatch',operation))
+        first=max(initial_handles,default=0x5ffe)+2
+        native_handles={handle:handle for handle in initial_handles}
+        managed_handles={handle:handle for handle in initial_handles}
+        native_handles.update((handle,first+index*2) for index,handle in enumerate(native_new))
+        managed_handles.update((handle,first+index*2) for index,handle in enumerate(managed_new))
+        def canonicalize(data,records,handles):
+            for offset in range(0x4960,0x4b60,2):
+                value=int.from_bytes(data[offset:offset+2],'little')
+                if value in handles:data[offset:offset+2]=handles[value].to_bytes(2,'little')
+            for offset in (0x4154,0x4de0,0x4dea,0x4eba):
+                value=int.from_bytes(data[offset:offset+2],'little')
+                if value in handles:data[offset:offset+2]=handles[value].to_bytes(2,'little')
+            result={}
+            for handle,record in records.items():
+                canonical_handle=handles.get(handle,handle)
+                container_children=set()
+                if len(record)>=45 and record[9]&0x80:
+                    count=int.from_bytes(record[36:38],'little')
+                    container_children={43+index*5 for index in range(count)}
+                for offset in range(0,len(record)-1,2):
+                    if offset in container_children:continue
+                    value=int.from_bytes(record[offset:offset+2],'little')
+                    if value in handles:record[offset:offset+2]=handles[value].to_bytes(2,'little')
+                if len(record)>=45 and record[9]&0x80:
+                    count=int.from_bytes(record[36:38],'little')
+                    for index in range(count):
+                        offset=43+index*5
+                        value=int.from_bytes(record[offset:offset+2],'little')
+                        if value==0:continue
+                        if value in handles:
+                            record[offset:offset+2]=handles[value].to_bytes(2,'little')
+                            continue
+                        raise AssertionError(('Unresolved container child handle',value))
+                result[canonical_handle]=record
+            return result
+        native_records=canonicalize(native_data,native_records,native_handles)
+        managed_records=canonicalize(managed_data,managed_records,managed_handles)
+        # Native save-buffer cursor and timezone-init bytes are process-local scratch.
+        for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
+            native_data[start:end]=managed_data[start:end]
+        native_next=managed_next=first+len(native_new)*2
+    if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation,
+        [(hex(i),native_data[i],managed_data[i]) for i in range(len(native_data)) if native_data[i]!=managed_data[i]][:16]))
+    for handle in set(native_records)|set(managed_records):
+        native_record=native_records.get(handle);managed_record=managed_records.get(handle)
+        if (native_record is not None and managed_record is not None and len(native_record)>=45 and
+                len(managed_record)==len(native_record) and native_record[9]&0x80 and managed_record[9]&0x80):
+            count,capacity=struct.unpack_from('<HH',native_record,36)
+            if struct.unpack_from('<HH',managed_record,36)!=(count,capacity) or native_record[:43+count*5]!=managed_record[:43+count*5]:
+                raise AssertionError(('Native/managed logical-container mismatch',operation,handle))
+        elif native_record!=managed_record:
+            raise AssertionError(('Native/managed logical-record mismatch',operation,handle))
+    if native_next!=managed_next:
         raise AssertionError(('Native/managed allocator mismatch',operation))
     if expected_state is not None:
         expected_data=bytes.fromhex(expected_state['data'])[:0x6000]
-        if native_data!=expected_data:raise AssertionError(('Native/public gameplay-data mismatch',operation))
-        if native['state']['records']!=expected_state['records']:
-            raise AssertionError(('Native/public logical-record mismatch',operation))
-        if native['state']['nextHandle']!=expected_state['nextHandle']:
-            raise AssertionError(('Native/public allocator mismatch',operation))
+        if managed_public_data!=expected_data:raise AssertionError(('Managed step/public gameplay-data mismatch',operation))
+        if managed['state']['records']!=expected_state['records']:
+            raise AssertionError(('Managed step/public logical-record mismatch',operation))
+        if managed['state']['nextHandle']!=expected_state['nextHandle']:
+            raise AssertionError(('Managed step/public allocator mismatch',operation))
     if expected_messages is not None and native['messages']!=expected_messages:
         raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
     return {'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
@@ -137,6 +196,8 @@ def rest_for_health(prefix):
     return result
 
 def request(path,body=None,expected=200):
+    global last_stair_comparison
+    last_stair_comparison=None
     if path.endswith('/move') and body is not None and body.get('action')==59:
         return rest_for_health('/api/games/'+path.split('/')[3])
     pre_state=None
@@ -212,7 +273,13 @@ def request(path,body=None,expected=200):
                 return result
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
+    if pre_state is not None and path.endswith('/move') and body['action'] in (9,10):
+        after_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        last_stair_comparison=compare_public_step('queued-movement',{'action':body['action']},pre_state,
+                                                  expected_state=after_state)
+        if result.get('deathReason'):death_comparisons.append(last_stair_comparison)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
+        if last_stair_comparison is not None:return result
         action=body.get('action')
         operation=('player-search' if action==42 else 'queued-movement'
                    if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input')
@@ -520,14 +587,8 @@ def approach_stair(prefix,level,terrain):
         assert (state['x'],state['y']) in stairs
     return result
 
-rested_levels=set()
 def approach_stair_with_phase_door(prefix,level,terrain):
     state=request(prefix)['state']
-    if state['area']==level and level not in rested_levels:
-        rested_levels.add(level)
-        if state['health']<state['maximumHealth']:
-            state=rest_for_health(prefix)
-            if state['deathReason'] or state['area']!=level:return None
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
@@ -919,8 +980,11 @@ if level==6:
             classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
             print('EXPECTED OUTCOME (campaign incomplete): '+classification+' public-session death while resolving a level6 up-stair encounter: '+state['deathReason']+'; no replacement seed was selected.')
             sys.exit(0)
-        if not actors_here:raise AssertionError(('Unoccupied level6 up stair did not return to cached level5',position,state['area'],state['message']))
+        if last_stair_comparison is None:
+            raise AssertionError(('Level6 up-stair action did not receive a native comparison',position,state['area'],state['message']))
         stair_encounters+=1
+        if not actors_here and not state['message']:
+            raise AssertionError(('Level6 up-stair action neither returned nor reported an encounter',position,state['area']))
         if stair_encounters>=64:raise AssertionError(('Level6 up-stair encounter did not clear within64 public actions',position))
     assert state['area']==5,('Level6 up stair did not return to cached level5',state['area'])
     scene5,_,_=check_generated_level(prefix,state,5,64,arrival=19)

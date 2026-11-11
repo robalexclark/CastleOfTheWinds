@@ -51,7 +51,7 @@ internal static class TurnStepDriver
         ushort next = state.GetProperty("nextHandle").GetUInt16();
         if ((next & 1) != 0 || next < records.Keys.Select(h => (int)h + 2).DefaultIfEmpty(0x6000).Max())
             throw new InvalidDataException("Next handle must be aligned and above retained records.");
-        var (memoryCaches, diskCaches) = ReadStepCaches(state);
+        var (memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken) = ReadStepCaches(state);
         var draws = new List<object>();
         var evidenceReads = new List<string>();
         var previousEvidenceTrace = RecoveryEvidenceAccess.Trace;
@@ -140,7 +140,7 @@ internal static class TurnStepDriver
                 ushort action = input.GetProperty("action").GetUInt16();
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
-                session.RestoreStepCachePayloads(memoryCaches, diskCaches);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 try
@@ -193,7 +193,7 @@ internal static class TurnStepDriver
                 if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
                 messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
             });
-            levels.RestoreStepCachePayloads(memoryCaches, diskCaches);
+            levels.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;
             ushort nativeResult = 0;
@@ -285,15 +285,17 @@ internal static class TurnStepDriver
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
-    static (Dictionary<byte, byte[]> Memory, Dictionary<ushort, byte[]> Disk) ReadStepCaches(JsonElement state)
+    static (Dictionary<byte, byte[]> Memory, Dictionary<ushort, byte[]> Disk, ushort NextCacheHandle, ushort NextDiskCacheToken) ReadStepCaches(JsonElement state)
     {
         var memory = new Dictionary<byte, byte[]>(); var disk = new Dictionary<ushort, byte[]>();
-        if (!state.TryGetProperty("levelCaches", out var caches)) return (memory, disk);
+        if (!state.TryGetProperty("levelCaches", out var caches)) return (memory, disk, 0x4000, 1);
         foreach (var pair in caches.GetProperty("memory").EnumerateObject())
             memory.Add(byte.Parse(pair.Name), Convert.FromHexString(pair.Value.GetString()!));
         foreach (var pair in caches.GetProperty("disk").EnumerateObject())
             disk.Add(ushort.Parse(pair.Name), Convert.FromHexString(pair.Value.GetString()!));
-        return (memory, disk);
+        ushort nextMemory = caches.TryGetProperty("nextCacheHandle", out var nextMemoryValue) ? nextMemoryValue.GetUInt16() : (ushort)0x4000;
+        ushort nextDisk = caches.TryGetProperty("nextDiskCacheToken", out var nextDiskValue) ? nextDiskValue.GetUInt16() : (ushort)1;
+        return (memory, disk, nextMemory, nextDisk);
     }
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
