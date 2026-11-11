@@ -127,7 +127,7 @@
         "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "430965a4",
+      "lastVerifiedCommit": "ae0bebcb",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -206,7 +206,8 @@
       ],
       "notes": [
         "2026-11-10 harness gate checkpoint at 430965a4: Release build, managed all suite, native turn driver, validator all, fresh-process public save restart, and clean published distribution passed. The clean-start reservation remains validated once at 12/12 prepared states and 96/96 actions; this checkpoint did not rerun it. The unresolved native scheduler operation and combinations listed above remain open.",
-        "2026-11-10 checkpoint at 139ddf45: Release build passed with 0 warnings/errors; managed all passed 232 groups in 209.481s; standalone native driver passed 176 tests in 201.640s with the already-consumed reservation skipped; recovery all passed in 426.159s under the 593.94s budget, including fresh-process dungeon and Part One story saves and clean distribution. The frozen clean-start reservation remains 12/12 states and 96/96 actions, zero mismatches, one expected-unreachable map classified and compared; its 16 historical attempts were unchanged and it was not replayed. A public visible-UI route entered area 2 from town, reached area 3 via the down-stair control, and entered the next floor with 9/12 health; this is early unseeded progress, not campaign completion or native differential evidence."
+        "2026-11-10 checkpoint at 139ddf45: Release build passed with 0 warnings/errors; managed all passed 232 groups in 209.481s; standalone native driver passed 176 tests in 201.640s with the already-consumed reservation skipped; recovery all passed in 426.159s under the 593.94s budget, including fresh-process dungeon and Part One story saves and clean distribution. The frozen clean-start reservation remains 12/12 states and 96/96 actions, zero mismatches, one expected-unreachable map classified and compared; its 16 historical attempts were unchanged and it was not replayed. A public visible-UI route entered area 2 from town, reached area 3 via the down-stair control, and entered the next floor with 9/12 health; this is early unseeded progress, not campaign completion or native differential evidence.",
+        "2026-11-11 public campaign continuation confirmed an unvalidated composite cast/death: refreshing Shield during the parchment-return route at area3 position(8,6) yielded due Giant Rat and Goblin callbacks that killed the character during the cast. No native replay was made. The exact missing operation is 10a8:01e0 case5 -> 10a8:0e90 cast-frame continuation interleaved with 1058:0bb0 scheduler callback ordering; do not treat this route attempt as parity evidence."
       ]
     },
     {
