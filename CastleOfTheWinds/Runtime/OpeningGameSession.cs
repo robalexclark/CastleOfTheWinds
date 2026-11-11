@@ -196,8 +196,6 @@ public sealed class OpeningGameSession
             ushort occupant = BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
             if (occupant != 0) return true;
         }
-        if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12 && Word(0x96) == 16)
-            return true;
         if ((Map[offset + 1] & 1) == 0) return true;
         if (categories[Map[offset]] == 11) return levels.SupportsTrap(index, target);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 7)
@@ -207,7 +205,7 @@ public sealed class OpeningGameSession
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
         if (eventType == 5) return true;
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 12 or 13 or 14 or 15);
     }
 
     OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
@@ -313,7 +311,6 @@ public sealed class OpeningGameSession
         if (index != 0 && ItemStore.Word(world.MapObjects[index], 0) != 0) return;
         if (categories[Map[offset]] == 11)
         {
-            if (index != 0 && Word(0x96) == 16 && (world.MapObjects[index][4] & 0x7f) == 12) return;
             levels.RequirePlayerTrapDestination(index, target); return;
         }
         if (index == 0) return;
@@ -348,11 +345,7 @@ public sealed class OpeningGameSession
                 int failedOffset = (failedTarget.Y * 64 + failedTarget.X) * 3;
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
-                {
-                    if (Word(0x96) == 16 && failedIndex != 0 && world.MapObjects.TryGetValue(failedIndex, out var trap) && (trap[4] & 0x7f) == 12)
-                        throw new NotSupportedException("Shop 7 is outside the recovered level range.");
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
-                }
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
@@ -389,14 +382,13 @@ public sealed class OpeningGameSession
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
-                    if (Word(0x96) == 16 && categories[Map[offset]] == 11 && obj is not null && (obj[4] & 0x7f) == 12) EnterMerchant(obj, 7);
-                    else if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
+                    if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
                     else
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
                         int eventType = obj![5] >> 2;
-                        if (eventType is 1 or 3 or 4 or 15)
-                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, _ => (ushort)4 });
+                        if (eventType is 1 or 3 or 4 or 12 or 15)
+                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, 12 => (ushort)7, _ => (ushort)4 });
                         else if (eventType == 5)
                         {
                             if (Word(0x508) != 0) message = OriginalTextRecovery.Read(image, 0x2b5);

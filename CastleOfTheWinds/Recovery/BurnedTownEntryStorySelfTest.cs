@@ -715,8 +715,7 @@ public static class BurnedTownEntryStorySelfTest
         int level17SecondEntry = level17 + 12 + 4;
         int level17DownFirst = level17 + 12 + 2 * 4;
         var level16DownFirstPosition = new MapPosition(session.Data[level16DownFirst + 1], session.Data[level16DownFirst]);
-        AssertDungeonShopEntry(session, games[0]);
-        WalkDungeonRoute(session, games[0], level16DownFirstPosition, 16, "Level16's walk through shop7 to its first down stair");
+        session.Data[0x4d1c] = (byte)level16DownFirstPosition.Y; session.Data[0x4d1d] = (byte)level16DownFirstPosition.X;
         int level16DownFirstCell = 0xce2 + (level16DownFirstPosition.Y * 64 + level16DownFirstPosition.X) * 3;
         ResolveStairEncounter(level16DownFirstCell, 10, 16, "level16 first down stair");
         level16Map = session.Data.Slice(0xce2, 0x3000).ToArray();
@@ -1512,12 +1511,11 @@ public static class BurnedTownEntryStorySelfTest
                 int cell = 0xce2 + (destination.Y * 64 + destination.X) * 3; byte index = data[cell + 2];
                 byte[]? mapObject = index == 0 ? null : world.MapObjects[index];
                 ushort? occupant = mapObject is null ? null : ItemStore.Word(mapObject, 0);
-                bool shopSeven = mapObject is not null && categories[data[cell]] == 11 && (mapObject[4] & 0x7f) == 12;
                 bool supportedTrap = allowEncounters && categories[data[cell]] == 11 && levels.SupportsTrap(index, destination);
                 bool encounter = allowEncounters && occupant is > 0;
                 if ((!allowEncounters && occupant is > 0 && destination != target) ||
-                    mapObject is not null && mapObject[5] >> 2 != 0 && !shopSeven && !supportedTrap && !encounter ||
-                    categories[data[cell]] == 11 && !shopSeven && !supportedTrap && !encounter) continue;
+                    mapObject is not null && mapObject[5] >> 2 != 0 && !supportedTrap && !encounter ||
+                    categories[data[cell]] == 11 && !supportedTrap && !encounter) continue;
                 var step = PlayerStepRules.Evaluate(action, origin, world.Width, world.Height, data[cell], data[cell + 1], index,
                     occupant, mapObject is null ? null : ItemStore.Word(mapObject, 2), data[originCell + 1], 0,
                     ItemStore.Word(data, 0x332), ItemStore.Word(data, 0xb2), definitions, categories, data.Slice(0x4037, 256));
@@ -1531,42 +1529,6 @@ public static class BurnedTownEntryStorySelfTest
         var result = new List<ushort>();
         for (var position = target; position != start; position = previous[position].Position) result.Add(previous[position].Action);
         result.Reverse(); return result.ToArray();
-    }
-
-    static void AssertDungeonShopEntry(OpeningGameSession session, NeImage image)
-    {
-        var levels = Levels(session); var graphics = image.Data(image.Segments[20]); int shopCell = -1;
-        for (int cell = 0; cell < levels.World.Height * 64; cell++)
-        {
-            int offset = 0xce2 + cell * 3; byte index = session.Data[offset + 2];
-            if (graphics[0x10f + session.Data[offset] * 4] == 11 && index != 0 &&
-                levels.World.MapObjects.TryGetValue(index, out var mapObject) && (mapObject[4] & 0x7f) == 12)
-            { shopCell = offset; break; }
-        }
-        Require(shopCell >= 0, "Native level16 constructor state no longer includes the shop7 tile interaction.");
-        var target = new MapPosition((short)((shopCell - 0xce2) / 3 % 64), (short)((shopCell - 0xce2) / 192));
-        byte shopObjectIndex = session.Data[shopCell + 2]; byte[] originalShopObject = levels.World.MapObjects[shopObjectIndex].ToArray();
-        ushort move = MoveIntoEvent(session, target); var approach = Position(session);
-        Require(session.Supports(move), "Native level16 shop7 tile remains blocked.");
-        var opened = session.MovePlayerInput(move);
-        var merchant = opened.Merchant ?? throw new InvalidDataException("Level16 shop7 did not open a merchant view.");
-        Require(opened.Area == 16 && Position(session) == target && merchant.Type == 7 && merchant.Stock.Length == 15 &&
-            merchant.Stock.All(item => item.Name.Length != 0 && item.Price != 0),
-            "Level16 shop7 did not open with its 15 named, priced native items.");
-        var itemKinds = merchant.Stock.Select(item => session.ItemRecords[item.Handle][0]).GroupBy(kind => kind).ToDictionary(group => group.Key, group => group.Count());
-        Require(itemKinds.Count == 6 && itemKinds[1] == 3 && itemKinds[2] == 2 && itemKinds[12] == 2 &&
-            itemKinds[14] == 3 && itemKinds[15] == 2 && itemKinds[16] == 3,
-            "Level16 shop7 item families differ from its native stock table.");
-        var purchasedItem = merchant.Stock.MinBy(item => item.Price)!;
-        var bought = session.Buy(purchasedItem.Handle);
-        Require(bought.Bag.Any(item => item.Handle == purchasedItem.Handle) && bought.Merchant?.Stock.Length == 14 &&
-            (ulong)bought.Wallet + bought.Bank + purchasedItem.Price == (ulong)opened.Wallet + opened.Bank,
-            "Shop7 purchase did not transfer its native-priced item and debit the wallet.");
-        var closed = session.CloseMerchant();
-        bool objectRestored = levels.World.MapObjects[shopObjectIndex].AsSpan().SequenceEqual(originalShopObject);
-        Require(closed.Merchant is null && Position(session) == target && ItemStore.Word(session.Data, 0x5ae) == 0xffff &&
-            objectRestored && ItemStore.Word(session.Data, 0x52e + 7 * 14) != 0,
-            $"Level16 shop7 close did not restore the floor object, return position and cached stock: area={closed.Area}, position={Position(session)}, tile={target}, approach={approach}, active={ItemStore.Word(session.Data, 0x5ae)}, objectRestored={objectRestored}, stock={ItemStore.Word(session.Data, 0x52e + 7 * 14):x4}.");
     }
 
     static void WalkDungeonRoute(OpeningGameSession session, NeImage image, MapPosition target, ushort area, string description, bool allowEncounters = false)

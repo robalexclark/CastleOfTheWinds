@@ -6895,7 +6895,10 @@
         "Game/PlayerMovementRules.cs",
         "Runtime/LevelWorld.cs",
         "analysis/recovery/episode-1-level11-type12-gas-trap-regression.json",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c",
+        "evidence/ghidra/episode-1-opening-events/1088_06a0-FUN_1088_06a0.c",
+        "evidence/ghidra/episode-1-opening-events/1088_0704-FUN_1088_0704.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -6907,7 +6910,7 @@
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [],
       "notes": [
-        "Native 1040:0000 commits movement, schedules its elapsed cost through 10a0:11f8/1040:11ae, then dispatches the destination tile event. A type-12 category-11 object on Level11 is a gas trap; its queued sleep duration dispatches after the movement turn. The Level16 shop special case remains tied to the existing recovered shop route."
+        "Native 1040:0000 commits movement, schedules elapsed cost through 10a0:11f8/1040:11ae, then dispatches the destination tile event. Native 1088:0b70 dispatches category-11 tiles by the trap type in object byte4 (case0x12 emits gas and queues action0x39 for600 units at every level); non-category-11 tile events dispatch object byte5>>2, where case0x12 calls 1088:06a0 and opens Shop7. Supports and movement now preserve that distinction without a level predicate. The differential regression compares the same category-11 trap at areas11 and16. The former Level16 story test incorrectly selected byte4 type12 as a shop and claimed an unsupported interior shop route; it now starts from the recorded near-stair position and tests the stair transition."
       ]
     }
   ]

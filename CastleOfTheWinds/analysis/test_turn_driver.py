@@ -464,7 +464,7 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
-    def test_level_eleven_type_twelve_gas_trap_is_not_shop_seven(self):
+    def test_category_eleven_type_twelve_dispatch_is_level_independent(self):
         case = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())
         state = case['state']
         data = bytes.fromhex(state['data'])
@@ -477,10 +477,16 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotEqual(trap_index, 0)
         trap_handle = struct.unpack_from('<H', data, 0x4960 + trap_index * 2)[0]
         self.assertEqual(bytes.fromhex(state['records'][str(trap_handle)])[4] & 0x7f, 12)
-        native, _ = self.compare(dict(operation='queued-movement', input={'action': case['action']}, state=state),
-                                 logical_heap_handles=True, split_multiline_messages=True)
-        self.assertEqual(len(native['randomDraws']), 39)
-        self.assertEqual(native['messages'][:2], case['expected'])
+        for area in (11, 16):
+            area_state = dict(state)
+            if area != 11:
+                area_data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', area_data, 0x96, area)
+                area_state['data'] = area_data.hex()
+            native, _ = self.compare(dict(operation='queued-movement', input={'action': case['action']}, state=area_state),
+                                     logical_heap_handles=True, split_multiline_messages=True)
+            self.assertEqual(len(native['randomDraws']), 39)
+            self.assertEqual(native['messages'][:2], case['expected'])
 
     def test_reserved_clean_start_floor_turns_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
