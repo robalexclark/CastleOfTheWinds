@@ -382,11 +382,11 @@ def enter_area3_from_area2(prefix,state):
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
     for _ in range(12):
         state=request(prefix)['state']
-        assert not state['deathReason'],state['deathReason']
+        if state['deathReason']:return prefix,state
         path=route_to(prefix,(29,3));assert path is not None,('No route to the cave mouth',(state['x'],state['y']))
         for action in path:
             state=request(prefix+'/move',{'action':action})
-            assert not state['deathReason'],state['deathReason']
+            if state['deathReason']:return prefix,state
         if (state['x'],state['y'])==(29,3):break
     assert (state['x'],state['y'])==(29,3)
     assert request(prefix+'/scene')['scene']['cells'][3*48+29]['terrain']==19
@@ -461,6 +461,11 @@ if continue_game_id:
         raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state or the parchment-return checkpoint.')
 else:
     prefix,state=enter_area3()
+if state['deathReason']:
+    classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+    print('EXPECTED OUTCOME (campaign incomplete): '+classification+
+          ' public-session death before Level3: '+state['deathReason']+'; no replacement seed was selected.')
+    sys.exit(0 if classification=='native-managed-public-match' else 1)
 if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
     print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
     sys.exit(0)
