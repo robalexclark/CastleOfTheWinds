@@ -465,6 +465,9 @@ def enter_area3_from_area2(prefix,state):
     assert (state['x'],state['y'])==(29,3)
     assert request(prefix+'/scene')['scene']['cells'][3*48+29]['terrain']==19
     assert request(prefix+'/move',{'action':9})['message']=='No stairs up here'
+    if os.environ.get('COTW_PRECAST_SHIELD')=='1':
+        if starting_spell!=5:raise ValueError('COTW_PRECAST_SHIELD requires COTW_STARTING_SPELL=5')
+        state=cast_shield(prefix)
     state=request(prefix+'/move',{'action':10})
     assert state['area']==3,state['area']
     return prefix,state
@@ -474,9 +477,6 @@ def enter_area3():
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
     http_request('/__dev/games/'+created['id']+'/step-state')
-    if os.environ.get('COTW_PRECAST_SHIELD')=='1':
-        if starting_spell!=5:raise ValueError('COTW_PRECAST_SHIELD requires COTW_STARTING_SPELL=5')
-        state=cast_shield(prefix)
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
