@@ -415,6 +415,19 @@ app.MapPost("/api/games/{id:guid}/merchant/close", (Guid id) =>
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/church/service", (Guid id, GameChurchService request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.UseChurchService(request.Id)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/church/close", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CloseChurch()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/equipment/equip", (Guid id, GamePurchase request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -527,6 +540,7 @@ return 0;
 public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0, int Difficulty = 0);
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
+public sealed record GameChurchService(ushort Id);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
 public sealed record GamePurchase(ushort Handle, ushort? Slot = null);

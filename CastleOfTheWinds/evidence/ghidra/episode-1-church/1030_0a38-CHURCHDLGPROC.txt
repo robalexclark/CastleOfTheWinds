@@ -1,0 +1,537 @@
+// Ghidra 12.1.4 analysis of supplied CASTLE1.EXE (SHA256 e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0).
+// Ghidra-generated pseudocode and assembly; not original source.
+// Procedure: 1030:0a38 CHURCHDLGPROC, reached from DialogBox resource 0x0136 at 1088:059c.
+FUNCTION CHURCHDLGPROC 1030:0a38 [[1030:0a38, 1030:0be0] [1030:0be2, 1030:0c02] [1030:0c1c, 1030:0c9c] [1030:0c9e, 1030:0cc0] [1030:0cc2, 1030:0d00] [1030:0d02, 1030:0d5a] [1030:0d5c, 1030:0e15]]
+
+undefined2 __stdcall16far
+CHURCHDLGPROC(undefined2 param_1,undefined2 param_2,int param_3,int param_4,undefined2 param_5)
+
+{
+  int iVar1;
+  uint uVar2;
+  uint uVar3;
+  int in_DX;
+  uint uVar4;
+  undefined2 unaff_CS;
+  undefined2 uVar5;
+  undefined4 uVar6;
+  undefined2 uVar7;
+  undefined2 uVar8;
+  int local_10;
+  int local_e;
+  undefined2 local_c;
+  undefined2 local_a;
+  uint local_8;
+  uint local_6;
+  
+  if (param_4 == 0x110) {
+    if (DAT_10f8_4cfc == DAT_10f8_4cfe) {
+      GETDLGITEM(unaff_CS,0xcc);
+      ENABLEWINDOW(0x2cf0,0);
+      GETDLGITEM(0x2cf0,0xcd);
+      ENABLEWINDOW(0x2cf0,0);
+      GETDLGITEM(0x2cf0,0xce);
+      ENABLEWINDOW(0x2cf0,0);
+      GETDLGITEM(0x2cf0,0xcf);
+      ENABLEWINDOW(0x2cf0,0);
+      CHECKRADIOBUTTON(0x2cf0,0xd0,0xd7,0xcc);
+      DAT_10f8_0cc2 = 0xd0;
+    }
+    else {
+      CHECKRADIOBUTTON(unaff_CS,0xcc,0xd7,0xcc);
+      DAT_10f8_0cc2 = 0xcc;
+    }
+    if ((-1 < DAT_10f8_4cf0) && (-1 < DAT_10f8_4cf4)) {
+      GETDLGITEM(0x2cf0,0xd3);
+      ENABLEWINDOW(0x2cf0,0);
+    }
+    if ((-1 < DAT_10f8_4cf1) && (-1 < DAT_10f8_4cf5)) {
+      GETDLGITEM(0x2cf0,0xd4);
+      ENABLEWINDOW(0x2cf0,0);
+    }
+    if ((-1 < DAT_10f8_4cf2) && (-1 < DAT_10f8_4cf6)) {
+      GETDLGITEM(0x2cf0,0xd5);
+      ENABLEWINDOW(0x2cf0,0);
+    }
+    if ((-1 < DAT_10f8_4cf3) && (-1 < DAT_10f8_4cf7)) {
+      GETDLGITEM(0x2cf0,0xd6);
+      ENABLEWINDOW(0x2cf0,0);
+    }
+    if (DAT_10f8_4d2a == 0) {
+      GETDLGITEM(0x2cf0,0xd7);
+      ENABLEWINDOW(0x2cf0,0);
+    }
+    iVar1 = FUN_1080_05b8(0x20,DAT_10f8_0504);
+    if (iVar1 != 0) {
+      return 1;
+    }
+    iVar1 = FUN_1080_05b8(0x20,DAT_10f8_0506);
+    if (iVar1 != 0) {
+      return 1;
+    }
+    GETDLGITEM(0x1080,0xd1);
+    ENABLEWINDOW(0x2cf0,0);
+    return 1;
+  }
+  if (param_4 != 0x111) {
+    return 0;
+  }
+  if (param_3 == 2) {
+    ENDDIALOG(unaff_CS,0);
+    return 1;
+  }
+  if (param_3 != 0xaf) {
+    if (param_3 - 0xafU < 0x1d) {
+      return 0;
+    }
+    if (param_3 - 0xccU < 0xc) {
+      CHECKRADIOBUTTON(unaff_CS,param_3,0xd7,0xcc);
+      DAT_10f8_0cc2 = param_3;
+      return 1;
+    }
+    return 0;
+  }
+  switch(DAT_10f8_0cc2) {
+  case 0xcc:
+    local_8 = 500;
+    local_10 = 100;
+    local_e = 0x14;
+    local_c = 8;
+    break;
+  case 0xcd:
+    local_8 = 900;
+    local_10 = 100;
+    local_e = 0x28;
+    local_c = 0x10;
+    break;
+  case 0xce:
+    local_8 = 0x578;
+    local_10 = 100;
+    local_e = 0x3c;
+    local_c = 0x18;
+    break;
+  case 0xcf:
+    local_8 = 0x9c4;
+    local_10 = 100;
+    local_e = 100;
+    local_c = 0x20;
+    break;
+  case 0xd0:
+    local_8 = 0x9c4;
+    local_6 = 0;
+    local_10 = 0x69;
+    local_e = 0x11;
+    goto switchD_1030_0bfe_default;
+  case 0xd1:
+    local_8 = 0x708;
+    local_10 = 0x78;
+    goto LAB_1030_0cab;
+  case 0xd2:
+    local_8 = 1000;
+    local_10 = 0x7e;
+LAB_1030_0cab:
+    local_6 = 0;
+    local_e = 0;
+    goto switchD_1030_0bfe_default;
+  case 0xd3:
+  case 0xd4:
+  case 0xd5:
+  case 0xd6:
+    if (*(char *)(DAT_10f8_0cc2 + 0x4c1d) == '\0') {
+      uVar6 = FUN_1058_1d72(4,0x2c1,0x3ff,param_5);
+      in_DX = (int)((ulong)uVar6 >> 0x10);
+      if ((int)uVar6 == 7) {
+        return 1;
+      }
+    }
+    local_8 = 3000;
+    local_6 = 0;
+    local_10 = DAT_10f8_0cc2 + -0x65;
+    local_e = 1;
+    goto switchD_1030_0bfe_default;
+  case 0xd7:
+    local_8 = 3000;
+    local_10 = 10;
+    local_e = -DAT_10f8_4d2a;
+    local_c = 5;
+    break;
+  default:
+    goto switchD_1030_0bfe_default;
+  }
+  local_6 = 0;
+  local_a = 0;
+switchD_1030_0bfe_default:
+  uVar2 = FUN_1058_16b6();
+  iVar1 = in_DX;
+  uVar3 = FUN_1058_16e4();
+  uVar7 = DAT_10f8_3d66;
+  uVar4 = iVar1 + in_DX + (uint)CARRY2(uVar3,uVar2);
+  if ((local_6 < uVar4) || ((local_6 <= uVar4 && (local_8 <= uVar3 + uVar2)))) {
+    FUN_1058_176a(local_8,local_6);
+    uVar5 = 0x1080;
+    FUN_1080_070a(0,0,local_c,local_a,local_e,local_10);
+    if ((0xd2 < DAT_10f8_0cc2) && (DAT_10f8_0cc2 < 0xd8)) {
+      GETDLGITEM(0x1080,DAT_10f8_0cc2);
+      uVar5 = 0x2cf0;
+      ENABLEWINDOW(0x2cf0,0);
+    }
+  }
+  else {
+    uVar5 = 0x1058;
+    FUN_1058_1d72(0x30,0x2c1,599,param_5);
+    uVar7 = DAT_10f8_3d66;
+  }
+  DAT_10f8_3d66 = uVar7;
+  uVar8 = param_5;
+  SENDDLGITEMMESSAGE(uVar5,1,0,0,0x404,0xaf);
+  uVar7 = param_5;
+  SENDDLGITEMMESSAGE(0x2cf0,1,0,1,0x404,2);
+  uVar5 = GETDLGITEM(0x2cf0,2);
+  SETFOCUS(0x2cf0,uVar5,param_5,uVar7,uVar8);
+  return 1;
+}
+
+
+1030:0a38 PUSH DS
+1030:0a39 POP AX
+1030:0a3a NOP
+1030:0a3b INC BP
+1030:0a3c PUSH BP
+1030:0a3d MOV BP,SP
+1030:0a3f PUSH DS
+1030:0a40 MOV AX,DS
+1030:0a42 SUB SP,0x12
+1030:0a45 PUSH DI
+1030:0a46 PUSH SI
+1030:0a47 MOV AX,word ptr [BP + 0xc]
+1030:0a4a SUB AX,0x110
+1030:0a4d JZ 0x1030:0a5a
+1030:0a4f DEC AX
+1030:0a50 JNZ 0x1030:0a55
+1030:0a52 JMP 0x1030:0bc0
+1030:0a55 SUB AX,AX
+1030:0a57 JMP 0x1030:0e0a
+1030:0a5a MOV AX,[0x4cfe]
+1030:0a5d CMP word ptr [0x4cfc],AX
+1030:0a61 JNZ 0x1030:0acc
+1030:0a63 MOV SI,word ptr [BP + 0xe]
+1030:0a66 PUSH SI
+1030:0a67 MOV AX,0xcc
+1030:0a6a PUSH AX
+1030:0a6b CALLF 0x2cf0:0208
+1030:0a70 PUSH AX
+1030:0a71 SUB AX,AX
+1030:0a73 PUSH AX
+1030:0a74 CALLF 0x2cf0:018c
+1030:0a79 PUSH SI
+1030:0a7a MOV AX,0xcd
+1030:0a7d PUSH AX
+1030:0a7e CALLF 0x2cf0:0208
+1030:0a83 PUSH AX
+1030:0a84 SUB AX,AX
+1030:0a86 PUSH AX
+1030:0a87 CALLF 0x2cf0:018c
+1030:0a8c PUSH SI
+1030:0a8d MOV AX,0xce
+1030:0a90 PUSH AX
+1030:0a91 CALLF 0x2cf0:0208
+1030:0a96 PUSH AX
+1030:0a97 SUB AX,AX
+1030:0a99 PUSH AX
+1030:0a9a CALLF 0x2cf0:018c
+1030:0a9f PUSH SI
+1030:0aa0 MOV AX,0xcf
+1030:0aa3 PUSH AX
+1030:0aa4 CALLF 0x2cf0:0208
+1030:0aa9 PUSH AX
+1030:0aaa SUB AX,AX
+1030:0aac PUSH AX
+1030:0aad CALLF 0x2cf0:018c
+1030:0ab2 PUSH SI
+1030:0ab3 MOV AX,0xcc
+1030:0ab6 PUSH AX
+1030:0ab7 MOV AX,0xd7
+1030:0aba PUSH AX
+1030:0abb MOV AX,0xd0
+1030:0abe PUSH AX
+1030:0abf CALLF 0x2cf0:0214
+1030:0ac4 MOV word ptr [0xcc2],0xd0
+1030:0aca JMP 0x1030:0ae4
+1030:0acc MOV SI,word ptr [BP + 0xe]
+1030:0acf PUSH SI
+1030:0ad0 MOV AX,0xcc
+1030:0ad3 PUSH AX
+1030:0ad4 MOV CX,0xd7
+1030:0ad7 PUSH CX
+1030:0ad8 PUSH AX
+1030:0ad9 CALLF 0x2cf0:0214
+1030:0ade MOV word ptr [0xcc2],0xcc
+1030:0ae4 CMP byte ptr [0x4cf0],0x0
+1030:0ae9 JL 0x1030:0b05
+1030:0aeb CMP byte ptr [0x4cf4],0x0
+1030:0af0 JL 0x1030:0b05
+1030:0af2 PUSH SI
+1030:0af3 MOV AX,0xd3
+1030:0af6 PUSH AX
+1030:0af7 CALLF 0x2cf0:0208
+1030:0afc PUSH AX
+1030:0afd SUB AX,AX
+1030:0aff PUSH AX
+1030:0b00 CALLF 0x2cf0:018c
+1030:0b05 CMP byte ptr [0x4cf1],0x0
+1030:0b0a JL 0x1030:0b26
+1030:0b0c CMP byte ptr [0x4cf5],0x0
+1030:0b11 JL 0x1030:0b26
+1030:0b13 PUSH SI
+1030:0b14 MOV AX,0xd4
+1030:0b17 PUSH AX
+1030:0b18 CALLF 0x2cf0:0208
+1030:0b1d PUSH AX
+1030:0b1e SUB AX,AX
+1030:0b20 PUSH AX
+1030:0b21 CALLF 0x2cf0:018c
+1030:0b26 CMP byte ptr [0x4cf2],0x0
+1030:0b2b JL 0x1030:0b47
+1030:0b2d CMP byte ptr [0x4cf6],0x0
+1030:0b32 JL 0x1030:0b47
+1030:0b34 PUSH SI
+1030:0b35 MOV AX,0xd5
+1030:0b38 PUSH AX
+1030:0b39 CALLF 0x2cf0:0208
+1030:0b3e PUSH AX
+1030:0b3f SUB AX,AX
+1030:0b41 PUSH AX
+1030:0b42 CALLF 0x2cf0:018c
+1030:0b47 CMP byte ptr [0x4cf3],0x0
+1030:0b4c JL 0x1030:0b68
+1030:0b4e CMP byte ptr [0x4cf7],0x0
+1030:0b53 JL 0x1030:0b68
+1030:0b55 PUSH SI
+1030:0b56 MOV AX,0xd6
+1030:0b59 PUSH AX
+1030:0b5a CALLF 0x2cf0:0208
+1030:0b5f PUSH AX
+1030:0b60 SUB AX,AX
+1030:0b62 PUSH AX
+1030:0b63 CALLF 0x2cf0:018c
+1030:0b68 CMP word ptr [0x4d2a],0x0
+1030:0b6d JNZ 0x1030:0b82
+1030:0b6f PUSH SI
+1030:0b70 MOV AX,0xd7
+1030:0b73 PUSH AX
+1030:0b74 CALLF 0x2cf0:0208
+1030:0b79 PUSH AX
+1030:0b7a SUB AX,AX
+1030:0b7c PUSH AX
+1030:0b7d CALLF 0x2cf0:018c
+1030:0b82 PUSH word ptr [0x504]
+1030:0b86 MOV AX,0x20
+1030:0b89 PUSH AX
+1030:0b8a CALLF 0x1080:05b8
+1030:0b8f OR AX,AX
+1030:0b91 JZ 0x1030:0b96
+1030:0b93 JMP 0x1030:0e07
+1030:0b96 PUSH word ptr [0x506]
+1030:0b9a MOV AX,0x20
+1030:0b9d PUSH AX
+1030:0b9e CALLF 0x1080:05b8
+1030:0ba3 OR AX,AX
+1030:0ba5 JZ 0x1030:0baa
+1030:0ba7 JMP 0x1030:0e07
+1030:0baa PUSH SI
+1030:0bab MOV AX,0xd1
+1030:0bae PUSH AX
+1030:0baf CALLF 0x2cf0:0208
+1030:0bb4 PUSH AX
+1030:0bb5 SUB AX,AX
+1030:0bb7 PUSH AX
+1030:0bb8 CALLF 0x2cf0:018c
+1030:0bbd JMP 0x1030:0e07
+1030:0bc0 MOV SI,word ptr [BP + 0xa]
+1030:0bc3 MOV AX,SI
+1030:0bc5 DEC AX
+1030:0bc6 DEC AX
+1030:0bc7 JZ 0x1030:0be2
+1030:0bc9 SUB AX,0xad
+1030:0bcc JZ 0x1030:0bf0
+1030:0bce SUB AX,0x1d
+1030:0bd1 JNC 0x1030:0bd6
+1030:0bd3 JMP 0x1030:0a55
+1030:0bd6 SUB AX,0xb
+1030:0bd9 JA 0x1030:0bde
+1030:0bdb JMP 0x1030:0df2
+1030:0bde JMP 0x1030:0a55
+1030:0be2 PUSH word ptr [BP + 0xe]
+1030:0be5 SUB AX,AX
+1030:0be7 PUSH AX
+1030:0be8 CALLF 0x2cf0:0204
+1030:0bed JMP 0x1030:0e07
+1030:0bf0 MOV AX,[0xcc2]
+1030:0bf3 SUB AX,0xcc
+1030:0bf6 CMP AX,0xb
+1030:0bf9 JA 0x1030:0c1c
+1030:0bfb SHL AX,0x1
+1030:0bfd XCHG AX,BX
+1030:0bfe JMP word ptr CS:[BX + 0xc04]
+1030:0c1c MOV DI,word ptr [BP + -0xe]
+1030:0c1f JMP 0x1030:0d21
+1030:0c22 MOV word ptr [BP + -0x6],0x1f4
+1030:0c27 MOV word ptr [BP + -0x4],0x0
+1030:0c2c MOV DI,0x64
+1030:0c2f MOV word ptr [BP + -0xc],0x14
+1030:0c34 MOV word ptr [BP + -0xa],0x8
+1030:0c39 JMP 0x1030:0d1c
+1030:0c3c MOV word ptr [BP + -0x6],0x384
+1030:0c41 MOV word ptr [BP + -0x4],0x0
+1030:0c46 MOV DI,0x64
+1030:0c49 MOV word ptr [BP + -0xc],0x28
+1030:0c4e MOV word ptr [BP + -0xa],0x10
+1030:0c53 JMP 0x1030:0d1c
+1030:0c56 MOV word ptr [BP + -0x6],0x578
+1030:0c5b MOV word ptr [BP + -0x4],0x0
+1030:0c60 MOV DI,0x64
+1030:0c63 MOV word ptr [BP + -0xc],0x3c
+1030:0c68 MOV word ptr [BP + -0xa],0x18
+1030:0c6d JMP 0x1030:0d1c
+1030:0c70 MOV word ptr [BP + -0x6],0x9c4
+1030:0c75 MOV word ptr [BP + -0x4],0x0
+1030:0c7a MOV DI,0x64
+1030:0c7d MOV word ptr [BP + -0xc],DI
+1030:0c80 MOV word ptr [BP + -0xa],0x20
+1030:0c85 JMP 0x1030:0d1c
+1030:0c88 MOV word ptr [BP + -0x6],0x9c4
+1030:0c8d MOV word ptr [BP + -0x4],0x0
+1030:0c92 MOV DI,0x69
+1030:0c95 MOV word ptr [BP + -0xc],0x11
+1030:0c9a JMP 0x1030:0d21
+1030:0c9e MOV word ptr [BP + -0x6],0x708
+1030:0ca3 MOV word ptr [BP + -0x4],0x0
+1030:0ca8 MOV DI,0x78
+1030:0cab MOV word ptr [BP + -0xc],0x0
+1030:0cb0 JMP 0x1030:0d21
+1030:0cb2 MOV word ptr [BP + -0x6],0x3e8
+1030:0cb7 MOV word ptr [BP + -0x4],0x0
+1030:0cbc MOV DI,0x7e
+1030:0cbf JMP 0x1030:0cab
+1030:0cc2 MOV BX,word ptr [0xcc2]
+1030:0cc6 CMP byte ptr [BX + 0x4c1d],0x0
+1030:0ccb JNZ 0x1030:0ce9
+1030:0ccd PUSH word ptr [BP + 0xe]
+1030:0cd0 MOV AX,0x3ff
+1030:0cd3 PUSH AX
+1030:0cd4 MOV AX,0x2c1
+1030:0cd7 PUSH AX
+1030:0cd8 MOV AX,0x4
+1030:0cdb PUSH AX
+1030:0cdc CALLF 0x1058:1d72
+1030:0ce1 CMP AX,0x7
+1030:0ce4 JNZ 0x1030:0ce9
+1030:0ce6 JMP 0x1030:0e07
+1030:0ce9 MOV word ptr [BP + -0x6],0xbb8
+1030:0cee MOV word ptr [BP + -0x4],0x0
+1030:0cf3 MOV DI,word ptr [0xcc2]
+1030:0cf7 SUB DI,0x65
+1030:0cfa MOV word ptr [BP + -0xc],0x1
+1030:0cff JMP 0x1030:0d21
+1030:0d02 MOV word ptr [BP + -0x6],0xbb8
+1030:0d07 MOV word ptr [BP + -0x4],0x0
+1030:0d0c MOV DI,0xa
+1030:0d0f MOV AX,[0x4d2a]
+1030:0d12 NEG AX
+1030:0d14 MOV word ptr [BP + -0xc],AX
+1030:0d17 MOV word ptr [BP + -0xa],0x5
+1030:0d1c MOV word ptr [BP + -0x8],0x0
+1030:0d21 CALLF 0x1058:16b6
+1030:0d26 MOV SI,AX
+1030:0d28 MOV word ptr [BP + -0x12],SI
+1030:0d2b MOV word ptr [BP + -0x10],DX
+1030:0d2e CALLF 0x1058:16e4
+1030:0d33 ADD AX,word ptr [BP + -0x12]
+1030:0d36 ADC DX,word ptr [BP + -0x10]
+1030:0d39 CMP DX,word ptr [BP + -0x4]
+1030:0d3c JA 0x1030:0d5c
+1030:0d3e JC 0x1030:0d45
+1030:0d40 CMP AX,word ptr [BP + -0x6]
+1030:0d43 JNC 0x1030:0d5c
+1030:0d45 PUSH word ptr [BP + 0xe]
+1030:0d48 MOV AX,0x257
+1030:0d4b PUSH AX
+1030:0d4c MOV AX,0x2c1
+1030:0d4f PUSH AX
+1030:0d50 MOV AX,0x30
+1030:0d53 PUSH AX
+1030:0d54 CALLF 0x1058:1d72
+1030:0d59 JMP 0x1030:0dac
+1030:0d5c MOV word ptr [BP + -0xe],DI
+1030:0d5f MOV DI,word ptr [0x3d66]
+1030:0d63 PUSH word ptr [BP + -0x4]
+1030:0d66 PUSH word ptr [BP + -0x6]
+1030:0d69 CALLF 0x1058:176a
+1030:0d6e PUSH word ptr [BP + -0xe]
+1030:0d71 PUSH word ptr [BP + -0xc]
+1030:0d74 PUSH word ptr [BP + -0x8]
+1030:0d77 PUSH word ptr [BP + -0xa]
+1030:0d7a SUB AX,AX
+1030:0d7c PUSH AX
+1030:0d7d PUSH AX
+1030:0d7e CALLF 0x1080:070a
+1030:0d83 CMP word ptr [0xcc2],0xd3
+1030:0d89 JL 0x1030:0da8
+1030:0d8b CMP word ptr [0xcc2],0xd7
+1030:0d91 JG 0x1030:0da8
+1030:0d93 PUSH word ptr [BP + 0xe]
+1030:0d96 PUSH word ptr [0xcc2]
+1030:0d9a CALLF 0x2cf0:0208
+1030:0d9f PUSH AX
+1030:0da0 SUB AX,AX
+1030:0da2 PUSH AX
+1030:0da3 CALLF 0x2cf0:018c
+1030:0da8 MOV word ptr [0x3d66],DI
+1030:0dac PUSH word ptr [BP + 0xe]
+1030:0daf MOV AX,0xaf
+1030:0db2 PUSH AX
+1030:0db3 MOV AX,0x404
+1030:0db6 PUSH AX
+1030:0db7 SUB CX,CX
+1030:0db9 PUSH CX
+1030:0dba MOV CX,0x1
+1030:0dbd SUB DX,DX
+1030:0dbf PUSH DX
+1030:0dc0 PUSH CX
+1030:0dc1 CALLF 0x2cf0:021c
+1030:0dc6 PUSH word ptr [BP + 0xe]
+1030:0dc9 MOV AX,0x2
+1030:0dcc PUSH AX
+1030:0dcd MOV CX,0x404
+1030:0dd0 PUSH CX
+1030:0dd1 MOV CX,0x1
+1030:0dd4 PUSH CX
+1030:0dd5 SUB DX,DX
+1030:0dd7 PUSH DX
+1030:0dd8 PUSH CX
+1030:0dd9 CALLF 0x2cf0:021c
+1030:0dde PUSH word ptr [BP + 0xe]
+1030:0de1 MOV AX,0x2
+1030:0de4 PUSH AX
+1030:0de5 CALLF 0x2cf0:0208
+1030:0dea PUSH AX
+1030:0deb CALLF 0x2cf0:0174
+1030:0df0 JMP 0x1030:0e07
+1030:0df2 PUSH word ptr [BP + 0xe]
+1030:0df5 MOV AX,0xcc
+1030:0df8 PUSH AX
+1030:0df9 MOV AX,0xd7
+1030:0dfc PUSH AX
+1030:0dfd PUSH SI
+1030:0dfe CALLF 0x2cf0:0214
+1030:0e03 MOV word ptr [0xcc2],SI
+1030:0e07 MOV AX,0x1
+1030:0e0a POP SI
+1030:0e0b POP DI
+1030:0e0c DEC BP
+1030:0e0d DEC BP
+1030:0e0e MOV SP,BP
+1030:0e10 POP DS
+1030:0e11 POP BP
+1030:0e12 DEC BP
+1030:0e13 RETF 0xa

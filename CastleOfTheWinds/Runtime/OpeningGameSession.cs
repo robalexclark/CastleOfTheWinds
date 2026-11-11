@@ -18,9 +18,11 @@ public sealed record GearView(ushort Slot, string Label, ushort Handle, string N
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
+public sealed record ChurchServiceView(ushort Id, string Name, uint Price);
+public sealed record ChurchView(string Name, ChurchServiceView[] Services);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null);
 
 public sealed class OpeningGameSession
 {
@@ -44,6 +46,7 @@ public sealed class OpeningGameSession
     CastingView? casting;
     (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
+    bool churchOpen;
     Action? finishCast;
     ProjectileAnimation? projectile;
     int animationStart;
@@ -64,6 +67,7 @@ public sealed class OpeningGameSession
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
+        if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-services
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -173,7 +177,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -202,7 +206,7 @@ public sealed class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
-        if (eventType == 5) return false; // recovery-guard: e1-opening-cabin-event
+        if (eventType == 5) return true;
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
     }
 
@@ -211,7 +215,7 @@ public sealed class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
-        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase;
+        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
@@ -223,6 +227,7 @@ public sealed class OpeningGameSession
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
+            churchOpen = previousChurch;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
@@ -392,6 +397,11 @@ public sealed class OpeningGameSession
                         int eventType = obj![5] >> 2;
                         if (eventType is 1 or 3 or 4 or 15)
                             EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, _ => (ushort)4 });
+                        else if (eventType == 5)
+                        {
+                            if (Word(0x508) != 0) message = OriginalTextRecovery.Read(image, 0x2b5);
+                            else churchOpen = true;
+                        }
                         else if (obj[5] >> 2 == 7)
                         {
                             if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
@@ -1274,6 +1284,41 @@ public sealed class OpeningGameSession
             });
         }
     }
+    public OpeningSnapshot CloseChurch()
+    {
+        lock (gate)
+        {
+            if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+            churchOpen = false;
+            return SnapshotCore("");
+        }
+    }
+    public OpeningSnapshot UseChurchService(ushort id)
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+                (ushort Minimum, ushort Percent, uint Price) service = id switch
+                {
+                    0xcc => (8, 20, 500), 0xcd => (16, 40, 900),
+                    0xce => (24, 60, 1400), 0xcf => (32, 100, 2500),
+                    _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
+                };
+                if (Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
+                var wallet = items.Wallet();
+                if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 599));
+                if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
+                ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
+                ItemStore.Put(world.Player.Data, 0x4cfc, health);
+                string template = OriginalTextRecovery.Read(image, 0x69);
+                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing message template.");
+                return SnapshotCore(template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal));
+            });
+        }
+    }
     public OpeningSnapshot CloseStory()
     {
         lock (gate)
@@ -1627,6 +1672,9 @@ public sealed class OpeningGameSession
             : null;
         ItemView[] identifyTargets = IdentifySpellTargets();
         ItemView[] removeCurseTargets = RemoveCurseSpellTargets();
+        ChurchView? church = churchOpen ? new("Temple of Odin", Word(0x4cfc) < Word(0x4cfe)
+            ? [new(0xcc, "Heal Minor Wounds", 500), new(0xcd, "Heal Medium Wounds", 900), new(0xce, "Heal Major Wounds", 1400), new(0xcf, "Heal", 2500)]
+            : []) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
             CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle =>
@@ -1644,6 +1692,6 @@ public sealed class OpeningGameSession
                     handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
-            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets);
+            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church);
     }
 }

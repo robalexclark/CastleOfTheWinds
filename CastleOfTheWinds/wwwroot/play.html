@@ -40,6 +40,10 @@
 <table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Purchase</th></tr></thead><tbody id="stock"></tbody></table>
 <p><button id="close-merchant" type="button">Leave shop</button></p>
 </section>
+<section id="church" hidden role="dialog" aria-modal="true" aria-labelledby="church-name">
+<h2 id="church-name"></h2><p id="church-description">Choose a healing service or leave the temple.</p><div id="church-services"></div>
+<p><button id="close-church" type="button">Leave temple</button></p>
+</section>
 <section id="ground" hidden aria-label="Items on the ground"><h2>On the ground</h2><ul id="ground-list"></ul></section>
 <div id="target-controls" hidden><p>Click a tile, or use arrow keys and Enter to target. Escape cancels.</p><button id="cancel-target" type="button">Cancel spell</button></div>
 <div id="spells" aria-label="Learned spells"></div><button id="resume-cast" type="button" hidden>Resume casting</button>
@@ -52,3 +56,8 @@
 </main></div>
 <script src="/play.js"></script>
 </body></html>
+<style>
+#church{position:fixed;top:22vh;left:50%;transform:translateX(-50%);width:min(440px,82vw);max-height:60vh;overflow:auto;z-index:12;padding:20px;background:#c0c0c0;border:3px outset white;box-shadow:4px 4px #244242}
+#church h2{font-size:18px}
+#church-services{display:grid;gap:8px}
+</style>

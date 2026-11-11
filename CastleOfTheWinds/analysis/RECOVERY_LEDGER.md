@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 152, captured-only: 16, stub: 17, not-started: 2
+general: 154, captured-only: 16, stub: 17, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,9 @@ general: 152, captured-only: 16, stub: 17, not-started: 2
 | e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |
 | e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |
-| e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | stub | Recover the functional dialog/result flow of native 1088:059c case5 (DialogBox resource0x0136 through 1038:0a38), including its first/repeat behavior and movement-context update via1040:113e; then compare the public clean-start cabin-to-town route against native. |
+| e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | general |  |
+| e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
+| e1-church-services | 1030:0a38 | CHURCHDLGPROC remaining service command IDs 0xd0-0xd7 | stub | 1030:0a38 command IDs0xd0-0xd7 payment and effect application, including remove curse, neutralize poison, rune-of-return placement, attribute restoration and drained-hit-point restoration; recover each resulting 1080:070a/10a8 callback and message/action-cost behavior before enabling it in the public dialog. |
 
 ## Episode 2
 

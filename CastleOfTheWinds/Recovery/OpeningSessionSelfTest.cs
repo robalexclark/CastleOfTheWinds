@@ -77,7 +77,7 @@ public static class OpeningSessionSelfTest
         Require(rejected == 2 && guarded.Data.SequenceEqual(before), "Unsupported command changed session.");
         SpentHighwayEventIsRepeatable(games[0]);
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
-        UnsupportedOpeningCabinEventRefusesAtomically(games[0]);
+        OpeningTempleOffersRecoveredHealingServices(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
         CheckGeneralEquipmentSlots(games[0]);
@@ -87,22 +87,29 @@ public static class OpeningSessionSelfTest
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
     }
 
-    static void UnsupportedOpeningCabinEventRefusesAtomically(NeImage image)
+    static void OpeningTempleOffersRecoveredHealingServices(NeImage image)
     {
         var session = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040,
             timeProvider: CleanStartClock());
+        ItemStore.Put(session.Data, 0x4cfc, unchecked((ushort)(ItemStore.Word(session.Data, 0x4cfe) - 10)));
         for (int i = 0; i < 4; i++) session.MovePlayerInput(5);
         Require(session.Snapshot() is { Area: 0, X: 13, Y: 21 }, "The opening cabin event test did not reach the native event approach.");
-        byte[] before = session.Data.ToArray();
-        try
-        {
-            session.MovePlayerInput(5);
-            throw new InvalidDataException("The unrecovered opening cabin dialog unexpectedly admitted movement.");
-        }
-        catch (NotSupportedException exception) when (exception.Message.Contains("story, shop or encounter interaction"))
-        {
-            Require(session.Data.SequenceEqual(before), "The unrecovered opening cabin dialog refusal changed gameplay state.");
-        }
+        var opened = session.MovePlayerInput(5);
+        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 4 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500),
+            "The native temple dialog did not expose its recovered healing choices.");
+        ushort beforeHealth = unchecked((ushort)opened.Health); uint beforeWallet = opened.Wallet;
+        var healed = session.UseChurchService(0xcc);
+        Require(healed.Church is not null && healed.Health > beforeHealth && healed.Wallet == beforeWallet - 500,
+            "The temple's minor-wounds service did not charge and heal while keeping the native dialog open.");
+        Require(session.CloseChurch().Church is null, "The temple dialog did not close through its native exit action.");
+
+        var blocked = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        for (int i = 0; i < 4; i++) blocked.MovePlayerInput(5);
+        ItemStore.Put(blocked.Data, 0x508, 1);
+        Require(ItemStore.Word(blocked.Data, 0x508) == 1, "The charged-entry test did not install the native charge flag.");
+        var refused = blocked.MovePlayerInput(5);
+        Require(refused is { Church: null, Message: "The charge around you prevents entry!" },
+            $"The native temple entry refusal under the charge effect did not match its original message: '{refused.Message}' at ({refused.X},{refused.Y}), flag={ItemStore.Word(blocked.Data, 0x508)}.");
     }
 
     static void CheckQueuedStairDispatch(NeImage image)
