@@ -2,6 +2,8 @@
 import copy
 import io
 import json
+import os
+import sys
 import unittest
 import subprocess
 import tempfile
@@ -20,6 +22,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
         self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},
                         'e2-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1040:0bb6']}}
+
+    def test_public_campaign_comparator_requires_a_shared_clock(self):
+        env = dict(os.environ, CASTLE_HTTP_BASE='http://127.0.0.1:1')
+        env.pop('COTW_TEST_NOW', None)
+        result = subprocess.run([sys.executable, str(ROOT / 'analysis/check_dungeon_entry_http.py')],
+                                cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('same fixed instant used by the public HTTP host', result.stderr)
+        self.assertNotIn('PUBLIC_GAME_ID', result.stdout)
 
     def test_repository_ledger_and_admission_audits_are_enforced(self):
         check_recovery_ledger.main()

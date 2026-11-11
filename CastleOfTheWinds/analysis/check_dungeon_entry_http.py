@@ -5,6 +5,8 @@ from collections import deque
 from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
+test_now=os.environ.get('COTW_TEST_NOW')
+if not test_now:raise SystemExit('Set COTW_TEST_NOW to the same fixed instant used by the public HTTP host before native/managed comparisons.')
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
 if difficulty not in range(4):raise ValueError('COTW_DIFFICULTY must be 0..3')
 starting_spell=int(os.environ.get('COTW_STARTING_SPELL','4'))
@@ -87,7 +89,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if operation=='queued-movement':
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
-        inputs.setdefault('localDateTime',os.environ.get('COTW_TEST_NOW','1993-08-07T14:22:09+00:00'))
+        inputs.setdefault('localDateTime',test_now)
     request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
