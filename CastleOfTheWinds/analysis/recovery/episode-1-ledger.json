@@ -6600,7 +6600,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2075ac59",
+      "lastVerifiedCommit": "cbb8c477",
       "knownDivergences": [
         "The public area3 stair-entry diagnostic matches map, clock, messages, 505 ordered RNG draws, retained logical record order/count/content, and level-cache payload. Native 10b0:1c8e allocates temporary 25-byte and 93-byte LocalAlloc records and frees them before destination construction; the Unicorn driver retains those freed numeric IDs in its monotonic nextHandle counter while C# serializes the cache into byte arrays. The differential canonicalizes retained heap handles by allocation order and compares record references, while requiring equal retained record count/order and cache bytes. It excludes only DS:0x0cc6-0x0ccb, the native temporary serialized-level buffer cursor/capacity/global handle, and DS:0x0cd4, the timezone initialization sentinel set by 1010:279a; timezone-dependent gameplay data remains compared. This is a development branch diagnostic, not held-out stair-transition coverage.",
         "Public stair transition comparisons now carry the memory-cache allocation cursor through the managed step state so subsequent native and managed heap handles remain aligned. The native step view has no cursor field when its default cursor is active; comparisons normalize only the equivalent defaults (0x4000,1) and continue checking non-default cursor values. Native area3 stair diagnostics established two temporary LocalAlloc calls at 10b0:1c8e/10b0:2d60; their process-local identities remain excluded by the range-specific justification above.",
@@ -6639,7 +6639,7 @@
         "Recover the functional dialog/result flow of native 1088:059c case5 (DialogBox resource0x0136 through 1038:0a38), including its first/repeat behavior and movement-context update via1040:113e; then compare the public clean-start cabin-to-town route against native."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "cbb8c477",
+      "lastVerifiedCommit": "4d2c5c82",
       "knownDivergences": [
         "A clean-start browser UI move from area0 (13,21) onto its adjacent event cell (13,22, object9/type5) is refused with the generic story/shop/encounter message. Native 1088:0b70 case5 dispatches to1088:059c, opens resource0x0136 through DialogBox/1038:0a38 when DAT:0508 is zero, and calls1040:113e afterward. Until this operation is recovered, the public campaign cannot pass the opening cabin event. No event-specific native differential has been run."
       ]
