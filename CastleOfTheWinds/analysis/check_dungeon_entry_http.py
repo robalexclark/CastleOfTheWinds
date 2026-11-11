@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
@@ -151,6 +151,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
             native_data[start:end]=managed_data[start:end]
         native_next=managed_next=first+len(native_new)*2
+    normalize_incidental_viewport(native_data,managed_data)
     if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation,
         [(hex(i),native_data[i],managed_data[i]) for i in range(len(native_data)) if native_data[i]!=managed_data[i]][:16]))
     for handle in set(native_records)|set(managed_records):

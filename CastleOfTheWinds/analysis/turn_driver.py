@@ -386,6 +386,9 @@ def step(request):
             if module == 3 and ordinal == 71:  # SHOWCURSOR is presentation-only.
                 ret(2, 0)
                 return
+            if module == 3 and ordinal == 61:  # SCROLLWINDOW redraws the scrolled client area.
+                ret(14, 1)
+                return
             if module == 3 and ordinal in (66, 68):
                 ret(2 if ordinal == 66 else 4, 1)
                 return

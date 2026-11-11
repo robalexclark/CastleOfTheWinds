@@ -10,7 +10,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action
+from campaign_route_rules import adjacent_actor_action, normalize_incidental_viewport
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -340,6 +340,15 @@ class RecoveryGatesTest(unittest.TestCase):
         ]
         self.assertEqual(adjacent_actor_action(player, actors), 5)
         self.assertIsNone(adjacent_actor_action(player, actors[2:]))
+
+    def test_campaign_comparison_ignores_only_viewport_bounds(self):
+        native, managed = bytearray(0x6000), bytearray(0x6000)
+        for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6): native[offset] = 1
+        native[0x4cfc] = 1
+        normalize_incidental_viewport(native, managed)
+        self.assertTrue(all(native[offset:offset + 2] == managed[offset:offset + 2]
+                            for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6)))
+        self.assertNotEqual(native[0x4cfc], managed[0x4cfc])
 
     def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
         migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',
