@@ -206,6 +206,7 @@ def rest_for_health(prefix):
     result=http_request(prefix+'/move',{'action':59})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('health-rest',{},before,expected_state=after)
+    if result.get('deathReason'):death_comparisons.append(comparison)
     print('PUBLIC_HEALTH_REST',before_health,'->',result['health'],'/',result['maximumHealth'],
           'native/managed/public',comparison['status'],'RNG',comparison['randomDraws'])
     return result

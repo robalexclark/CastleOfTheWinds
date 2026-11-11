@@ -6529,9 +6529,10 @@
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "943a7d75",
-      "knownDivergences": [
-        "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered."
-      ]
+    "knownDivergences": [
+      "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered.",
+      "The campaign helper now retains a health-rest death comparison instead of misreporting that native-matching outcome as unvalidated. Replaying the same fixed-clock difficulty0 build, level6 health-rest activity matched native and managed with11 ordered RNG draws before a Huge Ogre death. The broader 1058:0bb0 mixed scheduler-ordering limitation remains open."
+    ]
     },
     {
       "id": "e1-entity-relocation",
