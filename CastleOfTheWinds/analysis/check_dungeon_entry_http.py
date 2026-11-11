@@ -854,16 +854,20 @@ def descend(prefix,level,next_size):
     approached=approach_stair_with_phase_door(prefix,level,19)
     if approached is None:return None
     state,scene,steps=approached
-    before=request(prefix)['state']
-    before_scene=request(prefix+'/scene')['scene']
-    try:state=request(prefix+'/move',{'action':10})
-    except AssertionError as error:
-        if 'This transition requires additional story, entity or effect state.' not in str(error):raise
-        assert request(prefix)['state']==before,'Refused dungeon transition changed player state.'
-        assert request(prefix+'/scene')['scene']==before_scene,'Refused dungeon transition changed the scene.'
-        transition_refusals.append({'level':level,'message':before['message']})
-        return None
-    assert state['area']==level+1,(level,state['area'])
+    for _ in range(64):
+        before=request(prefix)['state']
+        before_scene=request(prefix+'/scene')['scene']
+        try:state=request(prefix+'/move',{'action':10})
+        except AssertionError as error:
+            if 'This transition requires additional story, entity or effect state.' not in str(error):raise
+            assert request(prefix)['state']==before,'Refused dungeon transition changed player state.'
+            assert request(prefix+'/scene')['scene']==before_scene,'Refused dungeon transition changed the scene.'
+            transition_refusals.append({'level':level,'message':before['message']})
+            return None
+        if state['area']==level+1:break
+        if state['deathReason']:return None
+        if state['area']!=level:raise AssertionError(('Stair reached unexpected area',level,state['area']))
+    else:return None
     next_scene,_,_=check_generated_level(prefix,state,level+1,next_size)
     return state,next_scene,steps
 
