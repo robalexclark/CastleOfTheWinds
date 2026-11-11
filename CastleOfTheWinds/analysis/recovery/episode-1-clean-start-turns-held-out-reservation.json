@@ -1315,7 +1315,95 @@
       "actionsCompared": 34,
       "orderedRngDraws": 1,
       "evidence": "/tmp/cotw-clean-start-heldout.log",
-      "limitation": "Retired inputs were not used to tune gameplay or route rules."
+      "limitation": "Retired inputs were not used to tune gameplay or route rules.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-heldout.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty0",
+            "seed": 258287785,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty2",
+            "seed": 801594711,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: ['You are barely missed by falling rocks!'] != []",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor3-difficulty3",
+            "seed": 4067504430,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: ['You fell into a pit!'] != []",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty1",
+            "seed": 3388797614,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty2",
+            "seed": 1031144787,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty3",
+            "seed": 2758616151,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty2",
+            "seed": 4138396362,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3",
+            "seed": 3346679311,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "ambiguous-historical-identifiers",
+          "caseIdsInLog": [
+            "floor3-difficulty0",
+            "floor3-difficulty2",
+            "floor3-difficulty3",
+            "floor4-difficulty1",
+            "floor4-difficulty2",
+            "floor4-difficulty3",
+            "floor5-difficulty2",
+            "floor5-difficulty3"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty0-attempt1",
+            "floor3-difficulty2-attempt1",
+            "floor3-difficulty3-attempt1",
+            "floor4-difficulty1-attempt1",
+            "floor4-difficulty2-attempt1",
+            "floor4-difficulty3-attempt1",
+            "floor5-difficulty2-attempt1",
+            "floor5-difficulty3-attempt1"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "0fb69d5b",
@@ -1336,7 +1424,104 @@
       "actionsCompared": 24,
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-replacements.log",
-      "limitation": "Nine inputs were retired before correcting the returned movement snapshot and route planner."
+      "limitation": "Nine inputs were retired before correcting the returned movement snapshot and route planner.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-replacements.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty0",
+            "seed": 1866290101,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty2",
+            "seed": 709255281,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty3",
+            "seed": 3209093761,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: ['You are barely missed by falling rocks!'] != []",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty2",
+            "seed": 2653492176,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty3",
+            "seed": 1706714300,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty0",
+            "seed": 536209178,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty1",
+            "seed": 3171900064,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty2",
+            "seed": 2323627379,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3",
+            "seed": 2024738627,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "ambiguous-historical-identifiers",
+          "caseIdsInLog": [
+            "floor3-difficulty0",
+            "floor3-difficulty2",
+            "floor3-difficulty3",
+            "floor4-difficulty2",
+            "floor4-difficulty3",
+            "floor5-difficulty0",
+            "floor5-difficulty1",
+            "floor5-difficulty2",
+            "floor5-difficulty3"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty0-attempt2",
+            "floor3-difficulty2-attempt2",
+            "floor3-difficulty3-attempt2",
+            "floor4-difficulty2-attempt2",
+            "floor4-difficulty3-attempt2",
+            "floor5-difficulty0-attempt2",
+            "floor5-difficulty1-attempt2",
+            "floor5-difficulty2-attempt2",
+            "floor5-difficulty3-attempt2"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "13b09f2a",
@@ -1356,7 +1541,95 @@
       "actionsCompared": 36,
       "orderedRngDraws": 33,
       "evidence": "/tmp/cotw-clean-start-final.log",
-      "limitation": "Eight inputs were retired before changing route or movement-result handling."
+      "limitation": "Eight inputs were retired before changing route or movement-result handling.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-final.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty0-replacement2",
+            "seed": 549896616,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty3-replacement2",
+            "seed": 1928367097,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: ['You are hit by falling rocks!'] != []",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty2-replacement2",
+            "seed": 1983739448,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty3-replacement2",
+            "seed": 4023492924,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty0-replacement2",
+            "seed": 3447299763,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement2",
+            "seed": 3763901718,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement2",
+            "seed": 24244143,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement2",
+            "seed": 4082697837,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor3-difficulty0-replacement2",
+            "floor3-difficulty3-replacement2",
+            "floor4-difficulty2-replacement2",
+            "floor4-difficulty3-replacement2",
+            "floor5-difficulty0-replacement2",
+            "floor5-difficulty1-replacement2",
+            "floor5-difficulty2-replacement2",
+            "floor5-difficulty3-replacement2"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty0-replacement2",
+            "floor3-difficulty3-replacement2",
+            "floor4-difficulty2-replacement2",
+            "floor4-difficulty3-replacement2",
+            "floor5-difficulty0-replacement2",
+            "floor5-difficulty1-replacement2",
+            "floor5-difficulty2-replacement2",
+            "floor5-difficulty3-replacement2"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "14fcae8e",
@@ -1380,7 +1653,139 @@
       "actionsCompared": 5,
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-attempt4.log",
-      "limitation": "The harness stopped on movement-message mismatches, managed deaths, and one stair-route error; no stratum completed all supported movement comparisons. All twelve inputs were retired before route or callback changes."
+      "limitation": "The harness stopped on movement-message mismatches, managed deaths, and one stair-route error; no stratum completed all supported movement comparisons. All twelve inputs were retired before route or callback changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt4.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty0-replacement3",
+            "seed": 2245944068,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty1",
+            "seed": 814404327,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor3-difficulty2-replacement2",
+            "seed": 2185051187,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor3-difficulty3-replacement3",
+            "seed": 1400716519,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty0",
+            "seed": 765888899,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty1",
+            "seed": 4292015671,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty2-replacement3",
+            "seed": 2219567549,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty3-replacement3",
+            "seed": 33828256,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty0-replacement3",
+            "seed": 698202865,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement3",
+            "seed": 691253569,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement3",
+            "seed": 3393502320,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement3",
+            "seed": 1398405175,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "case-id-missing-in-log",
+            "seed": null,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "5 not greater than or equal to 12",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "ambiguous-historical-identifiers",
+          "caseIdsInLog": [
+            "floor3-difficulty0-replacement3",
+            "floor3-difficulty1",
+            "floor3-difficulty2-replacement2",
+            "floor3-difficulty3-replacement3",
+            "floor4-difficulty0",
+            "floor4-difficulty1",
+            "floor4-difficulty2-replacement3",
+            "floor4-difficulty3-replacement3",
+            "floor5-difficulty0-replacement3",
+            "floor5-difficulty1-replacement3",
+            "floor5-difficulty2-replacement3",
+            "floor5-difficulty3-replacement3",
+            "case-id-missing-in-log"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty0-replacement3",
+            "floor3-difficulty1",
+            "floor3-difficulty2-replacement2",
+            "floor3-difficulty3-replacement3",
+            "floor4-difficulty0",
+            "floor4-difficulty1",
+            "floor4-difficulty2-replacement3",
+            "floor4-difficulty3-replacement3",
+            "floor5-difficulty0-replacement3",
+            "floor5-difficulty1-replacement3",
+            "floor5-difficulty2-replacement3",
+            "floor5-difficulty3-replacement3"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "53344eaa",
@@ -1404,7 +1809,131 @@
       "actionsCompared": 5,
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-attempt5.log",
-      "limitation": "Five strata exposed native/managed blocked-movement message differences, five ended in managed death, and two route searches returned to floor3. All inputs were retired before movement-message or route changes."
+      "limitation": "Five strata exposed native/managed blocked-movement message differences, five ended in managed death, and two route searches returned to floor3. All inputs were retired before movement-message or route changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt5.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty0-replacement4-replacement4",
+            "seed": 1351209392,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor3-difficulty1-replacement4",
+            "seed": 2679400538,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor3-difficulty2-replacement2-replacement4",
+            "seed": 4236638778,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor3-difficulty3-replacement4",
+            "seed": 4206152003,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty0-replacement4",
+            "seed": 3167667820,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement4",
+            "seed": 46832147,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor4-difficulty2-replacement4",
+            "seed": 2014783628,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty3-replacement4",
+            "seed": 3413426807,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty0-replacement4-replacement4",
+            "seed": 2867996844,
+            "classification": "pre-fix-native-managed-comparison-failure",
+            "observedFailure": "Lists differ: [] != ['That way is blocked.']",
+            "limitation": "This failure predates deterministic clean-start construction; the logged first-difference does not establish a gameplay-rule mismatch independently of the clock-dependent start."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement4-replacement4",
+            "seed": 2409439139,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement4",
+            "seed": 2953644809,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement4",
+            "seed": 336622428,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor3-difficulty0-replacement4-replacement4",
+            "floor3-difficulty1-replacement4",
+            "floor3-difficulty2-replacement2-replacement4",
+            "floor3-difficulty3-replacement4",
+            "floor4-difficulty0-replacement4",
+            "floor4-difficulty1-replacement4",
+            "floor4-difficulty2-replacement4",
+            "floor4-difficulty3-replacement4",
+            "floor5-difficulty0-replacement4-replacement4",
+            "floor5-difficulty1-replacement4-replacement4",
+            "floor5-difficulty2-replacement4",
+            "floor5-difficulty3-replacement4"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty0-replacement4-replacement4",
+            "floor3-difficulty1-replacement4",
+            "floor3-difficulty2-replacement2-replacement4",
+            "floor3-difficulty3-replacement4",
+            "floor4-difficulty0-replacement4",
+            "floor4-difficulty1-replacement4",
+            "floor4-difficulty2-replacement4",
+            "floor4-difficulty3-replacement4",
+            "floor5-difficulty0-replacement4-replacement4",
+            "floor5-difficulty1-replacement4-replacement4",
+            "floor5-difficulty2-replacement4",
+            "floor5-difficulty3-replacement4"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "422600a7",
@@ -1421,7 +1950,68 @@
       "actionsCompared": 56,
       "orderedRngDraws": 59,
       "evidence": "/tmp/cotw-clean-start-attempt6.log",
-      "limitation": "Seven strata passed all supported movement comparisons after blocked-message correction. Five routes ended in managed death before target floors and were retired; replacements were reserved before routing changes."
+      "limitation": "Seven strata passed all supported movement comparisons after blocked-message correction. Five routes ended in managed death before target floors and were retired; replacements were reserved before routing changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt6.log",
+        "failedCases": [
+          {
+            "caseId": "floor3-difficulty3-replacement5",
+            "seed": 2061659454,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty0-replacement5",
+            "seed": 2451433002,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement5",
+            "seed": 209629280,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement5",
+            "seed": 3674440721,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement5",
+            "seed": 985432217,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor3-difficulty3-replacement5",
+            "floor4-difficulty0-replacement5",
+            "floor4-difficulty1-replacement5",
+            "floor5-difficulty2-replacement5",
+            "floor5-difficulty3-replacement5"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor3-difficulty3-replacement5",
+            "floor4-difficulty0-replacement5",
+            "floor4-difficulty1-replacement5",
+            "floor5-difficulty2-replacement5",
+            "floor5-difficulty3-replacement5"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "de292622",
@@ -1436,7 +2026,50 @@
       "actionsCompared": 72,
       "orderedRngDraws": 21,
       "evidence": "/tmp/cotw-clean-start-attempt7.log",
-      "limitation": "Weighted route search allowed nine strata to complete all supported movement comparisons. Three higher-floor routes ended in managed death and were retired; fresh replacements are reserved before any further routing change."
+      "limitation": "Weighted route search allowed nine strata to complete all supported movement comparisons. Three higher-floor routes ended in managed death and were retired; fresh replacements are reserved before any further routing change.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt7.log",
+        "failedCases": [
+          {
+            "caseId": "floor4-difficulty2-replacement5",
+            "seed": 2164941203,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement6",
+            "seed": 4117772216,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement6",
+            "seed": 2331161746,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor4-difficulty2-replacement5",
+            "floor5-difficulty2-replacement6",
+            "floor5-difficulty3-replacement6"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor4-difficulty2-replacement5",
+            "floor5-difficulty2-replacement6",
+            "floor5-difficulty3-replacement6"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "6eb7376c",
@@ -1450,7 +2083,41 @@
       "actionsCompared": 80,
       "orderedRngDraws": 15,
       "evidence": "/tmp/cotw-clean-start-attempt8.log",
-      "limitation": "Ten strata completed all supported movement comparisons. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before route changes."
+      "limitation": "Ten strata completed all supported movement comparisons. One floor5 route failed to descend on its encoded stair and one died before floor5; both were retired and replaced before route changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt8.log",
+        "failedCases": [
+          {
+            "caseId": "floor5-difficulty2-replacement7",
+            "seed": 3667781457,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor4 from floor4, expected floor5.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement7",
+            "seed": 4284277777,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor5-difficulty2-replacement7",
+            "floor5-difficulty3-replacement7"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor5-difficulty2-replacement7",
+            "floor5-difficulty3-replacement7"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "09aebcf5",
@@ -1470,7 +2137,95 @@
       "actionsCompared": 32,
       "orderedRngDraws": 0,
       "evidence": "/tmp/cotw-clean-start-attempt9.log",
-      "limitation": "Eight cases reported no route on floor3 despite successful prior weighted-route strata. They were retired before route-search diagnosis; four other strata completed comparisons."
+      "limitation": "Eight cases reported no route on floor3 despite successful prior weighted-route strata. They were retired before route-search diagnosis; four other strata completed comparisons.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt9.log",
+        "failedCases": [
+          {
+            "caseId": "floor4-difficulty3-replacement5",
+            "seed": 1283493603,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty0-replacement5",
+            "seed": 4123693932,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement5",
+            "seed": 4248470449,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor4-difficulty0-replacement6",
+            "seed": 1972155514,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement6",
+            "seed": 533287786,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor4-difficulty2-replacement7",
+            "seed": 641423257,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement8",
+            "seed": 1093370172,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement8",
+            "seed": 782149839,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor4-difficulty3-replacement5",
+            "floor5-difficulty0-replacement5",
+            "floor5-difficulty1-replacement5",
+            "floor4-difficulty0-replacement6",
+            "floor4-difficulty1-replacement6",
+            "floor4-difficulty2-replacement7",
+            "floor5-difficulty2-replacement8",
+            "floor5-difficulty3-replacement8"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor4-difficulty3-replacement5",
+            "floor5-difficulty0-replacement5",
+            "floor5-difficulty1-replacement5",
+            "floor4-difficulty0-replacement6",
+            "floor4-difficulty1-replacement6",
+            "floor4-difficulty2-replacement7",
+            "floor5-difficulty2-replacement8",
+            "floor5-difficulty3-replacement8"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "c0127af4",
@@ -1485,7 +2240,50 @@
       "actionsCompared": 72,
       "orderedRngDraws": 36,
       "evidence": "/tmp/cotw-clean-start-attempt10.log",
-      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes died before their targets and were retired; fresh replacements were reserved before further changes."
+      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes died before their targets and were retired; fresh replacements were reserved before further changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt10.log",
+        "failedCases": [
+          {
+            "caseId": "floor4-difficulty2-replacement9",
+            "seed": 48526956,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement9",
+            "seed": 2078811034,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement9",
+            "seed": 1243948383,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor4-difficulty2-replacement9",
+            "floor5-difficulty2-replacement9",
+            "floor5-difficulty3-replacement9"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor4-difficulty2-replacement9",
+            "floor5-difficulty2-replacement9",
+            "floor5-difficulty3-replacement9"
+          ],
+          "evidencePathUseCount": 2,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "c0127af4",
@@ -1500,7 +2298,50 @@
       "actionsCompared": 72,
       "orderedRngDraws": 36,
       "evidence": "/tmp/cotw-clean-start-attempt10.log",
-      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes ended in managed death and were retired; replacements are reserved before further changes."
+      "limitation": "Nine strata completed all supported movement comparisons. Three higher-floor difficulty2/3 routes ended in managed death and were retired; replacements are reserved before further changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt10.log",
+        "failedCases": [
+          {
+            "caseId": "floor4-difficulty2-replacement9",
+            "seed": 48526956,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement9",
+            "seed": 2078811034,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement9",
+            "seed": 1243948383,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "ambiguous-historical-identifiers",
+          "caseIdsInLog": [
+            "floor4-difficulty2-replacement9",
+            "floor5-difficulty2-replacement9",
+            "floor5-difficulty3-replacement9"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor4-difficulty2-replacement10",
+            "floor5-difficulty2-replacement10",
+            "floor5-difficulty3-replacement10"
+          ],
+          "evidencePathUseCount": 2,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "7749205a",
@@ -1517,7 +2358,68 @@
       "actionsCompared": 56,
       "orderedRngDraws": 9,
       "evidence": "/tmp/cotw-clean-start-attempt11.log",
-      "limitation": "Seven strata completed comparisons. Five route/stair failures show the generated-floor traversal harness is not reliable enough to establish the full held-out turn gate; replacements are reserved before any architecture changes."
+      "limitation": "Seven strata completed comparisons. Five route/stair failures show the generated-floor traversal harness is not reliable enough to establish the full held-out turn gate; replacements are reserved before any architecture changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt11.log",
+        "failedCases": [
+          {
+            "caseId": "floor5-difficulty0-replacement9",
+            "seed": 1517247086,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement9",
+            "seed": 3720058830,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement9",
+            "seed": 1172105931,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement11",
+            "seed": 1754164241,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement11",
+            "seed": 2017922215,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor5-difficulty0-replacement9",
+            "floor5-difficulty1-replacement9",
+            "floor4-difficulty1-replacement9",
+            "floor5-difficulty2-replacement11",
+            "floor5-difficulty3-replacement11"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor5-difficulty0-replacement9",
+            "floor5-difficulty1-replacement9",
+            "floor4-difficulty1-replacement9",
+            "floor5-difficulty2-replacement11",
+            "floor5-difficulty3-replacement11"
+          ],
+          "evidencePathUseCount": 2,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "d1451703",
@@ -1534,7 +2436,68 @@
       "actionsCompared": 56,
       "orderedRngDraws": 9,
       "evidence": "/tmp/cotw-clean-start-attempt11.log",
-      "limitation": "Seven strata completed comparisons. Five route/stair failures mean the generated-floor traversal harness cannot establish the complete held-out turn gate; replacements are reserved before architecture changes."
+      "limitation": "Seven strata completed comparisons. Five route/stair failures mean the generated-floor traversal harness cannot establish the complete held-out turn gate; replacements are reserved before architecture changes.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt11.log",
+        "failedCases": [
+          {
+            "caseId": "floor5-difficulty0-replacement9",
+            "seed": 1517247086,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement9",
+            "seed": 3720058830,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement9",
+            "seed": 1172105931,
+            "classification": "route-target-floor-assumption",
+            "observedFailure": "Clean-start stair route entered floor3 from floor3, expected floor4.",
+            "limitation": "The old route driver reached an unexpected floor and rejected it without native comparison."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement11",
+            "seed": 1754164241,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement11",
+            "seed": 2017922215,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "ambiguous-historical-identifiers",
+          "caseIdsInLog": [
+            "floor5-difficulty0-replacement9",
+            "floor5-difficulty1-replacement9",
+            "floor4-difficulty1-replacement9",
+            "floor5-difficulty2-replacement11",
+            "floor5-difficulty3-replacement11"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor5-difficulty0-replacement12",
+            "floor5-difficulty1-replacement12",
+            "floor4-difficulty1-replacement12",
+            "floor5-difficulty2-replacement12",
+            "floor5-difficulty3-replacement12"
+          ],
+          "evidencePathUseCount": 2,
+          "limitation": "The surviving summary/log does not reliably map every reported failure to this attempt\u2019s exact retired case ID; do not treat these historic rows as case-level native validation."
+        }
+      }
     },
     {
       "validatedByCommit": "e95a7e95",
@@ -1549,7 +2512,50 @@
       "actionsCompared": 72,
       "orderedRngDraws": 5,
       "evidence": "/tmp/cotw-clean-start-attempt12.log",
-      "limitation": "Stepwise replanning completed nine strata but did not resolve three floor5 routes with no public route from floor4. These cases were retired and replaced before further changes; stair/route architecture remains open."
+      "limitation": "Stepwise replanning completed nine strata but did not resolve three floor5 routes with no public route from floor4. These cases were retired and replaced before further changes; stair/route architecture remains open.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt12.log",
+        "failedCases": [
+          {
+            "caseId": "floor5-difficulty1-replacement13",
+            "seed": 24051003,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement13",
+            "seed": 3006538887,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement13",
+            "seed": 2271602741,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area4.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor5-difficulty1-replacement13",
+            "floor5-difficulty2-replacement13",
+            "floor5-difficulty3-replacement13"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor5-difficulty1-replacement13",
+            "floor5-difficulty2-replacement13",
+            "floor5-difficulty3-replacement13"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "37c31d8d",
@@ -1569,7 +2575,95 @@
       "actionsCompared": 32,
       "orderedRngDraws": 3,
       "evidence": "/tmp/cotw-clean-start-attempt13.log",
-      "limitation": "Only four strata completed comparisons. Eight cases failed by route discovery or character death. Repeated clean-start route rotation was stopped; switch to direct native-state turn coverage for the milestone corpus."
+      "limitation": "Only four strata completed comparisons. Eight cases failed by route discovery or character death. Repeated clean-start route rotation was stopped; switch to direct native-state turn coverage for the milestone corpus.",
+      "historicalFailureAudit": {
+        "status": "pre-fix-attempts-audited-from-existing-logs",
+        "source": "/tmp/cotw-clean-start-attempt13.log",
+        "failedCases": [
+          {
+            "caseId": "floor4-difficulty3-replacement9",
+            "seed": 457197855,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor4-difficulty0-replacement9",
+            "seed": 2832097642,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor4-difficulty2-replacement11",
+            "seed": 47861041,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty0-replacement13",
+            "seed": 2512029947,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor4-difficulty1-replacement13",
+            "seed": 1371759588,
+            "classification": "death-before-target-floor-gate",
+            "observedFailure": "This character has died.",
+            "limitation": "Death is a valid gameplay outcome; the old gate rejected it without a native comparison of the death path."
+          },
+          {
+            "caseId": "floor5-difficulty1-replacement14",
+            "seed": 19109704,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty2-replacement14",
+            "seed": 2919487379,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          },
+          {
+            "caseId": "floor5-difficulty3-replacement14",
+            "seed": 4057207347,
+            "classification": "route-search-gate",
+            "observedFailure": "No public movement route reaches a down stair from clean-start area3.",
+            "limitation": "The old attempt recorded no stair-connectivity diagnostic, so unreachable terrain and route-search failure cannot be distinguished."
+          }
+        ],
+        "limitation": "These previously retired inputs are preserved as history, not revalidated or counted as held-out passes. No replacement was selected in this audit.",
+        "caseIdentityReconciliation": {
+          "status": "exact",
+          "caseIdsInLog": [
+            "floor4-difficulty3-replacement9",
+            "floor4-difficulty0-replacement9",
+            "floor4-difficulty2-replacement11",
+            "floor5-difficulty0-replacement13",
+            "floor4-difficulty1-replacement13",
+            "floor5-difficulty1-replacement14",
+            "floor5-difficulty2-replacement14",
+            "floor5-difficulty3-replacement14"
+          ],
+          "caseIdsRecordedAsRetired": [
+            "floor4-difficulty3-replacement9",
+            "floor4-difficulty0-replacement9",
+            "floor4-difficulty2-replacement11",
+            "floor5-difficulty0-replacement13",
+            "floor4-difficulty1-replacement13",
+            "floor5-difficulty1-replacement14",
+            "floor5-difficulty2-replacement14",
+            "floor5-difficulty3-replacement14"
+          ],
+          "evidencePathUseCount": 1,
+          "limitation": null
+        }
+      }
     },
     {
       "validatedByCommit": "957b57d8",
@@ -2342,5 +3436,13 @@
         "timeAdvancingActions": 8
       }
     ]
+  },
+  "historicalFailureAuditSummary": {
+    "scope": "validationAttempts 1-15, all pre-determinism-fix failed cases with surviving local logs",
+    "classification": "Every failure in the surviving pre-fix logs is classified from its observed error. Deaths, route-search rejection and unexpected-floor outcomes are harness route-gate failures without native comparison. Earlier differential assertion failures are inconclusive because clean-start time was not pinned.",
+    "inputsChanged": false,
+    "newFixturesAdded": false,
+    "replayed": false,
+    "limitation": "The historical attempts lack per-case result data; some surviving logs use identifiers that differ from retiredCaseIds, and some evidence paths are reused across attempts. This prevents exact per-attempt case reconciliation. These old inputs are not revalidated or counted as held-out passes. The current frozen 12 inputs have two successful post-fix executions and were not replayed a third time because the one-time reservation has already been consumed twice in recorded history."
   }
 }
