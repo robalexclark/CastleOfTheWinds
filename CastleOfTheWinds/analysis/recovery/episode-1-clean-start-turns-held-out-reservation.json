@@ -1583,6 +1583,383 @@
       "orderedRngDraws": 0,
       "evidence": "analysis/test_turn_driver.py console output from the one frozen reservation run",
       "limitation": "Prepared native dungeon states only; one pre-population unreachable stair map is classified and compared from its prepared state. No actor RNG branch was exercised."
+    },
+    {
+      "validatedByCommit": "2075ac59",
+      "outcome": "passed-prepared-native-state-comparison",
+      "casesMatched": 12,
+      "casesFailed": 0,
+      "failedCaseIds": [],
+      "casesClassified": {
+        "reachable-map-compared": 11,
+        "expected-unreachable-map-compared": 1
+      },
+      "actionsCompared": 96,
+      "orderedRngDraws": 0,
+      "evidence": "analysis/test_turn_driver.py one-time frozen reservation run",
+      "limitation": "Prepared native dungeon states only; this does not validate clean-start campaign routing.",
+      "cases": [
+        {
+          "id": "floor3-difficulty0-replacement5",
+          "seed": 1372505328,
+          "floor": 3,
+          "difficulty": 0,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 24,
+                "y": 25,
+                "walkReachable": true
+              },
+              {
+                "x": 33,
+                "y": 9,
+                "walkReachable": false
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 8
+        },
+        {
+          "id": "floor3-difficulty1-replacement5",
+          "seed": 4269071680,
+          "floor": 3,
+          "difficulty": 1,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 30,
+                "y": 26,
+                "walkReachable": true
+              },
+              {
+                "x": 13,
+                "y": 21,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 0
+        },
+        {
+          "id": "floor3-difficulty2-replacement5",
+          "seed": 169474899,
+          "floor": 3,
+          "difficulty": 2,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 39,
+                "y": 16,
+                "walkReachable": true
+              },
+              {
+                "x": 10,
+                "y": 23,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 2
+        },
+        {
+          "id": "floor3-difficulty3-replacement6",
+          "seed": 1698832007,
+          "floor": 3,
+          "difficulty": 3,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 24,
+                "y": 30,
+                "walkReachable": true
+              },
+              {
+                "x": 3,
+                "y": 2,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 0
+        },
+        {
+          "id": "floor4-difficulty3-replacement15",
+          "seed": 3485885170,
+          "floor": 4,
+          "difficulty": 3,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 32,
+                "y": 33,
+                "walkReachable": true
+              },
+              {
+                "x": 6,
+                "y": 39,
+                "walkReachable": false
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 3
+        },
+        {
+          "id": "floor4-difficulty0-replacement15",
+          "seed": 1671705657,
+          "floor": 4,
+          "difficulty": 0,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 7,
+                "y": 21,
+                "walkReachable": false
+              },
+              {
+                "x": 31,
+                "y": 3,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 2
+        },
+        {
+          "id": "floor4-difficulty2-replacement15",
+          "seed": 273753813,
+          "floor": 4,
+          "difficulty": 2,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 32,
+                "y": 25,
+                "walkReachable": false
+              },
+              {
+                "x": 35,
+                "y": 52,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 8
+        },
+        {
+          "id": "floor5-difficulty0-replacement15",
+          "seed": 834419901,
+          "floor": 5,
+          "difficulty": 0,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 48,
+                "y": 15,
+                "walkReachable": true
+              },
+              {
+                "x": 53,
+                "y": 48,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 0
+        },
+        {
+          "id": "floor4-difficulty1-replacement15",
+          "seed": 1008175349,
+          "floor": 4,
+          "difficulty": 1,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 25,
+                "y": 45,
+                "walkReachable": true
+              },
+              {
+                "x": 13,
+                "y": 31,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 2
+        },
+        {
+          "id": "floor5-difficulty1-replacement15",
+          "seed": 2389571270,
+          "floor": 5,
+          "difficulty": 1,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 21,
+                "y": 7,
+                "walkReachable": false
+              },
+              {
+                "x": 35,
+                "y": 38,
+                "walkReachable": false
+              }
+            ],
+            "anyReachable": false
+          },
+          "classification": "expected-unreachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 0
+        },
+        {
+          "id": "floor5-difficulty2-replacement15",
+          "seed": 462413647,
+          "floor": 5,
+          "difficulty": 2,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 33,
+                "y": 9,
+                "walkReachable": true
+              },
+              {
+                "x": 49,
+                "y": 21,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 0
+        },
+        {
+          "id": "floor5-difficulty3-replacement15",
+          "seed": 3756036079,
+          "floor": 5,
+          "difficulty": 3,
+          "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS",
+          "stairConnectivity": {
+            "diagnostic": "DungeonTerrainSelfTest.Run pre-population stair BFS; same terrain rule",
+            "downStairs": [
+              {
+                "x": 14,
+                "y": 45,
+                "walkReachable": false
+              },
+              {
+                "x": 53,
+                "y": 29,
+                "walkReachable": true
+              }
+            ],
+            "anyReachable": true
+          },
+          "classification": "reachable-map-compared",
+          "outcome": "prepared-native-state-parity",
+          "deathObserved": false,
+          "deathComparisons": 0,
+          "comparisons": 8,
+          "orderedRandomDraws": 0,
+          "timeAdvancingActions": 8
+        }
+      ]
     }
   ],
   "directNativeValidation": {
@@ -1598,7 +1975,7 @@
     "limitation": "This validates queued ordinary movement from isolated native floor states only. No actor RNG was drawn; clean-start route reachability and actor/scheduler branches remain separate gates."
   },
   "validation": {
-    "validatedByCommit": "957b57d8",
+    "validatedByCommit": "2075ac59",
     "action": "frozen-12-run-once",
     "casesPassed": 12,
     "actionsCompared": 96,

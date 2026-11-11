@@ -343,11 +343,15 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_campaign_comparison_ignores_only_viewport_bounds(self):
         native, managed = bytearray(0x6000), bytearray(0x6000)
-        for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6): native[offset] = 1
+        viewport = (0x3d84, 0x4be8, 0x4dde, 0x3cf6)
+        for offset in viewport: native[offset] = 1
+        native[0x495e] = 1
+        native[0x4d68] = 1
         native[0x4cfc] = 1
         normalize_incidental_viewport(native, managed)
-        self.assertTrue(all(native[offset:offset + 2] == managed[offset:offset + 2]
-                            for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6)))
+        self.assertTrue(all(native[offset:offset + 2] == managed[offset:offset + 2] for offset in viewport))
+        self.assertNotEqual(native[0x495e], managed[0x495e])
+        self.assertNotEqual(native[0x4d68], managed[0x4d68])
         self.assertNotEqual(native[0x4cfc], managed[0x4cfc])
 
     def test_actor_record_canonicalization_preserves_attack_words_that_look_like_handles(self):
