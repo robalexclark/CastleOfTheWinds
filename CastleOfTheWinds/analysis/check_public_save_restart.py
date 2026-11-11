@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'
 SOURCE = ROOT.parent / 'castwind'
+TEST_NOW = '1993-08-07T14:22:09+00:00'
 
 
 def port():
@@ -26,7 +27,7 @@ def port():
 def start_server():
     address = f'http://127.0.0.1:{port()}'
     environment = os.environ | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
-                                'COTW_TEST_NOW': '1993-08-07T14:22:09+00:00', 'Logging__LogLevel__Default': 'Warning',
+                                'COTW_TEST_NOW': TEST_NOW, 'Logging__LogLevel__Default': 'Warning',
                                 'DOTNET_USE_POLLING_FILE_WATCHER': '1'}
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -106,7 +107,8 @@ try:
     first_process, first_base = start_server()
     os.environ['CASTLE_HTTP_BASE'] = first_base
     public = runpy.run_path(str(ROOT / 'analysis/check_opening_http.py'))
-    route_env = os.environ | {'CASTLE_HTTP_BASE': first_base, 'COTW_DIFFICULTY': '0', 'COTW_STARTING_SPELL': '5',
+    route_env = os.environ | {'CASTLE_HTTP_BASE': first_base, 'COTW_TEST_NOW': TEST_NOW,
+                              'COTW_DIFFICULTY': '0', 'COTW_STARTING_SPELL': '5',
                               'COTW_ATTRIBUTES': '[72,20,72,66]', 'COTW_STARTER_GEAR': '1',
                               'COTW_STARTER_WEAPON': 'dagger', 'COTW_INSPECT_LEVEL6_ITEMS': '1',
                               'COTW_CAST_SHIELD_LEVEL6': '1',
