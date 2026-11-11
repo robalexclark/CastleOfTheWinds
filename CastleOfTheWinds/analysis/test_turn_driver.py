@@ -423,8 +423,7 @@ class TurnDriverTest(unittest.TestCase):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))
         self.assertEqual(len(reservation['cases']), 12, 'The frozen reservation must remain exactly twelve cases.')
-        if (os.environ.get('COTW_RUN_FROZEN_CLEAN_START') != '1' and
-                reservation['status'] == 'validated' and
+        if (reservation['status'] == 'validated' and
                 reservation.get('validation', {}).get('action') == 'frozen-12-run-once'):
             self.skipTest('Frozen 12-case reservation has already run; ordinary driver gates do not replay it')
         if os.environ.get('COTW_SKIP_FROZEN_CLEAN_START') == '1':
