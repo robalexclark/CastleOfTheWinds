@@ -11,16 +11,21 @@ public static class HealingCastSelfTest
         RunFixture(games[0], "healing-cast-episode-1.json.gz", 0);
         RunFixture(games[0], "heal-medium-cast-episode-1.json.gz", 14);
         RunFixture(games[0], "healing-spell-cast-episode-1.json.gz", 30);
+        RunFixture(games[0], "heal-major-cast-episode-1.json.gz", 27);
         SessionPath(games[0], 14, 6, "Heal Medium Wounds", 3, 60);
+        SessionPath(games[0], 27, 12, "Heal Major Wounds", 4, 80);
         SessionPath(games[0], 30, 10, "Healing", 7, 100);
-        Console.WriteLine("PASS complete Heal Minor/Medium Wounds and Healing spell casts: 216 native entry, mana, animation/RNG, health, scheduler and full heap cases; learned index14/index30 session casts.");
+        Console.WriteLine("PASS complete Heal Minor/Medium/Major Wounds and Healing spell casts: 288 native entry, mana, animation/RNG, health, scheduler and full heap cases; learned index14/index27/index30 session casts.");
     }
 
     static void RunFixture(NeImage image, string fixture, int spellIndex)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra", fixture));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
-        using var oracle = JsonDocument.Parse(input); int count = 0;
+        using var oracle = JsonDocument.Parse(input);
+        if (oracle.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256)
+            throw new InvalidDataException($"Spell{spellIndex} fixture belongs to a different executable.");
+        int count = 0;
         foreach (var trace in oracle.RootElement.GetProperty("traces").EnumerateArray())
         {
             var before = trace.GetProperty("before"); byte[] data = Convert.FromHexString(before.GetProperty("data").GetString()!);

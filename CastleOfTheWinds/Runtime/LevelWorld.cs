@@ -877,7 +877,7 @@ internal sealed class LevelWorld
     internal bool BeginHealingSpell(bool continueOverdraw, Action<Action> animate) => BeginHealingSpell(0, continueOverdraw, animate);
     internal bool BeginHealingSpell(int index, bool continueOverdraw, Action<Action> animate)
     {
-        if (index is not (0 or 14 or 30)) throw new NotSupportedException("This healing spell has not been recovered.");
+        if (index is not (0 or 14 or 27 or 30)) throw new NotSupportedException("This healing spell has not been recovered."); // recovery-guard: e1-spell-dispatch
         return BeginImmediateSpell(index, continueOverdraw, animate);
     }
     internal bool BeginShieldSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(5, continueOverdraw, animate);
@@ -1019,7 +1019,7 @@ internal sealed class LevelWorld
         string applied;
         if (index is 4 or 8 or 10 or 11 or 17 or >= 18 and <= 20) applied = "";
         else if (index == 12) applied = OriginalTextRecovery.Read(image, 900);
-        else if (index is 0 or 14 or 30)
+        else if (index is 0 or 14 or 27 or 30)
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
@@ -1087,9 +1087,9 @@ internal sealed class LevelWorld
                 if (index == 1)
                     RevealObjects();
                 else if (index == 9) RevealTraps();
-                else if (index is 0 or 14 or 30)
+                else if (index is 0 or 14 or 27 or 30)
                 {
-                    (ushort Minimum, ushort Percent) heal = index switch { 0 => (8, 20), 14 => (16, 40), _ => (32, 100) };
+                    (ushort Minimum, ushort Percent) heal = index switch { 0 => (8, 20), 14 => (16, 40), 27 => (24, 60), _ => (32, 100) };
                     ItemStore.Put(Data, 0x4cfc, SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), heal.Minimum, heal.Percent));
                 }
                 else if (index == 8)

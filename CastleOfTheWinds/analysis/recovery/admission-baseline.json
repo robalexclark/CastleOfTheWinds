@@ -6517,7 +6517,8 @@
       "if (!CanEnter(level, entry)) throw new NotSupportedException(\"This transition requires additional story, entity or effect state.\");",
       "if (entry is null) throw new NotSupportedException(\"The fixed dungeon has no valid random arrival tile.\");",
       "throw new NotSupportedException(\"Town entry with the kind20/subtype1 parchment requires its native prompt and page2 presentation.\");",
-      "if (presentStory is null) throw new NotSupportedException(\"Burned-town story page3 presentation is not connected here.\");"
+      "if (presentStory is null) throw new NotSupportedException(\"Burned-town story page3 presentation is not connected here.\");",
+      "if (index is not (0 or 14 or 27 or 30)) throw new NotSupportedException(\"This healing spell has not been recovered.\"); // recovery-guard: e1-spell-dispatch"
     ],
     "Runtime/LiveSceneGraphics.cs": [
       "throw new NotSupportedException(\"This scene needs additional terrain, view or color composition.\");"
@@ -6586,7 +6587,8 @@
       "throw new NotSupportedException(\"Native application Save As is available only during game phase 1.\");",
       "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");",
       "throw new NotSupportedException(\"Saving while a spell interaction is pending is not recovered.\");",
-      "_ => throw new NotSupportedException($\"Item naming is not recovered for kind {item[0]}.\")"
+      "_ => throw new NotSupportedException($\"Item naming is not recovered for kind {item[0]}.\")",
+      "if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 27 or 30)) throw new NotSupportedException(\"This spell needs additional casting integration.\"); // recovery-guard: e1-spell-dispatch"
     ],
     "Runtime/PlayerExpiryQueue.cs": [
       "throw new NotSupportedException(\"This expiry callback needs additional effect integration.\");",

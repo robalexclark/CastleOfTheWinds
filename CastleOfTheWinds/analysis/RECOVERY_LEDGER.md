@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 155, captured-only: 16, stub: 17, not-started: 2
+general: 155, captured-only: 17, stub: 17, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -198,6 +198,7 @@ general: 155, captured-only: 16, stub: 17, not-started: 2
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
 | e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
 | e1-church-services | 1030:0a38 | CHURCHDLGPROC remaining service command IDs 0xd0-0xd2 and 0xd7 | stub | 1030:0a38 commands0xd0-0xd2 and0xd7: remove-curse, neutralize-poison, Rune-of-Return placement and drained-hit-point restoration; recover each 1080:070a/10a8 callback, payment behavior and message/action-cost effects before exposing the controls. |
+| e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 remaining reachable spell indices and their target/effect continuations, including native target completion and callback/scheduler combinations beyond index0x1b Heal Major Wounds. |
 
 ## Episode 2
 

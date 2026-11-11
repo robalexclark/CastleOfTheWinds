@@ -6772,6 +6772,47 @@
       "knownDivergences": [
         "Native services0xd0-0xd2 and0xd7 remain omitted from the public service list and guarded by button ID until their effects are recovered."
       ]
+    },
+    {
+      "id": "e1-spell-dispatch",
+      "nativeSegment": "10a8",
+      "nativeAddress": "01e0",
+      "routine": "Episode I spell-cast dispatcher",
+      "entryPoints": [
+        "10a8:00e4 -> 10a8:01e0",
+        "OpeningGameSession.CastSpell"
+      ],
+      "callers": [
+        "10a8:00e4",
+        "OpeningGameSession.CastSpell"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-player-expiry",
+        "e1-effect-105"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-casting/10a8_01e0-FUN_10a8_01e0.c",
+        "evidence/ghidra/heal-major-cast-episode-1.json.gz",
+        "Game/SpellCastingRules.cs",
+        "Runtime/LevelWorld.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/HealingCastSelfTest.cs",
+        "analysis/check_healing_cast.py"
+      ],
+      "owningTests": [
+        "HealingCastSelfTest",
+        "OpeningSessionSelfTest"
+      ],
+      "missingOperations": [
+        "10a8:01e0 remaining reachable spell indices and their target/effect continuations, including native target completion and callback/scheduler combinations beyond index0x1b Heal Major Wounds."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata. Other dispatcher indices remain explicitly refused until recovered."
+      ]
     }
   ]
 }

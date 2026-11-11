@@ -65,6 +65,12 @@ The shipped row14 has name id`0x28b` (“Heal Medium Wounds”), tier3, mana-cos
 
 `check_healing_cast.py --medium` executes72 complete native casts with confirmation/overdraw, health/maximum-health boundaries, animation RNG and scheduler state. `HealingCastSelfTest` replays the full data/heap snapshots and verifies the learned index14 session action and deferred completion. The native fixture uses synthetic health values and deterministic time; Windows GDI drawing and browser appearance remain outside its scope.
 
+## Learned Heal Major Wounds
+
+The shipped row27 is “Heal Major Wounds,” tier4, mana-cost basis5 and action time50. Native `10a8:01e0(1,27)` calls `1080:070a(1,0,24,0,60,100)`, sharing the healing callback, 100-point animation, “You feel healthier!” message and scaled50 action. Learned at level12, the native cost formula produces4 mana. Managed casting now uses the shared healing rule and supports this learned row.
+
+`check_healing_cast.py --major` executes72 complete Episode I native casts spanning confirmation/overdraw, health and maximum-health boundaries, animation RNG and scheduler state. `HealingCastSelfTest` compares complete state and heap, then learns index27 from the native level12 choice list and finishes the session animation. Synthetic health/mana and deterministic time remain the fixture limits; Windows drawing and browser appearance were not checked.
+
 ## Learned Healing
 
 The shipped row30 has name id`0x2a7` (“Healing”), tier5, mana-cost basis6 and action time50. `10a8:01e0(1,30)` calls `1080:070a(1,0,32,0,100,100)`. Native case100 uses `low16(maximumHealth*100)/100`, the larger of that value and32, a low-word health addition and the maximum-health cap; it shares the gated `10a8:2470` animation, “You feel healthier!” text and scaled50 action with index14.
@@ -104,7 +110,7 @@ The full native call corrects the earlier attribute interpretation: overdraw eff
 
 `check_healing_cast.py` executes **72 complete native10a8:00e4 calls for each of Heal Minor Wounds, Heal Medium Wounds and Healing (indices0,14,30)** with real070a/118e effects, the original animation/RNG and scheduler/calendar. The animation clock is injected deterministically, presentation imports are shimmed, active queues/spawning are absent, and original creatures start inactive in the first48 cases. Each fixture covers confirmation cancellation, signed mana wrap, normal overdraw and five fatal Constitution-overdraw states; the two learned-heal fixtures also span health/maximum-health boundaries. Native execution continues through the healing effect and50-unit time charge even after fatal overdraw; death phase/reason remain set.
 
-`LevelWorld` composes these recovered parts, and `OpeningGameSession` exposes the learned healing casts. `HealingCastSelfTest` compares acceptance, message order, animation points/clock reads, mana/health/attributes, death buffer, clock/calendar, RNG, object table/map and every logical heap record against all216 complete calls, plus learned index14 and30 session casts. The fixtures inject the animation clock and shim GDI; live browser appearance and native Windows rasterization were not checked. Other spell dispatches and later campaign systems remain unfinished.
+`LevelWorld` composes these recovered parts, and `OpeningGameSession` exposes the learned healing casts. `HealingCastSelfTest` compares acceptance, message order, animation points/clock reads, mana/health/attributes, death buffer, clock/calendar, RNG, object table/map and every logical heap record against all288 complete calls, plus learned index14,27 and30 session casts. The fixtures inject the animation clock and shim GDI; live browser appearance and native Windows rasterization were not checked. Other spell dispatches and later campaign systems remain unfinished.
 
 ## Learned Cold Bolt
 

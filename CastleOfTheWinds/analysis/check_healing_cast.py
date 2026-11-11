@@ -5,10 +5,11 @@ with contextlib.redirect_stdout(io.StringIO()):env=runpy.run_path(str(Path(__fil
 globals().update({k:v for k,v in env.items() if not k.startswith('__')})
 medium_spell='--medium' in sys.argv
 healing_spell='--healing' in sys.argv
-if medium_spell and healing_spell:raise SystemExit('Choose one healing spell variant.')
-spell_index=30 if healing_spell else 14 if medium_spell else 0
-output_name={0:'healing-cast-episode-1.json.gz',14:'heal-medium-cast-episode-1.json.gz',30:'healing-spell-cast-episode-1.json.gz'}[spell_index]
-spell_cost={0:1,14:3,30:7}[spell_index]
+major_spell='--major' in sys.argv
+if sum((medium_spell, healing_spell, major_spell))>1:raise SystemExit('Choose one healing spell variant.')
+spell_index=30 if healing_spell else 27 if major_spell else 14 if medium_spell else 0
+output_name={0:'healing-cast-episode-1.json.gz',14:'heal-medium-cast-episode-1.json.gz',27:'heal-major-cast-episode-1.json.gz',30:'healing-spell-cast-episode-1.json.gz'}[spell_index]
+spell_cost={0:1,14:3,27:7,30:7}[spell_index]
 texts=[];prompted=0;proceed=True
 fallback_animation=animation_hook
 def casting_hook(cpu,address,size,user):
@@ -55,6 +56,7 @@ for case in range(72):
  before=snapshot();call(22,0xe4,[spell_index]);clock_reads=animation_state['clock_reads'];traces.append(dict(before=before,after=snapshot(),proceed=proceed,prompted=prompted,start=start,step=step,clockReads=clock_reads,texts=texts,operations=operations))
 limits=['Actual10a8:00e4 cast, original mana RNG,1080:070a/118e healing effect, real animation/RNG and scheduler/calendar. Deterministic animation clock and successful GDI imports.','UI/sound/input presentation shimmed; NPC draw predicate1628 returns0, spawning/active effect queues absent. Synthetic mana/Constitution states;24 casts include an active nearby original creature and real movement/melee. No full browser cast or campaign claim.']
 if spell_index==14:limits.append('Spell index14 executes the shipped Heal Medium Wounds parameters (minimum16,40 percent); synthetic health/maximum-health states include unsigned and wrap boundaries.')
+if spell_index==27:limits.append('Spell index27 executes the shipped Heal Major Wounds parameters (minimum24,60 percent); synthetic health/maximum-health states include unsigned and wrap boundaries.')
 if spell_index==30:limits.append('Spell index30 executes the shipped Healing parameters (minimum32,100 percent); synthetic health/maximum-health states include unsigned and wrap boundaries.')
 result=dict(sourceSha256=hashlib.sha256(source).hexdigest(),traces=traces,limits=limits)
 with gzip.open(root/'CastleOfTheWinds/evidence/ghidra'/output_name,'wt') as output:json.dump(result,output,separators=(',',':'))
