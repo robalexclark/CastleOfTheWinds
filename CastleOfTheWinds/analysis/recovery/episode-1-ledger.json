@@ -6601,7 +6601,8 @@
         "Runtime/LevelWorld.cs",
         "analysis/recovery/episode-1-public-stair-entry-scheduler.json",
         "analysis/test_turn_driver.py",
-        "analysis/check_dungeon_entry_http.py"
+        "analysis/check_dungeon_entry_http.py",
+        "analysis/recovery/episode-1-global-cache-arena-regression.json.gz"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"

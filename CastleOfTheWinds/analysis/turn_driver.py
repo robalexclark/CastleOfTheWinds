@@ -154,23 +154,26 @@ def step(request):
         raise ValueError('Next handle must be aligned and above retained records')
     machine['next_handle'] = next_handle
     heap = machine['heap']
-    global_segment, global_pointer_next = 0xe000, 0x1000
+    global_segments = (0xe000, 0xc000, 0xb000, 0xa000, 0x9000)
+    global_pointer_next = {segment: 0x1000 for segment in global_segments}
     level_caches = request['state'].get('levelCaches', {'memory': {}, 'disk': {}})
     global_handle_next = level_caches.get('nextCacheHandle', 0x4000)
     global_blocks = {}
 
     def reserve_global(size):
-        nonlocal global_pointer_next
-        if size < 0 or global_pointer_next + size > 0x10000:
+        if size < 0:
             raise NotImplementedError('Win16 global-cache arena is exhausted')
-        pointer = global_pointer_next
-        global_pointer_next = (pointer + size + 1) & ~1
-        return pointer
+        for segment in global_segments:
+            pointer = global_pointer_next[segment]
+            if pointer + size <= 0x10000:
+                global_pointer_next[segment] = (pointer + size + 1) & ~1
+                return segment, pointer
+        raise NotImplementedError('Win16 global-cache arena is exhausted')
 
     def restore_global(handle, raw):
-        pointer = reserve_global(len(raw))
-        global_blocks[handle] = [pointer, len(raw), 0]
-        cpu.mem_write((global_segment << 4) + pointer, raw)
+        segment, pointer = reserve_global(len(raw))
+        global_blocks[handle] = [segment, pointer, len(raw), 0]
+        cpu.mem_write((segment << 4) + pointer, raw)
 
     for kind, base in (('memory', 0x3d8c), ('disk', 0x3d8e)):
         for key, encoded in level_caches.get(kind, {}).items():
@@ -408,44 +411,44 @@ def step(request):
                         global_handle_next += 2
                     handle = global_handle_next
                     global_handle_next += 2
-                    pointer = reserve_global(size)
-                    global_blocks[handle] = [pointer, size, 0]
-                    cpu.mem_write((global_segment << 4) + pointer, bytes(size))
+                    segment, pointer = reserve_global(size)
+                    global_blocks[handle] = [segment, pointer, size, 0]
+                    cpu.mem_write((segment << 4) + pointer, bytes(size))
                     ret(6, handle)
                 elif ordinal == 16:
                     flags, size, high, handle = struct.unpack('<4H', cpu.mem_read(args, 8))
                     if size == 0 or high != 0 or flags != 0x42 or handle not in global_blocks:
                         raise NotImplementedError('Unrecovered GlobalReAlloc form')
-                    pointer, old_size, locks = global_blocks[handle]
+                    segment, pointer, old_size, locks = global_blocks[handle]
                     if locks: raise ValueError('GlobalReAlloc while locked')
-                    raw = bytes(cpu.mem_read((global_segment << 4) + pointer, min(size, old_size)))
-                    new_pointer = reserve_global(size)
-                    cpu.mem_write((global_segment << 4) + new_pointer, raw + bytes(max(0, size - old_size)))
-                    global_blocks[handle] = [new_pointer, size, 0]
+                    raw = bytes(cpu.mem_read((segment << 4) + pointer, min(size, old_size)))
+                    new_segment, new_pointer = reserve_global(size)
+                    cpu.mem_write((new_segment << 4) + new_pointer, raw + bytes(max(0, size - old_size)))
+                    global_blocks[handle] = [new_segment, new_pointer, size, 0]
                     ret(8, handle)
                 elif ordinal == 17:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
                     if handle not in global_blocks: raise ValueError(f'GlobalFree of unknown handle {handle:#x}')
-                    if global_blocks[handle][2]: raise ValueError('GlobalFree while locked')
+                    if global_blocks[handle][3]: raise ValueError('GlobalFree while locked')
                     del global_blocks[handle]
                     ret(2, 0)
                 elif ordinal == 18:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
                     if handle not in global_blocks: raise ValueError(f'GlobalLock of unknown handle {handle:#x}')
-                    pointer, size, locks = global_blocks[handle]
-                    global_blocks[handle][2] += 1
+                    segment, pointer, size, locks = global_blocks[handle]
+                    global_blocks[handle][3] += 1
                     ret(2, pointer)
-                    cpu.reg_write(UC_X86_REG_DX, global_segment)
+                    cpu.reg_write(UC_X86_REG_DX, segment)
                 elif ordinal == 19:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
-                    if handle not in global_blocks or global_blocks[handle][2] == 0:
+                    if handle not in global_blocks or global_blocks[handle][3] == 0:
                         raise ValueError(f'GlobalUnlock without a matching lock: {handle:#x}')
-                    global_blocks[handle][2] -= 1
-                    ret(2, int(global_blocks[handle][2] != 0))
+                    global_blocks[handle][3] -= 1
+                    ret(2, int(global_blocks[handle][3] != 0))
                 else:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
                     if handle not in global_blocks: raise ValueError(f'GlobalSize of unknown handle {handle:#x}')
-                    size = global_blocks[handle][1]
+                    size = global_blocks[handle][2]
                     cpu.reg_write(UC_X86_REG_DX, size >> 16)
                     ret(2, size & 0xffff)
                 return
@@ -617,11 +620,11 @@ def step(request):
     for index in range(22):
         memory_handle, disk_token = struct.unpack_from('<2H', output_data, 0x3d8c + index * 36)
         if memory_handle in global_blocks:
-            pointer, size, _locks = global_blocks[memory_handle]
-            cache_output['memory'][str(index)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+            segment, pointer, size, _locks = global_blocks[memory_handle]
+            cache_output['memory'][str(index)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
         if disk_token in global_blocks:
-            pointer, size, _locks = global_blocks[disk_token]
-            cache_output['disk'][str(disk_token)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+            segment, pointer, size, _locks = global_blocks[disk_token]
+            cache_output['disk'][str(disk_token)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
     next_disk_cache = level_caches.get('nextDiskCacheToken', 1)
     if cache_output['memory'] or cache_output['disk'] or global_handle_next != 0x4000 or next_disk_cache != 1:
         cache_output.update(nextCacheHandle=global_handle_next, nextDiskCacheToken=next_disk_cache)

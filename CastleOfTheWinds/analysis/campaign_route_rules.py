@@ -24,6 +24,8 @@ def is_container_record(record):
 
 
 def canonicalize_record_handles(handle, record, handles):
+    if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):
+        return
     entity = (len(record) >= 34 and len(record) == 34 + record[18] * 4 and
               int.from_bytes(record[28:30], 'little') == handle)
     if entity:

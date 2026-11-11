@@ -264,6 +264,14 @@ class TurnDriverTest(unittest.TestCase):
         native, managed = self.compare(request)
         self.assertEqual(native['state'].get('levelCaches'), managed['state'].get('levelCaches'))
 
+    def test_native_global_cache_arena_reuses_freed_ranges(self):
+        # Branch: level16-to-17 stair after 17 cached floors fragmented the emulated arena.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            request = json.load(stream)
+        native, managed = self.compare(request, logical_heap_handles=True)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 17)
+        self.assertEqual(bytes.fromhex(managed['state']['data'])[0x96], 17)
+
     def test_health_rest_matches_native_from_existing_oracle_state(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
