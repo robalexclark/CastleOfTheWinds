@@ -416,6 +416,19 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(record[42], 0)
         self.assertEqual(int.from_bytes(record[43:45], 'little'), 0x61fc)
 
+    def test_container_properties_that_match_handles_remain_unchanged(self):
+        record = bytearray(45)
+        record[9] = 0x80
+        record[10:12] = (0x6262).to_bytes(2, 'little')
+        record[16:18] = (0x6262).to_bytes(2, 'little')
+        record[36:38] = (1).to_bytes(2, 'little')
+        record[38:40] = (1).to_bytes(2, 'little')
+        record[43:45] = (0x6060).to_bytes(2, 'little')
+        canonicalize_record_handles(0x6100, record, {0x6262: 0x6064, 0x6060: 0x605c})
+        self.assertEqual(int.from_bytes(record[10:12], 'little'), 0x6064)
+        self.assertEqual(int.from_bytes(record[16:18], 'little'), 0x6262)
+        self.assertEqual(int.from_bytes(record[43:45], 'little'), 0x605c)
+
     def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
         migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',
                      'expiresAt': 'episode-2-complete', 'changes': ['existing call moved']}

@@ -41,27 +41,32 @@ def canonicalize_record_handles(handle, record, handles):
             if value in handles:
                 record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
         return
-    container_children = set()
     if is_container_record(record):
         count = int.from_bytes(record[36:38], 'little')
-        container_children = {43 + index * 5 for index in range(count)}
-    # Container child handles start at odd byte 43 and overlap the aligned word at 42.
-    container_child_words = {offset for child in container_children for offset in (child - 1, child)}
-    for offset in range(0, len(record) - 1, 2):
-        if offset in container_child_words:
-            continue
-        value = int.from_bytes(record[offset:offset + 2], 'little')
-        if value in handles:
-            record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
-    if is_container_record(record):
-        count = int.from_bytes(record[36:38], 'little')
+        # Factory fields copied from the definitions table are values, even when they equal live handles.
+        definition_words = (set(range(12, 36, 2)) if record[0] == 16 else
+                            {2, 4, *range(12, 28, 2)})
+        child_words = set()
         for index in range(count):
             offset = 43 + index * 5
+            child_words.update((offset - 1, offset))
             value = int.from_bytes(record[offset:offset + 2], 'little')
             if value == 0:
                 continue
             if value not in handles:
                 raise AssertionError(('Unresolved container child handle', value))
+            record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+        for offset in range(0, len(record) - 1, 2):
+            if offset in definition_words or offset in child_words:
+                continue
+            value = int.from_bytes(record[offset:offset + 2], 'little')
+            if value in handles:
+                record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
+        return
+    # Container child handles start at odd byte 43 and overlap the aligned word at 42.
+    for offset in range(0, len(record) - 1, 2):
+        value = int.from_bytes(record[offset:offset + 2], 'little')
+        if value in handles:
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
 
 
