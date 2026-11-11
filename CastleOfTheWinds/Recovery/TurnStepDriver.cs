@@ -44,6 +44,7 @@ internal static class TurnStepDriver
         var state = request.GetProperty("state");
         byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
         if (data.Length != 65536) throw new InvalidDataException("Expected a complete 64K data segment.");
+        ushort viewportWidth = ItemStore.Word(data, 0x495e), viewportHeight = ItemStore.Word(data, 0x4d68);
         var records = state.GetProperty("records").EnumerateObject().ToDictionary(
             pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
         if (records.Keys.Any(handle => handle < 0x6000 || (handle & 1) != 0))
@@ -142,6 +143,7 @@ internal static class TurnStepDriver
                 var sessionClock = input.TryGetProperty("localDateTime", out var localDateTime)
                     ? DateTimeOffset.Parse(localDateTime.GetString()!) : (DateTimeOffset?)null;
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null, handles, next);
+                ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
@@ -195,6 +197,7 @@ internal static class TurnStepDriver
                 if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
                 messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
             });
+            ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
             levels.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;

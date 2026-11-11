@@ -6618,7 +6618,8 @@
         "2026-11-11 viewport mismatch audit: native 1000:0b72 WM_SIZE message5 writes the client tile dimensions to DS:495e/4d68; native 1050:0494 reads those values for scroll bounds and does not replace them. Managed Position previously reset them to min(destination map,48x40), producing a 24x24\u219248x40 mismatch at the Level9\u219210 action. Runtime now preserves DS:495e/4d68 across transitions and clips only the per-map PositionRules view to map and renderer dimensions; OpeningSessionSelfTest asserts the window dimensions survive a queued stair. Release all passed232 groups; native driver181 tests passed; aggregate recovery all passed within budget. The latest public route after the fix ended in a matching Level6 death before reaching the recorded Level9\u219210 case, so that specific route remains unverified.",
         "A public fixed-clock route can die to a Goblin in area2 before Level3 while native, managed and public state match with five ordered RNG draws. The HTTP harness previously asserted on this valid death after comparison and returned a traceback; it now reports an expected incomplete campaign outcome and exits successfully only for native-managed-public-match. The exact input was replayed once to verify the classification; this is not campaign-completion evidence.",
         "The public HTTP route now uses Heal Minor Wounds only at half health, preserving mana that the prior 75-percent heuristic spent on noncritical damage. With a fresh difficulty0 character (attributes72/72/64/22), Heal start and town-purchased leather armor, the route reached Level6, collected the parchment, and attempted the normal return. A Goblin killed the character on Level4; the exact movement matched native and managed gameplay state. This proves parchment pickup and a valid return-path death, not the town story prompt or campaign ending. No seed or fixture was retained.",
-        "Fixed-clock public HTTP campaign trials exercised Level6 parchment return and stair continuation. Difficulty0 Shield build reached Level17 then died to a White Wolf with native/managed/public parity and four ordered RNG draws; difficulty1 reached Level6 then died to a Kobold during item inspection; difficulty2 died to a Kobold on a Level6 up-stair; difficulty3 died to a Giant Red Ant on Level5. These are classified native-matching deaths, not completed campaigns. Browser UI flow and complete campaigns at difficulties0-3 remain unverified."
+        "Fixed-clock public HTTP campaign trials exercised Level6 parchment return and stair continuation. Difficulty0 Shield build reached Level17 then died to a White Wolf with native/managed/public parity and four ordered RNG draws; difficulty1 reached Level6 then died to a Kobold during item inspection; difficulty2 died to a Kobold on a Level6 up-stair; difficulty3 died to a Giant Red Ant on Level5. These are classified native-matching deaths, not completed campaigns. Browser UI flow and complete campaigns at difficulties0-3 remain unverified.",
+        "2026-11-11 fixed-clock public vertical-slice probe completed a fresh Level3 descent, cached Level2 return and town area1 entry through HTTP. Reopening the Blacksmith from that returned route remains unvalidated; the initial spawn interaction sequence is not valid from the return coordinate. This is a harness route gap, not a native gameplay mismatch."
       ]
     },
     {
@@ -6682,14 +6683,51 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "The four heal choices match native IDs, fixed copper costs and minimum/percentage health increments. The public dialog does not yet expose the other native command IDs; see e1-church-services."
+        "The four healing choices match native IDs, fixed copper costs and minimum/percentage health increments. Attribute restoration services0xd3-0xd6 are tracked separately as e1-church-attribute-restoration; remaining native services are tracked by e1-church-services."
+      ]
+    },
+    {
+      "id": "e1-church-attribute-restoration",
+      "nativeSegment": "1030",
+      "nativeAddress": "0a38",
+      "routine": "CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6",
+      "entryPoints": [
+        "1030:0a38 WM_COMMAND button IDs0xd3-0xd6"
+      ],
+      "callers": [
+        "1088:059c DialogBox resource0x0136"
+      ],
+      "status": "general",
+      "dependencies": [
+        "e1-effect-110",
+        "e1-effect-111",
+        "e1-effect-112",
+        "e1-effect-113",
+        "e1-opening-cabin-event"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "evidence/ghidra/episode-1-attribute-effects/1080_118e-FUN_1080_118e.c",
+        "Runtime/OpeningGameSession.cs",
+        "Runtime/PlayerAttributeEffects.cs"
+      ],
+      "owningTests": [
+        "OpeningSessionSelfTest",
+        "LastingAttributeEffectSelfTest"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Commands0xd3-0xd6 charge3000 copper and restore negative Modifier4 and Modifier2 values for Strength, Intelligence, Constitution or Dexterity; the public dialog exposes only currently available restoration buttons. Native window-control enablement is represented by the Enabled field, not pixel-exact dialog behavior."
       ]
     },
     {
       "id": "e1-church-services",
       "nativeSegment": "1030",
       "nativeAddress": "0a38",
-      "routine": "CHURCHDLGPROC remaining service command IDs 0xd0-0xd7",
+      "routine": "CHURCHDLGPROC remaining service command IDs 0xd0-0xd2 and 0xd7",
       "entryPoints": [
         "1030:0a38 WM_COMMAND button IDs0xd0-0xd7"
       ],
@@ -6709,12 +6747,12 @@
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1030:0a38 command IDs0xd0-0xd7 payment and effect application, including remove curse, neutralize poison, rune-of-return placement, attribute restoration and drained-hit-point restoration; recover each resulting 1080:070a/10a8 callback and message/action-cost behavior before enabling it in the public dialog."
+        "1030:0a38 commands0xd0-0xd2 and0xd7: remove-curse, neutralize-poison, Rune-of-Return placement and drained-hit-point restoration; recover each 1080:070a/10a8 callback, payment behavior and message/action-cost effects before exposing the controls."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "These native controls are omitted from the public service list until their effects are implemented; UseChurchService refuses them atomically by button ID."
+        "Native services0xd0-0xd2 and0xd7 remain omitted from the public service list and guarded by button ID until their effects are recovered."
       ]
     }
   ]

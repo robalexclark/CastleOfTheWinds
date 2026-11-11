@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 154, captured-only: 16, stub: 17, not-started: 2
+general: 155, captured-only: 16, stub: 17, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -196,7 +196,8 @@ general: 154, captured-only: 16, stub: 17, not-started: 2
 | e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |
 | e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | general |  |
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
-| e1-church-services | 1030:0a38 | CHURCHDLGPROC remaining service command IDs 0xd0-0xd7 | stub | 1030:0a38 command IDs0xd0-0xd7 payment and effect application, including remove curse, neutralize poison, rune-of-return placement, attribute restoration and drained-hit-point restoration; recover each resulting 1080:070a/10a8 callback and message/action-cost behavior before enabling it in the public dialog. |
+| e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
+| e1-church-services | 1030:0a38 | CHURCHDLGPROC remaining service command IDs 0xd0-0xd2 and 0xd7 | stub | 1030:0a38 commands0xd0-0xd2 and0xd7: remove-curse, neutralize-poison, Rune-of-Return placement and drained-hit-point restoration; recover each 1080:070a/10a8 callback, payment behavior and message/action-cost effects before exposing the controls. |
 
 ## Episode 2
 

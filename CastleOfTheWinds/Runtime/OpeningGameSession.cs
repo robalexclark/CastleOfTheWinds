@@ -18,7 +18,7 @@ public sealed record GearView(ushort Slot, string Label, ushort Handle, string N
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
-public sealed record ChurchServiceView(ushort Id, string Name, uint Price);
+public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool Enabled = true);
 public sealed record ChurchView(string Name, ChurchServiceView[] Services);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
@@ -1300,17 +1300,31 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
                 if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+                int attribute = id is >= 0xd3 and <= 0xd6 ? id - 0xd3 : -1;
                 (ushort Minimum, ushort Percent, uint Price) service = id switch
                 {
                     0xcc => (8, 20, 500), 0xcd => (16, 40, 900),
                     0xce => (24, 60, 1400), 0xcf => (32, 100, 2500),
+                    >= 0xd3 and <= 0xd6 => (0, 0, 3000),
                     _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
                 };
-                if (Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
+                if (attribute < 0 && Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
+                if (attribute >= 0 && unchecked((sbyte)Data[0x4cf0 + attribute]) >= 0 &&
+                    unchecked((sbyte)Data[0x4cf4 + attribute]) >= 0)
+                    throw new ArgumentException("Attribute restoration is unavailable.");
                 var wallet = items.Wallet();
                 if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
                     return SnapshotCore(OriginalTextRecovery.Read(image, 599));
                 if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
+                if (attribute >= 0)
+                {
+                    List<string> messages = [];
+                    sbyte modifier4 = unchecked((sbyte)Data[0x4cf0 + attribute]);
+                    sbyte modifier2 = unchecked((sbyte)Data[0x4cf4 + attribute]);
+                    if (modifier4 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier4, flags: 4, items: items));
+                    if (modifier2 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier2, flags: 2, items: items));
+                    return SnapshotCore(string.Join("\r\n", messages));
+                }
                 ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
                 ItemStore.Put(world.Player.Data, 0x4cfc, health);
                 string template = OriginalTextRecovery.Read(image, 0x69);
@@ -1672,9 +1686,16 @@ public sealed class OpeningGameSession
             : null;
         ItemView[] identifyTargets = IdentifySpellTargets();
         ItemView[] removeCurseTargets = RemoveCurseSpellTargets();
-        ChurchView? church = churchOpen ? new("Temple of Odin", Word(0x4cfc) < Word(0x4cfe)
-            ? [new(0xcc, "Heal Minor Wounds", 500), new(0xcd, "Heal Medium Wounds", 900), new(0xce, "Heal Major Wounds", 1400), new(0xcf, "Heal", 2500)]
-            : []) : null;
+        ChurchServiceView[] churchServices = churchOpen ? [
+            new(0xcc, "Heal Minor Wounds", 500, Word(0x4cfc) < Word(0x4cfe)),
+            new(0xcd, "Heal Medium Wounds", 900, Word(0x4cfc) < Word(0x4cfe)),
+            new(0xce, "Heal Major Wounds", 1400, Word(0x4cfc) < Word(0x4cfe)),
+            new(0xcf, "Heal", 2500, Word(0x4cfc) < Word(0x4cfe)),
+            .. Enumerable.Range(0, 4).Select(attribute => new ChurchServiceView((ushort)(0xd3 + attribute),
+                "Restore " + OriginalTextRecovery.Read(image, (ushort)(0x191 + attribute)), 3000,
+                unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0))
+        ] : [];
+        ChurchView? church = churchOpen ? new("Temple of Odin", churchServices) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
             CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle =>

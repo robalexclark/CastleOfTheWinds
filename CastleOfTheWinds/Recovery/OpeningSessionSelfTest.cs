@@ -95,13 +95,30 @@ public static class OpeningSessionSelfTest
         for (int i = 0; i < 4; i++) session.MovePlayerInput(5);
         Require(session.Snapshot() is { Area: 0, X: 13, Y: 21 }, "The opening cabin event test did not reach the native event approach.");
         var opened = session.MovePlayerInput(5);
-        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 4 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500),
+        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 8 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500),
             "The native temple dialog did not expose its recovered healing choices.");
         ushort beforeHealth = unchecked((ushort)opened.Health); uint beforeWallet = opened.Wallet;
         var healed = session.UseChurchService(0xcc);
         Require(healed.Church is not null && healed.Health > beforeHealth && healed.Wallet == beforeWallet - 500,
             "The temple's minor-wounds service did not charge and heal while keeping the native dialog open.");
         Require(session.CloseChurch().Church is null, "The temple dialog did not close through its native exit action.");
+
+        var restoration = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        byte[] damaged = restoration.Data.ToArray();
+        PlayerAttributeEffects.Apply(damaged, image, 1, -4, flags: 4);
+        PlayerAttributeEffects.Apply(damaged, image, 1, -3, flags: 2);
+        damaged.CopyTo(restoration.Data);
+        ItemStore.Put32(restoration.Data, 0x4c62, 5000);
+        for (int i = 0; i < 4; i++) restoration.MovePlayerInput(5);
+        var restorationDialog = restoration.MovePlayerInput(5);
+        Require(restorationDialog.Church?.Services.Single(service => service.Id == 0xd4) is { Enabled: true, Price: 3000 } &&
+                restorationDialog.Church.Services.Single(service => service.Id == 0xd3).Enabled == false,
+            "Temple attribute-restoration availability did not follow the native modifier gates.");
+        var restored = restoration.UseChurchService(0xd4);
+        Require(unchecked((sbyte)restoration.Data[0x4cf1]) == 0 && unchecked((sbyte)restoration.Data[0x4cf5]) == 0 &&
+                restoration.Data[0x4ced] == 45 && restored.Wallet + restored.Bank == 3500 && restored.Church is not null,
+            "The temple's restore-intelligence service did not clear both modifiers, charge 3000 and keep the dialog open.");
+        Require(restoration.CloseChurch().Church is null, "The attribute-restoration temple dialog did not close.");
 
         var blocked = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
         for (int i = 0; i < 4; i++) blocked.MovePlayerInput(5);

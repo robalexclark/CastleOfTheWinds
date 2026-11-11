@@ -633,16 +633,21 @@ def return_parchment_to_town(prefix,state):
             encounters+=1
             if encounters==64: return blocked('64 stair attacks without transition')
         if state['area']!=level-1:return blocked(f'up stair reached area {state["area"]}, expected {level-1}')
+    state=return_to_town_from_area2(prefix)
+    if state is None:return blocked('could not reach the town connector from the Level2 cave')
+    if state['area']!=1 or state['story'] is None:return blocked('town entry did not open the parchment story prompt')
+    return state
+
+def return_to_town_from_area2(prefix):
     save=urllib.request.urlopen(BASE+prefix+'/save').read()
     table=struct.unpack_from('<I',save,28)[0]
     metadata=table+23*4+2*36+12
     exits=[(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6)
            if save[metadata+i*4+2]==1]
-    if len(exits)!=1:return blocked(f'found {len(exits)} town exits in the level2 cache')
+    if len(exits)!=1:return None
     approached=approach_target(prefix,exits[0],48,40,2)
-    state=request(prefix)['state'] if approached is None else approached[0]
-    if state['area']!=1 or state['story'] is None:return blocked('town entry did not open the parchment story prompt')
-    return state
+    if approached is None:return request(prefix)['state']
+    return approached[0]
 
 def walk_to_public_event(prefix,target):
     state=request(prefix)['state'];area=state['area'];searched=set()
@@ -830,7 +835,11 @@ if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':
             sys.exit(0)
         state=request(prefix+'/move',{'action':9})
         if state['area']==2:
-            print('PASS public vertical slice: existing town session -> Level3 -> cached return to town.')
+            state=return_to_town_from_area2(prefix)
+            if state is not None and state['area']==1:
+                print('PASS public vertical slice: new character -> Level3 -> cached Level2 return -> town area1.')
+                sys.exit(0)
+            print('INCOMPLETE vertical slice: the character did not return from Level3 to town area1.')
             sys.exit(0)
         if state['deathReason']:
             print('INCOMPLETE vertical slice: native game death before return: '+state['deathReason'])
