@@ -3439,10 +3439,77 @@
   },
   "historicalFailureAuditSummary": {
     "scope": "validationAttempts 1-15, all pre-determinism-fix failed cases with surviving local logs",
-    "classification": "Every failure in the surviving pre-fix logs is classified from its observed error. Deaths, route-search rejection and unexpected-floor outcomes are harness route-gate failures without native comparison. Earlier differential assertion failures are inconclusive because clean-start time was not pinned.",
+    "classification": "All pre-determinism-fix failures have an explicit historical classification. Logged deaths and route/stair search failures are validation-harness gate failures with no native comparison; logged message mismatches are inconclusive because the generated start depended on local wall-clock time. The eight retired records without surviving logs are classified only from their retained retirement outcome/detail. The anonymous assertion had no seed or case state and remains a harness/corpus assertion with no gameplay classification.",
     "inputsChanged": false,
     "newFixturesAdded": false,
     "replayed": false,
-    "limitation": "The historical attempts lack per-case result data; some surviving logs use identifiers that differ from retiredCaseIds, and some evidence paths are reused across attempts. This prevents exact per-attempt case reconciliation. These old inputs are not revalidated or counted as held-out passes. The current frozen 12 inputs have two successful post-fix executions and were not replayed a third time because the one-time reservation has already been consumed twice in recorded history."
+    "limitation": "The current frozen 12 inputs have two successful post-fix executions and were not replayed again. Historical attempts 1-15 predate the deterministic clock correction and do not count as current held-out results. Eighty-six of 94 retired case records reconcile to surviving logs by seed. Eight have only their retained retirement outcome/detail; one additional anonymous test assertion has no seed. None of these historical failures is independently established as a gameplay-rule mismatch.",
+    "reconciliation": {
+      "retiredCaseRecords": 94,
+      "survivingLogCasesMatchedBySeed": 86,
+      "retiredRecordsWithoutSurvivingLog": [
+        {
+          "id": "floor4-difficulty2-replacement10",
+          "seed": 3498260860,
+          "classification": "retired-managed-death-before-target",
+          "limitation": "Managed character died before reaching the target floor; no native movement comparison completed for this route."
+        },
+        {
+          "id": "floor5-difficulty2-replacement10",
+          "seed": 3331852613,
+          "classification": "retired-managed-death-before-target",
+          "limitation": "Managed character died before reaching the target floor; no native movement comparison completed for this route."
+        },
+        {
+          "id": "floor5-difficulty3-replacement10",
+          "seed": 2546020639,
+          "classification": "retired-managed-death-before-target",
+          "limitation": "Managed character died before reaching the target floor; no native movement comparison completed for this route."
+        },
+        {
+          "id": "floor5-difficulty0-replacement12",
+          "seed": 1314838951,
+          "classification": "retired-route-finder-failure",
+          "limitation": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed."
+        },
+        {
+          "id": "floor5-difficulty1-replacement12",
+          "seed": 2656067249,
+          "classification": "retired-route-finder-failure",
+          "limitation": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed."
+        },
+        {
+          "id": "floor4-difficulty1-replacement12",
+          "seed": 1271608799,
+          "classification": "retired-route-finder-failure",
+          "limitation": "The encoded stair command left the character on the same floor without advancing the clock; no native movement comparison completed."
+        },
+        {
+          "id": "floor5-difficulty2-replacement12",
+          "seed": 2391424638,
+          "classification": "retired-route-finder-failure",
+          "limitation": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed."
+        },
+        {
+          "id": "floor5-difficulty3-replacement12",
+          "seed": 375979916,
+          "classification": "retired-route-finder-failure",
+          "limitation": "Managed route search could not reach the encoded down stair on floor4; no native movement comparison completed."
+        }
+      ],
+      "historicalRetirementOutcomeCounts": {
+        "death-before-target-floor-without-native-comparison": 45,
+        "route-finder-or-stair-gate-without-connectivity-classification": 36,
+        "step-driver-message-mismatch-before-determinism-fix": 11,
+        "native-managed-message-mismatch-before-determinism-fix": 2
+      },
+      "anonymousLogFailure": {
+        "attempt": 4,
+        "caseId": "case-id-missing-in-log",
+        "seed": null,
+        "observedFailure": "5 not greater than or equal to 12",
+        "classification": "harness/corpus assertion; no individual game state or gameplay comparison is available."
+      }
+    }
   }
 }
