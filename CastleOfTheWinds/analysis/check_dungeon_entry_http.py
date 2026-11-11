@@ -308,12 +308,17 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             point=(x+dx,y+dy)
             if point in seen or not(0<=point[0]<width and 0<=point[1]<height) or point in actors and not allow_actors:continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
+            if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
             obj=objects.get(cell['objectIndex'],[]);kind=(obj[4]&0x7f) if len(obj)>4 else 0
+            town_merchant=allow_events and state['area']==0 and (
+                len(obj)>5 and obj[5]>>2 in (3,4,15) or category==11 and kind==12)
             supported_event=allow_events and ((state['area']==8 and kind in (1,5)) or
                 (state['area'] in range(3,21) and (1<=kind<=12 or kind==15 or
-                 state['area']==17 and kind==18 or state['area']==20 and kind==13)))
+                 state['area']==17 and kind==18 or state['area']==20 and kind==13)) or town_merchant)
             secret_open=point in open_secret if isinstance(open_secret,set) else point==open_secret
-            if category==11 and not supported_event or not(graphics[0x10e+terrain*4]&128 or allow_doors and terrain==16 or secret_open or supported_event):continue
+            definition=graphics[0x10e+terrain*4]
+            special_object_terrain=103<=terrain<=118 and cell['objectIndex']!=0 and definition&0x3f!=0
+            if category==11 and not supported_event or not(definition&128 or special_object_terrain or allow_doors and terrain==16 or secret_open or supported_event):continue
             if point in targets:path=route+[action];break
             seen.add(point);queue.append((point,route+[action]))
     return path
@@ -837,7 +842,50 @@ if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':
         if state['area']==2:
             state=return_to_town_from_area2(prefix)
             if state is not None and state['area']==1:
-                print('PASS public vertical slice: new character -> Level3 -> cached Level2 return -> town area1.')
+                town=approach_target(prefix,(10,38),48,40,1)
+                stage='town-connector-route'
+                route_info=None
+                if town is not None:
+                    state=request(prefix+'/move',{'action':5})
+                    if state['area']==0:
+                        stage='town-shop-route'
+                        scene=request(prefix+'/scene')['scene']
+                        merchants={(o['position']['x'],o['position']['y']) for o in scene['objects']
+                                   if len(o['state'])>5 and (o['state'][5]>>2 in (3,4,15) or
+                                   graphics[0x10f+scene['cells'][o['position']['y']*scene['width']+o['position']['x']]['terrain']*4]==11
+                                   and o['state'][4]&0x7f==12)}
+                        route=route_to(prefix,merchants,scene['width'],scene['height'],allow_events=True) if merchants else None
+                        route_info=None if route is None else route
+                        if route is not None:
+                            for action in route:state=request(prefix+'/move',{'action':action})
+                        stage='merchant-open'
+                        if state['merchant'] is not None:
+                            purchase=next((item for item in state['merchant']['stock'] if 0<item['price']<=state['wallet']),None)
+                            if purchase is not None:
+                                before_wallet=state['wallet'];before_bag=len(state['bag'])
+                                state=request(prefix+'/merchant/buy',{'handle':purchase['handle']})
+                                assert state['wallet']==before_wallet-purchase['price'] and len(state['bag'])==before_bag+1
+                                state=request(prefix+'/merchant/close',{})
+                                before_scene=request(prefix+'/scene')['scene']
+                                with urllib.request.urlopen(BASE+prefix+'/save') as response:save=response.read()
+                                load_request=urllib.request.Request(BASE+'/api/games/load',data=save,
+                                    headers={'Content-Type':'application/octet-stream'})
+                                loaded=json.loads(urllib.request.urlopen(load_request).read());restored=loaded['state']
+                                for key in ('area','x','y','health','maximumHealth','mana','maximumMana','wallet','bank','story','spells'):
+                                    assert restored[key]==state[key],('Public save/load changed '+key,restored[key],state[key])
+                                assert [(item['name'],item['price']) for item in restored['bag']]==[
+                                    (item['name'],item['price']) for item in state['bag']]
+                                assert [(item['slot'],item['name']) for item in restored['equipment']]==[
+                                    (item['slot'],item['name']) for item in state['equipment']]
+                                restored_scene=http_request('/api/games/'+loaded['id']+'/scene')['scene']
+                                assert restored_scene['cells']==before_scene['cells']
+                                print('PASS public vertical slice: new character -> Level3 -> cached return -> town -> shop purchase -> save/load.')
+                                sys.exit(0)
+                state=request(prefix)['state']
+                print('INCOMPLETE vertical slice: returned to town, but public stage '+stage+' did not complete at '+
+                      json.dumps({'area':state['area'],'position':[state['x'],state['y']],
+                                  'message':state['message'],'targets':sorted(merchants) if 'merchants' in locals() else [],
+                                  'route':route_info}))
                 sys.exit(0)
             print('INCOMPLETE vertical slice: the character did not return from Level3 to town area1.')
             sys.exit(0)
