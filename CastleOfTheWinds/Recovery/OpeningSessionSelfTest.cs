@@ -102,9 +102,11 @@ public static class OpeningSessionSelfTest
         }
 
         var direct = CreateAtDownStair(); var queued = CreateAtDownStair();
+        ushort viewWidth = ItemStore.Word(direct.Data, 0x495e), viewHeight = ItemStore.Word(direct.Data, 0x4d68);
         OpeningSnapshot expected = direct.Move(10), actual = queued.RunQueuedMovement(10);
         Require(expected.Area == 4 && actual.Area == expected.Area && actual.X == expected.X && actual.Y == expected.Y &&
-                actual.Clock == expected.Clock && actual.Message == expected.Message && direct.Data.SequenceEqual(queued.Data),
+                actual.Clock == expected.Clock && actual.Message == expected.Message && direct.Data.SequenceEqual(queued.Data) &&
+                ItemStore.Word(direct.Data, 0x495e) == viewWidth && ItemStore.Word(direct.Data, 0x4d68) == viewHeight,
             "Queued action10 did not use the shared down-stair transition.");
         Require(direct.ItemRecords.Count == queued.ItemRecords.Count && direct.ItemRecords.All(pair =>
                 queued.ItemRecords.TryGetValue(pair.Key, out var record) && pair.Value.SequenceEqual(record)) &&

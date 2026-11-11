@@ -2173,7 +2173,9 @@ internal sealed class LevelWorld
                     Data.AsSpan(0x4d1c, 2).CopyTo(Data.AsSpan(0x4d1e)); Data[0x4d1d] = (byte)request.A; Data[0x4d1c] = (byte)request.B;
                     var entryPoint = new MapPosition((short)request.A, (short)request.B);
                     short mapWidth = (short)Word(0x482), mapHeight = (short)Word(0x480);
-                    short viewWidth = (short)Math.Min((int)mapWidth, 48), viewHeight = (short)Math.Min((int)mapHeight, 40);
+                    ushort clientWidth = Word(0x495e), clientHeight = Word(0x4d68);
+                    short viewWidth = (short)Math.Min(Math.Min((int)clientWidth, (int)mapWidth), 48);
+                    short viewHeight = (short)Math.Min(Math.Min((int)clientHeight, (int)mapHeight), 40);
                     short scrollWidth = (short)(mapWidth > viewWidth ? Math.Min(64, mapWidth + 4) : mapWidth);
                     short scrollHeight = (short)(mapHeight > viewHeight ? Math.Min(64, mapHeight + 4) : mapHeight);
                     short viewLeft = (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
@@ -2186,7 +2188,7 @@ internal sealed class LevelWorld
                     var position = PositionRules.Commit(entryPoint, entryPoint, scrollWidth, scrollHeight, mapView, viewFlags, Word(0xb4), 1);
                     var entryMap = Data.AsSpan(0xce2, mapHeight * 64 * 3);
                     foreach (var (offset, value) in new (int, ushort)[] {
-                        (0x495e, (ushort)position.View.Width), (0x4d68, (ushort)position.View.Height),
+                        (0x495e, clientWidth), (0x4d68, clientHeight),
                         (0x3d84, (ushort)position.View.Left), (0x4be8, (ushort)position.View.Top),
                         (0x4dde, (ushort)(position.View.Left + position.View.Width)),
                         (0x3cf6, (ushort)(position.View.Top + position.View.Height)) }) ItemStore.Put(Data, offset, value);
