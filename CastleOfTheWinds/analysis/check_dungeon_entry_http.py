@@ -164,7 +164,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         raise AssertionError(('Native/managed allocator mismatch',operation))
     if expected_state is not None:
         expected_data=bytes.fromhex(expected_state['data'])[:0x6000]
-        if managed_public_data!=expected_data:raise AssertionError(('Managed step/public gameplay-data mismatch',operation))
+        if managed_public_data!=expected_data:raise AssertionError(('Managed step/public gameplay-data mismatch',operation,
+            [(hex(i),managed_public_data[i],expected_data[i]) for i in range(len(expected_data))
+             if managed_public_data[i]!=expected_data[i]][:32]))
         if managed['state']['records']!=expected_state['records']:
             raise AssertionError(('Managed step/public logical-record mismatch',operation))
         if managed['state']['nextHandle']!=expected_state['nextHandle']:
