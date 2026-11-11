@@ -252,7 +252,7 @@ def request(path,body=None,expected=200):
             return escaped
         player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
         if player['deathReason']:return player
-        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
+        if player['area']>=3 and player['health']*2<=player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
             item_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             potion=next((item for item in player['bag'] if item['canUse'] and
                          is_synchronous_healing_item(bytes.fromhex(item_state['records'][str(item['handle'])]))),None)
@@ -444,6 +444,12 @@ def clear_adjacent_actors(prefix,level):
         state=request(prefix+'/move',{'action':attack})
         if state['deathReason'] or state['area']!=level:return False
     return False
+
+def actor_within(prefix,state,distance):
+    scene=request(prefix+'/scene')['scene']
+    return any((obj['state'][0] or obj['state'][1]) and
+               max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=distance
+               for obj in scene['objects'])
 
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
@@ -1088,7 +1094,7 @@ if level==6:
                 item=next((item for item in request(prefix)['state']['bag'] if item['handle']==handle),None)
                 if item is not None and item['canEquip']:
                     state=request(prefix+'/equipment/equip',{'handle':handle})
-            if state['health']*2<=state['maximumHealth']:
+            if state['health']*2<=state['maximumHealth'] and not actor_within(prefix,state,4):
                 dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
                 healing_item=next((item for item in state['bag'] if item['canUse'] and
                     is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
