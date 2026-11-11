@@ -227,6 +227,18 @@ def step(request):
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
 
+    def item_selection_index(handle):
+        player = word(0x4dea)
+        player_pointer, _ = heap[player]
+        bag = struct.unpack('<H', cpu.mem_read(0xd0000 + player_pointer + 43 + 13 * 5, 2))[0]
+        bag_pointer, _ = heap[bag]
+        count = struct.unpack('<H', cpu.mem_read(0xd0000 + bag_pointer + 36, 2))[0]
+        for slot in range(count):
+            item = struct.unpack('<H', cpu.mem_read(0xd0000 + bag_pointer + 43 + slot * 5, 2))[0]
+            if item == handle:
+                return player_pointer, bag, 15 + slot
+        raise ValueError('Item-use handle must name a direct item in the player bag')
+
     def allocation_caller():
         ss = cpu.reg_read(UC_X86_REG_SS) << 4
         bp = cpu.reg_read(UC_X86_REG_BP)
@@ -513,6 +525,17 @@ def step(request):
         if request['input'] != {}:
             raise ValueError('Health rest takes no input fields')
         env['call'](8, 0x0f62, [])
+    elif operation == 'item-use':
+        handle = request['input'].get('handle')
+        if type(handle) is not int or handle not in heap:
+            raise ValueError('Item-use handle must name a retained native record')
+        player_pointer, bag, selection = item_selection_index(handle)
+        selected_container = bytes(cpu.mem_read(0xd0000 + player_pointer + 0x3f, 2))
+        cpu.mem_write(0xd0000 + player_pointer + 0x3f, struct.pack('<H', bag))
+        try:
+            env['call'](14, 0x1522, [selection])
+        finally:
+            cpu.mem_write(0xd0000 + player_pointer + 0x3f, selected_container)
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -631,7 +654,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

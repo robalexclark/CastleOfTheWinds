@@ -652,6 +652,7 @@
         "Game/InvisibilityPotionRules.cs",
         "Runtime/OpeningGameSession.cs",
         "analysis/check_healing_item_use.py",
+        "analysis/test_turn_driver.py",
         "analysis/recovery/episode-1-gain-level-property-held-out-reservation.json",
         "analysis/recovery/episode-1-map-scroll-property-held-out-reservation.json",
         "analysis/recovery/episode-1-item-admissions.json",
@@ -681,6 +682,7 @@
       "lastVerifiedCommit": "0208dd5",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
+        "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
         "Potion of Invisibility use now matches kind/subtype and its two recovered type0x47 effect records, allowing item value, knowledge, and valid effect-storage capacity to vary. The managed public-session regression checks a widened record and changed unused storage; altered-record native differential remains unverified.",
         "Buy, Sell, Equip, Unequip, Pickup, Drop and Use now share the command checkpoint, including session presentation state. Drop, Equip and Use have Rune-refusal regressions; other commands and arbitrary external callbacks still need atomicity review.",
         "Ending confirmation now uses the command checkpoint. A deliberately unsupported kind-21 item tests rollback when response naming refuses after completion state changes; this is a refusal test, not native item-kind coverage.",

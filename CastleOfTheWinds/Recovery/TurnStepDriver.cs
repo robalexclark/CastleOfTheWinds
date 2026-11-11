@@ -120,7 +120,7 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -136,6 +136,23 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() == "item-use")
+            {
+                ushort handle = input.GetProperty("handle").GetUInt16();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                string? itemUseUnsupported = null;
+                OpeningSnapshot? itemUseSnapshot = null;
+                try { itemUseSnapshot = session.Use(handle); }
+                catch (NotSupportedException error) { itemUseUnsupported = error.Message; }
+                var itemUseRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) itemUseRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
+                if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, new byte[8]);
+                string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
+                return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
+                    evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
+            }
             if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search")
             {
                 ushort action = input.GetProperty("action").GetUInt16();

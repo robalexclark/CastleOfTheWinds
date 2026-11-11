@@ -253,6 +253,28 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native_caches, managed_caches)
         return native, managed
 
+    def test_item_use_selects_bag_slot_not_logical_handle(self):
+        state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
+                     difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
+        data = bytearray.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        player_record = bytearray.fromhex(state['records'][str(player)])
+        bag = struct.unpack_from('<H', player_record, 43 + 13 * 5)[0]
+        bag_record = bytearray.fromhex(state['records'][str(bag)])
+        count, capacity = struct.unpack_from('<HH', bag_record, 36)
+        self.assertLess(count, capacity)
+        handle = state['nextHandle']
+        item = bytes.fromhex('01000000000000005000100000000000000000000000')
+        struct.pack_into('<H', bag_record, 43 + count * 5, handle)
+        struct.pack_into('<H', bag_record, 36, count + 1)
+        state['records'][str(bag)] = bag_record.hex()
+        state['records'][str(handle)] = item.hex()
+        state['nextHandle'] = handle + 2
+        native, managed = self.compare(dict(operation='item-use', input={'handle': handle}, state=state),
+                                       logical_heap_handles=True)
+        self.assertEqual(native['messages'], ['Nothing happens...'])
+        self.assertEqual(native['state']['records'], managed['state']['records'])
+
     def test_application_save_state_can_be_differentially_stepped(self):
         save = (ROOT / 'evidence/ghidra/application-save-generated-level14-episode-1.bin').read_bytes()
         restored = self.managed_step({'operation': 'application-save-state',
