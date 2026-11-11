@@ -202,6 +202,7 @@ public sealed class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
+        if (eventType == 5) return false; // recovery-guard: e1-opening-cabin-event
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 13 or 14 or 15);
     }
 

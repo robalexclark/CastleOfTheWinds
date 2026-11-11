@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 152, captured-only: 16, stub: 16, not-started: 2
+general: 152, captured-only: 16, stub: 17, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -194,6 +194,7 @@ general: 152, captured-only: 16, stub: 16, not-started: 2
 | e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |
 | e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |
+| e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | stub | Recover the functional dialog/result flow of native 1088:059c case5 (DialogBox resource0x0136 through 1038:0a38), including its first/repeat behavior and movement-context update via1040:113e; then compare the public clean-start cabin-to-town route against native. |
 
 ## Episode 2
 

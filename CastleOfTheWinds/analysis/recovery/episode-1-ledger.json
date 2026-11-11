@@ -6608,6 +6608,41 @@
         "The public campaign probe repeats down-stair action10 after an occupied-stair attack leaves the character on the same floor; it stops on transition, death, explicit atomic refusal, or64 attempts. A fresh difficulty0 public run entered level4 after clearing its occupied level3 down stair. The later Hobgoblin death before level4's down stair matched native and managed state; this is an expected death, not an operation gap.",
         "2026-11-11 viewport mismatch audit: native 1000:0b72 WM_SIZE message5 writes the client tile dimensions to DS:495e/4d68; native 1050:0494 reads those values for scroll bounds and does not replace them. Managed Position previously reset them to min(destination map,48x40), producing a 24x24\u219248x40 mismatch at the Level9\u219210 action. Runtime now preserves DS:495e/4d68 across transitions and clips only the per-map PositionRules view to map and renderer dimensions; OpeningSessionSelfTest asserts the window dimensions survive a queued stair. Release all passed232 groups; native driver181 tests passed; aggregate recovery all passed within budget. The latest public route after the fix ended in a matching Level6 death before reaching the recorded Level9\u219210 case, so that specific route remains unverified."
       ]
+    },
+    {
+      "id": "e1-opening-cabin-event",
+      "nativeSegment": "1088",
+      "nativeAddress": "059c",
+      "routine": "Opening cabin event type5 handler",
+      "entryPoints": [
+        "1088:0b70 case5"
+      ],
+      "callers": [
+        "1088:0b70",
+        "1040:0000"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-public-stair-transition"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c",
+        "evidence/ghidra/episode-1-opening-events/1088_059c-FUN_1088_059c.c",
+        "evidence/ghidra/episode-1-opening-events/1040_113e-FUN_1040_113e.c",
+        "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.c",
+        "Runtime/OpeningGameSession.cs"
+      ],
+      "owningTests": [
+        "OpeningSessionSelfTest"
+      ],
+      "missingOperations": [
+        "Recover the functional dialog/result flow of native 1088:059c case5 (DialogBox resource0x0136 through 1038:0a38), including its first/repeat behavior and movement-context update via1040:113e; then compare the public clean-start cabin-to-town route against native."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "cbb8c477",
+      "knownDivergences": [
+        "A clean-start browser UI move from area0 (13,21) onto its adjacent event cell (13,22, object9/type5) is refused with the generic story/shop/encounter message. Native 1088:0b70 case5 dispatches to1088:059c, opens resource0x0136 through DialogBox/1038:0a38 when DAT:0508 is zero, and calls1040:113e afterward. Until this operation is recovered, the public campaign cannot pass the opening cabin event. No event-specific native differential has been run."
+      ]
     }
   ]
 }
