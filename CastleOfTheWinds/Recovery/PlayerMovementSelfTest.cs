@@ -44,7 +44,8 @@ public static class PlayerMovementSelfTest
                 BinaryPrimitives.WriteUInt16LittleEndian(output[3..], request.Second); hash.AppendData(output[..5]);
             }
         }
-        Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "6f9aea454021dfded0939f3d477c8cc49fdbcba8cba5bd7111bf6ce530d97d75", "Combined player movement requests differ from native execution.");
+        var actualHash = Convert.ToHexStringLower(hash.GetHashAndReset());
+        Require(actualHash == "ab209b6c38e089eb68ac13f7d8c95fee8fc6dfbecb6bc0d10c32f9d627b6e3e0", "Combined player movement requests differ from native execution.");
         Console.WriteLine("PASS episode-one player movement: 8,192 native decision/position/time/request-order integration cases.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

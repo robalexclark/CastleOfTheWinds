@@ -154,7 +154,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
         self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False):
         global DENY_EVIDENCE_WRITES
         allowed_freed_records = {int(handle) for handle in allowed_freed_records}
         allowed_timed_tail_records = {int(handle) for handle in allowed_timed_tail_records}
@@ -170,7 +170,8 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') != 'health-rest':
             self.assertEqual(native['result'], managed['result'])
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
-        self.assertEqual(native['messages'], managed['messages'])
+        managed_messages = [line for message in managed['messages'] for line in message.splitlines()] if split_multiline_messages else managed['messages']
+        self.assertEqual(native['messages'], managed_messages)
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
         native_data = bytearray.fromhex(native['state']['data'])[:0x6000]
         managed_data = bytearray.fromhex(managed['state']['data'])[:0x6000]
@@ -462,6 +463,24 @@ class TurnDriverTest(unittest.TestCase):
             native, managed = self.compare(request)
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
+
+    def test_level_eleven_type_twelve_gas_trap_is_not_shop_seven(self):
+        case = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())
+        state = case['state']
+        data = bytes.fromhex(state['data'])
+        self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], 11)
+        self.assertEqual((data[0x4d1d], data[0x4d1c]), (12, 10))
+        target = (11, 11)
+        cell = 0x0ce2 + (target[1] * 64 + target[0]) * 3
+        self.assertEqual(data[cell], 34)
+        trap_index = data[cell + 2]
+        self.assertNotEqual(trap_index, 0)
+        trap_handle = struct.unpack_from('<H', data, 0x4960 + trap_index * 2)[0]
+        self.assertEqual(bytes.fromhex(state['records'][str(trap_handle)])[4] & 0x7f, 12)
+        native, _ = self.compare(dict(operation='queued-movement', input={'action': case['action']}, state=state),
+                                 logical_heap_handles=True, split_multiline_messages=True)
+        self.assertEqual(len(native['randomDraws']), 39)
+        self.assertEqual(native['messages'][:2], case['expected'])
 
     def test_reserved_clean_start_floor_turns_match_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json').read_text())

@@ -24,9 +24,9 @@ public static class PlayerMovementRules
         }
         requests.Add(new(MovementRequestKind.InvalidatePlayerArea, action));
         requests.Add(new(MovementRequestKind.MarkNearby, 10));
-        if ((step.Flags & 1) != 0) requests.Add(new(MovementRequestKind.TileEvent, 0));
         ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent((uint)(50 + step.DoorCost), loadFactor), timeFactor, timeDivisor);
         requests.Add(new(MovementRequestKind.Schedule, elapsed));
+        if ((step.Flags & 1) != 0) requests.Add(new(MovementRequestKind.TileEvent, 0));
         return new(step.Destination, origin, elapsed, requests);
     }
 }

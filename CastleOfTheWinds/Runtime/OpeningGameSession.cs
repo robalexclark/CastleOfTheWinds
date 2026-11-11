@@ -196,8 +196,8 @@ public sealed class OpeningGameSession
             ushort occupant = BinaryPrimitives.ReadUInt16LittleEndian(world.MapObjects[index]);
             if (occupant != 0) return true;
         }
-        if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12)
-            return Word(0x96) == 16;
+        if (categories[Map[offset]] == 11 && index != 0 && (world.MapObjects[index][4] & 0x7f) == 12 && Word(0x96) == 16)
+            return true;
         if ((Map[offset + 1] & 1) == 0) return true;
         if (categories[Map[offset]] == 11) return levels.SupportsTrap(index, target);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 7)
@@ -349,7 +349,7 @@ public sealed class OpeningGameSession
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
                 {
-                    if (failedIndex != 0 && world.MapObjects.TryGetValue(failedIndex, out var trap) && (trap[4] & 0x7f) == 12)
+                    if (Word(0x96) == 16 && failedIndex != 0 && world.MapObjects.TryGetValue(failedIndex, out var trap) && (trap[4] & 0x7f) == 12)
                         throw new NotSupportedException("Shop 7 is outside the recovered level range.");
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
                 }
@@ -389,7 +389,7 @@ public sealed class OpeningGameSession
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
-                    if (categories[Map[offset]] == 11 && obj is not null && (obj[4] & 0x7f) == 12) EnterMerchant(obj, 7);
+                    if (Word(0x96) == 16 && categories[Map[offset]] == 11 && obj is not null && (obj[4] & 0x7f) == 12) EnterMerchant(obj, 7);
                     else if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
                     else
                     {
@@ -435,6 +435,7 @@ public sealed class OpeningGameSession
                         }
                         else if (MapMessageRules.Visit(obj) is ushort text) message = OriginalTextRecovery.Read(image, text);
                     }
+                    if (Word(0x32c) == 0x39) levels.AdvanceTurns(0);
                 }
                 else if (request.Kind == MovementRequestKind.Schedule) Advance(request.First);
             }
