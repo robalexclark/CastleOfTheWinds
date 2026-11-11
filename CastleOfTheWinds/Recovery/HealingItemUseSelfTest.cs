@@ -10,6 +10,8 @@ public static class HealingItemUseSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        CheckAnimationRandom();
+        CheckVisibleHealingAnimationSession(games[0]);
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/healing-item-use-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
         var root = oracle.RootElement;
@@ -369,6 +371,8 @@ public static class HealingItemUseSelfTest
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint sessionRandom = 0;
         byte[] sessionItem = ConsumableItemFactoryRules.Create(new(64, 31, 2, 0), definitions, spells, ref sessionRandom);
         ushort handle = AttachItem(session, games[0], sessionItem), duplicate = AttachItem(session, games[0], sessionItem.ToArray()); var before = session.Snapshot();
+        uint expectedSessionRandom = ItemStore.Word(session.Data, 0xb6) != 0 && session.Data[0x4eb6] == 1
+            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
         byte sessionKnowledgeBefore = session.Data[0x3d7c + (31 >> 3)];
         var used = session.Use(handle);
         if (!before.Bag.Single(item => item.Handle == handle).CanUse || before.Health != before.MaximumHealth || used.Health != before.Health ||
@@ -377,7 +381,7 @@ public static class HealingItemUseSelfTest
             session.Data[0x3d7c + (31 >> 3)] != (byte)(sessionKnowledgeBefore | 0x80) ||
             used.Clock - before.Clock != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
             !used.Message.StartsWith("You feel healthier!", StringComparison.Ordinal) || used.Bag.Any(item => item.Handle == handle) ||
-            session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != 0)
+            session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != expectedSessionRandom)
             throw new InvalidDataException("Opening session healing-scroll use or global subtype identification differs from native.");
         byte[] type102Item = ConsumableItemFactoryRules.Create(new(64, 3, 1, 0), definitions, spells, ref sessionRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(type102Item.AsSpan(2), 0x12345678);
@@ -515,6 +519,8 @@ public static class HealingItemUseSelfTest
                 ? OriginalTextRecovery.Read(games[0], 0x69).Replace("%i", OriginalTextRecovery.Read(games[0], 0x3c8), StringComparison.Ordinal)
                 : OriginalTextRecovery.Read(games[0], 0x3d4);
             int knowledgeOffset = 0x3d6c + (subtype >> 3); byte manaKnowledgeBefore = manaSession.Data[knowledgeOffset];
+            uint expectedManaRandom = ItemStore.Word(manaSession.Data, 0xb6) != 0 && manaSession.Data[0x4eb6] == 1
+                ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
             var restored = manaSession.Use(manaHandle);
             string identifiedManaName = TableItemNameRecovery.ReadBaseName(games[0], manaSession.ItemRecords[manaDuplicate], manaSession.Data);
             if (!manaBeforeSnapshot.Bag.Single(item => item.Handle == manaHandle).CanUse || restored.Mana != expectedMana || restored.Message != expectedManaMessage ||
@@ -522,7 +528,8 @@ public static class HealingItemUseSelfTest
                 restored.Bag.Single(item => item.Handle == manaDuplicate).Name != identifiedManaName ||
                 manaSession.Data[knowledgeOffset] != (byte)(manaKnowledgeBefore | (1 << (subtype & 7))) ||
                 restored.Clock - manaBeforeSnapshot.Clock != ActionCostRules.ScaleRatio(100, ItemStore.Word(manaSession.Data, 0x4d16), ItemStore.Word(manaSession.Data, 0x4d14)) ||
-                restored.Bag.Any(item => item.Handle == manaHandle) || manaSession.ItemRecords.ContainsKey(manaHandle) || ItemStore.Read32(manaSession.Data, 0x4eb2) != 0)
+                restored.Bag.Any(item => item.Handle == manaHandle) || manaSession.ItemRecords.ContainsKey(manaHandle) ||
+                ItemStore.Read32(manaSession.Data, 0x4eb2) != expectedManaRandom)
                 throw new InvalidDataException($"Opening session subtype{subtype} mana potion use differs from native effect 114 and shared subtype identification.");
         }
         var poisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint poisonRandom = 0;
@@ -530,13 +537,16 @@ public static class HealingItemUseSelfTest
         poisonItem[9] = 0;
         ushort poisonHandle = AttachItem(poisonSession, games[0], poisonItem), poisonDuplicate = AttachItem(poisonSession, games[0], poisonItem.ToArray()); var poisonBefore = poisonSession.Snapshot();
         byte poisonKnowledgeBefore = poisonSession.Data[0x3d6c + (11 >> 3)];
+        uint expectedPoisonRandom = ItemStore.Word(poisonSession.Data, 0xb6) != 0 && poisonSession.Data[0x4eb6] == 1
+            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
         var curedPoison = poisonSession.Use(poisonHandle);
         if (!poisonBefore.Bag.Single(item => item.Handle == poisonHandle).CanUse ||
             poisonBefore.Bag.Single(item => item.Handle == poisonDuplicate).Name != "A Potion" ||
             curedPoison.Bag.Single(item => item.Handle == poisonDuplicate).Name != TableItemNameRecovery.ReadBaseName(games[0], poisonSession.ItemRecords[poisonDuplicate], poisonSession.Data) ||
             poisonSession.Data[0x3d6c + (11 >> 3)] != (byte)(poisonKnowledgeBefore | (1 << (11 & 7))) ||
             curedPoison.Message != OriginalTextRecovery.Read(games[0], 900) || curedPoison.Clock - poisonBefore.Clock != ActionCostRules.ScaleRatio(100, ItemStore.Word(poisonSession.Data, 0x4d16), ItemStore.Word(poisonSession.Data, 0x4d14)) ||
-            curedPoison.Bag.Any(item => item.Handle == poisonHandle) || poisonSession.ItemRecords.ContainsKey(poisonHandle) || ItemStore.Read32(poisonSession.Data, 0x4eb2) != 0)
+            curedPoison.Bag.Any(item => item.Handle == poisonHandle) || poisonSession.ItemRecords.ContainsKey(poisonHandle) ||
+            ItemStore.Read32(poisonSession.Data, 0x4eb2) != expectedPoisonRandom)
             throw new InvalidDataException("Opening session subtype-11 poison cure differs from native effect 120 and timed-list removal.");
         var parchmentSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         ushort parchmentHandle = AttachItem(parchmentSession, games[0], Kind20ItemFactoryRules.Create(1)); var parchmentBefore = parchmentSession.Snapshot();
@@ -599,6 +609,57 @@ public static class HealingItemUseSelfTest
         CheckTrapDetectionWorld(games[0]);
         CheckEpisodeSpecificExpiryAdmission(games[0]);
         Console.WriteLine($"PASS item use: {count} native traces cover Distillation of Water, Potion of Blindness (native type102 no-op), Heroism, Elixir of Speed, elemental resistance potions and scrolls, four resistance-mixture potions, Gain Level, healing, Shield, Phase Door and spell-learning scrolls, fear/attribute restoration, four single-attribute restore potions and eight attribute potions, Invisibility and True Sight, Levitation potion/scroll, mana restoration, Neutralize Poison potion/scroll, Detect Monsters potion/scroll, Detect Objects, Detect Traps potion/scroll, Map Quadrant/Map Level scrolls, the level-six story parchment and Hrungnir's amulet, including reveal, expiry, page state, spell-choice deferral, messages, timed-list cleanup, item retention/consumption, time, detection RNG and Phase Door relocation on native-save levels3–5.");
+    }
+
+    static void CheckAnimationRandom()
+    {
+        var bounds = new List<ushort>(300);
+        OriginalRandomRules.Trace = (_, bound, _) => bounds.Add(bound);
+        uint actual;
+        try { actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => 0); }
+        finally { OriginalRandomRules.Trace = null; }
+        uint expected = 0x12345678;
+        for (int particle = 0; particle < 100; particle++)
+            foreach (ushort bound in new ushort[] { 32, 32, 8 }) expected = OriginalRandomRules.Next(expected, bound).State;
+        if (actual != expected || bounds.Count != 300 || bounds.Where((bound, index) => bound != new ushort[] { 32, 32, 8 }[index % 3]).Any())
+            throw new InvalidDataException("Native healing animation must consume 100 ordered (32,32,8) random triplets.");
+
+        int[] samples = [1000, 999, 1100]; int sampleIndex = 0;
+        actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => samples[sampleIndex++]);
+        uint twoBatches = expected;
+        for (int draw = 0; draw < 300; draw++) twoBatches = OriginalRandomRules.Next(twoBatches, new ushort[] { 32, 32, 8 }[draw % 3]).State;
+        if (actual != twoBatches || sampleIndex != samples.Length)
+            throw new InvalidDataException("Native healing animation must draw another batch until its DOS clock reaches the start time.");
+
+        int clockReads = 0;
+        actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => clockReads++ == 0 ? 8_639_999 : 0);
+        if (actual != expected || clockReads != 2)
+            throw new InvalidDataException("Native healing animation clock rollover differs from DOS centisecond behavior.");
+    }
+
+    static void CheckVisibleHealingAnimationSession(NeImage image)
+    {
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: clock);
+        ItemStore.Put(session.Data, 0xb6, 1); ItemStore.Put(session.Data, 0x4cfc, 1);
+        uint initialRandom = 0x12345678; ItemStore.Put32(session.Data, 0x4eb2, initialRandom);
+        uint factoryRandom = 0;
+        byte[] potion = ConsumableItemFactoryRules.Create(new(64, 2, 1, 0),
+            ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref factoryRandom);
+        ushort handle = AttachItem(session, image, potion);
+        var bounds = new List<ushort>(300); var previousTrace = OriginalRandomRules.Trace;
+        OpeningSnapshot used;
+        try
+        {
+            OriginalRandomRules.Trace = (_, bound, _) => bounds.Add(bound);
+            used = session.Use(handle);
+        }
+        finally { OriginalRandomRules.Trace = previousTrace; }
+        uint expected = HealingItemAnimationRules.AdvanceRandom(initialRandom, () => 0);
+        if (factoryRandom != 0 || used.Health <= 1 || used.Bag.Any(item => item.Handle == handle) ||
+            ItemStore.Read32(session.Data, 0x4eb2) != expected || bounds.Count != 300 ||
+            bounds.Where((bound, index) => bound != new ushort[] { 32, 32, 8 }[index % 3]).Any())
+            throw new InvalidDataException("Visible healing-item use did not consume the native 100-particle RNG batch before applying and consuming the potion.");
     }
 
     static void CheckEpisodeSpecificExpiryAdmission(NeImage image)
@@ -1611,12 +1672,14 @@ public static class HealingItemUseSelfTest
         item[9] = 0;
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.Snapshot();
         int knowledgeOffset = 0x3d7c + (15 >> 3); byte knowledge = session.Data[knowledgeOffset];
+        uint expectedRandom = ItemStore.Word(session.Data, 0xb6) != 0 && session.Data[0x4eb6] == 1
+            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
         var used = session.Use(handle);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse || before.Bag.Single(entry => entry.Handle == duplicate).Name != "A Scroll" ||
             used.Bag.Single(entry => entry.Handle == duplicate).Name != TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data) ||
             session.Data[knowledgeOffset] != (byte)(knowledge | 0x80) || used.Message != OriginalTextRecovery.Read(image, 900) ||
             used.Clock - before.Clock != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
-            used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != 0)
+            used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle) || ItemStore.Read32(session.Data, 0x4eb2) != expectedRandom)
             throw new InvalidDataException("Opening session Neutralize Poison scroll differs from native effect, identification, time or consumption.");
     }
 

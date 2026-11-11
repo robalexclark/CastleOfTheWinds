@@ -6829,6 +6829,43 @@
         "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata.",
         "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Immune species-J callback1088:1aee and casts colliding with an occupied local effect remain explicitly guarded. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input."
       ]
+    },
+    {
+      "id": "e1-animation-rng-loop",
+      "nativeSegment": "10a8",
+      "nativeAddress": "2470",
+      "routine": "Shared particle animation gameplay RNG loop",
+      "entryPoints": [
+        "10a8:2470"
+      ],
+      "callers": [
+        "1080:070a healing-effect callbacks at 0ad7, 0c20 and 0cbc"
+      ],
+      "status": "general",
+      "dependencies": [
+        "e1-effect-100"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-starter-animations/10a8_2470-FUN_10a8_2470.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.asm",
+        "analysis/test_turn_driver.py",
+        "Recovery/HealingItemUseSelfTest.cs",
+        "Game/HealingItemAnimationRules.cs",
+        "Runtime/OpeningGameSession.cs"
+      ],
+      "owningTests": [
+        "HealingItemUseSelfTest",
+        "SpellAnimationSelfTest"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Native drawing calls are presentation; the 100-particle loop, (32,32,8) RNG order, visible-window/session gate, centisecond completion and midnight rollover are gameplay and are reproduced."
+      ],
+      "notes": [
+        "Native 10a8:2470 draws 100 ordered (32,32,8) random triplets before each local DOS-clock check. Healing, mana-restoration and Neutralize Poison item paths now advance that same stream when DS:00b6 and the playing-state byte enable the native loop. Managed item-use integration and native animation clock/RNG tests cover visible state, repeated batches and midnight rollover."
+      ]
     }
   ]
 }

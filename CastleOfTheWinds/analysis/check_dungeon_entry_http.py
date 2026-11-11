@@ -252,6 +252,16 @@ def request(path,body=None,expected=200):
             return escaped
         player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
         if player['deathReason']:return player
+        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
+            item_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+            potion=next((item for item in player['bag'] if item['canUse'] and
+                         is_synchronous_healing_item(bytes.fromhex(item_state['records'][str(item['handle'])]))),None)
+            if potion is not None:
+                before_health=player['health']
+                player=use_item_and_compare('/api/games/'+game_id,potion['handle'])
+                print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
+                      player['deathReason'] or 'survived')
+                if player['deathReason']:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
         if player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
@@ -403,7 +413,7 @@ def fight_route_blocker(prefix,target,width,height,level):
     for y in range(max(0,blocker[1]-1),min(height,blocker[1]+2)):
         for x in range(max(0,blocker[0]-1),min(width,blocker[0]+2)):
             point=(x,y)
-            if point==blocker or point in actors or graphics[0x10f+scene['cells'][y*width+x]['terrain']*4]==11:continue
+            if point==blocker or point in actors:continue
             path=route_to(prefix,point,width,height,allow_doors=True,allow_events=True)
             if path is not None:candidates.append((len(path),point,path))
     if not candidates:return False
@@ -612,7 +622,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             state=request(prefix+'/move',{'action':action})
             attempted=True
             if state['deathReason'] or state['area']!=level:return True
-        if starting_spell==5 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
+        if starting_spell==5 and level>=18 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
             state=cast_shield(prefix)
             if state['deathReason'] or state['area']!=level:return False
             print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])

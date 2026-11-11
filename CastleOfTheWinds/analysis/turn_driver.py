@@ -214,6 +214,7 @@ def step(request):
     native_spell_choices = []
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
+    trace_rng_call_sites = request.get('traceRngCallSites', False)
     animation_clock_calls = animation_pixel_calls = 0
     effect_dispatches = []
     clock_samples = request.get('input', {}).get('animationClockCentiseconds')
@@ -274,6 +275,15 @@ def step(request):
     def random_state():
         return struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
 
+    def append_random_draw(before, bound, address):
+        draw = dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX))
+        if trace_rng_call_sites:
+            segment = next((index for index, item in enumerate(segments)
+                            if item['address'] <= address < item['address'] + len(item['original'])), None)
+            draw['site'] = (f'{segment:02x}:{address - segments[segment]["address"]:04x}'
+                            if segment is not None else f'linear:{address:05x}')
+        draws.append(draw)
+
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
@@ -329,8 +339,8 @@ def step(request):
             status_calls += 1
             return  # Do not invoke the legacy hook's status-update shortcut.
         if pending_random and address == pending_random[-1][0]:
-            _, before, bound = pending_random.pop()
-            draws.append(dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX)))
+            return_address, before, bound = pending_random.pop()
+            append_random_draw(before, bound, return_address)
         if address == segments[11]['address'] + 0x314:
             sp = cpu.reg_read(UC_X86_REG_SP)
             ip, cs, bound = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp, 6))
@@ -637,7 +647,7 @@ def step(request):
         actual = (cpu.reg_read(UC_X86_REG_CS) << 4) + cpu.reg_read(UC_X86_REG_IP)
         if address != actual or pending_random:
             raise RuntimeError('Incomplete native RNG call trace')
-        draws.append(dict(before=before, bound=bound, after=random_state(), value=cpu.reg_read(UC_X86_REG_AX)))
+        append_random_draw(before, bound, address)
     output_data = bytes(cpu.mem_read(0xd0000, 65536))
     cache_output = {'memory': {}, 'disk': {}}
     for index in range(22):

@@ -467,6 +467,13 @@ public sealed class OpeningGameSession
     }
 
     void Advance(ushort elapsed) { levels.ClearMessages(); levels.AdvanceTurns(elapsed); }
+    void AdvanceHealingItemAnimationRandom()
+    {
+        if (Word(0xb6) != 0 && world.Player.Data[0x4eb6] == 1)
+            ItemStore.Put32(world.Player.Data, 0x4eb2,
+                HealingItemAnimationRules.AdvanceRandom(ItemStore.Read32(Data, 0x4eb2), AnimationClock));
+    }
+
     public RecoveredSceneGraphics Scene()
     {
         lock (gate) return Word(0x96) switch
@@ -942,6 +949,7 @@ public sealed class OpeningGameSession
             }
             else if (HealingItemRules.TryRead(item, out _, out _))
             {
+                AdvanceHealingItemAnimationRandom();
                 ushort health = HealingItemRules.Heal(item, Word(0x4cfc), Word(0x4cfe));
                 string template = OriginalTextRecovery.Read(image, 0x69);
                 if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing-item message template.");
@@ -1033,6 +1041,7 @@ public sealed class OpeningGameSession
             else if (IsLevitationItem(item)) message = levels.ApplyLevitation(IsLevitationScroll(item) ? (ushort)15 : (ushort)30) ?? "";
             else if (ManaRestorationItemRules.TryRead(item, out _, out _))
             {
+                AdvanceHealingItemAnimationRandom();
                 short mana = ManaRestorationItemRules.Restore(item, unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)), out bool worked);
                 if (worked)
                 {
@@ -1045,6 +1054,7 @@ public sealed class OpeningGameSession
             }
             else if (CurePoisonItemRules.Matches(item))
             {
+                AdvanceHealingItemAnimationRandom();
                 levels.NeutralizePoison();
                 message = OriginalTextRecovery.Read(image, 900);
             }
