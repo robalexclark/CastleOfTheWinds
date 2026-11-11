@@ -10,7 +10,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, normalize_incidental_viewport
+from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, normalize_incidental_viewport
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -349,6 +349,20 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(all(native[offset:offset + 2] == managed[offset:offset + 2]
                             for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6)))
         self.assertNotEqual(native[0x4cfc], managed[0x4cfc])
+
+    def test_actor_record_canonicalization_preserves_attack_words_that_look_like_handles(self):
+        handle = 0x60fa
+        record = bytearray(42)
+        record[18] = 2
+        record[8:10] = (0x60fc).to_bytes(2, 'little')
+        record[28:30] = handle.to_bytes(2, 'little')
+        record[36:38] = (0x60fc).to_bytes(2, 'little')
+        record[40:42] = (0x60fc).to_bytes(2, 'little')
+        canonicalize_record_handles(handle, record, {0x60fa: 0x6102, 0x60fc: 0x6100})
+        self.assertEqual(int.from_bytes(record[8:10], 'little'), 0x6100)
+        self.assertEqual(int.from_bytes(record[28:30], 'little'), 0x6102)
+        self.assertEqual(int.from_bytes(record[36:38], 'little'), 0x60fc)
+        self.assertEqual(int.from_bytes(record[40:42], 'little'), 0x60fc)
 
     def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
         migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',

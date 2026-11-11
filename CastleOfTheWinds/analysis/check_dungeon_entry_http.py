@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 difficulty=int(os.environ.get('COTW_DIFFICULTY','0'))
@@ -125,24 +125,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             result={}
             for handle,record in records.items():
                 canonical_handle=handles.get(handle,handle)
-                container_children=set()
-                if len(record)>=45 and record[9]&0x80:
-                    count=int.from_bytes(record[36:38],'little')
-                    container_children={43+index*5 for index in range(count)}
-                for offset in range(0,len(record)-1,2):
-                    if offset in container_children:continue
-                    value=int.from_bytes(record[offset:offset+2],'little')
-                    if value in handles:record[offset:offset+2]=handles[value].to_bytes(2,'little')
-                if len(record)>=45 and record[9]&0x80:
-                    count=int.from_bytes(record[36:38],'little')
-                    for index in range(count):
-                        offset=43+index*5
-                        value=int.from_bytes(record[offset:offset+2],'little')
-                        if value==0:continue
-                        if value in handles:
-                            record[offset:offset+2]=handles[value].to_bytes(2,'little')
-                            continue
-                        raise AssertionError(('Unresolved container child handle',value))
+                canonicalize_record_handles(handle,record,handles)
                 result[canonical_handle]=record
             return result
         native_records=canonicalize(native_data,native_records,native_handles)

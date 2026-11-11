@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
+from campaign_route_rules import canonicalize_record_handles
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -200,27 +201,7 @@ class TurnDriverTest(unittest.TestCase):
                 canonical_records = {}
                 for handle, record in records.items():
                     canonical_handle = handles.get(handle, handle)
-                    container_children = set()
-                    if len(record) >= 45 and record[9] & 0x80:
-                        count = int.from_bytes(record[36:38], 'little')
-                        container_children = {43 + index * 5 for index in range(count)}
-                    for offset in range(0, len(record) - 1, 2):
-                        if offset in container_children:
-                            continue
-                        value = int.from_bytes(record[offset:offset + 2], 'little')
-                        if value in handles:
-                            record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
-                    # Native LocalAlloc stores container child handles as low-byte indices.
-                    if len(record) >= 45 and record[9] & 0x80:
-                        count = int.from_bytes(record[36:38], 'little')
-                        for index in range(count):
-                            offset = 43 + index * 5
-                            value = int.from_bytes(record[offset:offset + 2], 'little')
-                            if value == 0: continue
-                            if value in handles:
-                                record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
-                                continue
-                            raise AssertionError(f'Unresolved container child handle {value:#06x}')
+                    canonicalize_record_handles(handle, record, handles)
                     canonical_records[canonical_handle] = record
                 return canonical_records
 
