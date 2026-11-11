@@ -126,6 +126,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
+        if operation=='player-search' and key=='result':continue  # Native 1020:04a4 returns its consumed-input flag; the public step result is state-only.
         if native[key]!=managed[key]:raise AssertionError(('Native/managed mismatch',key,native[key],managed[key]))
     native_data=bytearray.fromhex(native['state']['data'])[:0x6000]
     managed_data=bytearray.fromhex(managed['state']['data'])[:0x6000]
