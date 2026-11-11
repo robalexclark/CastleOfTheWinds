@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -35,6 +35,11 @@ def http_request(path,body=None,expected=200):
     except json.JSONDecodeError:
         if status>=400:return None
         raise
+def verify_public_clock():
+    host=http_request('/__dev/step-config')
+    if not native_comparison_clock_matches(host,test_now):
+        raise SystemExit(f'Public clock or startup TZ does not match native comparator: host={host}, expectedUTC={test_now}.')
+verify_public_clock()
 death_comparisons=[]
 last_stair_comparison=None
 

@@ -530,9 +530,15 @@ app.MapGet("/api/{episode:int}/resource/{index:int}", (int episode, int index) =
 });
 #if !GAME_DISTRIBUTION
 if (Environment.GetEnvironmentVariable("COTW_DEV_STEP_STATE") == "1")
+{
+    app.MapGet("/__dev/step-config", (HttpContext context) =>
+        context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address)
+            ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight })
+            : Results.NotFound());
     app.MapGet("/__dev/games/{id:guid}/step-state", (HttpContext context, Guid id) =>
         context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address) && sessions.TryGetValue(id, out var session)
             ? Results.Json(TurnStepDriver.ExportState(session)) : Results.NotFound());
+}
 #endif
 app.Run();
 return 0;

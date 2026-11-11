@@ -6396,11 +6396,14 @@
         "analysis/turn_driver.py",
         "analysis/test_turn_driver.py",
         "analysis/recovery/episode-1-clean-start-turns-held-out-reservation.json",
-        "analysis/check_dungeon_entry_http.py"
+        "analysis/check_dungeon_entry_http.py",
+        "Program.cs",
+        "analysis/test_recovery_gates.py"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
@@ -6459,7 +6462,8 @@
         "2026-11-10 green validation checkpoint at 92a50980: corrected clean-start clock dependency remains covered by the distinct-caller-clock regression; the frozen 12-case reservation was already consumed once after the fix and was not rerun. Release build 0 warnings/errors; managed all 232 groups in 202.545s; native driver 178 tests in 202.124s with one consumed-reservation skip; recovery all 427.882s under 593.94s, including fresh-process Episode I campaign/story save-load and clean published build. Admission ratchet passes but complete zero-admission/runtime-fixture audit remains pending.",
         "2026-11-11 harness correction verification at source 11c1b298: inspected CheckCleanStartDungeonRoundTrip, CreateCleanStartFloorSession, managed clean-start-state and native construct-dungeon setup. Managed generation is pinned to FixedClock(1993-08-07 14:22:09 UTC); the regression uses distinct caller clocks and compares full player data, map, item records and map-object records. Native prepared states use the explicit seed. The frozen 12 cases remain unchanged and have two recorded successful post-fix executions (12/12 states, 96/96 comparisons); no third replay was made. Annotated all failures present in surviving pre-fix logs: old deaths and route-search/floor-target failures were gate outcomes without native comparison; old native/managed assertions remain inconclusive because clean-start clocks were not pinned. Exact case reconciliation is limited because logged IDs differ from retiredCaseIds in some attempts and evidence paths are reused. Validation: Release build 0 warnings/errors; managed all 232 groups/220.892s; native driver 181 tests/211.525s with one consumed-reservation skip; recovery all passed in477.243s under593.94s, including managed all, native 181 tests/207.328s, fresh-process disk save/load and clean published build. No new seed or fixture; Episode I integration remains open.",
         "2026-11-11 green checkpoint at source commit61ffa4ac: the pinned clean-start generation clock and same-seed/two-caller-clock regression remain valid. Release build passed with0 warnings/errors; managed all passed232 groups in213.901s; standalone native driver passed182 tests in209.831s with the consumed frozen reservation skipped; recovery all passed in452.761s under593.94s, including fresh-process Episode I and Part One story save/load and clean published build. The reservation remains unchanged and was not replayed. Full admission audit remains pending; this does not close scheduler or campaign limitations.",
-        "2026-11-11 campaign harness timezone check: setting TZ=UTC on the public host selected a zero-offset seed rule, while the native/managed step drivers use the compiled +08:00/daylight startup rule. The area2-to-Level3 public mismatch was a host configuration mismatch; with TZ=PST8PDT, the same fixed-clock route matches through that stair transition. This host setup is not a production behavior guard. No new seed or evidence fixture was added."
+        "2026-11-11 campaign harness timezone check: setting TZ=UTC on the public host selected a zero-offset seed rule, while the native/managed step drivers use the compiled +08:00/daylight startup rule. The area2-to-Level3 public mismatch was a host configuration mismatch; with TZ=PST8PDT, the same fixed-clock route matches through that stair transition. This host setup is not a production behavior guard. No new seed or evidence fixture was added.",
+        "The public comparison probe now checks the development host instant and startup TZ through /__dev/step-config before creating or continuing a game; a mismatched UTC host is rejected before a floor transition. A regression covers matching clock/zone, wrong instant and wrong zone. This is development-harness validation, not a production gameplay restriction."
       ]
     },
     {

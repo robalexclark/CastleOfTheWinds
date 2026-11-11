@@ -1,6 +1,13 @@
 """Pure movement decisions shared by the public campaign probe and its tests."""
+from datetime import datetime,timezone
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
+
+
+def native_comparison_clock_matches(host, expected_utc):
+    actual=datetime.fromisoformat(host['utcNow'].replace('Z','+00:00')).astimezone(timezone.utc)
+    expected=datetime.fromisoformat(expected_utc.replace('Z','+00:00')).astimezone(timezone.utc)
+    return actual==expected and host['offsetSeconds']==28800 and host['hasDaylight']
 
 
 def normalize_incidental_viewport(native_data, managed_data):

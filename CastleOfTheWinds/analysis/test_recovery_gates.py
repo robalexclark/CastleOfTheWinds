@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, is_container_record, normalize_incidental_viewport
+from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -31,6 +31,13 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('same fixed instant used by the public HTTP host', result.stderr)
         self.assertNotIn('PUBLIC_GAME_ID', result.stdout)
+
+    def test_public_campaign_comparator_rejects_startup_zone_or_instant_mismatch(self):
+        host = {'utcNow': '1993-08-07T14:22:09+00:00', 'offsetSeconds': 28800, 'hasDaylight': True}
+        self.assertTrue(native_comparison_clock_matches(host, '1993-08-07T14:22:09Z'))
+        self.assertFalse(native_comparison_clock_matches(host, '1993-08-07T14:22:10Z'))
+        self.assertFalse(native_comparison_clock_matches(host | {'offsetSeconds': 0, 'hasDaylight': False},
+                                                         '1993-08-07T14:22:09Z'))
 
     def test_repository_ledger_and_admission_audits_are_enforced(self):
         check_recovery_ledger.main()
