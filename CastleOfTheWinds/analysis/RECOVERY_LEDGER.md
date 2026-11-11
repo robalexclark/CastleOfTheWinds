@@ -198,7 +198,7 @@ general: 155, captured-only: 17, stub: 17, not-started: 2
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
 | e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
 | e1-church-services | 1030:0a38 | CHURCHDLGPROC remaining service command IDs 0xd0-0xd2 and 0xd7 | stub | 1030:0a38 commands0xd0-0xd2 and0xd7: remove-curse, neutralize-poison, Rune-of-Return placement and drained-hit-point restoration; recover each 1080:070a/10a8 callback, payment behavior and message/action-cost effects before exposing the controls. |
-| e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 remaining reachable spell indices and their target/effect continuations, including index0x17: implement 1080:0000 insertion when a local effect is already active (native delta-sorted pending-queue insertion and GlobalReAlloc capacity growth), then compare queue identity/order and scheduler expiry; implement the immune species-J follow-up through 1088:1aee before claiming all-target behavior. |
+| e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 remaining reachable spell indices and their target/effect continuations.; 10a8:2ffe with immune species J: recover callback1088:1aee before exposing the companion-specific response.; 10a8:2ffe when local effect4de0 is active: compare 1080:0000 delta-sorted pending-queue insertion and GlobalReAlloc capacity growth, including queue identity/order and callback expiry. |
 
 ## Episode 2
 

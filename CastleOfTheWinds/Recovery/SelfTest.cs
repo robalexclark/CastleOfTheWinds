@@ -195,6 +195,7 @@ public static class SelfTest
         Run("regression", nameof(SpellAnimationSelfTest), () => SpellAnimationSelfTest.Run(games));
         Run("regression", nameof(DetectAnimationSelfTest), () => DetectAnimationSelfTest.Run());
         Run("regression", nameof(HealingCastSelfTest), () => HealingCastSelfTest.Run(games));
+        Run("regression", nameof(SleepMonsterCastSelfTest), () => SleepMonsterCastSelfTest.Run(games));
         Run("regression", nameof(ShieldCastSelfTest), () => ShieldCastSelfTest.Run(games));
         Run("regression", nameof(DetectCastSelfTest), () => DetectCastSelfTest.Run(games));
         Run("regression", nameof(DetectMonstersSpellCastSelfTest), () => DetectMonstersSpellCastSelfTest.Run(games));

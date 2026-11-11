@@ -6799,19 +6799,30 @@
         "Runtime/LevelWorld.cs",
         "Runtime/OpeningGameSession.cs",
         "Recovery/HealingCastSelfTest.cs",
-        "analysis/check_healing_cast.py"
+        "analysis/check_healing_cast.py",
+        "evidence/ghidra/episode-1-starter-targeting/10a8_2ffe-FUN_10a8_2ffe.c",
+        "evidence/ghidra/episode-1-magic-arrow/10a8_13fe-FUN_10a8_13fe.c",
+        "evidence/ghidra/episode-1-effect-7c-7d/1090_2c0c-FUN_1090_2c0c.c",
+        "evidence/ghidra/sleep-monster-cast-episode-1.json.gz",
+        "analysis/check_sleep_monster_cast.py",
+        "Recovery/SleepMonsterCastSelfTest.cs",
+        "Game/TimedEffectRules.cs"
       ],
       "owningTests": [
         "HealingCastSelfTest",
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "SleepMonsterCastSelfTest"
       ],
       "missingOperations": [
-        "10a8:01e0 remaining reachable spell indices and their target/effect continuations, including index0x17: implement 1080:0000 insertion when a local effect is already active (native delta-sorted pending-queue insertion and GlobalReAlloc capacity growth), then compare queue identity/order and scheduler expiry; implement the immune species-J follow-up through 1088:1aee before claiming all-target behavior."
+        "10a8:01e0 remaining reachable spell indices and their target/effect continuations.",
+        "10a8:2ffe with immune species J: recover callback1088:1aee before exposing the companion-specific response.",
+        "10a8:2ffe when local effect4de0 is active: compare 1080:0000 delta-sorted pending-queue insertion and GlobalReAlloc capacity growth, including queue identity/order and callback expiry."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata. Index0x17 instructions establish coordinate/ray clipping through 10a8:13fe, species immunity through 1090:2c0c, visibility-only narration through 10a0:14ce, and the success mutation/effect tuple. Occupied-queue insertion and the immune species-J companion callback remain unrecovered; other dispatcher indices remain explicitly refused until recovered."
+        "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata.",
+        "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Immune species-J callback1088:1aee and casts colliding with an occupied local effect remain explicitly guarded. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input."
       ]
     }
   ]

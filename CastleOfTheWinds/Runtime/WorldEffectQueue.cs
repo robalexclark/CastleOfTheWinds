@@ -432,7 +432,7 @@ internal static class WorldEffectQueue
         return (messages.ToArray(), health, suspended, remainingElapsed, hasResumableCurrent);
     }
 
-    static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16;
+    static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23;
 
     static int ClockCentiseconds(DateTime now) => ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
 }
