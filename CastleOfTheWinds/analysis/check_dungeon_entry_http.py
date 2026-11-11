@@ -83,6 +83,9 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
+    if operation=='queued-movement':
+        inputs=dict(inputs)
+        inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
