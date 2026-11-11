@@ -57,6 +57,9 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state):
     spell=next((spell for spell in state['spells'] if spell['index']==3 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
     if spell is None:return state
+    healing=next((spell for spell in state['spells'] if spell['index']==0 and spell['canCast'] and
+                  spell['manaCost']<=state['mana']),None)
+    if healing is not None and state['health']*2<=state['maximumHealth']:return state
     scene=http_request(prefix+'/scene')['scene']
     actors=[obj for obj in scene['objects'] if (obj['state'][0] or obj['state'][1]) and
             max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1]
@@ -179,6 +182,23 @@ def record_healing_animation_death(game_id,spell_index,stage,before,after):
           'stage='+stage,'reason='+after['deathReason'])
     return record
 
+def select_pending_spells(game_id,state):
+    choices=[]
+    for _ in range(64):
+        pending=state.get('spellChoice') if isinstance(state,dict) else None
+        if pending is None:return state,choices
+        options=pending['choices']
+        selected=next((choice['index'] for choice in options
+                       if preferred_spell is not None and choice['index']==int(preferred_spell)),options[0]['index'])
+        choices.append(selected)
+        state=http_request('/api/games/'+game_id+'/spells/learn',{'index':selected})
+    raise AssertionError('One player action produced more than64 pending spell selections.')
+
+def movement_input(action,spell_choices):
+    result={'action':action}
+    if spell_choices:result['spellChoices']=spell_choices
+    return result
+
 def rest_for_health(prefix):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -260,17 +280,21 @@ def request(path,body=None,expected=200):
             if attack is not None and attack!=body['action']:
                 before=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 result=http_request(path,{'action':attack},expected)
+                result,spell_choices=select_pending_spells(game_id,result)
                 after=http_request('/__dev/games/'+game_id+'/step-state')['state']
-                comparison=compare_public_step('queued-movement',{'action':attack},before,expected_state=after)
+                comparison=compare_public_step('queued-movement',movement_input(attack,spell_choices),before,expected_state=after)
                 if result.get('deathReason'):death_comparisons.append(comparison)
                 print('PUBLIC_ADJACENT_ATTACK',attack,result['health'],result['deathReason'],comparison['status'],
                       'RNG',comparison['randomDraws'])
                 return result
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
+    spell_choices=[]
+    if path.endswith('/move') and isinstance(result,dict) and result.get('spellChoice'):
+        result,spell_choices=select_pending_spells(path.split('/')[3],result)
     if pre_state is not None and path.endswith('/move') and body['action'] in (9,10):
         after_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-        last_stair_comparison=compare_public_step('queued-movement',{'action':body['action']},pre_state,
+        last_stair_comparison=compare_public_step('queued-movement',movement_input(body['action'],spell_choices),pre_state,
                                                   expected_state=after_state)
         if result.get('deathReason'):death_comparisons.append(last_stair_comparison)
     if pre_state is not None and isinstance(result,dict) and result.get('deathReason'):
@@ -282,17 +306,14 @@ def request(path,body=None,expected=200):
                 'observedDeath':result['deathReason'],'publicAfter':result,
                 'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
         print('PUBLIC_DEATH',operation,action,result['deathReason'])
-        comparison=compare_public_step(operation,record['input'],pre_state,expected_state=record['publicAfterStep'])
+        compare_input=movement_input(action,spell_choices) if operation=='queued-movement' else record['input']
+        comparison=compare_public_step(operation,compare_input,pre_state,expected_state=record['publicAfterStep'])
         death_comparisons.append(comparison)
         print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
-    if isinstance(result,dict) and result.get('spellChoice') and not path.endswith('/spells/learn'):
-        choices=result['spellChoice']['choices']
-        selected=next((choice['index'] for choice in choices if preferred_spell is not None and choice['index']==int(preferred_spell)),choices[0]['index'])
-        result=http_request('/api/games/'+path.split('/')[3]+'/spells/learn',{'index':selected})
     return result
 stair_connectivity={}
 
-def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False):
+def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
@@ -315,12 +336,15 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             supported_event=allow_events and ((state['area']==8 and kind in (1,5)) or
                 (state['area'] in range(3,21) and (1<=kind<=12 or kind==15 or
                  state['area']==17 and kind==18 or state['area']==20 and kind==13)) or town_merchant)
+            if avoid_traps and category==11 and supported_event and point not in targets:continue
             secret_open=point in open_secret if isinstance(open_secret,set) else point==open_secret
             definition=graphics[0x10e+terrain*4]
             special_object_terrain=103<=terrain<=118 and cell['objectIndex']!=0 and definition&0x3f!=0
             if category==11 and not supported_event or not(definition&128 or special_object_terrain or allow_doors and terrain==16 or secret_open or supported_event):continue
             if point in targets:path=route+[action];break
             seen.add(point);queue.append((point,route+[action]))
+    if path is None and avoid_traps:
+        return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False)
     return path
 
 def approach_target(prefix,target,width=48,height=40):
