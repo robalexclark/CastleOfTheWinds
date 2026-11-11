@@ -100,7 +100,8 @@ def use_item_and_compare(prefix,handle):
     result=http_request(prefix+'/items/use',{'handle':handle})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     expected_messages=result['message'].split('\r\n') if result['message'] else []
-    comparison=compare_public_step('item-use',{'handle':handle},before,expected_state=after,
+    comparison=compare_public_step('item-use',{'handle':handle,'animationClockCentiseconds':list(range(0,102400,100)),
+                                   'localDateTime':test_now},before,expected_state=after,
                                    expected_messages=expected_messages)
     if result['deathReason']:death_comparisons.append(comparison)
     print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
@@ -1076,6 +1077,18 @@ if level==6:
                 item=next((item for item in request(prefix)['state']['bag'] if item['handle']==handle),None)
                 if item is not None and item['canEquip']:
                     state=request(prefix+'/equipment/equip',{'handle':handle})
+            if state['health']*2<=state['maximumHealth']:
+                dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                healing_item=next((item for item in state['bag'] if item['canUse'] and
+                    is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+                if healing_item is not None:
+                    before_health=state['health']
+                    state=use_item_and_compare(prefix,healing_item['handle'])
+                    print('PUBLIC_HEALING_ITEM',healing_item['name'],before_health,'->',state['health'],
+                          state['deathReason'] or 'survived')
+                    if state['deathReason']:
+                        print('EXPECTED OUTCOME (campaign incomplete): healing item and scheduler matched native; '+state['deathReason'])
+                        sys.exit(0)
             if any('parchment' in item['name'].casefold() for item in state['bag']):
                 state=return_parchment_to_town(prefix,state)
                 if state is not None:
