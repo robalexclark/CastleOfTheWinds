@@ -6806,12 +6806,12 @@
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "10a8:01e0 remaining reachable spell indices and their target/effect continuations, including native target completion and callback/scheduler combinations beyond index0x1b Heal Major Wounds."
+        "10a8:01e0 remaining reachable spell indices and their target/effect continuations, including index0x17 target completion at 10a8:2ffe: recover 10a8:13fe coordinate/ray behavior, 10a0:14ce target eligibility, 1090:2c0c refusal conditions, 1080:0000 effect insertion, and 0x8c expiry behavior across occupied local/pending queues before general admission."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata. Other dispatcher indices remain explicitly refused until recovered."
+        "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata. Index0x17 native pseudocode confirms the sleep flag and local 0x8c effect tuple, but its target eligibility/ray and occupied-queue behavior are not yet established; other dispatcher indices remain explicitly refused until recovered."
       ]
     }
   ]
