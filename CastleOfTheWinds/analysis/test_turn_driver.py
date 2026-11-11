@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles
+from campaign_route_rules import canonicalize_record_handles, is_container_record
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -228,8 +228,8 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<HH', managed_record), (count, capacity), handle)
                     self.assertEqual(len(native_record), len(managed_record), handle)
                     self.assertEqual(native_record[:4 + count * 10], managed_record[:4 + count * 10], handle)
-                elif (native_record is not None and managed_record is not None and len(native_record) >= 45 and
-                      len(managed_record) == len(native_record) and native_record[9] & 0x80 and managed_record[9] & 0x80):
+                elif (native_record is not None and managed_record is not None and
+                      is_container_record(native_record) and is_container_record(managed_record)):
                     count, capacity = struct.unpack_from('<HH', native_record, 36)
                     self.assertEqual(struct.unpack_from('<HH', managed_record, 36), (count, capacity), handle)
                     # Container spare slots are overwritten on append; only live child entries are state.

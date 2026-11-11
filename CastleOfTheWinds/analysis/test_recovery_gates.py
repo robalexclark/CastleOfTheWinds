@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, normalize_incidental_viewport
+from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, is_container_record, normalize_incidental_viewport
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -378,6 +378,36 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(int.from_bytes(record[28:30], 'little'), 0x6102)
         self.assertEqual(int.from_bytes(record[36:38], 'little'), 0x60fc)
         self.assertEqual(int.from_bytes(record[40:42], 'little'), 0x60fc)
+
+    def test_record_canonicalization_does_not_treat_odd_payload_as_container_handle(self):
+        record = bytearray(48)
+        record[9] = 0x80
+        record[36:38] = (1).to_bytes(2, 'little')
+        record[38:40] = (1).to_bytes(2, 'little')
+        record[43:45] = (0x6261).to_bytes(2, 'little')
+        self.assertFalse(is_container_record(record))
+        canonicalize_record_handles(0x6100, record, {})
+        self.assertEqual(int.from_bytes(record[43:45], 'little'), 0x6261)
+
+    def test_short_native_container_record_canonicalizes_its_live_child(self):
+        record = bytearray(45)
+        record[9] = 0x80
+        record[36:38] = (1).to_bytes(2, 'little')
+        record[38:40] = (1).to_bytes(2, 'little')
+        record[43:45] = (0x6060).to_bytes(2, 'little')
+        self.assertTrue(is_container_record(record))
+        canonicalize_record_handles(0x6100, record, {0x6060: 0x605c})
+        self.assertEqual(int.from_bytes(record[43:45], 'little'), 0x605c)
+
+    def test_container_child_handle_is_not_rewritten_as_overlapping_word(self):
+        record = bytearray(45)
+        record[9] = 0x80
+        record[36:38] = (1).to_bytes(2, 'little')
+        record[38:40] = (1).to_bytes(2, 'little')
+        record[43:45] = (0x6262).to_bytes(2, 'little')
+        canonicalize_record_handles(0x6100, record, {0x6262: 0x61fc})
+        self.assertEqual(record[42], 0)
+        self.assertEqual(int.from_bytes(record[43:45], 'little'), 0x61fc)
 
     def test_evidence_migration_requires_unresolved_owned_operation_and_expiry(self):
         migration = {'ledgerId': 'e2-scene', 'kind': 'existing-resource-read-observation',

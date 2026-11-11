@@ -9,6 +9,20 @@ def normalize_incidental_viewport(native_data, managed_data):
         native_data[offset:offset + 2] = managed_data[offset:offset + 2]
 
 
+def is_container_record(record):
+    if len(record) < 45 or not record[9] & 0x80:
+        return False
+    count = int.from_bytes(record[36:38], 'little')
+    capacity = int.from_bytes(record[38:40], 'little')
+    if count > capacity:
+        return False
+    for index in range(count):
+        offset = 43 + index * 5
+        if offset + 2 > len(record) or int.from_bytes(record[offset:offset + 2], 'little') % 2:
+            return False
+    return True
+
+
 def canonicalize_record_handles(handle, record, handles):
     entity = (len(record) >= 34 and len(record) == 34 + record[18] * 4 and
               int.from_bytes(record[28:30], 'little') == handle)
@@ -19,16 +33,18 @@ def canonicalize_record_handles(handle, record, handles):
                 record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
         return
     container_children = set()
-    if len(record) >= 45 and record[9] & 0x80:
+    if is_container_record(record):
         count = int.from_bytes(record[36:38], 'little')
         container_children = {43 + index * 5 for index in range(count)}
+    # Container child handles start at odd byte 43 and overlap the aligned word at 42.
+    container_child_words = {offset for child in container_children for offset in (child - 1, child)}
     for offset in range(0, len(record) - 1, 2):
-        if offset in container_children:
+        if offset in container_child_words:
             continue
         value = int.from_bytes(record[offset:offset + 2], 'little')
         if value in handles:
             record[offset:offset + 2] = handles[value].to_bytes(2, 'little')
-    if len(record) >= 45 and record[9] & 0x80:
+    if is_container_record(record):
         count = int.from_bytes(record[36:38], 'little')
         for index in range(count):
             offset = 43 + index * 5

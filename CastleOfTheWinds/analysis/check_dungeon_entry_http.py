@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -142,13 +142,21 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         [(hex(i),native_data[i],managed_data[i]) for i in range(len(native_data)) if native_data[i]!=managed_data[i]][:16]))
     for handle in set(native_records)|set(managed_records):
         native_record=native_records.get(handle);managed_record=managed_records.get(handle)
-        if (native_record is not None and managed_record is not None and len(native_record)>=45 and
-                len(managed_record)==len(native_record) and native_record[9]&0x80 and managed_record[9]&0x80):
+        if (native_record is not None and managed_record is not None and
+                is_container_record(native_record) and is_container_record(managed_record)):
             count,capacity=struct.unpack_from('<HH',native_record,36)
             if struct.unpack_from('<HH',managed_record,36)!=(count,capacity) or native_record[:43+count*5]!=managed_record[:43+count*5]:
                 raise AssertionError(('Native/managed logical-container mismatch',operation,handle))
         elif native_record!=managed_record:
-            raise AssertionError(('Native/managed logical-record mismatch',operation,handle))
+            differing = [] if native_record is None or managed_record is None else [
+                (offset, native_record[offset], managed_record[offset])
+                for offset in range(min(len(native_record), len(managed_record)))
+                if native_record[offset] != managed_record[offset]][:16]
+            raise AssertionError(('Native/managed logical-record mismatch', operation, handle,
+                None if native_record is None else len(native_record),
+                None if managed_record is None else len(managed_record), differing,
+                None if native_record is None else native_record.hex(),
+                None if managed_record is None else managed_record.hex()))
     if native_next!=managed_next:
         raise AssertionError(('Native/managed allocator mismatch',operation))
     if expected_state is not None:
@@ -390,6 +398,7 @@ def enter_area3_from_area2(prefix,state):
 def enter_area3():
     created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
+    if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
     http_request('/__dev/games/'+created['id']+'/step-state')
     if os.environ.get('COTW_PRECAST_SHIELD')=='1':
         if starting_spell!=5:raise ValueError('COTW_PRECAST_SHIELD requires COTW_STARTING_SPELL=5')
@@ -447,8 +456,6 @@ if continue_game_id:
         raise ValueError('COTW_CONTINUE_GAME_ID must refer to a Level2-6 campaign state or the parchment-return checkpoint.')
 else:
     prefix,state=enter_area3()
-if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix)
-
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
     scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
