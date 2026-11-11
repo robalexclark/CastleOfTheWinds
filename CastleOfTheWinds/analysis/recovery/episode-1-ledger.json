@@ -6516,6 +6516,41 @@
       "knownDivergences": [
         "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered."
       ]
+    },
+    {
+      "id": "e1-entity-relocation",
+      "nativeSegment": "1090",
+      "nativeAddress": "18fe",
+      "routine": "EntityRelocationRules.Commit",
+      "entryPoints": [
+        "1090:18fe"
+      ],
+      "callers": [
+        "1098:12a6 actor placement",
+        "WorldScheduler creature handlers",
+        "1090:27de Thief escape"
+      ],
+      "status": "general",
+      "dependencies": [
+        "e1-creatures"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-entity-actions/1090_18fe-FUN_1090_18fe.asm",
+        "analysis/check_entity_relocation.py",
+        "Game/EntityRelocationRules.cs",
+        "Recovery/EntityRelocationSelfTest.cs",
+        "analysis/DEFAULT_ENTITY_AI.md"
+      ],
+      "owningTests": [
+        "EntityRelocationSelfTest",
+        "EntityLiveMovementSelfTest"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "78c9c475",
+      "knownDivergences": [
+        "Native and managed relocation agree across 5,004 cases, including retained source contents, free-slot reuse, same-cell Thief fallback, occupied destination overwrite, direction and clock cost. Default relocation callers continue to reject unsupported collision states before mutation."
+      ]
     }
   ]
 }
