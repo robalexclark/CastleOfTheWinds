@@ -90,19 +90,10 @@ internal static class NativeApplicationSavePrefix
         output.Write(new byte[23 * 4]);
         output.Write(data.Slice(0x3d86, 22 * 36));
         output.Write(data.Slice(0x4e48, 22 * 4));
-        var cacheOffsets = new uint[23];
-        for (byte level = 0; level < 22; level++)
-        {
-            if (!cachePayloads.TryGetValue(level, out byte[]? payload)) continue;
-            ArgumentNullException.ThrowIfNull(payload);
-            cacheOffsets[level] = checked((uint)output.Position);
-            output.Write(payload);
-        }
-        cacheOffsets[22] = checked((uint)output.Position);
-        ushort effectsOffset = checked((ushort)output.Position);
+        using var effectBlock = new MemoryStream();
         foreach (int pointerOffset in new[] { 0x504, 0x506 })
         {
-            output.Write(data.Slice(pointerOffset, 2));
+            effectBlock.Write(data.Slice(pointerOffset, 2));
             ushort handle = Word(data, pointerOffset);
             if (handle == 0) continue;
             byte[] effects = record(handle);
@@ -112,7 +103,29 @@ internal static class NativeApplicationSavePrefix
             if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity.");
             int length = checked(Math.Max(1, count) * 10 + 4);
             if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated.");
-            output.Write(effects.AsSpan(0, length));
+            effectBlock.Write(effects.AsSpan(0, length));
+        }
+        byte[] serializedEffects = effectBlock.ToArray();
+        bool effectsBeforeCaches = (long)output.Position + cachePayloads.Values.Sum(payload => (long)payload.Length) > ushort.MaxValue;
+        ushort effectsOffset = 0;
+        if (effectsBeforeCaches)
+        {
+            effectsOffset = checked((ushort)output.Position);
+            output.Write(serializedEffects);
+        }
+        var cacheOffsets = new uint[23];
+        for (byte level = 0; level < 22; level++)
+        {
+            if (!cachePayloads.TryGetValue(level, out byte[]? payload)) continue;
+            ArgumentNullException.ThrowIfNull(payload);
+            cacheOffsets[level] = checked((uint)output.Position);
+            output.Write(payload);
+        }
+        cacheOffsets[22] = checked((uint)output.Position);
+        if (!effectsBeforeCaches)
+        {
+            effectsOffset = checked((ushort)output.Position);
+            output.Write(serializedEffects);
         }
         output.Position = cacheTableOffset;
         Span<byte> offsetBytes = stackalloc byte[4];

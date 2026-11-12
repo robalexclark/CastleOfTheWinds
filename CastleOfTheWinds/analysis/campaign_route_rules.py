@@ -123,15 +123,8 @@ def choose_retreat_action(candidates):
     return min(candidates, key=lambda candidate: (-candidate[0], candidate[1], candidate[2])) if candidates else None
 
 
-def checkpoint_progressed(state, previous):
-    if previous is None:
-        return True
-    bag = sorted([[item['name'], item['price']] for item in state.get('bag', [])])
-    equipment = sorted([[item['name'], item['slot']] for item in state.get('equipment', [])
-                        if item.get('name') != 'Empty'])
-    return ([state['x'], state['y']] != previous.get('position') or
-            any(state[key] != previous.get(key) for key in ('level', 'health', 'maximumHealth', 'mana', 'wallet')) or
-            bag != previous.get('bag') or equipment != previous.get('equipment'))
+def should_checkpoint_floor(rank, deepest_rank):
+    return rank > deepest_rank
 
 
 def can_rest_for_health(player, actors):

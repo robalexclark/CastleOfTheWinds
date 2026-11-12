@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -534,26 +534,25 @@ def checkpoint_floor(state,game_id):
             state.get('spellChoice') is not None or state.get('ending') is not None):return
     area=state['area']
     rank=area if 2<=area<=20 else 0
-    if rank==0:return
-    if rank<deepest_rank:return
-    new_floor=rank>deepest_rank
+    if rank==0 or not should_checkpoint_floor(rank,deepest_rank):return
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
     meta=target.with_suffix(target.suffix+'.json')
-    previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
     bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
     equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
                       if item.get('name')!='Empty'])
     checkpoint={'rank':rank,'area':area,'position':[state['x'],state['y']],
                 'health':state['health'],'maximumHealth':state['maximumHealth'],'level':state['level'],
                 'mana':state['mana'],'wallet':state['wallet'],'bag':bag,'equipment':equipment}
-    if rank==deepest_rank and not checkpoint_progressed(state,previous):return
-    data=urllib.request.urlopen(BASE+'/api/games/'+game_id+'/save').read()
+    try:
+        data=urllib.request.urlopen(BASE+'/api/games/'+game_id+'/save').read()
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f'Deepest-floor save failed in area{area}: HTTP {error.code} {error.read()[:3000]!r}') from error
     temporary=target.with_suffix(target.suffix+'.tmp')
     temporary.write_bytes(data);temporary.replace(target)
     metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')
     metadata_temporary.write_text(json.dumps(checkpoint));metadata_temporary.replace(meta)
     deepest_rank=rank
-    if new_floor:print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
+    print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
@@ -1020,11 +1019,18 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                       avoid_actor_distance=avoid_actor_distance)
         if path is None:
             no_path+=1
-            if search_secret_route(prefix,target,width,height,level,searched,scene):
-                secret_progress+=1;continue
-            if fight_route_blocker(prefix,target,width,height,level):
-                blocker_progress+=1;continue
-            return None
+            for clearance in range(avoid_actor_distance-1,-1,-1):
+                if route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                            avoid_actor_distance=clearance) is not None:
+                    avoid_actor_distance=clearance
+                    break
+            else:
+                if search_secret_route(prefix,target,width,height,level,searched,scene):
+                    secret_progress+=1;continue
+                if fight_route_blocker(prefix,target,width,height,level):
+                    blocker_progress+=1;continue
+                return None
+            continue
         if not path:return state,scene,steps
         if not phase_door_attempted and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):

@@ -103,9 +103,30 @@ internal static class NativeApplicationSaveReader
             throw new InvalidDataException("Invalid native cache/effect offsets.");
         var offsets = new uint[23];
         for (int i = 0; i < offsets.Length; i++) offsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(cacheTableOffset + i * 4));
-        if (offsets[22] != effectsOffset) throw new InvalidDataException("Native cache sentinel does not point to the timed-effect lists.");
         file.AsSpan(metadataOffset, 22 * 36).CopyTo(data.AsSpan(0x3d86));
         file.AsSpan(timestampsOffset, 22 * 4).CopyTo(data.AsSpan(0x4e48));
+        uint firstCache = offsets.Take(22).Where(offset => offset != 0).DefaultIfEmpty(0u).Min();
+        if (firstCache < payloadOffset || firstCache == 0 || firstCache > file.Length)
+            throw new InvalidDataException("Native application-save has no valid first cache payload.");
+        int effectLimit = effectsOffset < firstCache ? checked((int)firstCache) : file.Length;
+        int effectCursor = effectsOffset;
+        for (int index = 0; index < 2; index++)
+        {
+            int pointer = 0x504 + index * 2;
+            if (effectLimit - effectCursor < 2) throw new InvalidDataException("Truncated native timed-effect pointer.");
+            ushort sourceHandle = Word(file, effectCursor); effectCursor += 2;
+            if (sourceHandle == 0) { Put(data, pointer, 0); continue; }
+            if (effectLimit - effectCursor < 4) throw new InvalidDataException("Truncated native timed-effect list.");
+            int count = Word(file, effectCursor), capacity = Word(file, effectCursor + 2), length = checked(Math.Max(1, count) * 10 + 4);
+            if (count > capacity || effectLimit - effectCursor < length) throw new InvalidDataException("Invalid native timed-effect list count or length.");
+            byte[] effects = file.AsSpan(effectCursor, length).ToArray();
+            // Native10b0:22e6 restores the stored entries and rebuilds the capacity word from their count.
+            Put(effects, 2, (ushort)count);
+            Put(data, pointer, Allocate(effects)); effectCursor += length;
+        }
+        bool effectsBeforeCaches = effectsOffset < firstCache;
+        if (effectsBeforeCaches ? effectCursor != firstCache || offsets[22] != file.Length : effectCursor != file.Length || offsets[22] != effectsOffset)
+            throw new InvalidDataException("Native application-save cache and timed-effect boundaries are invalid.");
         var caches = new Dictionary<byte, byte[]>(); var memoryCaches = new Dictionary<byte, byte[]>(); var diskCaches = new Dictionary<ushort, byte[]>();
         for (int level = 0; level < 22; level++)
         {
@@ -116,7 +137,9 @@ internal static class NativeApplicationSaveReader
             if (offsets[level] == 0) continue;
             int next = level + 1; while (next < offsets.Length && offsets[next] == 0) next++;
             uint start = offsets[level], end = offsets[next];
-            if (start < payloadOffset || end <= start || end > effectsOffset) throw new InvalidDataException($"Invalid native level{level} cache payload range.");
+            if (start < payloadOffset || end <= start || end > file.Length ||
+                start < effectCursor && effectsOffset < end)
+                throw new InvalidDataException($"Invalid native level{level} cache payload range.");
             byte[] payload = file.AsSpan(checked((int)start), checked((int)(end - start))).ToArray();
             caches.Add((byte)level, payload);
             if (memoryHandle != 0) memoryCaches.Add((byte)level, payload);
@@ -125,23 +148,6 @@ internal static class NativeApplicationSaveReader
         ushort currentLevel = Word(data, 0x96);
         if (currentLevel >= 22 || !caches.ContainsKey((byte)currentLevel))
             throw new NotSupportedException("Native application save has no recovered active-level cache.");
-
-        int effectCursor = effectsOffset;
-        for (int index = 0; index < 2; index++)
-        {
-            int pointer = 0x504 + index * 2;
-            if (file.Length - effectCursor < 2) throw new InvalidDataException("Truncated native timed-effect pointer.");
-            ushort sourceHandle = Word(file, effectCursor); effectCursor += 2;
-            if (sourceHandle == 0) { Put(data, pointer, 0); continue; }
-            if (file.Length - effectCursor < 4) throw new InvalidDataException("Truncated native timed-effect list.");
-            int count = Word(file, effectCursor), capacity = Word(file, effectCursor + 2), length = checked(Math.Max(1, count) * 10 + 4);
-            if (count > capacity || file.Length - effectCursor < length) throw new InvalidDataException("Invalid native timed-effect list count or length.");
-            byte[] effects = file.AsSpan(effectCursor, length).ToArray();
-            // Native10b0:22e6 restores the stored entries and rebuilds the capacity word from their count.
-            Put(effects, 2, (ushort)count);
-            Put(data, pointer, Allocate(effects)); effectCursor += length;
-        }
-        if (effectCursor != file.Length) throw new InvalidDataException("Trailing bytes after native timed-effect lists.");
 
         ushort validationHandle = 1;
         ushort ValidateAllocation(byte[] _)

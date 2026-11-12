@@ -78,6 +78,7 @@ public static class ApplicationSaveSelfTest
             if (Word(data, 0x4960 + index * 2) != 0) objects.Add((byte)index, session.MapObject((byte)index).ToArray());
         byte[] expectedCache = LevelStorage.Encode(data, objects, index => Word(data, 0x4960 + index * 2),
             handle => session.ItemRecords.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Live save handle {handle:x4} is unresolved."));
+        VerifyLargeCacheLayout(data, session.ItemRecords);
         byte[] save = session.EncodeApplicationSave();
         int table = Word(save, 28);
         uint start = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + level * 4));
@@ -110,6 +111,35 @@ public static class ApplicationSaveSelfTest
         if (!beforePhaseRefusal.AsSpan().SequenceEqual(wrongPhase.Data))
             throw new InvalidDataException("Refused non-playing-phase save changed session state.");
         Console.WriteLine($"PASS live session application save embeds level{level}'s current cache and refuses native window-list, story-page, spell-interaction and non-playing-phase states without mutation.");
+    }
+
+    static void VerifyLargeCacheLayout(byte[] sourceData, IReadOnlyDictionary<ushort, byte[]> records)
+    {
+        string evidenceRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra"));
+        byte[] native = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level20-episode-1.bin"));
+        int nativeTable = Word(native, 28);
+        uint nativeStart = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(nativeTable + 20 * 4));
+        uint nativeEnd = BinaryPrimitives.ReadUInt32LittleEndian(native.AsSpan(nativeTable + 22 * 4));
+        byte[] largeCache = native.AsSpan(checked((int)nativeStart), checked((int)(nativeEnd - nativeStart))).ToArray();
+        var data = sourceData.ToArray();
+        var caches = new Dictionary<byte, byte[]>();
+        for (byte level = 0; level < 18; level++)
+        {
+            ItemStore.Put(data, 0x3d8c + level * 36, (ushort)(0x6000 + level * 2));
+            ItemStore.Put(data, 0x3d8e + level * 36, 0);
+            caches.Add(level, largeCache);
+        }
+        byte[] save = NativeApplicationSavePrefix.Encode(data,
+            handle => records.TryGetValue(handle, out byte[]? record) ? record : throw new InvalidDataException($"Unresolved large-save handle {handle:x4}."), caches);
+        int table = Word(save, 28);
+        uint[] offsets = Enumerable.Range(0, 23).Select(index => BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + index * 4))).ToArray();
+        ushort effectsOffset = Word(save, 32);
+        var restored = NativeApplicationSaveReader.Decode(save, sourceData);
+        if (save.Length <= ushort.MaxValue || effectsOffset >= offsets[0] || offsets[22] != save.Length ||
+            restored.CachePayloads.Count != caches.Count || caches.Any(pair =>
+                !restored.CachePayloads.TryGetValue(pair.Key, out byte[]? payload) || !payload.AsSpan().SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Large multi-floor save did not keep the timed-effect block addressable and round-trip all floor caches.");
+        Console.WriteLine($"PASS large multi-floor save ({save.Length} bytes): {caches.Count} caches round-trip with timed-effect block before the 32-bit cache payloads.");
     }
 
     static void VerifyManagedLoad(NeImage image, string evidenceRoot)
