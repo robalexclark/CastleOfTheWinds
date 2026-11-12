@@ -538,3 +538,11 @@
 - Phase Door route policy now requires sufficient current mana before casting. Prior code treated `canCast` as affordable and the route could choose a fatal overdraw cast. This is an acceptance tactic correction; it does not alter spell rules or admit states.
 - `e1-level7-town-return` remains captured-only at1040:0000: five independent scans found no activator; tested cells remain message-only under flags0,0x10,0x18. No activation was implemented.
 - The untracked acceptance save that exposed the load issue remains outside the repository at `/tmp/cotw-episode-1-ending-acceptance-new.sav`; no frozen reservation or fixture was changed.
+
+# 2026-11-12 save/load and ending acceptance continuation
+
+- Checkpoint `10448884` commits the harness and save-reader fixes. Release build passed with0 warnings/errors; managed regression passed206 groups; the 67 recovery-gate tests passed. The frozen12-case reservation was not run.
+- The same fresh-character acceptance save at `/tmp/cotw-episode-1-ending-acceptance-new.sav` initially failed HTTP load because Constitution had fallen below character-creation bounds after native overdraw. The general application-save loader now restores mutable saved attributes from a legal decoder baseline; a fresh-process public load and the regression save/reload/save case pass.
+- Resumed that same character through HTTP. Health rest matched native/managed/public with49 RNG draws. The floor diagnostic classified both Level6 stairs unreachable (0/2). The Huge Ogre killed the character while seeking the parchment return stair; the death matched native/managed/public with7 ordered draws. Reloading the deepest save repeated that valid death, so acceptance stopped without another character or seed. Ending/page15 reach remains0 and campaigns completed remains0.
+- Independent prepared-ending gate check is blocked by the missing documented file `analysis/recovery/episode-1-pre-ending.sav` (and its manifest). No substitute save or capture was created. The ending flow could not be independently replayed without the documented near-ending input.
+- `e1-level7-town-return` remains captured-only at1040:0000, honestly recorded as a hypothesis with five read-only scans and message-only native behavior under flags0,0x10,0x18; no activation was implemented.
