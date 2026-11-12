@@ -473,10 +473,11 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_part_one_route_collects_floor_healing_before_approaching_hrungnir(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         ending=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
-        self.assertLess(ending.index('state=cast_phase_door'),ending.index('collect_floor_healing'))
+        self.assertIn('state=collect_floor_healing(prefix,state,20)',ending)
         self.assertLess(ending.index('collect_floor_healing'),ending.index('targets={'))
+        self.assertNotIn('cast_phase_door',ending)
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
-        self.assertIn('allow_close_combat=allow_close_combat',collector)
+        self.assertIn('if actor_within(prefix,state,4):return state',collector)
 
     def test_campaign_checkpoint_only_replaces_a_shallower_floor(self):
         self.assertTrue(should_checkpoint_floor(18, 17))
