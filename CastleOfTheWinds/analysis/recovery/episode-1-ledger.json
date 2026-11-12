@@ -6571,7 +6571,7 @@
         "1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases, the new interrupt-after-full-heal branch and selected live floor states."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "53585c95",
+      "lastVerifiedCommit": "e576ee42",
       "knownDivergences": [
         "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered.",
         "The managed rest path now emits the native interruption message when an actor interrupts the final 50-tick batch, including when that batch heals the player to full. The new live Level5 branch matches native message, final state and both ordered RNG draws. Mixed scheduler callback ordering at1058:0bb0 remains open."
