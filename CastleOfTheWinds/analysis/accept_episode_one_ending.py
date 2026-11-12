@@ -49,7 +49,7 @@ def main():
         'COTW_STARTING_SPELL': '4',
         'COTW_PREFERRED_SPELL': '5',
         'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1',
-        'COTW_MIN_LEVEL_BEFORE_DESCENT': os.environ.get('COTW_MIN_LEVEL_BEFORE_DESCENT', '1'),
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': os.environ.get('COTW_MIN_LEVEL_BEFORE_DESCENT', '3'),
         'COTW_STARTER_GEAR': '1',
         'COTW_STARTER_WEAPON': 'dagger',
         'COTW_FIGHT_ADJACENT_FIRST': os.environ.get('COTW_FIGHT_ADJACENT_FIRST', '0'),

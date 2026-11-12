@@ -373,6 +373,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'/api/games/load'",acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
+        self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT', '3'",acceptance)
         self.assertIn('episode-1-deepest.sav',acceptance)
         self.assertIn("fight_adjacent_first='1'",acceptance)
         self.assertIn('both adjacent-attack tactics',acceptance)
