@@ -1718,12 +1718,12 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Answer the Part One ending prompt before saving again.");
             if (Data[0x4eb6] != 1)
                 throw new NotSupportedException("Native application Save As is available only during game phase 1.");
+            if (churchOpen)
+                throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (story is not null || pendingStories.Count != 0)
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
-            if (churchCurseSelectionOpen)
-                throw new NotSupportedException("Resolve the native Remove Curse item selection before saving."); // recovery-guard: e1-church-modal-flow
             return levels.EncodeApplicationSave();
         }
     }

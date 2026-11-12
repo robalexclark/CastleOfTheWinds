@@ -6863,7 +6863,7 @@
       "id": "e1-church-modal-flow",
       "nativeSegment": "1030",
       "nativeAddress": "0a38",
-      "routine": "CHURCHDLGPROC modal input and pending-selector persistence",
+      "routine": "CHURCHDLGPROC modal input and save boundary",
       "entryPoints": [
         "1030:0a38 modal WM_COMMAND dialog loop"
       ],
@@ -6884,12 +6884,12 @@
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1030:0a38 modal dialog loop: recover session save/reload and endpoint continuation semantics while a Remove Curse item selector is pending; preserve the native modal input boundary without treating it as a missing temple service."
+        "1030:0a38 modal dialog loop: native window-state and endpoint continuation semantics for an open church dialog or pending Remove Curse selector; current session refuses serialization atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "e8f567dd",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Service commands0xd0-0xd7 are general under e1-church-services. A pending Remove Curse selector is still refused by session save and gameplay commands are refused while the modal church dialog remains open; fresh-process persistence and endpoint transition semantics for that modal state are unverified."
+        "The native DialogBox is modal: gameplay input cannot reach the underlying world while it is open, and native Save As cannot be invoked until the dialog closes. Managed session input and serialization refuse atomically while the church dialog or nested Remove Curse selector is open; the dialog and paid selection state are preserved. Persistence and endpoint continuation of an open modal remain unrecovered."
       ]
     },
     {

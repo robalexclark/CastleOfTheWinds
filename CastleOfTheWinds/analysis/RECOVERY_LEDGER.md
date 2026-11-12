@@ -199,7 +199,7 @@ general: 159, captured-only: 19, stub: 15, not-started: 2
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
 | e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
 | e1-church-services | 1030:0a38 | CHURCHDLGPROC service commands0xd0-0xd7 | general |  |
-| e1-church-modal-flow | 1030:0a38 | CHURCHDLGPROC modal input and pending-selector persistence | stub | 1030:0a38 modal dialog loop: recover session save/reload and endpoint continuation semantics while a Remove Curse item selector is pending; preserve the native modal input boundary without treating it as a missing temple service. |
+| e1-church-modal-flow | 1030:0a38 | CHURCHDLGPROC modal input and save boundary | stub | 1030:0a38 modal dialog loop: native window-state and endpoint continuation semantics for an open church dialog or pending Remove Curse selector; current session refuses serialization atomically. |
 | e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 remaining reachable spell indices and their target/effect continuations.; 10a8:2ffe with immune species J: recover callback1088:1aee before exposing the companion-specific response.; 10a8:2ffe when local effect4de0 is active: compare 1080:0000 delta-sorted pending-queue insertion and GlobalReAlloc capacity growth, including queue identity/order and callback expiry. |
 | e1-animation-rng-loop | 10a8:2470 | Shared particle animation gameplay RNG loop | general |  |
 | e1-player-movement-post-action-event-order | 1040:0000 | Ordinary movement cost scheduling and post-turn tile-event dispatch | general |  |

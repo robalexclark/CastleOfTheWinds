@@ -101,6 +101,11 @@ public static class OpeningSessionSelfTest
                 opened.Church.Services.Single(service => service.Id == 0xd1) is { Enabled: false, Price: 1800 } &&
                 opened.Church.Services.Single(service => service.Id == 0xd2) is { Enabled: true, Price: 1000 },
             "The native temple dialog did not expose its recovered healing choices.");
+        byte[] beforeModalSave = session.Data.ToArray();
+        try { session.EncodeApplicationSave(); throw new InvalidDataException("A native modal temple dialog was saved as if it were closed."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("Close the temple", StringComparison.Ordinal)) { }
+        Require(session.Data.SequenceEqual(beforeModalSave) && session.Snapshot().Church is not null,
+            "Refusing a save during the temple modal changed the session or closed the dialog.");
         ushort beforeHealth = unchecked((ushort)opened.Health); uint beforeWallet = opened.Wallet;
         var healed = session.UseChurchService(0xcc);
         Require(healed.Church is not null && healed.Health > beforeHealth && healed.Wallet == beforeWallet - 500,
@@ -241,6 +246,11 @@ public static class OpeningSessionSelfTest
                 selectedTargets.Select(item => item.Handle).Contains(plainTarget) &&
                 paidSelection.Wallet + paidSelection.Bank == 2500,
             $"Remove Curse did not charge before opening the native item selector over carried inventory: church={paidSelection.Church?.SelectingRemoveCurseTarget}, targets=[{string.Join(',', selectedTargets.Select(item => $"{item.Handle:x4}:{item.Name}"))}], expected=[{cancelCursed:x4},{plainTarget:x4}], wallet={paidSelection.Wallet}+{paidSelection.Bank}.");
+        byte[] beforeSelectorSave = curseCancel.Data.ToArray();
+        try { curseCancel.EncodeApplicationSave(); throw new InvalidDataException("A pending native Remove Curse selector was saved."); }
+        catch (NotSupportedException ex) when (ex.Message.Contains("Close the temple", StringComparison.Ordinal)) { }
+        Require(curseCancel.Data.SequenceEqual(beforeSelectorSave) && curseCancel.Snapshot().Church?.SelectingRemoveCurseTarget == true,
+            "Refusing a save during Remove Curse selection changed its payment or modal state.");
         try { curseCancel.ResolveChurchRemoveCurseTarget(0xffff); throw new InvalidDataException("The temple accepted an item outside carried inventory."); }
         catch (ArgumentException) { }
         Require(curseCancel.Snapshot().Church?.SelectingRemoveCurseTarget == true && curseCancel.Snapshot().Wallet + curseCancel.Snapshot().Bank == 2500,
