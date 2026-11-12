@@ -131,6 +131,24 @@ def can_rest_for_health(player, actors):
         for actor in actors)
 
 
+def has_timed_effect(state, effect_type):
+    data = bytes.fromhex(state['data'])
+    records = state['records']
+    for pointer in (0x504, 0x506):
+        handle = int.from_bytes(data[pointer:pointer + 2], 'little')
+        if not handle:
+            continue
+        record = bytes.fromhex(records[str(handle)])
+        count = int.from_bytes(record[0:2], 'little')
+        capacity = int.from_bytes(record[2:4], 'little')
+        if count > capacity or len(record) < 4 + capacity * 10:
+            raise ValueError('Invalid timed-effect record in campaign state')
+        if any(int.from_bytes(record[6 + index * 10:8 + index * 10], 'little') == effect_type
+               for index in range(count)):
+            return True
+    return False
+
+
 def magic_arrow_unvalidated_death(stage, player, reason):
     return {'status': 'unvalidated', 'nativeOperation': '10a8:00e4 -> 10a8:0332 -> 10a8:13fe',
             'limitation': 'The dynamic native/managed campaign comparator does not drive Magic Arrow cast, target and projectile completion from this state.',

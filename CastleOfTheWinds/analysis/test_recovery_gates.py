@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -488,6 +488,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(can_rest_for_health(player, [far_actor]))
         self.assertFalse(can_rest_for_health(player, [near_actor]))
         self.assertFalse(can_rest_for_health(dict(player, health=10), [far_actor]))
+
+    def test_campaign_rest_policy_detects_slow_and_fast_poison(self):
+        for pointer in (0x504, 0x506):
+            data = bytearray(65536)
+            data[pointer:pointer + 2] = (0x6000).to_bytes(2, 'little')
+            record = b'\x01\x00\x01\x00\x04\x00\x20\x00\x01\x00\x00\x00\x00\x00'
+            state = {'data': data.hex(), 'records': {'24576': record.hex()}}
+            self.assertTrue(has_timed_effect(state, 0x20))
+            self.assertFalse(has_timed_effect(state, 0x90))
 
     def test_campaign_comparison_ignores_only_viewport_bounds(self):
         native, managed = bytearray(0x6000), bytearray(0x6000)

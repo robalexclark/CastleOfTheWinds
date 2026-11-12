@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -268,6 +268,9 @@ def movement_input(action,spell_choices):
 def rest_for_health(prefix):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    if has_timed_effect(before,0x20):
+        print('PUBLIC_HEALTH_REST_SKIPPED active slow poison',flush=True)
+        return http_request(prefix)['state']
     before_health=int.from_bytes(bytes.fromhex(before['data'])[0x4cfc:0x4cfe],'little',signed=True)
     result=http_request(prefix+'/move',{'action':59})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -284,6 +287,9 @@ def rest_for_health(prefix):
 def rest_for_mana(prefix):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    if has_timed_effect(before,0x20):
+        print('PUBLIC_MANA_REST_SKIPPED active slow poison',flush=True)
+        return http_request(prefix)['state']
     result=http_request(prefix+'/move',{'action':80})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('mana-rest',{},before,expected_state=after)
