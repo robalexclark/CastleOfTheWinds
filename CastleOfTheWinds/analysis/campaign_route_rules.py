@@ -157,6 +157,10 @@ def has_timed_effect(state, effect_type):
     return False
 
 
+def should_cast_campaign_shield(area, available, active, used_areas):
+    return available and not active and area not in used_areas
+
+
 def magic_arrow_unvalidated_death(stage, player, reason):
     return {'status': 'unvalidated', 'nativeOperation': '10a8:00e4 -> 10a8:0332 -> 10a8:13fe',
             'limitation': 'The dynamic native/managed campaign comparator does not drive Magic Arrow cast, target and projectile completion from this state.',

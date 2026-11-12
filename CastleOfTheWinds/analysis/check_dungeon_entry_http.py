@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -45,6 +45,7 @@ verify_public_clock()
 death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
+auto_shielded_areas=set()
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
@@ -354,14 +355,17 @@ def request(path,body=None,expected=200):
                 if player['deathReason']:return player
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
-        if shield is not None and not has_timed_effect(dev_state,3):
+        shield_active=has_timed_effect(dev_state,3)
+        if shield_active:auto_shielded_areas.add(player['area'])
+        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas):
+            auto_shielded_areas.add(player['area'])
             player=cast_shield('/api/games/'+game_id)
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
             if player['deathReason']:return player
             dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)
-        if phase_door is not None and player['health']*2<=player['maximumHealth'] and \
-                (phase_door['manaCost']<=player['mana'] or player['health']*4<=player['maximumHealth']):
+        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
+                         spell['manaCost']<=player['mana']),None)
+        if phase_door is not None and player['health']*2<=player['maximumHealth']:
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -1610,6 +1614,8 @@ if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
     sys.exit(0)
 
 def descend(prefix,level,next_size):
+    state=recover_safely(prefix,request(prefix)['state'])
+    if state['deathReason']:return None
     state=train_current_floor(prefix,level)
     if state['deathReason']:return None
     approached=approach_stair_with_phase_door(prefix,level,19)
