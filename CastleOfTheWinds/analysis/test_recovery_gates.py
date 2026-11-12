@@ -355,8 +355,13 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_public_campaign_probe_does_not_save_each_death_as_a_fixture(self):
         source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
         self.assertNotIn('NamedTemporaryFile', source)
+        self.assertNotIn('COTW_STOP_AFTER_PARCHMENT_RETURN', source)
         self.assertNotIn('PUBLIC_DEATH_STATE', source)
         self.assertIn('PUBLIC_DEATH', source)
+        gate = (ROOT / 'analysis/check_public_save_restart.py').read_text()
+        self.assertNotIn('COTW_STOP_AFTER_PARCHMENT_RETURN', gate)
+        self.assertIn('PASS public Episode I campaign: new character -> Part One winner', gate)
+        self.assertIn('COTW_ENDING_SAVE_PATH', gate)
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}

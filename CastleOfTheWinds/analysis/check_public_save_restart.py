@@ -1,4 +1,5 @@
 """Check a public Episode I save across an application-process restart."""
+import hashlib
 import json
 import os
 import runpy
@@ -84,25 +85,11 @@ def story_flags(save):
     return save[marker + 12]
 
 
-def cast_shield(base, prefix):
-    state = request(base, prefix + '/spells/cast', {'index': 5})
-    frame = state['casting']
-    if frame is None or frame['phase'] != 'animation':
-        raise AssertionError(('Shield cast did not start through the public endpoint', frame))
-    for _ in range(40):
-        time.sleep(1.02 if frame['sequence'] == 0 else .25)
-        state = request(base, prefix + '/spells/frame', {'castId': frame['id'], 'sequence': frame['sequence']})
-        if state['deathReason'] or state['casting'] is None:
-            break
-        frame = state['casting']
-    else:
-        raise AssertionError('Shield animation did not finish through the public endpoint')
-    if state['deathReason'] or state['casting'] is not None or 'You feel protected!' not in state['message']:
-        raise AssertionError(('Shield cast did not complete through the public endpoint', state))
-    return state
-
-
 first_process = second_process = None
+with tempfile.NamedTemporaryFile(prefix='cotw-ending-save-', suffix='.sav', delete=False) as saved_file:
+    managed_save_path = Path(saved_file.name)
+with tempfile.NamedTemporaryFile(prefix='cotw-step-mismatch-', suffix='.json', delete=False) as diagnostic_file:
+    diagnostic_path = Path(diagnostic_file.name)
 try:
     first_process, first_base = start_server()
     os.environ['CASTLE_HTTP_BASE'] = first_base
@@ -112,30 +99,26 @@ try:
                               'COTW_ATTRIBUTES': '[72,20,72,66]', 'COTW_STARTER_GEAR': '1',
                               'COTW_STARTER_WEAPON': 'dagger', 'COTW_INSPECT_LEVEL6_ITEMS': '1',
                               'COTW_CAST_SHIELD_LEVEL6': '1',
-                              'COTW_STOP_AFTER_PARCHMENT_RETURN': '1',
+                              'COTW_ENDING_SAVE_PATH': str(managed_save_path),
+                              'COTW_STEP_FAILURE_PATH': str(diagnostic_path),
                               'COTW_REPORT_GAME_ID': '1'}
     route = subprocess.run([str(ROOT / 'analysis/venv/bin/python'), str(ROOT / 'analysis/check_dungeon_entry_http.py')],
                            cwd=ROOT, env=route_env, text=True, capture_output=True)
-    if route.returncode or 'PASS public parchment return checkpoint:' not in route.stdout:
-        raise AssertionError('Public parchment pickup, return and story flow did not complete: ' + route.stdout + route.stderr)
+    if route.returncode or 'PASS public Episode I campaign: new character -> Part One winner' not in route.stdout:
+        detail = ('Exact step mismatch saved to ' + str(diagnostic_path) + '\n') if diagnostic_path.stat().st_size else ''
+        raise AssertionError('Public new-character campaign did not reach the Part One ending: ' + detail + route.stdout + route.stderr)
+    ending = json.loads(next(line.split(' ', 1)[1] for line in route.stdout.splitlines()
+                             if line.startswith('PUBLIC_PART_ONE_ENDING ')))
     prefix = next(line.split(' ', 1)[1] for line in route.stdout.splitlines() if line.startswith('PUBLIC_GAME_ID '))
     before = request(first_base, prefix)['state']
-    if not before['bag']:
-        before = request(first_base, prefix + '/equipment/unequip', {'slot': 1})
-    assert before['area'] == 1 and before['bag'] and any(gear['handle'] for gear in before['equipment'])
-    if before['health'] < before['maximumHealth']:
-        before = request(first_base, prefix + '/move', {'action': 59})
-    if before['mana'] < before['maximumMana']:
-        before = request(first_base, prefix + '/move', {'action': 80})
-    assert before['deathReason'] is None and before['health'] == before['maximumHealth'] and before['mana'] == before['maximumMana'], before
-    before = cast_shield(first_base, prefix)
+    assert before['area'] == 20 and before['ending'] is None and before['deathReason'], before
+    assert ending['phase'] == 'save' and ending['winnerText'] == before['deathReason'], ending
     scene_before = request(first_base, prefix + '/scene')['scene']
     saved_state = request(first_base, prefix)['state']
 
-    save = request(first_base, prefix + '/save', binary_response=True)
-    with tempfile.NamedTemporaryFile(prefix='cotw-managed-save-', suffix='.sav', delete=False) as saved_file:
-        managed_save_path = Path(saved_file.name)
-        saved_file.write(save)
+    save = managed_save_path.read_bytes()
+    completed_save = request(first_base, prefix + '/save', binary_response=True)
+    assert hashlib.sha256(save).hexdigest() == ending['saveStreamSha256'] and len(save) == ending['saveStreamBytes']
 finally:
     if first_process is not None:
         stop_server(first_process)
@@ -143,14 +126,15 @@ finally:
 assert len(save) > 128 and effect(save)[0] > 0 and effect(save)[1:3] == (3, 0xfffa)
 flags_before = story_flags(save)
 cached_before = cache_levels(save)
-assert flags_before & 8, f'Public parchment progression flag was not retained: {flags_before:#04x}'
-assert {0, 1, 2, 3, 4, 5, 6}.issubset(cached_before), cached_before
+assert flags_before & 1, f'Public Part One completion flag was not retained: {flags_before:#04x}'
+assert set(range(3, 20)).issubset(cached_before), cached_before
+assert story_flags(completed_save) & 1 and len(completed_save) > 128
 
 second_process, second_base = start_server()
 loaded = request(second_base, '/api/games/load', managed_save_path.read_bytes(), 'application/octet-stream')
 loaded_prefix = '/api/games/' + loaded['id']
 after = request(second_base, loaded_prefix)['state']
-assert after['area'] == saved_state['area'] and (after['x'], after['y']) == (saved_state['x'], saved_state['y'])
+assert after['area'] == saved_state['area'] == 20 and (after['x'], after['y']) == (saved_state['x'], saved_state['y'])
 for key in ('clock', 'health', 'maximumHealth', 'mana', 'maximumMana', 'level', 'wallet', 'bank', 'attributes', 'female'):
     assert after[key] == saved_state[key], (key, saved_state[key], after[key])
 assert [(item['name'], item['price']) for item in after['bag']] == [(item['name'], item['price']) for item in saved_state['bag']]
@@ -162,13 +146,16 @@ assert scene_after['cells'] == scene_before['cells']
 save_after = request(second_base, loaded_prefix + '/save', binary_response=True)
 assert effect(save_after) == effect(save) and story_flags(save_after) == flags_before
 assert cache_levels(save_after) >= cached_before
-print(json.dumps({'result': 'PASS fresh-process public Episode I campaign save/load', 'area': after['area'],
+print(json.dumps({'result': 'PASS fresh-process public Episode I ending save/load', 'area': after['area'],
                   'position': [after['x'], after['y']], 'cachedLevels': sorted(cached_before),
                   'inventoryItems': len(after['bag']), 'equippedItems': sum(gear['handle'] != 0 for gear in after['equipment']),
-                  'shieldRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after), 'source': 'disk',
+                  'effectRemaining': effect(save_after)[0], 'storyFlagByte': story_flags(save_after), 'source': 'disk',
+                  'saveBytes': len(save), 'saveSha256': hashlib.sha256(save).hexdigest(),
+                  'endingPhase': ending['phase'], 'winnerText': ending['winnerText'],
                   'sceneCellsMatched': len(scene_after['cells'])}))
 stop_server(second_process)
 managed_save_path.unlink()
+diagnostic_path.unlink(missing_ok=True)
 
 native_page15 = (ROOT / 'evidence/ghidra/application-save-page15-winner-episode-1.bin').read_bytes()
 third_process, third_base = start_server()

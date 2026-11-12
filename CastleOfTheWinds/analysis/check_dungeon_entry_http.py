@@ -1,5 +1,5 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
-import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
+import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
@@ -44,6 +44,7 @@ def verify_public_clock():
 verify_public_clock()
 death_comparisons=[]
 last_stair_comparison=None
+step_comparison_diagnostic={}
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
@@ -101,9 +102,13 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
     try:
         return _compare_public_step(operation,inputs,state,expected_state,expected_messages)
     except Exception as error:
-        # Preserve exact replay inputs only on failure; never write a campaign capture implicitly.
+        diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
+                    'publicAfterStep':expected_state,**step_comparison_diagnostic}
+        failure_path=os.environ.get('COTW_STEP_FAILURE_PATH')
+        if failure_path:Path(failure_path).write_text(json.dumps(diagnostic,separators=(',',':')))
         print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
-              'state':state,'publicAfterStep':expected_state},separators=(',',':')),flush=True)
+              'stateSummary':{key:state.get(key) for key in ('area','x','y','health','maximumHealth','clock','deathReason')},
+              'nativeManagedCaptured':bool(failure_path)},separators=(',',':')),flush=True)
         raise
 
 def use_item_and_compare(prefix,handle):
@@ -136,6 +141,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
                                    input=request_line,text=True,capture_output=True,check=True)
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
+    step_comparison_diagnostic.clear();step_comparison_diagnostic.update(native=native,managed=managed)
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
@@ -857,6 +863,12 @@ def walk_to_public_event(prefix,target):
                 continue
             return None
         _,path,event_action=min(approaches)
+        if path:
+            dx,dy=directions[path[0]-1]; next_cell=scene['cells'][(y+dy)*width+x+dx]
+            if graphics[0x10f+next_cell['terrain']*4]==11 and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4):
+                state=rest_for_health(prefix)
+                if state['deathReason'] or state['area']!=area:return state
+                continue
         state=request(prefix+'/move',{'action':path[0] if path else event_action})
         if state['deathReason'] or state['area']!=area:return state
         if not path:return state
@@ -898,13 +910,22 @@ def finish_public_part_one(prefix,state):
             if state['story'] is None or state['story']['id']!=page:return blocked(f'amulet story did not advance to page{page}')
         state=request(prefix+'/story/close',{})
         if state['story'] is not None:return blocked('first amulet story window did not close')
+        shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana']),None)
+        if shield is not None: state=cast_shield(prefix)
         state=request(prefix+'/items/use',{'handle':amulet['handle']})
         if state['story'] is None or state['story']['id']!=15:return blocked('second amulet use did not open page15')
         state=request(prefix+'/story/close',{})
         if state['ending'] is None or state['ending']['phase']!='save':return blocked('page15 did not open the ending save flow')
+        ending_phase=state['ending']['phase']; ending_prompt=state['ending']['text']
+        save_stream=urllib.request.urlopen(BASE+prefix+'/save').read()
+        save_path=os.environ.get('COTW_ENDING_SAVE_PATH')
+        if save_path:Path(save_path).write_bytes(save_stream)
         state=request(prefix+'/story/ending',{'result':1})
         if state['ending'] is not None or state['deathReason'] is None:return blocked('successful save response did not complete Part One')
-        print('PASS public Episode I campaign: new character -> Part One winner')
+        print('PUBLIC_PART_ONE_ENDING '+json.dumps({'phase':ending_phase,'winnerText':state['deathReason'],
+              'endingPrompt':ending_prompt,'saveStreamBytes':len(save_stream),
+              'saveStreamSha256':hashlib.sha256(save_stream).hexdigest()},separators=(',',':')),flush=True)
+        print('PASS public Episode I campaign: new character -> Part One winner',flush=True)
         return state
     return blocked('Level20 actor and item routes did not yield Hrungnir amulet')
 
@@ -1212,9 +1233,6 @@ if level==6:
                     closed=request(prefix+'/story/close',{})
                     assert closed['story'] is None and closed['area']==1 and not any(
                         'parchment' in item['name'].casefold() for item in closed['bag'])
-                    if os.environ.get('COTW_STOP_AFTER_PARCHMENT_RETURN')=='1':
-                        print('PASS public parchment return checkpoint: story closed, parchment consumed, game remains playable')
-                        sys.exit(0)
                     continued=continue_public_campaign_after_parchment(prefix,closed)
                     if continued is not None:
                         print('PASS public campaign: new character -> Level6 parchment -> burned-town pages -> highway -> Levels7-10')
