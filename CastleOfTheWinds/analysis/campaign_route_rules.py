@@ -13,6 +13,14 @@ def is_synchronous_healing_item(raw):
         struct.unpack_from('<H',raw,20)[0]==0
 
 
+def is_cure_poison_item(raw):
+    for expected in (bytes.fromhex('010bdc05000000005402110078100000010000000000'),
+                     bytes.fromhex('020fdc05000000005402110078100000000000000000')):
+        if len(raw)==len(expected) and ((raw[9]^expected[9])&~2)==0 and all(
+                index==9 or raw[index]==expected[index] for index in range(len(raw))):return True
+    return False
+
+
 def native_comparison_clock_matches(host, expected_utc):
     actual=datetime.fromisoformat(host['utcNow'].replace('Z','+00:00')).astimezone(timezone.utc)
     expected=datetime.fromisoformat(expected_utc.replace('Z','+00:00')).astimezone(timezone.utc)

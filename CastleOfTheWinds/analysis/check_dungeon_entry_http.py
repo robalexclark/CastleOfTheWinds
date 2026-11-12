@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -153,8 +153,8 @@ def use_item_and_compare(prefix,handle):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     raw=bytes.fromhex(before['records'][str(handle)])
-    if not is_synchronous_healing_item(raw):
-        raise ValueError('Public campaign differential only drives the six synchronous healing-item records.')
+    if not (is_synchronous_healing_item(raw) or is_cure_poison_item(raw)):
+        raise ValueError('Public campaign differential only drives recovered healing and poison-cure items.')
     result=http_request(prefix+'/items/use',{'handle':handle})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     expected_messages=result['message'].split('\r\n') if result['message'] else []
@@ -341,6 +341,17 @@ def request(path,body=None,expected=200):
     if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
         game_id=path.split('/')[3]
         player=http_request('/api/games/'+game_id)['state']
+        dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        if has_timed_effect(dev_state,32):
+            cure=next((item for item in player['bag'] if item['canUse'] and
+                       is_cure_poison_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+            if cure is not None:
+                player=use_item_and_compare('/api/games/'+game_id,cure['handle'])
+                dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                if not player['deathReason'] and has_timed_effect(dev_state,32):
+                    raise AssertionError('Native Neutralize Poison use left type-32 timed effects active.')
+                print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived')
+                if player['deathReason']:return player
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         if phase_door is not None and player['health']*2<=player['maximumHealth']:
@@ -724,7 +735,25 @@ def enter_area3():
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
-        if starter_weapon=='hammer':
+        merchant_records=http_request('/__dev/games/'+created['id']+'/step-state')['state']['records']
+        cure=next((item for item in state['merchant']['stock'] if item['price']<=state['wallet'] and
+                   is_cure_poison_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
+        if cure is not None:
+            state=request(prefix+'/merchant/buy',{'handle':cure['handle']})
+            print('PUBLIC_STARTER_POISON_CURE',cure['name'],cure['price'])
+            gear=(('Leather Armor',0),('Hammer',2)) if starter_weapon=='hammer' else (
+                ('Leather Armor',0),('Gauntlets',6),('Bracers',1))
+            for name,slot in gear:
+                item=next((entry for entry in state['merchant']['stock'] if entry['name'].endswith(name)),None)
+                if item is not None and item['price']<=state['wallet']:
+                    state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+            for name,slot in gear:
+                item=next((entry for entry in state['bag'] if entry['name'].endswith(name)),None)
+                if item is None:continue
+                if any(entry['slot']==slot and entry['handle'] for entry in state['equipment']):
+                    state=request(prefix+'/equipment/unequip',{'slot':slot})
+                state=request(prefix+'/equipment/equip',{'handle':item['handle']})
+        elif starter_weapon=='hammer':
             for name in ('Leather Armor','Hammer'):
                 item=next(item for item in state['merchant']['stock'] if item['name'].endswith(name))
                 state=request(prefix+'/merchant/buy',{'handle':item['handle']})

@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles, is_container_record, is_synchronous_healing_item
+from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -299,6 +299,26 @@ class TurnDriverTest(unittest.TestCase):
                           'animationClockCentiseconds': [1000, 999, 1100]}, state=state),
                      logical_heap_handles=True)
 
+    def test_item_use_neutralizes_poison_through_native_step_driver(self):
+        state=step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
+                     difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
+        data=bytearray.fromhex(state['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0]
+        player_record=bytearray.fromhex(state['records'][str(player)])
+        bag=struct.unpack_from('<H',player_record,43+13*5)[0]
+        bag_record=bytearray.fromhex(state['records'][str(bag)])
+        count=struct.unpack_from('<H',bag_record,36)[0]
+        handle=state['nextHandle']
+        item=bytes.fromhex('010bdc05000000005402110078100000010000000000')
+        struct.pack_into('<H',bag_record,43+count*5,handle)
+        struct.pack_into('<H',bag_record,36,count+1)
+        state['records'][str(bag)]=bag_record.hex();state['records'][str(handle)]=item.hex()
+        state['nextHandle']=handle+2;data[0xb6]=1;state['data']=data.hex()
+        native,managed=self.compare(dict(operation='item-use',input={'handle':handle,
+            'animationClockCentiseconds':[1000,999,1100]},state=state),logical_heap_handles=True)
+        self.assertEqual(native['messages'],['Your body feels purged of toxins'])
+        self.assertEqual(native['state']['records'],managed['state']['records'])
+
     def test_campaign_healing_item_filter_matches_native_factory_records(self):
         with gzip.open(ROOT / 'evidence/ghidra/healing-item-use-episode-1.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
@@ -312,6 +332,17 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(checked, healing)
         water = next(trace for trace in traces if (trace['kind'], trace['subtype']) == (1, 0))
         self.assertFalse(is_synchronous_healing_item(bytes.fromhex(water['itemHex'])))
+
+    def test_campaign_poison_cure_filter_matches_native_records(self):
+        potion=bytes.fromhex('010bdc05000000005402110078100000010000000000')
+        scroll=bytes.fromhex('020fdc05000000005402110078100000000000000000')
+        self.assertTrue(is_cure_poison_item(potion))
+        self.assertTrue(is_cure_poison_item(scroll))
+        for item in (potion,scroll):
+            identified=bytearray(item);identified[9]^=2
+            self.assertTrue(is_cure_poison_item(identified))
+            changed=bytearray(item);changed[8]^=1
+            self.assertFalse(is_cure_poison_item(changed))
 
     def test_application_save_state_can_be_differentially_stepped(self):
         save = (ROOT / 'evidence/ghidra/application-save-generated-level14-episode-1.bin').read_bytes()
