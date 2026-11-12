@@ -68,7 +68,7 @@ public sealed class OpeningGameSession
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
-        if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-services
+        if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -1321,7 +1321,7 @@ public sealed class OpeningGameSession
                     0xd1 => (0, 0, 1800), 0xd2 => (0, 0, 1000),
                     >= 0xd3 and <= 0xd6 => (0, 0, 3000),
                     0xd7 => (0, 0, 3000),
-                    _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
+                    _ => throw new ArgumentOutOfRangeException(nameof(id), "Unknown temple service ID.")
                 };
                 if (neutralizePoison && !slowPoison && !fastPoison)
                     throw new ArgumentException("Neutralize Poison is unavailable without poison.");
@@ -1716,7 +1716,7 @@ public sealed class OpeningGameSession
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
             if (churchCurseSelectionOpen)
-                throw new NotSupportedException("Resolve the native Remove Curse item selection before saving."); // recovery-guard: e1-church-services
+                throw new NotSupportedException("Resolve the native Remove Curse item selection before saving."); // recovery-guard: e1-church-modal-flow
             return levels.EncodeApplicationSave();
         }
     }

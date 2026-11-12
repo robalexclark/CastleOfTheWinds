@@ -6797,6 +6797,39 @@
       ]
     },
     {
+      "id": "e1-church-modal-flow",
+      "nativeSegment": "1030",
+      "nativeAddress": "0a38",
+      "routine": "CHURCHDLGPROC modal input and pending-selector persistence",
+      "entryPoints": [
+        "1030:0a38 modal WM_COMMAND dialog loop"
+      ],
+      "callers": [
+        "OpeningGameSession.RequireInput",
+        "OpeningGameSession.SaveApplicationSave"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-church-services"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/OpeningSessionSelfTest.cs"
+      ],
+      "owningTests": [
+        "OpeningSessionSelfTest"
+      ],
+      "missingOperations": [
+        "1030:0a38 modal dialog loop: recover session save/reload and endpoint continuation semantics while a Remove Curse item selector is pending; preserve the native modal input boundary without treating it as a missing temple service."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Service commands0xd0-0xd7 are general under e1-church-services. A pending Remove Curse selector is still refused by session save and gameplay commands are refused while the modal church dialog remains open; fresh-process persistence and endpoint transition semantics for that modal state are unverified."
+      ]
+    },
+    {
       "id": "e1-spell-dispatch",
       "nativeSegment": "10a8",
       "nativeAddress": "01e0",
