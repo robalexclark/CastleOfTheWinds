@@ -141,6 +141,10 @@ def should_checkpoint_progress(state, previous):
             equipment != previous.get('equipment', []))
 
 
+def should_replace_campaign_checkpoint(rank, deepest_rank, state, previous):
+    return rank > deepest_rank or (rank == deepest_rank and should_checkpoint_progress(state, previous))
+
+
 def can_rest_for_health(player, actors):
     return player['health'] < player['maximumHealth'] and not any(
         (actor['state'][0] or actor['state'][1]) and

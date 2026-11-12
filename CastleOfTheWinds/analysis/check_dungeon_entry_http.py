@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_replace_campaign_checkpoint
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -543,7 +543,7 @@ def checkpoint_floor(state,game_id):
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
     meta=target.with_suffix(target.suffix+'.json')
     previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
-    if not should_checkpoint_floor(rank,deepest_rank) and not should_checkpoint_progress(state,previous):return
+    if not should_replace_campaign_checkpoint(rank,deepest_rank,state,previous):return
     bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
     equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
                       if item.get('name')!='Empty'])
@@ -1205,6 +1205,11 @@ def retreat_to_town(prefix,state):
     while state['area']>2:
         level=state['area'];scene=request(prefix+'/scene')['scene']
         if any(cell['terrain']==18 for cell in scene['cells']):
+            here=scene['cells'][state['y']*scene['width']+state['x']]
+            if here['terrain']==18:
+                state=request(prefix+'/move',{'action':9})
+                if state['deathReason'] or state['area']==level:return state
+                continue
             if approach_stair_with_phase_door(prefix,level,18) is None:return request(prefix)['state']
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state

@@ -13,7 +13,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_replace_campaign_checkpoint
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -440,6 +440,12 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(attack,close)
         self.assertLess(close,retry)
 
+    def test_campaign_retreat_uses_an_up_stair_under_the_player_before_routing_around_actors(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        retreat=source.split('def retreat_to_town',1)[1].split('\ndef ',1)[0]
+        self.assertIn("if here['terrain']==18:",retreat)
+        self.assertIn("request(prefix+'/move',{'action':9})",retreat)
+
     def test_campaign_checkpoint_only_replaces_a_shallower_floor(self):
         self.assertTrue(should_checkpoint_floor(18, 17))
         self.assertFalse(should_checkpoint_floor(18, 18))
@@ -458,6 +464,15 @@ class RecoveryGatesTest(unittest.TestCase):
         same_player={'x':99,'y':99,'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
                      'wallet':40,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(same_player,previous))
+
+    def test_campaign_checkpoint_never_replaces_deepest_floor_with_shallower_progress(self):
+        state={'level':3,'health':30,'maximumHealth':32,'mana':2,'maximumMana':5,'wallet':500,
+               'bag':[{'name':'Potion','price':10}],'equipment':[]}
+        self.assertFalse(should_replace_campaign_checkpoint(17,20,state,None))
+        self.assertTrue(should_replace_campaign_checkpoint(21,20,state,None))
+        previous={'level':3,'health':20,'maximumHealth':32,'mana':2,'maximumMana':5,'wallet':500,
+                  'bag':[['Potion',10]],'equipment':[]}
+        self.assertTrue(should_replace_campaign_checkpoint(20,20,state,previous))
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}
