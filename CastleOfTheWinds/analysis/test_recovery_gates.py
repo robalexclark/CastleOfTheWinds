@@ -56,6 +56,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_refresh_final_floor(0,16,32,True,False))
         self.assertFalse(should_refresh_final_floor(0,28,32,False,False))
         self.assertFalse(should_refresh_final_floor(0,28,32,True,True))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        ending=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
+        self.assertIn('Phase Door to escape Level19 threat',ending)
+        self.assertLess(ending.index('cast_shield(prefix)'),ending.index('continue_public_campaign_from_floor(prefix,state)'))
 
     def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
         spell={'index':4,'canCast':True,'manaCost':8}
@@ -486,7 +490,8 @@ class RecoveryGatesTest(unittest.TestCase):
         ending=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
         self.assertIn('state=collect_floor_healing(prefix,state,20)',ending)
         self.assertLess(ending.index('collect_floor_healing'),ending.index('targets={'))
-        self.assertNotIn('cast_phase_door',ending)
+        self.assertLess(ending.index('cast_phase_door'),ending.index('state=collect_floor_healing'))
+        self.assertNotIn('cast_phase_door',ending[ending.index('state=collect_floor_healing'):])
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
         self.assertIn('if actor_within(prefix,state,4):return state',collector)
 

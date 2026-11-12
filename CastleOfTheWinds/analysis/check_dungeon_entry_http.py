@@ -1382,7 +1382,19 @@ def finish_public_part_one(prefix,state):
                 return blocked('Level20 up stair did not reach Level19 for safe recovery')
             state=recover_safely(prefix,state)
             if state['deathReason'] or state['area']!=19:return blocked('death while recovering on Level19')
+            if state['mana']==0 and actor_within(prefix,state,4):
+                phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+                if phase_door is not None:
+                    state=cast_phase_door(prefix)
+                    if state['deathReason'] or state['area']!=19:return blocked('death while using Phase Door to escape Level19 threat')
+                    state=recover_safely(prefix,state)
+                    if state['deathReason'] or state['area']!=19:return blocked('death while recovering after Level19 Phase Door')
             if state['mana']>0:
+                dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                             spell['manaCost']<=state['mana']),None)
+                if shield is not None and not has_timed_effect(dev,3):state=cast_shield(prefix)
+                if state['deathReason'] or state['area']!=19:return blocked('death while shielding before Level20 return')
                 print('PUBLIC_FINAL_FLOOR_REFRESH',json.dumps({'area':state['area'],'health':state['health'],
                       'mana':state['mana'],'maximumMana':state['maximumMana']},separators=(',',':')),flush=True)
                 return continue_public_campaign_from_floor(prefix,state)
