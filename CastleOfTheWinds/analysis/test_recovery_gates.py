@@ -21,6 +21,9 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_path_stops_before_first_actor_for_native_combat(self):
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),{(12,10)}),((3,),(12,10)))
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),set()),((3,3,5),None))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn('allow_close_combat=False',source)
+        self.assertIn("request(prefix+'/move',{'action':action},allow_close_combat=True)",source)
 
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()

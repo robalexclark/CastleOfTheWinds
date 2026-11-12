@@ -331,7 +331,7 @@ def rest_for_mana(prefix):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
-def request(path,body=None,expected=200):
+def request(path,body=None,expected=200,allow_close_combat=False):
     global last_stair_comparison
     last_stair_comparison=None
     if path.endswith('/move') and body is not None and body.get('action')==59:
@@ -439,7 +439,8 @@ def request(path,body=None,expected=200):
             print('PUBLIC_SAFE_HEALTH_REST',before_health,'->',player['health'],flush=True)
             if player['deathReason']:return player
         if type(body.get('action')) is int and body['action'] in range(1,9) and \
-                player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4):
+                player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4) and \
+                not allow_close_combat:
             scene=http_request('/api/games/'+game_id+'/scene')['scene']
             actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
                     if obj['state'][0] or obj['state'][1]]
@@ -610,7 +611,7 @@ def fight_route_blocker(prefix,target,width,height,level):
     approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
     for action in approach:
-        state=request(prefix+'/move',{'action':action})
+        state=request(prefix+'/move',{'action':action},allow_close_combat=True)
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
         if state['deathReason']:return True
     state=request(prefix)['state']
