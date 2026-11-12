@@ -12,12 +12,16 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_campaign_path_stops_before_first_actor_for_native_combat(self):
+        self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),{(12,10)}),((3,),(12,10)))
+        self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),set()),((3,3,5),None))
+
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()
         self.assertTrue(should_cast_campaign_shield(4,True,False,used))

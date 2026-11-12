@@ -218,3 +218,13 @@ def adjacent_actor_action(player, objects):
     actor = min(actors, key=lambda obj: (obj['position']['y'], obj['position']['x']))
     offset = (actor['position']['x'] - x, actor['position']['y'] - y)
     return DIRECTIONS.index(offset) + 1
+
+
+def route_prefix_to_actor(origin, route, actors):
+    position = origin
+    for index, action in enumerate(route):
+        dx, dy = DIRECTIONS[action - 1]
+        position = (position[0] + dx, position[1] + dy)
+        if position in actors:
+            return route[:index], position
+    return route, None

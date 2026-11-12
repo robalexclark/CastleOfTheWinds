@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -606,21 +606,10 @@ def fight_route_blocker(prefix,target,width,height,level):
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True,allow_events=True)
     if route is None:return False
-    state=request(prefix)['state'];position=(state['x'],state['y']);start=(state['x'],state['y'],state['clock']);blocker=None
-    for action in route:
-        dx,dy=directions[action-1];position=(position[0]+dx,position[1]+dy)
-        if position in actors:blocker=position;break
+    state=request(prefix)['state'];start=(state['x'],state['y'],state['clock'])
+    approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
-    candidates=[]
-    for y in range(max(0,blocker[1]-1),min(height,blocker[1]+2)):
-        for x in range(max(0,blocker[0]-1),min(width,blocker[0]+2)):
-            point=(x,y)
-            if point==blocker or point in actors:continue
-            path=route_to(prefix,point,width,height,allow_doors=True,allow_events=True)
-            if path is not None:candidates.append((len(path),point,path))
-    if not candidates:return False
-    _,_,path=min(candidates)
-    for action in path:
+    for action in approach:
         state=request(prefix+'/move',{'action':action})
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
         if state['deathReason']:return True
@@ -628,11 +617,11 @@ def fight_route_blocker(prefix,target,width,height,level):
     if state['deathReason']:return True
     scene=request(prefix+'/scene')['scene']
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
-    for action,(dx,dy) in enumerate(directions,1):
-        if (state['x']+dx,state['y']+dy)==blocker:
-            attacked=request(prefix+'/move',{'action':action})
-            if attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
-            return True
+    attack=adjacent_actor_action(state,scene['objects'])
+    if attack is not None:
+        attacked=request(prefix+'/move',{'action':attack})
+        if attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
+        return True
     # A due actor can invalidate the planned approach; let the caller replan after any state progress.
     return (state['x'],state['y'],state['clock']) != start
 
