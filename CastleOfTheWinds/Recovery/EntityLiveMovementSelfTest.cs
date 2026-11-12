@@ -152,14 +152,16 @@ public static class EntityLiveMovementSelfTest
                 byte target = handles.First(p => p.Value == trace.GetProperty("objectHandle").GetUInt16()).Key;
                 if (label == "player level20 story" && count == 0)
                 {
-                    byte[] savedData = data.ToArray(); var savedRecords = store.Records.ToDictionary(p => p.Key, p => p.Value.ToArray());
-                    var savedObjects = world.MapObjects.ToDictionary(p => p.Key, p => p.Value.ToArray()); bool refused = false;
-                    try { new LevelWorld(world, store, games[0], handles).BumpEntity(target); }
-                    catch (NotSupportedException ex) when (ex.Message.Contains("story page", StringComparison.Ordinal)) { refused = true; }
-                    if (!refused || !data.SequenceEqual(savedData) || savedRecords.Count != store.Records.Count ||
-                        savedRecords.Any(p => !p.Value.SequenceEqual(store.Record(p.Key))) ||
-                        savedObjects.Count != world.MapObjects.Count || savedObjects.Any(p => !p.Value.SequenceEqual(world.MapObjects[p.Key])))
-                        throw new InvalidDataException("Level20 melee without its required story presenter did not refuse before mutation.");
+                    var detachedRecords = store.Records.ToDictionary(p => p.Key, p => p.Value.ToArray());
+                    var detachedObjects = world.MapObjects.ToDictionary(p => p.Key, p => p.Value.ToArray());
+                    var detachedPlayer = new RecoveredStartingPlayer(data.ToArray(), world.Player.InventoryHandle, detachedRecords, []);
+                    var detachedWorld = new RecoveredOpeningGame(detachedPlayer, world.Width, world.Height, detachedObjects);
+                    var detachedStore = new ItemStore(detachedWorld, games[0], store.NextHandle);
+                    var detachedLevels = new LevelWorld(detachedWorld, detachedStore, games[0], handles);
+                    detachedLevels.BumpEntity(target);
+                    var expectedCalls = trace.GetProperty("pages").EnumerateArray().Select(page => ((ushort)2, page.GetUInt16()));
+                    if (!detachedLevels.PendingStoryPages.SequenceEqual(expectedCalls))
+                        throw new InvalidDataException("Level20 Hrungnir dispatch without a UI presenter did not retain the native story-page requests.");
                 }
                 if (label == "player level20 story") level20StoryCases.Add(trace.GetProperty("name").GetString()!);
                 if (trace.TryGetProperty("preInteraction", out var preInteraction))

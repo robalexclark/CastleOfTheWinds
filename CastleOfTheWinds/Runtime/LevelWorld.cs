@@ -160,6 +160,8 @@ internal sealed class LevelWorld
         return ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
     }
     readonly Action<ushort, ushort>? presentStory;
+    readonly List<(ushort Count, ushort Page)> pendingStoryPages = [];
+    internal IReadOnlyList<(ushort Count, ushort Page)> PendingStoryPages => pendingStoryPages;
     readonly Action<ushort, ushort>? presentMessageBox;
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
@@ -712,8 +714,6 @@ internal sealed class LevelWorld
         if (Word(0x96) == 20 && targetEntity[1] != 74)
         {
             afterMode3 = PresentLevel20HrungnirPage7;
-            if ((targetEntity[10] & 0x80) == 0 && Data[0x4d35] == 0 && HasVisibleHrungnir() && presentStory is null)
-                throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here."); // recovery-guard: e1-hrungnir
         }
         return PlayerMeleeActions.Run(World, items, image, index, killed =>
         {
@@ -807,13 +807,12 @@ internal sealed class LevelWorld
     void PresentLevel20HrungnirPage7()
     {
         if (Word(0x96) != 20 || Data[0x4d35] != 0 || !HasVisibleHrungnir()) return;
-        if (presentStory is null) throw new NotSupportedException("The visible Level20 Hrungnir story page is not connected here."); // recovery-guard: e1-hrungnir
         PresentHrungnirStoryPage(7);
     }
     void PresentHrungnirStoryPage(ushort page)
     {
-        if (presentStory is null) throw new NotSupportedException($"Hrungnir story page{page} presentation is not connected here."); // recovery-guard: e1-hrungnir
-        Data[0x4d2e + page] = 1; presentStory(2, page);
+        Data[0x4d2e + page] = 1;
+        if (presentStory is null) pendingStoryPages.Add((2, page)); else presentStory(2, page);
     }
     internal string[] BumpAndAdvance(byte index)
     {
@@ -1678,9 +1677,6 @@ internal sealed class LevelWorld
     internal void RunHrungnirInteraction(ushort actor, ushort mode)
     {
         byte[] entity = items.Record(actor);
-        if (entity[1] == 74 && entity[0] == 0x10 && mode is 2 or 3 &&
-            (mode == 2 || Data[0x4d35] == 0) && presentStory is null)
-            throw new NotSupportedException("Hrungnir story presentation is not connected here."); // recovery-guard: e1-hrungnir
         EntityHandlerRules.RunInteraction(Data, entity, mode, image, combatMessages.Add,
             () => _ = RunEntityTurn(actor),
             target => EntityHostilityActions.Alert(World, items, image, target),
