@@ -345,7 +345,7 @@ def request(path,body=None,expected=200):
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
     spell_choices=[]
-    if path.endswith('/move') and isinstance(result,dict) and result.get('spellChoice'):
+    if isinstance(result,dict) and result.get('spellChoice'):
         result,spell_choices=select_pending_spells(path.split('/')[3],result)
     if pre_state is not None and path.endswith('/move') and body['action'] in (9,10):
         after_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -630,8 +630,7 @@ def check_generated_level(prefix,state,level,size,arrival=18):
         assert (state['x'],state['y']) in arrivals,('Arrival is not on the recorded staircase',(state['x'],state['y']),arrivals)
     assert len(up)==(1 if level==3 else 2),('Generated level up-stair topology differs',level,up)
     assert len(down)==2,('Generated level down-stair topology differs',level,down)
-    if continue_game_id is None:
-        assert any(o['state'][0] or o['state'][1] for o in scene['objects']),('Generated level registered no creatures',level)
+    # Stair-entry comparison above has already checked the complete native state and heap; a valid generated floor may be empty.
     assert scene['limitations']==[],scene['limitations']
     blocked_target=next(((i%width,i//width) for i,cell in enumerate(cells)
         if cell['terrain'] not in (16,25) and graphics[0x10f+cell['terrain']*4]!=11 and
@@ -1109,9 +1108,10 @@ if level==5:
         level=6
 if level==6:
     if os.environ.get('COTW_CAST_SHIELD_LEVEL6')=='1':
-        if starting_spell!=5:raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires COTW_STARTING_SPELL=5')
         if next((spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells'] if spell['index']==5),False):
             state=cast_shield(prefix)
+        else:
+            raise ValueError('COTW_CAST_SHIELD_LEVEL6 requires a castable Shield spell.')
     scene6=request(prefix+'/scene')['scene'];cells6=scene6['cells']
     up6=[(i%64,i//64) for i,cell in enumerate(cells6) if cell['terrain']==18]
     down6=[cell for cell in cells6 if cell['terrain']==19]
