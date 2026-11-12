@@ -69,6 +69,13 @@ def secret_door_search_positions(door, width, height):
             if 0 <= x + dx < width and 0 <= y + dy < height]
 
 
+def can_rest_for_health(player, actors):
+    return player['health'] < player['maximumHealth'] and not any(
+        (actor['state'][0] or actor['state'][1]) and
+        max(abs(actor['position']['x'] - player['x']), abs(actor['position']['y'] - player['y'])) <= 4
+        for actor in actors)
+
+
 def canonicalize_record_handles(handle, record, handles):
     if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):
         return

@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -462,6 +462,11 @@ def hunt_until_level(prefix,level,target_level):
         if state['area']!=level:raise AssertionError(('Public hunt left its floor',level,state['area']))
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         if not actors:return state,actions
+        if can_rest_for_health(state,actors):
+            rested=rest_for_health(prefix)
+            if rested['deathReason']:return rested,actions+1
+            if rested['health']>state['health']:
+                continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
         goals={(obj['position']['x']+dx,obj['position']['y']+dy)
                for obj in actors for dx,dy in directions
