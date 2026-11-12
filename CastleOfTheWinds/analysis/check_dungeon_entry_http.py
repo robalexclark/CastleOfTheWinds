@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -62,11 +62,15 @@ def cast_shield(prefix):
 
 def shield_for_public_floor(prefix,state,level):
     if level!=16:return state
-    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
-                 spell['manaCost']<=state['mana']),None)
-    if shield is not None:
+    for layer in range(5):
+        shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
+        if shield is None:return state
+        if state['mana']<shield['manaCost']:
+            before=state['mana'];state=rest_for_mana(prefix)
+            if state['deathReason'] or state['mana']<=before:return state
         state=cast_shield(prefix)
-        print('PUBLIC_SHIELD_LEVEL16',state['health'],state['mana'],flush=True)
+        if state['deathReason']:return state
+        print('PUBLIC_SHIELD_LEVEL16',layer+1,state['health'],state['mana'],flush=True)
     return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state):
@@ -197,6 +201,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
         native_data[start:end]=managed_data[start:end]
     normalize_native_bitmap_handles(native_data,managed_data)
+    if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)
     if operation=='queued-movement':
         normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
     if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation,
@@ -365,6 +370,39 @@ def request(path,body=None,expected=200):
             if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
                 player=rest_for_health('/api/games/'+game_id)
                 if player['deathReason']:return player
+        if player['health']*4<=player['maximumHealth']*3 and not actor_within('/api/games/'+game_id,player,4):
+            before_health=player['health']
+            player=rest_for_health('/api/games/'+game_id)
+            print('PUBLIC_SAFE_HEALTH_REST',before_health,'->',player['health'],flush=True)
+            if player['deathReason']:return player
+        if type(body.get('action')) is int and body['action'] in range(1,9) and \
+                player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4):
+            scene=http_request('/api/games/'+game_id+'/scene')['scene']
+            actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                    if obj['state'][0] or obj['state'][1]]
+            safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
+                        if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
+            retreat=route_to('/api/games/'+game_id,safe_cells,scene['width'],scene['height'],
+                             allow_doors=True,allow_events=True,avoid_actor_distance=4)
+            if retreat:
+                body={'action':retreat[0]}
+                print('PUBLIC_LOW_HEALTH_RETREAT',player['health'],(player['x'],player['y']),body['action'],flush=True)
+            else:
+                origin=(player['x'],player['y'])
+                current_distance=min(max(abs(origin[0]-x),abs(origin[1]-y)) for x,y in actors)
+                candidates=[]
+                for action,(dx,dy) in enumerate(directions,1):
+                    target=(origin[0]+dx,origin[1]+dy)
+                    if not(0<=target[0]<scene['width'] and 0<=target[1]<scene['height']):continue
+                    step=route_to('/api/games/'+game_id,target,scene['width'],scene['height'],allow_doors=True,
+                                  allow_events=True)
+                    if step is None or len(step)!=1:continue
+                    distance=min(max(abs(target[0]-x),abs(target[1]-y)) for x,y in actors)
+                    if distance>current_distance:candidates.append((distance,1,action))
+                retreat_action=choose_retreat_action(candidates)
+                if retreat_action is not None:
+                    body={'action':retreat_action[2]}
+                    print('PUBLIC_LOW_HEALTH_RETREAT',player['health'],origin,body['action'],flush=True)
         if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1':
             for _ in range(16):
                 attack=adjacent_actor_action(player,http_request('/api/games/'+game_id+'/scene')['scene']['objects'])
@@ -401,6 +439,9 @@ def request(path,body=None,expected=200):
         action=body.get('action')
         operation=('player-search' if action==42 else 'queued-movement'
                    if type(action) is int and action in (*range(1,11),*range(43,51)) else 'unrecovered-player-input')
+        print('PUBLIC_DEATH_CONTEXT '+json.dumps({key:player.get(key) for key in
+              ('area','x','y','health','maximumHealth','mana','clock','message')},separators=(',',':')),
+              flush=True)
         record={'operation':operation,'input':{'action':action},'state':pre_state,'gameId':game_id,
                 'observedDeath':result['deathReason'],'publicAfter':result,
                 'publicAfterStep':http_request('/__dev/games/'+game_id+'/step-state')['state']}
@@ -431,7 +472,7 @@ def checkpoint_floor(state,game_id):
     print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
-def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True):
+def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
@@ -445,7 +486,8 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
         (x,y),route=queue.popleft()
         for action,(dx,dy) in enumerate(directions,1):
             point=(x+dx,y+dy)
-            if point in seen or not(0<=point[0]<width and 0<=point[1]<height) or point in actors and not allow_actors:continue
+            if point in seen or not(0<=point[0]<width and 0<=point[1]<height) or \
+                    point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,actors,avoid_actor_distance):continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
             obj=objects.get(cell['objectIndex'],[]);kind=(obj[4]&0x7f) if len(obj)>4 else 0
@@ -462,7 +504,8 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             if point in targets:path=route+[action];break
             seen.add(point);queue.append((point,route+[action]))
     if path is None and avoid_traps:
-        return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False)
+        return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False,
+                        avoid_actor_distance=avoid_actor_distance)
     return path
 
 def approach_target(prefix,target,width=48,height=40):
@@ -776,17 +819,38 @@ else:
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
-    route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_actors=True,allow_events=True)
-    if route is None:return False
+    actors={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+            if obj['state'][0] or obj['state'][1]}
+    candidates=[]
+    state=request(prefix)['state']
+    for door in doors:
+        route=route_to(prefix,target,width,height,allow_doors=True,open_secret={door},allow_events=True,avoid_actor_distance=8)
+        if route is None:continue
+        x,y=state['x'],state['y'];points=[]
+        for action in route:
+            dx,dy=directions[action-1];x+=dx;y+=dy;points.append((x,y))
+        if door not in points or any(point in actors for point in points):continue
+        for position in secret_door_search_positions(door,width,height):
+            if (door,position) in searched:continue
+            approach=route_to(prefix,position,width,height,allow_doors=True,allow_events=True,avoid_actor_distance=8)
+            if approach is not None:
+                candidates.append((len(route)+len(approach),len(approach),door,position))
+    selected=choose_secret_route(candidates)
+    if selected is None:
+        route=route_to(prefix,target,width,height,allow_doors=True,open_secret=set(doors),allow_actors=True,allow_events=True)
+        if route is None:return False
+        x,y=state['x'],state['y'];path_doors=[]
+        for action in route:
+            dx,dy=directions[action-1];x+=dx;y+=dy
+            if (x,y) in doors and (x,y) not in path_doors:path_doors.append((x,y))
+    else:
+        _,_,door,position=selected
+        path_doors=[door]
     attempted=False
-    state=request(prefix)['state'];x,y=state['x'],state['y']
-    path_doors=[]
-    for action in route:
-        dx,dy=directions[action-1];x+=dx;y+=dy
-        if (x,y) in doors and (x,y) not in path_doors:path_doors.append((x,y))
     for door in path_doors:
         shielded=False
-        for position in secret_door_search_positions(door,width,height):
+        positions=[selected[3]] if selected is not None and door==selected[2] else secret_door_search_positions(door,width,height)
+        for position in positions:
             if (door,position) in searched:continue
             path=route_to(prefix,position,width,height,allow_doors=True,allow_events=True)
             if path is None:
@@ -836,7 +900,7 @@ def approach_target(prefix,target,width,height,level):
         if state['story'] is not None:
             request(prefix+'/story/close',{})
             continue
-        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True)
+        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,avoid_actor_distance=8)
         if path is None:
             if search_secret_route(prefix,target,width,height,level,searched,scene):continue
             if fight_route_blocker(prefix,target,width,height,level):continue
@@ -849,11 +913,20 @@ def approach_target(prefix,target,width,height,level):
 def approach_stair(prefix,level,terrain):
     scene=request(prefix+'/scene')['scene']
     stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain]
-    result=approach_target(prefix,stairs,scene['width'],scene['height'],level)
-    if result is not None:
-        state,scene,steps=result
-        assert (state['x'],state['y']) in stairs
-    return result
+    state=request(prefix)['state']
+    actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+    ordered=safer_target_order(stairs,(state['x'],state['y']),actors)
+    print('PUBLIC_STAIR_TARGET_ORDER',level,terrain,ordered,flush=True)
+    for stair in ordered:
+        result=approach_target(prefix,stair,scene['width'],scene['height'],level)
+        if result is not None:
+            state,scene,steps=result
+            assert (state['x'],state['y'])==stair
+            return result
+        state=request(prefix)['state']
+        if state['deathReason'] or state['area']!=level:return None
+        print('PUBLIC_STAIR_TARGET_UNREACHABLE',level,terrain,stair,(state['x'],state['y']),flush=True)
+    return None
 
 def approach_stair_with_phase_door(prefix,level,terrain):
     state=request(prefix)['state']

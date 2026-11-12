@@ -40,20 +40,22 @@ def main():
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
     args=parser.parse_args()
     budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
+    deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
+                                          str(ROOT / 'analysis/recovery/episode-1-deepest.sav')))
     env = os.environ | {
         'COTW_TEST_NOW': os.environ.get('COTW_TEST_NOW', '1993-08-07T14:22:09+00:00'),
         'COTW_DIFFICULTY': '0',
         'COTW_ATTRIBUTES': '[72,20,72,66]',
         'COTW_STARTING_SPELL': '5',
         'COTW_PREFERRED_SPELL': '4',
-        'COTW_MIN_LEVEL_BEFORE_DESCENT': '1',
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': os.environ.get('COTW_MIN_LEVEL_BEFORE_DESCENT', '1'),
         'COTW_STARTER_GEAR': '1',
         'COTW_STARTER_WEAPON': 'dagger',
         'COTW_INSPECT_LEVEL6_ITEMS': '1',
         'COTW_CAST_SHIELD_LEVEL6': '1',
         'COTW_PREENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-pre-ending.sav'),
         'COTW_ENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-ending.sav'),
-        'COTW_DEEPEST_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-deepest.sav'),
+        'COTW_DEEPEST_SAVE_PATH': str(deepest_save_path),
         'COTW_REPORT_GAME_ID': '1',
         'COTW_REST_AFTER_HEAL': '1',
     }
@@ -63,7 +65,7 @@ def main():
     resumed = False
     seen_failures = set()
     if args.resume:
-        save_path=ROOT/'analysis/recovery/episode-1-deepest.sav'
+        save_path=deepest_save_path
         if not save_path.is_file():raise FileNotFoundError(save_path)
         loaded_meta=json.loads(save_path.with_suffix('.sav.json').read_text())
         loaded_request=urllib.request.Request(address+'/api/games/load',data=save_path.read_bytes(),
@@ -98,7 +100,7 @@ def main():
             if not matched_death:
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
                 return 1
-            save_path = ROOT / 'analysis/recovery/episode-1-deepest.sav'
+            save_path = deepest_save_path
             if not save_path.is_file():
                 print('FAIL campaign ended without a deepest-floor checkpoint')
                 return 1

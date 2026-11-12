@@ -33,13 +33,22 @@ def normalize_actor_refresh_latch(native_data, managed_data, refresh_calls):
 
 
 def normalize_native_bitmap_handles(native_data, managed_data):
-    offsets = range(0x4e04, 0x4e1a, 2)
-    if (all(native_data[offset:offset + 2] == b'\x34\x12' for offset in offsets) and
-            all(managed_data[offset:offset + 2] == b'\0\0' for offset in offsets)):
-        for offset in offsets:
-            native_data[offset:offset + 2] = managed_data[offset:offset + 2]
-        return True
-    return False
+    # 10a0:20f2 releases the twelve LOADBITMAP handles stored in this range.
+    changed = False
+    for offset in range(0x4dee, 0x4e1e, 2):
+        native_value = native_data[offset:offset + 2]
+        managed_value = managed_data[offset:offset + 2]
+        if native_value == b'\x34\x12' and managed_value == b'\0\0':
+            native_data[offset:offset + 2] = managed_value
+            changed = True
+        elif native_value != managed_value:
+            return False
+    return changed
+
+
+def normalize_native_key_bindings(native_data, managed_data):
+    # 10a0:212a writes Win32 key bindings; HTTP actions already name gameplay commands.
+    native_data[0x409e:0x40ae] = managed_data[0x409e:0x40ae]
 
 
 def is_container_record(record):
@@ -84,6 +93,24 @@ def secret_door_search_positions(door, width, height):
     x, y = door
     return [(x + dx, y + dy) for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0))
             if 0 <= x + dx < width and 0 <= y + dy < height]
+
+
+def choose_secret_route(candidates):
+    return min(candidates, key=lambda candidate: candidate[:2]) if candidates else None
+
+
+def safer_target_order(targets, player, actors):
+    distance = lambda first, second: max(abs(first[0] - second[0]), abs(first[1] - second[1]))
+    return sorted(targets, key=lambda target: (-min((distance(target, actor) for actor in actors), default=64),
+                                                 distance(target, player), target[1], target[0]))
+
+
+def actor_safe(point, actors, radius):
+    return all(max(abs(point[0] - actor[0]), abs(point[1] - actor[1])) > radius for actor in actors)
+
+
+def choose_retreat_action(candidates):
+    return min(candidates, key=lambda candidate: (-candidate[0], candidate[1], candidate[2])) if candidates else None
 
 
 def can_rest_for_health(player, actors):
