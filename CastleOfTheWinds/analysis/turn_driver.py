@@ -189,7 +189,8 @@ def step(request):
             restore_global(handle, bytes.fromhex(encoded))
 
     def reserve(size, excluding=None):
-        pointer = max(0x7000, machine['next_handle'] + 2)
+        # Keep local payloads ahead of current handles with room for same-step allocations.
+        pointer = max(0x7000, machine['next_handle'] + 0x1000)
         for start, length in sorted(value for h, value in heap.items() if h != excluding):
             if pointer + size <= start:
                 break
@@ -198,12 +199,17 @@ def step(request):
             raise NotImplementedError('Logical heap exceeds the harness local-memory arena')
         return pointer
 
+    def write_handle_entry(handle, pointer):
+        if any(start < handle + 2 and handle < start + length for start, length in heap.values()):
+            raise NotImplementedError('Native local heap exhausted its handle-table separation')
+        cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
+
     for handle, raw in sorted(records.items()):
         if handle < 0x6000 or handle & 1:
             raise ValueError('Expected aligned logical local handles')
         pointer = reserve(len(raw))
         heap[handle] = (pointer, len(raw))
-        cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
+        write_handle_entry(handle, pointer)
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
@@ -485,7 +491,7 @@ def step(request):
                     machine['next_handle'] += 2
                     pointer = reserve(length)
                     heap[handle] = (pointer, length)
-                    cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
+                    write_handle_entry(handle, pointer)
                     cpu.mem_write(0xd0000 + pointer, bytes(length))
                     if allocation_trace is not None:
                         allocation_trace.append(dict(operation='alloc', handle=handle, length=length, caller=allocation_caller()))
@@ -498,7 +504,7 @@ def step(request):
                     raw = bytes(cpu.mem_read(0xd0000 + pointer, min(old, length)))
                     pointer = reserve(length, handle)
                     heap[handle] = (pointer, length)
-                    cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
+                    write_handle_entry(handle, pointer)
                     cpu.mem_write(0xd0000 + pointer, raw + bytes(max(0, length-old)))
                     if allocation_trace is not None:
                         allocation_trace.append(dict(operation='realloc', handle=handle, oldLength=old, length=length, caller=allocation_caller()))
@@ -507,8 +513,8 @@ def step(request):
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
                     if allocation_trace is not None:
                         allocation_trace.append(dict(operation='free', handle=handle, caller=allocation_caller()))
+                    write_handle_entry(handle, 0)
                     del heap[handle]
-                    cpu.mem_write(0xd0000 + handle, bytes(2))
                     ret(2, 0)
                 return
         original_hook(cpu, address, size, user)
