@@ -191,7 +191,7 @@ general: 159, captured-only: 19, stub: 15, not-started: 2
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
 | e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
 | e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |
-| e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
+| e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1038:1000 actor interruption predicate for live Level5 creature records; a public resumed health-rest comparison produced native 'You are interrupted!' while managed produced no message. Recover the actor flags, visibility and range decision for that valid roster. 1058:0bb0 mixed world/player/timed-effect scheduler callback ordering remains a separate dependency; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states. |
 | e1-mana-rest | 1038:10ce | Rest to full mana | captured-only | 1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |
 | e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |

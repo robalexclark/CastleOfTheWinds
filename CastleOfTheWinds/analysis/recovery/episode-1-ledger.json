@@ -6566,13 +6566,13 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states."
+        "1038:1000 actor interruption predicate for live Level5 creature records; a public resumed health-rest comparison produced native 'You are interrupted!' while managed produced no message. Recover the actor flags, visibility and range decision for that valid roster. 1058:0bb0 mixed world/player/timed-effect scheduler callback ordering remains a separate dependency; current direct comparisons cover empty rosters, species54 visibility/range cases and selected live floor states."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "943a7d75",
+      "lastVerifiedCommit": "4111759e",
       "knownDivergences": [
         "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered.",
-        "The campaign helper now retains a health-rest death comparison instead of misreporting that native-matching outcome as unvalidated. Replaying the same fixed-clock difficulty0 build, level6 health-rest activity matched native and managed with11 ordered RNG draws before a Huge Ogre death. The broader 1058:0bb0 mixed scheduler-ordering limitation remains open."
+        "The campaign helper now retains a health-rest death comparison instead of misreporting that native-matching outcome as unvalidated. Replaying the same fixed-clock difficulty0 build, level6 health-rest activity matched native and managed with11 ordered RNG draws before a Huge Ogre death. A resumed area5 comparison also exposed the unresolved 1038:1000 actor interruption predicate: native emitted 'You are interrupted!' and managed emitted no message. The broader 1058:0bb0 mixed scheduler-ordering limitation remains open."
       ]
     },
     {
