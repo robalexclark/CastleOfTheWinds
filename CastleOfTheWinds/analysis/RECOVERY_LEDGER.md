@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 159, captured-only: 18, stub: 16, not-started: 2
+general: 159, captured-only: 19, stub: 15, not-started: 2
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ general: 159, captured-only: 18, stub: 16, not-started: 2
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
 | e1-hrungnir | 1090:0cd6 | Hrungnir creature dispatch and interactions | general |  |
 | e1-equipment | 1068:134c | Episode I equipment transfer | captured-only | Differentially recover the complete 1068:134c/1422 producer matrix across native Episode I kind13/kind14 factory subtypes, enchantments, curse flags, compatible ring-slot choices and remaining scheduled/other callbacks; current session test covers mode-2 factory-produced ring and boot records, two ring destinations, and belt container transfer but does not establish the full native matrix. |
-| e1-level7-town-return | 1040:0000 | Level7 town-return activation | stub | Native Level7 return activation after type-7 map construction: 1050:0694 dispatches 10c8:0000 (map resource and six objects) then 1050:26a6 (population), but neither activates the Level7 town connections at (22,10)/(22,11). The missing operation/caller must turn those terrain3 records into usable return transitions and perform the native town-cache transition. 1040:0000 requires terrain0x12/0x13; 1088:0b70 requires the event flag and an object; the recorded cells are terrain3/flags06/object0. |
+| e1-level7-town-return | 1040:0000 | Level7 town-return activation | captured-only | Unknown native Level7 town-return activation and cache transition operation; the native address and caller are not identified. The candidate entry 1040:0000 refuses terrain03 at (22,10)/(22,11), 1050:097a resolves connection records but is not reached, and 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence. |
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
 | e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
 | e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |

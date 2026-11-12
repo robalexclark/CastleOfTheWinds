@@ -25,6 +25,23 @@ def normalize_incidental_viewport(native_data, managed_data):
         native_data[offset:offset + 2] = managed_data[offset:offset + 2]
 
 
+def normalize_actor_refresh_latch(native_data, managed_data, refresh_calls):
+    if refresh_calls and native_data[0x4142] == 1 and managed_data[0x4142] == 0:
+        native_data[0x4142] = 0
+        return True
+    return False
+
+
+def normalize_native_bitmap_handles(native_data, managed_data):
+    offsets = range(0x4e04, 0x4e1a, 2)
+    if (all(native_data[offset:offset + 2] == b'\x34\x12' for offset in offsets) and
+            all(managed_data[offset:offset + 2] == b'\0\0' for offset in offsets)):
+        for offset in offsets:
+            native_data[offset:offset + 2] = managed_data[offset:offset + 2]
+        return True
+    return False
+
+
 def is_container_record(record):
     if len(record) < 45 or not record[9] & 0x80:
         return False

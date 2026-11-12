@@ -1,0 +1,143 @@
+"""Measured, non-CI acceptance run for a fresh difficulty-0 campaign to Part One."""
+import argparse
+import os
+import json
+import hashlib
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DLL = ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'
+SOURCE = ROOT.parent / 'castwind'
+
+
+def start_server(env):
+    with socket.socket() as listener:
+        listener.bind(('127.0.0.1', 0))
+        address = f'http://127.0.0.1:{listener.getsockname()[1]}'
+    process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
+                               env=env | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1'},
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if process.poll() is not None:
+            raise RuntimeError(f'HTTP server exited with status {process.returncode}')
+        try:
+            urllib.request.urlopen(address + '/api/episodes', timeout=1).close()
+            return process, address
+        except OSError:
+            time.sleep(.1)
+    process.terminate()
+    process.wait(timeout=5)
+    raise TimeoutError('HTTP server did not become ready')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
+    args=parser.parse_args()
+    budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
+    env = os.environ | {
+        'COTW_TEST_NOW': os.environ.get('COTW_TEST_NOW', '1993-08-07T14:22:09+00:00'),
+        'COTW_DIFFICULTY': '0',
+        'COTW_ATTRIBUTES': '[72,20,72,66]',
+        'COTW_STARTING_SPELL': '5',
+        'COTW_PREFERRED_SPELL': '4',
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': '1',
+        'COTW_STARTER_GEAR': '1',
+        'COTW_STARTER_WEAPON': 'dagger',
+        'COTW_INSPECT_LEVEL6_ITEMS': '1',
+        'COTW_CAST_SHIELD_LEVEL6': '1',
+        'COTW_PREENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-pre-ending.sav'),
+        'COTW_ENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-ending.sav'),
+        'COTW_DEEPEST_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-deepest.sav'),
+        'COTW_REPORT_GAME_ID': '1',
+        'COTW_REST_AFTER_HEAL': '1',
+    }
+    started = time.monotonic()
+    process, address = start_server(env)
+    env['CASTLE_HTTP_BASE'] = address
+    resumed = False
+    seen_failures = set()
+    if args.resume:
+        save_path=ROOT/'analysis/recovery/episode-1-deepest.sav'
+        if not save_path.is_file():raise FileNotFoundError(save_path)
+        loaded_meta=json.loads(save_path.with_suffix('.sav.json').read_text())
+        loaded_request=urllib.request.Request(address+'/api/games/load',data=save_path.read_bytes(),
+            headers={'Content-Type':'application/octet-stream'})
+        loaded=json.loads(urllib.request.urlopen(loaded_request,timeout=10).read())
+        env.update({'COTW_CONTINUE_GAME_ID':loaded['id'],'COTW_CONTINUE_CAMPAIGN':'1',
+                    'COTW_DEEPEST_RANK':str(loaded_meta['rank'])})
+        resumed=True
+        print(f"RESUMED existing acceptance checkpoint at area{loaded_meta['area']}")
+    try:
+        while True:
+            remaining = budget - (time.monotonic() - started)
+            if remaining <= 0:
+                print(f'FAIL Episode I difficulty0 ending acceptance exceeded {budget}s')
+                return 1
+            result = subprocess.run([sys.executable, str(ROOT / 'analysis/check_dungeon_entry_http.py')],
+                                    cwd=ROOT, env=env, text=True, capture_output=True, timeout=remaining)
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            if result.returncode:
+                return result.returncode
+            if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
+                break
+            comparisons=[]
+            for line in result.stdout.splitlines():
+                if 'CLASSIFICATION ' not in line:continue
+                try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
+                except json.JSONDecodeError:continue
+            matched_death=(any(item.get('status')=='native-managed-public-match' for item in comparisons) or
+                           ('EXPECTED OUTCOME' in result.stdout and
+                            'native-managed-public-match' in result.stdout and 'death' in result.stdout.casefold()))
+            if not matched_death:
+                print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
+                return 1
+            save_path = ROOT / 'analysis/recovery/episode-1-deepest.sav'
+            if not save_path.is_file():
+                print('FAIL campaign ended without a deepest-floor checkpoint')
+                return 1
+            save_bytes=save_path.read_bytes()
+            death_lines=[line for line in result.stdout.splitlines() if line.startswith('PUBLIC_DEATH ')]
+            comparison_lines=[line for line in result.stdout.splitlines() if 'PUBLIC_DEATH_CLASSIFICATION ' in line]
+            outcome=death_lines[-1] if death_lines else next(
+                (line for line in result.stdout.splitlines() if line.startswith('EXPECTED OUTCOME')), '')
+            comparison=comparison_lines[-1] if comparison_lines else ''
+            failure=(hashlib.sha256(save_bytes).hexdigest(),outcome,comparison)
+            if failure in seen_failures:
+                print('BLOCKED deepest-save resume repeated the same death and ordered-RNG comparison; '
+                      'route made no progress at '+outcome)
+                return 1
+            seen_failures.add(failure)
+            request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
+                                             headers={'Content-Type': 'application/octet-stream'})
+            loaded = json.loads(urllib.request.urlopen(request, timeout=10).read())
+            meta = json.loads(save_path.with_suffix('.sav.json').read_text())
+            env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
+                        'COTW_DEEPEST_RANK': str(meta['rank'])})
+            resumed = True
+            print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+    elapsed = round(time.monotonic() - started, 3)
+    print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={result.returncode}')
+    if not (ROOT / 'analysis/recovery/episode-1-pre-ending.sav').is_file():
+        raise FileNotFoundError('Campaign did not produce the required pre-ending save')
+    if not (ROOT / 'analysis/recovery/episode-1-ending.sav').is_file():
+        raise FileNotFoundError('Campaign did not produce the required ending save')
+    if resumed:
+        print('CAMPAIGN_POLICY save-after-floor=deepest; death=public-load-and-resume')
+    gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py'), '--record-manifest'],
+                          cwd=ROOT, env=env, text=True, timeout=max(1, budget-(time.monotonic()-started)))
+    if gate.returncode:return gate.returncode
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

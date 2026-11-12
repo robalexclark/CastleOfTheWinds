@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
+from campaign_route_rules import adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, secret_door_search_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -360,8 +360,20 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('PUBLIC_DEATH', source)
         gate = (ROOT / 'analysis/check_public_save_restart.py').read_text()
         self.assertNotIn('COTW_STOP_AFTER_PARCHMENT_RETURN', gate)
-        self.assertIn('PASS public Episode I campaign: new character -> Part One winner', gate)
-        self.assertIn('COTW_ENDING_SAVE_PATH', gate)
+        self.assertIn('PREENDING_SAVE', gate)
+        self.assertIn('fresh-process replay', gate)
+        campaign = (ROOT / 'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', campaign)
+        self.assertIn('COTW_ENDING_SAVE_PATH', (ROOT / 'analysis/check_dungeon_entry_http.py').read_text())
+
+    def test_ending_acceptance_checkpoints_and_resumes_the_deepest_public_save(self):
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("target.with_suffix(target.suffix+'.tmp')",route)
+        self.assertIn("'/api/games/load'",acceptance)
+        self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
+        self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
+        self.assertIn('episode-1-deepest.sav',acceptance)
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}
@@ -372,6 +384,25 @@ class RecoveryGatesTest(unittest.TestCase):
         ]
         self.assertEqual(adjacent_actor_action(player, actors), 5)
         self.assertIsNone(adjacent_actor_action(player, actors[2:]))
+
+    def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):
+        native=bytearray(0x6000);managed=bytearray(0x6000)
+        native[0x4142]=1
+        self.assertFalse(normalize_actor_refresh_latch(native,managed,0))
+        self.assertTrue(normalize_actor_refresh_latch(native,managed,7))
+        self.assertEqual(native,managed)
+        native[0x4142]=1;native[0x4143]=1
+        self.assertTrue(normalize_actor_refresh_latch(native,managed,7))
+        self.assertEqual(native[0x4143],1)
+
+    def test_fixed_loadbitmap_handle_slots_are_the_only_bitmap_fields_normalized(self):
+        native=bytearray(0x6000);managed=bytearray(0x6000)
+        for offset in range(0x4e04,0x4e1a,2):native[offset:offset+2]=b'\x34\x12'
+        self.assertTrue(normalize_native_bitmap_handles(native,managed))
+        self.assertEqual(native,managed)
+        native[0x4e04:0x4e06]=b'\x35\x12'
+        self.assertFalse(normalize_native_bitmap_handles(native,managed))
+        self.assertEqual(native[0x4e04:0x4e06],b'\x35\x12')
 
     def test_campaign_item_locator_targets_floor_contents_and_skips_actor_inventory(self):
         data = bytearray(65536)
