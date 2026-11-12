@@ -388,6 +388,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
         self.assertIn("not path.endswith('/spells/frame')",route)
 
+    def test_resumed_phase_door_death_reaches_campaign_death_classifier(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("if not state['deathReason'] and (state['area']!=3 or state['casting'] is not None):",source)
+        self.assertIn("if state['deathReason']:\n    classification=death_comparisons[-1]['status']",source)
+
     def test_deepest_floor_checkpoint_tracks_live_position_and_character_progress(self):
         state={'x':3,'y':4,'level':2,'health':11,'maximumHealth':18,'mana':2,'wallet':50,
                'bag':[{'name':'Healing Potion','price':100}],

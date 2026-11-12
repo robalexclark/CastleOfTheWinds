@@ -864,7 +864,7 @@ else:
     prefix,state=enter_area3()
 if continue_game_id and state['area']==3 and os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':
     state=cast_phase_door(prefix)
-    if state['area']!=3 or state['deathReason'] or state['casting'] is not None:
+    if not state['deathReason'] and (state['area']!=3 or state['casting'] is not None):
         raise AssertionError(('Resumed public Level3 Phase Door did not complete',state))
 if state['deathReason']:
     classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
