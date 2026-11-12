@@ -6789,7 +6789,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "4abe5497",
       "knownDivergences": [
         "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog.",
         "Services0xd1/0xd2 use shared poison-queue and Rune of Return rules; commands0xd3-0xd6 restore signed player-attribute modifiers.",
@@ -6824,7 +6824,7 @@
         "1030:0a38 modal dialog loop: recover session save/reload and endpoint continuation semantics while a Remove Curse item selector is pending; preserve the native modal input boundary without treating it as a missing temple service."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "e8f567dd",
       "knownDivergences": [
         "Service commands0xd0-0xd7 are general under e1-church-services. A pending Remove Curse selector is still refused by session save and gameplay commands are refused while the modal church dialog remains open; fresh-process persistence and endpoint transition semantics for that modal state are unverified."
       ]
