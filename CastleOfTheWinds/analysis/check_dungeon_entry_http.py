@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_replace_campaign_checkpoint
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -47,6 +47,7 @@ last_stair_comparison=None
 step_comparison_diagnostic={}
 auto_shielded_areas=set()
 phase_door_areas=set()
+final_floor_refresh_attempted=set()
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
@@ -1363,6 +1364,30 @@ def finish_public_part_one(prefix,state):
         current=request(prefix)['state']
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
+    game_id=prefix.split('/')[-1]
+    if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
+                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted):
+        final_floor_refresh_attempted.add(game_id)
+        scene=request(prefix+'/scene')['scene']
+        stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
+        routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
+        for stair in nearest_target_order(routes):
+            path=routes[stair]
+            if path is None:continue
+            for action in path:
+                state=request(prefix+'/move',{'action':action})
+                if state['deathReason'] or state['area']!=20:return blocked('death while retreating to Level20 up stair')
+            state=request(prefix+'/move',{'action':9})
+            if state['deathReason'] or state['area']!=19:
+                return blocked('Level20 up stair did not reach Level19 for safe recovery')
+            state=recover_safely(prefix,state)
+            if state['deathReason'] or state['area']!=19:return blocked('death while recovering on Level19')
+            if state['mana']>0:
+                print('PUBLIC_FINAL_FLOOR_REFRESH',json.dumps({'area':state['area'],'health':state['health'],
+                      'mana':state['mana'],'maximumMana':state['maximumMana']},separators=(',',':')),flush=True)
+                return continue_public_campaign_from_floor(prefix,state)
+            return blocked('Level19 had no safe rest state to restore mana')
+        return blocked('no reachable Level20 up stair for final-floor recovery')
     state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
