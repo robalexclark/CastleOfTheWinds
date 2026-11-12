@@ -7,6 +7,9 @@ public sealed record PositionUpdate(MapPosition Current, MapPosition Previous, M
 
 public static class PositionRules
 {
+    public static short ClientViewSize(short mapSize, ushort clientSize, short maximum) =>
+        (short)Math.Min(Math.Min((int)clientSize, mapSize), maximum);
+
     // Native dungeon-entry positioning keeps four extra scroll cells when the map exceeds the client view.
     public static short ScrollExtent(short mapSize, short viewSize)
     {

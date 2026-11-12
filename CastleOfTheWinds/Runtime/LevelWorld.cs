@@ -670,7 +670,8 @@ internal sealed class LevelWorld
     {
         byte[] graphics = image.Data(image.Segments[20]);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
-        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
+        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8),
+            PositionRules.ClientViewSize(World.Width, Word(0x495e), 48), PositionRules.ClientViewSize(World.Height, Word(0x4d68), 40),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
         short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
         short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);
@@ -1146,7 +1147,8 @@ internal sealed class LevelWorld
                 return index != 0 && (ItemStore.Word(World.MapObjects[index], 0) != 0 || code[0x10f + Data[offset] * 4] == 11);
             }, ref random);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
-        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8), (short)Word(0x495e), (short)Word(0x4d68),
+        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8),
+            PositionRules.ClientViewSize(World.Width, Word(0x495e), 48), PositionRules.ClientViewSize(World.Height, Word(0x4d68), 40),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
         short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
         short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);

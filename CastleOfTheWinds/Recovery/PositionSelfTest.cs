@@ -57,6 +57,8 @@ public static class PositionSelfTest
         Require(PositionRules.ScrollExtent(48, 27) == 52 && PositionRules.ScrollExtent(40, 28) == 44 &&
             PositionRules.ScrollExtent(64, 24) == 64 && PositionRules.ScrollExtent(40, 40) == 40,
             "Native four-cell scroll extent differs at map and client bounds.");
+        Require(PositionRules.ClientViewSize(56, 64, 48) == 48 && PositionRules.ClientViewSize(56, 36, 40) == 36,
+            "Client viewport was not clipped to the cached map bounds.");
         var clippedView = PositionRules.Commit(new(28, 5), new(28, 5), 52, 44,
             new(0, 16, 27, 28, 0, 0, 0, 0), new byte[44 * 64], 0, 1);
         Require(clippedView.View.Top == 5, "Out-of-map client viewport did not recenter within native scroll extent.");
