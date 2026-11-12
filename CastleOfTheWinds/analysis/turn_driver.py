@@ -538,7 +538,7 @@ def step(request):
     elif operation == 'mana-rest':
         if request['input'] != {}:
             raise ValueError('Mana rest takes no input fields')
-        env['call'](8, 0x10ce, [], instruction_budget=10_000_000)
+        env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
     elif operation == 'item-use':
         handle = request['input'].get('handle')
         if type(handle) is not int or handle not in heap:
