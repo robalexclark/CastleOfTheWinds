@@ -6792,7 +6792,8 @@
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog. Services0xd1/0xd2 use shared recovered rules.",
-        "Native command0xd7 remains omitted until 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values are recovered."
+        "Native command0xd7 remains omitted until 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values are recovered.",
+        "2026-11-12 implementation checkpoint: command0xd0 Remove Curse is implemented through shared LevelWorld.ApplyRemoveCurseTarget and the church target selector. Tests cover payment before selection, carried-item enumeration, invalid-handle refusal, cancellation/no-op behavior, curse-mask update, insufficient funds, unchanged clock/RNG, and HTTP/browser target/cancel routing. command0xd7 remains the named missing operation; dispatch entry remains stub."
       ]
     },
     {

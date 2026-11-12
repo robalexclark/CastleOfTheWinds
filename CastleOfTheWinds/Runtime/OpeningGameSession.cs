@@ -19,7 +19,7 @@ public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
 public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool Enabled = true);
-public sealed record ChurchView(string Name, ChurchServiceView[] Services);
+public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
     ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null);
@@ -47,6 +47,7 @@ public sealed class OpeningGameSession
     (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
     bool churchOpen;
+    bool churchCurseSelectionOpen;
     Action? finishCast;
     ProjectileAnimation? projectile;
     int animationStart;
@@ -213,7 +214,7 @@ public sealed class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
-        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen;
+        var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
@@ -226,6 +227,7 @@ public sealed class OpeningGameSession
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
+            churchCurseSelectionOpen = previousChurchCurseSelection;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
@@ -1292,6 +1294,7 @@ public sealed class OpeningGameSession
         lock (gate)
         {
             if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+            if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the Remove Curse item selection first.");
             churchOpen = false;
             return SnapshotCore("");
         }
@@ -1303,6 +1306,7 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
                 if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+                if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the pending Remove Curse item selection.");
                 int attribute = id is >= 0xd3 and <= 0xd6 ? id - 0xd3 : -1;
                 bool healing = id is >= 0xcc and <= 0xcf;
                 bool neutralizePoison = id == 0xd1;
@@ -1312,6 +1316,7 @@ public sealed class OpeningGameSession
                 {
                     0xcc => (8, 20, 500), 0xcd => (16, 40, 900),
                     0xce => (24, 60, 1400), 0xcf => (32, 100, 2500),
+                    0xd0 => (0, 0, 2500),
                     0xd1 => (0, 0, 1800), 0xd2 => (0, 0, 1000),
                     >= 0xd3 and <= 0xd6 => (0, 0, 3000),
                     _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
@@ -1327,6 +1332,11 @@ public sealed class OpeningGameSession
                 if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
                     return SnapshotCore(OriginalTextRecovery.Read(image, 599));
                 if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
+                if (id == 0xd0)
+                {
+                    churchCurseSelectionOpen = true;
+                    return SnapshotCore("");
+                }
                 if (attribute >= 0)
                 {
                     List<string> messages = [];
@@ -1353,6 +1363,19 @@ public sealed class OpeningGameSession
                 string template = OriginalTextRecovery.Read(image, 0x69);
                 if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing message template.");
                 return SnapshotCore(template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal));
+            });
+        }
+    }
+    public OpeningSnapshot ResolveChurchRemoveCurseTarget(ushort? handle)
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                if (!churchOpen || !churchCurseSelectionOpen) throw new ArgumentException("No temple Remove Curse item selection is open.");
+                if (handle is ushort selected) levels.ApplyRemoveCurseTarget(selected);
+                churchCurseSelectionOpen = false;
+                return SnapshotCore("");
             });
         }
     }
@@ -1683,6 +1706,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
+            if (churchCurseSelectionOpen)
+                throw new NotSupportedException("Resolve the native Remove Curse item selection before saving."); // recovery-guard: e1-church-services
             return levels.EncodeApplicationSave();
         }
     }
@@ -1720,6 +1745,7 @@ public sealed class OpeningGameSession
             new(0xcd, "Heal Medium Wounds", 900, Word(0x4cfc) < Word(0x4cfe)),
             new(0xce, "Heal Major Wounds", 1400, Word(0x4cfc) < Word(0x4cfe)),
             new(0xcf, "Heal", 2500, Word(0x4cfc) < Word(0x4cfe)),
+            new(0xd0, "Remove Curse", 2500),
             new(0xd1, "Neutralize Poison", 1800,
                 TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32) ||
                 TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32)),
@@ -1728,7 +1754,10 @@ public sealed class OpeningGameSession
                 "Restore " + OriginalTextRecovery.Read(image, (ushort)(0x191 + attribute)), 3000,
                 unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0))
         ] : [];
-        ChurchView? church = churchOpen ? new("Temple of Odin", churchServices) : null;
+        ItemView[] churchCurseTargets = churchCurseSelectionOpen
+            ? Enumerable.Range(0, 15).Select(items.PlayerSlot).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray()
+            : [];
+        ChurchView? church = churchOpen ? new("Temple of Odin", churchServices, churchCurseSelectionOpen, churchCurseTargets) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
             CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle =>

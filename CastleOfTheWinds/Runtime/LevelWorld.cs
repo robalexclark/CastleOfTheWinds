@@ -990,6 +990,14 @@ internal sealed class LevelWorld
     internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
     internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, identifyTarget: handle);
     internal bool BeginRemoveCurseSpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(17, continueOverdraw, null, identifyTarget: handle);
+    internal bool ApplyRemoveCurseTarget(ushort handle)
+    {
+        if (!IsCarried(handle)) throw new ArgumentException("Choose a carried item for Remove Curse.", nameof(handle));
+        byte[] item = items.Record(handle);
+        if ((item[9] & 6) != 4) return false;
+        item[9] |= 7;
+        return true;
+    }
     internal bool BeginPhaseDoorSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
         => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
     bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null)
@@ -1076,7 +1084,7 @@ internal sealed class LevelWorld
         }
         if (index == 17)
         {
-            items.Record(identifyTarget!.Value)[9] |= 7;
+            ApplyRemoveCurseTarget(identifyTarget!.Value);
             return true;
         }
         bool apply = index != 5 || PlayerExpiryQueue.CountShields(Data, items) < 5;

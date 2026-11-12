@@ -422,6 +422,13 @@ app.MapPost("/api/games/{id:guid}/church/service", (Guid id, GameChurchService r
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/church/service/target", (Guid id, GameChurchServiceTarget request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.ResolveChurchRemoveCurseTarget(request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/church/close", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -547,6 +554,7 @@ public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSp
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 public sealed record GameChurchService(ushort Id);
+public sealed record GameChurchServiceTarget(ushort? Handle);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
 public sealed record GamePurchase(ushort Handle, ushort? Slot = null);
