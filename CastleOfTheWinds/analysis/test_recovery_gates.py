@@ -12,7 +12,8 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor
+from accept_episode_one_ending import has_native_matched_death
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -425,11 +426,38 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("if not state['deathReason'] and (state['area']!=3 or state['casting'] is not None):",source)
         self.assertIn("if state['deathReason']:\n    classification=death_comparisons[-1]['status']",source)
+        self.assertTrue(has_native_matched_death(
+            'PUBLIC_PHASE_DOOR_CAST Killed by Hrungnir native-managed-public-match RNG 7', []))
+        self.assertTrue(has_native_matched_death(
+            'PUBLIC_ITEM_USE 24588 -14 / 32 Killed by Hrungnir native-managed-public-match RNG 309', []))
+        self.assertFalse(has_native_matched_death('PUBLIC_PHASE_DOOR_CAST survived native-managed-public-match RNG 7', []))
+
+    def test_campaign_closes_story_opened_by_an_adjacent_attack_before_more_movement(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        attack=source.index("result=http_request(path,{'action':attack},expected)")
+        close=source.index("while result.get('story') is not None:",attack)
+        retry=source.index("if story_opened:",close)
+        self.assertLess(attack,close)
+        self.assertLess(close,retry)
 
     def test_campaign_checkpoint_only_replaces_a_shallower_floor(self):
         self.assertTrue(should_checkpoint_floor(18, 17))
         self.assertFalse(should_checkpoint_floor(18, 18))
         self.assertFalse(should_checkpoint_floor(17, 18))
+
+    def test_deepest_floor_checkpoint_tracks_character_gains_not_position_or_losses(self):
+        state={'x':3,'y':4,'level':2,'health':20,'maximumHealth':23,'mana':3,'maximumMana':4,
+               'wallet':50,'bag':[{'name':'Healing Potion','price':100}],
+               'equipment':[{'name':'Dagger','slot':2},{'name':'Empty','slot':3}]}
+        previous={'position':[2,4],'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
+                  'wallet':40,'bag':[],'equipment':[['Dagger',2]]}
+        self.assertTrue(should_checkpoint_progress(state,previous))
+        regressed={**state,'level':1,'maximumHealth':14,'maximumMana':2,'health':10,'mana':1,
+                   'wallet':30,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
+        self.assertFalse(should_checkpoint_progress(regressed,previous))
+        same_player={'x':99,'y':99,'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
+                     'wallet':40,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
+        self.assertFalse(should_checkpoint_progress(same_player,previous))
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}

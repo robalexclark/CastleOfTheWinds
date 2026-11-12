@@ -127,6 +127,20 @@ def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
 
+def should_checkpoint_progress(state, previous):
+    if previous is None:
+        return True
+    bag = sorted([[item['name'], item['price']] for item in state.get('bag', [])])
+    equipment = sorted([[item['name'], item['slot']] for item in state.get('equipment', [])
+                        if item.get('name') != 'Empty'])
+    return (state['level'] > previous['level'] or
+            state['maximumHealth'] > previous['maximumHealth'] or
+            state.get('maximumMana', 0) > previous.get('maximumMana', 0) or
+            state['health'] > previous['health'] or state['mana'] > previous['mana'] or
+            state['wallet'] > previous['wallet'] or bag != previous.get('bag', []) or
+            equipment != previous.get('equipment', []))
+
+
 def can_rest_for_health(player, actors):
     return player['health'] < player['maximumHealth'] and not any(
         (actor['state'][0] or actor['state'][1]) and

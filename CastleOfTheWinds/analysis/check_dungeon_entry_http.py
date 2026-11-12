@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -366,6 +366,15 @@ def request(path,body=None,expected=200,allow_close_combat=False):
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
             if player['deathReason']:return player
             dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        if player['area']>=3 and player['health']*2<=player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
+            potion=next((item for item in player['bag'] if item['canUse'] and
+                         is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+            if potion is not None:
+                before_health=player['health']
+                player=use_item_and_compare('/api/games/'+game_id,potion['handle'])
+                print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
+                      player['deathReason'] or 'survived')
+                if player['deathReason']:return player
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         if phase_door is not None and player['health']*2<=player['maximumHealth']:
@@ -377,16 +386,6 @@ def request(path,body=None,expected=200,allow_close_combat=False):
             return escaped
         player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
         if player['deathReason']:return player
-        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
-            item_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-            potion=next((item for item in player['bag'] if item['canUse'] and
-                         is_synchronous_healing_item(bytes.fromhex(item_state['records'][str(item['handle'])]))),None)
-            if potion is not None:
-                before_health=player['health']
-                player=use_item_and_compare('/api/games/'+game_id,potion['handle'])
-                print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
-                      player['deathReason'] or 'survived')
-                if player['deathReason']:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
         if player is not None and healing is not None and player['health']*2<=player['maximumHealth']:
@@ -486,6 +485,12 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                 print('PUBLIC_ADJACENT_ATTACK',attack,result['health'],result['deathReason'],comparison['status'],
                       'RNG',comparison['randomDraws'])
                 if result.get('deathReason'):return result
+                story_opened=result.get('story') is not None
+                while result.get('story') is not None:
+                    result=http_request('/api/games/'+game_id+'/story/close',{})
+                if story_opened:
+                    player=result
+                    break
                 player=result
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -534,15 +539,18 @@ def checkpoint_floor(state,game_id):
             state.get('spellChoice') is not None or state.get('ending') is not None):return
     area=state['area']
     rank=area if 2<=area<=20 else 0
-    if rank==0 or not should_checkpoint_floor(rank,deepest_rank):return
+    if rank==0:return
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
     meta=target.with_suffix(target.suffix+'.json')
+    previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
+    if not should_checkpoint_floor(rank,deepest_rank) and not should_checkpoint_progress(state,previous):return
     bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
     equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
                       if item.get('name')!='Empty'])
     checkpoint={'rank':rank,'area':area,'position':[state['x'],state['y']],
                 'health':state['health'],'maximumHealth':state['maximumHealth'],'level':state['level'],
-                'mana':state['mana'],'wallet':state['wallet'],'bag':bag,'equipment':equipment}
+                'mana':state['mana'],'maximumMana':state.get('maximumMana',0),
+                'wallet':state['wallet'],'bag':bag,'equipment':equipment}
     try:
         data=urllib.request.urlopen(BASE+'/api/games/'+game_id+'/save').read()
     except urllib.error.HTTPError as error:
@@ -613,6 +621,9 @@ def fight_route_blocker(prefix,target,width,height,level):
     approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+        state=recover_safely(prefix,state)
+        if state['deathReason'] or state['area']!=level:return True
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     for action in approach:
@@ -623,6 +634,9 @@ def fight_route_blocker(prefix,target,width,height,level):
     if state['deathReason']:return True
     scene=request(prefix+'/scene')['scene']
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+        state=recover_safely(prefix,state)
+        if state['deathReason'] or state['area']!=level:return None
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
@@ -1034,10 +1048,14 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         if not path:return state,scene,steps
         if not phase_door_attempted and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
-            phase_door_attempted=True
-            state=cast_phase_door(prefix)
-            if state['deathReason'] or state['area']!=level:return None
-            continue
+            recovered=recover_safely(prefix,state)
+            if recovered['deathReason'] or recovered['area']!=level:return None
+            state=recovered
+            if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+                phase_door_attempted=True
+                state=cast_phase_door(prefix)
+                if state['deathReason'] or state['area']!=level:return None
+                continue
         if steps and steps%64==0:
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat)
@@ -1186,14 +1204,14 @@ def return_to_town_from_area2(prefix):
 def retreat_to_town(prefix,state):
     while state['area']>2:
         level=state['area'];scene=request(prefix+'/scene')['scene']
-        if level==7:
-            print('BLOCKED public retreat at e1-level7-town-return 1040:0000: unknown activation/cache-transition operation')
-            return state
         if any(cell['terrain']==18 for cell in scene['cells']):
             if approach_stair_with_phase_door(prefix,level,18) is None:return request(prefix)['state']
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue
+        if level==7:
+            print('BLOCKED public retreat at e1-level7-town-return 1040:0000: no up stair; unknown activation/cache-transition operation')
+            return state
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         connection_base=0x3d86+int.from_bytes(data[0x96:0x98],'little')*36+12
         exits=[(data[connection_base+index*4+2],
@@ -1268,11 +1286,12 @@ def rest_in_town(prefix,state):
 def recover_safely(prefix,state):
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-    for item in list(state['bag']):
-        if state['health']>=state['maximumHealth']*3//4:break
-        if item['canUse'] and is_synchronous_healing_item(bytes.fromhex(dev['records'][str(item['handle'])])):
-            state=use_item_and_compare(prefix,item['handle'])
-            if state['deathReason']:return state
+    if not actor_within(prefix,state,4):
+        for item in list(state['bag']):
+            if state['health']>=state['maximumHealth']*3//4:break
+            if item['canUse'] and is_synchronous_healing_item(bytes.fromhex(dev['records'][str(item['handle'])])):
+                state=use_item_and_compare(prefix,item['handle'])
+                if state['deathReason']:return state
     if actor_within(prefix,state,4):return state
     for field,maximum,rest in (('health','maximumHealth',rest_for_health),
                                ('mana','maximumMana',rest_for_mana)):
@@ -1294,7 +1313,6 @@ def collect_floor_healing(prefix,state,level):
                   for tile in floor_item_tiles(scene,data,records,kind,subtype)},key=lambda p:(p[1],p[0]))
     if tiles:print('PUBLIC_HEALING_ITEM_TARGETS',level,tiles,flush=True)
     for tile in tiles:
-        if state['health']>=state['maximumHealth']*3//4:break
         if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                for item in state['bag']):break
         approached=approach_target(prefix,tile,scene['width'],scene['height'],level)
@@ -1520,6 +1538,10 @@ if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
     state=retreat_to_town(prefix,state)
     if state['area']==1:
         state=rest_in_town(prefix,state)
+        save_path=os.environ.get('COTW_RETREAT_SAVE_PATH')
+        if save_path:
+            target=Path(save_path);temporary=target.with_suffix(target.suffix+'.tmp')
+            temporary.write_bytes(urllib.request.urlopen(BASE+prefix+'/save').read());temporary.replace(target)
         print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':state['area'],'health':state['health'],
               'mana':state['mana'],'wallet':state['wallet'],'deathReason':state['deathReason']},separators=(',',':')))
     else:
@@ -1635,6 +1657,8 @@ if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
 
 def descend(prefix,level,next_size):
     state=recover_safely(prefix,request(prefix)['state'])
+    if state['deathReason']:return None
+    state=collect_floor_healing(prefix,state,level)
     if state['deathReason']:return None
     state=train_current_floor(prefix,level)
     if state['deathReason']:return None

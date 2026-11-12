@@ -55,7 +55,11 @@ def hook(cpu,address,size,user):
   if name=='SETRECT':
    bottom,right,top,left,offset,selector=struct.unpack('<6H',cpu.mem_read(args,12));cpu.mem_write((selector<<4)+offset,struct.pack('<4H',left,top,right,bottom))
   ret(purge,0x2cf0 if name=='GETMENU' else 0 if name in ('GETSUBMENU','CREATEMENU') else 0x1234 if name=='LOADBITMAP' else 0x4000+struct.unpack('<H',cpu.mem_read(args,2))[0] if name=='LOADICON' else 1);return
- if module==2 and ordinal==34:ret(20,1);return  # GDI BITBLT: Manticore animation only.
+ if module==2 and ordinal==34:ret(20,1);return  # GDI BITBLT: presentation only.
+ if module==2 and ordinal==45:ret(4,1);return  # GDI SELECTOBJECT: offscreen Phase Door animation.
+ if module==2 and ordinal==51:ret(6,0x7778);return  # GDI CREATECOMPATIBLEBITMAP: offscreen Phase Door animation.
+ if module==2 and ordinal==52:ret(2,0x7777);return  # GDI CREATECOMPATIBLEDC: offscreen Phase Door animation.
+ if module==2 and ordinal==68:ret(2,1);return  # GDI DELETEDC: offscreen Phase Door animation.
  assert module==1, ('unexpected import',module,ordinal)
  if ordinal==5:
   size,flags=struct.unpack('<HH',cpu.mem_read(args,4));assert flags==0x42 and size<=512

@@ -35,6 +35,13 @@ def start_server(env):
     raise TimeoutError('HTTP server did not become ready')
 
 
+def has_native_matched_death(output, comparisons):
+    return (any(item.get('status')=='native-managed-public-match' for item in comparisons) or
+            ('EXPECTED OUTCOME' in output and 'native-managed-public-match' in output and 'death' in output.casefold()) or
+            any('native-managed-public-match' in line and ('Killed by' in line or 'death' in line.casefold())
+                for line in output.splitlines()))
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
@@ -92,14 +99,15 @@ def main():
             sys.stderr.write(result.stderr)
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
+            if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
+                print('RETREAT_CHECKPOINT result='+('saved' if result.returncode==0 else 'failed'))
+                return result.returncode or 1
             comparisons=[]
             for line in result.stdout.splitlines():
                 if 'CLASSIFICATION ' not in line:continue
                 try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
                 except json.JSONDecodeError:continue
-            matched_death=(any(item.get('status')=='native-managed-public-match' for item in comparisons) or
-                           ('EXPECTED OUTCOME' in result.stdout and
-                            'native-managed-public-match' in result.stdout and 'death' in result.stdout.casefold()))
+            matched_death=has_native_matched_death(result.stdout, comparisons)
             if not matched_death:
                 resumable_route_stops=('INCOMPLETE level6 item inspection',
                                        'INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
