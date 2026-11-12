@@ -16,6 +16,8 @@ if starter_weapon not in ('dagger','hammer'):raise ValueError('COTW_STARTER_WEAP
 preferred_spell=os.environ.get('COTW_PREFERRED_SPELL')
 if preferred_spell is not None and (not preferred_spell.isdigit() or int(preferred_spell) not in range(36)):
     raise ValueError('COTW_PREFERRED_SPELL must be a spell index from 0 through 35')
+minimum_level=int(os.environ.get('COTW_MIN_LEVEL_BEFORE_DESCENT','1'))
+if minimum_level not in range(1,21):raise ValueError('COTW_MIN_LEVEL_BEFORE_DESCENT must be 1..20')
 attributes=json.loads(os.environ.get('COTW_ATTRIBUTES','[60,60,60,40]'))
 if len(attributes)!=4 or any(not isinstance(value,int) or value not in range(20,73) for value in attributes) or sum(attributes)>230:
     raise ValueError('COTW_ATTRIBUTES must contain four legal integers with a total no greater than 230')
@@ -309,7 +311,7 @@ def request(path,body=None,expected=200):
                 raise AssertionError(('Heal Minor Wounds did not complete through its public endpoint',healed))
             print('PUBLIC_HEAL',player['health'],'->',healed['health'],'mana',healed['mana'])
             player=healed
-            if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth']:
+            if os.environ.get('COTW_REST_AFTER_HEAL')=='1' and player['area']>=3 and player['health']<player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
                 player=rest_for_health('/api/games/'+game_id)
                 if player['deathReason']:return player
         if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1':
@@ -452,6 +454,40 @@ def actor_within(prefix,state,distance):
                max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=distance
                for obj in scene['objects'])
 
+def hunt_until_level(prefix,level,target_level):
+    searched=set()
+    for actions in range(4096):
+        state=request(prefix)['state']
+        if state['deathReason'] or state['level']>=target_level:return state,actions
+        if state['area']!=level:raise AssertionError(('Public hunt left its floor',level,state['area']))
+        scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+        if not actors:return state,actions
+        occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
+        goals={(obj['position']['x']+dx,obj['position']['y']+dy)
+               for obj in actors for dx,dy in directions
+               if 0<=obj['position']['x']+dx<scene['width'] and 0<=obj['position']['y']+dy<scene['height']
+               and (obj['position']['x']+dx,obj['position']['y']+dy) not in occupied}
+        path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+        if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
+            continue
+        if path:
+            state=request(prefix+'/move',{'action':path[0]})
+            if state['deathReason']:return state,actions+1
+            continue
+        attack=adjacent_actor_action(state,scene['objects'])
+        if attack is None:return state,actions
+        state=request(prefix+'/move',{'action':attack})
+        if state['deathReason']:return state,actions+1
+    raise AssertionError(('Public hunt exceeded its 4096-action budget',level,target_level))
+
+def train_current_floor(prefix,level):
+    state=request(prefix)['state']
+    if state['level']>=minimum_level:return state
+    state,actions=hunt_until_level(prefix,level,minimum_level)
+    print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
+          'health',state['health'],'/',state['maximumHealth'],'death',state['deathReason'])
+    return state
+
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
@@ -557,6 +593,12 @@ if state['deathReason']:
     sys.exit(0 if classification=='native-managed-public-match' else 1)
 if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
     print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
+    sys.exit(0)
+if os.environ.get('COTW_STOP_AFTER_LEVEL3_ENTRY')=='1':
+    scene=request(prefix+'/scene')['scene']
+    actors=[{'position':obj['position'],'state':obj['state']} for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+    print('PUBLIC_LEVEL3_START',json.dumps({'position':[state['x'],state['y']],'health':state['health'],
+          'mana':state['mana'],'level':state['level'],'actors':actors},separators=(',',':')))
     sys.exit(0)
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
@@ -999,6 +1041,8 @@ if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':
     sys.exit(0)
 
 def descend(prefix,level,next_size):
+    state=train_current_floor(prefix,level)
+    if state['deathReason']:return None
     approached=approach_stair_with_phase_door(prefix,level,19)
     if approached is None:return None
     state,scene,steps=approached
@@ -1036,7 +1080,8 @@ if level==4:
         state,scene5,steps45=second
         level=5
 if level==5:
-    approached=approach_stair_with_phase_door(prefix,5,19)
+    state=train_current_floor(prefix,5)
+    approached=None if state['deathReason'] else approach_stair_with_phase_door(prefix,5,19)
     if approached is None:
         last_failure='no actor-free route from level5 to its level6 stair'
     else:
