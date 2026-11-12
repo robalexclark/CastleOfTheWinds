@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
+from campaign_route_rules import adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -38,6 +38,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(native_comparison_clock_matches(host, '1993-08-07T14:22:10Z'))
         self.assertFalse(native_comparison_clock_matches(host | {'offsetSeconds': 0, 'hasDaylight': False},
                                                          '1993-08-07T14:22:09Z'))
+
+    def test_magic_arrow_death_names_unvalidated_native_operation(self):
+        player = {'area': 3, 'x': 4, 'y': 5, 'health': 1, 'maximumHealth': 20, 'mana': 8}
+        result = magic_arrow_unvalidated_death('projectile-animation', player, 'This character has died.')
+        self.assertEqual(result['status'], 'unvalidated')
+        self.assertIn('10a8:00e4', result['nativeOperation'])
+        self.assertEqual(result['stage'], 'projectile-animation')
+        self.assertEqual(result['before']['health'], 1)
+        self.assertEqual(result['deathReason'], 'This character has died.')
 
     def test_repository_ledger_and_admission_audits_are_enforced(self):
         check_recovery_ledger.main()

@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -74,15 +74,28 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state):
     actor=min(actors,key=lambda obj:(obj['position']['y'],obj['position']['x']))
     cast=request(prefix+'/spells/cast',{'index':3})
     frame=cast['casting']
-    if cast['deathReason'] or frame is None or frame['phase']!='target':return cast
+    if cast['deathReason']:
+        record_unvalidated_magic_arrow_death(prefix,'cast-start',state,cast)
+        return cast
+    if frame is None or frame['phase']!='target':return cast
     cast=request(prefix+'/spells/target',{'castId':frame['id'],'x':actor['position']['x'],'y':actor['position']['y']})
+    if cast['deathReason']:
+        record_unvalidated_magic_arrow_death(prefix,'target-completion',state,cast)
+        return cast
     while cast['casting'] is not None and cast['casting']['phase']=='animation':
         frame=cast['casting']
         cast=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
-    if cast['deathReason']:return cast
+        if cast['deathReason']:
+            record_unvalidated_magic_arrow_death(prefix,'projectile-animation',state,cast)
+            return cast
     print('PUBLIC_MAGIC_ARROW',actor.get('name','adjacent actor'),(actor['position']['x'],actor['position']['y']),
           'health',state['health'],'->',cast['health'],'mana',state['mana'],'->',cast['mana'])
     return cast
+
+def record_unvalidated_magic_arrow_death(prefix,stage,before,after):
+    record=magic_arrow_unvalidated_death(stage,before,after['deathReason'])
+    death_comparisons.append(record)
+    print('UNVALIDATED_PUBLIC_MAGIC_ARROW_DEATH '+json.dumps(record,separators=(',',':')))
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
     try:

@@ -76,6 +76,14 @@ def can_rest_for_health(player, actors):
         for actor in actors)
 
 
+def magic_arrow_unvalidated_death(stage, player, reason):
+    return {'status': 'unvalidated', 'nativeOperation': '10a8:00e4 -> 10a8:0332 -> 10a8:13fe',
+            'limitation': 'The dynamic native/managed campaign comparator does not drive Magic Arrow cast, target and projectile completion from this state.',
+            'stage': stage,
+            'before': {key: player.get(key) for key in ('area', 'x', 'y', 'health', 'maximumHealth', 'mana')},
+            'deathReason': reason}
+
+
 def canonicalize_record_handles(handle, record, handles):
     if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):
         return
