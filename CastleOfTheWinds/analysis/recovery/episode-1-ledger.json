@@ -6995,10 +6995,10 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c0deadba",
       "knownDivergences": [],
       "notes": [
-        "Native 1040:0000 commits movement, schedules elapsed cost through 10a0:11f8/1040:11ae, then dispatches the destination tile event. Native 1088:0b70 dispatches category-11 tiles by the trap type in object byte4 (case0x12 emits gas and queues action0x39 for600 units at every level); non-category-11 tile events dispatch object byte5>>2, where case0x12 calls 1088:06a0 and opens Shop7. Supports and movement now preserve that distinction without a level predicate. The differential regression compares the same category-11 trap at areas11 and16. The former Level16 story test incorrectly selected byte4 type12 as a shop and claimed an unsupported interior shop route; it now starts from the recorded near-stair position and tests the stair transition."
+        "A fixed-input public difficulty0 run stopped at a Level8 pit: native and managed both died with one identical ordered RNG draw and reason, but native calendar bytes 4c56..4c58 remained 2,2,5 while managed advanced them to 3,0,0. 1040:0000 pseudocode dispatches 1088:0b70 before the final 1058:10fc/10b8/0bb0 calls, while the existing movement request-order self-test requires Schedule before TileEvent. OpeningGameSession retains the native-derived request digest order and defers ordinary tile-event movement scheduling until after TileEvent, suppressing it when the event sets death phase4. Category-11 trap kind12 invokes its own native elapsed-time work and therefore keeps the immediate outer movement schedule order; the category-independent differential covers this exception. Public campaign acceptance has not been rerun; the diagnostic remains in /tmp and no fixture was added."
       ]
     }
   ]

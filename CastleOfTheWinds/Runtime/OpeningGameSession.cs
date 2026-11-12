@@ -378,6 +378,8 @@ public sealed class OpeningGameSession
                 world.Player.Data[0x4d1e] = (byte)previous.Y; world.Player.Data[0x4d1f] = (byte)previous.X;
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
+            bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
+            ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
             {
                 if (request.Kind == MovementRequestKind.RevealRoom) RoomRevealRules.Reveal(Map, world.Width, world.Height, movement.Current, markers, definitions);
@@ -431,8 +433,13 @@ public sealed class OpeningGameSession
                     }
                     if (Word(0x32c) == 0x39) levels.AdvanceTurns(0);
                 }
-                else if (request.Kind == MovementRequestKind.Schedule) Advance(request.First);
+                else if (request.Kind == MovementRequestKind.Schedule)
+                {
+                    if (categoryElevenTrapTypeTwelve) Advance(request.First);
+                    else scheduledElapsed = request.First;
+                }
             }
+            if (scheduledElapsed is ushort elapsed && Data[0x4eb6] != 4) Advance(elapsed);
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
     }
