@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -469,13 +469,22 @@ def checkpoint_floor(state,game_id):
     if not save_path or state.get('story') is not None or state.get('casting') is not None or state.get('church') is not None:return
     area=state['area']
     rank=area if 2<=area<=20 else 0
-    if rank<=deepest_rank:return
+    if rank<deepest_rank:return
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
+    meta=target.with_suffix(target.suffix+'.json')
+    previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
+    bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
+    equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
+                      if item.get('name')!='Empty'])
+    checkpoint={'rank':rank,'area':area,'position':[state['x'],state['y']],
+                'health':state['health'],'maximumHealth':state['maximumHealth'],'level':state['level'],
+                'mana':state['mana'],'wallet':state['wallet'],'bag':bag,'equipment':equipment}
+    if rank==deepest_rank and not checkpoint_progressed(state,previous):return
     data=urllib.request.urlopen(BASE+'/api/games/'+game_id+'/save').read()
     temporary=target.with_suffix(target.suffix+'.tmp')
     temporary.write_bytes(data);temporary.replace(target)
-    meta=target.with_suffix(target.suffix+'.json')
-    meta.write_text(json.dumps({'rank':rank,'area':area,'health':state['health'],'level':state['level']}))
+    metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')
+    metadata_temporary.write_text(json.dumps(checkpoint));metadata_temporary.replace(meta)
     deepest_rank=rank
     print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}

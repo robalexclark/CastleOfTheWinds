@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, safer_target_order, secret_door_search_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -377,6 +377,20 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('episode-1-deepest.sav',acceptance)
         self.assertIn("fight_adjacent_first='1'",acceptance)
         self.assertIn('both adjacent-attack tactics',acceptance)
+        self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
+
+    def test_deepest_floor_checkpoint_tracks_live_position_and_character_progress(self):
+        state={'x':3,'y':4,'level':2,'health':11,'maximumHealth':18,'mana':2,'wallet':50,
+               'bag':[{'name':'Healing Potion','price':100}],
+               'equipment':[{'name':'Dagger','slot':2},{'name':'Empty','slot':3}]}
+        previous={'position':[3,4],'level':2,'health':11,'maximumHealth':18,'mana':2,'wallet':50,
+                  'bag':[['Healing Potion',100]],'equipment':[['Dagger',2]]}
+        self.assertFalse(checkpoint_progressed(state,previous))
+        for changed in ({**state,'x':4},{**state,'level':3},{**state,'health':10},
+                        {**state,'bag':[]},{**state,'equipment':[]}):
+            with self.subTest(changed=changed):
+                self.assertTrue(checkpoint_progressed(changed,previous))
+        self.assertTrue(checkpoint_progressed(state,None))
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}
