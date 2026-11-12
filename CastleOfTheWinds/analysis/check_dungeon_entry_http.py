@@ -252,11 +252,26 @@ def rest_for_health(prefix):
           'native/managed/public',comparison['status'],'RNG',comparison['randomDraws'])
     return result
 
+def rest_for_mana(prefix):
+    game_id=prefix.split('/')[-1]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    result=http_request(prefix+'/move',{'action':80})
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('mana-rest',{},before,expected_state=after)
+    if result.get('deathReason'):death_comparisons.append(comparison)
+    if result.get('spellChoice'):result,_=select_pending_spells(game_id,result)
+    print('PUBLIC_MANA_REST',int.from_bytes(bytes.fromhex(before['data'])[0x4d00:0x4d02],'little'),
+          '->',result['mana'],'/',result['maximumMana'],'native/managed/public',comparison['status'],
+          'RNG',comparison['randomDraws'],'death',result['deathReason'])
+    return result
+
 def request(path,body=None,expected=200):
     global last_stair_comparison
     last_stair_comparison=None
     if path.endswith('/move') and body is not None and body.get('action')==59:
         return rest_for_health('/api/games/'+path.split('/')[3])
+    if path.endswith('/move') and body is not None and body.get('action')==80:
+        return rest_for_mana('/api/games/'+path.split('/')[3])
     pre_state=None
     if path.endswith('/move') and body is not None and type(body.get('action')) is int and body['action'] in (*range(1,11),42,*range(43,51)):
         game_id=path.split('/')[3]
@@ -475,6 +490,14 @@ def hunt_until_level(prefix,level,target_level):
         if state['area']!=level:raise AssertionError(('Public hunt left its floor',level,state['area']))
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         if not actors:return state,actions
+        if state['mana']<state['maximumMana'] and not actor_within(prefix,state,4):
+            rested=rest_for_mana(prefix)
+            if rested['deathReason']:return rested,actions+1
+            if rested['mana']>state['mana']:
+                continue
+            state=rested
+            scene=request(prefix+'/scene')['scene']
+            actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
@@ -1120,6 +1143,11 @@ if level==6:
     if entered_level6:
         assert (state['x'],state['y']) in up6,('Level6 arrival is not on its recorded up stair',(state['x'],state['y']),up6)
     if os.environ.get('COTW_INSPECT_LEVEL6_ITEMS')=='1':
+        if state['mana']<state['maximumMana'] and not actor_within(prefix,state,4):
+            state=rest_for_mana(prefix)
+            if state['deathReason']:
+                print('EXPECTED OUTCOME (campaign incomplete): native-matching death during Level6 mana rest: '+state['deathReason'])
+                sys.exit(0)
         if any(spell['index']==1 and spell['canCast'] for spell in state['spells']):
             state=request(prefix+'/spells/cast',{'index':1})
             if state['casting'] is not None:

@@ -345,6 +345,19 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(int.from_bytes(data[0x3cfa:0x3cfe], 'little') -
                          int.from_bytes(bytes.fromhex(trace['before'])[0x3cfa:0x3cfe], 'little'), 600)
 
+    def test_mana_rest_matches_native_from_existing_rest_states(self):
+        with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        for name in ('recover-zero-to-three', 'already-full', 'visible-near-actor-interrupts'):
+            with self.subTest(name=name):
+                trace = next(item for item in traces if item['name'] == name)
+                records = trace['recordsBefore']
+                state = {'data': trace['before'], 'records': records,
+                         'nextHandle': max(map(int, records), default=0x5ffe) + 2}
+                native, managed = self.compare({'operation': 'mana-rest', 'input': {}, 'state': state})
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb7] & 0x40, 0)
+                self.assertEqual(bytes.fromhex(managed['state']['data'])[0x4eb7] & 0x40, 0)
+
     def test_public_level_six_goblin_death_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-public-level6-goblin-fighter-lethal-move.json.gz', 'rt') as stream:
             case = json.load(stream)

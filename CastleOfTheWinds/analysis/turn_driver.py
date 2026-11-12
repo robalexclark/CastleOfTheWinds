@@ -535,6 +535,10 @@ def step(request):
         if request['input'] != {}:
             raise ValueError('Health rest takes no input fields')
         env['call'](8, 0x0f62, [])
+    elif operation == 'mana-rest':
+        if request['input'] != {}:
+            raise ValueError('Mana rest takes no input fields')
+        env['call'](8, 0x10ce, [], instruction_budget=10_000_000)
     elif operation == 'item-use':
         handle = request['input'].get('handle')
         if type(handle) is not int or handle not in heap:
@@ -671,7 +675,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

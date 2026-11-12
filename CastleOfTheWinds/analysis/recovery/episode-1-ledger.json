@@ -6561,6 +6561,48 @@
       ]
     },
     {
+      "id": "e1-mana-rest",
+      "nativeSegment": "1038",
+      "nativeAddress": "10ce",
+      "routine": "Rest to full mana",
+      "entryPoints": [
+        "1038:10ce"
+      ],
+      "callers": [
+        "1038:04a4 player action80",
+        "OpeningGameSession.MovePlayerInput"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-creatures",
+        "e1-timed-effects",
+        "e1-player-expiry"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-rest/1038_10ce-FUN_1038_10ce.asm",
+        "evidence/ghidra/episode-1-rest/1038_10ce-FUN_1038_10ce.c",
+        "evidence/ghidra/episode-1-health-rest-oracle.json.gz",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/native_episode_one.py",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_dungeon_entry_http.py"
+      ],
+      "owningTests": [
+        "analysis/test_turn_driver.py",
+        "OpeningSessionSelfTest"
+      ],
+      "missingOperations": [
+        "1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "864d6732",
+      "knownDivergences": [
+        "Native Win16 input/presentation calls are represented by the public action shim; UI identity and queued Windows input are outside gameplay comparison."
+      ]
+    },
+    {
       "id": "e1-entity-relocation",
       "nativeSegment": "1090",
       "nativeAddress": "18fe",

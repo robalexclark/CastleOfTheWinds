@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -165,6 +165,19 @@ internal static class TurnStepDriver
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
+            }
+            if (operation == "mana-rest")
+            {
+                if (input.EnumerateObject().Any()) throw new ArgumentException("Mana rest takes no input fields.");
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.MovePlayerInput(80);
+                var restRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) restRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort restFreeHandle = ItemStore.Word(session.Data, 0x4960);
+                if (restFreeHandle != 0) restRecords.Add(restFreeHandle, new byte[8]);
+                return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
+                    session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
             if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search")
             {
