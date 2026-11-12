@@ -363,7 +363,7 @@ def request(path,body=None,expected=200):
             return escaped
         player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
         if player['deathReason']:return player
-        if player['area']>=3 and player['health']*2<=player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
+        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
             item_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
             potion=next((item for item in player['bag'] if item['canUse'] and
                          is_synchronous_healing_item(bytes.fromhex(item_state['records'][str(item['handle'])]))),None)
@@ -736,23 +736,22 @@ def enter_area3():
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
         merchant_records=http_request('/__dev/games/'+created['id']+'/step-state')['state']['records']
-        cure=next((item for item in state['merchant']['stock'] if item['price']<=state['wallet'] and
-                   is_cure_poison_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
-        if cure is not None:
-            state=request(prefix+'/merchant/buy',{'handle':cure['handle']})
-            print('PUBLIC_STARTER_POISON_CURE',cure['name'],cure['price'])
+        stock=state['merchant']['stock']
+        cure=next((item for item in stock if is_cure_poison_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
+        healing=next((item for item in stock if is_synchronous_healing_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
+        purchased_special=False
+        for item,label in ((cure,'POISON_CURE'),(healing,'HEALING_POTION')):
+            if item is not None and item['price']<=state['wallet']:
+                state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                purchased_special=True
+                print('PUBLIC_STARTER_'+label,item['name'],item['price'])
+        if purchased_special:
             gear=(('Leather Armor',0),('Hammer',2)) if starter_weapon=='hammer' else (
                 ('Leather Armor',0),('Gauntlets',6),('Bracers',1))
             for name,slot in gear:
                 item=next((entry for entry in state['merchant']['stock'] if entry['name'].endswith(name)),None)
                 if item is not None and item['price']<=state['wallet']:
                     state=request(prefix+'/merchant/buy',{'handle':item['handle']})
-            for name,slot in gear:
-                item=next((entry for entry in state['bag'] if entry['name'].endswith(name)),None)
-                if item is None:continue
-                if any(entry['slot']==slot and entry['handle'] for entry in state['equipment']):
-                    state=request(prefix+'/equipment/unequip',{'slot':slot})
-                state=request(prefix+'/equipment/equip',{'handle':item['handle']})
         elif starter_weapon=='hammer':
             for name in ('Leather Armor','Hammer'):
                 item=next(item for item in state['merchant']['stock'] if item['name'].endswith(name))
@@ -762,7 +761,8 @@ def enter_area3():
             for item in state['merchant']['stock'][:3]: state=request(prefix+'/merchant/buy',{'handle':item['handle']})
             equipment=(('Leather Armor',0),('Gauntlets',6),('Bracers',1))
         for name,slot in equipment:
-            item=next(item for item in state['bag'] if item['name'].endswith(name))
+            item=next((item for item in state['bag'] if item['name'].endswith(name)),None)
+            if item is None:continue
             if any(entry['slot']==slot and entry['handle'] for entry in state['equipment']):
                 state=request(prefix+'/equipment/unequip',{'slot':slot})
             state=request(prefix+'/equipment/equip',{'handle':item['handle']})
