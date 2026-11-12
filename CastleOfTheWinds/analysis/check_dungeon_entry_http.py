@@ -1320,13 +1320,13 @@ def recover_safely(prefix,state):
             if state['deathReason'] or state[field]<=previous:break
     return state
 
-def collect_floor_healing(prefix,state,level):
+def collect_floor_healing(prefix,state,level,allow_close_combat=False):
     game_id=prefix.split('/')[-1]
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
     if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
         return state
-    if actor_within(prefix,state,4):return state
+    if actor_within(prefix,state,4) and not allow_close_combat:return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
     tiles=sorted({tile for kind,subtype in ((1,2),(1,10),(1,16),(1,27),(2,5),(2,31))
                   for tile in floor_item_tiles(scene,data,records,kind,subtype)},key=lambda p:(p[1],p[0]))
@@ -1334,7 +1334,8 @@ def collect_floor_healing(prefix,state,level):
     for tile in tiles:
         if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                for item in state['bag']):break
-        approached=approach_target(prefix,tile,scene['width'],scene['height'],level)
+        approached=approach_target(prefix,tile,scene['width'],scene['height'],level,
+                                   allow_close_combat=allow_close_combat)
         if approached is None:
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=level:return state
@@ -1363,6 +1364,13 @@ def finish_public_part_one(prefix,state):
         current=request(prefix)['state']
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
+    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+    if phase_door is not None and phase_door['manaCost']>state['mana'] and actor_within(prefix,state,4) and \
+            state['health']*4>state['maximumHealth']*3:
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=20:return blocked('Phase Door overdraw escape before Level20 healing pickup failed')
+    state=collect_floor_healing(prefix,state,20,allow_close_combat=True)
+    if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
