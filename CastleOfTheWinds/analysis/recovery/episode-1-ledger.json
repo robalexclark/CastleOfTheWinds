@@ -6318,19 +6318,23 @@
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.asm",
         "evidence/ghidra/fixed-campaign-dungeons-episode-1.json.gz",
-        "Recovery/BurnedTownEntryStorySelfTest.cs"
+        "Recovery/BurnedTownEntryStorySelfTest.cs",
+        "evidence/ghidra/episode-1-world-bootstrap/1050_0694-FUN_1050_0694.c",
+        "evidence/ghidra/episode-1-world-bootstrap/10c8_0000-FUN_10c8_0000.c",
+        "evidence/ghidra/episode-1-world-bootstrap/1050_26a6-FUN_1050_26a6.c"
       ],
       "owningTests": [
         "BurnedTownEntryStorySelfTest"
       ],
       "missingOperations": [
-        "Native activation path for level7 connection entries2/3 from terrain3 cells (22,10)/(22,11), including the native town-cache transition. The available call listings show 1050:097a is called only by 1040:0000 stair movement and 1088:0b70 event7; neither dispatches these ordinary floor cells. Find the native command/event/effect entry point if one exists, or establish from the complete executable call graph that these records are inert."
+        "Native Level7 return activation after type-7 map construction: 1050:0694 dispatches 10c8:0000 (map resource and six objects) then 1050:26a6 (population), but neither activates the Level7 town connections at (22,10)/(22,11). The missing operation/caller must turn those terrain3 records into usable return transitions and perform the native town-cache transition. 1040:0000 requires terrain0x12/0x13; 1088:0b70 requires the event flag and an object; the recorded cells are terrain3/flags06/object0."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "809b0f34",
+      "lastVerifiedCommit": "b30d99d7",
       "knownDivergences": [
-        "Native fixed-level constructor fixture records both cells as 03 06 00 (terrain3, flags06, object index0). Native 1040:0000 action9/10 requires terrain0x12/0x13 before connection lookup. The available direct-call listings for 1050:097a name only 1040:0000 and 1088:0b70; the latter dispatches event7. The native town activation and cache transition remain unverified.",
-        "Native Rune callback 1080:070a calls the floor loader 1050:0494 with the selected same/deep return level; for levels7\u20139 its selector targets level9, not town. It does not look up Level7 entries2/3."
+        "Native fixed-level constructor fixture records both cells as 03 06 00 (terrain3, flags06, object index0). Native 1040:0000 action9/10 requires terrain0x12/0x13 before connection lookup. The available direct-call listings for 1050:097a name only 1040:0000 and 1088:0b70; the latter dispatches event7. The native town activation and cache transition remain unverified. Checked 1050:0714 as well: its type-7 branch calls 1088:1aee(2,3) and sets story flag0x10, with no cell or connection-table write in the routine.",
+        "Native Rune callback 1080:070a calls the floor loader 1050:0494 with the selected same/deep return level; for levels7\u20139 its selector targets level9, not town. It does not look up Level7 entries2/3.",
+        "Type-7 fixed-map construction is dispatched by1050:0694 to10c8:0000, which copies terrain and flags from resource0x7b1 and creates six described objects;1050:26a6 then calls10a8:2f12 for population. In the checked native constructor state, connection table entries2/3 target town at (22,10)/(22,11), while both map records remain03 06 00. Neither constructor routine changes these cells or connection records. The unresolved activator is later than fixed-map construction or resides in an untraced caller/event path."
       ]
     },
     {
