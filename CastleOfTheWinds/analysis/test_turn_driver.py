@@ -345,6 +345,18 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(int.from_bytes(data[0x3cfa:0x3cfe], 'little') -
                          int.from_bytes(bytes.fromhex(trace['before'])[0x3cfa:0x3cfe], 'little'), 600)
 
+    def test_health_rest_interrupt_after_healing_to_full_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-health-rest-interrupt-after-heal.json.gz', 'rt') as stream:
+            case = json.load(stream)
+        native, managed = self.compare(case['request'])
+        expected = case['expected']
+        self.assertEqual(native['messages'], expected['messages'])
+        self.assertEqual(native['randomDraws'], expected['randomDraws'])
+        for result in (native, managed):
+            data = bytes.fromhex(result['state']['data'])
+            self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little'), expected['health'])
+            self.assertEqual(int.from_bytes(data[0x3cfa:0x3cfe], 'little'), expected['clock'])
+
     def test_mana_rest_matches_native_from_existing_rest_states(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']

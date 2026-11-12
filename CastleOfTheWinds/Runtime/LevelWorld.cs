@@ -1561,8 +1561,12 @@ internal sealed class LevelWorld
         while (unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe)))
         {
             var advance = AdvanceTurns(50, true);
-            bool nearby = advance.NativeResult && HasNearbyRestInterruptEntity();
-            if (advance.NativeResult && !nearby) continue;
+            if (advance.NativeResult)
+            {
+                if (!HasNearbyRestInterruptEntity()) continue;
+                if (!HasSpellChoice) AppendMessage(0x27f);
+                return;
+            }
             if (!HasSpellChoice && unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe))) AppendMessage(0x27f);
             return;
         }
