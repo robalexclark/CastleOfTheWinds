@@ -361,7 +361,8 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_timed_effect(dev_state,3)
         if shield_active:auto_shielded_areas.add(player['area'])
-        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas):
+        threatened=player['health']*4<=player['maximumHealth']*3 or actor_within('/api/games/'+game_id,player,4)
+        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas,threatened):
             auto_shielded_areas.add(player['area'])
             player=cast_shield('/api/games/'+game_id)
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])

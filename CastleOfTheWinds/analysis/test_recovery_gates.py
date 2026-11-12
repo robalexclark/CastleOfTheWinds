@@ -34,6 +34,8 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()
         self.assertTrue(should_cast_campaign_shield(4,True,False,used))
+        self.assertFalse(should_cast_campaign_shield(4,True,False,used,False))
+        self.assertTrue(should_cast_campaign_shield(4,True,False,used,True))
         used.add(4)
         self.assertFalse(should_cast_campaign_shield(4,True,False,used))
         self.assertFalse(should_cast_campaign_shield(4,True,True,set()))

@@ -170,8 +170,8 @@ def has_timed_effect(state, effect_type):
     return False
 
 
-def should_cast_campaign_shield(area, available, active, used_areas):
-    return available and not active and area not in used_areas
+def should_cast_campaign_shield(area, available, active, used_areas, threatened=True):
+    return available and not active and area not in used_areas and threatened
 
 
 def should_cast_campaign_heal(health, maximum_health, spells, mana):
