@@ -131,6 +131,13 @@ public static class ApplicationSaveSelfTest
             ItemStore.Read32(restored.Data, 0x4eb2) != 0x89abcdef || restored.Data[0x4eb7] != 0x18)
             throw new InvalidDataException("Managed native application-save load changed the opening player or map state.");
 
+        source.Data[0x4cef] = 1;
+        byte[] weakenedAttributeSave = source.EncodeApplicationSave();
+        var weakenedAttributeLoad = OpeningGameSession.RestoreApplicationSave(image, weakenedAttributeSave, 0xdeadbeef);
+        if (weakenedAttributeLoad.Data[0x4cef] != 1 ||
+            OpeningGameSession.RestoreApplicationSave(image, weakenedAttributeLoad.EncodeApplicationSave(), 0xdeadbeef).Data[0x4cef] != 1)
+            throw new InvalidDataException("Native application-save round trip rejected or changed a permanently reduced player attribute.");
+
         byte[] nativeOpening = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-stream-episode-1.bin"));
         var nativeRestored = OpeningGameSession.RestoreApplicationSave(image, nativeOpening, 0x12345678);
         _ = nativeRestored.Snapshot();

@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -25,6 +25,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('allow_close_combat=False',source)
         self.assertIn("request(prefix+'/move',{'action':action},allow_close_combat=True)",source)
 
+    def test_campaign_item_approach_can_follow_a_public_route_below_half_health(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn('def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4):',source)
+        self.assertIn('approach_target(prefix,point,64,64,6,allow_close_combat=True,avoid_actor_distance=0)',source)
+
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()
         self.assertTrue(should_cast_campaign_shield(4,True,False,used))
@@ -33,6 +38,13 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_shield(4,True,True,set()))
         self.assertFalse(should_cast_campaign_shield(4,False,False,set()))
         self.assertTrue(should_cast_campaign_shield(5,True,False,used))
+
+    def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
+        spell={'index':4,'canCast':True,'manaCost':8}
+        self.assertTrue(should_cast_campaign_phase_door(10,20,[spell],8))
+        self.assertFalse(should_cast_campaign_phase_door(11,20,[spell],8))
+        self.assertFalse(should_cast_campaign_phase_door(10,20,[spell],7))
+        self.assertFalse(should_cast_campaign_phase_door(10,20,[spell|{'canCast':False}],8))
     def setUp(self):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
         self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},
@@ -381,6 +393,12 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', campaign)
         self.assertIn('COTW_ENDING_SAVE_PATH', (ROOT / 'analysis/check_dungeon_entry_http.py').read_text())
 
+    def test_resumed_level6_parchment_uses_the_public_return_route(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("state['area']==6 and any('parchment' in item['name'].casefold()",source)
+        self.assertIn("os.environ['COTW_CONTINUE_PARCHMENT']='1'",source)
+        self.assertIn("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",source)
+
     def test_ending_acceptance_checkpoints_and_resumes_the_deepest_public_save(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
@@ -394,6 +412,14 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('both adjacent-attack tactics',acceptance)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
         self.assertIn("not path.endswith('/spells/frame')",route)
+
+    def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("'INCOMPLETE level6 item inspection'",acceptance)
+        self.assertIn("'INCOMPLETE parchment held but return-to-town route did not reach its story prompt.'",acceptance)
+        self.assertIn("live_state!=previous_live_state",acceptance)
+        self.assertIn("'CONTINUE same public session after non-death Level6 item-route progress'",acceptance)
+        self.assertIn("'/api/games/load'",acceptance)
 
     def test_resumed_phase_door_death_reaches_campaign_death_classifier(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -493,6 +519,7 @@ class RecoveryGatesTest(unittest.TestCase):
         scene = {'objects': [
             {'index': 3, 'position': {'x': 53, 'y': 5}},
             {'index': 4, 'position': {'x': 8, 'y': 6}},
+            {'index': 5, 'position': {'x': 12, 'y': 7}},
         ]}
         self.assertEqual(floor_item_tiles(scene, data, records, 20, 1), [(53, 5)])
 

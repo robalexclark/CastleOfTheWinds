@@ -78,6 +78,8 @@ def floor_item_tiles(scene, data, records, kind, subtype):
     for obj in scene['objects']:
         index = obj['index']
         map_handle = int.from_bytes(data[0x4960 + index * 2:0x4962 + index * 2], 'little')
+        if not map_handle or map_handle not in records:
+            continue
         map_record = records[map_handle]
         if len(map_record) != 8 or int.from_bytes(map_record[:2], 'little') != 0 or map_record[4:8] != b'\0' * 4:
             continue
@@ -159,6 +161,11 @@ def has_timed_effect(state, effect_type):
 
 def should_cast_campaign_shield(area, available, active, used_areas):
     return available and not active and area not in used_areas
+
+
+def should_cast_campaign_phase_door(health, maximum_health, spells, mana):
+    return health * 2 <= maximum_health and any(
+        spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
 
 
 def magic_arrow_unvalidated_death(stage, player, reason):

@@ -68,6 +68,7 @@ def main():
     seen_failures = set()
     fight_adjacent_first = env.get('COTW_FIGHT_ADJACENT_FIRST', '0')
     retried_with_adjacent_attacks = False
+    previous_live_state = None
     if args.resume:
         save_path=deepest_save_path
         if not save_path.is_file():raise FileNotFoundError(save_path)
@@ -89,8 +90,6 @@ def main():
                                     cwd=ROOT, env=env, text=True, capture_output=True, timeout=remaining)
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
-            if result.returncode:
-                return result.returncode
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             comparisons=[]
@@ -102,6 +101,29 @@ def main():
                            ('EXPECTED OUTCOME' in result.stdout and
                             'native-managed-public-match' in result.stdout and 'death' in result.stdout.casefold()))
             if not matched_death:
+                resumable_route_stops=('INCOMPLETE level6 item inspection',
+                                       'INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
+                if any(marker in result.stdout for marker in resumable_route_stops):
+                    game_path=next((line.split(' ',1)[1] for line in result.stdout.splitlines()
+                                    if line.startswith('PUBLIC_GAME_ID /api/games/')),None)
+                    if game_path is not None:
+                        def read_json(path):
+                            with urllib.request.urlopen(address+path,timeout=10) as response:
+                                return json.loads(response.read())
+                        live_state=json.dumps([read_json(game_path)['state'],read_json(game_path+'/scene')['scene']],
+                                              sort_keys=True,separators=(',',':'))
+                        if live_state!=previous_live_state:
+                            previous_live_state=live_state
+                            meta=json.loads(deepest_save_path.with_suffix(deepest_save_path.suffix+'.json').read_text())
+                            env.update({'COTW_CONTINUE_GAME_ID':game_path.rsplit('/',1)[1],
+                                        'COTW_CONTINUE_CAMPAIGN':'1','COTW_DEEPEST_RANK':str(meta['rank'])})
+                            resumed=True
+                            print('CONTINUE same public session after non-death Level6 item-route progress')
+                            continue
+                        print('BLOCKED Level6 item route repeated the same live public state; no reload or new character')
+                        return result.returncode or 1
+                if result.returncode:
+                    return result.returncode
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
                 return 1
             save_path = deepest_save_path
@@ -132,6 +154,7 @@ def main():
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
                         'COTW_DEEPEST_RANK': str(meta['rank'])})
+            previous_live_state=None
             resumed = True
             print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")
     finally:

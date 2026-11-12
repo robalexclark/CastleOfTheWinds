@@ -129,7 +129,8 @@ public sealed class OpeningGameSession
         if (save.Length < 136) throw new InvalidDataException("Truncated native application-save attributes.");
         if (BinaryPrimitives.ReadUInt16LittleEndian(save) == 0x7777 && save[2] == 1 && save[3] <= 1)
             throw new NotSupportedException("Episode Two application-save restoration is not connected.");
-        var baseline = OpeningGameRecovery.Create(image, save.Slice(132, 4));
+        // Saved attributes can be permanently reduced below character-creation limits; Decode restores their current values.
+        var baseline = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
         var restored = NativeApplicationSaveReader.Decode(save, baseline.Player.Data);
         ushort level = ItemStore.Word(restored.Data, 0x96);
         if (level >= 22) throw new NotSupportedException($"Native application save for level{level} is outside the recovered range.");

@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_shield
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, checkpoint_progressed, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_phase_door, should_cast_campaign_shield
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -610,6 +610,9 @@ def fight_route_blocker(prefix,target,width,height,level):
     state=request(prefix)['state'];start=(state['x'],state['y'],state['clock'])
     approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+        state=cast_phase_door(prefix)
+        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     for action in approach:
         state=request(prefix+'/move',{'action':action},allow_close_combat=True)
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
@@ -618,9 +621,13 @@ def fight_route_blocker(prefix,target,width,height,level):
     if state['deathReason']:return True
     scene=request(prefix+'/scene')['scene']
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+        state=cast_phase_door(prefix)
+        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     attack=adjacent_actor_action(state,scene['objects'])
     if attack is not None:
         attacked=request(prefix+'/move',{'action':attack})
+        print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
         if attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
         return True
     # A due actor can invalidate the planned approach; let the caller replan after any state progress.
@@ -852,6 +859,8 @@ if continue_game_id:
     if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
 else:
     prefix,state=enter_area3()
+if continue_game_id and state['area']==6 and any('parchment' in item['name'].casefold() for item in state['bag']):
+    os.environ['COTW_CONTINUE_PARCHMENT']='1'
 if continue_game_id and state['area']==3 and os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':
     state=cast_phase_door(prefix)
     if not state['deathReason'] and (state['area']!=3 or state['casting'] is not None):
@@ -995,8 +1004,9 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             searched.add((door,position))
     return attempted
 
-def approach_target(prefix,target,width,height,level):
+def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4):
     searched=set()
+    phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
     for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
@@ -1004,7 +1014,8 @@ def approach_target(prefix,target,width,height,level):
         if state['story'] is not None:
             request(prefix+'/story/close',{})
             continue
-        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,avoid_actor_distance=4)
+        path=route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                      avoid_actor_distance=avoid_actor_distance)
         if path is None:
             no_path+=1
             if search_secret_route(prefix,target,width,height,level,searched,scene):
@@ -1013,9 +1024,15 @@ def approach_target(prefix,target,width,height,level):
                 blocker_progress+=1;continue
             return None
         if not path:return state,scene,steps
+        if not phase_door_attempted and should_cast_campaign_phase_door(
+                state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+            phase_door_attempted=True
+            state=cast_phase_door(prefix)
+            if state['deathReason'] or state['area']!=level:return None
+            continue
         if steps and steps%64==0:
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
-        state=request(prefix+'/move',{'action':path[0]})
+        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat)
         if state['deathReason'] or state['area']!=level:return None
     state=request(prefix)['state']
     raise AssertionError(('Route step limit',level,target,(state['x'],state['y']),
@@ -1047,6 +1064,11 @@ def stair_routes(prefix,stairs,width,height):
     return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
 
 def approach_stair_with_phase_door(prefix,level,terrain):
+    state=request(prefix)['state']
+    if state['area']==level and should_cast_campaign_phase_door(
+            state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=level:return None
     result=approach_stair(prefix,level,terrain)
     if result is not None:return result
     state=request(prefix)['state']
@@ -1695,7 +1717,7 @@ if level==6:
         if parchment_tiles:candidates=parchment_tiles
         inspected=0
         for point in candidates:
-            approached=approach_target(prefix,point,64,64,6)
+            approached=approach_target(prefix,point,64,64,6,allow_close_combat=True,avoid_actor_distance=0)
             if approached is None:
                 failed=request(prefix)['state']
                 if failed['deathReason']:
