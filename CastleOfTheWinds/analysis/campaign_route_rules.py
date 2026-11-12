@@ -39,6 +39,30 @@ def is_container_record(record):
     return True
 
 
+def floor_item_tiles(scene, data, records, kind, subtype):
+    tiles = []
+    for obj in scene['objects']:
+        index = obj['index']
+        map_handle = int.from_bytes(data[0x4960 + index * 2:0x4962 + index * 2], 'little')
+        map_record = records[map_handle]
+        if len(map_record) != 8 or int.from_bytes(map_record[:2], 'little') != 0 or map_record[4:8] != b'\0' * 4:
+            continue
+        container_handle = int.from_bytes(map_record[2:4], 'little')
+        if not container_handle:
+            continue
+        container = records[container_handle]
+        if not is_container_record(container):
+            continue
+        count = int.from_bytes(container[36:38], 'little')
+        for slot in range(count):
+            item_handle = int.from_bytes(container[43 + slot * 5:45 + slot * 5], 'little')
+            item = records[item_handle]
+            if item[:2] == bytes((kind, subtype)):
+                tiles.append((obj['position']['x'], obj['position']['y']))
+                break
+    return tiles
+
+
 def canonicalize_record_handles(handle, record, handles):
     if record.endswith(b'\0') and all(32 <= value < 127 for value in record[:-1]):
         return

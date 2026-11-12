@@ -12,7 +12,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport
+from campaign_route_rules import adjacent_actor_action, canonicalize_record_handles, floor_item_tiles, is_container_record, native_comparison_clock_matches, normalize_incidental_viewport
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -358,6 +358,31 @@ class RecoveryGatesTest(unittest.TestCase):
         ]
         self.assertEqual(adjacent_actor_action(player, actors), 5)
         self.assertIsNone(adjacent_actor_action(player, actors[2:]))
+
+    def test_campaign_item_locator_targets_floor_contents_and_skips_actor_inventory(self):
+        data = bytearray(65536)
+        records = {
+            0x6000: bytes([0, 0, 2, 0x60, 0, 0, 0, 0]),
+            0x6002: bytearray(45),
+            0x6004: bytes([20, 1]),
+            0x6006: bytes([8, 0, 8, 0x60, 0, 0, 0, 0]),
+            0x6008: bytearray(45),
+        }
+        records[0x6002][9] = 128
+        records[0x6002][36:38] = (1).to_bytes(2, 'little')
+        records[0x6002][38:40] = (1).to_bytes(2, 'little')
+        records[0x6002][43:45] = (0x6004).to_bytes(2, 'little')
+        records[0x6008][9] = 128
+        records[0x6008][36:38] = (1).to_bytes(2, 'little')
+        records[0x6008][38:40] = (1).to_bytes(2, 'little')
+        records[0x6008][43:45] = (0x6004).to_bytes(2, 'little')
+        data[0x4960 + 3 * 2:0x4962 + 3 * 2] = (0x6000).to_bytes(2, 'little')
+        data[0x4960 + 4 * 2:0x4962 + 4 * 2] = (0x6006).to_bytes(2, 'little')
+        scene = {'objects': [
+            {'index': 3, 'position': {'x': 53, 'y': 5}},
+            {'index': 4, 'position': {'x': 8, 'y': 6}},
+        ]}
+        self.assertEqual(floor_item_tiles(scene, data, records, 20, 1), [(53, 5)])
 
     def test_campaign_comparison_ignores_only_viewport_bounds(self):
         native, managed = bytearray(0x6000), bytearray(0x6000)

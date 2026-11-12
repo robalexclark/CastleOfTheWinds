@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -1116,6 +1116,10 @@ if level==6:
         candidates=[(obj['position']['x'],obj['position']['y']) for obj in scene6['objects']
                     if obj['state'][2] or obj['state'][3]]
         candidates.sort(key=lambda point:(len(path) if (path:=route_to(prefix,point,64,64,allow_doors=True,allow_events=True)) is not None else 1<<30,point[1],point[0]))
+        dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        parchment_tiles=floor_item_tiles(scene6,bytes.fromhex(dev_state['data']),
+            {int(handle):bytes.fromhex(record) for handle,record in dev_state['records'].items()},20,1)
+        if parchment_tiles:candidates=parchment_tiles
         inspected=0
         for point in candidates:
             approached=approach_target(prefix,point,64,64,6)
