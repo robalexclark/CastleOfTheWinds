@@ -6300,7 +6300,7 @@
       "id": "e1-level7-town-return",
       "nativeSegment": "1040",
       "nativeAddress": "0000",
-      "routine": "Level7 town-return activation",
+      "routine": "Hypothesized Level7 town-return activation (not observed)",
       "entryPoints": [
         "1040:0000 player movement; 1080:070a Rune of Return callback"
       ],
@@ -6331,7 +6331,7 @@
         "BurnedTownEntryStorySelfTest"
       ],
       "missingOperations": [
-        "Unknown native Level7 town-return activation and cache transition operation; the native address and caller are not identified. The candidate entry 1040:0000 refuses terrain03 at (22,10)/(22,11), 1050:097a resolves connection records but is not reached, and 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence."
+        "Unknown native Level7 town-return activation and cache transition operation; the named activation routine is a hypothesis, not an observed native operation, and its address/caller are unidentified. The observed native behavior at terrain03 (22,10)/(22,11) is refusal; under tested flags 0, 0x10 and 0x18 no transition occurs. 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b30d99d7",
