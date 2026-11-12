@@ -115,6 +115,7 @@ class TurnDriverTest(unittest.TestCase):
         cls.traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/default-creature-scheduler-episode-1.json.gz').read_bytes()))['traces']
         cls.thief_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-thief-handler-episode-1.json.gz').read_bytes()))['traces']
         cls.troll_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-gruesome-troll-episode-1.json.gz').read_bytes()))['traces']
+        cls.phase_door_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/phase-cast-episode-1.json.gz').read_bytes()))['traces']
 
     @classmethod
     def tearDownClass(cls):
@@ -274,6 +275,25 @@ class TurnDriverTest(unittest.TestCase):
         native, managed = self.compare(dict(operation='item-use', input={'handle': handle}, state=state),
                                        logical_heap_handles=True)
         self.assertEqual(native['messages'], ['Nothing happens...'])
+        self.assertEqual(native['state']['records'], managed['state']['records'])
+
+    def test_phase_door_step_matches_native_overdraw_death(self):
+        trace = self.phase_door_traces[3]
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        state['nextHandle'] = max(map(int, state['records'])) + 2
+        phase_data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', phase_data, 0x5ae, 0xffff)
+        state['data'] = phase_data.hex()
+        request = dict(operation='spell-phase-door',
+                       input={'index': 4, 'animationClockCentiseconds': list(range(0, 102400, 100)),
+                              'localDateTime': '1993-08-07T14:22:09+00:00'}, state=state)
+        incidental = {0x3cf6, 0x3d84, 0x4dde, *range(0x4140, 0x4144)}
+        native, managed = self.compare(request, allowed_data_differences=incidental)
+        self.assertEqual(native['messages'], ["You don't have enough mana.  Casting this spell may damage your health. Continue?",
+                                              *trace['texts']])
+        data = bytes.fromhex(native['state']['data'])
+        self.assertEqual(data[0x4eb6], 4)
+        self.assertEqual(bytes(data[0x4d8e:0x4dde]).split(b'\0')[0], b'Killed by a fatally low Constitution')
         self.assertEqual(native['state']['records'], managed['state']['records'])
 
     def test_item_use_uses_supplied_animation_clock_samples(self):

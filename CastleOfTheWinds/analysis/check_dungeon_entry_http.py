@@ -227,6 +227,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
         native_data[start:end]=managed_data[start:end]
+    if operation=='spell-phase-door':
+        # The recovered Phase Door cast oracle excludes only GDI stock-selection bytes, not gameplay state.
+        native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
     normalize_native_bitmap_handles(native_data,managed_data)
     if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)
     normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
@@ -813,6 +816,8 @@ def enter_area3():
     return enter_area3_from_area2(prefix,state)
 
 def cast_phase_door(prefix):
+    game_id=prefix.split('/')[-1]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     try:
         state=request(prefix+'/spells/cast',{'index':4})
     except AssertionError:
@@ -820,32 +825,29 @@ def cast_phase_door(prefix):
         print('PHASE_DOOR_REJECTION_CONTEXT',json.dumps({hex(offset):int.from_bytes(data[offset:offset+2],'little')
               for offset in (0x480,0x482,0x495e,0x4d68,0x3d84,0x4be8,0x4dde,0x3cf6)},separators=(',',':')),flush=True)
         raise
-    if state['casting'] is None:return state
-    cast_id=state['casting']['id'];sequence=state['casting']['sequence']
-    if state['casting']['phase']=='confirmation':
-        state=request(prefix+'/spells/confirm',{'castId':cast_id,'proceed':True})
-        if state['casting'] is None:return state
-        sequence=state['casting']['sequence']
+    confirmation=None
+    if state['casting'] is not None and state['casting']['phase']=='confirmation':
+        confirmation=state['casting']['text']
+        state=request(prefix+'/spells/confirm',{'castId':state['casting']['id'],'proceed':True})
+    cast_id=state['casting']['id'] if state['casting'] is not None else None
+    sequence=state['casting']['sequence'] if state['casting'] is not None else None
     for _ in range(40):
-        before_finish=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state'] if sequence==31 else None
+        if state['casting'] is None:break
         state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
-        if state['casting'] is None:
-            if before_finish is not None:
-                data=bytes.fromhex(before_finish['data'])
-                factor=int.from_bytes(data[0x4d16:0x4d18],'little')
-                divisor=int.from_bytes(data[0x4d14:0x4d16],'little')
-                elapsed=max(1,((50*factor)&0xffffffff)//divisor)&0xffff
-                game_id=prefix.split('/')[-1]
-                after=http_request('/__dev/games/'+game_id+'/step-state')['state']
-                comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False},before_finish,
-                                               expected_state=after)
-                if state['deathReason']:death_comparisons.append(comparison)
-                print('PUBLIC_PHASE_DOOR_SCHEDULER',state['deathReason'] or 'survived',
-                      comparison['status'],'RNG',comparison['randomDraws'])
-            if not state.get('deathReason'):checkpoint_floor(state,prefix.split('/')[-1])
-            return state
-        sequence=state['casting']['sequence']
-    raise AssertionError('Phase Door animation did not complete through the public endpoint')
+        if state['casting'] is not None:sequence=state['casting']['sequence']
+    if state['casting'] is not None:raise AssertionError('Phase Door animation did not complete through the public endpoint')
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('spell-phase-door',{'index':4,
+        'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before,expected_state=after)
+    public_messages=state['message'].split('\r\n') if state['message'] else []
+    managed_messages=comparison['messages'][1:] if confirmation and comparison['messages'][:1]==[confirmation] else comparison['messages']
+    if public_messages!=managed_messages:
+        raise AssertionError(('Public Phase Door message mismatch',public_messages,managed_messages))
+    if state['deathReason']:death_comparisons.append(comparison)
+    print('PUBLIC_PHASE_DOOR_CAST',state['deathReason'] or 'survived',comparison['status'],
+          'RNG',comparison['randomDraws'])
+    if not state.get('deathReason'):checkpoint_floor(state,game_id)
+    return state
 
 continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'

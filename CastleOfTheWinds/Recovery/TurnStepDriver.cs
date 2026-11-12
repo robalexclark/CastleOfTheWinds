@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -165,6 +165,40 @@ internal static class TurnStepDriver
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
+            }
+            if (operation == "spell-phase-door")
+            {
+                if (input.GetProperty("index").GetUInt16() != 4 ||
+                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime")))
+                    throw new ArgumentException("Phase Door step requires spell index 4.");
+                ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
+                DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
+                    ? DateTimeOffset.Parse(spellDateTime.GetString()!) : null;
+                TimeProvider spellAnimationClock = input.TryGetProperty("animationClockCentiseconds", out var spellSamples)
+                    ? new SampledAnimationClock(spellSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
+                    : new MissingAnimationClock();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
+                    handles, next, animationTimeProvider: spellAnimationClock);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                OpeningSnapshot snapshot = session.CastSpell(4);
+                string? confirmation = null;
+                if (snapshot.Casting is { Phase: "confirmation" } pending)
+                {
+                    confirmation = pending.Text;
+                    snapshot = session.ConfirmCast(pending.Id, true);
+                }
+                for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
+                    snapshot = session.AdvanceCast(casting.Id, casting.Sequence);
+                if (snapshot.Casting is not null)
+                    throw new InvalidOperationException("Phase Door step did not complete its animation.");
+                var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
+                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, new byte[8]);
+                string[] spellMessages = (confirmation is null ? [] : new[] { confirmation })
+                    .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
+                return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
+                    evidenceReads, levelCaches: session.StepCachePayloads);
             }
             if (operation == "mana-rest")
             {
