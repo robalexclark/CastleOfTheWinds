@@ -374,6 +374,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
         self.assertIn('episode-1-deepest.sav',acceptance)
+        self.assertIn("fight_adjacent_first='1'",acceptance)
+        self.assertIn('both adjacent-attack tactics',acceptance)
 
     def test_campaign_search_attacks_the_nearest_living_adjacent_actor(self):
         player = {'x': 10, 'y': 10}
@@ -397,6 +399,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(actor_safe((4, 31), [(4, 30)], 8))
         self.assertTrue(actor_safe((11, 14), [(4, 30)], 8))
         self.assertEqual(choose_retreat_action([(2, 1, 4), (4, 1, 6), (4, 2, 2)]), (4, 1, 6))
+
+    def test_campaign_stair_route_tries_ordinary_search_and_combat_before_phase_door(self):
+        source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
+        helper = source.split('def approach_stair_with_phase_door', 1)[1].split('\ndef ', 1)[0]
+        self.assertLess(helper.index('approach_stair(prefix,level,terrain)'), helper.index('phase_door=next('))
 
     def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):
         native=bytearray(0x6000);managed=bytearray(0x6000)

@@ -66,6 +66,8 @@ def main():
     env['CASTLE_HTTP_BASE'] = address
     resumed = False
     seen_failures = set()
+    fight_adjacent_first = env.get('COTW_FIGHT_ADJACENT_FIRST', '0')
+    retried_with_adjacent_attacks = False
     if args.resume:
         save_path=deepest_save_path
         if not save_path.is_file():raise FileNotFoundError(save_path)
@@ -112,11 +114,17 @@ def main():
             outcome=death_lines[-1] if death_lines else next(
                 (line for line in result.stdout.splitlines() if line.startswith('EXPECTED OUTCOME')), '')
             comparison=comparison_lines[-1] if comparison_lines else ''
-            failure=(hashlib.sha256(save_bytes).hexdigest(),outcome,comparison)
+            failure=(hashlib.sha256(save_bytes).hexdigest(),outcome,comparison,fight_adjacent_first)
             if failure in seen_failures:
-                print('BLOCKED deepest-save resume repeated the same death and ordered-RNG comparison; '
-                      'route made no progress at '+outcome)
-                return 1
+                if not retried_with_adjacent_attacks:
+                    fight_adjacent_first='1'
+                    retried_with_adjacent_attacks=True
+                    env['COTW_FIGHT_ADJACENT_FIRST']=fight_adjacent_first
+                    print('RETRY deepest save with adjacent-actor attacks before planned actions')
+                else:
+                    print('BLOCKED deepest-save resume repeated the same death under both adjacent-attack tactics; '
+                          'route made no progress at '+outcome)
+                    return 1
             seen_failures.add(failure)
             request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})

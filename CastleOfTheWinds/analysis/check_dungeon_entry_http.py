@@ -966,6 +966,8 @@ def stair_routes(prefix,stairs,width,height):
     return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
 
 def approach_stair_with_phase_door(prefix,level,terrain):
+    result=approach_stair(prefix,level,terrain)
+    if result is not None:return result
     state=request(prefix)['state']
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
