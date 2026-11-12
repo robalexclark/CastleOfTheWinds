@@ -791,7 +791,8 @@ def return_parchment_to_town(prefix,state):
     def blocked(reason):
         current=request(prefix)['state']
         print('PARCHMENT_RETURN_BLOCK',json.dumps({'reason':reason,'area':current['area'],'position':[current['x'],current['y']],
-              'health':current['health'],'deathReason':current['deathReason'],'message':current['message']}))
+              'health':current['health'],'deathReason':current['deathReason'],'message':current['message'],
+              'deathComparison':death_comparisons[-1] if current['deathReason'] and death_comparisons else None}))
         return None
     for level in range(state['area'],2,-1):
         encounters=0
