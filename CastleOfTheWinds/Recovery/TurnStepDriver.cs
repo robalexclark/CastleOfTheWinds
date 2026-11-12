@@ -139,7 +139,11 @@ internal static class TurnStepDriver
             if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() == "item-use")
             {
                 ushort handle = input.GetProperty("handle").GetUInt16();
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var animationSamples)
+                    ? new SampledAnimationClock(animationSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
+                    : new MissingAnimationClock();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next,
+                    animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
@@ -304,6 +308,26 @@ internal static class TurnStepDriver
     {
         static readonly DateTimeOffset DefaultNow = new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => (now ?? DefaultNow).ToUniversalTime();
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    sealed class SampledAnimationClock(int[] samples) : TimeProvider
+    {
+        int index;
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (samples.Length == 0 || samples.Any(sample => sample is < 0 or >= 8_640_000))
+                throw new ArgumentException("Animation clock samples must be DOS centiseconds within one day.");
+            if (index == samples.Length) throw new InvalidOperationException("Animation clock sample stream exhausted.");
+            return DateTime.UnixEpoch.AddMilliseconds(samples[index++] * 10L);
+        }
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    sealed class MissingAnimationClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() =>
+            throw new NotSupportedException("Item-use animation requires explicit DOS clock samples."); // recovery-guard: e1-item-record-admission
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 

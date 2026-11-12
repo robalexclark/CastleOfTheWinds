@@ -276,6 +276,29 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['messages'], ['Nothing happens...'])
         self.assertEqual(native['state']['records'], managed['state']['records'])
 
+    def test_item_use_uses_supplied_animation_clock_samples(self):
+        state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
+                     difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
+        data = bytearray.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        player_record = bytearray.fromhex(state['records'][str(player)])
+        bag = struct.unpack_from('<H', player_record, 43 + 13 * 5)[0]
+        bag_record = bytearray.fromhex(state['records'][str(bag)])
+        count = struct.unpack_from('<H', bag_record, 36)[0]
+        handle = state['nextHandle']
+        item = bytes.fromhex('01029001000000005402110064100000140008000000')
+        struct.pack_into('<H', bag_record, 43 + count * 5, handle)
+        struct.pack_into('<H', bag_record, 36, count + 1)
+        state['records'][str(bag)] = bag_record.hex()
+        state['records'][str(handle)] = item.hex()
+        state['nextHandle'] = handle + 2
+        data[0xb6] = 1
+        struct.pack_into('<H', data, 0x4cfc, 1)
+        state['data'] = data.hex()
+        self.compare(dict(operation='item-use', input={'handle': handle,
+                          'animationClockCentiseconds': [1000, 999, 1100]}, state=state),
+                     logical_heap_handles=True)
+
     def test_campaign_healing_item_filter_matches_native_factory_records(self):
         with gzip.open(ROOT / 'evidence/ghidra/healing-item-use-episode-1.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
