@@ -681,7 +681,7 @@
         "1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0208dd5",
+      "lastVerifiedCommit": "4c89fea8",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
