@@ -115,6 +115,12 @@ def safer_target_order(targets, player, actors):
                                                  distance(target, player), target[1], target[0]))
 
 
+def nearest_target_order(routes):
+    return sorted(routes, key=lambda target: (routes[target] is None,
+                                              len(routes[target]) if routes[target] is not None else 0,
+                                              target[1], target[0]))
+
+
 def actor_safe(point, actors, radius):
     return all(max(abs(point[0] - actor[0]), abs(point[1] - actor[1])) > radius for actor in actors)
 

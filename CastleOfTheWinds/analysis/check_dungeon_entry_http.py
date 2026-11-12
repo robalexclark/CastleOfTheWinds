@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_replace_campaign_checkpoint
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_replace_campaign_checkpoint
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -1071,19 +1071,21 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     raise AssertionError(('Route step limit',level,target,(state['x'],state['y']),
                           {'noPath':no_path,'secretProgress':secret_progress,'blockerProgress':blocker_progress}))
 
-def approach_stair(prefix,level,terrain):
+def approach_stair(prefix,level,terrain,prefer_nearest=False):
     scene=request(prefix+'/scene')['scene']
     stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain]
     state=request(prefix)['state']
     actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
     ordered=safer_target_order(stairs,(state['x'],state['y']),actors)
     routes=stair_routes(prefix,ordered,scene['width'],scene['height'])
-    ordered.sort(key=lambda stair:routes[stair] is None)
+    if prefer_nearest:ordered=nearest_target_order(routes)
+    else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
                                'total':len(routes),'terrain':terrain,'stairs':ordered}
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
-        result=approach_target(prefix,stair,scene['width'],scene['height'],level)
+        result=approach_target(prefix,stair,scene['width'],scene['height'],level,
+                               allow_close_combat=prefer_nearest)
         if result is not None:
             state,scene,steps=result
             assert (state['x'],state['y'])==stair
@@ -1096,13 +1098,14 @@ def approach_stair(prefix,level,terrain):
 def stair_routes(prefix,stairs,width,height):
     return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
 
-def approach_stair_with_phase_door(prefix,level,terrain):
+def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
     state=request(prefix)['state']
     if state['area']==level and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
-    result=approach_stair(prefix,level,terrain)
+    result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
+            approach_stair(prefix,level,terrain))
     if result is not None:return result
     state=request(prefix)['state']
     scene=request(prefix+'/scene')['scene']
@@ -1146,7 +1149,8 @@ def approach_stair_with_phase_door(prefix,level,terrain):
             if state['deathReason'] or state['area']!=level:return None
         scene=request(prefix+'/scene')['scene']
         stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
-    result=approach_stair(prefix,level,terrain)
+    result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
+            approach_stair(prefix,level,terrain))
     while result is None:
         state=request(prefix)['state']
         if state['area']!=level:
@@ -1220,7 +1224,7 @@ def retreat_to_town(prefix,state):
                 state=request(prefix+'/move',{'action':9})
                 if state['deathReason'] or state['area']==level:return state
                 continue
-            if approach_stair_with_phase_door(prefix,level,18) is None:return request(prefix)['state']
+            if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True) is None:return request(prefix)['state']
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue
