@@ -120,6 +120,10 @@ def nearest_target_order(routes):
                                               len(routes[target]) if routes[target] is not None else 0,
                                               target[1], target[0]))
 
+def nearest_campaign_target_order(targets, player):
+    return sorted(targets, key=lambda target: (max(abs(target[0] - player[0]), abs(target[1] - player[1])),
+                                               target[1], target[0]))
+
 
 def actor_safe(point, actors, radius):
     return all(max(abs(point[0] - actor[0]), abs(point[1] - actor[1])) > radius for actor in actors)
