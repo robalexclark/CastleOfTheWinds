@@ -52,14 +52,38 @@ def cast_shield(prefix):
         raise AssertionError(('Shield cast did not start through the public endpoint',frame))
     for _ in range(40):
         time.sleep(1.02 if frame['sequence']==0 else .25)
+        turn_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
         state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
-        if state['deathReason'] or state['casting'] is None:break
+        if state['deathReason']:
+            compare_shield_finish_death(prefix,state,turn_state)
+            return state
+        if state['casting'] is None:break
         frame=state['casting']
     else:raise AssertionError('Shield animation did not finish through the public endpoint')
-    if state['deathReason'] or state['casting'] is not None or 'You feel protected!' not in state['message']:
+    if state['deathReason']:return state
+    if state['casting'] is not None or 'You feel protected!' not in state['message']:
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
     checkpoint_floor(state,prefix.split('/')[-1])
     return state
+
+def compare_shield_finish_death(prefix,state,before):
+    data=bytes.fromhex(before['data'])
+    duration=(int.from_bytes(data[0x4d04:0x4d06],'little')+10)&0xffff
+    finish_data=bytearray(data)
+    finish_data[0x4d0e:0x4d10]=((int.from_bytes(data[0x4d0e:0x4d10],'little')+6)&0xffff).to_bytes(2,'little')
+    finish_state=dict(before,data=finish_data.hex())
+    inserted=compare_public_step('queue-effect-insert',{'arg0':0,'arg1':0,'parameter':0xfffa,
+        'type':3,'duration':duration},finish_state,return_states=True)
+    elapsed=max(1,(50*int.from_bytes(data[0x4d16:0x4d18],'little'))//
+                int.from_bytes(data[0x4d14:0x4d16],'little'))&0xffff
+    public_after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    messages=state['message'].split('\r\n') if state['message'] else []
+    if messages and messages[0]=='You feel protected!':messages=messages[1:]
+    comparison=compare_public_step('turn',{'elapsed':elapsed,'stop':False,'localDateTime':test_now},
+        inserted['nativeState'],expected_state=public_after,expected_messages=messages)
+    death_comparisons.append(comparison)
+    print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
+    print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
 
 def shield_for_public_floor(prefix,state,level):
     if level!=16:return state
@@ -112,9 +136,9 @@ def record_unvalidated_magic_arrow_death(prefix,stage,before,after):
     death_comparisons.append(record)
     print('UNVALIDATED_PUBLIC_MAGIC_ARROW_DEATH '+json.dumps(record,separators=(',',':')))
 
-def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
+def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     try:
-        return _compare_public_step(operation,inputs,state,expected_state,expected_messages)
+        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states)
     except Exception as error:
         diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
                     'publicAfterStep':expected_state,**step_comparison_diagnostic}
@@ -143,7 +167,7 @@ def use_item_and_compare(prefix,handle):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
-def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
+def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
     if operation in ('queued-movement','health-rest','mana-rest'):
@@ -237,8 +261,10 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             raise AssertionError(('Managed step/public allocator mismatch',operation))
     if expected_messages is not None and native['messages']!=expected_messages:
         raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
-    return {'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
+    result={'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
             'randomDraws':len(native['randomDraws']),'messages':native['messages']}
+    if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
+    return result
 
 def record_healing_animation_death(game_id,spell_index,stage,before,after):
     record={'operation':'healing-cast-animation','nativeOperation':'10a8:01e0 case5 -> 10a8:0e90 with due 1058:0bb0 callbacks',
@@ -477,10 +503,14 @@ deepest_rank=int(os.environ.get('COTW_DEEPEST_RANK','0'))
 def checkpoint_floor(state,game_id):
     global deepest_rank
     save_path=os.environ.get('COTW_DEEPEST_SAVE_PATH')
-    if not save_path or state.get('story') is not None or state.get('casting') is not None or state.get('church') is not None:return
+    if (not save_path or state.get('story') is not None or state.get('casting') is not None or
+            state.get('church') is not None or state.get('merchant') is not None or
+            state.get('spellChoice') is not None or state.get('ending') is not None):return
     area=state['area']
     rank=area if 2<=area<=20 else 0
+    if rank==0:return
     if rank<deepest_rank:return
+    new_floor=rank>deepest_rank
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
     meta=target.with_suffix(target.suffix+'.json')
     previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
@@ -497,7 +527,7 @@ def checkpoint_floor(state,game_id):
     metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')
     metadata_temporary.write_text(json.dumps(checkpoint));metadata_temporary.replace(meta)
     deepest_rank=rank
-    print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
+    if new_floor:print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
 def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
