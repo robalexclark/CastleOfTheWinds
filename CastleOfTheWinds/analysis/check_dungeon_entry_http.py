@@ -637,7 +637,9 @@ def fight_route_blocker(prefix,target,width,height,level):
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return None
-    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                     spell['manaCost']<=state['mana']),None)
+    if phase_door is not None and actor_within(prefix,state,4):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     attack=adjacent_actor_action(state,scene['objects'])
