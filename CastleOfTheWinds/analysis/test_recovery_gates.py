@@ -506,7 +506,7 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
         self.assertIn("spell['index']==4 and spell['canCast']",helper)
-        self.assertIn('if phase_door is not None and actor_within(prefix,state,4):',helper)
+        self.assertIn('level not in phase_door_areas and actor_within(prefix,state,4)',helper)
 
     def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):
         native=bytearray(0x6000);managed=bytearray(0x6000)

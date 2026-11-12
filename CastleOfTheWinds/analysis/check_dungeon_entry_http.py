@@ -46,6 +46,7 @@ death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
 auto_shielded_areas=set()
+phase_door_areas=set()
 
 def cast_shield(prefix):
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
@@ -639,7 +640,8 @@ def fight_route_blocker(prefix,target,width,height,level):
         if state['deathReason'] or state['area']!=level:return None
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-    if phase_door is not None and actor_within(prefix,state,4):
+    if phase_door is not None and level not in phase_door_areas and actor_within(prefix,state,4):
+        phase_door_areas.add(level)
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     attack=adjacent_actor_action(state,scene['objects'])
