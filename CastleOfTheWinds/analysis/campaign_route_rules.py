@@ -174,8 +174,14 @@ def should_cast_campaign_shield(area, available, active, used_areas):
     return available and not active and area not in used_areas
 
 
-def should_cast_campaign_phase_door(health, maximum_health, spells, mana):
+def should_cast_campaign_heal(health, maximum_health, spells, mana):
     return health * 2 <= maximum_health and any(
+        spell['index'] == 0 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
+
+
+def should_cast_campaign_phase_door(health, maximum_health, spells, mana):
+    return not should_cast_campaign_heal(health, maximum_health, spells, mana) and \
+        health * 2 <= maximum_health and any(
         spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
 
 
