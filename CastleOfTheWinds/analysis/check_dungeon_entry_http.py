@@ -2,7 +2,7 @@
 import json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport
+from campaign_route_rules import DIRECTIONS as directions, adjacent_actor_action, canonicalize_record_handles, floor_item_tiles, is_container_record, is_synchronous_healing_item, native_comparison_clock_matches, normalize_incidental_viewport, secret_door_search_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -658,45 +658,44 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
     path_doors=[]
     for action in route:
         dx,dy=directions[action-1];x+=dx;y+=dy
-        if (x,y) in doors and (x,y) not in searched:path_doors.append((x,y))
+        if (x,y) in doors and (x,y) not in path_doors:path_doors.append((x,y))
     for door in path_doors:
-        x,y=door
-        adjacent=[(xx,yy) for yy in range(max(0,y-1),min(height,y+2))
-            for xx in range(max(0,x-1),min(width,x+2)) if (xx,yy)!=door]
-        path=route_to(prefix,adjacent,width,height,allow_doors=True,allow_events=True)
-        if path is None:
-            if fight_route_blocker(prefix,adjacent,width,height,level):return True
-            continue
-        for action in path:
-            state=request(prefix+'/move',{'action':action})
-            attempted=True
-            if state['deathReason'] or state['area']!=level:return True
-        if starting_spell==5 and level>=18 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
-            state=cast_shield(prefix)
-            if state['deathReason'] or state['area']!=level:return False
-            print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
-            if level>=18 and state['health']*2<=state['maximumHealth']:
-                dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-                potion=next((item for item in state['bag'] if item['canUse'] and
-                    is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
-                if potion is not None:
-                    before_health=state['health']
-                    state=use_item_and_compare(prefix,potion['handle'])
-                    print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
-                    if state['deathReason']:
-                        print('EXPECTED OUTCOME (campaign incomplete): native/managed/public item-use parity; '+state['deathReason'])
-                        return False
-        opened=False
-        for _ in range(32):
+        shielded=False
+        for position in secret_door_search_positions(door,width,height):
+            if (door,position) in searched:continue
+            path=route_to(prefix,position,width,height,allow_doors=True,allow_events=True)
+            if path is None:
+                if fight_route_blocker(prefix,position,width,height,level):return True
+                continue
+            for action in path:
+                state=request(prefix+'/move',{'action':action})
+                attempted=True
+                if state['deathReason'] or state['area']!=level:return True
             if not clear_adjacent_actors(prefix,level):return True
-            state=request(prefix+'/move',{'action':42})
-            attempted=True
-            if state['deathReason']:return True
-            after=request(prefix+'/scene')['scene']
-            if after['cells'][y*width+x]['terrain']!=25:
-                opened=True;break
-        searched.add(door)
-        if opened:return True
+            if not shielded and starting_spell==5 and level>=18 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
+                state=cast_shield(prefix)
+                if state['deathReason'] or state['area']!=level:return False
+                shielded=True
+                print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
+                if state['health']*2<=state['maximumHealth']:
+                    dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+                    potion=next((item for item in state['bag'] if item['canUse'] and
+                        is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+                    if potion is not None:
+                        before_health=state['health']
+                        state=use_item_and_compare(prefix,potion['handle'])
+                        print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
+                        if state['deathReason']:
+                            print('EXPECTED OUTCOME (campaign incomplete): native/managed/public item-use parity; '+state['deathReason'])
+                            return False
+            x,y=door
+            for _ in range(32):
+                state=request(prefix+'/move',{'action':42})
+                attempted=True
+                if state['deathReason'] or state['area']!=level:return True
+                after=request(prefix+'/scene')['scene']
+                if after['cells'][y*width+x]['terrain']!=25:return True
+            searched.add((door,position))
     return attempted
 
 def approach_target(prefix,target,width,height,level):
