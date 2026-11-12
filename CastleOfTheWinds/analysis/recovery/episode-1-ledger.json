@@ -6413,7 +6413,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "287ce54d",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Clean-start managed floor construction pins the clock-derived generation seed input to FixedClock(1993-08-07 14:22:09 UTC); CheckCleanStartDungeonRoundTrip, CreateCleanStartFloorSession and managed clean-start-state use this provider. Native held-out construction accepts the same explicit seed and does not sample the wall clock. CheckCleanStartClockDeterminism supplies two distinct caller wall clocks but constructs both clean-start sessions with the pinned provider, then compares complete player data, map and item/object records. The frozen twelve-case run remains 12/12 prepared native states and 96/96 movement comparisons; one pre-population map has no walk-reachable down stair and was compared from the prepared state. It was not replayed during this correction. No actor RNG branch was drawn.",
         "2026-11-11 public differential harness correction: queued-movement comparisons now supply the existing deterministic 100-centisecond animation clock stream to both native and managed step drivers when callers omit it, preserving explicit caller streams. This resolves the native 15b8:0a38 animation-clock harness fault; no production behavior changed. An unseeded public HTTP route completed the Level3-to-Level6 traversal and cached return without a driver fault. The frozen clean-start reservation was not replayed; its recorded single post-fix result remains 12/12 states and 96/96 comparisons. Release build had 0 warnings/errors; managed all passed232 groups in201.472s; standalone native driver passed179 tests in202.283s with the consumed reservation skipped; aggregate all passed in437.216s under593.94s, including fresh-process disk save/load and clean published build. The campaign route reached Level6, not the Part One ending.",
@@ -6442,7 +6442,8 @@
         "2026-11-11 public campaign comparator clock mismatch: the default HTTP host on port5080 had no COTW_TEST_NOW while the differential side defaulted to 1993, so its first new-floor step reported managed/public data mismatch. On a host pinned to the same 1993 instant, the identical public route matched and traversed levels3-6 plus cached return. The public route harness now requires COTW_TEST_NOW and passes it unchanged to native and managed step drivers; a recovery-gate regression verifies it refuses before creating a game when the shared instant is absent. A separate current-time-pinned unseeded route died to a Skeleton on level3 with native/managed/public parity (6 RNG draws); stair BFS classified both down stairs unreachable. This is a valid death/unreachable-map outcome, not a gameplay mismatch.",
         "The explicit-clock guard exposed a second harness integration issue: check_public_save_restart started its public host with COTW_TEST_NOW but omitted the variable when launching check_dungeon_entry_http.py. Both host and route subprocess now share the same TEST_NOW constant. The focused fresh-process save/restart check passed after propagation: original Episode I save/load from disk preserved caches0-6, five inventory/equipment items, Shield expiry11, story flag byte0x08, progression and1920 scene cells; the Part One story save also loaded from disk and preserved flag1.",
         "Final shared-clock validation checkpoint at99f5799d: check_public_save_restart now supplies the identical TEST_NOW value to its host and route subprocess. `validate_recovery.py --suite all` passed42 recovery gates,3 effect checks, Release build0 warnings/errors, managed232 groups in204.428s, native181 tests in202.379s (one skip for the consumed reservation), fresh-process disk save/load, and clean published build in434.642s under593.94s. The frozen reservation was not rerun. Behavioral ledger remains Episode I 152 general,16 captured-only,16 stub,2 not-started; production admission baseline audit remains incomplete. Public campaign evidence reached level6 on the 1993 test clock and returned to cached level5, then died to Huge Ogre while inspecting items before parchment with5 matching RNG draws. At a separate current-time start, the route died to Skeleton on level3 with6 matching draws and0/2 reachable stairs. No Part One ending was reached.",
-        "2026-11-11 validation checkpoint at source 287ce54d: Release build passed with 0 warnings/errors; managed all passed 233 groups in 208.153s; standalone native driver passed 184 tests in 204.846s with the consumed reservation skipped; aggregate recovery all passed in 449.736s under 593.94s, including fresh-process disk saves and clean published build. The frozen 12-case reservation remains unchanged and was not replayed; its two existing post-fix executions each passed 12/12 states and 96/96 comparisons."
+        "2026-11-11 validation checkpoint at source 287ce54d: Release build passed with 0 warnings/errors; managed all passed 233 groups in 208.153s; standalone native driver passed 184 tests in 204.846s with the consumed reservation skipped; aggregate recovery all passed in 449.736s under 593.94s, including fresh-process disk saves and clean published build. The frozen 12-case reservation remains unchanged and was not replayed; its two existing post-fix executions each passed 12/12 states and 96/96 comparisons.",
+        "2026-11-12 harness gate checkpoint: verified the clean-start FixedClock pin and two historical post-fix reservation executions (attempts16/17, each12 prepared states and96 movement comparisons); no third reservation replay was made. A first current all-suite attempt exposed two defects in the in-progress church self-test setup (targets were placed in the backpack instead of player slots, and test funds ignored the starting wallet); only test setup was corrected. Final gates: Release build0 warnings/errors; managed all233 groups in203.412s; native driver185 tests in203.513s with the consumed reservation skipped; aggregate recovery all passed in438.461s under593.94s, including disk-based fresh-process save/load and clean published build. Reservation, production clean-start code, seeds and fixtures were unchanged."
       ],
       "notes": [
         "2026-11-10 aggregate gate at 01a4ef41: Release build 0 warnings/errors; managed all 232 groups/210.885s; native driver 176 tests/202.482s with the frozen reservation skipped; fresh-process disk saves and clean published build passed; aggregate 426.561s under the 593.94s budget. The current public item-pickup harness and documentation checks are included; campaign completion and final admission/runtime-fixture audit remain open.",
@@ -6756,7 +6757,7 @@
       "id": "e1-church-services",
       "nativeSegment": "1030",
       "nativeAddress": "0a38",
-      "routine": "CHURCHDLGPROC remaining service command IDs 0xd0 and 0xd7",
+      "routine": "CHURCHDLGPROC remaining service command0xd7",
       "entryPoints": [
         "1030:0a38 WM_COMMAND button IDs0xd0-0xd7"
       ],
@@ -6767,26 +6768,30 @@
       "dependencies": [
         "e1-opening-cabin-event",
         "e1-player-expiry",
-        "e1-timed-effect-record-validation"
+        "e1-timed-effect-record-validation",
+        "e1-spell-dispatch"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "Runtime/OpeningGameSession.cs",
         "Runtime/TimedDamageQueue.cs",
-        "Runtime/PlayerExpiryQueue.cs"
+        "Runtime/PlayerExpiryQueue.cs",
+        "evidence/ghidra/episode-1-equipment/10a8_01e0-FUN_10a8_01e0.c",
+        "evidence/ghidra/episode-1-starter-casting/10a8_136c-FUN_10a8_136c.c",
+        "evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz"
       ],
       "owningTests": [
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1030:0a38 command0xd0 Remove Curse: complete the native item-target dialog through 10a8:01e0/136c for identified cursed equipment, including target refusal, payment and item-flag changes.",
         "1030:0a38 command0xd7 drained-hit-point restoration: recover 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values before exposing the service."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Native services0xd0 and0xd7 remain omitted from the public service list until their targeted item flow and drained-hit-point callback are recovered. Services0xd1 and0xd2 now use the shared poison-queue and Rune-of-Return rules with native availability, prices, messages and RNG behavior."
+        "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog. Services0xd1/0xd2 use shared recovered rules.",
+        "Native command0xd7 remains omitted until 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values are recovered."
       ]
     },
     {
