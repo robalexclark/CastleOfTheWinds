@@ -352,9 +352,16 @@ def request(path,body=None,expected=200):
                     raise AssertionError('Native Neutralize Poison use left type-32 timed effects active.')
                 print('PUBLIC_POISON_CURE',player['deathReason'] or 'survived')
                 if player['deathReason']:return player
-        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
-                         spell['manaCost']<=player['mana']),None)
-        if phase_door is not None and player['health']*2<=player['maximumHealth']:
+        shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
+                     spell['manaCost']<=player['mana']),None)
+        if shield is not None and not has_timed_effect(dev_state,3):
+            player=cast_shield('/api/games/'+game_id)
+            print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
+            if player['deathReason']:return player
+            dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)
+        if phase_door is not None and player['health']*2<=player['maximumHealth'] and \
+                (phase_door['manaCost']<=player['mana'] or player['health']*4<=player['maximumHealth']):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
