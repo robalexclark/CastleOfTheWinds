@@ -296,7 +296,7 @@ def step(request):
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
-            if mode != 2 or not 1 <= page < 16:
+            if mode not in (1, 2) or not 1 <= page < 16:
                 raise ValueError(f'Unsupported native story presentation mode/page: {mode}/{page}')
             story_pages.append(dict(mode=mode, page=page, parent=parent))
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
@@ -538,12 +538,12 @@ def step(request):
             raise ValueError('Player search input must use action 42')
         env['call'](8, 0x4a4, [42])
     elif operation == 'health-rest':
-        if request['input'] != {}:
-            raise ValueError('Health rest takes no input fields')
-        env['call'](8, 0x0f62, [])
+        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
+            raise ValueError('Health rest takes only optional pinned clock fields')
+        env['call'](8, 0x0f62, [], instruction_budget=100_000_000)
     elif operation == 'mana-rest':
-        if request['input'] != {}:
-            raise ValueError('Mana rest takes no input fields')
+        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
+            raise ValueError('Mana rest takes only optional pinned clock fields')
         env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
     elif operation == 'item-use':
         handle = request['input'].get('handle')

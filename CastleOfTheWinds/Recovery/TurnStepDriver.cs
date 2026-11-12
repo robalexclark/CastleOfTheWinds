@@ -168,8 +168,15 @@ internal static class TurnStepDriver
             }
             if (operation == "mana-rest")
             {
-                if (input.EnumerateObject().Any()) throw new ArgumentException("Mana rest takes no input fields.");
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime")))
+                    throw new ArgumentException("Mana rest takes only optional pinned clock fields.");
+                var sessionClock = input.TryGetProperty("localDateTime", out var restDateTime)
+                    ? DateTimeOffset.Parse(restDateTime.GetString()!) : (DateTimeOffset?)null;
+                TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var restSamples)
+                    ? new SampledAnimationClock(restSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
+                    : new MissingAnimationClock();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null,
+                    handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.MovePlayerInput(80);
                 var restRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -213,6 +220,7 @@ internal static class TurnStepDriver
                         queueMessages.Insert(0, queueSnapshot.Message[..^suffix.Length]);
                     else queueMessages.Add(queueSnapshot.Message);
                 }
+                if (queueSnapshot.Story is { Id: > 15 } messageBox) queueMessages.Insert(0, messageBox.Text);
                 var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
@@ -263,7 +271,8 @@ internal static class TurnStepDriver
                 }
                 else if (operation == "health-rest")
                 {
-                    if (input.EnumerateObject().Any()) throw new ArgumentException("Health rest takes no input fields.");
+                    if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime")))
+                        throw new ArgumentException("Health rest takes only optional pinned clock fields.");
                     levels.RestUntilHealed();
                 }
                 else if (operation == "creature-effect-cleanup")

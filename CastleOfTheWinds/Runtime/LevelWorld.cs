@@ -450,8 +450,9 @@ internal sealed class LevelWorld
         }
         if (kind == 4 && ItemStore.Read32(items.Record(World.Player.InventoryHandle), 0x14) == 0) return false;
         if (kind != 3 || Word(0x492e) != 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0) return true;
-        uint random = ItemStore.Read32(Data, 0x4eb2);
-        return TryTrapDestination(destination, ref random, out _);
+        for (int offset = 0; offset < World.Height * 192; offset += 3)
+            if (Data[0xce2 + offset] is 1 or 2) return true;
+        return false;
     }
     internal void RequirePlayerTrapDestination(byte index, MapPosition destination)
     {
