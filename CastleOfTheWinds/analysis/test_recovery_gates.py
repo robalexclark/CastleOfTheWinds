@@ -443,11 +443,26 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(attack,close)
         self.assertLess(close,retry)
 
+    def test_campaign_adjacent_attack_burst_yields_to_emergency_recovery_at_half_health(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        attack=source.index("result=http_request(path,{'action':attack},expected)")
+        yield_to_recovery=source.index("if player['health']*2<=player['maximumHealth']:return player",attack)
+        self.assertLess(attack,yield_to_recovery)
+        self.assertLess(yield_to_recovery,source.index("else:raise AssertionError('Sixteen adjacent attacks",attack))
+
     def test_campaign_retreat_uses_an_up_stair_under_the_player_before_routing_around_actors(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         retreat=source.split('def retreat_to_town',1)[1].split('\ndef ',1)[0]
+        self.assertIn('state=collect_floor_healing(prefix,state,level)',retreat)
         self.assertIn("if here['terrain']==18:",retreat)
         self.assertIn("request(prefix+'/move',{'action':9})",retreat)
+
+    def test_campaign_uses_carried_healing_items_at_half_health_even_near_actors(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        phase_door=',1)[0]
+        self.assertIn('is_synchronous_healing_item',healing)
+        self.assertIn('use_item_and_compare',healing)
+        self.assertNotIn('actor_within',healing)
 
     def test_campaign_checkpoint_only_replaces_a_shallower_floor(self):
         self.assertTrue(should_checkpoint_floor(18, 17))

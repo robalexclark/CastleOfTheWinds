@@ -367,7 +367,7 @@ def request(path,body=None,expected=200,allow_close_combat=False):
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
             if player['deathReason']:return player
             dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-        if player['area']>=3 and player['health']*2<=player['maximumHealth'] and not actor_within('/api/games/'+game_id,player,4):
+        if player['area']>=3 and player['health']*2<=player['maximumHealth']:
             potion=next((item for item in player['bag'] if item['canUse'] and
                          is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if potion is not None:
@@ -494,6 +494,7 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                     player=result
                     break
                 player=result
+                if player['health']*2<=player['maximumHealth']:return player
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(path,body,expected)
@@ -1208,7 +1209,10 @@ def return_to_town_from_area2(prefix):
 
 def retreat_to_town(prefix,state):
     while state['area']>2:
-        level=state['area'];scene=request(prefix+'/scene')['scene']
+        level=state['area']
+        state=collect_floor_healing(prefix,state,level)
+        if state['deathReason']:return state
+        scene=request(prefix+'/scene')['scene']
         if any(cell['terrain']==18 for cell in scene['cells']):
             here=scene['cells'][state['y']*scene['width']+state['x']]
             if here['terrain']==18:
