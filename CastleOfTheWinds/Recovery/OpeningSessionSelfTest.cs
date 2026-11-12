@@ -96,7 +96,7 @@ public static class OpeningSessionSelfTest
         for (int i = 0; i < 4; i++) session.MovePlayerInput(5);
         Require(session.Snapshot() is { Area: 0, X: 13, Y: 21 }, "The opening cabin event test did not reach the native event approach.");
         var opened = session.MovePlayerInput(5);
-        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 11 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500) &&
+        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 12 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500) &&
                 opened.Church.Services.Single(service => service.Id == 0xd0) is { Enabled: true, Price: 2500 } &&
                 opened.Church.Services.Single(service => service.Id == 0xd1) is { Enabled: false, Price: 1800 } &&
                 opened.Church.Services.Single(service => service.Id == 0xd2) is { Enabled: true, Price: 1000 },
@@ -111,6 +111,48 @@ public static class OpeningSessionSelfTest
         Require(session.Snapshot().Wallet == walletWithoutPoison,
             "A disabled poison service changed the player's funds.");
         Require(session.CloseChurch().Church is null, "The temple dialog did not close through its native exit action.");
+
+        foreach (ushort drain in new ushort[] { 1, 3, 0x7fff, 0x8000, 0x8001, 0xffff })
+        {
+            var drained = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+            ItemStore.Put32(drained.Data, 0x4c62, 5000);
+            for (int i = 0; i < 4; i++) drained.MovePlayerInput(5);
+            drained.MovePlayerInput(5);
+            ItemStore.Put(drained.Data, 0x4cfc, 0x7ff0); ItemStore.Put(drained.Data, 0x4cfe, 0x8000);
+            ItemStore.Put(drained.Data, 0x4d2a, drain);
+            var drainedDialog = drained.Snapshot();
+            Require(drainedDialog.Church?.Services.Length == 12 &&
+                    drainedDialog.Church.Services.Single(service => service.Id == 0xd7) is { Enabled: true, Price: 3000 },
+                $"The temple did not enable drained-hit-point restoration for DS:4d2a={drain:x4}.");
+            ushort delta = unchecked((ushort)-drain);
+            ushort expectedHealth = unchecked((ushort)(0x7ff0 + delta)), expectedMaximum = unchecked((ushort)(0x8000 + delta));
+            uint drainedClock = drainedDialog.Clock, drainedRandom = ItemStore.Read32(drained.Data, 0x4eb2);
+            var restoredHealth = drained.UseChurchService(0xd7);
+            Require(restoredHealth.Health == unchecked((short)expectedHealth) && restoredHealth.MaximumHealth == unchecked((short)expectedMaximum) &&
+                    ItemStore.Word(drained.Data, 0x4d2a) == 0 &&
+                    restoredHealth.Wallet + restoredHealth.Bank == drainedDialog.Wallet + drainedDialog.Bank - 3000 && restoredHealth.Clock == drainedClock &&
+                    ItemStore.Read32(drained.Data, 0x4eb2) == drainedRandom && restoredHealth.Message == "" &&
+                    restoredHealth.Church?.Services.Single(service => service.Id == 0xd7).Enabled == false,
+                $"The temple's type10 restoration differed at DS:4d2a={drain:x4}: hp={restoredHealth.Health}/{restoredHealth.MaximumHealth}, expected={unchecked((short)expectedHealth)}/{unchecked((short)expectedMaximum)}.");
+            try { drained.UseChurchService(0xd7); throw new InvalidDataException("The temple charged for hit-point restoration when no drain remained."); }
+            catch (ArgumentException) { }
+            Require(drained.Snapshot().Wallet + drained.Snapshot().Bank == restoredHealth.Wallet + restoredHealth.Bank,
+                "Unavailable drained-hit-point restoration changed the player's funds.");
+            Require(drained.CloseChurch().Church is null, "The drained-hit-point service did not leave the temple open for exit.");
+        }
+
+        var unaffordable = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        for (int i = 0; i < 4; i++) unaffordable.MovePlayerInput(5);
+        unaffordable.MovePlayerInput(5);
+        ItemStore.Put(unaffordable.Data, 0x4d2a, unchecked((ushort)-3));
+        var unaffordableDialog = unaffordable.Snapshot();
+        byte[] unaffordableBefore = unaffordable.Data.ToArray();
+        var refusedRestoration = unaffordable.UseChurchService(0xd7);
+        Require(refusedRestoration.Message == OriginalTextRecovery.Read(image, 599) &&
+                unaffordable.Data.SequenceEqual(unaffordableBefore) &&
+                refusedRestoration.Wallet + refusedRestoration.Bank == unaffordableDialog.Wallet + unaffordableDialog.Bank,
+            "Insufficient funds partially applied drained-hit-point restoration.");
+        unaffordable.CloseChurch();
 
         var poison = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
         var poisonItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(poison)!;

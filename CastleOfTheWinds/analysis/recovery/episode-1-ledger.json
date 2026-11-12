@@ -6760,19 +6760,17 @@
       "id": "e1-church-services",
       "nativeSegment": "1030",
       "nativeAddress": "0a38",
-      "routine": "CHURCHDLGPROC remaining service command0xd7",
+      "routine": "CHURCHDLGPROC service commands0xd0-0xd7",
       "entryPoints": [
         "1030:0a38 WM_COMMAND button IDs0xd0-0xd7"
       ],
       "callers": [
         "1088:059c DialogBox resource0x0136"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-opening-cabin-event",
-        "e1-player-expiry",
-        "e1-timed-effect-record-validation",
-        "e1-spell-dispatch"
+        "e1-player-expiry"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
@@ -6780,22 +6778,22 @@
         "Runtime/OpeningGameSession.cs",
         "Runtime/TimedDamageQueue.cs",
         "Runtime/PlayerExpiryQueue.cs",
+        "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-equipment/10a8_01e0-FUN_10a8_01e0.c",
         "evidence/ghidra/episode-1-starter-casting/10a8_136c-FUN_10a8_136c.c",
         "evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz"
       ],
       "owningTests": [
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1030:0a38 command0xd7 drained-hit-point restoration: recover 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values before exposing the service."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog. Services0xd1/0xd2 use shared recovered rules.",
-        "Native command0xd7 remains omitted until 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values are recovered.",
-        "2026-11-12 implementation checkpoint: command0xd0 Remove Curse is implemented through shared LevelWorld.ApplyRemoveCurseTarget and the church target selector. Tests cover payment before selection, carried-item enumeration, invalid-handle refusal, cancellation/no-op behavior, curse-mask update, insufficient funds, unchanged clock/RNG, and HTTP/browser target/cancel routing. command0xd7 remains the named missing operation; dispatch entry remains stub."
+        "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog.",
+        "Services0xd1/0xd2 use shared poison-queue and Rune of Return rules; commands0xd3-0xd6 restore signed player-attribute modifiers.",
+        "Native command0xd7 is enabled when DS:4d2a is nonzero, costs3000, and calls 1080:070a mode0/type10 with flags5 and the 16-bit negation of DS:4d2a. Shared type10 application changes current and maximum health and adds the signed delta to DS:4d2a without time, RNG or message effects. Public church tests cover six signed drain values, disabled-after-use, no-drain refusal, insufficient funds and unchanged clock/RNG; the direct native/managed callback test covers both modes, flags and signed-word boundaries."
       ]
     },
     {

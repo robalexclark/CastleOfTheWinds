@@ -1310,6 +1310,7 @@ public sealed class OpeningGameSession
                 int attribute = id is >= 0xd3 and <= 0xd6 ? id - 0xd3 : -1;
                 bool healing = id is >= 0xcc and <= 0xcf;
                 bool neutralizePoison = id == 0xd1;
+                bool restoreDrainedHealth = id == 0xd7;
                 bool slowPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
                 bool fastPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
                 (ushort Minimum, ushort Percent, uint Price) service = id switch
@@ -1319,10 +1320,13 @@ public sealed class OpeningGameSession
                     0xd0 => (0, 0, 2500),
                     0xd1 => (0, 0, 1800), 0xd2 => (0, 0, 1000),
                     >= 0xd3 and <= 0xd6 => (0, 0, 3000),
+                    0xd7 => (0, 0, 3000),
                     _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
                 };
                 if (neutralizePoison && !slowPoison && !fastPoison)
                     throw new ArgumentException("Neutralize Poison is unavailable without poison.");
+                if (restoreDrainedHealth && Word(0x4d2a) == 0)
+                    throw new ArgumentException("Drained hit-point restoration is unavailable without a drain.");
                 if (id == 0xd2) PlayerExpiryQueue.RequireSupported(Data.ToArray(), items);
                 if (healing && Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
                 if (attribute >= 0 && unchecked((sbyte)Data[0x4cf0 + attribute]) >= 0 &&
@@ -1357,6 +1361,11 @@ public sealed class OpeningGameSession
                     string message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
                     ItemStore.Put32(Data, 0x4eb2, random);
                     return SnapshotCore(message);
+                }
+                if (restoreDrainedHealth)
+                {
+                    PlayerExpiryQueue.ApplyHealthEffect(world.Player.Data, unchecked((ushort)-Word(0x4d2a)), 5);
+                    return SnapshotCore("");
                 }
                 ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
                 ItemStore.Put(world.Player.Data, 0x4cfc, health);
@@ -1752,7 +1761,8 @@ public sealed class OpeningGameSession
             new(0xd2, "Rune of Return", 1000),
             .. Enumerable.Range(0, 4).Select(attribute => new ChurchServiceView((ushort)(0xd3 + attribute),
                 "Restore " + OriginalTextRecovery.Read(image, (ushort)(0x191 + attribute)), 3000,
-                unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0))
+                unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0)),
+            new(0xd7, "Restore Drained Hit Points", 3000, Word(0x4d2a) != 0)
         ] : [];
         ItemView[] churchCurseTargets = churchCurseSelectionOpen
             ? Enumerable.Range(0, 15).Select(items.PlayerSlot).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray()

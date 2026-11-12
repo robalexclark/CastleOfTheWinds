@@ -2891,6 +2891,30 @@ class TurnDriverTest(unittest.TestCase):
                                            arg0=attribute_flags, arg1=0x9876)))
                             self.assertEqual(native['nativeEffectDispatches'], [effect_type])
 
+    def test_health_effect_callback_modes_match_native(self):
+        initial = (0x7ff0, 0x8000, 0xfff0)
+        for mode in (0, 1):
+            for flags in (0, 1, 4, 5, 0xffff):
+                for parameter in (0, 1, 0x7fff, 0x8000, 0xffff):
+                    with self.subTest(mode=mode, flags=flags, parameter=parameter):
+                        state = dict(self.traces[0]['before'])
+                        data = bytearray.fromhex(state['data'])
+                        for offset, value in zip((0x4cfc, 0x4cfe, 0x4d2a), initial):
+                            struct.pack_into('<H', data, offset, value)
+                        state['data'] = data.hex()
+                        native, managed = self.compare(dict(operation='health-effect', state=state,
+                            input=dict(mode=mode, flags=flags, parameter=parameter)))
+                        actual = bytes.fromhex(native['state']['data'])
+                        delta = (parameter if parameter < 0x8000 else parameter - 0x10000)
+                        if mode: delta = -delta
+                        expected = (initial[0] + delta, initial[1] + delta if flags & 1 else initial[1],
+                                    initial[2] + delta if flags & 4 else initial[2])
+                        self.assertEqual(tuple(struct.unpack_from('<H', actual, offset)[0]
+                                               for offset in (0x4cfc, 0x4cfe, 0x4d2a)),
+                                         tuple(value & 0xffff for value in expected))
+                        self.assertEqual(native['randomDraws'], [])
+                        self.assertEqual(native['messages'], [])
+
     def test_reserved_equipment_effect_dispatch_1_to_7_matches_native(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-1-7-held-out-reservation.json').read_text())
         self.assertIn(reservation['status'], ('reserved-not-run', 'validated'))

@@ -53,6 +53,13 @@ internal static class PlayerExpiryQueue
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
     internal static void ApplyCombatCallback(byte[] data, ushort type, bool remove) => CombatBonusRules.Apply(data, type, remove);
+    internal static void ApplyHealthEffect(byte[] data, ushort parameter, ushort flags)
+    {
+        short delta = unchecked((short)parameter);
+        ItemStore.Put(data, 0x4cfc, unchecked((ushort)(ItemStore.Word(data, 0x4cfc) + delta)));
+        if ((flags & 1) != 0) ItemStore.Put(data, 0x4cfe, unchecked((ushort)(ItemStore.Word(data, 0x4cfe) + delta)));
+        if ((flags & 4) != 0) ItemStore.Put(data, 0x4d2a, unchecked((ushort)(ItemStore.Word(data, 0x4d2a) + delta)));
+    }
     internal static int CountShields(byte[] data, ItemStore items)
     {
         return CountShields(data, items, 0x4e1e, 0x4ce6);
@@ -238,10 +245,7 @@ internal static class PlayerExpiryQueue
                     unchecked((short)effect.Parameter), effect.Arg0, items));
             else if (effect.Type == 10)
             {
-                short delta = unchecked((short)effect.Parameter);
-                ItemStore.Put(data, 0x4cfc, unchecked((ushort)(ItemStore.Word(data, 0x4cfc) + delta)));
-                if ((effect.Arg0 & 1) != 0) ItemStore.Put(data, 0x4cfe, unchecked((ushort)(ItemStore.Word(data, 0x4cfe) + delta)));
-                if ((effect.Arg0 & 4) != 0) ItemStore.Put(data, 0x4d2a, unchecked((ushort)(ItemStore.Word(data, 0x4d2a) + delta)));
+                ApplyHealthEffect(data, effect.Parameter, effect.Arg0);
             }
             else if (effect.Type == 11)
                 ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + effect.Parameter)));

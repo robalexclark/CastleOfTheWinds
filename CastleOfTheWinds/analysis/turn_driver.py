@@ -618,6 +618,13 @@ def step(request):
         cpu.mem_write(0xd0000 + actor_pointer, bytes(raw))
         descriptor_pointer = actor_pointer + 34 + descriptor_index * 4
         env['call'](19, 0x2044, [int(charge), descriptor_pointer, actor_pointer])
+    elif operation == 'health-effect':
+        inputs = request['input']
+        mode, flags, parameter = (inputs.get(name) for name in ('mode', 'flags', 'parameter'))
+        if (type(mode) is not int or mode not in (0, 1) or
+                any(type(value) is not int or not 0 <= value <= 65535 for value in (flags, parameter))):
+            raise ValueError('Invalid health-effect callback input')
+        env['call'](17, 0x070a, [0, mode, flags, 0, parameter, 10])
     elif operation == 'equipment-weight-effect':
         inputs = request['input']
         if not isinstance(inputs.get('subtract'), bool):
@@ -664,7 +671,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

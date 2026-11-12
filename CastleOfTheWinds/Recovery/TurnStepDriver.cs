@@ -120,6 +120,15 @@ internal static class TurnStepDriver
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
             }
+            if (operation == "health-effect")
+            {
+                ushort mode = input.GetProperty("mode").GetUInt16();
+                ushort flags = input.GetProperty("flags").GetUInt16();
+                ushort parameter = input.GetProperty("parameter").GetUInt16();
+                if (mode > 1) throw new ArgumentOutOfRangeException(nameof(mode));
+                PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
+                return Result(data, records, next, 0, [], draws, evidenceReads);
+            }
             if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
