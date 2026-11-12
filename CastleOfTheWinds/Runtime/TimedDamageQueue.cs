@@ -1,5 +1,6 @@
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Recovery;
+using System.Buffers.Binary;
 
 namespace CastleOfTheWinds.Runtime;
 
@@ -11,6 +12,19 @@ internal static class TimedDamageQueue
     internal const ushort Damage32 = 32;
 
     internal static bool IsEmpty(byte[] data, ushort pointer) => ItemStore.Word(data, pointer) == 0;
+
+    internal static bool ContainsType(ReadOnlySpan<byte> data, ItemStore items, ushort pointer, ushort type)
+    {
+        ushort handle = BinaryPrimitives.ReadUInt16LittleEndian(data[pointer..]);
+        if (handle == 0) return false;
+        if (!items.Records.ContainsKey(handle)) throw new NotSupportedException("This timed effect list is outside the recovered item store."); // recovery-guard: e1-timed-effect-record-validation
+        byte[] record = items.Record(handle); int count = ItemStore.Word(record, 0), capacity = ItemStore.Word(record, 2);
+        if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
+            throw new InvalidDataException("Truncated timed effect record.");
+        for (int index = 0; index < count; index++)
+            if (ItemStore.Word(record, TimedEffectRules.HeaderBytes + index * TimedEffectRules.EntryBytes + 2) == type) return true;
+        return false;
+    }
 
     // Native1080:070a case0x78 repeatedly removes type32 entries from both timed-effect lists.
     internal static bool RemoveType(byte[] data, ItemStore items, ushort pointer, ushort type)

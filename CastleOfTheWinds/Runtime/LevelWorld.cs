@@ -955,7 +955,7 @@ internal sealed class LevelWorld
         => PlayerExpiryQueue.ApplyResistanceSpell(Data, items, image, index, duration);
     internal void NeutralizePoison()
     {
-        TimedDamageQueue.RequireSupported(Data, items);
+        // Native1080:04ec searches by type and preserves every other timed record.
         TimedDamageQueue.RemoveType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
         TimedDamageQueue.RemoveType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
     }

@@ -95,13 +95,55 @@ public static class OpeningSessionSelfTest
         for (int i = 0; i < 4; i++) session.MovePlayerInput(5);
         Require(session.Snapshot() is { Area: 0, X: 13, Y: 21 }, "The opening cabin event test did not reach the native event approach.");
         var opened = session.MovePlayerInput(5);
-        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 8 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500),
+        Require(opened.Church is { Name: "Temple of Odin", Services.Length: 10 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500) &&
+                opened.Church.Services.Single(service => service.Id == 0xd1) is { Enabled: false, Price: 1800 } &&
+                opened.Church.Services.Single(service => service.Id == 0xd2) is { Enabled: true, Price: 1000 },
             "The native temple dialog did not expose its recovered healing choices.");
         ushort beforeHealth = unchecked((ushort)opened.Health); uint beforeWallet = opened.Wallet;
         var healed = session.UseChurchService(0xcc);
         Require(healed.Church is not null && healed.Health > beforeHealth && healed.Wallet == beforeWallet - 500,
             "The temple's minor-wounds service did not charge and heal while keeping the native dialog open.");
+        uint walletWithoutPoison = healed.Wallet;
+        try { session.UseChurchService(0xd1); throw new InvalidDataException("The disabled poison service accepted an unpoisoned character."); }
+        catch (ArgumentException) { }
+        Require(session.Snapshot().Wallet == walletWithoutPoison,
+            "A disabled poison service changed the player's funds.");
         Require(session.CloseChurch().Church is null, "The temple dialog did not close through its native exit action.");
+
+        var poison = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        var poisonItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(poison)!;
+        byte[] poisonData = poison.Data.ToArray();
+        TimedDamageQueue.Insert(poisonData, poisonItems, TimedDamageQueue.SlowPointer, new(8, TimedDamageQueue.Damage32, 1, 2, 3));
+        TimedDamageQueue.Insert(poisonData, poisonItems, TimedDamageQueue.SlowPointer, new(5, 0x90, 0, 0, 0));
+        TimedDamageQueue.Insert(poisonData, poisonItems, TimedDamageQueue.FastPointer, new(3, TimedDamageQueue.Damage32, 4, 5, 6));
+        poisonData.CopyTo(poison.Data);
+        ItemStore.Put32(poison.Data, 0x4c62, 5000);
+        for (int i = 0; i < 4; i++) poison.MovePlayerInput(5);
+        var poisonDialog = poison.MovePlayerInput(5);
+        Require(poisonDialog.Church?.Services.Single(service => service.Id == 0xd1).Enabled == true,
+            "Native poison-list records did not enable Neutralize Poison.");
+        ushort slowHandle = ItemStore.Word(poison.Data, TimedDamageQueue.SlowPointer);
+        var poisonResult = poison.UseChurchService(0xd1);
+        Require(poisonResult.Message == OriginalTextRecovery.Read(image, 900) && poisonResult.Wallet + poisonResult.Bank == 4700 &&
+                TimedDamageQueue.ContainsType(poison.Data, poisonItems, TimedDamageQueue.SlowPointer, 0x90) &&
+                !TimedDamageQueue.ContainsType(poison.Data, poisonItems, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32) &&
+                ItemStore.Word(poison.Data, TimedDamageQueue.SlowPointer) == slowHandle &&
+                ItemStore.Word(poison.Data, TimedDamageQueue.FastPointer) == 0 && poisonResult.Church?.Services.Single(service => service.Id == 0xd1).Enabled == false,
+            "Neutralize Poison did not charge, clear both poison queues, preserve other effects and disable after success.");
+
+        var rune = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        for (int i = 0; i < 4; i++) rune.MovePlayerInput(5);
+        var runeDialog = rune.MovePlayerInput(5);
+        uint randomBeforeRune = ItemStore.Read32(rune.Data, 0x4eb2);
+        var expectedRuneRoll = OriginalRandomRules.Next(randomBeforeRune, 2);
+        var runeResult = rune.UseChurchService(0xd2);
+        var runeEffect = new TimedEffect(ItemStore.Word(rune.Data, 0x4e1e), ItemStore.Word(rune.Data, 0x4e20),
+            ItemStore.Word(rune.Data, 0x4e22), ItemStore.Word(rune.Data, 0x4e24), ItemStore.Word(rune.Data, 0x4e26));
+        Require(runeDialog.Church?.Services.Single(service => service.Id == 0xd2).Enabled == true &&
+                runeResult.Message == OriginalTextRecovery.Read(image, 0x2b3) && runeResult.Wallet == 500 &&
+                ItemStore.Read32(rune.Data, 0x4eb2) == expectedRuneRoll.State && ItemStore.Word(rune.Data, 0x508) == 1 &&
+                runeEffect == new TimedEffect((ushort)(expectedRuneRoll.Value + 1), 127, 0, 0, 0),
+            "Rune of Return service did not charge, consume the native RNG roll, set its flag and insert the native effect.");
 
         var restoration = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
         byte[] damaged = restoration.Data.ToArray();

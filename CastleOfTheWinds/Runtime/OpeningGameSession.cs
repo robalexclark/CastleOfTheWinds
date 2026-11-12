@@ -1304,14 +1304,22 @@ public sealed class OpeningGameSession
             {
                 if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
                 int attribute = id is >= 0xd3 and <= 0xd6 ? id - 0xd3 : -1;
+                bool healing = id is >= 0xcc and <= 0xcf;
+                bool neutralizePoison = id == 0xd1;
+                bool slowPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
+                bool fastPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
                 (ushort Minimum, ushort Percent, uint Price) service = id switch
                 {
                     0xcc => (8, 20, 500), 0xcd => (16, 40, 900),
                     0xce => (24, 60, 1400), 0xcf => (32, 100, 2500),
+                    0xd1 => (0, 0, 1800), 0xd2 => (0, 0, 1000),
                     >= 0xd3 and <= 0xd6 => (0, 0, 3000),
                     _ => throw new NotSupportedException("This temple service needs additional integration.") // recovery-guard: e1-church-services
                 };
-                if (attribute < 0 && Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
+                if (neutralizePoison && !slowPoison && !fastPoison)
+                    throw new ArgumentException("Neutralize Poison is unavailable without poison.");
+                if (id == 0xd2) PlayerExpiryQueue.RequireSupported(Data.ToArray(), items);
+                if (healing && Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
                 if (attribute >= 0 && unchecked((sbyte)Data[0x4cf0 + attribute]) >= 0 &&
                     unchecked((sbyte)Data[0x4cf4 + attribute]) >= 0)
                     throw new ArgumentException("Attribute restoration is unavailable.");
@@ -1327,6 +1335,18 @@ public sealed class OpeningGameSession
                     if (modifier4 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier4, flags: 4, items: items));
                     if (modifier2 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier2, flags: 2, items: items));
                     return SnapshotCore(string.Join("\r\n", messages));
+                }
+                if (neutralizePoison)
+                {
+                    levels.NeutralizePoison();
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 900));
+                }
+                if (id == 0xd2)
+                {
+                    uint random = ItemStore.Read32(Data, 0x4eb2);
+                    string message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
+                    ItemStore.Put32(Data, 0x4eb2, random);
+                    return SnapshotCore(message);
                 }
                 ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
                 ItemStore.Put(world.Player.Data, 0x4cfc, health);
@@ -1700,6 +1720,10 @@ public sealed class OpeningGameSession
             new(0xcd, "Heal Medium Wounds", 900, Word(0x4cfc) < Word(0x4cfe)),
             new(0xce, "Heal Major Wounds", 1400, Word(0x4cfc) < Word(0x4cfe)),
             new(0xcf, "Heal", 2500, Word(0x4cfc) < Word(0x4cfe)),
+            new(0xd1, "Neutralize Poison", 1800,
+                TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32) ||
+                TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32)),
+            new(0xd2, "Rune of Return", 1000),
             .. Enumerable.Range(0, 4).Select(attribute => new ChurchServiceView((ushort)(0xd3 + attribute),
                 "Restore " + OriginalTextRecovery.Read(image, (ushort)(0x191 + attribute)), 3000,
                 unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0))

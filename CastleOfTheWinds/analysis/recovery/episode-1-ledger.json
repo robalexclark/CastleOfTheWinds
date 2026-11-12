@@ -6756,7 +6756,7 @@
       "id": "e1-church-services",
       "nativeSegment": "1030",
       "nativeAddress": "0a38",
-      "routine": "CHURCHDLGPROC remaining service command IDs 0xd0-0xd2 and 0xd7",
+      "routine": "CHURCHDLGPROC remaining service command IDs 0xd0 and 0xd7",
       "entryPoints": [
         "1030:0a38 WM_COMMAND button IDs0xd0-0xd7"
       ],
@@ -6766,22 +6766,27 @@
       "status": "stub",
       "dependencies": [
         "e1-opening-cabin-event",
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-timed-effect-record-validation"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
-        "Runtime/OpeningGameSession.cs"
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "Runtime/OpeningGameSession.cs",
+        "Runtime/TimedDamageQueue.cs",
+        "Runtime/PlayerExpiryQueue.cs"
       ],
       "owningTests": [
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "1030:0a38 commands0xd0-0xd2 and0xd7: remove-curse, neutralize-poison, Rune-of-Return placement and drained-hit-point restoration; recover each 1080:070a/10a8 callback, payment behavior and message/action-cost effects before exposing the controls."
+        "1030:0a38 command0xd0 Remove Curse: complete the native item-target dialog through 10a8:01e0/136c for identified cursed equipment, including target refusal, payment and item-flag changes.",
+        "1030:0a38 command0xd7 drained-hit-point restoration: recover 1080:070a type10 argument semantics, DS:4d2a availability and exact HP/max-HP/message effects across valid values before exposing the service."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Native services0xd0-0xd2 and0xd7 remain omitted from the public service list and guarded by button ID until their effects are recovered."
+        "Native services0xd0 and0xd7 remain omitted from the public service list until their targeted item flow and drained-hit-point callback are recovered. Services0xd1 and0xd2 now use the shared poison-queue and Rune-of-Return rules with native availability, prices, messages and RNG behavior."
       ]
     },
     {
