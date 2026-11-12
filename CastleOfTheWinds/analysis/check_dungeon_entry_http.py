@@ -58,6 +58,7 @@ def cast_shield(prefix):
     else:raise AssertionError('Shield animation did not finish through the public endpoint')
     if state['deathReason'] or state['casting'] is not None or 'You feel protected!' not in state['message']:
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
+    checkpoint_floor(state,prefix.split('/')[-1])
     return state
 
 def shield_for_public_floor(prefix,state,level):
@@ -139,6 +140,7 @@ def use_item_and_compare(prefix,handle):
     if result['deathReason']:death_comparisons.append(comparison)
     print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
           result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'])
+    if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None):
@@ -276,6 +278,7 @@ def rest_for_health(prefix):
         print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
     print('PUBLIC_HEALTH_REST',before_health,'->',result['health'],'/',result['maximumHealth'],
           'native/managed/public',comparison['status'],'RNG',comparison['randomDraws'])
+    if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
 def rest_for_mana(prefix):
@@ -292,6 +295,7 @@ def rest_for_mana(prefix):
     print('PUBLIC_MANA_REST',int.from_bytes(bytes.fromhex(before['data'])[0x4d00:0x4d02],'little'),
           '->',result['mana'],'/',result['maximumMana'],'native/managed/public',comparison['status'],
           'RNG',comparison['randomDraws'],'death',result['deathReason'])
+    if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
 def request(path,body=None,expected=200):
@@ -458,7 +462,8 @@ def request(path,body=None,expected=200):
         comparison=compare_public_step(operation,compare_input,pre_state,expected_state=record['publicAfterStep'])
         death_comparisons.append(comparison)
         print('PUBLIC_DEATH_CLASSIFICATION',json.dumps(comparison,separators=(',',':')))
-    if isinstance(result,dict) and result.get('area') is not None and not result.get('deathReason'):
+    if isinstance(result,dict) and result.get('area') is not None and not result.get('deathReason') and \
+            not path.endswith('/spells/frame'):
         checkpoint_floor(result, path.split('/')[3])
     return result
 
@@ -764,6 +769,7 @@ def cast_phase_door(prefix):
                 if state['deathReason']:death_comparisons.append(comparison)
                 print('PUBLIC_PHASE_DOOR_SCHEDULER',state['deathReason'] or 'survived',
                       comparison['status'],'RNG',comparison['randomDraws'])
+            if not state.get('deathReason'):checkpoint_floor(state,prefix.split('/')[-1])
             return state
         sequence=state['casting']['sequence']
     raise AssertionError('Phase Door animation did not complete through the public endpoint')

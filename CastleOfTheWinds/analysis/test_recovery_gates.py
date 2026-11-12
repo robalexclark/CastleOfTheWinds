@@ -378,6 +378,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("fight_adjacent_first='1'",acceptance)
         self.assertIn('both adjacent-attack tactics',acceptance)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
+        self.assertIn("not path.endswith('/spells/frame')",route)
 
     def test_deepest_floor_checkpoint_tracks_live_position_and_character_progress(self):
         state={'x':3,'y':4,'level':2,'health':11,'maximumHealth':18,'mana':2,'wallet':50,
