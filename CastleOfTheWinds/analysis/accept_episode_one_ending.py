@@ -108,8 +108,6 @@ def main():
     env['CASTLE_HTTP_BASE'] = address
     resumed = False
     seen_failures = set()
-    fight_adjacent_first = env.get('COTW_FIGHT_ADJACENT_FIRST', '0')
-    retried_with_adjacent_attacks = False
     previous_live_state = None
     if args.resume:
         save_path=deepest_save_path
@@ -179,17 +177,15 @@ def main():
             outcome=death_lines[-1] if death_lines else next(
                 (line for line in result.stdout.splitlines() if line.startswith('EXPECTED OUTCOME')), '')
             comparison=comparison_lines[-1] if comparison_lines else ''
-            failure=(hashlib.sha256(save_bytes).hexdigest(),outcome,comparison,fight_adjacent_first)
+            checkpoint_hash=hashlib.sha256(save_bytes).hexdigest()
+            failure=(checkpoint_hash,outcome,comparison)
+            death_record=ACCEPTANCE_PROCEDURE|{'event':'matched-death','checkpointSha256':checkpoint_hash,
+                'checkpointBytes':len(save_bytes),'area':json.loads(save_path.with_suffix('.sav.json').read_text())['area'],
+                'outcome':outcome,'comparison':comparison}
+            with attempt_log.open('a') as stream:stream.write(json.dumps(death_record,separators=(',',':'))+'\n')
             if failure in seen_failures:
-                if not retried_with_adjacent_attacks:
-                    fight_adjacent_first='1'
-                    retried_with_adjacent_attacks=True
-                    env['COTW_FIGHT_ADJACENT_FIRST']=fight_adjacent_first
-                    print('RETRY deepest save with adjacent-actor attacks before planned actions')
-                else:
-                    print('BLOCKED deepest-save resume repeated the same death under both adjacent-attack tactics; '
-                          'route made no progress at '+outcome)
-                    return report_result(started,budget,1,'repeated-native-matched-death')
+                print('BLOCKED deepest-save resume repeated the same native-matched death; no tactic or seed changed: '+outcome)
+                return report_result(started,budget,1,'repeated-native-matched-death')
             seen_failures.add(failure)
             request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})

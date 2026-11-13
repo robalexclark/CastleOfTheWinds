@@ -823,14 +823,16 @@ def enter_area3():
     if os.environ.get('COTW_STARTER_GEAR')=='1':
         for action in (6,7,7): state=request(prefix+'/move',{'action':action})
         assert state['merchant'] is not None and state['wallet']==1500
-        merchant_records=http_request('/__dev/games/'+created['id']+'/step-state')['state']['records']
-        stock=state['merchant']['stock']
-        cure=next((item for item in stock if is_cure_poison_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
-        healing=next((item for item in stock if is_synchronous_healing_item(bytes.fromhex(merchant_records[str(item['handle'])]))),None)
         purchased_special=False
-        for item,label in ((cure,'POISON_CURE'),(healing,'HEALING_POTION')):
-            if item is not None and item['price']<=state['wallet']:
-                state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+        for predicate,label in ((is_cure_poison_item,'POISON_CURE'),(is_synchronous_healing_item,'HEALING_POTION')):
+            for _ in range(4):
+                stock_state=http_request('/__dev/games/'+created['id']+'/step-state')['state']
+                records={int(handle):bytes.fromhex(record) for handle,record in stock_state['records'].items()}
+                item=next((entry for entry in state['merchant']['stock'] if entry['handle'] in records and
+                           predicate(records[entry['handle']]) and entry['price']<=state['wallet']),None)
+                if item is None:break
+                wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                if state['wallet']>=wallet:break
                 purchased_special=True
                 print('PUBLIC_STARTER_'+label,item['name'],item['price'])
         if purchased_special:
