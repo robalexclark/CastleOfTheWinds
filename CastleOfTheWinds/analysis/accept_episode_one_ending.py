@@ -6,7 +6,6 @@ import hashlib
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -45,26 +44,32 @@ def has_native_matched_death(output, comparisons):
                 for line in output.splitlines()))
 
 
-def report_result(started, budget, code, outcome):
+def report_result(started, budget, code, outcome, detail=None):
     elapsed=round(time.monotonic()-started,3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
     if ACCEPTANCE_PROCEDURE is not None:
         record=ACCEPTANCE_PROCEDURE|{'event':'outcome','elapsedSeconds':elapsed,'exitCode':code,'outcome':outcome}
+        if detail:record['detail']=detail
         print('ACCEPTANCE_ATTEMPT_RESULT '+json.dumps(record,separators=(',',':')),flush=True)
         log=Path(ACCEPTANCE_PROCEDURE['logPath']);log.parent.mkdir(parents=True,exist_ok=True)
         with log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
     return code
 
 
-def validate_attempt_slot(log_path, index, resume=False):
-    started = set()
+def validate_attempt_slot(log_path, index, resume=False, harness_retry=False):
+    attempts = []
     if log_path.is_file():
         for line in log_path.read_text().splitlines():
             record = json.loads(line)
-            if record.get('event') == 'start':started.add(record.get('attemptIndex'))
-    if resume and index not in started:
+            if record.get('attemptIndex') == index:attempts.append(record)
+    started = any(record.get('event') == 'start' for record in attempts)
+    if harness_retry:
+        outcomes=[record for record in attempts if record.get('event')=='outcome']
+        if not started or any(record.get('event')=='matched-death' for record in attempts) or not outcomes or outcomes[-1].get('outcome')!='subprocess-failed':
+            raise ValueError('A same-slot retry requires a logged harness failure before any matched death.')
+    elif resume and not started:
         raise ValueError(f'Cannot resume unrecorded acceptance attempt {index}.')
-    if not resume and index in started:
+    elif not resume and started:
         raise ValueError(f'Acceptance attempt slot {index} is already recorded; refusing a replacement run.')
 
 
@@ -72,26 +77,27 @@ def main():
     global ACCEPTANCE_PROCEDURE
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
+    parser.add_argument('--retry-harness',action='store_true',help='repeat the same fixed profile after a logged harness failure with no matched death')
     args=parser.parse_args()
     budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
     attempt_index=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_INDEX','1'))
     attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','3'))
     if not 1<=attempt_index<=attempt_limit:raise ValueError('Acceptance attempt index must be within its fixed attempt limit.')
     fixed_now='1993-08-07T14:22:09+00:00';fixed_attributes='[72,20,72,66]'
-    temporary_artifacts=tempfile.TemporaryDirectory(prefix='cotw-e1-ending-acceptance-')
-    artifact_root=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',temporary_artifacts.name)).resolve()
+    artifact_root=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',
+        f'/tmp/cotw-e1-ending-acceptance-{attempt_index}')).resolve()
     artifact_root.mkdir(parents=True,exist_ok=True)
     deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
                                           str(artifact_root / 'deepest.sav'))).resolve()
     preending_save_path=Path(os.environ.get('COTW_PREENDING_SAVE_PATH',str(artifact_root/'pre-ending.sav'))).resolve()
     ending_save_path=Path(os.environ.get('COTW_ENDING_SAVE_PATH',str(artifact_root/'ending.sav'))).resolve()
     attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-attempts.jsonl')).resolve()
-    validate_attempt_slot(attempt_log,attempt_index,args.resume)
+    validate_attempt_slot(attempt_log,attempt_index,args.resume,args.retry_harness)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
-        'kind':'new-character' if not args.resume else 'deepest-save-resume',
+        'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,'logPath':str(attempt_log)}
-    start_record=ACCEPTANCE_PROCEDURE|{'event':'resume' if args.resume else 'start'}
+    start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
     attempt_log.parent.mkdir(parents=True,exist_ok=True)
     with attempt_log.open('a') as stream:stream.write(json.dumps(start_record,separators=(',',':'))+'\n')
@@ -143,7 +149,8 @@ def main():
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
             if result.returncode:
-                return report_result(started,budget,result.returncode,'subprocess-failed')
+                detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
+                return report_result(started,budget,result.returncode,'subprocess-failed',detail)
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
@@ -180,7 +187,8 @@ def main():
                         print('BLOCKED Level6 item route repeated the same live public state; no reload or new character')
                         return report_result(started,budget,result.returncode or 1,'repeated-live-state')
                 if result.returncode:
-                    return report_result(started,budget,result.returncode,'subprocess-failed')
+                    detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
+                    return report_result(started,budget,result.returncode,'subprocess-failed',detail)
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
                 return report_result(started,budget,1,'unmatched-stop')
             save_path = deepest_save_path
@@ -208,7 +216,7 @@ def main():
             loaded = json.loads(urllib.request.urlopen(request, timeout=10).read())
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
-                        'COTW_RETREAT_TO_TOWN': '1', 'COTW_DEEPEST_RANK': str(meta['rank'])})
+                        'COTW_DEEPEST_RANK': str(meta['rank'])})
             previous_live_state=None
             resumed = True
             print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")

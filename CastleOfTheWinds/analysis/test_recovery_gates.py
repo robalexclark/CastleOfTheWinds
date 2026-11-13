@@ -53,10 +53,23 @@ class RecoveryGatesTest(unittest.TestCase):
             validate_attempt_slot(log,1,resume=True)
             with self.assertRaisesRegex(ValueError,'unrecorded'):
                 validate_attempt_slot(log,2,resume=True)
+            with log.open('a') as stream:
+                stream.write(json.dumps({'attemptIndex':1,'event':'outcome','outcome':'subprocess-failed'})+'\n')
+            validate_attempt_slot(log,1,harness_retry=True)
+            with log.open('a') as stream:
+                stream.write(json.dumps({'attemptIndex':1,'event':'matched-death'})+'\n')
+            with self.assertRaisesRegex(ValueError,'before any matched death'):
+                validate_attempt_slot(log,1,harness_retry=True)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-{attempt_index}",acceptance)
+        self.assertNotIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
         self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
         self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
+        training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
+        self.assertIn("if actors and training_actor_positions(prefix,state):",training)
+        self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn("return request(prefix)['state'],4096",hunt)
         after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
@@ -659,7 +672,7 @@ class RecoveryGatesTest(unittest.TestCase):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("target.with_suffix(target.suffix+'.tmp')",route)
         self.assertIn("'/api/games/load'",acceptance)
-        self.assertIn('def report_result(started, budget, code, outcome):',acceptance)
+        self.assertIn('def report_result(started, budget, code, outcome, detail=None):',acceptance)
         self.assertIn("'repeated-native-matched-death'",acceptance)
         self.assertIn('budgetSeconds={budget} exitCode={code} outcome={outcome}',acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
@@ -670,7 +683,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_PREPARED_ENDING_SAVE_PATH'",acceptance)
         self.assertNotIn("ROOT / 'analysis/recovery/episode-1-deepest.sav'",acceptance)
         self.assertIn("'event':'matched-death'",acceptance)
-        self.assertIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
+        self.assertNotIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-{attempt_index}",acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN ',acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',route)
         self.assertNotIn("fight_adjacent_first='1'",acceptance)
