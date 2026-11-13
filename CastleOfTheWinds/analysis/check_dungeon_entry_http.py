@@ -488,7 +488,7 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                 if retreat_action is not None:
                     body={'action':retreat_action[2]+42}
                     print('PUBLIC_LOW_HEALTH_RETREAT',player['health'],origin,body['action'],flush=True)
-        if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1':
+        if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat:
             for _ in range(16):
                 attack=adjacent_actor_action(player,http_request('/api/games/'+game_id+'/scene')['scene']['objects'])
                 if attack is None or attack==body['action']:break
@@ -1388,12 +1388,8 @@ def finish_public_part_one(prefix,state):
         record=records.get(str(handle))
         if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
             hrungnir_targets.add((obj['position']['x'],obj['position']['y']))
-    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
-    if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
-        state=cast_shield(prefix)
-        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Shield before Hrungnir')
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
-                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) and not hrungnir_targets:
+                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted):
         final_floor_refresh_attempted.add(game_id)
         scene=request(prefix+'/scene')['scene']
         stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
@@ -1402,20 +1398,37 @@ def finish_public_part_one(prefix,state):
             path=routes[stair]
             if path is None:continue
             for action in path:
-                state=request(prefix+'/move',{'action':action})
+                state=request(prefix+'/move',{'action':action},allow_close_combat=True)
                 if state['deathReason'] or state['area']!=20:return blocked('death while retreating to Level20 up stair')
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']!=19:
                 return blocked('Level20 up stair did not reach Level19 for safe recovery')
             state=recover_safely(prefix,state)
             if state['deathReason'] or state['area']!=19:return blocked('death while recovering on Level19')
-            if state['mana']==0 and actor_within(prefix,state,4):
+            if state['mana']<=0 and actor_within(prefix,state,4):
                 phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
                 if phase_door is not None:
                     state=cast_phase_door(prefix)
                     if state['deathReason'] or state['area']!=19:return blocked('death while using Phase Door to escape Level19 threat')
                     state=recover_safely(prefix,state)
                     if state['deathReason'] or state['area']!=19:return blocked('death while recovering after Level19 Phase Door')
+            if state['mana']<=0 and actor_within(prefix,state,4):
+                for _ in range(32):
+                    if not actor_within(prefix,state,4):break
+                    scene=request(prefix+'/scene')['scene']
+                    actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                            if obj['state'][0] or obj['state'][1]]
+                    safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
+                                if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
+                    path=route_to(prefix,safe_cells,scene['width'],scene['height'])
+                    if not path:return blocked('no reachable safe tile on Level19 for recovery')
+                    state=request(prefix+'/move',{'action':path[0]},allow_close_combat=True)
+                    if state['deathReason'] or state['area']!=19:return blocked('death while retreating to a safe Level19 rest tile')
+                if actor_within(prefix,state,4):return blocked('Level19 retreat did not reach a safe rest tile within 32 actions')
+                state=collect_floor_healing(prefix,state,19)
+                if state['deathReason'] or state['area']!=19:return blocked('death while collecting Level19 healing')
+                state=recover_safely(prefix,state)
+                if state['deathReason'] or state['area']!=19:return blocked('death while resting on a safe Level19 tile')
             if state['mana']>0:
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
@@ -1427,6 +1440,10 @@ def finish_public_part_one(prefix,state):
                 return continue_public_campaign_from_floor(prefix,state)
             return blocked('Level19 had no safe rest state to restore mana')
         return blocked('no reachable Level20 up stair for final-floor recovery')
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
+    if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
+        state=cast_shield(prefix)
+        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Shield before Hrungnir')
     state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']

@@ -63,6 +63,14 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         ending=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
         self.assertIn('Phase Door to escape Level19 threat',ending)
+        self.assertLess(ending.index('should_refresh_final_floor('), ending.index('overdraw-casting Shield before Hrungnir'))
+        self.assertNotIn('and not hrungnir_targets', ending)
+        self.assertIn('no reachable safe tile on Level19 for recovery',ending)
+        self.assertIn("collect_floor_healing(prefix,state,19)",ending)
+        self.assertEqual(ending.count("state['mana']<=0 and actor_within(prefix,state,4)"),2)
+        self.assertIn('Level19 retreat did not reach a safe rest tile within 32 actions',ending)
+        self.assertIn("COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat",source)
+        self.assertIn("request(prefix+'/move',{'action':path[0]},allow_close_combat=True)",ending)
         self.assertLess(ending.index('cast_shield(prefix)'),ending.index('continue_public_campaign_from_floor(prefix,state)'))
 
     def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
