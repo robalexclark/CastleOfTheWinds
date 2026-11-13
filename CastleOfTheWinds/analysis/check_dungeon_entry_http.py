@@ -1369,14 +1369,15 @@ def collect_floor_healing(prefix,state,level):
                   for tile in floor_item_tiles(scene,data,records,kind,subtype)},key=lambda p:(p[1],p[0]))
     if tiles:print('PUBLIC_HEALING_ITEM_TARGETS',level,tiles,flush=True)
     for tile in tiles:
-        if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
-               for item in state['bag']):break
-        if route_to(prefix,tile,scene['width'],scene['height'],allow_doors=True,allow_events=True) is None:
-            print('PUBLIC_HEALING_ITEM_UNREACHABLE',level,tile,flush=True)
-            continue
+        if state['mana']>0 and any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
+                                   for item in state['bag']):break
+        path=route_to(prefix,tile,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+        print('PUBLIC_HEALING_ITEM_ROUTE',level,tile,'steps',None if path is None else len(path),
+              'from',(state['x'],state['y']),flush=True)
         approached=approach_target(prefix,tile,scene['width'],scene['height'],level)
         if approached is None:
             state=request(prefix)['state']
+            print('PUBLIC_HEALING_ITEM_APPROACH_STOP',level,tile,(state['x'],state['y']),state['deathReason'],flush=True)
             if state['deathReason'] or state['area']!=level:return state
             continue
         state,_,_=approached
@@ -1384,6 +1385,8 @@ def collect_floor_healing(prefix,state,level):
             state=request(prefix+'/items/get',{})
             if state['deathReason']:return state
         state=request(prefix)['state']
+        print('PUBLIC_HEALING_ITEM_PICKUP',level,tile,'ground',len(state['ground']),'bag',
+              [item['name'] for item in state['bag']],flush=True)
         if state['mana']<=0:
             potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
                          is_mana_restoration_item(records[item['handle']])),None)
