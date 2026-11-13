@@ -46,8 +46,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_shield(4,False,False,set()))
         self.assertTrue(should_cast_campaign_shield(5,True,False,used))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        helper=source.split('def shield_for_public_floor',1)[1].split('\ndef ',1)[0]
-        self.assertEqual(helper.count('cast_shield(prefix)'),1)
+        self.assertNotIn('def shield_for_public_floor',source)
+        self.assertNotIn('state=shield_for_public_floor(prefix,state,level)',source)
 
     def test_retreat_prefers_shortest_reachable_stair(self):
         routes={(54,3):[1],(47,9):[1,2,3],(10,10):None}
@@ -583,7 +583,8 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
         self.assertIn("spell['index']==4 and spell['canCast']",helper)
-        self.assertIn('level not in phase_door_areas and actor_within(prefix,state,4)',helper)
+        self.assertIn('phase_door_attempts.get(level,0)<2 and actor_within(prefix,state,4)',helper)
+        self.assertIn("phase_door['manaCost']<=state['mana']",helper)
 
     def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):
         native=bytearray(0x6000);managed=bytearray(0x6000)

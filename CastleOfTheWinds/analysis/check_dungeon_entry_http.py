@@ -46,7 +46,7 @@ death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
 auto_shielded_areas=set()
-phase_door_areas=set()
+phase_door_attempts={}
 final_floor_refresh_attempted=set()
 
 def cast_shield(prefix):
@@ -101,18 +101,6 @@ def compare_shield_finish_death(prefix,state,before):
     death_comparisons.append(comparison)
     print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
     print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
-
-def shield_for_public_floor(prefix,state,level):
-    if level!=16:return state
-    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
-    if shield is None:return state
-    if state['mana']<shield['manaCost']:
-        if state['health']*2<state['maximumHealth'] or not actor_within(prefix,state,4):
-            before=state['mana'];state=rest_for_mana(prefix)
-            if state['deathReason'] or state['mana']<=before:return state
-    state=cast_shield(prefix)
-    print('PUBLIC_SHIELD_LEVEL16',state['health'],state['mana'],flush=True)
-    return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state):
     if state['health']*4>state['maximumHealth']*3:return state
@@ -642,6 +630,7 @@ def fight_route_blocker(prefix,target,width,height,level):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return True
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+        phase_door_attempts[level]=phase_door_attempts.get(level,0)+1
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     for action in approach:
@@ -657,8 +646,9 @@ def fight_route_blocker(prefix,target,width,height,level):
         if state['deathReason'] or state['area']!=level:return None
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-    if phase_door is not None and level not in phase_door_areas and actor_within(prefix,state,4):
-        phase_door_areas.add(level)
+    if phase_door is not None and phase_door['manaCost']<=state['mana'] and \
+            phase_door_attempts.get(level,0)<2 and actor_within(prefix,state,4):
+        phase_door_attempts[level]=phase_door_attempts.get(level,0)+1
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     attack=adjacent_actor_action(state,scene['objects'])
@@ -1541,8 +1531,6 @@ def continue_public_campaign_after_parchment(prefix,state):
         if state['deathReason']:return None
         state=collect_floor_healing(prefix,state,level)
         if state['deathReason']:return None
-        state=shield_for_public_floor(prefix,state,level)
-        if state['deathReason']:return None
         for _ in range(64):
             scene=request(prefix+'/scene')['scene']
             if scene['limitations']:return blocked(f'level{level} scene limitation: {scene["limitations"]}')
@@ -1606,11 +1594,6 @@ def continue_public_campaign_from_floor(prefix,state):
         state=recover_safely(prefix,state)
         if state['deathReason']:
             print('PUBLIC_CAMPAIGN_STOP',json.dumps({'phase':'recover','area':state['area'],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
-            return None
-        if state['area']!=level:continue
-        state=shield_for_public_floor(prefix,state,level)
-        if state['deathReason']:
-            print('PUBLIC_CAMPAIGN_STOP',json.dumps({'phase':'shield','area':state['area'],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
             return None
         if state['area']!=level:continue
         approached=approach_stair_with_phase_door(prefix,level,19)
