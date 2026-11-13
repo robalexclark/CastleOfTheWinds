@@ -42,6 +42,12 @@ def has_native_matched_death(output, comparisons):
                 for line in output.splitlines()))
 
 
+def report_result(started, budget, code, outcome):
+    elapsed=round(time.monotonic()-started,3)
+    print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
+    return code
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
@@ -91,8 +97,7 @@ def main():
         while True:
             remaining = budget - (time.monotonic() - started)
             if remaining <= 0:
-                print(f'FAIL Episode I difficulty0 ending acceptance exceeded {budget}s')
-                return 1
+                return report_result(started,budget,1,'budget-exceeded')
             result = subprocess.run([sys.executable, str(ROOT / 'analysis/check_dungeon_entry_http.py')],
                                     cwd=ROOT, env=env, text=True, capture_output=True, timeout=remaining)
             sys.stdout.write(result.stdout)
@@ -102,8 +107,7 @@ def main():
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
-                print('RETREAT_CHECKPOINT result='+('saved' if result.returncode==0 else 'failed'))
-                return result.returncode or 1
+                return report_result(started,budget,result.returncode or 1,'retreated-to-town')
             comparisons=[]
             for line in result.stdout.splitlines():
                 if 'CLASSIFICATION ' not in line:continue
@@ -131,15 +135,15 @@ def main():
                             print('CONTINUE same public session after non-death Level6 item-route progress')
                             continue
                         print('BLOCKED Level6 item route repeated the same live public state; no reload or new character')
-                        return result.returncode or 1
+                        return report_result(started,budget,result.returncode or 1,'repeated-live-state')
                 if result.returncode:
-                    return result.returncode
+                    return report_result(started,budget,result.returncode,'subprocess-failed')
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
-                return 1
+                return report_result(started,budget,1,'unmatched-stop')
             save_path = deepest_save_path
             if not save_path.is_file():
                 print('FAIL campaign ended without a deepest-floor checkpoint')
-                return 1
+                return report_result(started,budget,1,'missing-deepest-save')
             save_bytes=save_path.read_bytes()
             death_lines=[line for line in result.stdout.splitlines() if line.startswith('PUBLIC_DEATH ')]
             comparison_lines=[line for line in result.stdout.splitlines() if 'PUBLIC_DEATH_CLASSIFICATION ' in line]
@@ -156,7 +160,7 @@ def main():
                 else:
                     print('BLOCKED deepest-save resume repeated the same death under both adjacent-attack tactics; '
                           'route made no progress at '+outcome)
-                    return 1
+                    return report_result(started,budget,1,'repeated-native-matched-death')
             seen_failures.add(failure)
             request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})
@@ -173,15 +177,14 @@ def main():
     elapsed = round(time.monotonic() - started, 3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={result.returncode}')
     if not (ROOT / 'analysis/recovery/episode-1-pre-ending.sav').is_file():
-        raise FileNotFoundError('Campaign did not produce the required pre-ending save')
+        return report_result(started,budget,1,'campaign-finished-without-pre-ending-save')
     if not (ROOT / 'analysis/recovery/episode-1-ending.sav').is_file():
-        raise FileNotFoundError('Campaign did not produce the required ending save')
+        return report_result(started,budget,1,'campaign-finished-without-ending-save')
     if resumed:
         print('CAMPAIGN_POLICY save-after-floor=deepest; death=public-load-and-resume')
     gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py'), '--record-manifest'],
                           cwd=ROOT, env=env, text=True, timeout=max(1, budget-(time.monotonic()-started)))
-    if gate.returncode:return gate.returncode
-    return 0
+    return report_result(started,budget,gate.returncode,'completed' if not gate.returncode else 'prepared-ending-gate-failed')
 
 
 if __name__ == '__main__':
