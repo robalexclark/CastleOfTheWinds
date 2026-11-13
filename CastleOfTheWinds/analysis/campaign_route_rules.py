@@ -148,6 +148,26 @@ def should_checkpoint_floor(rank, deepest_rank):
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
     return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
 
+def has_poison_attack_descriptor(entity):
+    if len(entity) < 34 or len(entity) < 34 + entity[18] * 4:
+        raise ValueError('Expected a complete creature record.')
+    return any(5 <= entity[35 + index * 4] >> 1 <= 7 for index in range(entity[18]))
+
+def training_actor_positions(data, records, has_cure):
+    registry=records.get(struct.unpack_from('<H',data,0x4eba)[0])
+    if registry is None or len(registry)<4:raise ValueError('Missing or truncated creature registry.')
+    count=struct.unpack_from('<H',registry)[0]
+    if len(registry)<4+count*2:raise ValueError('Truncated creature registry.')
+    actors=[]
+    for index in range(count):
+        handle=struct.unpack_from('<H',registry,4+index*2)[0]
+        actor=records.get(handle)
+        if actor is None:raise ValueError('Creature registry references a missing actor.')
+        if len(actor)<34 or struct.unpack_from('<H',actor,28)[0]!=handle:
+            raise ValueError('Creature registry references an invalid actor record.')
+        if has_cure or not has_poison_attack_descriptor(actor):actors.append((actor[23],actor[22]))
+    return actors
+
 def campaign_recovery_item_types(poisoned, need_mana):
     if poisoned:
         return ((1, 11), (2, 15))

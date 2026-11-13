@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -26,6 +26,22 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
         self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
+
+    def test_floor_training_avoids_poison_attacks_without_a_cure(self):
+        creature=bytearray(38);creature[18]=1
+        creature[35]=10
+        self.assertTrue(has_poison_attack_descriptor(creature))
+        creature[35]=8
+        self.assertFalse(has_poison_attack_descriptor(creature))
+        with self.assertRaisesRegex(ValueError,'complete creature record'):
+            has_poison_attack_descriptor(creature[:34])
+        data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+        registry=bytearray(8);struct.pack_into('<H',registry,0,2);struct.pack_into('<2H',registry,4,200,201)
+        safe=bytearray(38);safe[18]=1;safe[22:24]=bytes((7,9));struct.pack_into('<H',safe,28,200)
+        unsafe=bytearray(creature);unsafe[18]=1;unsafe[35]=10;unsafe[22:24]=bytes((8,10));struct.pack_into('<H',unsafe,28,201)
+        records={100:registry,200:safe,201:unsafe}
+        self.assertEqual(training_actor_positions(data,records,False),[(9,7)])
+        self.assertEqual(training_actor_positions(data,records,True),[(9,7),(10,8)])
 
     def test_ending_acceptance_does_not_reuse_a_recorded_attempt_slot(self):
         with tempfile.TemporaryDirectory() as directory:

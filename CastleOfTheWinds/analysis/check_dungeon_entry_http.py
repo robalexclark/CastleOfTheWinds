@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -736,6 +736,15 @@ def actor_within(prefix,state,distance):
                max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=distance
                for obj in scene['objects'])
 
+def training_actor_positions(prefix,state):
+    game_id=prefix.split('/')[-1]
+    raw=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    data=bytes.fromhex(raw['data']);records={int(handle):bytes.fromhex(record)
+        for handle,record in raw['records'].items()}
+    has_cure=any(item['canUse'] and item['handle'] in records and
+                 is_cure_poison_item(records[item['handle']]) for item in state['bag'])
+    return eligible_training_actor_positions(data,records,has_cure)
+
 def hunt_until_level(prefix,level,target_level):
     searched=set()
     for actions in range(4096):
@@ -749,6 +758,8 @@ def hunt_until_level(prefix,level,target_level):
             continue
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         if not actors:return state,actions
+        training_positions=training_actor_positions(prefix,state)
+        if not training_positions:return state,actions
         if state['mana']<state['maximumMana'] and not actor_within(prefix,state,4):
             rested=rest_for_mana(prefix)
             if rested['deathReason']:return rested,actions+1
@@ -757,16 +768,17 @@ def hunt_until_level(prefix,level,target_level):
             state=rested
             scene=request(prefix+'/scene')['scene']
             actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+            training_positions=training_actor_positions(prefix,state)
+            if not training_positions:return state,actions
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
             if rested['health']>state['health']:
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
-        goals={(obj['position']['x']+dx,obj['position']['y']+dy)
-               for obj in actors for dx,dy in directions
-               if 0<=obj['position']['x']+dx<scene['width'] and 0<=obj['position']['y']+dy<scene['height']
-               and (obj['position']['x']+dx,obj['position']['y']+dy) not in occupied}
+        goals={(x+dx,y+dy) for x,y in training_positions for dx,dy in directions
+               if 0<=x+dx<scene['width'] and 0<=y+dy<scene['height']
+               and (x+dx,y+dy) not in occupied}
         path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
             continue
@@ -788,6 +800,8 @@ def train_current_floor(prefix,level):
     state,actions=hunt_until_level(prefix,level,target_level)
     print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
           'targetLevel',target_level,'health',state['health'],'/',state['maximumHealth'],'death',state['deathReason'])
+    if not state['deathReason'] and state['level']<target_level:
+        raise RuntimeError(f'No safe creature targets remain to train to level{target_level} on floor{level}.')
     return state
 
 def enter_area3_from_area2(prefix,state):
