@@ -1358,7 +1358,8 @@ def collect_floor_healing(prefix,state,level):
             if state['deathReason']:return state
             dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
             records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
-    if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
+    if state['mana']>0 and any(item['handle'] in records and
+                               is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
         return state
     if actor_within(prefix,state,4):return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
@@ -1409,6 +1410,8 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
+    state=collect_floor_healing(prefix,state,20)
+    if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     scene=request(prefix+'/scene')['scene']
     records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
     hrungnir_targets=set()
@@ -1495,8 +1498,6 @@ def finish_public_part_one(prefix,state):
     if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Shield before Hrungnir')
-    state=collect_floor_healing(prefix,state,20)
-    if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
     for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
