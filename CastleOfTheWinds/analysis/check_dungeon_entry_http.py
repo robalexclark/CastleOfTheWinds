@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -394,9 +394,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if phase_door is not None and player['health']*4<=player['maximumHealth']*3 and \
+        if phase_door is not None and phase_door_attempts.get(player['area'],0)<2 and \
                 should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
+            phase_door_attempts[player['area']]=phase_door_attempts.get(player['area'],0)+1
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -620,12 +621,12 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
     if not allow_actors:targets.difference_update(actors)
     origin=(state['x'],state['y'])
     if origin in targets:return []
-    queue,seen,path=deque([(origin,[])]),{origin},None
-    while queue and path is None:
-        (x,y),route=queue.popleft()
+    queue,came_from,found=deque([origin]),{origin:None},None
+    while queue and found is None:
+        x,y=queue.popleft()
         for action,(dx,dy) in enumerate(directions,1):
             point=(x+dx,y+dy)
-            if point in seen or not(0<=point[0]<width and 0<=point[1]<height) or \
+            if point in came_from or not(0<=point[0]<width and 0<=point[1]<height) or \
                     point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,actors,avoid_actor_distance):continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
@@ -640,8 +641,16 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
             definition=graphics[0x10e+terrain*4]
             special_object_terrain=103<=terrain<=118 and cell['objectIndex']!=0 and definition&0x3f!=0
             if category==11 and not supported_event or not(definition&128 or special_object_terrain or allow_doors and terrain==16 or secret_open or supported_event):continue
-            if point in targets:path=route+[action];break
-            seen.add(point);queue.append((point,route+[action]))
+            came_from[point]=((x,y),action)
+            if point in targets:found=point;break
+            queue.append(point)
+    if found is not None:
+        path=[]
+        while found!=origin:
+            found,action=came_from[found]
+            path.append(action)
+        path.reverse()
+    else:path=None
     if path is None and avoid_traps:
         return route_to(prefix,target,width,height,allow_doors,open_secret,allow_actors,allow_events,avoid_traps=False,
                         avoid_actor_distance=avoid_actor_distance)
@@ -781,36 +790,54 @@ def hunt_until_level(prefix,level,target_level):
             if rested['health']>state['health']:
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
-        goals=set();selected_target=None;path=None
+        goals=set()
         for target in training_positions:
             target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
                           if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
                           and (target[0]+dx,target[1]+dy) not in occupied}
             goals.update(target_goals)
-            path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
-            if path is not None:
-                selected_target=target
-                break
+        path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
             if state['deathReason']:return state,actions+1
+            if campaign_poison_requires_town(prefix,state):return state,actions+1
             continue
-        training_positions={selected_target} if selected_target is not None else set(training_positions)
         targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y']) in training_positions]
         attack=adjacent_actor_action(state,targets)
         if attack is None:return state,actions
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
         if state['deathReason']:return state,actions+1
+        if campaign_poison_requires_town(prefix,state):return state,actions+1
     return request(prefix)['state'],4096
 
 def train_current_floor(prefix,level):
     state=request(prefix)['state']
+    if state['deathReason']:return state
+    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                 spell['manaCost']<=state['mana']),None)
+    actors=[obj for obj in request(prefix+'/scene')['scene']['objects'] if obj['state'][0] or obj['state'][1]]
+    if should_cast_campaign_shield(level,shield is not None,has_timed_effect(dev,3),auto_shielded_areas,bool(actors)):
+        auto_shielded_areas.add(level)
+        state=cast_shield(prefix)
+        if state['deathReason']:return state
     target_level=campaign_training_target(level,minimum_level,state['level'],
                                          depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1')
-    if state['level']>=target_level:return state
-    state,actions=hunt_until_level(prefix,level,target_level)
+    actions=0
+    if not campaign_poison_requires_town(prefix,state):
+        if state['level']>=target_level:return state
+        state,actions=hunt_until_level(prefix,level,target_level)
+    if not state['deathReason'] and campaign_poison_requires_town(prefix,state):
+        town=retreat_to_town(prefix,state)
+        if town['deathReason'] or town['area']!=1:
+            raise RuntimeError(f"Poison retreat from floor{level} did not reach town; area{town['area']}, "
+                               f"health{town['health']}, death {town['deathReason']}.")
+        print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
+              'mana':town['mana'],'wallet':town['wallet'],'cause':'active poison without carried cure'},
+              separators=(',',':')),flush=True)
+        raise SystemExit(0)
     print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
           'targetLevel',target_level,'health',state['health'],'/',state['maximumHealth'],'death',state['deathReason'])
     if not state['deathReason'] and state['level']<target_level:
@@ -821,6 +848,14 @@ def train_current_floor(prefix,level):
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
     return state
+
+def campaign_poison_requires_town(prefix,state):
+    if os.environ.get('COTW_TOWN_RECOVERY_ON_POISON')!='1':return False
+    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    records=dev['records']
+    has_cure=any(item['canUse'] and str(item['handle']) in records and
+                 is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
+    return should_retreat_for_poison(has_timed_effect(dev,32),has_cure,True)
 
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
@@ -908,8 +943,7 @@ def enter_area3():
             for action in path:state=request(prefix+'/move',{'action':action})
             state=request(prefix+'/move',{'action':entry})
             if state['church'] is None:continue
-            service=next((s for s in sorted(state['church']['services'],key=lambda s:s['price'],reverse=True)
-                          if 0xcc<=s['id']<=0xcf and s['enabled'] and s['price']<=state['wallet']),None)
+            service=campaign_church_service(state['church']['services'],False,state['wallet']+state['bank'])
             if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
             state=request(prefix+'/church/close',{})
             break
@@ -1453,20 +1487,23 @@ def shop_for_campaign_recovery(prefix,state):
     bought=[]
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
+        poisoned=has_timed_effect(http_request('/__dev/games/'+game_id+'/step-state')['state'],32)
         for predicate,label in ((is_cure_poison_item,'poison-cure'),(is_synchronous_healing_item,'healing-potion')):
             for _ in range(4):
                 records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
                 item=next((entry for entry in state['merchant']['stock'] if str(entry['handle']) in records and
-                           predicate(bytes.fromhex(records[str(entry['handle'])])) and entry['price']<=state['wallet']),None)
+                           predicate(bytes.fromhex(records[str(entry['handle'])])) and
+                           entry['price']<=state['wallet']+state['bank']),None)
                 if item is None:break
-                wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
-                if state['wallet']>=wallet:break
+                funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                if state['wallet']+state['bank']>=funds:break
                 bought.append(label)
-        if not bought:
-            item=next((entry for entry in state['merchant']['stock'] if 0<entry['price']<=state['wallet']),None)
+        if not bought and not poisoned:
+            item=next((entry for entry in state['merchant']['stock']
+                       if 0<entry['price']<=state['wallet']+state['bank']),None)
             if item is not None:
-                wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
-                if state['wallet']<wallet:bought.append(item['name'])
+                funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                if state['wallet']+state['bank']<funds:bought.append(item['name'])
         state=request(prefix+'/merchant/close',{})
         for _ in range(4):
             if state['merchant'] is None:break
@@ -1936,8 +1973,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
             for action in path:state=request(prefix+'/move',{'action':action})
             state=request(prefix+'/move',{'action':entry})
             if state['church'] is None:continue
-            service=next((item for item in sorted(state['church']['services'],key=lambda item:item['price'],reverse=True)
-                          if 0xcc<=item['id']<=0xcf and item['enabled'] and item['price']<=state['wallet']),None)
+            service=campaign_church_service(state['church']['services'],True,state['wallet']+state['bank'])
             if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
             state=request(prefix+'/church/close',{})
             break

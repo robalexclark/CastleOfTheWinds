@@ -14,12 +14,32 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_town_selects_poison_cure_and_uses_wallet_plus_bank(self):
+        services=[{'id':0xcc,'price':500,'enabled':True},
+                  {'id':0xcf,'price':2500,'enabled':True},
+                  {'id':0xd1,'price':1800,'enabled':True}]
+        self.assertEqual(campaign_church_service(services,True,1800),services[2])
+        self.assertIsNone(campaign_church_service(services,True,1799))
+        self.assertEqual(campaign_church_service(services,False,2500),services[1])
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("entry['price']<=state['wallet']+state['bank']",route)
+        self.assertIn('if not bought and not poisoned:',route)
+
+    def test_acceptance_retreats_poisoned_character_only_without_a_carried_cure(self):
+        self.assertTrue(should_retreat_for_poison(True,False,True))
+        self.assertFalse(should_retreat_for_poison(True,True,True))
+        self.assertFalse(should_retreat_for_poison(True,False,False))
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
+        self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN ',route)
+
     def test_floor_training_attacks_only_the_selected_safe_actor(self):
         player={'x':21,'y':8}
         rat={'position':{'x':20,'y':7},'state':[1,0]}
@@ -31,6 +51,13 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('cast_magic_arrow_at_adjacent_actor(\'/api/games/\'+game_id,player,training_target_positions)',source)
         self.assertIn("training_target_positions=set(training_positions)",source)
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        goal_search=hunt.split('goals=set()',1)[1].split('if path is None',1)[0]
+        self.assertEqual(goal_search.count('route_to('),1)
+        self.assertIn('goals.update(target_goals)',goal_search)
+        route=source.split('def route_to',1)[1].split('\ndef approach_fixed_event',1)[0]
+        self.assertIn('came_from[point]=((x,y),action)',route)
+        self.assertNotIn('route+[action]',route)
 
     def test_campaign_training_target_tracks_dungeon_depth(self):
         self.assertEqual(campaign_training_target(3, 3, 2), 3)
@@ -84,11 +111,13 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("/tmp/cotw-e1-ending-acceptance-{attempt_index}",acceptance)
-        self.assertNotIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
+        self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
+        self.assertNotIn("env['COTW_RETREAT_TO_TOWN']='1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
         self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
         self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
+        self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
         self.assertIn("if actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
@@ -297,8 +326,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_phase_door(10,20,[spell,healing],8))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
         cheap_spell=spell|{'manaCost':1}
-        self.assertTrue(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
-        self.assertFalse(should_cast_campaign_phase_door(16,20,[cheap_spell],1,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(10,20,[cheap_spell],1,threatened=True))
         overdraw_spell=spell|{'manaCost':2}
         self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
         self.assertFalse(should_cast_campaign_phase_door(4,14,[overdraw_spell],0,threatened=True))
@@ -683,7 +712,7 @@ class RecoveryGatesTest(unittest.TestCase):
         vertical=source.split("if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':",1)[1].split("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",1)[0]
         self.assertIn('shop_for_campaign_recovery(prefix,before)',vertical)
         self.assertIn('town recovery shop -> save/load',vertical)
-        self.assertIn('if not bought:',shop)
+        self.assertIn('if not bought and not poisoned:',shop)
         self.assertIn("state=request(prefix)['state']\n            if state['merchant'] is not None:break",shop)
         self.assertIn("if state['merchant'] is not None:break",shop)
         self.assertIn('Public town shop kept reopening after four close commands.',shop)

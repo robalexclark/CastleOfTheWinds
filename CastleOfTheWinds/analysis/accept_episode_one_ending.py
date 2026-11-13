@@ -110,6 +110,7 @@ def main():
         'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1',
         'COTW_MIN_LEVEL_BEFORE_DESCENT': '3',
         'COTW_DEPTH_SCALED_TRAINING': '1',
+        'COTW_TOWN_RECOVERY_ON_POISON': '1',
         'COTW_STARTER_GEAR': '1',
         'COTW_STARTER_WEAPON': 'dagger',
         'COTW_FIGHT_ADJACENT_FIRST': '0',

@@ -233,9 +233,17 @@ def should_cast_campaign_heal(health, maximum_health, spells, mana):
 
 def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threatened=False):
     return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
-        health * (4 if threatened else 2) <= maximum_health * (3 if threatened else 1) and any(
+        health * 2 <= maximum_health and any(
         spell['index'] == 4 and spell['canCast'] and
         (spell['manaCost'] <= mana or threatened and health * 3 > maximum_health) for spell in spells)
+
+def should_retreat_for_poison(poisoned, has_cure, enabled):
+    return enabled and poisoned and not has_cure
+
+def campaign_church_service(services, poisoned, funds):
+    eligible={0xd1} if poisoned else range(0xcc,0xd0)
+    return next((service for service in sorted(services,key=lambda service:service['price'],reverse=True)
+                 if service['id'] in eligible and service['enabled'] and service['price']<=funds),None)
 
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):
     return not attempted and (mana <= 0 or actor_near and health < maximum_health)
