@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Runtime;
@@ -1294,6 +1295,22 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Use(amulet).Story is { Id: 12 }, "The recovered amulet did not open native story page12.");
         Require(session.CloseStory().Story is { Id: 13 } && session.CloseStory().Story is { Id: 14 } && session.CloseStory().Story is null,
             "The amulet's native page12–14 sequence did not close in order.");
+        byte[] preparedEndingSave = session.EncodeApplicationSave();
+        string? preparedEndingPath = Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH");
+        if (!string.IsNullOrWhiteSpace(preparedEndingPath))
+        {
+            string fullPath = Path.GetFullPath(preparedEndingPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+            File.WriteAllBytes(fullPath, preparedEndingSave);
+        }
+        var restoredPreparedEnding = OpeningGameSession.RestoreApplicationSave(games[0], preparedEndingSave,
+            0x12345678, timeProvider: sessionClock, animationTimeProvider: sessionClock);
+        var preparedSnapshot = session.Snapshot(); var restoredSnapshot = restoredPreparedEnding.Snapshot();
+        Require(preparedSnapshot.Area == 20 && restoredSnapshot.Area == 20 &&
+            preparedSnapshot.Bag.Select(item => (item.Name, item.Price)).SequenceEqual(
+                restoredSnapshot.Bag.Select(item => (item.Name, item.Price))) &&
+            session.Scene().Scene.Cells.SequenceEqual(restoredPreparedEnding.Scene().Scene.Cells),
+            "The composed pre-ending save did not restore area20, inventory and map state.");
         Require(session.Use(amulet).Story is { Id: 15 }, "The second amulet activation did not open native story page15.");
         var ending = session.CloseStory();
         Require(ending.Ending is { Phase: "save" }, "Closing page15 did not enter the native Save As ending phase.");
@@ -1310,6 +1327,7 @@ public static class BurnedTownEntryStorySelfTest
         Require(winner.Ending is null && session.Data[0x4eb6] == 4 &&
             ReadDeathText(session.Data).Contains("A Total Winner", StringComparison.Ordinal),
             "Native Save As success did not complete Part One's winner state.");
+        Console.WriteLine($"PASS composed Episode I ending: page15 -> save -> A Total Winner; pre-ending save {preparedEndingSave.Length} bytes SHA-256 {Convert.ToHexStringLower(SHA256.HashData(preparedEndingSave))}.");
 
         var parchmentSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         var parchmentLevels = Levels(parchmentSession); var parchmentItems = Items(parchmentSession);

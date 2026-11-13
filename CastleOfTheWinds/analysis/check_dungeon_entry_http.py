@@ -782,7 +782,8 @@ def hunt_until_level(prefix,level,target_level):
 
 def train_current_floor(prefix,level):
     state=request(prefix)['state']
-    target_level=campaign_training_target(level,minimum_level,state['level'])
+    target_level=campaign_training_target(level,minimum_level,state['level'],
+                                         depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1')
     if state['level']>=target_level:return state
     state,actions=hunt_until_level(prefix,level,target_level)
     print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
@@ -1678,10 +1679,16 @@ def continue_public_campaign_after_parchment(prefix,state):
         return blocked('highway recovery did not reach level7 page0x36b')
     state=request(prefix+'/story/close',{})
     if state['story'] is not None:return blocked('level7 page0x36b did not close')
+    state=train_current_floor(prefix,7)
+    if state['deathReason']:return None
     state=walk_to_public_event(prefix,(11,0))
     if state is None or state['area']!=8:return blocked('level7 event did not enter level8')
+    state=train_current_floor(prefix,8)
+    if state['deathReason']:return None
     state=walk_to_public_event(prefix,(12,0))
     if state is None or state['area']!=9:return blocked('level8 event did not enter level9')
+    state=train_current_floor(prefix,9)
+    if state['deathReason']:return None
     while state['y']>9:
         state=request(prefix+'/move',{'action':1})
         if state['deathReason'] or state['area']!=9:return blocked('level9 north corridor stopped before the secret passage')
@@ -1705,6 +1712,8 @@ def continue_public_campaign_after_parchment(prefix,state):
         state=recover_safely(prefix,state)
         if state['deathReason']:return None
         state=collect_floor_healing(prefix,state,level)
+        if state['deathReason']:return None
+        state=train_current_floor(prefix,level)
         if state['deathReason']:return None
         for _ in range(64):
             scene=request(prefix+'/scene')['scene']
@@ -1737,12 +1746,18 @@ def continue_public_campaign_from_floor(prefix,state):
         if state['story'] is not None:
             if state['story']['id']!=0x36b:return None
             state=request(prefix+'/story/close',{})
+        state=train_current_floor(prefix,7)
+        if state['deathReason']:return None
         state=walk_to_public_event(prefix,(11,0))
         if state is None or state['area']!=8:return None
     if state['area']==8:
+        state=train_current_floor(prefix,8)
+        if state['deathReason']:return None
         state=walk_to_public_event(prefix,(12,0))
         if state is None or state['area']!=9:return None
     if state['area']==9:
+        state=train_current_floor(prefix,9)
+        if state['deathReason']:return None
         while state['y']>9:
             state=request(prefix+'/move',{'action':1})
             if state['deathReason'] or state['area']!=9:return None
@@ -1770,6 +1785,11 @@ def continue_public_campaign_from_floor(prefix,state):
         if state['deathReason']:
             print('PUBLIC_CAMPAIGN_STOP',json.dumps({'phase':'recover','area':state['area'],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
             return None
+        if state['area']!=level:continue
+        state=collect_floor_healing(prefix,state,level)
+        if state['deathReason']:return None
+        state=train_current_floor(prefix,level)
+        if state['deathReason']:return None
         if state['area']!=level:continue
         approached=approach_stair_with_phase_door(prefix,level,19)
         if approached is None:

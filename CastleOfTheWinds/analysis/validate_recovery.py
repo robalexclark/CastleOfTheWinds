@@ -2,8 +2,10 @@
 import argparse
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 from check_recovery_ledger import ROOT
 
@@ -17,11 +19,17 @@ def main():
     subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
     budget = settings['limitsSeconds'][args.suite]
+    prepared_ending_dir = tempfile.TemporaryDirectory(prefix='cotw-prepared-ending-') if args.suite == 'all' else None
+    validation_env = dict(os.environ)
+    if prepared_ending_dir is not None:
+        validation_env['COTW_PREPARED_ENDING_SAVE_PATH'] = str(
+            Path(prepared_ending_dir.name) / 'episode-1-pre-ending.sav')
     started = time.monotonic()
     timed_out = False
     try:
         result = subprocess.run(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
-                                 '--self-test', '--suite', args.suite], timeout=budget, cwd=ROOT)
+                                 '--self-test', '--suite', args.suite], timeout=budget, cwd=ROOT,
+                                env=validation_env)
         code = result.returncode
         if code == 0 and args.suite in ('evidence', 'all'):
             native_python = ROOT / 'analysis/venv/bin/python'
@@ -40,7 +48,7 @@ def main():
                     if remaining <= 0:
                         raise subprocess.TimeoutExpired('public save restart', budget)
                     code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_public_save_restart.py')],
-                                          timeout=remaining, cwd=ROOT).returncode
+                                          timeout=remaining, cwd=ROOT, env=validation_env).returncode
                 if code == 0 and args.suite == 'all':
                     remaining = budget - (time.monotonic() - started)
                     if remaining <= 0:
@@ -51,6 +59,9 @@ def main():
         timed_out = True
         print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)
         code = 1
+    finally:
+        if prepared_ending_dir is not None:
+            prepared_ending_dir.cleanup()
     elapsed = time.monotonic() - started
     report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
                   exitCode=code, withinBudget=not timed_out and elapsed <= budget)

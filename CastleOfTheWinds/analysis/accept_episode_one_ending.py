@@ -6,6 +6,7 @@ import hashlib
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -13,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'
 SOURCE = ROOT.parent / 'castwind'
+ACCEPTANCE_PROCEDURE = None
 
 
 def start_server(env):
@@ -20,7 +22,8 @@ def start_server(env):
         listener.bind(('127.0.0.1', 0))
         address = f'http://127.0.0.1:{listener.getsockname()[1]}'
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
-                               env=env | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1'},
+                               env=env | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
+                                          'DOTNET_USE_POLLING_FILE_WATCHER': '1'},
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if process.poll() is not None:
@@ -45,31 +48,57 @@ def has_native_matched_death(output, comparisons):
 def report_result(started, budget, code, outcome):
     elapsed=round(time.monotonic()-started,3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
+    if ACCEPTANCE_PROCEDURE is not None:
+        record=ACCEPTANCE_PROCEDURE|{'event':'outcome','elapsedSeconds':elapsed,'exitCode':code,'outcome':outcome}
+        print('ACCEPTANCE_ATTEMPT_RESULT '+json.dumps(record,separators=(',',':')),flush=True)
+        log=Path(ACCEPTANCE_PROCEDURE['logPath']);log.parent.mkdir(parents=True,exist_ok=True)
+        with log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
     return code
 
 
 def main():
+    global ACCEPTANCE_PROCEDURE
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
     args=parser.parse_args()
     budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
+    attempt_index=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_INDEX','1'))
+    attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','3'))
+    if not 1<=attempt_index<=attempt_limit:raise ValueError('Acceptance attempt index must be within its fixed attempt limit.')
+    fixed_now='1993-08-07T14:22:09+00:00';fixed_attributes='[72,20,72,66]'
+    temporary_artifacts=tempfile.TemporaryDirectory(prefix='cotw-e1-ending-acceptance-')
+    artifact_root=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',temporary_artifacts.name)).resolve()
+    artifact_root.mkdir(parents=True,exist_ok=True)
     deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
-                                          str(ROOT / 'analysis/recovery/episode-1-deepest.sav'))).resolve()
+                                          str(artifact_root / 'deepest.sav'))).resolve()
+    preending_save_path=Path(os.environ.get('COTW_PREENDING_SAVE_PATH',str(artifact_root/'pre-ending.sav'))).resolve()
+    ending_save_path=Path(os.environ.get('COTW_ENDING_SAVE_PATH',str(artifact_root/'ending.sav'))).resolve()
+    attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-attempts.jsonl')).resolve()
+    ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
+        'kind':'new-character' if not args.resume else 'deepest-save-resume',
+        'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
+        'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,'logPath':str(attempt_log)}
+    start_record=ACCEPTANCE_PROCEDURE|{'event':'start'}
+    print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
+    attempt_log.parent.mkdir(parents=True,exist_ok=True)
+    with attempt_log.open('a') as stream:stream.write(json.dumps(start_record,separators=(',',':'))+'\n')
     env = os.environ | {
-        'COTW_TEST_NOW': os.environ.get('COTW_TEST_NOW', '1993-08-07T14:22:09+00:00'),
+        'COTW_TEST_NOW': fixed_now,
         'COTW_DIFFICULTY': '0',
-        'COTW_ATTRIBUTES': os.environ.get('COTW_ATTRIBUTES', '[72,20,72,66]'),
-        'COTW_STARTING_SPELL': os.environ.get('COTW_STARTING_SPELL', '4'),
-        'COTW_PREFERRED_SPELL': os.environ.get('COTW_PREFERRED_SPELL', '5'),
-        'COTW_PRECAST_PHASE_DOOR_LEVEL3': os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3', '1'),
-        'COTW_MIN_LEVEL_BEFORE_DESCENT': os.environ.get('COTW_MIN_LEVEL_BEFORE_DESCENT', '3'),
+        'COTW_ATTRIBUTES': fixed_attributes,
+        'COTW_STARTING_SPELL': '4',
+        'COTW_PREFERRED_SPELL': '5',
+        'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1',
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': '3',
+        'COTW_DEPTH_SCALED_TRAINING': '1',
         'COTW_STARTER_GEAR': '1',
         'COTW_STARTER_WEAPON': 'dagger',
-        'COTW_FIGHT_ADJACENT_FIRST': os.environ.get('COTW_FIGHT_ADJACENT_FIRST', '0'),
+        'COTW_FIGHT_ADJACENT_FIRST': '0',
         'COTW_INSPECT_LEVEL6_ITEMS': '1',
         'COTW_CAST_SHIELD_LEVEL6': '1',
-        'COTW_PREENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-pre-ending.sav'),
-        'COTW_ENDING_SAVE_PATH': str(ROOT / 'analysis/recovery/episode-1-ending.sav'),
+        'COTW_PREENDING_SAVE_PATH': str(preending_save_path),
+        'COTW_PREPARED_ENDING_SAVE_PATH': str(preending_save_path),
+        'COTW_ENDING_SAVE_PATH': str(ending_save_path),
         'COTW_DEEPEST_SAVE_PATH': str(deepest_save_path),
         'COTW_REPORT_GAME_ID': '1',
         'COTW_REST_AFTER_HEAL': '1',
@@ -103,7 +132,7 @@ def main():
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
             if result.returncode:
-                return result.returncode
+                return report_result(started,budget,result.returncode,'subprocess-failed')
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
@@ -176,13 +205,13 @@ def main():
         process.wait(timeout=10)
     elapsed = round(time.monotonic() - started, 3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={result.returncode}')
-    if not (ROOT / 'analysis/recovery/episode-1-pre-ending.sav').is_file():
+    if not preending_save_path.is_file():
         return report_result(started,budget,1,'campaign-finished-without-pre-ending-save')
-    if not (ROOT / 'analysis/recovery/episode-1-ending.sav').is_file():
+    if not ending_save_path.is_file():
         return report_result(started,budget,1,'campaign-finished-without-ending-save')
     if resumed:
         print('CAMPAIGN_POLICY save-after-floor=deepest; death=public-load-and-resume')
-    gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py'), '--record-manifest'],
+    gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py')],
                           cwd=ROOT, env=env, text=True, timeout=max(1, budget-(time.monotonic()-started)))
     return report_result(started,budget,gate.returncode,'completed' if not gate.returncode else 'prepared-ending-gate-failed')
 

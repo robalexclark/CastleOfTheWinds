@@ -145,8 +145,8 @@ def choose_retreat_action(candidates):
 def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
-def campaign_training_target(level, minimum_level, current_level):
-    return max(minimum_level, min(level, current_level + 1))
+def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
+    return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
 
 def campaign_recovery_item_types(poisoned, need_mana):
     if poisoned:

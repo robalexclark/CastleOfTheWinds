@@ -25,11 +25,19 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
+        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('state=train_current_floor(prefix,level)',source)
-        self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'])",source)
+        self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
+        self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn("return request(prefix)['state'],4096",hunt)
+        after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
+        self.assertIn('train_current_floor(prefix,7)',after_parchment)
+        self.assertIn('train_current_floor(prefix,8)',after_parchment)
+        self.assertIn('train_current_floor(prefix,9)',after_parchment)
+        resumed=source.split('def continue_public_campaign_from_floor',1)[1].split('\nif continue_game_id',1)[0]
+        self.assertGreaterEqual(resumed.count('state=train_current_floor(prefix,'),3)
 
     def test_campaign_recovery_uses_poison_cure_or_skips_rest(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -60,7 +68,22 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_campaign_checkpoint_path_is_stable_across_child_working_directory(self):
         source=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
-        self.assertIn("str(ROOT / 'analysis/recovery/episode-1-deepest.sav'))).resolve()",source)
+        self.assertIn("str(artifact_root / 'deepest.sav'))).resolve()",source)
+        self.assertIn("'DOTNET_USE_POLLING_FILE_WATCHER': '1'",source)
+
+    def test_aggregate_prepares_and_replays_the_ending_without_campaign_output(self):
+        validator=(ROOT/'analysis/validate_recovery.py').read_text()
+        story=(ROOT/'Recovery/BurnedTownEntryStorySelfTest.cs').read_text()
+        public_gate=(ROOT/'analysis/check_public_save_restart.py').read_text()
+        self.assertIn('tempfile.TemporaryDirectory(prefix=\'cotw-prepared-ending-\')',validator)
+        self.assertIn("'COTW_PREPARED_ENDING_SAVE_PATH'",validator)
+        self.assertIn('env=validation_env',validator)
+        self.assertIn('preparedEndingSave',story)
+        self.assertIn('RestoreApplicationSave(games[0], preparedEndingSave',story)
+        self.assertIn("session.Use(amulet).Story is { Id: 15 }",story)
+        self.assertIn("os.environ.get('COTW_PREPARED_ENDING_SAVE_PATH')",public_gate)
+        self.assertIn("state['story']['id'] != 15",public_gate)
+        self.assertIn("winner != 'A Total Winner'",public_gate)
 
     def test_campaign_training_closes_queued_story_before_another_action(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -572,7 +595,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('PUBLIC_DEATH', source)
         gate = (ROOT / 'analysis/check_public_save_restart.py').read_text()
         self.assertNotIn('COTW_STOP_AFTER_PARCHMENT_RETURN', gate)
-        self.assertIn('PREENDING_SAVE', gate)
+        self.assertIn('COTW_PREPARED_ENDING_SAVE_PATH', gate)
+        self.assertNotIn('analysis/recovery/episode-1-pre-ending.sav', gate)
         self.assertIn('fresh-process replay', gate)
         campaign = (ROOT / 'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', campaign)
@@ -594,8 +618,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('budgetSeconds={budget} exitCode={code} outcome={outcome}',acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
-        self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT', '3'",acceptance)
-        self.assertIn('episode-1-deepest.sav',acceptance)
+        self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '3'",acceptance)
+        self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
+        self.assertIn("'attemptLimit':attempt_limit",acceptance)
+        self.assertIn("'COTW_PREPARED_ENDING_SAVE_PATH'",acceptance)
+        self.assertNotIn("ROOT / 'analysis/recovery/episode-1-deepest.sav'",acceptance)
         self.assertIn("fight_adjacent_first='1'",acceptance)
         self.assertIn('both adjacent-attack tactics',acceptance)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
