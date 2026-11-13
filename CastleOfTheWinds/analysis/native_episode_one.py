@@ -70,7 +70,9 @@ def hook(cpu,address,size,user):
   if size>old:cpu.mem_write(0xd0000+pointer+old,bytes(size-old))
   heap[handle]=(pointer,size);ret(6,handle)
  elif ordinal in (8,9):
-  handle=struct.unpack('<H',cpu.mem_read(args,2))[0];assert handle in heap, ('unknown handle',hex(handle),tuple(hex(v) for v in struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))),[(i+1,hex(s['address']>>4)) for i,s in enumerate(segments)])
+  handle=struct.unpack('<H',cpu.mem_read(args,2))[0]
+  if handle==0:ret(2,0);return
+  assert handle in heap, ('unknown handle',hex(handle),tuple(hex(v) for v in struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))),[(i+1,hex(s['address']>>4)) for i,s in enumerate(segments)])
   pointer,size=heap[handle];ret(2,pointer if ordinal==8 else 0)
  else:raise AssertionError(('unexpected kernel ordinal',ordinal))
 hook_handle=cpu.hook_add(UC_HOOK_CODE,hook)

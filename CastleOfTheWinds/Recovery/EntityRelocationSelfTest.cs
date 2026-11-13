@@ -79,6 +79,12 @@ public static class EntityRelocationSelfTest
             cases++;
         }
         Require(cases == 5004 && failures == 378 && Convert.ToHexStringLower(hash.GetHashAndReset()) == "0a14d45e338122875e8d36ab2afdae1e82b8f53db8beb350d373d7932d49f753", "Entity relocation differs from native trace.");
+        var detachedObjects = new MapObjectRecord?[256]; byte[] detachedCells = new byte[8 * 64];
+        var detached = EntityRelocationRules.Commit(new(1, 1), new(2, 3), 8, 8, 0xbeef, 12, 100, 1, 1,
+            detachedCells, detachedObjects, directions);
+        Require(detached.Success && detached.Clock == 150 && detachedCells[65] == 0 &&
+                detachedCells[3 * 64 + 2] != 0 && detachedObjects[detachedCells[3 * 64 + 2]]!.Value.EntityReference == 0xbeef,
+            "A detached actor did not acquire a new map object at its destination.");
         // Modern invalid-input guards run before changing a valid origin record.
         MapObjectRecord?[] guarded = new MapObjectRecord?[256]; guarded[1] = new(123, 0, 0, 0, 0);
         byte[] cells = new byte[8 * 64]; cells[65] = 1;

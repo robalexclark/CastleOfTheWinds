@@ -124,11 +124,10 @@
         "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
         "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
-        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
-        "Cached Level19-to-20 re-entry can place a stair companion over an existing map object: native and managed transition output match, but the next managed Phase Door frame reaches 1058:0bb0 and attempts to move the displaced entity record whose map cell no longer references it. Native step import cannot execute that callback because the snapshot resolves a zero handle at native spell entry 22:00e4. Missing operation: native scheduler handling at 1058:0bb0 of an entity record displaced by 1090:18fe during 1050:0494, and its ordering within 10a8:00e4 cast frames. Do not classify as parity or suppress the entity without a native result."
+        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f9279264",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -6652,9 +6651,10 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "78c9c475",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Native and managed relocation agree across 5,004 cases, including retained source contents, free-slot reuse, same-cell Thief fallback, occupied destination overwrite, direction and clock cost. Default relocation callers continue to reject unsupported collision states before mutation."
+        "Native and managed relocation agree across 5,004 cases, including retained source contents, free-slot reuse, same-cell Thief fallback, occupied destination overwrite, direction and clock cost. Default relocation callers continue to reject unsupported collision states before mutation.",
+        "Native and managed spell-phase-door continuation after the cached Level19-to-20 stair-companion collision now match result, messages, all8 ordered RNG draws, logical records and gameplay state. The detached species13 record at (47,9) remains in the scheduler list; native moves it to (48,8) by allocating a new map object despite no origin object index. EntityRelocationRules.Commit now supports a missing origin map record while retaining occupied-destination refusal. Only native GDI stock-selection latch bytes DS:0x4140-0x4143 differ and are normalized under the existing Tier C justification. This one composite callback branch is closed; other mixed scheduler/cast combinations remain open."
       ]
     },
     {

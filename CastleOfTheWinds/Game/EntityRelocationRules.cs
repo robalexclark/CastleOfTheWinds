@@ -31,7 +31,7 @@ public static class EntityRelocationRules
         int oldCell = origin is MapPosition point ? point.Y * 64 + point.X : -1;
         byte oldIndex = oldCell < 0 ? (byte)0 : cellObjectIndices[oldCell];
         byte destinationIndex = cellObjectIndices[destinationCell];
-        if (oldCell >= 0 && (oldIndex == 0 || objects[oldIndex] is null))
+        if (oldCell >= 0 && oldIndex != 0 && objects[oldIndex] is null)
             throw new ArgumentException("Origin has no object record.");
         if (destinationIndex != 0 && objects[destinationIndex] is null)
             throw new ArgumentException("Destination must have an inactive object record.");
