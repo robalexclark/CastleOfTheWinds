@@ -1509,9 +1509,22 @@ def finish_public_part_one(prefix,state):
                  spell['manaCost']<=state['mana']),None)
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     if (hrungnir_targets and state['health']*2>state['maximumHealth'] and shield is not None and
-            not has_timed_effect(dev,3) and not actor_within(prefix,state,4)):
-        state=cast_shield(prefix)
-        if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
+            not has_timed_effect(dev,3)):
+        for _ in range(32):
+            if not actor_within(prefix,state,4):break
+            scene=request(prefix+'/scene')['scene']
+            actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                    if obj['state'][0] or obj['state'][1]]
+            safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
+                        if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
+            path=route_to(prefix,safe_cells,scene['width'],scene['height'],avoid_actor_distance=4)
+            if not path:break
+            state=request(prefix+'/move',{'action':path[0]},allow_close_combat=True)
+            if state['deathReason'] or state['area']!=20:return blocked('death while finding a safe Shield cast tile')
+            if state['story'] is not None:state=request(prefix+'/story/close',{})
+        if not actor_within(prefix,state,4):
+            state=cast_shield(prefix)
+            if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
     for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
