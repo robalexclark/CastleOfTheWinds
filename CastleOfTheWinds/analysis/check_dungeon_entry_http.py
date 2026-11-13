@@ -185,17 +185,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
-    request_data={'operation':operation,'input':inputs,'state':state}
-    if os.environ.get('COTW_TRACE_RNG_CALLS')=='1':request_data['traceRngCallSites']=True
-    request_line=json.dumps(request_data,separators=(',',':'))+'\n'
+    request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
     managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
                                    input=request_line,text=True,capture_output=True,check=True)
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
     step_comparison_diagnostic.clear();step_comparison_diagnostic.update(native=native,managed=managed)
-    if request_data.get('traceRngCallSites'):
-        step_comparison_diagnostic['nativeRngCallSites']=[draw.pop('site',None) for draw in native['randomDraws']]
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
