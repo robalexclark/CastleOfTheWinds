@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, is_training_attack, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -371,6 +371,16 @@ class RecoveryGatesTest(unittest.TestCase):
         retry=source.split('while result is None:',1)[1].split('\ndef return_parchment_to_town',1)[0]
         self.assertLess(retry.index("phase_door=next((spell for spell in state['spells']"),
                         retry.index('if not clear_adjacent_actors(prefix,level):return None'))
+
+    def test_training_attack_is_not_preempted_by_phase_door(self):
+        player={'x':7,'y':6}
+        rat={'position':{'x':8,'y':6},'state':[1,0]}
+        unrelated={'position':{'x':7,'y':5},'state':[1,0]}
+        self.assertTrue(is_training_attack(player,3,[rat,unrelated],{(8,6)}))
+        self.assertFalse(is_training_attack(player,1,[rat,unrelated],{(8,6)}))
+        self.assertFalse(is_training_attack(player,3,[rat,unrelated],None))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("not is_training_attack(player,body['action'],scene['objects'],training_target_positions)",source)
 
     def test_campaign_rest_compares_native_during_slow_poison(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

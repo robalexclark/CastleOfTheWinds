@@ -303,6 +303,13 @@ def adjacent_actor_action(player, objects):
     return DIRECTIONS.index(offset) + 1
 
 
+def is_training_attack(player, action, objects, training_target_positions):
+    if training_target_positions is None:
+        return False
+    targets = [obj for obj in objects if (obj['position']['x'], obj['position']['y']) in training_target_positions]
+    return adjacent_actor_action(player, targets) == action
+
+
 def route_prefix_to_actor(origin, route, actors):
     position = origin
     for index, action in enumerate(route):
