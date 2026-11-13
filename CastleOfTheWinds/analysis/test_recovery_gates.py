@@ -223,6 +223,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("request(prefix+'/story/close',{})",hunt)
         self.assertIn("if state['deathReason'] or state['ending'] is not None:return state,actions",hunt)
 
+    def test_acceptance_reloads_a_matched_death_before_classifying_retreat_block(self):
+        source=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("if blocked_retreat is not None and not has_native_matched_death(result.stdout, [])",source)
+        self.assertIn("if blocked_health_retreat is not None and not has_native_matched_death(result.stdout, [])",source)
+        self.assertLess(source.index("matched_death=has_native_matched_death(result.stdout,comparisons)"),
+                        source.index("if result.returncode and not matched_death:"))
+        self.assertLess(source.index("if result.returncode and not matched_death:"),
+                        source.index("if blocked_retreat is not None and not has_native_matched_death"))
+
     def test_campaign_escape_spell_does_not_preempt_a_stair_transition(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('def checkpoint_floor(',1)[0]
@@ -827,7 +836,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("for predicate,label in ((is_cure_poison_item,'POISON_CURE')",route)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
         self.assertIn("not path.endswith('/spells/frame')",route)
-        self.assertLess(acceptance.index('if result.returncode:'),acceptance.index('matched_death=has_native_matched_death'))
+        self.assertLess(acceptance.index('matched_death=has_native_matched_death'),
+                        acceptance.index('if result.returncode and not matched_death:'))
 
     def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()

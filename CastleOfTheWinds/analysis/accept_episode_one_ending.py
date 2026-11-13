@@ -155,7 +155,13 @@ def main():
                                     cwd=ROOT, env=env, text=True, capture_output=True, timeout=remaining)
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
-            if result.returncode:
+            comparisons=[]
+            for line in result.stdout.splitlines():
+                if 'CLASSIFICATION ' not in line:continue
+                try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
+                except json.JSONDecodeError:continue
+            matched_death=has_native_matched_death(result.stdout,comparisons)
+            if result.returncode and not matched_death:
                 detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
                 if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
                 return report_result(started,budget,result.returncode,'subprocess-failed',detail)
@@ -163,14 +169,14 @@ def main():
                 break
             blocked_retreat = next((line.split(' ',1)[1] for line in result.stdout.splitlines()
                                     if line.startswith('PUBLIC_POISON_RETREAT_BLOCKED ')),None)
-            if blocked_retreat is not None:
+            if blocked_retreat is not None and not has_native_matched_death(result.stdout, []):
                 detail='Poisoned character could not reach an up stair to town: '+blocked_retreat
                 record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
                 with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
                 return report_result(started,budget,1,'campaign-blocked',detail)
             blocked_health_retreat = next((line.split(' ',1)[1] for line in result.stdout.splitlines()
                                            if line.startswith('PUBLIC_TRAINING_RETREAT_BLOCKED ')),None)
-            if blocked_health_retreat is not None:
+            if blocked_health_retreat is not None and not has_native_matched_death(result.stdout, []):
                 detail='Critical-health town retreat could not reach an up stair: '+blocked_health_retreat
                 record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
                 with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
@@ -188,12 +194,6 @@ def main():
                             'COTW_DEEPEST_RANK':str(meta['rank'])})
                 print('CONTINUE same public session from town; church and public dungeon re-entry')
                 continue
-            comparisons=[]
-            for line in result.stdout.splitlines():
-                if 'CLASSIFICATION ' not in line:continue
-                try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
-                except json.JSONDecodeError:continue
-            matched_death=has_native_matched_death(result.stdout, comparisons)
             if not matched_death:
                 resumable_route_stops=('INCOMPLETE level6 item inspection',
                                        'INCOMPLETE parchment held but return-to-town route did not reach its story prompt.')
