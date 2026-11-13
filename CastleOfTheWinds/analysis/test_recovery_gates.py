@@ -374,7 +374,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(retry.index("phase_door=next((spell for spell in state['spells']"),
                         retry.index('if not clear_adjacent_actors(prefix,level):return None'))
 
-    def test_training_attack_is_not_preempted_by_phase_door(self):
+    def test_critical_health_recovery_preempts_training_attack(self):
         player={'x':7,'y':6}
         rat={'position':{'x':8,'y':6},'state':[1,0]}
         unrelated={'position':{'x':7,'y':5},'state':[1,0]}
@@ -382,9 +382,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(is_training_attack(player,1,[rat,unrelated],{(8,6)}))
         self.assertFalse(is_training_attack(player,3,[rat,unrelated],None))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        self.assertIn("not is_training_attack(player,body['action'],scene['objects'],training_target_positions)",source)
+        self.assertIn("training_attack=is_training_attack(player,body['action'],scene['objects'],training_target_positions)",source)
+        self.assertIn("critical_health=player['health']*4<=player['maximumHealth']",source)
+        self.assertIn("and (not training_attack or critical_health) and should_cast_campaign_phase_door",source)
         retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
-        self.assertIn("and not is_training_attack(player,body['action'],scene['objects'],training_target_positions):",retreat)
+        self.assertIn("not allow_close_combat and (not training_attack or critical_health):",retreat)
 
     def test_campaign_rest_compares_native_during_slow_poison(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
