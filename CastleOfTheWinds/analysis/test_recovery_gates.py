@@ -42,6 +42,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_shield(4,True,True,set()))
         self.assertFalse(should_cast_campaign_shield(4,False,False,set()))
         self.assertTrue(should_cast_campaign_shield(5,True,False,used))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        helper=source.split('def shield_for_public_floor',1)[1].split('\ndef ',1)[0]
+        self.assertEqual(helper.count('cast_shield(prefix)'),1)
 
     def test_retreat_prefers_shortest_reachable_stair(self):
         routes={(54,3):[1],(47,9):[1,2,3],(10,10):None}

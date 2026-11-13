@@ -104,16 +104,14 @@ def compare_shield_finish_death(prefix,state,before):
 
 def shield_for_public_floor(prefix,state,level):
     if level!=16:return state
-    for layer in range(5):
-        shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
-        if shield is None:return state
-        if state['mana']<shield['manaCost']:
-            if state['health']*2<state['maximumHealth'] or not actor_within(prefix,state,4):
-                before=state['mana'];state=rest_for_mana(prefix)
-                if state['deathReason'] or state['mana']<=before:return state
-        state=cast_shield(prefix)
-        if state['deathReason']:return state
-        print('PUBLIC_SHIELD_LEVEL16',layer+1,state['health'],state['mana'],flush=True)
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
+    if shield is None:return state
+    if state['mana']<shield['manaCost']:
+        if state['health']*2<state['maximumHealth'] or not actor_within(prefix,state,4):
+            before=state['mana'];state=rest_for_mana(prefix)
+            if state['deathReason'] or state['mana']<=before:return state
+    state=cast_shield(prefix)
+    print('PUBLIC_SHIELD_LEVEL16',state['health'],state['mana'],flush=True)
     return state
 
 def cast_magic_arrow_at_adjacent_actor(prefix,state):
