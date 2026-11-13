@@ -212,7 +212,8 @@ def should_cast_campaign_heal(health, maximum_health, spells, mana):
 def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threatened=False):
     return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
         health * (4 if threatened else 2) <= maximum_health * (3 if threatened else 1) and any(
-        spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
+        spell['index'] == 4 and spell['canCast'] and
+        (spell['manaCost'] <= mana or threatened and health * 3 > maximum_health) for spell in spells)
 
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):
     return not attempted and (mana <= 0 or actor_near and health < maximum_health)

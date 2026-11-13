@@ -1398,6 +1398,16 @@ def rest_in_town(prefix,state):
 def recover_safely(prefix,state):
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    if state['area']>=3 and has_timed_effect(dev,32):
+        records=dev['records']
+        has_cure=any(item['canUse'] and str(item['handle']) in records and
+                     is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
+        phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                         spell['manaCost']<=state['mana']),None)
+        if not has_cure and phase_door is not None:
+            print('PUBLIC_PHASE_DOOR_BEFORE_POISON_RECOVERY',state['area'],state['health'],state['mana'],flush=True)
+            state=cast_phase_door(prefix)
+            if state['deathReason']:return state
     if not actor_within(prefix,state,4):
         for item in list(state['bag']):
             if state['health']>=state['maximumHealth']*3//4:break

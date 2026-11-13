@@ -51,6 +51,13 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
         self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
 
+    def test_campaign_uses_available_phase_door_before_uncured_poison_recovery(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        recover=source.split('def recover_safely',1)[1].split('\ndef collect_floor_healing',1)[0]
+        self.assertIn("has_timed_effect(dev,32)",recover)
+        self.assertIn('not has_cure and phase_door is not None',recover)
+        self.assertLess(recover.index('cast_phase_door(prefix)'),recover.index('for field,maximum,rest in'))
+
     def test_campaign_checkpoint_path_is_stable_across_child_working_directory(self):
         source=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("str(ROOT / 'analysis/recovery/episode-1-deepest.sav'))).resolve()",source)
@@ -206,6 +213,9 @@ class RecoveryGatesTest(unittest.TestCase):
         cheap_spell=spell|{'manaCost':1}
         self.assertTrue(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
         self.assertFalse(should_cast_campaign_phase_door(16,20,[cheap_spell],1,threatened=True))
+        overdraw_spell=spell|{'manaCost':2}
+        self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(4,14,[overdraw_spell],0,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("player['health']*4<=player['maximumHealth']*3",request)
