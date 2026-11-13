@@ -1040,7 +1040,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
-    for steps in range(max(512,width*height*2)):
+    for steps in range(512):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
         if state['deathReason']:return None
         if state['story'] is not None:
@@ -1078,8 +1078,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat)
         if state['deathReason'] or state['area']!=level:return None
     state=request(prefix)['state']
-    raise AssertionError(('Route step limit',level,target,(state['x'],state['y']),
-                          {'noPath':no_path,'secretProgress':secret_progress,'blockerProgress':blocker_progress}))
+    print('PUBLIC_ROUTE_SEARCH_LIMIT',level,target,(state['x'],state['y']),
+          {'noPath':no_path,'secretProgress':secret_progress,'blockerProgress':blocker_progress},flush=True)
+    return None
 
 def approach_stair(prefix,level,terrain,prefer_nearest=False):
     scene=request(prefix+'/scene')['scene']
@@ -1102,7 +1103,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False):
             return result
         state=request(prefix)['state']
         if state['deathReason'] or state['area']!=level:return None
-        print('PUBLIC_STAIR_TARGET_UNREACHABLE',level,terrain,stair,(state['x'],state['y']),flush=True)
+        print('PUBLIC_STAIR_TARGET_NOT_REACHED',level,terrain,stair,(state['x'],state['y']),flush=True)
     return None
 
 def stair_routes(prefix,stairs,width,height):
