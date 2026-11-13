@@ -232,8 +232,8 @@ def should_cast_campaign_heal(health, maximum_health, spells, mana):
 
 
 def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threatened=False):
-    return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
-        health * 2 <= maximum_health and any(
+    health_limit = health * 4 < maximum_health * 3 if threatened else health * 2 <= maximum_health
+    return health_limit and (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and any(
         spell['index'] == 4 and spell['canCast'] and
         (spell['manaCost'] <= mana or threatened and health * 3 > maximum_health) for spell in spells)
 

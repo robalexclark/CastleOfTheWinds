@@ -38,6 +38,7 @@ class RecoveryGatesTest(unittest.TestCase):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
+        self.assertIn("'COTW_STARTER_WEAPON': 'hammer'",acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN ',route)
 
     def test_floor_training_attacks_only_the_selected_safe_actor(self):
@@ -120,7 +121,7 @@ class RecoveryGatesTest(unittest.TestCase):
                 validate_attempt_slot(log,1,harness_retry=True)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
-        self.assertIn("/tmp/cotw-e1-ending-acceptance-{attempt_index}",acceptance)
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-v4-{attempt_index}",acceptance)
         self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
         self.assertNotIn("env['COTW_RETREAT_TO_TOWN']='1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
@@ -131,6 +132,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("if actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertIn('allowed_actors=set(training_positions)',hunt)
+        blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
+        self.assertIn('if allowed_actors is not None and blocker not in allowed_actors:return False',blocker)
+        self.assertIn('PUBLIC_TRAINING_ROUTE_STUCK',hunt)
         self.assertIn("return request(prefix)['state'],4096",hunt)
         after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
         self.assertIn('train_current_floor(prefix,7)',after_parchment)
@@ -325,7 +330,7 @@ class RecoveryGatesTest(unittest.TestCase):
         final_return=ending.rsplit("if state['mana']>0:",1)[1]
         self.assertLess(final_return.index('cast_shield(prefix)'),final_return.index('continue_public_campaign_from_floor(prefix,state)'))
 
-    def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
+    def test_campaign_phase_door_escapes_blocking_actor_before_critical_health(self):
         spell={'index':4,'canCast':True,'manaCost':8}
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell],8))
         self.assertFalse(should_cast_campaign_phase_door(11,20,[spell],8))
@@ -337,6 +342,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
         cheap_spell=spell|{'manaCost':1}
         self.assertFalse(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(14,20,[cheap_spell],1,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(16,22,[cheap_spell],1,threatened=True))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[cheap_spell],1,threatened=True))
         overdraw_spell=spell|{'manaCost':2}
         self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
@@ -716,6 +723,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("approach_target(prefix,(10,38),48,40,1)",shop)
         self.assertIn("is_cure_poison_item,'poison-cure'",shop)
         self.assertIn("is_synchronous_healing_item,'healing-potion'",shop)
+        self.assertIn("item['name'].endswith('Hammer')",shop)
+        self.assertIn("'weapon:'+hammer['name']",shop)
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
@@ -743,11 +752,14 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '3'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
+        self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
+        self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)
+        self.assertNotIn("'COTW_RETREAT_TO_TOWN':'1'",acceptance)
         self.assertIn("'COTW_PREPARED_ENDING_SAVE_PATH'",acceptance)
         self.assertNotIn("ROOT / 'analysis/recovery/episode-1-deepest.sav'",acceptance)
         self.assertIn("'event':'matched-death'",acceptance)
         self.assertNotIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
-        self.assertIn("/tmp/cotw-e1-ending-acceptance-{attempt_index}",acceptance)
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-v4-{attempt_index}",acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN ',acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',route)
         self.assertNotIn("fight_adjacent_first='1'",acceptance)

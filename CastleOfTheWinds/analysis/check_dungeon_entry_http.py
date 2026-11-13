@@ -670,13 +670,14 @@ def approach_fixed_event(prefix,target,width=48,height=40):
             seen.add(point);queue.append((point,path+[action]))
     raise AssertionError(('No approach to fixed-area event',target))
 
-def fight_route_blocker(prefix,target,width,height,level):
+def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True,allow_events=True)
     if route is None:return False
     state=request(prefix)['state'];start=(state['x'],state['y'],state['clock'])
     approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
+    if allowed_actors is not None and blocker not in allowed_actors:return False
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
                                        actor_within(prefix,state,4)):
         state=recover_safely(prefix,state)
@@ -799,6 +800,9 @@ def hunt_until_level(prefix,level,target_level):
         path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
             continue
+        if path is None and fight_route_blocker(prefix,goals,scene['width'],scene['height'],level,
+                                                 allowed_actors=set(training_positions)):
+            continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
             if state['deathReason']:return state,actions+1
@@ -806,7 +810,11 @@ def hunt_until_level(prefix,level,target_level):
             continue
         targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y']) in training_positions]
         attack=adjacent_actor_action(state,targets)
-        if attack is None:return state,actions
+        if attack is None:
+            print('PUBLIC_TRAINING_ROUTE_STUCK',json.dumps({'floor':level,'position':[state['x'],state['y']],
+                  'eligibleTargets':sorted([list(point) for point in training_positions]),
+                  'targetGoals':sorted([list(point) for point in goals])},separators=(',',':')),flush=True)
+            return state,actions
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
         if state['deathReason']:return state,actions+1
         if campaign_poison_requires_town(prefix,state):return state,actions+1
@@ -1509,6 +1517,16 @@ def shop_for_campaign_recovery(prefix,state):
             if item is not None:
                 funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
                 if state['wallet']+state['bank']<funds:bought.append(item['name'])
+        current_weapon=next((item for item in state['equipment'] if item['slot']==2),None)
+        hammer=next((item for item in state['merchant']['stock'] if item['name'].endswith('Hammer') and
+                     item['price']<=state['wallet']+state['bank']),None)
+        if hammer is not None and (current_weapon is None or not current_weapon['name'].endswith('Hammer')):
+            funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':hammer['handle']})
+            if state['wallet']+state['bank']<funds:
+                if current_weapon is not None:state=request(prefix+'/equipment/unequip',{'slot':2})
+                bought_hammer=next(item for item in state['bag'] if item['name']==hammer['name'])
+                state=request(prefix+'/equipment/equip',{'handle':bought_hammer['handle']})
+                bought.append('weapon:'+hammer['name'])
         state=request(prefix+'/merchant/close',{})
         for _ in range(4):
             if state['merchant'] is None:break
