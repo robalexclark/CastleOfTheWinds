@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -366,8 +366,10 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_timed_effect(dev_state,3)
         if shield_active:auto_shielded_areas.add(player['area'])
-        threatened=player['health']*4<=player['maximumHealth']*3 or actor_within('/api/games/'+game_id,player,4)
-        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas,threatened):
+        scene=http_request('/api/games/'+game_id+'/scene')['scene']
+        safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
+            obj['state'][0] or obj['state'][1] for obj in scene['objects'])
+        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas,safe_to_cast_shield):
             auto_shielded_areas.add(player['area'])
             player=cast_shield('/api/games/'+game_id)
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
@@ -646,6 +648,7 @@ def fight_route_blocker(prefix,target,width,height,level):
         if state['deathReason']:return True
     state=request(prefix)['state']
     if state['deathReason']:return True
+    if state['story'] is not None:return True
     scene=request(prefix+'/scene')['scene']
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
     if actor_within(prefix,state,4) and should_cast_campaign_phase_door(
@@ -1338,19 +1341,30 @@ def recover_safely(prefix,state):
                                ('mana','maximumMana',rest_for_mana)):
         for _ in range(64):
             if state[field]>=state[maximum] or actor_within(prefix,state,4):break
-            previous=state[field];state=rest(prefix)
-            if state['deathReason'] or state[field]<=previous:break
+            previous=state[field];previous_clock=state.get('clock');state=rest(prefix)
+            if state['deathReason'] or state[field]<=previous and \
+                    (field=='health' or state.get('clock')==previous_clock):break
     return state
 
 def collect_floor_healing(prefix,state,level):
     game_id=prefix.split('/')[-1]
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
+    if state['mana']<=0:
+        potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+                     is_mana_restoration_item(records[item['handle']])),None)
+        if potion is not None:
+            state=use_item_and_compare(prefix,potion['handle'])
+            if state['deathReason']:return state
+            dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+            records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
     if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
         return state
     if actor_within(prefix,state,4):return state
     scene=request(prefix+'/scene')['scene'];data=bytes.fromhex(dev['data'])
-    tiles=sorted({tile for kind,subtype in ((1,2),(1,10),(1,16),(1,27),(2,5),(2,31))
+    recovery_items=((1,2),(1,10),(1,16),(1,27),(2,5),(2,31))
+    if state['mana']<=0:recovery_items+=((1,12),(1,17),(1,28))
+    tiles=sorted({tile for kind,subtype in recovery_items
                   for tile in floor_item_tiles(scene,data,records,kind,subtype)},key=lambda p:(p[1],p[0]))
     if tiles:print('PUBLIC_HEALING_ITEM_TARGETS',level,tiles,flush=True)
     for tile in tiles:
@@ -1369,6 +1383,12 @@ def collect_floor_healing(prefix,state,level):
             state=request(prefix+'/items/get',{})
             if state['deathReason']:return state
         state=request(prefix)['state']
+        if state['mana']<=0:
+            potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+                         is_mana_restoration_item(records[item['handle']])),None)
+            if potion is not None:
+                state=use_item_and_compare(prefix,potion['handle'])
+                if state['deathReason']:return state
         dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
         records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
     return state
@@ -1438,16 +1458,38 @@ def finish_public_part_one(prefix,state):
                 if state['deathReason'] or state['area']!=19:return blocked('death while collecting Level19 healing')
                 state=recover_safely(prefix,state)
                 if state['deathReason'] or state['area']!=19:return blocked('death while resting on a safe Level19 tile')
+            for _ in range(32):
+                if state['mana']>0:break
+                if actor_within(prefix,state,4):
+                    scene=request(prefix+'/scene')['scene']
+                    actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                            if obj['state'][0] or obj['state'][1]]
+                    safe_cells={(i%scene['width'],i//scene['width']) for i in range(len(scene['cells']))
+                                if actor_safe((i%scene['width'],i//scene['width']),actors,4)}
+                    path=route_to(prefix,safe_cells,scene['width'],scene['height'])
+                    if not path:return blocked('no reachable safe Level19 tile while restoring mana')
+                    state=request(prefix+'/move',{'action':path[0]},allow_close_combat=True)
+                    if state['deathReason'] or state['area']!=19:
+                        return blocked('death while retreating for Level19 mana recovery')
+                else:
+                    previous_clock=state.get('clock')
+                    state=rest_for_mana(prefix)
+                    if state['deathReason'] or state['area']!=19:
+                        return blocked('death while resting to restore Level19 mana')
+                    if state['mana']<=0 and state.get('clock')==previous_clock:break
             if state['mana']>0:
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                              spell['manaCost']<=state['mana']),None)
-                if shield is not None and not has_timed_effect(dev,3):state=cast_shield(prefix)
+                scene=request(prefix+'/scene')['scene']
+                if shield is not None and not has_timed_effect(dev,3) and not any(
+                        obj['state'][0] or obj['state'][1] for obj in scene['objects']):
+                    state=cast_shield(prefix)
                 if state['deathReason'] or state['area']!=19:return blocked('death while shielding before Level20 return')
                 print('PUBLIC_FINAL_FLOOR_REFRESH',json.dumps({'area':state['area'],'health':state['health'],
                       'mana':state['mana'],'maximumMana':state['maximumMana']},separators=(',',':')),flush=True)
                 return continue_public_campaign_from_floor(prefix,state)
-            return blocked('Level19 had no safe rest state to restore mana')
+            return blocked('Level19 mana did not recover after bounded safe rests')
         return blocked('no reachable Level20 up stair for final-floor recovery')
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
     if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:

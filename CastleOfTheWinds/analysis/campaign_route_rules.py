@@ -13,6 +13,14 @@ def is_synchronous_healing_item(raw):
         struct.unpack_from('<H',raw,20)[0]==0
 
 
+def is_mana_restoration_item(raw):
+    if len(raw)!=22 or raw[0]!=1 or raw[8:12]!=bytes.fromhex('54021100') or \
+            struct.unpack_from('<HH',raw,12)!=(0x1072,0) or struct.unpack_from('<H',raw,20)[0]!=0:
+        return False
+    percentage,minimum={12:(30,12),17:(60,25),28:(100,40)}.get(raw[1],(0,0))
+    return percentage!=0 and struct.unpack_from('<HH',raw,16)==(percentage,minimum)
+
+
 def is_cure_poison_item(raw):
     for expected in (bytes.fromhex('010bdc05000000005402110078100000010000000000'),
                      bytes.fromhex('020fdc05000000005402110078100000000000000000')):
@@ -198,7 +206,7 @@ def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threat
         spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
 
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):
-    return not attempted and mana <= 0 and health * 2 > maximum_health and actor_near
+    return not attempted and (mana <= 0 or actor_near and health < maximum_health)
 
 
 def canonicalize_record_handles(handle, record, handles):

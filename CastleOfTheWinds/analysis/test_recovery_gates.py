@@ -3,6 +3,7 @@ import copy
 import io
 import json
 import os
+import struct
 import sys
 import unittest
 import subprocess
@@ -13,12 +14,22 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_campaign_mana_potion_reader_matches_recovered_factory_records(self):
+        for subtype, percentage, minimum in ((12, 30, 12), (17, 60, 25), (28, 100, 40)):
+            raw=bytearray(22)
+            raw[0:2]=bytes((1,subtype));raw[8:12]=bytes.fromhex('54021100')
+            struct.pack_into('<HHHHH',raw,12,0x1072,0,percentage,minimum,0)
+            self.assertTrue(is_mana_restoration_item(bytes(raw)))
+            raw[16]^=1
+            self.assertFalse(is_mana_restoration_item(bytes(raw)))
+        self.assertFalse(is_mana_restoration_item(bytes(22)))
+
     def test_campaign_path_stops_before_first_actor_for_native_combat(self):
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),{(12,10)}),((3,),(12,10)))
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),set()),((3,3,5),None))
@@ -34,6 +45,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("print('PUBLIC_STAIR_TARGET_NOT_REACHED'",source)
         self.assertNotIn("raise AssertionError(('Route step limit'",source)
         self.assertIn('approach_target(prefix,point,64,64,6,allow_close_combat=True,avoid_actor_distance=0)',source)
+
+    def test_campaign_actor_route_yields_to_story_page_before_attacking(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
+        self.assertIn("if state['story'] is not None:return True",blocker)
 
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()
@@ -61,12 +77,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(nearest_campaign_target_order([(55,4),(55,6),(8,4)],(55,3),{(55,6)}),
                          [(55,6),(55,4),(8,4)])
 
-    def test_final_floor_refresh_requires_threat_no_mana_and_health_margin(self):
+    def test_final_floor_refreshes_when_out_of_mana_or_wounded_near_actor(self):
         self.assertTrue(should_refresh_final_floor(0,28,32,True,False))
         self.assertTrue(should_refresh_final_floor(-1,28,32,True,False))
-        self.assertFalse(should_refresh_final_floor(1,28,32,True,False))
-        self.assertFalse(should_refresh_final_floor(0,16,32,True,False))
-        self.assertFalse(should_refresh_final_floor(0,28,32,False,False))
+        self.assertTrue(should_refresh_final_floor(1,28,32,True,False))
+        self.assertTrue(should_refresh_final_floor(5,16,32,True,False))
+        self.assertTrue(should_refresh_final_floor(0,32,32,False,False))
+        self.assertFalse(should_refresh_final_floor(5,32,32,True,False))
+        self.assertFalse(should_refresh_final_floor(5,16,32,False,False))
+        self.assertFalse(should_refresh_final_floor(5,28,32,False,False))
         self.assertFalse(should_refresh_final_floor(0,28,32,True,True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         ending=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
@@ -552,6 +571,22 @@ class RecoveryGatesTest(unittest.TestCase):
                      'wallet':40,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(same_player,previous))
         self.assertTrue(should_checkpoint_progress(same_player,{'rank':16,'area':16,'health':14,'level':1}))
+
+    def test_campaign_shield_is_saved_for_safe_setup_turns(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
+        self.assertIn("safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(",request)
+        self.assertIn("obj['state'][0] or obj['state'][1] for obj in scene['objects']",request)
+        refresh=source.split('def finish_public_part_one',1)[1].split('\ndef continue_public_campaign_after_parchment',1)[0]
+        self.assertIn("not any(\n                        obj['state'][0] or obj['state'][1] for obj in scene['objects'])",refresh)
+        self.assertIn('for _ in range(32):\n                if state[\'mana\']>0:break',refresh)
+        self.assertIn('state=rest_for_mana(prefix)',refresh)
+
+    def test_campaign_mana_rest_retries_when_native_clock_advances(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        recover=source.split('def recover_safely',1)[1].split('\ndef collect_floor_healing',1)[0]
+        self.assertIn("previous_clock=state.get('clock');state=rest(prefix)",recover)
+        self.assertIn("field=='health' or state.get('clock')==previous_clock",recover)
 
     def test_campaign_checkpoint_never_replaces_deepest_floor_with_shallower_progress(self):
         state={'level':3,'health':30,'maximumHealth':32,'mana':2,'maximumMana':5,'wallet':500,
