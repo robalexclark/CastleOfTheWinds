@@ -1404,10 +1404,11 @@ def collect_floor_healing(prefix,state,level):
 
 def prepare_for_descent(prefix,state,next_level):
     state=recover_safely(prefix,state)
-    if state['deathReason'] or next_level<16 or starting_spell!=5:return state
+    if state['deathReason'] or next_level<16:return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
-    if shield is not None:
+    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    if shield is not None and not has_timed_effect(dev,3):
         state=cast_shield(prefix)
         print('PUBLIC_SHIELD_BEFORE_DESCENT',next_level,state['health'],state['mana'],flush=True)
     return state
@@ -1428,8 +1429,13 @@ def finish_public_part_one(prefix,state):
         record=records.get(str(handle))
         if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
             hrungnir_targets.add((obj['position']['x'],obj['position']['y']))
+    dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                 spell['manaCost']<=state['mana']),None)
+    needs_shield_prep=bool(hrungnir_targets and shield is not None and not has_timed_effect(dev,3) and
+                           actor_within(prefix,state,4))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
-                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted):
+                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep:
         final_floor_refresh_attempted.add(game_id)
         scene=request(prefix+'/scene')['scene']
         stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
@@ -1505,9 +1511,6 @@ def finish_public_part_one(prefix,state):
             print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
-    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
-                 spell['manaCost']<=state['mana']),None)
-    dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     if (hrungnir_targets and state['health']*2>state['maximumHealth'] and shield is not None and
             not has_timed_effect(dev,3)):
         state=cast_shield(prefix)

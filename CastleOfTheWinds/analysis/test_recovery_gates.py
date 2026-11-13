@@ -102,6 +102,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)
         self.assertIn("not has_timed_effect(dev,3)):\n        state=cast_shield(prefix)",ending)
+        self.assertIn('needs_shield_prep=bool(hrungnir_targets and shield is not None',ending)
+        prepare=source.split('def prepare_for_descent',1)[1].split('\ndef finish_public_part_one',1)[0]
+        self.assertNotIn('starting_spell!=5',prepare)
+        self.assertIn('shield is not None and not has_timed_effect(dev,3)',prepare)
         self.assertNotIn('and not hrungnir_targets', ending)
         self.assertIn('no reachable safe tile on Level19 for recovery',ending)
         self.assertIn('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair',ending)
