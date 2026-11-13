@@ -145,6 +145,15 @@ def choose_retreat_action(candidates):
 def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
+def campaign_training_target(level, minimum_level, current_level):
+    return max(minimum_level, min(level, current_level + 1))
+
+def campaign_recovery_item_types(poisoned, need_mana):
+    if poisoned:
+        return ((1, 11), (2, 15))
+    items = ((1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31))
+    return items + (((1, 12), (1, 17), (1, 28)) if need_mana else ())
+
 
 def should_checkpoint_progress(state, previous):
     if previous is None:
@@ -202,7 +211,7 @@ def should_cast_campaign_heal(health, maximum_health, spells, mana):
 
 def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threatened=False):
     return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
-        health * 2 <= maximum_health and any(
+        health * (4 if threatened else 2) <= maximum_health * (3 if threatened else 1) and any(
         spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
 
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):

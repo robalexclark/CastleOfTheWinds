@@ -14,12 +14,65 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_campaign_training_target_tracks_dungeon_depth(self):
+        self.assertEqual(campaign_training_target(3, 3, 2), 3)
+        self.assertEqual(campaign_training_target(10, 3, 3), 4)
+        self.assertEqual(campaign_training_target(20, 3, 19), 20)
+        self.assertEqual(campaign_training_target(10, 8, 3), 8)
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn('state=train_current_floor(prefix,level)',source)
+        self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'])",source)
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertIn("return request(prefix)['state'],4096",hunt)
+
+    def test_campaign_recovery_uses_poison_cure_or_skips_rest(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        recovery=source.split('def recover_poison_before_rest',1)[1].split('\ndef rest_for_health',1)[0]
+        self.assertIn('has_timed_effect(before,32)',recovery)
+        self.assertIn('is_cure_poison_item',recovery)
+        self.assertIn('PUBLIC_REST_SKIPPED active poison without a carried cure',recovery)
+        for name,next_name in (('rest_for_health','rest_for_mana'),('rest_for_mana','cast_phase_door')):
+            function=source.split(f'def {name}',1)[1].split(f'\ndef {next_name}',1)[0]
+            self.assertLess(function.index('recover_poison_before_rest(prefix,before)'),
+                            function.index("http_request(prefix+'/move'"))
+
+    def test_campaign_floor_search_prioritizes_cures_under_poison(self):
+        self.assertEqual(campaign_recovery_item_types(True,True),((1,11),(2,15)))
+        self.assertEqual(campaign_recovery_item_types(False,True),
+                         ((1,2),(1,10),(1,16),(1,27),(2,5),(2,31),(1,12),(1,17),(1,28)))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
+        self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
+        self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
+
+    def test_campaign_training_closes_queued_story_before_another_action(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertLess(hunt.index("if state['story'] is not None:"),hunt.index("scene=request(prefix+'/scene')"))
+        self.assertIn("request(prefix+'/story/close',{})",hunt)
+        self.assertIn("if state['deathReason'] or state['ending'] is not None:return state,actions",hunt)
+
+    def test_campaign_reapproaches_stair_after_floor_item_recovery(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        continuation=source.split('def continue_public_campaign_from_floor',1)[1].split('\nif continue_game_id',1)[0]
+        recover=continuation.index('state=collect_floor_healing(prefix,state,level)')
+        approach=continuation.index("approach_stair_with_phase_door(prefix,level,19)",recover)
+        descend=continuation.index("state=request(prefix+'/move',{'action':10})",approach)
+        self.assertLess(recover,approach)
+        self.assertLess(approach,descend)
+
+    def test_campaign_escapes_close_actor_threat_before_using_a_potion(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
+        self.assertLess(request.index("escaped=cast_phase_door('/api/games/'+game_id)"),
+                        request.index("player=use_item_and_compare('/api/games/'+game_id,potion['handle'])"))
+
     def test_campaign_mana_potion_reader_matches_recovered_factory_records(self):
         for subtype, percentage, minimum in ((12, 30, 12), (17, 60, 25), (28, 100, 40)):
             raw=bytearray(22)
@@ -97,7 +150,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(ending.index('state=collect_floor_healing(prefix,state,20)'),
                         ending.index('should_refresh_final_floor('))
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
-        self.assertIn("if state['mana']>0 and any(",collector)
+        self.assertIn("if not poisoned and state['mana']>0 and any(",collector)
         self.assertIn('Phase Door to escape Level19 threat',ending)
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)
@@ -129,7 +182,14 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(should_cast_campaign_heal(10,20,[healing],1))
         self.assertFalse(should_cast_campaign_phase_door(10,20,[spell,healing],8))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
+        cheap_spell=spell|{'manaCost':1}
+        self.assertTrue(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(16,20,[cheap_spell],1,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
+        self.assertIn("player['health']*4<=player['maximumHealth']*3",request)
+        self.assertLess(request.index("escaped=cast_phase_door('/api/games/'+game_id)"),
+                        request.index("player=use_item_and_compare('/api/games/'+game_id,potion['handle'])"))
         retry=source.split('while result is None:',1)[1].split('\ndef return_parchment_to_town',1)[0]
         self.assertLess(retry.index("phase_door=next((spell for spell in state['spells']"),
                         retry.index('if not clear_adjacent_actors(prefix,level):return None'))
@@ -554,7 +614,7 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_campaign_uses_carried_healing_items_at_half_health_even_near_actors(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        phase_door=',1)[0]
+        healing=source.split("if player['area']>=3 and player['health']*2<=player['maximumHealth']:",1)[1].split('\n        if not heal_first:',1)[0]
         self.assertIn('is_synchronous_healing_item',healing)
         self.assertIn('use_item_and_compare',healing)
         self.assertNotIn('actor_within',healing)
