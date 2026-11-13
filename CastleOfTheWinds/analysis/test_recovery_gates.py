@@ -60,9 +60,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('cast_magic_arrow_at_adjacent_actor(\'/api/games/\'+game_id,player,training_target_positions)',source)
         self.assertIn("training_target_positions=set(training_positions)",source)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
-        goal_search=hunt.split('goals=set()',1)[1].split('if path is None',1)[0]
-        self.assertEqual(goal_search.count('route_to('),1)
+        goal_search=hunt.split('for target in training_positions',1)[1].split('if path is None',1)[0]
         self.assertIn('goals.update(target_goals)',goal_search)
+        self.assertIn('target_path=route_to(prefix,target_goals',goal_search)
+        self.assertIn('if target_path is not None:',goal_search)
+        self.assertIn('path=target_path',goal_search)
         route=source.split('def route_to',1)[1].split('\ndef approach_fixed_event',1)[0]
         self.assertIn('came_from[point]=((x,y),action)',route)
         self.assertNotIn('route+[action]',route)
@@ -381,6 +383,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(is_training_attack(player,3,[rat,unrelated],None))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("not is_training_attack(player,body['action'],scene['objects'],training_target_positions)",source)
+        retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
+        self.assertIn("and not is_training_attack(player,body['action'],scene['objects'],training_target_positions):",retreat)
 
     def test_campaign_rest_compares_native_during_slow_poison(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

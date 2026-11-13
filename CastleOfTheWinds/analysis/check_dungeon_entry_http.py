@@ -468,7 +468,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if player['deathReason']:return player
         if type(body.get('action')) is int and body['action'] in range(1,9) and \
                 player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4) and \
-                not allow_close_combat:
+                not allow_close_combat and not is_training_attack(player,body['action'],scene['objects'],training_target_positions):
             scene=http_request('/api/games/'+game_id+'/scene')['scene']
             actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
                     if obj['state'][0] or obj['state'][1]]
@@ -789,12 +789,16 @@ def hunt_until_level(prefix,level,target_level):
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
         goals=set()
+        path=None
         for target in training_positions:
             target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
                           if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
                           and (target[0]+dx,target[1]+dy) not in occupied}
             goals.update(target_goals)
-        path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+            target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+            if target_path is not None:
+                path=target_path
+                break
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
             continue
         if path is None and fight_route_blocker(prefix,goals,scene['width'],scene['height'],level,
