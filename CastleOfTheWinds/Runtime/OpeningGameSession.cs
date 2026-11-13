@@ -440,7 +440,7 @@ public sealed class OpeningGameSession
                     else scheduledElapsed = request.First;
                 }
             }
-            if (scheduledElapsed is ushort elapsed && Data[0x4eb6] != 4) Advance(elapsed);
+            if (scheduledElapsed is ushort elapsed) Advance(elapsed);
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
     }

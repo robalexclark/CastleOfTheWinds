@@ -54,7 +54,7 @@ def main():
     args=parser.parse_args()
     budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
     deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
-                                          str(ROOT / 'analysis/recovery/episode-1-deepest.sav')))
+                                          str(ROOT / 'analysis/recovery/episode-1-deepest.sav'))).resolve()
     env = os.environ | {
         'COTW_TEST_NOW': os.environ.get('COTW_TEST_NOW', '1993-08-07T14:22:09+00:00'),
         'COTW_DIFFICULTY': '0',

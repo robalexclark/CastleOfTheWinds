@@ -51,6 +51,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
         self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
 
+    def test_campaign_checkpoint_path_is_stable_across_child_working_directory(self):
+        source=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("str(ROOT / 'analysis/recovery/episode-1-deepest.sav'))).resolve()",source)
+
     def test_campaign_training_closes_queued_story_before_another_action(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
