@@ -977,6 +977,32 @@ if state['deathReason']:
 if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
     print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
     sys.exit(0)
+if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
+    state=rest_in_town(prefix,state)
+    scene=request(prefix+'/scene')['scene']
+    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    if has_timed_effect(dev,32):
+        temples=sorted({(o['position']['x'],o['position']['y']) for o in scene['objects']
+                        if len(o['state'])>5 and o['state'][5]>>2==5})
+        for temple in temples:
+            path,entry=approach_target(prefix,temple,48,40)
+            for action in path:state=request(prefix+'/move',{'action':action})
+            state=request(prefix+'/move',{'action':entry})
+            if state['church'] is None:continue
+            service=next((item for item in sorted(state['church']['services'],key=lambda item:item['price'],reverse=True)
+                          if 0xcc<=item['id']<=0xcf and item['enabled'] and item['price']<=state['wallet']),None)
+            if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
+            state=request(prefix+'/church/close',{})
+            break
+    state=rest_in_town(prefix,state)
+    route,entry=approach_target(prefix,(24,0),48,40)
+    for action in route:state=request(prefix+'/move',{'action':action})
+    state=request(prefix+'/move',{'action':entry})
+    if state['area']!=2:raise AssertionError(('Town return did not enter the public dungeon connector',state))
+    prefix,state=enter_area3_from_area2(prefix,state)
+    print('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',json.dumps({'area':state['area'],'health':state['health'],
+          'mana':state['mana'],'wallet':state['wallet'],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
+
 if os.environ.get('COTW_STOP_AFTER_LEVEL3_ENTRY')=='1':
     scene=request(prefix+'/scene')['scene']
     actors=[{'position':obj['position'],'state':obj['state']} for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
@@ -1832,32 +1858,6 @@ if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
         print('INCOMPLETE public campaign retreat '+json.dumps({'area':state['area'],'health':state['health'],
               'deathReason':state['deathReason']},separators=(',',':')))
     sys.exit(0 if not state['deathReason'] and state['area']==1 else 1)
-
-if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
-    state=rest_in_town(prefix,state)
-    scene=request(prefix+'/scene')['scene']
-    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-    if has_timed_effect(dev,32):
-        temples=sorted({(o['position']['x'],o['position']['y']) for o in scene['objects']
-                        if len(o['state'])>5 and o['state'][5]>>2==5})
-        for temple in temples:
-            path,entry=approach_target(prefix,temple,48,40)
-            for action in path:state=request(prefix+'/move',{'action':action})
-            state=request(prefix+'/move',{'action':entry})
-            if state['church'] is None:continue
-            service=next((item for item in sorted(state['church']['services'],key=lambda item:item['price'],reverse=True)
-                          if 0xcc<=item['id']<=0xcf and item['enabled'] and item['price']<=state['wallet']),None)
-            if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
-            state=request(prefix+'/church/close',{})
-            break
-    state=rest_in_town(prefix,state)
-    route,entry=approach_target(prefix,(24,0),48,40)
-    for action in route:state=request(prefix+'/move',{'action':action})
-    state=request(prefix+'/move',{'action':entry})
-    if state['area']!=2:raise AssertionError(('Town return did not enter the public dungeon connector',state))
-    prefix,state=enter_area3_from_area2(prefix,state)
-    print('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',json.dumps({'area':state['area'],'health':state['health'],
-          'mana':state['mana'],'wallet':state['wallet'],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
 
 if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:
     if continue_public_campaign_from_floor(prefix,state) is not None:
