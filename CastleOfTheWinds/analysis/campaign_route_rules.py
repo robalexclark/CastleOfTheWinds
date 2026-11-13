@@ -185,10 +185,11 @@ def training_actor_positions(data, records, has_cure):
     return [position for position,_,_ in sorted(actors,key=lambda actor:(actor[2],actor[1],actor[0]))]
 
 def campaign_recovery_item_types(poisoned, need_mana):
+    poison_cures = ((1, 11), (2, 15))
     if poisoned:
-        return ((1, 11), (2, 15))
+        return poison_cures
     items = ((1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31))
-    return items + (((1, 12), (1, 17), (1, 28)) if need_mana else ())
+    return poison_cures + items + (((1, 12), (1, 17), (1, 28)) if need_mana else ())
 
 
 def should_checkpoint_progress(state, previous):

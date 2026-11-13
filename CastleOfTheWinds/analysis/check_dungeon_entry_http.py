@@ -1501,6 +1501,25 @@ def rest_in_town(prefix,state):
           'mana',state['mana'],'/',state['maximumMana'])
     return state
 
+def use_town_poison_service(prefix,state):
+    if state['area']!=1:return state
+    game_id=prefix.split('/')[-1]
+    dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    if not has_timed_effect(dev,32):return state
+    scene=request(prefix+'/scene')['scene']
+    temples=sorted({(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+                    if len(obj['state'])>5 and obj['state'][5]>>2==5})
+    for temple in temples:
+        path,entry=approach_fixed_event(prefix,temple,48,40)
+        for action in path:state=request(prefix+'/move',{'action':action})
+        state=request(prefix+'/move',{'action':entry})
+        if state['church'] is None:continue
+        service=campaign_church_service(state['church']['services'],True,state['wallet']+state['bank'])
+        if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
+        state=request(prefix+'/church/close',{})
+        break
+    return state
+
 def shop_for_campaign_recovery(prefix,state):
     if state['area']!=1:return state
     approached=approach_target(prefix,(10,38),48,40,1)
@@ -1523,6 +1542,15 @@ def shop_for_campaign_recovery(prefix,state):
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
         poisoned=has_timed_effect(http_request('/__dev/games/'+game_id+'/step-state')['state'],32)
+        if poisoned:
+            equipped={item['handle'] for item in state['equipment'] if item.get('handle')}
+            for item in sorted(state['bag'],key=lambda value:value['price']):
+                if not item['canSell'] or item['canUse'] or item['handle'] in equipped:continue
+                dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+                raw=bytes.fromhex(dev['records'][str(item['handle'])])
+                if raw[0]==20:continue
+                state=request(prefix+'/merchant/sell',{'handle':item['handle']})
+                print('PUBLIC_TOWN_SALE_FOR_POISON_CURE',item['name'],item['price'],flush=True)
         for predicate,label in ((is_cure_poison_item,'poison-cure'),(is_synchronous_healing_item,'healing-potion')):
             for _ in range(4):
                 records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
@@ -1533,12 +1561,6 @@ def shop_for_campaign_recovery(prefix,state):
                 funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
                 if state['wallet']+state['bank']>=funds:break
                 bought.append(label)
-        if not bought and not poisoned:
-            item=next((entry for entry in state['merchant']['stock']
-                       if 0<entry['price']<=state['wallet']+state['bank']),None)
-            if item is not None:
-                funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
-                if state['wallet']+state['bank']<funds:bought.append(item['name'])
         current_weapon=next((item for item in state['equipment'] if item['slot']==2),None)
         hammer=next((item for item in state['merchant']['stock'] if item['name'].endswith('Hammer') and
                      item['price']<=state['wallet']+state['bank']),None)
@@ -1605,6 +1627,8 @@ def collect_floor_healing(prefix,state,level):
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
     poisoned=has_timed_effect(dev,32)
+    has_cure=any(item['canUse'] and item['handle'] in records and
+                 is_cure_poison_item(records[item['handle']]) for item in state['bag'])
     if poisoned:
         cure=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
                    is_cure_poison_item(records[item['handle']])),None)
@@ -1614,6 +1638,8 @@ def collect_floor_healing(prefix,state,level):
             dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
             records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
             poisoned=has_timed_effect(dev,32)
+            has_cure=any(item['canUse'] and item['handle'] in records and
+                         is_cure_poison_item(records[item['handle']]) for item in state['bag'])
     if state['mana']<=0:
         potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
                      is_mana_restoration_item(records[item['handle']])),None)
@@ -1622,7 +1648,7 @@ def collect_floor_healing(prefix,state,level):
             if state['deathReason']:return state
             dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
             records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
-    if not poisoned and state['mana']>0 and any(item['handle'] in records and
+    if not poisoned and has_cure and state['mana']>0 and any(item['handle'] in records and
                                is_synchronous_healing_item(records[item['handle']]) for item in state['bag']):
         return state
     if actor_within(prefix,state,4):return state
@@ -1635,7 +1661,7 @@ def collect_floor_healing(prefix,state,level):
         print('PUBLIC_POISON_CURE_UNAVAILABLE',level,flush=True)
         return state
     for tile in tiles:
-        if not poisoned and state['mana']>0 and any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
+        if not poisoned and has_cure and state['mana']>0 and any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                                    for item in state['bag']):break
         path=route_to(prefix,tile,scene['width'],scene['height'],allow_doors=True,allow_events=True)
         print('PUBLIC_RECOVERY_ITEM_ROUTE',level,tile,'steps',None if path is None else len(path),
@@ -1655,6 +1681,8 @@ def collect_floor_healing(prefix,state,level):
               [item['name'] for item in state['bag']],flush=True)
         dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
         records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
+        has_cure=any(item['canUse'] and item['handle'] in records and
+                     is_cure_poison_item(records[item['handle']]) for item in state['bag'])
         if poisoned:
             cure=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
                        is_cure_poison_item(records[item['handle']])),None)
@@ -1664,6 +1692,8 @@ def collect_floor_healing(prefix,state,level):
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
                 poisoned=has_timed_effect(dev,32)
+                has_cure=any(item['canUse'] and item['handle'] in records and
+                             is_cure_poison_item(records[item['handle']]) for item in state['bag'])
         if not poisoned and state['mana']<=0:
             potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
                          is_mana_restoration_item(records[item['handle']])),None)
@@ -2053,22 +2083,10 @@ if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
 
 if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
     state=rest_in_town(prefix,state)
-    scene=request(prefix+'/scene')['scene']
-    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-    if has_timed_effect(dev,32):
-        temples=sorted({(o['position']['x'],o['position']['y']) for o in scene['objects']
-                        if len(o['state'])>5 and o['state'][5]>>2==5})
-        for temple in temples:
-            path,entry=approach_fixed_event(prefix,temple,48,40)
-            for action in path:state=request(prefix+'/move',{'action':action})
-            state=request(prefix+'/move',{'action':entry})
-            if state['church'] is None:continue
-            service=campaign_church_service(state['church']['services'],True,state['wallet']+state['bank'])
-            if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
-            state=request(prefix+'/church/close',{})
-            break
+    state=use_town_poison_service(prefix,state)
     state=rest_in_town(prefix,state)
     state=shop_for_campaign_recovery(prefix,state)
+    state=use_town_poison_service(prefix,state)
     route,entry=approach_fixed_event(prefix,(24,0),48,40)
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry})

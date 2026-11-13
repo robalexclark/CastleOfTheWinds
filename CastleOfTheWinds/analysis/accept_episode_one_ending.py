@@ -105,7 +105,9 @@ def main():
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
-        'phaseDoorZeroManaEscapeHpFloor':2,'logPath':str(attempt_log)}
+        'phaseDoorZeroManaEscapeHpFloor':2,
+        'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
+        'logPath':str(attempt_log)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
     attempt_log.parent.mkdir(parents=True,exist_ok=True)

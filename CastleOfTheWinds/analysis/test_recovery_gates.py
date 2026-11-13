@@ -36,7 +36,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_church_service(services,False,2500),services[1])
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("entry['price']<=state['wallet']+state['bank']",route)
-        self.assertIn('if not bought and not poisoned:',route)
+        self.assertNotIn('if not bought and not poisoned:',route)
 
     def test_acceptance_retreats_poisoned_character_only_without_a_carried_cure(self):
         self.assertTrue(should_retreat_for_poison(True,False,True))
@@ -200,10 +200,12 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_floor_search_prioritizes_cures_under_poison(self):
         self.assertEqual(campaign_recovery_item_types(True,True),((1,11),(2,15)))
         self.assertEqual(campaign_recovery_item_types(False,True),
-                         ((1,2),(1,10),(1,16),(1,27),(2,5),(2,31),(1,12),(1,17),(1,28)))
+                         ((1,11),(2,15),(1,2),(1,10),(1,16),(1,27),(2,5),(2,31),(1,12),(1,17),(1,28)))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
         self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
+        self.assertIn('not poisoned and has_cure and state[\'mana\']>0',collector)
+        self.assertIn('has_cure=any(item[\'canUse\']',collector)
         self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
 
     def test_campaign_uses_available_phase_door_before_uncured_poison_recovery(self):
@@ -375,7 +377,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(ending.index('state=collect_floor_healing(prefix,state,20)'),
                         ending.index('should_refresh_final_floor('))
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
-        self.assertIn("if not poisoned and state['mana']>0 and any(",collector)
+        self.assertIn("if not poisoned and has_cure and state['mana']>0 and any(",collector)
         self.assertIn('Phase Door to escape Level19 threat',ending)
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
         self.assertIn("spell['manaCost']<=state['mana']",ending)
@@ -807,18 +809,25 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("approach_target(prefix,(10,38),48,40,1)",shop)
         self.assertIn("is_cure_poison_item,'poison-cure'",shop)
         self.assertIn("is_synchronous_healing_item,'healing-potion'",shop)
+        self.assertIn("if poisoned:",shop)
+        self.assertIn("not item['canSell'] or item['canUse'] or item['handle'] in equipped",shop)
+        self.assertIn("if raw[0]==20:continue",shop)
+        self.assertIn('PUBLIC_TOWN_SALE_FOR_POISON_CURE',shop)
         self.assertIn("item['name'].endswith('Hammer')",shop)
         self.assertIn("'weapon:'+hammer['name']",shop)
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
+        self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
+                        continuation.index('state=use_town_poison_service(prefix,state)',
+                                           continuation.index('shop_for_campaign_recovery(prefix,state)')))
         connector=continuation.split("state=request(prefix+'/move',{'action':entry})",1)[1]
         self.assertLess(connector.index("if state['deathReason']"),connector.index("if state['area']!=2"))
         self.assertIn("PUBLIC_CAMPAIGN_TOWN_RECOVERY_DEATH",connector)
         vertical=source.split("if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':",1)[1].split("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",1)[0]
         self.assertIn('shop_for_campaign_recovery(prefix,before)',vertical)
         self.assertIn('town recovery shop -> save/load',vertical)
-        self.assertIn('if not bought and not poisoned:',shop)
+        self.assertNotIn('if not bought and not poisoned:',shop)
         self.assertIn("state=request(prefix)['state']\n            if state['merchant'] is not None:break",shop)
         self.assertIn("if state['merchant'] is not None:break",shop)
         self.assertIn('Public town shop kept reopening after four close commands.',shop)
@@ -865,6 +874,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
         self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)
         self.assertIn("'startingSpell':4,'preferredSpell':5",acceptance)
+        self.assertIn("'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop'",acceptance)
         self.assertIn("'COTW_STARTING_SPELL': '4'",acceptance)
         self.assertIn("'COTW_PREFERRED_SPELL': '5'",acceptance)
         self.assertNotIn("'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1'",acceptance)
