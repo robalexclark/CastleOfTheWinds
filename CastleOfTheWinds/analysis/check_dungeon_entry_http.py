@@ -390,8 +390,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
             if player['deathReason']:return player
             dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
-                         spell['manaCost']<=player['mana']),None)
+        phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
         if phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):

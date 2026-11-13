@@ -381,6 +381,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_phase_door(7,23,[phase_door],0,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
+        self.assertIn("phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)",request)
         self.assertIn('if phase_door is not None and should_cast_campaign_phase_door',request)
         self.assertNotIn('training_attack',request)
         self.assertNotIn('critical_health',request)
