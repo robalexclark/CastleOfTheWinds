@@ -73,7 +73,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat",source)
         self.assertIn("request(prefix+'/move',{'action':path[0]},allow_close_combat=True)",ending)
         self.assertIn("request(prefix+'/move',{'action':9},allow_close_combat=True)",ending)
-        self.assertLess(ending.index('cast_shield(prefix)'),ending.index('continue_public_campaign_from_floor(prefix,state)'))
+        final_return=ending.rsplit("if state['mana']>0:",1)[1]
+        self.assertLess(final_return.index('cast_shield(prefix)'),final_return.index('continue_public_campaign_from_floor(prefix,state)'))
 
     def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
         spell={'index':4,'canCast':True,'manaCost':8}
