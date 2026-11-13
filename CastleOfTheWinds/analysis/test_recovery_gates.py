@@ -97,6 +97,15 @@ class RecoveryGatesTest(unittest.TestCase):
         retry=source.split('while result is None:',1)[1].split('\ndef return_parchment_to_town',1)[0]
         self.assertLess(retry.index("phase_door=next((spell for spell in state['spells']"),
                         retry.index('if not clear_adjacent_actors(prefix,level):return None'))
+
+    def test_campaign_rest_compares_native_during_slow_poison(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        health=source.split('def rest_for_health',1)[1].split('\ndef rest_for_mana',1)[0]
+        mana=source.split('def rest_for_mana',1)[1].split('\ndef request',1)[0]
+        self.assertIn("compare_public_step('health-rest'",health)
+        self.assertIn("compare_public_step('mana-rest'",mana)
+        self.assertNotIn('PUBLIC_HEALTH_REST_SKIPPED',health)
+        self.assertNotIn('PUBLIC_MANA_REST_SKIPPED',mana)
     def setUp(self):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
         self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},

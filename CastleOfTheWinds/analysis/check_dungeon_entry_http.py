@@ -310,9 +310,6 @@ def movement_input(action,spell_choices):
 def rest_for_health(prefix):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    if has_timed_effect(before,0x20):
-        print('PUBLIC_HEALTH_REST_SKIPPED active slow poison',flush=True)
-        return http_request(prefix)['state']
     before_health=int.from_bytes(bytes.fromhex(before['data'])[0x4cfc:0x4cfe],'little',signed=True)
     result=http_request(prefix+'/move',{'action':59})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -329,9 +326,6 @@ def rest_for_health(prefix):
 def rest_for_mana(prefix):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    if has_timed_effect(before,0x20):
-        print('PUBLIC_MANA_REST_SKIPPED active slow poison',flush=True)
-        return http_request(prefix)['state']
     result=http_request(prefix+'/move',{'action':80})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('mana-rest',{},before,expected_state=after)
