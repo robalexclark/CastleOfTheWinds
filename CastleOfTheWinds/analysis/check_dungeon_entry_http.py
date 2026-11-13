@@ -1116,6 +1116,12 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
     while state['area']==level and not state['deathReason'] and stairs:
         routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
         if any(path is not None for path in routes.values()):break
+        phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                         spell['manaCost']<=state['mana']),None)
+        if phase_door is not None and actor_within(prefix,state,4):
+            state=cast_phase_door(prefix)
+            if state['deathReason'] or state['area']!=level:return None
+            continue
         if actor_within(prefix,state,4):
             if state['health']*2<=state['maximumHealth']:
                 previous=(state['x'],state['y'])

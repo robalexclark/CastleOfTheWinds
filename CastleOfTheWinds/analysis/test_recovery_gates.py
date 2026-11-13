@@ -579,6 +579,15 @@ class RecoveryGatesTest(unittest.TestCase):
         helper = source.split('def approach_stair_with_phase_door', 1)[1].split('\ndef ', 1)[0]
         self.assertLess(helper.index('approach_stair(prefix,level,terrain)'), helper.index('phase_door=next('))
 
+    def test_campaign_uses_affordable_phase_door_before_spending_turn_adjacent_to_actors(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        helper=source.split('def approach_stair_with_phase_door',1)[1].split('\ndef ',1)[0]
+        retry=helper.split("while state['area']==level",1)[1]
+        escape=retry.index("spell['manaCost']<=state['mana']")
+        threat=retry.index('if actor_within(prefix,state,4):')
+        self.assertLess(escape,threat)
+        self.assertIn('state=cast_phase_door(prefix)',retry[escape:threat])
+
     def test_campaign_uses_available_phase_door_when_a_live_actor_blocks_the_route(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
