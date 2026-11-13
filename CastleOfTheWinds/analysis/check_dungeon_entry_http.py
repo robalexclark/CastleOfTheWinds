@@ -646,7 +646,7 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
                         avoid_actor_distance=avoid_actor_distance)
     return path
 
-def approach_target(prefix,target,width=48,height=40):
+def approach_fixed_event(prefix,target,width=48,height=40):
     state=request(prefix)['state'];cells=request(prefix+'/scene')['scene']['cells']
     start=(state['x'],state['y']);queue=deque([(start,[])]);seen={start}
     while queue:
@@ -872,7 +872,7 @@ def enter_area3():
         temples=sorted({(o['position']['x'],o['position']['y']) for o in scene['objects']
                         if len(o['state'])>5 and o['state'][5]>>2==5})
         for temple in temples:
-            path,entry=approach_target(prefix,temple,48,40)
+            path,entry=approach_fixed_event(prefix,temple,48,40)
             for action in path:state=request(prefix+'/move',{'action':action})
             state=request(prefix+'/move',{'action':entry})
             if state['church'] is None:continue
@@ -884,7 +884,7 @@ def enter_area3():
     while state['health']<state['maximumHealth']:
         previous=state['health'];state=request(prefix+'/move',{'action':59})
         if state['health']<=previous:break
-    route,entry=approach_target(prefix,(24,0))
+    route,entry=approach_fixed_event(prefix,(24,0))
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry});assert state['area']==2
     if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
@@ -1843,7 +1843,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
         temples=sorted({(o['position']['x'],o['position']['y']) for o in scene['objects']
                         if len(o['state'])>5 and o['state'][5]>>2==5})
         for temple in temples:
-            path,entry=approach_target(prefix,temple,48,40)
+            path,entry=approach_fixed_event(prefix,temple,48,40)
             for action in path:state=request(prefix+'/move',{'action':action})
             state=request(prefix+'/move',{'action':entry})
             if state['church'] is None:continue
@@ -1853,7 +1853,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
             state=request(prefix+'/church/close',{})
             break
     state=rest_in_town(prefix,state)
-    route,entry=approach_target(prefix,(24,0),48,40,1)
+    route,entry=approach_fixed_event(prefix,(24,0),48,40)
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry})
     if state['area']!=2:raise AssertionError(('Town return did not enter the public dungeon connector',state))
