@@ -1144,7 +1144,10 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
                 state=request(prefix+'/move',{'action':action})
                 attempted=True
                 if state['deathReason'] or state['area']!=level:return True
-            if not clear_adjacent_actors(prefix,level):return True
+            if not clear_adjacent_actors(prefix,level):
+                state=request(prefix)['state']
+                if state['deathReason'] or state['area']!=level:return True
+                if adjacent_actor_action(state,request(prefix+'/scene')['scene']['objects']) is not None:return True
             if not shielded and starting_spell==5 and level>=18 and any(spell['index']==5 and spell['canCast'] and spell['manaCost']<=state['mana'] for spell in state['spells']):
                 state=cast_shield(prefix)
                 if state['deathReason'] or state['area']!=level:return False
@@ -1165,9 +1168,11 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             for _ in range(32):
                 state=request(prefix)['state']
                 if actor_within(prefix,state,4):
-                    if not clear_adjacent_actors(prefix,level):return True
+                    if not clear_adjacent_actors(prefix,level):
+                        state=request(prefix)['state']
+                        if state['deathReason'] or state['area']!=level:return True
+                        if adjacent_actor_action(state,request(prefix+'/scene')['scene']['objects']) is not None:return True
                     state=request(prefix)['state']
-                    if actor_within(prefix,state,4):return True
                 state=request(prefix+'/move',{'action':42})
                 attempted=True
                 if state['deathReason'] or state['area']!=level:return True

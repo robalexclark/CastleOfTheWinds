@@ -59,6 +59,16 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('came_from[point]=((x,y),action)',route)
         self.assertNotIn('route+[action]',route)
 
+    def test_secret_search_can_continue_when_a_creature_is_near_but_not_adjacent(self):
+        player={'x':59,'y':19}
+        actor={'position':{'x':59,'y':21},'state':[1,0]}
+        self.assertIsNone(adjacent_actor_action(player,[actor]))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        secret=source.split('def search_secret_route',1)[1].split('\ndef approach_target',1)[0]
+        self.assertLess(secret.index('adjacent_actor_action(state,request(prefix+\'/scene\')'),
+                        secret.index("request(prefix+'/move',{'action':42})"))
+        self.assertNotIn("if actor_within(prefix,state,4):return True",secret)
+
     def test_campaign_training_target_tracks_dungeon_depth(self):
         self.assertEqual(campaign_training_target(3, 3, 2), 3)
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
