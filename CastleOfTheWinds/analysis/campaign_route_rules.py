@@ -198,7 +198,7 @@ def should_cast_campaign_phase_door(health, maximum_health, spells, mana):
         spell['index'] == 4 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
 
 def should_refresh_final_floor(mana, health, maximum_health, actor_near, attempted):
-    return not attempted and mana == 0 and health * 2 > maximum_health and actor_near
+    return not attempted and mana <= 0 and health * 2 > maximum_health and actor_near
 
 
 def magic_arrow_unvalidated_death(stage, player, reason):

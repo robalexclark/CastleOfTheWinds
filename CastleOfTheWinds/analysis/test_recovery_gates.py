@@ -56,6 +56,7 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_final_floor_refresh_requires_threat_no_mana_and_health_margin(self):
         self.assertTrue(should_refresh_final_floor(0,28,32,True,False))
+        self.assertTrue(should_refresh_final_floor(-1,28,32,True,False))
         self.assertFalse(should_refresh_final_floor(1,28,32,True,False))
         self.assertFalse(should_refresh_final_floor(0,16,32,True,False))
         self.assertFalse(should_refresh_final_floor(0,28,32,False,False))
