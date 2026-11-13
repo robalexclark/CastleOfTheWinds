@@ -1853,7 +1853,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
             state=request(prefix+'/church/close',{})
             break
     state=rest_in_town(prefix,state)
-    route,entry=approach_target(prefix,(24,0),48,40)
+    route,entry=approach_target(prefix,(24,0),48,40,1)
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry})
     if state['area']!=2:raise AssertionError(('Town return did not enter the public dungeon connector',state))
