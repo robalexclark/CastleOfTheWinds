@@ -608,6 +608,16 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("os.environ['COTW_CONTINUE_PARCHMENT']='1'",source)
         self.assertIn("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",source)
 
+    def test_campaign_town_recovery_shops_for_cures_before_dungeon_reentry(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        shop=source.split('def shop_for_campaign_recovery',1)[1].split('\ndef recover_safely',1)[0]
+        self.assertIn("approach_target(prefix,(10,38),48,40,1)",shop)
+        self.assertIn("is_cure_poison_item,'poison-cure'",shop)
+        self.assertIn("is_synchronous_healing_item,'healing-potion'",shop)
+        continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
+        self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
+                        continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
+
     def test_ending_acceptance_checkpoints_and_resumes_the_deepest_public_save(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()

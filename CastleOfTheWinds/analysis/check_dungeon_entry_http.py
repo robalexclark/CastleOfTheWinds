@@ -1400,6 +1400,41 @@ def rest_in_town(prefix,state):
           'mana',state['mana'],'/',state['maximumMana'])
     return state
 
+def shop_for_campaign_recovery(prefix,state):
+    if state['area']!=1:return state
+    approached=approach_target(prefix,(10,38),48,40,1)
+    if approached is None:return state
+    state=request(prefix+'/move',{'action':5})
+    if state['area']!=0:return state
+    scene=request(prefix+'/scene')['scene']
+    merchants={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+               if len(obj['state'])>5 and (obj['state'][5]>>2 in (3,4,15) or
+               graphics[0x10f+scene['cells'][obj['position']['y']*scene['width']+obj['position']['x']]['terrain']*4]==11
+               and obj['state'][4]&0x7f==12)}
+    path=route_to(prefix,merchants,scene['width'],scene['height'],allow_events=True) if merchants else None
+    if path is not None:
+        for action in path:state=request(prefix+'/move',{'action':action})
+    bought=[]
+    if state['merchant'] is not None:
+        game_id=prefix.split('/')[-1]
+        for predicate,label in ((is_cure_poison_item,'poison-cure'),(is_synchronous_healing_item,'healing-potion')):
+            for _ in range(4):
+                records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+                item=next((entry for entry in state['merchant']['stock'] if str(entry['handle']) in records and
+                           predicate(bytes.fromhex(records[str(entry['handle'])])) and entry['price']<=state['wallet']),None)
+                if item is None:break
+                wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                if state['wallet']>=wallet:break
+                bought.append(label)
+        state=request(prefix+'/merchant/close',{})
+    if state['area']==0:
+        for action in (3,3):
+            state=request(prefix+'/move',{'action':action})
+            if state['area']==1:break
+    print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,
+          'wallet':state['wallet']},separators=(',',':')),flush=True)
+    return state
+
 def recover_safely(prefix,state):
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
@@ -1853,6 +1888,7 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
             state=request(prefix+'/church/close',{})
             break
     state=rest_in_town(prefix,state)
+    state=shop_for_campaign_recovery(prefix,state)
     route,entry=approach_fixed_event(prefix,(24,0),48,40)
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry})
