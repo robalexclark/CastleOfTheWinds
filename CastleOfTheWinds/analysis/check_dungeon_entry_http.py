@@ -1344,6 +1344,9 @@ def collect_floor_healing(prefix,state,level):
     for tile in tiles:
         if any(item['handle'] in records and is_synchronous_healing_item(records[item['handle']])
                for item in state['bag']):break
+        if route_to(prefix,tile,scene['width'],scene['height'],allow_doors=True,allow_events=True) is None:
+            print('PUBLIC_HEALING_ITEM_UNREACHABLE',level,tile,flush=True)
+            continue
         approached=approach_target(prefix,tile,scene['width'],scene['height'],level)
         if approached is None:
             state=request(prefix)['state']

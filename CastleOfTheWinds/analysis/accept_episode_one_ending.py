@@ -97,6 +97,8 @@ def main():
                                     cwd=ROOT, env=env, text=True, capture_output=True, timeout=remaining)
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
+            if result.returncode:
+                return result.returncode
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:

@@ -456,6 +456,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('both adjacent-attack tactics',acceptance)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
         self.assertIn("not path.endswith('/spells/frame')",route)
+        self.assertLess(acceptance.index('if result.returncode:'),acceptance.index('matched_death=has_native_matched_death'))
 
     def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
