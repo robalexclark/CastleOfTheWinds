@@ -20,6 +20,13 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_campaign_probe_refuses_import_before_starting_a_run(self):
+        result=subprocess.run([sys.executable,'-c',
+            f"import sys; sys.path.insert(0, {str(ROOT / 'analysis')!r}); import check_dungeon_entry_http"],
+            cwd=ROOT,text=True,capture_output=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('is an executable campaign probe',result.stderr)
+
     def test_town_selects_poison_cure_and_uses_wallet_plus_bank(self):
         services=[{'id':0xcc,'price':500,'enabled':True},
                   {'id':0xcf,'price':2500,'enabled':True},

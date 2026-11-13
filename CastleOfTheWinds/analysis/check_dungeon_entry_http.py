@@ -1,4 +1,7 @@
 """Public recorded-stair entry through generated levels3–6 and cached return."""
+if __name__ != '__main__':
+    raise ImportError('check_dungeon_entry_http.py is an executable campaign probe, not an importable module.')
+
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
