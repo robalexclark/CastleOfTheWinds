@@ -463,7 +463,8 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_resumed_phase_door_death_reaches_campaign_death_classifier(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        self.assertIn("if not state['deathReason'] and (state['area']!=3 or state['casting'] is not None):",source)
+        self.assertNotIn("if continue_game_id and state['area']==3 and os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':",source)
+        self.assertIn("if os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':",source)
         self.assertIn("if state['deathReason']:\n    classification=death_comparisons[-1]['status']",source)
         self.assertTrue(has_native_matched_death(
             'PUBLIC_PHASE_DOOR_CAST Killed by Hrungnir native-managed-public-match RNG 7', []))
