@@ -135,6 +135,8 @@ class RecoveryGatesTest(unittest.TestCase):
         area2_entry=source.split('def enter_area3_from_area2',1)[1].split('\ndef ',1)[0]
         self.assertIn('state=train_current_floor(prefix,2)',area2_entry)
         self.assertLess(area2_entry.index('state=train_current_floor(prefix,2)'),area2_entry.index('route_to(prefix,(29,3))'))
+        self.assertLess(area2_entry.index("print('PUBLIC_SHIELD_BEFORE_DESCENT',3"),
+                        area2_entry.index("state=request(prefix+'/move',{'action':10})"))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
         self.assertIn("if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
         self.assertIn("INCOMPLETE campaign progression target not reached before descent",training)
@@ -322,6 +324,7 @@ class RecoveryGatesTest(unittest.TestCase):
         prepare=source.split('def prepare_for_descent',1)[1].split('\ndef finish_public_part_one',1)[0]
         self.assertNotIn('starting_spell!=5',prepare)
         self.assertIn('shield is not None and not has_timed_effect(dev,3)',prepare)
+        self.assertNotIn('next_level<16',prepare)
         self.assertNotIn('and not hrungnir_targets', ending)
         self.assertIn('no reachable safe tile on Level19 for recovery',ending)
         self.assertIn('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair',ending)

@@ -880,9 +880,12 @@ def enter_area3_from_area2(prefix,state):
     assert (state['x'],state['y'])==(29,3)
     assert request(prefix+'/scene')['scene']['cells'][3*48+29]['terrain']==19
     assert request(prefix+'/move',{'action':9})['message']=='No stairs up here'
-    if os.environ.get('COTW_PRECAST_SHIELD')=='1':
-        if starting_spell!=5:raise ValueError('COTW_PRECAST_SHIELD requires COTW_STARTING_SPELL=5')
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                 spell['manaCost']<=state['mana']),None)
+    dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    if shield is not None and not has_timed_effect(dev,3):
         state=cast_shield(prefix)
+        print('PUBLIC_SHIELD_BEFORE_DESCENT',3,state['health'],state['mana'],flush=True)
     state=request(prefix+'/move',{'action':10})
     assert state['area']==3,state['area']
     if os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':
@@ -1653,7 +1656,7 @@ def collect_floor_healing(prefix,state,level):
 
 def prepare_for_descent(prefix,state,next_level):
     state=recover_safely(prefix,state)
-    if state['deathReason'] or next_level<16:return state
+    if state['deathReason']:return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
