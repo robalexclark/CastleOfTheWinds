@@ -1380,16 +1380,20 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
-    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
-    if (state['mana']==0 and state['health']*2>state['maximumHealth'] and phase_door is not None and
-            actor_within(prefix,state,4)):
-        state=cast_phase_door(prefix)
-        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Phase Door near Hrungnir')
-        if state['health']*2>state['maximumHealth'] and actor_within(prefix,state,4):
-            state=cast_phase_door(prefix)
-            if state['deathReason'] or state['area']!=20:return blocked('death while repeating Phase Door near Hrungnir')
+    scene=request(prefix+'/scene')['scene']
+    records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+    hrungnir_targets=set()
+    for obj in scene['objects']:
+        handle=obj['state'][0]|(obj['state'][1]<<8)
+        record=records.get(str(handle))
+        if record is not None and len(bytes.fromhex(record))>1 and bytes.fromhex(record)[1]==74:
+            hrungnir_targets.add((obj['position']['x'],obj['position']['y']))
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
+    if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
+        state=cast_shield(prefix)
+        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Shield before Hrungnir')
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
-                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted):
+                                  actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) and not hrungnir_targets:
         final_floor_refresh_attempted.add(game_id)
         scene=request(prefix+'/scene')['scene']
         stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==18]
@@ -1425,10 +1429,9 @@ def finish_public_part_one(prefix,state):
         return blocked('no reachable Level20 up stair for final-floor recovery')
     state=collect_floor_healing(prefix,state,20)
     if state['deathReason'] or state['area']!=20:return blocked('death while collecting Level20 healing before Hrungnir')
-    scene=request(prefix+'/scene')['scene']
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
-    for point in nearest_campaign_target_order(targets,(state['x'],state['y'])):
+    for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
         if approach_target(prefix,point,scene['width'],scene['height'],20) is None:
             state=request(prefix)['state']
             if state['deathReason'] or state['area']!=20:return blocked('death or floor transition during Hrungnir/item route')

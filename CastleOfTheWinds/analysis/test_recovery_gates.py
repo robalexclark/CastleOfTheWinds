@@ -50,6 +50,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(nearest_campaign_target_order([(7,4),(8,4),(55,4),(55,6)],(55,3)),
                          [(55,4),(55,6),(8,4),(7,4)])
 
+    def test_part_one_prioritizes_hrungnir_before_nearby_minions(self):
+        self.assertEqual(nearest_campaign_target_order([(55,4),(55,6),(8,4)],(55,3),{(55,6)}),
+                         [(55,6),(55,4),(8,4)])
+
     def test_final_floor_refresh_requires_threat_no_mana_and_health_margin(self):
         self.assertTrue(should_refresh_final_floor(0,28,32,True,False))
         self.assertFalse(should_refresh_final_floor(1,28,32,True,False))
