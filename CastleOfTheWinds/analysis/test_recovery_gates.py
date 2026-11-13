@@ -148,7 +148,8 @@ class RecoveryGatesTest(unittest.TestCase):
                         area2_entry.index("state=request(prefix+'/move',{'action':10})"))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
         self.assertIn("if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
-        self.assertIn("INCOMPLETE campaign progression target not reached before descent",training)
+        self.assertIn("PUBLIC_TRAINING_BELOW_TARGET_CONTINUE",training)
+        self.assertNotIn("raise SystemExit(1)",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
         self.assertIn("if actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)

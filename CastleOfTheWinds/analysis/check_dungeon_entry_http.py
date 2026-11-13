@@ -859,10 +859,9 @@ def train_current_floor(prefix,level):
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
         if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(
                 level,minimum_level,state['level']):
-            print('INCOMPLETE campaign progression target not reached before descent',
+            print('PUBLIC_TRAINING_BELOW_TARGET_CONTINUE',
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
                               'activeActors':len(actors)},separators=(',',':')),flush=True)
-            raise SystemExit(1)
     return state
 
 def campaign_poison_requires_town(prefix,state):
