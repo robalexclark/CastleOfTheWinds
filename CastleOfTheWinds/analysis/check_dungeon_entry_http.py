@@ -1042,7 +1042,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
-    for steps in range(512):
+    for steps in range(max(512,width*height*2)):
         state=request(prefix)['state'];scene=request(prefix+'/scene')['scene']
         if state['deathReason']:return None
         if state['story'] is not None:

@@ -29,6 +29,7 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_item_approach_can_follow_a_public_route_below_half_health(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4):',source)
+        self.assertIn('for steps in range(max(512,width*height*2)):',source)
         self.assertIn('approach_target(prefix,point,64,64,6,allow_close_combat=True,avoid_actor_distance=0)',source)
 
     def test_campaign_shield_casts_once_per_floor(self):
