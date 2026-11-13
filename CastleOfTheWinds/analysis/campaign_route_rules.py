@@ -165,8 +165,10 @@ def training_actor_positions(data, records, has_cure):
         if actor is None:raise ValueError('Creature registry references a missing actor.')
         if len(actor)<34 or struct.unpack_from('<H',actor,28)[0]!=handle:
             raise ValueError('Creature registry references an invalid actor record.')
-        if has_cure or not has_poison_attack_descriptor(actor):actors.append((actor[23],actor[22]))
-    return actors
+        if has_cure or not has_poison_attack_descriptor(actor):
+            attacks=tuple(actor[35+index*4]>>1 for index in range(actor[18]))
+            actors.append(((actor[23],actor[22]),struct.unpack_from('<H',actor,2)[0],34 in attacks))
+    return [position for position,_,_ in sorted(actors,key=lambda actor:(actor[2],actor[1],actor[0]))]
 
 def campaign_recovery_item_types(poisoned, need_mana):
     if poisoned:

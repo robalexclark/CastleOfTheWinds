@@ -20,6 +20,18 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_floor_training_attacks_only_the_selected_safe_actor(self):
+        player={'x':21,'y':8}
+        rat={'position':{'x':20,'y':7},'state':[1,0]}
+        target={'position':{'x':20,'y':8},'state':[1,0]}
+        self.assertEqual(adjacent_actor_action(player,[rat,target]),8)
+        safe={(20,8)}
+        self.assertEqual(adjacent_actor_action(player,[obj for obj in (rat,target)
+                            if (obj['position']['x'],obj['position']['y']) in safe]),7)
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn('cast_magic_arrow_at_adjacent_actor(\'/api/games/\'+game_id,player,training_target_positions)',source)
+        self.assertIn("training_target_positions=set(training_positions)",source)
+
     def test_campaign_training_target_tracks_dungeon_depth(self):
         self.assertEqual(campaign_training_target(3, 3, 2), 3)
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
@@ -42,6 +54,15 @@ class RecoveryGatesTest(unittest.TestCase):
         records={100:registry,200:safe,201:unsafe}
         self.assertEqual(training_actor_positions(data,records,False),[(9,7)])
         self.assertEqual(training_actor_positions(data,records,True),[(9,7),(10,8)])
+
+    def test_floor_training_prefers_lower_health_melee_targets(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+        registry=bytearray(10);struct.pack_into('<H',registry,0,3);struct.pack_into('<3H',registry,4,200,201,202)
+        records={100:registry}
+        for handle,hp,x,y,attack in ((200,14,3,3,0),(201,28,21,12,34),(202,17,7,20,0)):
+            actor=bytearray(38);actor[18]=1;actor[35]=attack*2;actor[23]=x;actor[22]=y
+            struct.pack_into('<HH',actor,2,hp,0);struct.pack_into('<H',actor,28,handle);records[handle]=actor
+        self.assertEqual(training_actor_positions(data,records,False),[(3,3),(7,20),(21,12)])
 
     def test_ending_acceptance_does_not_reuse_a_recorded_attempt_slot(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -104,6 +125,8 @@ class RecoveryGatesTest(unittest.TestCase):
         recover=source.split('def recover_safely',1)[1].split('\ndef collect_floor_healing',1)[0]
         self.assertIn("has_timed_effect(dev,32)",recover)
         self.assertIn('not has_cure and phase_door is not None',recover)
+        self.assertIn('threatened=actor_within(prefix,state,4)',recover)
+        self.assertIn('should_cast_campaign_phase_door(',recover)
         self.assertLess(recover.index('cast_phase_door(prefix)'),recover.index('for field,maximum,rest in'))
 
     def test_campaign_checkpoint_path_is_stable_across_child_working_directory(self):
@@ -673,6 +696,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("target.with_suffix(target.suffix+'.tmp')",route)
         self.assertIn("'/api/games/load'",acceptance)
         self.assertIn('def report_result(started, budget, code, outcome, detail=None):',acceptance)
+        self.assertIn("line.startswith('INCOMPLETE ')",acceptance)
         self.assertIn("'repeated-native-matched-death'",acceptance)
         self.assertIn('budgetSeconds={budget} exitCode={code} outcome={outcome}',acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)

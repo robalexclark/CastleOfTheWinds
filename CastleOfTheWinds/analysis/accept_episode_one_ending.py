@@ -150,6 +150,7 @@ def main():
             sys.stderr.write(result.stderr)
             if result.returncode:
                 detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
+                if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
                 return report_result(started,budget,result.returncode,'subprocess-failed',detail)
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
@@ -188,6 +189,7 @@ def main():
                         return report_result(started,budget,result.returncode or 1,'repeated-live-state')
                 if result.returncode:
                     detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
+                    if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
                     return report_result(started,budget,result.returncode,'subprocess-failed',detail)
                 print('FAIL campaign route stopped without a native-matched death; refusing to label the state resumable')
                 return report_result(started,budget,1,'unmatched-stop')

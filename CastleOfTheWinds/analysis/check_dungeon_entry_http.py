@@ -102,7 +102,7 @@ def compare_shield_finish_death(prefix,state,before):
     print('PUBLIC_DEATH shield-cast',state['deathReason'],flush=True)
     print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
 
-def cast_magic_arrow_at_adjacent_actor(prefix,state):
+def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
     if state['health']*4>state['maximumHealth']*3:return state
     spell=next((spell for spell in state['spells'] if spell['index']==3 and spell['canCast'] and
                 spell['manaCost']<=state['mana']),None)
@@ -112,7 +112,8 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state):
     if healing is not None and state['health']*2<=state['maximumHealth']:return state
     scene=http_request(prefix+'/scene')['scene']
     actors=[obj for obj in scene['objects'] if (obj['state'][0] or obj['state'][1]) and
-            max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1]
+            max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1 and
+            (allowed_targets is None or (obj['position']['x'],obj['position']['y']) in allowed_targets)]
     if not actors:return state
     actor=min(actors,key=lambda obj:(obj['position']['y'],obj['position']['x']))
     target=[actor['position']['x'],actor['position']['y']]
@@ -355,7 +356,7 @@ def rest_for_mana(prefix):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
-def request(path,body=None,expected=200,allow_close_combat=False):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None):
     global last_stair_comparison
     last_stair_comparison=None
     if path.endswith('/move') and body is not None and body.get('action')==59:
@@ -411,7 +412,7 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                 print('PUBLIC_HEALING_POTION',before_health,'->',player['health'],
                       player['deathReason'] or 'survived')
                 if player['deathReason']:return player
-        if not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player)
+        if not heal_first:player=cast_magic_arrow_at_adjacent_actor('/api/games/'+game_id,player,training_target_positions)
         if player['deathReason']:return player
         healing=next((spell for spell in player['spells'] if spell['index']==0 and spell['canCast'] and
                       spell['manaCost']<=player['mana']),None)
@@ -780,19 +781,27 @@ def hunt_until_level(prefix,level,target_level):
             if rested['health']>state['health']:
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
-        goals={(x+dx,y+dy) for x,y in training_positions for dx,dy in directions
-               if 0<=x+dx<scene['width'] and 0<=y+dy<scene['height']
-               and (x+dx,y+dy) not in occupied}
-        path=route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+        goals=set();selected_target=None;path=None
+        for target in training_positions:
+            target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
+                          if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
+                          and (target[0]+dx,target[1]+dy) not in occupied}
+            goals.update(target_goals)
+            path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+            if path is not None:
+                selected_target=target
+                break
         if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
             continue
         if path:
-            state=request(prefix+'/move',{'action':path[0]})
+            state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
             if state['deathReason']:return state,actions+1
             continue
-        attack=adjacent_actor_action(state,scene['objects'])
+        training_positions={selected_target} if selected_target is not None else set(training_positions)
+        targets=[obj for obj in scene['objects'] if (obj['position']['x'],obj['position']['y']) in training_positions]
+        attack=adjacent_actor_action(state,targets)
         if attack is None:return state,actions
-        state=request(prefix+'/move',{'action':attack})
+        state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
         if state['deathReason']:return state,actions+1
     return request(prefix)['state'],4096
 
@@ -1487,7 +1496,9 @@ def recover_safely(prefix,state):
                      is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
         phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=state['mana']),None)
-        if not has_cure and phase_door is not None:
+        threatened=actor_within(prefix,state,4)
+        if not has_cure and phase_door is not None and should_cast_campaign_phase_door(
+                state['health'],state['maximumHealth'],state['spells'],state['mana'],threatened):
             print('PUBLIC_PHASE_DOOR_BEFORE_POISON_RECOVERY',state['area'],state['health'],state['mana'],flush=True)
             state=cast_phase_door(prefix)
             if state['deathReason']:return state
