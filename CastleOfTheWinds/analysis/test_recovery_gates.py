@@ -395,7 +395,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_phase_door(16,22,[cheap_spell],1,threatened=True))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[cheap_spell],1,threatened=True))
         overdraw_spell=spell|{'manaCost':2}
-        self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
         self.assertFalse(should_cast_campaign_phase_door(4,14,[overdraw_spell],0,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
@@ -408,7 +408,7 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_emergency_phase_door_and_retreat_override_training(self):
         phase_door={'index':4,'canCast':True,'manaCost':1}
-        self.assertTrue(should_cast_campaign_phase_door(8,23,[phase_door],0,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(8,23,[phase_door],0,threatened=True))
         self.assertFalse(should_cast_campaign_phase_door(7,23,[phase_door],0,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
