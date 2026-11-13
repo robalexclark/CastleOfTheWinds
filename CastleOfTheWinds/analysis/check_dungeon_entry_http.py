@@ -522,7 +522,26 @@ def request(path,body=None,expected=200,allow_close_combat=False):
                 if player['health']*2<=player['maximumHealth']:return player
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    result=http_request(path,body,expected)
+    try:
+        result=http_request(path,body,expected)
+    except AssertionError as error:
+        if pre_state is not None and path.endswith('/move') and body.get('action') in (9,10):
+            try:
+                comparison=compare_public_step('queued-movement',movement_input(body['action'],[]),pre_state)
+                print('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
+            except Exception as comparison_error:
+                native=step_comparison_diagnostic.get('native',{})
+                managed=step_comparison_diagnostic.get('managed',{})
+                diagnostic={'errorType':type(comparison_error).__name__,'input':body,
+                    'native':{key:native.get(key) for key in ('error','result','messages')},
+                    'nativeRngDraws':len(native.get('randomDraws',[])),
+                    'managed':{key:managed.get(key) for key in ('error','errorType','unsupported')},
+                    'state':{'area':int.from_bytes(bytes.fromhex(pre_state['data'])[0x96:0x98],'little'),
+                             'x':bytes.fromhex(pre_state['data'])[0x4d1d],
+                             'y':bytes.fromhex(pre_state['data'])[0x4d1c]}}
+                print('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL_ERROR',
+                      json.dumps(diagnostic,separators=(',',':')),flush=True)
+        raise
     spell_choices=[]
     if isinstance(result,dict) and result.get('spellChoice'):
         result,spell_choices=select_pending_spells(path.split('/')[3],result)
@@ -877,10 +896,22 @@ def cast_phase_door(prefix):
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     try:
         state=request(prefix+'/spells/cast',{'index':4})
-    except AssertionError:
+    except AssertionError as error:
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         print('PHASE_DOOR_REJECTION_CONTEXT',json.dumps({hex(offset):int.from_bytes(data[offset:offset+2],'little')
               for offset in (0x480,0x482,0x495e,0x4d68,0x3d84,0x4be8,0x4dde,0x3cf6)},separators=(',',':')),flush=True)
+        try:
+            comparison=compare_public_step('spell-phase-door',{'index':4,
+                'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before)
+            print('PHASE_DOOR_HTTP_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
+        except Exception as comparison_error:
+            native=step_comparison_diagnostic.get('native',{});managed=step_comparison_diagnostic.get('managed',{})
+            diagnostic={'httpError':str(error),'errorType':type(comparison_error).__name__,
+                'native':{key:native.get(key) for key in ('error','result','messages')},
+                'nativeRngDraws':len(native.get('randomDraws',[])),
+                'managed':{key:managed.get(key) for key in ('error','errorType','unsupported')}}
+            print('PHASE_DOOR_HTTP_FAILURE_DIFFERENTIAL_ERROR',
+                  json.dumps(diagnostic,separators=(',',':')),flush=True)
         raise
     confirmation=None
     if state['casting'] is not None and state['casting']['phase']=='confirmation':
@@ -888,10 +919,25 @@ def cast_phase_door(prefix):
         state=request(prefix+'/spells/confirm',{'castId':state['casting']['id'],'proceed':True})
     cast_id=state['casting']['id'] if state['casting'] is not None else None
     sequence=state['casting']['sequence'] if state['casting'] is not None else None
-    for _ in range(40):
-        if state['casting'] is None:break
-        state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
-        if state['casting'] is not None:sequence=state['casting']['sequence']
+    try:
+        for _ in range(40):
+            if state['casting'] is None:break
+            state=request(prefix+'/spells/frame',{'castId':cast_id,'sequence':sequence})
+            if state['casting'] is not None:sequence=state['casting']['sequence']
+    except AssertionError as error:
+        try:
+            comparison=compare_public_step('spell-phase-door',{'index':4,
+                'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before)
+            print('PHASE_DOOR_FRAME_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
+        except Exception as comparison_error:
+            native=step_comparison_diagnostic.get('native',{});managed=step_comparison_diagnostic.get('managed',{})
+            diagnostic={'httpError':str(error),'errorType':type(comparison_error).__name__,
+                'native':{key:native.get(key) for key in ('error','result','messages')},
+                'nativeRngDraws':len(native.get('randomDraws',[])),
+                'managed':{key:managed.get(key) for key in ('error','errorType','unsupported')}}
+            print('PHASE_DOOR_FRAME_FAILURE_DIFFERENTIAL_ERROR',
+                  json.dumps(diagnostic,separators=(',',':')),flush=True)
+        raise
     if state['casting'] is not None:raise AssertionError('Phase Door animation did not complete through the public endpoint')
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('spell-phase-door',{'index':4,

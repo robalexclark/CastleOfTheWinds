@@ -234,7 +234,8 @@ internal sealed class LevelWorld
     internal void PlaceStairCompanion(ushort actor, MapPosition point)
     {
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-        EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, point, image.Data(image.Segments[18]).AsSpan(0x627, 49));
+        EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, point,
+            image.Data(image.Segments[18]).AsSpan(0x627, 49), allowNativeCollision: true);
         items.Record(actor)[11] |= 4;
         items.RegisterEntity(actor);
         World = World with { MapObjects = objects };

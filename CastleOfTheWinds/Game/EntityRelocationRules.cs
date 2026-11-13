@@ -16,7 +16,7 @@ public static class EntityRelocationRules
     public static EntityRelocation Commit(MapPosition? origin, MapPosition destination, short width, short height,
         ushort entityReference, byte direction, uint clock, byte costFactor, byte costDivisor,
         Span<byte> cellObjectIndices, Span<MapObjectRecord?> objects, ReadOnlySpan<byte> directionTable,
-        bool allowNativeFallbackCollision = false)
+        bool allowNativeCollision = false)
     {
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentOutOfRangeException(nameof(width));
         ValidatePosition(destination, width, height);
@@ -36,7 +36,7 @@ public static class EntityRelocationRules
         if (destinationIndex != 0 && objects[destinationIndex] is null)
             throw new ArgumentException("Destination must have an inactive object record.");
         bool sameCell = oldCell >= 0 && oldCell == destinationCell;
-        if (!allowNativeFallbackCollision && (sameCell || destinationIndex != 0 && objects[destinationIndex]!.Value.EntityReference != 0))
+        if (!allowNativeCollision && (sameCell || destinationIndex != 0 && objects[destinationIndex]!.Value.EntityReference != 0))
             throw new ArgumentException("Destination collision is only supported by the native Thief fallback.");
         if (!sameCell && oldIndex != 0 && oldIndex == destinationIndex)
             throw new ArgumentException("Origin and destination share an object slot.");

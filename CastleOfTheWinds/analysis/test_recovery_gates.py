@@ -67,6 +67,23 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(recover,approach)
         self.assertLess(approach,descend)
 
+    def test_campaign_compares_rejected_stair_http_action_with_native_driver(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
+        failure=request.split('except AssertionError as error:',1)[1].split('    spell_choices=[]',1)[0]
+        self.assertIn("body.get('action') in (9,10)",failure)
+        self.assertIn("compare_public_step('queued-movement'",failure)
+        self.assertIn('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL_ERROR',failure)
+        level_world=(ROOT/'Runtime/LevelWorld.cs').read_text()
+        companion=level_world.split('internal void PlaceStairCompanion',1)[1].split('\n    }',1)[0]
+        self.assertIn('allowNativeCollision: true',companion)
+        summon=level_world.split('void SpawnSummonedCreature',1)[1].split('\n    }',1)[0]
+        self.assertNotIn('allowNativeCollision: true',summon)
+        phase=source.split('def cast_phase_door',1)[1].split('\ndef ',1)[0]
+        self.assertIn("compare_public_step('spell-phase-door'",phase)
+        self.assertIn('PHASE_DOOR_HTTP_FAILURE_DIFFERENTIAL_ERROR',phase)
+        self.assertIn('PHASE_DOOR_FRAME_FAILURE_DIFFERENTIAL_ERROR',phase)
+
     def test_campaign_escapes_close_actor_threat_before_using_a_potion(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]

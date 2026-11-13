@@ -55,7 +55,7 @@ public static class EntityRelocationSelfTest
                 };
             }
             var result = EntityRelocationRules.Commit(origin, destination, 8, 8, 0xbeef, 12, clock, factor, divisor,
-                indices, objects, directions, allowNativeFallbackCollision: true);
+                indices, objects, directions, allowNativeCollision: true);
             if (!result.Success) failures++;
             output[0] = result.Success ? (byte)1 : (byte)0;
             output[1] = (byte)(result.Position?.Y ?? 255); output[2] = (byte)(result.Position?.X ?? 255);
