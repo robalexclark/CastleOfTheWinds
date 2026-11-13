@@ -395,8 +395,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if player['deathReason']:return player
             dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)
+        on_requested_stair=(body['action']==9 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 or
+                            body['action']==10 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==19)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+        if not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
@@ -769,6 +771,11 @@ def hunt_until_level(prefix,level,target_level):
             if state['deathReason'] or state['ending'] is not None:return state,actions
             continue
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+        if state['health']*2<=state['maximumHealth'] and any(
+                max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
+                for obj in actors):
+            print('PUBLIC_TRAINING_EMERGENCY_RETREAT',level,state['health'],state['maximumHealth'],flush=True)
+            return state,actions
         if not actors:
             print('PUBLIC_TRAINING_FLOOR_CLEARED','floor',level,'characterLevel',state['level'],
                   'actions',actions,'targetLevel',target_level,flush=True)
@@ -791,7 +798,7 @@ def hunt_until_level(prefix,level,target_level):
             if rested['health']>state['health']:
                 continue
         occupied={(obj['position']['x'],obj['position']['y']) for obj in actors}
-        goals=set()
+        goals=set();target_routes=[]
         path=None
         for target in training_positions:
             target_goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
@@ -799,6 +806,8 @@ def hunt_until_level(prefix,level,target_level):
                           and (target[0]+dx,target[1]+dy) not in occupied}
             goals.update(target_goals)
             target_path=route_to(prefix,target_goals,scene['width'],scene['height'],allow_doors=True,allow_events=True)
+            target_routes.append({'target':list(target),'goalCount':len(target_goals),
+                                  'pathLength':len(target_path) if target_path is not None else None})
             if target_path is not None:
                 path=target_path
                 break
@@ -817,7 +826,10 @@ def hunt_until_level(prefix,level,target_level):
         if attack is None:
             print('PUBLIC_TRAINING_ROUTE_STUCK',json.dumps({'floor':level,'position':[state['x'],state['y']],
                   'eligibleTargets':sorted([list(point) for point in training_positions]),
-                  'targetGoals':sorted([list(point) for point in goals])},separators=(',',':')),flush=True)
+                  'targetGoals':sorted([list(point) for point in goals]),'targetRoutes':target_routes,
+                  'actors':[{'position':[obj['position']['x'],obj['position']['y']],
+                             'index':obj['index'],'state':obj['state'][:2]} for obj in actors]},
+                  separators=(',',':')),flush=True)
             return state,actions
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
         if state['deathReason']:return state,actions+1
@@ -840,6 +852,18 @@ def train_current_floor(prefix,level):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions=hunt_until_level(prefix,level,target_level)
+        if not state['deathReason'] and state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,4):
+            town=retreat_to_town(prefix,state)
+            if town['deathReason']:return town
+            if town['area']!=1:
+                print('PUBLIC_TRAINING_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
+                      'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
+                      'reason':'critical health; up-stair route to town'},separators=(',',':')),flush=True)
+                raise SystemExit(0)
+            print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
+                  'mana':town['mana'],'wallet':town['wallet'],'cause':'critical health'},
+                  separators=(',',':')),flush=True)
+            raise SystemExit(0)
     if not state['deathReason'] and campaign_poison_requires_town(prefix,state):
         town=retreat_to_town(prefix,state)
         if town['deathReason'] or town['area']!=1:
@@ -1045,34 +1069,6 @@ def cast_phase_door(prefix):
     if not state.get('deathReason'):checkpoint_floor(state,game_id)
     return state
 
-continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
-continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
-if continue_game_id:
-    prefix='/api/games/'+continue_game_id
-    state=request(prefix)['state']
-    if state['area']==2:
-        prefix,state=enter_area3_from_area2(prefix,state)
-    elif state['area'] not in (1,3,4,5,6,*range(7,21)):
-        raise ValueError('COTW_CONTINUE_GAME_ID must refer to a campaign floor or parchment-return checkpoint.')
-    if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
-else:
-    prefix,state=enter_area3()
-if continue_game_id and state['area']==6 and any('parchment' in item['name'].casefold() for item in state['bag']):
-    os.environ['COTW_CONTINUE_PARCHMENT']='1'
-if state['deathReason']:
-    classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
-    print('EXPECTED OUTCOME (campaign incomplete): '+classification+
-          ' public-session death before Level3: '+state['deathReason']+'; no replacement seed was selected.')
-    sys.exit(0 if classification=='native-managed-public-match' else 1)
-if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
-    print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
-    sys.exit(0)
-if os.environ.get('COTW_STOP_AFTER_LEVEL3_ENTRY')=='1':
-    scene=request(prefix+'/scene')['scene']
-    actors=[{'position':obj['position'],'state':obj['state']} for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-    print('PUBLIC_LEVEL3_START',json.dumps({'position':[state['x'],state['y']],'health':state['health'],
-          'mana':state['mana'],'level':state['level'],'actors':actors},separators=(',',':')))
-    sys.exit(0)
 def check_generated_level(prefix,state,level,size,arrival=18):
     assert level in (3,4,5),('Generated-level check received an unexpected level',level)
     scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
@@ -1108,22 +1104,6 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     stair_connectivity[level]=connectivity
     return scene,down,connectivity
 
-level=3 if continue_after_parchment_return or continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1 else state['area'] if continue_game_id else 3
-size=48 if continue_after_parchment_return else {3:48,4:56,5:64,6:64}.get(level,64)
-if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:
-    scene=request(prefix+'/scene')['scene'];down=[]
-elif continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
-    scene=request(prefix+'/scene')['scene'];down=[]
-elif continue_after_parchment_return:
-    scene=request(prefix+'/scene')['scene'];down=[]
-elif level==6:
-    scene=request(prefix+'/scene')['scene']
-    up=[cell for cell in scene['cells'] if cell['terrain']==18]
-    down=[cell for cell in scene['cells'] if cell['terrain']==19]
-    assert (scene['width'],scene['height'])==(64,64) and len(up)==2 and not down,('Level6 stair topology differs',len(up),len(down))
-else:
-    arrival=None if continue_game_id or os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1' else request(prefix+'/scene')['scene']['cells'][state['y']*size+state['x']]['terrain']
-    scene,down,_=check_generated_level(prefix,state,level,size,arrival=arrival)
 
 def search_secret_route(prefix,target,width,height,level,searched,scene):
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
@@ -1291,18 +1271,17 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
     state=request(prefix)['state']
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
-    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
-                     spell['manaCost']<=state['mana']),None)
     while state['area']==level and not state['deathReason'] and stairs:
         routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
         if any(path is not None for path in routes.values()):break
-        phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
-                         spell['manaCost']<=state['mana']),None)
-        if phase_door is not None and actor_within(prefix,state,4):
+        phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+        threatened=actor_within(prefix,state,4)
+        if phase_door is not None and should_cast_campaign_phase_door(
+                state['health'],state['maximumHealth'],state['spells'],state['mana'],threatened):
             state=cast_phase_door(prefix)
             if state['deathReason'] or state['area']!=level:return None
             continue
-        if actor_within(prefix,state,4):
+        if threatened:
             if state['health']*2<=state['maximumHealth']:
                 previous=(state['x'],state['y'])
                 state=request(prefix+'/move',{'action':1})
@@ -1344,9 +1323,9 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
             return None
         if state['deathReason']:return None
         if actor_within(prefix,state,4):
-            phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
-                             spell['manaCost']<=state['mana']),None)
-            if phase_door is not None:
+            phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+            if phase_door is not None and should_cast_campaign_phase_door(
+                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
                 state=cast_phase_door(prefix)
                 if state['deathReason'] or state['area']!=level:return None
                 continue
@@ -1408,7 +1387,11 @@ def return_to_town_from_area2(prefix):
 def retreat_to_town(prefix,state):
     while state['area']>2:
         level=state['area']
+        print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
         state=collect_floor_healing(prefix,state,level)
+        scene=request(prefix+'/scene')['scene']
+        print('PUBLIC_RETREAT_AFTER_HEALING',level,(state['x'],state['y']),
+              scene['cells'][state['y']*scene['width']+state['x']]['terrain'],state['health'],state['mana'],flush=True)
         if state['deathReason']:return state
         scene=request(prefix+'/scene')['scene']
         if any(cell['terrain']==18 for cell in scene['cells']):
@@ -1984,6 +1967,51 @@ def continue_public_campaign_from_floor(prefix,state):
     print('PUBLIC_CAMPAIGN_ROUTE_STOP',json.dumps({'area':state['area'],'position':[state['x'],state['y'],
           state['health'],state['mana']],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
     return None
+
+continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
+continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
+if continue_game_id:
+    prefix='/api/games/'+continue_game_id
+    state=request(prefix)['state']
+    if state['area']==2:
+        prefix,state=enter_area3_from_area2(prefix,state)
+    elif state['area'] not in (1,3,4,5,6,*range(7,21)):
+        raise ValueError('COTW_CONTINUE_GAME_ID must refer to a campaign floor or parchment-return checkpoint.')
+    if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
+else:
+    prefix,state=enter_area3()
+if continue_game_id and state['area']==6 and any('parchment' in item['name'].casefold() for item in state['bag']):
+    os.environ['COTW_CONTINUE_PARCHMENT']='1'
+if state['deathReason']:
+    classification=death_comparisons[-1]['status'] if death_comparisons else 'unvalidated'
+    print('EXPECTED OUTCOME (campaign incomplete): '+classification+
+          ' public-session death before Level3: '+state['deathReason']+'; no replacement seed was selected.')
+    sys.exit(0 if classification=='native-managed-public-match' else 1)
+if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
+    print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
+    sys.exit(0)
+if os.environ.get('COTW_STOP_AFTER_LEVEL3_ENTRY')=='1':
+    scene=request(prefix+'/scene')['scene']
+    actors=[{'position':obj['position'],'state':obj['state']} for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+    print('PUBLIC_LEVEL3_START',json.dumps({'position':[state['x'],state['y']],'health':state['health'],
+          'mana':state['mana'],'level':state['level'],'actors':actors},separators=(',',':')))
+    sys.exit(0)
+level=3 if continue_after_parchment_return or continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1 else state['area'] if continue_game_id else 3
+size=48 if continue_after_parchment_return else {3:48,4:56,5:64,6:64}.get(level,64)
+if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:
+    scene=request(prefix+'/scene')['scene'];down=[]
+elif continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
+    scene=request(prefix+'/scene')['scene'];down=[]
+elif continue_after_parchment_return:
+    scene=request(prefix+'/scene')['scene'];down=[]
+elif level==6:
+    scene=request(prefix+'/scene')['scene']
+    up=[cell for cell in scene['cells'] if cell['terrain']==18]
+    down=[cell for cell in scene['cells'] if cell['terrain']==19]
+    assert (scene['width'],scene['height'])==(64,64) and len(up)==2 and not down,('Level6 stair topology differs',len(up),len(down))
+else:
+    arrival=None if continue_game_id or os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1' else request(prefix+'/scene')['scene']['cells'][state['y']*size+state['x']]['terrain']
+    scene,down,_=check_generated_level(prefix,state,level,size,arrival=arrival)
 
 if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
     state=retreat_to_town(prefix,state)

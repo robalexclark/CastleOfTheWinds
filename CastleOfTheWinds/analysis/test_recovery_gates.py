@@ -158,6 +158,8 @@ class RecoveryGatesTest(unittest.TestCase):
         blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
         self.assertIn('if allowed_actors is not None and blocker not in allowed_actors:return False',blocker)
         self.assertIn('PUBLIC_TRAINING_ROUTE_STUCK',hunt)
+        self.assertIn("'targetRoutes':target_routes",hunt)
+        self.assertIn("'actors':[{'position'",hunt)
         self.assertIn("return request(prefix)['state'],4096",hunt)
         after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
         self.assertIn('train_current_floor(prefix,7)',after_parchment)
@@ -220,6 +222,26 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(hunt.index("if state['story'] is not None:"),hunt.index("scene=request(prefix+'/scene')"))
         self.assertIn("request(prefix+'/story/close',{})",hunt)
         self.assertIn("if state['deathReason'] or state['ending'] is not None:return state,actions",hunt)
+
+    def test_campaign_escape_spell_does_not_preempt_a_stair_transition(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        request=source.split('def request(',1)[1].split('def checkpoint_floor(',1)[0]
+        self.assertIn("body['action']==9",request)
+        self.assertIn("body['action']==10",request)
+        self.assertIn("if not on_requested_stair and phase_door is not None",request)
+
+    def test_campaign_startup_runs_after_recovery_helpers_are_defined(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertLess(source.index('def retreat_to_town('),source.index("continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')"))
+
+    def test_campaign_training_returns_to_town_when_critically_wounded_and_threatened(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertIn("state['health']*2<=state['maximumHealth']",hunt)
+        training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
+        self.assertLess(training.index('state,actions=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
+        self.assertIn("'cause':'critical health'",training)
+        self.assertIn('PUBLIC_TRAINING_RETREAT_BLOCKED',training)
 
     def test_campaign_reapproaches_stair_after_floor_item_recovery(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -382,7 +404,7 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)",request)
-        self.assertIn('if phase_door is not None and should_cast_campaign_phase_door',request)
+        self.assertIn('if not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door',request)
         self.assertNotIn('training_attack',request)
         self.assertNotIn('critical_health',request)
         retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
@@ -965,10 +987,13 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def approach_stair_with_phase_door',1)[1].split('\ndef ',1)[0]
         retry=helper.split("while state['area']==level",1)[1]
-        escape=retry.index("spell['manaCost']<=state['mana']")
-        threat=retry.index('if actor_within(prefix,state,4):')
+        escape=retry.index('should_cast_campaign_phase_door(')
+        threat=retry.index('if threatened:')
         self.assertLess(escape,threat)
         self.assertIn('state=cast_phase_door(prefix)',retry[escape:threat])
+        result_retry=helper.split('while result is None:',1)[1]
+        self.assertIn('if phase_door is not None and should_cast_campaign_phase_door(',result_retry)
+        self.assertIn("state['mana'],True):",result_retry)
 
     def test_campaign_uses_available_phase_door_when_a_live_actor_blocks_the_route(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

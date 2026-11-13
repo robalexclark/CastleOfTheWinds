@@ -168,6 +168,13 @@ def main():
                 record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
                 with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
                 return report_result(started,budget,1,'campaign-blocked',detail)
+            blocked_health_retreat = next((line.split(' ',1)[1] for line in result.stdout.splitlines()
+                                           if line.startswith('PUBLIC_TRAINING_RETREAT_BLOCKED ')),None)
+            if blocked_health_retreat is not None:
+                detail='Critical-health town retreat could not reach an up stair: '+blocked_health_retreat
+                record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
+                with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
+                return report_result(started,budget,1,'campaign-blocked',detail)
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
                 game_id = public_game_id(result.stdout)
                 if game_id is None:
