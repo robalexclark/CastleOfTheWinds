@@ -229,8 +229,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
         native_data[start:end]=managed_data[start:end]
-    if operation=='spell-phase-door':
-        # The recovered Phase Door cast oracle excludes only GDI stock-selection bytes, not gameplay state.
+    if operation in ('spell-phase-door','spell-immediate'):
+        # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
     normalize_native_bitmap_handles(native_data,managed_data)
     if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)

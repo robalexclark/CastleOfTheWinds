@@ -296,6 +296,20 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes(data[0x4d8e:0x4dde]).split(b'\0')[0], b'Killed by a fatally low Constitution')
         self.assertEqual(native['state']['records'], managed['state']['records'])
 
+    def test_spell_immediate_operation_matches_native_overdraw(self):
+        trace = self.phase_door_traces[3]
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        state['nextHandle'] = max(map(int, state['records'])) + 2
+        phase_data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', phase_data, 0x5ae, 0xffff)
+        state['data'] = phase_data.hex()
+        request = dict(operation='spell-immediate',
+                       input={'index': 4, 'animationClockCentiseconds': list(range(0, 102400, 100)),
+                              'localDateTime': '1993-08-07T14:22:09+00:00'}, state=state)
+        native, managed = self.compare(request, allowed_data_differences={0x3cf6, 0x3d84, 0x4dde, *range(0x4140, 0x4144)})
+        self.assertEqual(native['messages'][0], "You don't have enough mana.  Casting this spell may damage your health. Continue?")
+        self.assertEqual(native['state']['records'], managed['state']['records'])
+
     def test_item_use_uses_supplied_animation_clock_samples(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
                      difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']

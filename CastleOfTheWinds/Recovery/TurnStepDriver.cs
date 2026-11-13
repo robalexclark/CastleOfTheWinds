@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -166,11 +166,14 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
             }
-            if (operation == "spell-phase-door")
+            if (operation is "spell-phase-door" or "spell-immediate")
             {
-                if (input.GetProperty("index").GetUInt16() != 4 ||
+                int spellIndex = input.GetProperty("index").GetInt32();
+                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 27, 30];
+                if ((operation == "spell-phase-door" && spellIndex != 4) ||
+                    (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
                     input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime")))
-                    throw new ArgumentException("Phase Door step requires spell index 4.");
+                    throw new ArgumentException("Immediate spell step requires a supported spell index.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
                     ? DateTimeOffset.Parse(spellDateTime.GetString()!) : null;
@@ -180,7 +183,7 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
                     handles, next, animationTimeProvider: spellAnimationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                OpeningSnapshot snapshot = session.CastSpell(4);
+                OpeningSnapshot snapshot = session.CastSpell(spellIndex);
                 string? confirmation = null;
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
@@ -190,7 +193,7 @@ internal static class TurnStepDriver
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
                     snapshot = session.AdvanceCast(casting.Id, casting.Sequence);
                 if (snapshot.Casting is not null)
-                    throw new InvalidOperationException("Phase Door step did not complete its animation.");
+                    throw new InvalidOperationException("Immediate spell step did not complete its animation.");
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
