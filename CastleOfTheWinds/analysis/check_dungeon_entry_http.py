@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, magic_arrow_unvalidated_death, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, can_rest_for_health, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -115,30 +115,37 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state):
             max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=1]
     if not actors:return state
     actor=min(actors,key=lambda obj:(obj['position']['y'],obj['position']['x']))
+    target=[actor['position']['x'],actor['position']['y']]
+    before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     cast=request(prefix+'/spells/cast',{'index':3})
     frame=cast['casting']
-    if cast['deathReason']:
-        record_unvalidated_magic_arrow_death(prefix,'cast-start',state,cast)
+    if cast['deathReason'] or frame is None or frame['phase']!='target':
+        after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        messages=cast['message'].split('\r\n') if cast['message'] else []
+        comparison=compare_public_step('spell-magic-arrow',{'target':target},before,expected_state=after,
+                                       expected_messages=messages)
+        if cast['deathReason']:
+            death_comparisons.append(comparison)
+            print('PUBLIC_DEATH magic-arrow',cast['deathReason'],flush=True)
+            print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
         return cast
-    if frame is None or frame['phase']!='target':return cast
-    cast=request(prefix+'/spells/target',{'castId':frame['id'],'x':actor['position']['x'],'y':actor['position']['y']})
-    if cast['deathReason']:
-        record_unvalidated_magic_arrow_death(prefix,'target-completion',state,cast)
-        return cast
+    cast=request(prefix+'/spells/target',{'castId':frame['id'],'x':target[0],'y':target[1]})
     while cast['casting'] is not None and cast['casting']['phase']=='animation':
         frame=cast['casting']
         cast=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
-        if cast['deathReason']:
-            record_unvalidated_magic_arrow_death(prefix,'projectile-animation',state,cast)
-            return cast
-    print('PUBLIC_MAGIC_ARROW',actor.get('name','adjacent actor'),(actor['position']['x'],actor['position']['y']),
-          'health',state['health'],'->',cast['health'],'mana',state['mana'],'->',cast['mana'])
+        if cast['deathReason']:break
+    after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    messages=cast['message'].split('\r\n') if cast['message'] else []
+    comparison=compare_public_step('spell-magic-arrow',{'target':target},before,expected_state=after,
+                                   expected_messages=messages)
+    if cast['deathReason']:
+        death_comparisons.append(comparison)
+        print('PUBLIC_DEATH magic-arrow',cast['deathReason'],flush=True)
+        print('PUBLIC_DEATH_CLASSIFICATION '+json.dumps(comparison,separators=(',',':')),flush=True)
+    print('PUBLIC_MAGIC_ARROW',actor.get('name','adjacent actor'),tuple(target),
+          'health',state['health'],'->',cast['health'],'mana',state['mana'],'->',cast['mana'],
+          comparison['status'],'RNG',comparison['randomDraws'])
     return cast
-
-def record_unvalidated_magic_arrow_death(prefix,stage,before,after):
-    record=magic_arrow_unvalidated_death(stage,before,after['deathReason'])
-    death_comparisons.append(record)
-    print('UNVALIDATED_PUBLIC_MAGIC_ARROW_DEATH '+json.dumps(record,separators=(',',':')))
 
 def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     try:
@@ -174,7 +181,7 @@ def use_item_and_compare(prefix,handle):
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
-    if operation in ('queued-movement','health-rest','mana-rest'):
+    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow'):
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
@@ -189,6 +196,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]
+    if operation=='spell-magic-arrow' and native.get('targetPrompts')!=managed.get('targetPrompts'):
+        raise AssertionError(('Native/managed target-prompt mismatch',native.get('targetPrompts'),managed.get('targetPrompts')))
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
         if operation=='player-search' and key=='result':continue  # Native 1020:04a4 returns its consumed-input flag; the public step result is state-only.
@@ -230,7 +239,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
         native_data[start:end]=managed_data[start:end]
-    if operation in ('spell-phase-door','spell-immediate'):
+    if operation in ('spell-phase-door','spell-immediate','spell-magic-arrow'):
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
     normalize_native_bitmap_handles(native_data,managed_data)

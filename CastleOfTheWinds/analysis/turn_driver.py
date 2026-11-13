@@ -139,6 +139,16 @@ def construct_development_dungeon(request):
 def step(request):
     if request.get('operation') == 'construct-dungeon':
         return construct_development_dungeon(request)
+    magic_arrow_target = None
+    magic_arrow_prompts = []
+    if request.get('operation') == 'spell-magic-arrow':
+        inputs = request['input']
+        target = inputs.get('target')
+        if (not isinstance(target, list) or len(target) != 2 or
+                any(type(value) is not int or not 0 <= value < 64 for value in target) or
+                set(inputs) - {'target', 'animationClockCentiseconds', 'localDateTime', 'proceed'}):
+            raise ValueError('Magic Arrow requires an in-map target and optional pinned clock inputs')
+        magic_arrow_target = target
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
@@ -409,7 +419,22 @@ def step(request):
                 text_offset, text_selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 10, 4))
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
-                ret(12, 1)
+                ret(12, int(request.get('input', {}).get('proceed', True)))
+                return
+            if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                point, selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
+                x, y = magic_arrow_target
+                left, top = word(0x3d84), word(0x4be8)
+                cpu.mem_write((selector << 4) + point,
+                              struct.pack('<2h', (x - left) * 32 + 16, (y - top) * 32 + 16))
+                ret(4, 1)
+                return
+            if module == 3 and ordinal in (28, 29):  # Client/screen conversion preserves the virtual origin.
+                ret(6, 1)
+                return
+            if module == 3 and ordinal in (18, 19):  # SETCAPTURE / RELEASECAPTURE: cursor presentation boundary.
+                ret(2 if ordinal == 18 else 0, 0 if ordinal == 18 else 1)
                 return
             if module == 3 and ordinal == 109:  # PEEKMESSAGE: the step interface has no queued window input.
                 ret(12, 0)
@@ -545,6 +570,13 @@ def step(request):
         if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
             raise ValueError('Mana rest takes only optional pinned clock fields')
         env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
+    elif operation == 'spell-magic-arrow':
+        prompt_start = len(messages)
+        env['call'](22, 0x00e4, [3], instruction_budget=100_000_000)
+        if word(0x98) == 6 and word(0x830) == 3 and word(0x32a) == 0x29:
+            magic_arrow_prompts.extend(messages[prompt_start:])
+            del messages[prompt_start:]
+            env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
         immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 27, 30)
@@ -690,7 +722,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'item-use', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
@@ -699,6 +731,8 @@ def step(request):
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
+    if magic_arrow_target is not None:
+        result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:
         result_data['localAllocationTrace'] = allocation_trace
     return result_data

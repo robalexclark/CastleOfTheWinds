@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -165,6 +165,40 @@ internal static class TurnStepDriver
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
+            }
+            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() == "spell-magic-arrow")
+            {
+                int x = input.GetProperty("target")[0].GetInt32(), y = input.GetProperty("target")[1].GetInt32();
+                if (input.EnumerateObject().Any(property => property.Name is not ("target" or "animationClockCentiseconds" or "localDateTime" or "proceed")))
+                    throw new ArgumentException("Magic Arrow step accepts a target and pinned clock inputs.");
+                DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
+                    ? DateTimeOffset.Parse(spellDateTime.GetString()!) : null;
+                TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var spellSamples)
+                    ? new SampledAnimationClock(spellSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
+                    : new MissingAnimationClock();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
+                    handles, next, animationTimeProvider: animationClock);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                OpeningSnapshot snapshot = session.CastSpell(3);
+                if (snapshot.Casting is { Phase: "confirmation" } pending)
+                    snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
+                string[] targetPrompts = [];
+                if (snapshot.Casting is { Phase: "target" } target)
+                {
+                    targetPrompts = [target.Text ?? string.Empty];
+                    snapshot = session.TargetSpell(target.Id, x, y);
+                    for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
+                        snapshot = session.AdvanceCast(casting.Id, casting.Sequence);
+                    if (snapshot.Casting is not null)
+                        throw new InvalidOperationException("Magic Arrow projectile animation did not complete.");
+                }
+                var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
+                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, new byte[8]);
+                return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0,
+                    snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws,
+                    evidenceReads, levelCaches: session.StepCachePayloads, targetPrompts: targetPrompts);
             }
             if (operation is "spell-phase-door" or "spell-immediate")
             {
@@ -414,7 +448,8 @@ internal static class TurnStepDriver
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
-        string? unsupported = null, ushort? storyPage = null, object? levelCaches = null)
+        string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
+        IReadOnlyList<string>? targetPrompts = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -423,6 +458,6 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage };
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts };
     }
 }

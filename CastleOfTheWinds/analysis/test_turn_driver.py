@@ -116,6 +116,7 @@ class TurnDriverTest(unittest.TestCase):
         cls.thief_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-thief-handler-episode-1.json.gz').read_bytes()))['traces']
         cls.troll_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/entity-gruesome-troll-episode-1.json.gz').read_bytes()))['traces']
         cls.phase_door_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/phase-cast-episode-1.json.gz').read_bytes()))['traces']
+        cls.magic_arrow_traces = json.loads(gzip.decompress((ROOT / 'evidence/ghidra/magic-arrow-cast-episode-1.json.gz').read_bytes()))['traces']
 
     @classmethod
     def tearDownClass(cls):
@@ -171,6 +172,8 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') != 'health-rest':
             self.assertEqual(native['result'], managed['result'])
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        if 'targetPrompts' in native or 'targetPrompts' in managed:
+            self.assertEqual(native.get('targetPrompts'), managed.get('targetPrompts'))
         managed_messages = [line for message in managed['messages'] for line in message.splitlines()] if split_multiline_messages else managed['messages']
         self.assertEqual(native['messages'], managed_messages)
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
@@ -309,6 +312,17 @@ class TurnDriverTest(unittest.TestCase):
         native, managed = self.compare(request, allowed_data_differences={0x3cf6, 0x3d84, 0x4dde, *range(0x4140, 0x4144)})
         self.assertEqual(native['messages'][0], "You don't have enough mana.  Casting this spell may damage your health. Continue?")
         self.assertEqual(native['state']['records'], managed['state']['records'])
+
+    def test_magic_arrow_target_and_projectile_completion_match_native(self):
+        trace=self.magic_arrow_traces[49]
+        state=dict(trace['before'],records=dict(trace['before']['records']))
+        state['nextHandle']=max(map(int,state['records']))+2
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,0xffff);state['data']=data.hex()
+        request=dict(operation='spell-magic-arrow',input={'target':trace['target'],
+            'proceed':trace['proceed'],'animationClockCentiseconds':list(range(0,102400,100)),
+            'localDateTime':'1993-08-07T14:22:09+00:00'},state=state)
+        native,managed=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
+        self.assertEqual(native['state']['records'],managed['state']['records'])
 
     def test_item_use_uses_supplied_animation_clock_samples(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
