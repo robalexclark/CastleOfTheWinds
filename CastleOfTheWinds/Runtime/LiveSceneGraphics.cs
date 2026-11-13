@@ -15,7 +15,8 @@ internal sealed class LiveSceneGraphics(NeImage image)
             level is >= 7 and <= 9 && ItemStore.Word(data, 0x3d86 + level * 36) == level - 3 ||
             level is >= 10 and <= 20 && ItemStore.Word(data, 0x3d86 + level * 36) == 2 ||
             level == 21 && ItemStore.Word(data, 0x3d86 + level * 36) == 7;
-        bool supported = level == 2 && world.Width == 48 && world.Height == 40 || supportedDungeon &&
+        bool supportedFixed = level is 0 or 1 && world.Width is > 0 and <= 64 && world.Height is > 0 and <= 64;
+        bool supported = supportedFixed || level == 2 && world.Width == 48 && world.Height == 40 || supportedDungeon &&
             world.Width == data[0x3d91 + level * 36] && world.Height == data[0x3d90 + level * 36];
         // The API exposes a semantic full-world scene; native viewport scrolling does not change its map data.
         if (!supported || ItemStore.Word(data, 0x5b4) != 0)

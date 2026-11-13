@@ -479,11 +479,7 @@ public sealed class OpeningGameSession
 
     public RecoveredSceneGraphics Scene()
     {
-        lock (gate) return Word(0x96) switch
-        {
-            0 or 1 => SceneGraphicsRecovery.ReadFixedWorld(image, world),
-            _ => liveGraphics.Read(world, items)
-        };
+        lock (gate) return liveGraphics.Read(world, items);
     }
     void EnterMerchant(byte[] mapObject, ushort shop)
     {

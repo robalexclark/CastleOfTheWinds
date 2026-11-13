@@ -56,6 +56,18 @@ def report_result(started, budget, code, outcome):
     return code
 
 
+def validate_attempt_slot(log_path, index, resume=False):
+    started = set()
+    if log_path.is_file():
+        for line in log_path.read_text().splitlines():
+            record = json.loads(line)
+            if record.get('event') == 'start':started.add(record.get('attemptIndex'))
+    if resume and index not in started:
+        raise ValueError(f'Cannot resume unrecorded acceptance attempt {index}.')
+    if not resume and index in started:
+        raise ValueError(f'Acceptance attempt slot {index} is already recorded; refusing a replacement run.')
+
+
 def main():
     global ACCEPTANCE_PROCEDURE
     parser=argparse.ArgumentParser(description=__doc__)
@@ -74,11 +86,12 @@ def main():
     preending_save_path=Path(os.environ.get('COTW_PREENDING_SAVE_PATH',str(artifact_root/'pre-ending.sav'))).resolve()
     ending_save_path=Path(os.environ.get('COTW_ENDING_SAVE_PATH',str(artifact_root/'ending.sav'))).resolve()
     attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-attempts.jsonl')).resolve()
+    validate_attempt_slot(attempt_log,attempt_index,args.resume)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
         'kind':'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,'logPath':str(attempt_log)}
-    start_record=ACCEPTANCE_PROCEDURE|{'event':'start'}
+    start_record=ACCEPTANCE_PROCEDURE|{'event':'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
     attempt_log.parent.mkdir(parents=True,exist_ok=True)
     with attempt_log.open('a') as stream:stream.write(json.dumps(start_record,separators=(',',':'))+'\n')

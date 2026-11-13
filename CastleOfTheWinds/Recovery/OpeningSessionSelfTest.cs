@@ -19,6 +19,7 @@ public static class OpeningSessionSelfTest
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
         CheckPartOneEnding(games[0]);
         CheckCleanStartClockDeterminism(games[0]);
+        CheckLiveOpeningShopScene(games[0]);
         CheckObjectFreeListSurvivesWorldConstruction(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
         CheckQueuedStairDispatch(games[0]);
@@ -86,6 +87,20 @@ public static class OpeningSessionSelfTest
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+
+    static void CheckLiveOpeningShopScene(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040,
+            timeProvider: CleanStartClock());
+        foreach (ushort action in new ushort[] { 6, 7, 7 }) session.MovePlayerInput(action);
+        Require(session.Snapshot().Merchant is not null, "The opening-scene shop route did not open its merchant.");
+        session.CloseMerchant();
+        var scene = session.Scene();
+        Require(scene.Scene.Width == 27 && scene.Scene.Height == 28 && scene.Operations.Count > 0 &&
+            scene.Operations.Any(draw => draw.Kind == 2),
+            "The live fixed-area merchant scene did not compose its map and actor/item overlays.");
+        Console.WriteLine($"PASS live opening merchant scene: {scene.Operations.Count} semantic draws with actor/item overlays.");
     }
 
     static void OpeningTempleOffersRecoveredHealingServices(NeImage image)

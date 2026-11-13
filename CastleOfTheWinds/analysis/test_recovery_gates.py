@@ -13,7 +13,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
-from accept_episode_one_ending import has_native_matched_death
+from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
@@ -26,6 +26,17 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
         self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
+
+    def test_ending_acceptance_does_not_reuse_a_recorded_attempt_slot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log=Path(directory)/'attempts.jsonl'
+            validate_attempt_slot(log,1)
+            log.write_text(json.dumps({'attemptIndex':1,'event':'start'})+'\n')
+            with self.assertRaisesRegex(ValueError,'already recorded'):
+                validate_attempt_slot(log,1)
+            validate_attempt_slot(log,1,resume=True)
+            with self.assertRaisesRegex(ValueError,'unrecorded'):
+                validate_attempt_slot(log,2,resume=True)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('state=train_current_floor(prefix,level)',source)
         self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
@@ -617,6 +628,15 @@ class RecoveryGatesTest(unittest.TestCase):
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
+        vertical=source.split("if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':",1)[1].split("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",1)[0]
+        self.assertIn('shop_for_campaign_recovery(prefix,before)',vertical)
+        self.assertIn('town recovery shop -> save/load',vertical)
+        self.assertIn('if not bought:',shop)
+        self.assertIn("state=request(prefix)['state']\n            if state['merchant'] is not None:break",shop)
+        self.assertIn("if state['merchant'] is not None:break",shop)
+        self.assertIn('Public town shop kept reopening after four close commands.',shop)
+        self.assertIn("if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})",shop)
+        self.assertIn("obj['state'][5]>>2==7",shop)
 
     def test_ending_acceptance_checkpoints_and_resumes_the_deepest_public_save(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

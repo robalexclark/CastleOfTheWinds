@@ -1413,7 +1413,11 @@ def shop_for_campaign_recovery(prefix,state):
                and obj['state'][4]&0x7f==12)}
     path=route_to(prefix,merchants,scene['width'],scene['height'],allow_events=True) if merchants else None
     if path is not None:
-        for action in path:state=request(prefix+'/move',{'action':action})
+        for action in path:
+            state=request(prefix)['state']
+            if state['merchant'] is not None:break
+            state=request(prefix+'/move',{'action':action})
+            if state['merchant'] is not None:break
     bought=[]
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
@@ -1426,11 +1430,27 @@ def shop_for_campaign_recovery(prefix,state):
                 wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
                 if state['wallet']>=wallet:break
                 bought.append(label)
+        if not bought:
+            item=next((entry for entry in state['merchant']['stock'] if 0<entry['price']<=state['wallet']),None)
+            if item is not None:
+                wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                if state['wallet']<wallet:bought.append(item['name'])
         state=request(prefix+'/merchant/close',{})
+        for _ in range(4):
+            if state['merchant'] is None:break
+            state=request(prefix+'/merchant/close',{})
+        else:raise AssertionError('Public town shop kept reopening after four close commands.')
     if state['area']==0:
-        for action in (3,3):
-            state=request(prefix+'/move',{'action':action})
-            if state['area']==1:break
+        scene=request(prefix+'/scene')['scene']
+        exits={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+               if len(obj['state'])>5 and obj['state'][5]>>2==7}
+        path=route_to(prefix,exits,scene['width'],scene['height'],allow_events=True) if exits else None
+        if path is not None:
+            for action in path:
+                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
+                state=request(prefix+'/move',{'action':action})
+                if state['area']==1:break
+                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
     print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,
           'wallet':state['wallet']},separators=(',',':')),flush=True)
     return state
@@ -1932,45 +1952,26 @@ if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':
         if state['area']==2:
             state=return_to_town_from_area2(prefix)
             if state is not None and state['area']==1:
-                town=approach_target(prefix,(10,38),48,40,1)
-                stage='town-connector-route'
+                stage='town recovery shop'
+                before=request(prefix)['state']
+                state=shop_for_campaign_recovery(prefix,before)
                 route_info=None
-                if town is not None:
-                    state=request(prefix+'/move',{'action':5})
-                    if state['area']==0:
-                        stage='town-shop-route'
-                        scene=request(prefix+'/scene')['scene']
-                        merchants={(o['position']['x'],o['position']['y']) for o in scene['objects']
-                                   if len(o['state'])>5 and (o['state'][5]>>2 in (3,4,15) or
-                                   graphics[0x10f+scene['cells'][o['position']['y']*scene['width']+o['position']['x']]['terrain']*4]==11
-                                   and o['state'][4]&0x7f==12)}
-                        route=route_to(prefix,merchants,scene['width'],scene['height'],allow_events=True) if merchants else None
-                        route_info=None if route is None else route
-                        if route is not None:
-                            for action in route:state=request(prefix+'/move',{'action':action})
-                        stage='merchant-open'
-                        if state['merchant'] is not None:
-                            purchase=next((item for item in state['merchant']['stock'] if 0<item['price']<=state['wallet']),None)
-                            if purchase is not None:
-                                before_wallet=state['wallet'];before_bag=len(state['bag'])
-                                state=request(prefix+'/merchant/buy',{'handle':purchase['handle']})
-                                assert state['wallet']==before_wallet-purchase['price'] and len(state['bag'])==before_bag+1
-                                state=request(prefix+'/merchant/close',{})
-                                before_scene=request(prefix+'/scene')['scene']
-                                with urllib.request.urlopen(BASE+prefix+'/save') as response:save=response.read()
-                                load_request=urllib.request.Request(BASE+'/api/games/load',data=save,
-                                    headers={'Content-Type':'application/octet-stream'})
-                                loaded=json.loads(urllib.request.urlopen(load_request).read());restored=loaded['state']
-                                for key in ('area','x','y','health','maximumHealth','mana','maximumMana','wallet','bank','story','spells'):
-                                    assert restored[key]==state[key],('Public save/load changed '+key,restored[key],state[key])
-                                assert [(item['name'],item['price']) for item in restored['bag']]==[
-                                    (item['name'],item['price']) for item in state['bag']]
-                                assert [(item['slot'],item['name']) for item in restored['equipment']]==[
-                                    (item['slot'],item['name']) for item in state['equipment']]
-                                restored_scene=http_request('/api/games/'+loaded['id']+'/scene')['scene']
-                                assert restored_scene['cells']==before_scene['cells']
-                                print('PASS public vertical slice: new character -> Level3 -> cached return -> town -> shop purchase -> save/load.')
-                                sys.exit(0)
+                if state['area']==1 and state['wallet']<before['wallet'] and len(state['bag'])>len(before['bag']):
+                    before_scene=request(prefix+'/scene')['scene']
+                    with urllib.request.urlopen(BASE+prefix+'/save') as response:save=response.read()
+                    load_request=urllib.request.Request(BASE+'/api/games/load',data=save,
+                        headers={'Content-Type':'application/octet-stream'})
+                    loaded=json.loads(urllib.request.urlopen(load_request).read());restored=loaded['state']
+                    for key in ('area','x','y','health','maximumHealth','mana','maximumMana','wallet','bank','story','spells'):
+                        assert restored[key]==state[key],('Public save/load changed '+key,restored[key],state[key])
+                    assert [(item['name'],item['price']) for item in restored['bag']]==[
+                        (item['name'],item['price']) for item in state['bag']]
+                    assert [(item['slot'],item['name']) for item in restored['equipment']]==[
+                        (item['slot'],item['name']) for item in state['equipment']]
+                    restored_scene=http_request('/api/games/'+loaded['id']+'/scene')['scene']
+                    assert restored_scene['cells']==before_scene['cells']
+                    print('PASS public vertical slice: new character -> Level3 -> cached return -> town recovery shop -> save/load.')
+                    sys.exit(0)
                 state=request(prefix)['state']
                 print('INCOMPLETE vertical slice: returned to town, but public stage '+stage+' did not complete at '+
                       json.dumps({'area':state['area'],'position':[state['x'],state['y']],
