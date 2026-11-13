@@ -44,6 +44,13 @@ def has_native_matched_death(output, comparisons):
                 for line in output.splitlines()))
 
 
+def public_game_id(output):
+    for line in output.splitlines():
+        if line.startswith('PUBLIC_GAME_ID /api/games/'):
+            return line.rsplit('/', 1)[1]
+    return None
+
+
 def report_result(started, budget, code, outcome, detail=None):
     elapsed=round(time.monotonic()-started,3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
@@ -154,10 +161,25 @@ def main():
                 return report_result(started,budget,result.returncode,'subprocess-failed',detail)
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
+            blocked_retreat = next((line.split(' ',1)[1] for line in result.stdout.splitlines()
+                                    if line.startswith('PUBLIC_POISON_RETREAT_BLOCKED ')),None)
+            if blocked_retreat is not None:
+                detail='Poisoned character could not reach an up stair to town: '+blocked_retreat
+                record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
+                with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
+                return report_result(started,budget,1,'campaign-blocked',detail)
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
+                game_id = public_game_id(result.stdout)
+                if game_id is None:
+                    return report_result(started,budget,1,'town-return-missing-public-game-id')
+                meta=json.loads(deepest_save_path.with_suffix(deepest_save_path.suffix+'.json').read_text())
+                town_record=ACCEPTANCE_PROCEDURE|{'event':'town-recovery','gameId':game_id,
+                    'deepestRank':meta['rank'],'area':1}
+                with attempt_log.open('a') as stream:stream.write(json.dumps(town_record,separators=(',',':'))+'\n')
                 env.pop('COTW_RETREAT_TO_TOWN',None)
-                env['COTW_CONTINUE_CAMPAIGN']='1'
-                print('CONTINUE from town after loading deepest save; church and public dungeon re-entry')
+                env.update({'COTW_CONTINUE_GAME_ID':game_id,'COTW_CONTINUE_CAMPAIGN':'1',
+                            'COTW_DEEPEST_RANK':str(meta['rank'])})
+                print('CONTINUE same public session from town; church and public dungeon re-entry')
                 continue
             comparisons=[]
             for line in result.stdout.splitlines():

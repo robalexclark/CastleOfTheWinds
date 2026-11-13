@@ -843,8 +843,11 @@ def train_current_floor(prefix,level):
     if not state['deathReason'] and campaign_poison_requires_town(prefix,state):
         town=retreat_to_town(prefix,state)
         if town['deathReason'] or town['area']!=1:
-            raise RuntimeError(f"Poison retreat from floor{level} did not reach town; area{town['area']}, "
-                               f"health{town['health']}, death {town['deathReason']}.")
+            print('PUBLIC_POISON_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
+                  'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
+                  'deathReason':town['deathReason'],'operation':'up-stair route to town'},
+                  separators=(',',':')),flush=True)
+            raise SystemExit(0)
         print('PUBLIC_CAMPAIGN_RETREAT_TOWN '+json.dumps({'area':town['area'],'health':town['health'],
               'mana':town['mana'],'wallet':town['wallet'],'cause':'active poison without carried cure'},
               separators=(',',':')),flush=True)

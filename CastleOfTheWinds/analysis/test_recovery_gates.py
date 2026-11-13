@@ -815,6 +815,25 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'CONTINUE same public session after non-death Level6 item-route progress'",acceptance)
         self.assertIn("'/api/games/load'",acceptance)
 
+    def test_ending_acceptance_resumes_the_public_session_after_town_recovery(self):
+        from accept_episode_one_ending import public_game_id
+        self.assertEqual(public_game_id('PUBLIC_GAME_ID /api/games/abc-123'), 'abc-123')
+        self.assertIsNone(public_game_id('PUBLIC_CAMPAIGN_RETREAT_TOWN {"area":1}'))
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        town=acceptance.split("if 'PUBLIC_CAMPAIGN_RETREAT_TOWN '",1)[1].split('comparisons=[]',1)[0]
+        self.assertIn("'COTW_CONTINUE_GAME_ID':game_id",town)
+        self.assertIn("'COTW_DEEPEST_RANK':str(meta['rank'])",town)
+        self.assertIn("'event':'town-recovery'",town)
+
+    def test_poison_retreat_without_a_reachable_stair_is_reported_as_route_blocked(self):
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        training=route.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
+        self.assertIn("'PUBLIC_POISON_RETREAT_BLOCKED '",training)
+        self.assertIn("'operation':'up-stair route to town'",training)
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("line.startswith('PUBLIC_POISON_RETREAT_BLOCKED ')",acceptance)
+        self.assertIn("'campaign-blocked'",acceptance)
+
     def test_resumed_phase_door_death_reaches_campaign_death_classifier(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertNotIn("if continue_game_id and state['area']==3 and os.environ.get('COTW_PRECAST_PHASE_DOOR_LEVEL3')=='1':",source)
