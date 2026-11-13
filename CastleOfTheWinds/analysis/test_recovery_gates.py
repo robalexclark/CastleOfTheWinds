@@ -102,6 +102,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(ending.index('should_refresh_final_floor('), ending.index('overdraw-casting Shield before Hrungnir'))
         self.assertNotIn('and not hrungnir_targets', ending)
         self.assertIn('no reachable safe tile on Level19 for recovery',ending)
+        self.assertIn('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair',ending)
+        self.assertIn('if not any(path is not None for path in routes.values()):',ending)
         self.assertIn("collect_floor_healing(prefix,state,19)",ending)
         self.assertEqual(ending.count("state['mana']<=0 and actor_within(prefix,state,4)"),2)
         self.assertIn('Level19 retreat did not reach a safe rest tile within 32 actions',ending)

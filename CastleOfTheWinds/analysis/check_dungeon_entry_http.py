@@ -1497,7 +1497,10 @@ def finish_public_part_one(prefix,state):
                       'mana':state['mana'],'maximumMana':state['maximumMana']},separators=(',',':')),flush=True)
                 return continue_public_campaign_from_floor(prefix,state)
             return blocked('Level19 mana did not recover after bounded safe rests')
-        return blocked('no reachable Level20 up stair for final-floor recovery')
+        if not any(path is not None for path in routes.values()):
+            print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
+        else:
+            return blocked('no reachable Level20 up stair for final-floor recovery')
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
     if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
         state=cast_shield(prefix)
