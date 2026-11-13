@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, is_training_attack, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -383,8 +383,6 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_timed_effect(dev_state,3)
         scene=http_request('/api/games/'+game_id+'/scene')['scene']
-        training_attack=is_training_attack(player,body['action'],scene['objects'],training_target_positions)
-        critical_health=player['health']*4<=player['maximumHealth']
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
         if should_cast_campaign_shield(shield is not None,shield_active,safe_to_cast_shield):
@@ -395,7 +393,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if phase_door is not None and (not training_attack or critical_health) and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+        if phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
@@ -470,7 +468,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
             if player['deathReason']:return player
         if type(body.get('action')) is int and body['action'] in range(1,9) and \
                 player['health']*2<=player['maximumHealth'] and actor_within('/api/games/'+game_id,player,4) and \
-                not allow_close_combat and (not training_attack or critical_health):
+                not allow_close_combat:
             scene=http_request('/api/games/'+game_id+'/scene')['scene']
             actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
                     if obj['state'][0] or obj['state'][1]]
