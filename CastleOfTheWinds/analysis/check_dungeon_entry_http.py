@@ -164,8 +164,8 @@ def use_item_and_compare(prefix,handle):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     raw=bytes.fromhex(before['records'][str(handle)])
-    if not (is_synchronous_healing_item(raw) or is_cure_poison_item(raw)):
-        raise ValueError('Public campaign differential only drives recovered healing and poison-cure items.')
+    if not (is_synchronous_healing_item(raw) or is_mana_restoration_item(raw) or is_cure_poison_item(raw)):
+        raise ValueError('Public campaign differential only drives recovered healing, mana and poison-cure items.')
     result=http_request(prefix+'/items/use',{'handle':handle})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     expected_messages=result['message'].split('\r\n') if result['message'] else []

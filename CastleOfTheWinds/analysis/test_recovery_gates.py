@@ -29,6 +29,9 @@ class RecoveryGatesTest(unittest.TestCase):
             raw[16]^=1
             self.assertFalse(is_mana_restoration_item(bytes(raw)))
         self.assertFalse(is_mana_restoration_item(bytes(22)))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        use=source.split('def use_item_and_compare',1)[1].split('\ndef _compare_public_step',1)[0]
+        self.assertIn('is_mana_restoration_item(raw)',use)
 
     def test_campaign_path_stops_before_first_actor_for_native_combat(self):
         self.assertEqual(route_prefix_to_actor((10,10),(3,3,5),{(12,10)}),((3,),(12,10)))
