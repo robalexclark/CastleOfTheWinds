@@ -134,7 +134,10 @@ def main():
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             if 'PUBLIC_CAMPAIGN_RETREAT_TOWN ' in result.stdout:
-                return report_result(started,budget,result.returncode or 1,'retreated-to-town')
+                env.pop('COTW_RETREAT_TO_TOWN',None)
+                env['COTW_CONTINUE_CAMPAIGN']='1'
+                print('CONTINUE from town after loading deepest save; church and public dungeon re-entry')
+                continue
             comparisons=[]
             for line in result.stdout.splitlines():
                 if 'CLASSIFICATION ' not in line:continue
@@ -192,7 +195,7 @@ def main():
             loaded = json.loads(urllib.request.urlopen(request, timeout=10).read())
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
-                        'COTW_DEEPEST_RANK': str(meta['rank'])})
+                        'COTW_RETREAT_TO_TOWN': '1', 'COTW_DEEPEST_RANK': str(meta['rank'])})
             previous_live_state=None
             resumed = True
             print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")
