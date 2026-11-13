@@ -69,6 +69,24 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('came_from[point]=((x,y),action)',route)
         self.assertNotIn('route+[action]',route)
 
+    def test_first_dungeon_entrance_clears_only_a_winnable_route_blocker(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        entrance=source.split('def enter_area3_from_area2',1)[1].split('\ndef enter_area3',1)[0]
+        self.assertIn('path=route_to(prefix,(29,3))',entrance)
+        self.assertIn('fight_route_blocker(prefix,(29,3),48,40,2,training_actor_positions(prefix,state))',entrance)
+        self.assertLess(entrance.index('path is None and fight_route_blocker'),
+                        entrance.index("assert path is not None,('No route to the cave mouth'"))
+
+    def test_burned_campaign_floors_recover_in_place_without_fabricating_town_return(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
+        self.assertIn('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',hunt)
+        self.assertIn("level<7 and not state['deathReason'] and state['health']*2<=",training)
+        self.assertIn('if level<7 and actors and training_actor_positions(prefix,state):',training)
+        self.assertIn('Level7\'s native town-return activation operation is unrecovered.',
+                      (ROOT/'Runtime/LevelWorld.cs').read_text())
+
     def test_secret_search_can_continue_when_a_creature_is_near_but_not_adjacent(self):
         player={'x':59,'y':19}
         actor={'position':{'x':59,'y':21},'state':[1,0]}
@@ -151,7 +169,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("PUBLIC_TRAINING_BELOW_TARGET_CONTINUE",training)
         self.assertNotIn("raise SystemExit(1)",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
-        self.assertIn("if actors and training_actor_positions(prefix,state):",training)
+        self.assertIn("if level<7 and actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn('allowed_actors=set(training_positions)',hunt)
@@ -227,9 +245,9 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("if blocked_retreat is not None and not has_native_matched_death(result.stdout, [])",source)
         self.assertIn("if blocked_health_retreat is not None and not has_native_matched_death(result.stdout, [])",source)
-        self.assertLess(source.index("matched_death=has_native_matched_death(result.stdout,comparisons)"),
-                        source.index("if result.returncode and not matched_death:"))
-        self.assertLess(source.index("if result.returncode and not matched_death:"),
+        self.assertLess(source.index("matched_death=result.returncode==0 and has_native_matched_death(result.stdout,comparisons)"),
+                        source.index("if result.returncode:"))
+        self.assertLess(source.index("if result.returncode:"),
                         source.index("if blocked_retreat is not None and not has_native_matched_death"))
 
     def test_campaign_escape_spell_does_not_preempt_a_stair_transition(self):
@@ -265,7 +283,8 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         failure=request.split('except AssertionError as error:',1)[1].split('    spell_choices=[]',1)[0]
-        self.assertIn("body.get('action') in (9,10)",failure)
+        self.assertIn("body['action'] in range(1,11)",failure)
+        self.assertIn("body['action'] in (9,10)",failure)
         self.assertIn("compare_public_step('queued-movement'",failure)
         self.assertIn('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL_ERROR',failure)
         level_world=(ROOT/'Runtime/LevelWorld.cs').read_text()
@@ -395,8 +414,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(should_cast_campaign_phase_door(16,22,[cheap_spell],1,threatened=True))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[cheap_spell],1,threatened=True))
         overdraw_spell=spell|{'manaCost':2}
-        self.assertFalse(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
-        self.assertFalse(should_cast_campaign_phase_door(4,14,[overdraw_spell],0,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(4,14,[overdraw_spell],0,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(2,14,[overdraw_spell],0,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(1,14,[overdraw_spell],0,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(6,14,[overdraw_spell],-1,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("player['health']*4<=player['maximumHealth']*3",request)
@@ -408,8 +430,8 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_emergency_phase_door_and_retreat_override_training(self):
         phase_door={'index':4,'canCast':True,'manaCost':1}
-        self.assertFalse(should_cast_campaign_phase_door(8,23,[phase_door],0,threatened=True))
-        self.assertFalse(should_cast_campaign_phase_door(7,23,[phase_door],0,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(8,23,[phase_door],0,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(7,23,[phase_door],0,threatened=True))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         request=source.split('def request(',1)[1].split('\ndef checkpoint_floor',1)[0]
         self.assertIn("phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast']),None)",request)
@@ -803,6 +825,29 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})",shop)
         self.assertIn("obj['state'][5]>>2==7",shop)
 
+    def test_campaign_town_retreat_clears_an_actor_occupying_the_up_stair(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        retreat=source.split('def retreat_to_town',1)[1].split('\ndef walk_to_public_event',1)[0]
+        stair=retreat.split("if here['terrain']==18:",1)[1].split('if level==7:',1)[0]
+        self.assertIn('for _ in range(64):',stair)
+        self.assertIn("(obj['position']['x'],obj['position']['y'])==(state['x'],state['y'])",stair)
+        self.assertIn("state=request(prefix+'/move',{'action':9})",stair)
+        self.assertIn("if state['area']!=level:break",stair)
+
+    def test_first_dungeon_connector_accepts_cached_floor_actors_only_on_native_connections(self):
+        source=(ROOT/'Runtime/LevelWorld.cs').read_text()
+        can_enter=source.split('bool CanEnter(ushort level, ushort entry, bool runeReturn)',1)[1].split('\n    internal void RequireCanEnter',1)[0]
+        self.assertIn('currentLevel == 2 &&',can_enter)
+        self.assertIn('(level == 1 && entry == 1 || level == 3 && entry == 0)',can_enter)
+        self.assertIn('fromDungeon || fromFixedDungeon || firstDungeonConnectorRoute || World.MapObjects.Values.All',can_enter)
+
+    def test_failed_public_movement_compares_the_exact_native_input(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        handler=source.split('except AssertionError as error:',1)[1].split('\n    spell_choices=[]',1)[0]
+        self.assertIn("body['action'] in range(1,11)",handler)
+        self.assertIn("'PUBLIC_MOVE_HTTP_FAILURE_DIFFERENTIAL'",handler)
+        self.assertIn("movement_input(body['action'],[]),pre_state",handler)
+
     def test_ending_acceptance_checkpoints_and_resumes_the_deepest_public_save(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
@@ -836,8 +881,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("for predicate,label in ((is_cure_poison_item,'POISON_CURE')",route)
         self.assertIn("metadata_temporary=meta.with_suffix(meta.suffix+'.tmp')",route)
         self.assertIn("not path.endswith('/spells/frame')",route)
-        self.assertLess(acceptance.index('matched_death=has_native_matched_death'),
-                        acceptance.index('if result.returncode and not matched_death:'))
+        self.assertLess(acceptance.index('matched_death=result.returncode==0 and has_native_matched_death'),
+                        acceptance.index('if result.returncode:'))
 
     def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
@@ -876,6 +921,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(has_native_matched_death(
             'PUBLIC_ITEM_USE 24588 -14 / 32 Killed by Hrungnir native-managed-public-match RNG 309', []))
         self.assertFalse(has_native_matched_death('PUBLIC_PHASE_DOOR_CAST survived native-managed-public-match RNG 7', []))
+        self.assertFalse(has_native_matched_death(
+            'PUBLIC_MOVE_HTTP_FAILURE_DIFFERENTIAL {"status":"native-managed-public-match"}',
+            [{'status':'native-managed-public-match'}]))
 
     def test_campaign_closes_story_opened_by_an_adjacent_attack_before_more_movement(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

@@ -529,10 +529,13 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
     try:
         result=http_request(path,body,expected)
     except AssertionError as error:
-        if pre_state is not None and path.endswith('/move') and body.get('action') in (9,10):
+        if pre_state is not None and path.endswith('/move') and type(body.get('action')) is int and \
+                body['action'] in range(1,11):
             try:
                 comparison=compare_public_step('queued-movement',movement_input(body['action'],[]),pre_state)
-                print('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
+                label='PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL' if body['action'] in (9,10) else \
+                      'PUBLIC_MOVE_HTTP_FAILURE_DIFFERENTIAL'
+                print(label,json.dumps(comparison,separators=(',',':')),flush=True)
             except Exception as comparison_error:
                 native=step_comparison_diagnostic.get('native',{})
                 managed=step_comparison_diagnostic.get('managed',{})
@@ -543,7 +546,9 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                     'state':{'area':int.from_bytes(bytes.fromhex(pre_state['data'])[0x96:0x98],'little'),
                              'x':bytes.fromhex(pre_state['data'])[0x4d1d],
                              'y':bytes.fromhex(pre_state['data'])[0x4d1c]}}
-                print('PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL_ERROR',
+                label='PUBLIC_STAIR_HTTP_FAILURE_DIFFERENTIAL_ERROR' if body['action'] in (9,10) else \
+                      'PUBLIC_MOVE_HTTP_FAILURE_DIFFERENTIAL_ERROR'
+                print(label,
                       json.dumps(diagnostic,separators=(',',':')),flush=True)
         raise
     spell_choices=[]
@@ -774,6 +779,14 @@ def hunt_until_level(prefix,level,target_level):
         if state['health']*2<=state['maximumHealth'] and any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors):
+            if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],
+                                               state['mana'],True):
+                before=(state['x'],state['y'])
+                state=cast_phase_door(prefix)
+                print('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',level,before,(state['x'],state['y']),
+                      state['health'],state['mana'],state['deathReason'],flush=True)
+                if state['deathReason']:return state,actions+1
+                if (state['x'],state['y'])!=before:continue
             print('PUBLIC_TRAINING_EMERGENCY_RETREAT',level,state['health'],state['maximumHealth'],flush=True)
             return state,actions
         if not actors:
@@ -852,7 +865,7 @@ def train_current_floor(prefix,level):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions=hunt_until_level(prefix,level,target_level)
-        if not state['deathReason'] and state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,4):
+        if level<7 and not state['deathReason'] and state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,4):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if town['area']!=1:
@@ -881,7 +894,7 @@ def train_current_floor(prefix,level):
     if not state['deathReason'] and state['level']<target_level:
         scene=request(prefix+'/scene')['scene']
         actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-        if actors and training_actor_positions(prefix,state):
+        if level<7 and actors and training_actor_positions(prefix,state):
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
@@ -908,7 +921,10 @@ def enter_area3_from_area2(prefix,state):
     for _ in range(12):
         state=request(prefix)['state']
         if state['deathReason']:return prefix,state
-        path=route_to(prefix,(29,3));assert path is not None,('No route to the cave mouth',(state['x'],state['y']))
+        path=route_to(prefix,(29,3))
+        if path is None and fight_route_blocker(prefix,(29,3),48,40,2,training_actor_positions(prefix,state)):
+            continue
+        assert path is not None,('No route to the cave mouth',(state['x'],state['y']))
         for action in path:
             state=request(prefix+'/move',{'action':action})
             if state['deathReason']:return prefix,state
@@ -1397,8 +1413,15 @@ def retreat_to_town(prefix,state):
         if any(cell['terrain']==18 for cell in scene['cells']):
             here=scene['cells'][state['y']*scene['width']+state['x']]
             if here['terrain']==18:
-                state=request(prefix+'/move',{'action':9})
-                if state['deathReason'] or state['area']==level:return state
+                for _ in range(64):
+                    scene=request(prefix+'/scene')['scene']
+                    occupied=any((obj['state'][0] or obj['state'][1]) and
+                                 (obj['position']['x'],obj['position']['y'])==(state['x'],state['y'])
+                                 for obj in scene['objects'])
+                    state=request(prefix+'/move',{'action':9})
+                    if state['deathReason']:return state
+                    if state['area']!=level:break
+                    if not occupied:return state
                 continue
             if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True) is None:return request(prefix)['state']
             state=request(prefix+'/move',{'action':9})

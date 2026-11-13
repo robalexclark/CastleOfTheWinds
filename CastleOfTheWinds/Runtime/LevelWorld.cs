@@ -2105,13 +2105,16 @@ internal sealed class LevelWorld
         bool level19StairRoute = currentLevel == 18 && level == 19 && (entry is 0 or 1);
         bool level20StairRoute = currentLevel == 19 && level == 20 && (entry is 0 or 1) ||
             currentLevel == 20 && level == 19 && (entry is 2 or 3) && HasCachedLevel(19);
+        // Native1040:0000 routes these explicit first-dungeon connector cells while the floor is cached.
+        bool firstDungeonConnectorRoute = currentLevel == 2 &&
+            (level == 1 && entry == 1 || level == 3 && entry == 0);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentMessageBox is null || presentStory is null);
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
         (dungeonRoute || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
-        (fromDungeon || fromFixedDungeon || World.MapObjects.Values.All(obj =>
+        (fromDungeon || fromFixedDungeon || firstDungeonConnectorRoute || World.MapObjects.Values.All(obj =>
         {
             ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
         }));

@@ -38,10 +38,11 @@ def start_server(env):
 
 
 def has_native_matched_death(output, comparisons):
-    return (any(item.get('status')=='native-managed-public-match' for item in comparisons) or
-            ('EXPECTED OUTCOME' in output and 'native-managed-public-match' in output and 'death' in output.casefold()) or
-            any('native-managed-public-match' in line and ('Killed by' in line or 'death' in line.casefold())
-                for line in output.splitlines()))
+    return any(item.get('status')=='native-managed-public-match' for item in comparisons) and \
+        ('PUBLIC_DEATH' in output or any('Killed by' in line for line in output.splitlines())) or \
+        ('EXPECTED OUTCOME' in output and 'native-managed-public-match' in output and 'death' in output.casefold()) or \
+        any('native-managed-public-match' in line and ('Killed by' in line or 'death' in line.casefold())
+            for line in output.splitlines())
 
 
 def public_game_id(output):
@@ -103,7 +104,8 @@ def main():
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
-        'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,'logPath':str(attempt_log)}
+        'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
+        'phaseDoorZeroManaEscapeHpFloor':2,'logPath':str(attempt_log)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
     attempt_log.parent.mkdir(parents=True,exist_ok=True)
@@ -160,8 +162,8 @@ def main():
                 if 'CLASSIFICATION ' not in line:continue
                 try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
                 except json.JSONDecodeError:continue
-            matched_death=has_native_matched_death(result.stdout,comparisons)
-            if result.returncode and not matched_death:
+            matched_death=result.returncode==0 and has_native_matched_death(result.stdout,comparisons)
+            if result.returncode:
                 detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
                 if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
                 return report_result(started,budget,result.returncode,'subprocess-failed',detail)

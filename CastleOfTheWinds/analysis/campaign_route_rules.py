@@ -249,7 +249,8 @@ def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threat
     return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
         health * 2 <= maximum_health and any(
         spell['index'] == 4 and spell['canCast'] and
-        spell['manaCost'] <= mana for spell in spells)
+        (spell['manaCost'] <= mana or threatened and mana == 0 and health > 1)
+        for spell in spells)
 
 def should_retreat_for_poison(poisoned, has_cure, enabled):
     return enabled and poisoned and not has_cure
