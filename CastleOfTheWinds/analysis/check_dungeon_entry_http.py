@@ -391,7 +391,9 @@ def request(path,body=None,expected=200,allow_close_combat=False):
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if phase_door is not None and not heal_first and player['health']*2<=player['maximumHealth']:
+        if phase_door is not None and player['health']*2<=player['maximumHealth'] and \
+                should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+                                                player['mana'],actor_within('/api/games/'+game_id,player,4)):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -635,10 +637,12 @@ def fight_route_blocker(prefix,target,width,height,level):
     state=request(prefix)['state'];start=(state['x'],state['y'],state['clock'])
     approach,blocker=route_prefix_to_actor((state['x'],state['y']),route,actors)
     if blocker is None:return False
-    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
+                                       actor_within(prefix,state,4)):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return True
-    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
+                                       actor_within(prefix,state,4)):
         phase_door_attempts[level]=phase_door_attempts.get(level,0)+1
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
@@ -650,7 +654,8 @@ def fight_route_blocker(prefix,target,width,height,level):
     if state['deathReason']:return True
     scene=request(prefix+'/scene')['scene']
     if blocker not in {(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}:return True
-    if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+    if actor_within(prefix,state,4) and should_cast_campaign_phase_door(
+            state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return None
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
@@ -1062,12 +1067,13 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 return None
             continue
         if not path:return state,scene,steps
-        if not phase_door_attempted and should_cast_campaign_phase_door(
-                state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+        if not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
+                state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
             recovered=recover_safely(prefix,state)
             if recovered['deathReason'] or recovered['area']!=level:return None
             state=recovered
-            if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana']):
+            if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
+                                               actor_within(prefix,state,4)):
                 phase_door_attempted=True
                 state=cast_phase_door(prefix)
                 if state['deathReason'] or state['area']!=level:return None
@@ -1110,8 +1116,8 @@ def stair_routes(prefix,stairs,width,height):
 
 def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
     state=request(prefix)['state']
-    if state['area']==level and should_cast_campaign_phase_door(
-            state['health'],state['maximumHealth'],state['spells'],state['mana']) and actor_within(prefix,state,4):
+    if state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
+            state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
     result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
@@ -1173,6 +1179,12 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
             return None
         if state['deathReason']:return None
         if actor_within(prefix,state,4):
+            phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
+                             spell['manaCost']<=state['mana']),None)
+            if phase_door is not None:
+                state=cast_phase_door(prefix)
+                if state['deathReason'] or state['area']!=level:return None
+                continue
             if not clear_adjacent_actors(prefix,level):return None
             state=request(prefix)['state']
             continue

@@ -92,6 +92,11 @@ class RecoveryGatesTest(unittest.TestCase):
         healing={'index':0,'canCast':True,'manaCost':1}
         self.assertTrue(should_cast_campaign_heal(10,20,[healing],1))
         self.assertFalse(should_cast_campaign_phase_door(10,20,[spell,healing],8))
+        self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        retry=source.split('while result is None:',1)[1].split('\ndef return_parchment_to_town',1)[0]
+        self.assertLess(retry.index("phase_door=next((spell for spell in state['spells']"),
+                        retry.index('if not clear_adjacent_actors(prefix,level):return None'))
     def setUp(self):
         self.ledger = json.loads((ROOT / 'analysis/recovery/episode-1-ledger.json').read_text())
         self.entries = {'e1-calendar': {'status': 'stub', 'owner': 'maintainer', 'missingOperations': ['1058:0bb0']},
