@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -1033,6 +1033,22 @@ class RecoveryGatesTest(unittest.TestCase):
             state = {'data': data.hex(), 'records': {'24576': record.hex()}}
             self.assertTrue(has_timed_effect(state, 0x20))
             self.assertFalse(has_timed_effect(state, 0x90))
+
+    def test_timed_queue_comparison_ignores_only_stale_capacity_tail(self):
+        live=struct.pack('<5H',1,0x20,1,0,0)+struct.pack('<5H',2,0x20,1,0,0)
+        native=bytearray(struct.pack('<HH',2,3)+live+struct.pack('<5H',2,0x20,1,0,0))
+        managed=bytearray(struct.pack('<HH',2,3)+live+bytes(10))
+        self.assertTrue(normalize_timed_queue_tail(native,managed))
+        self.assertEqual(native,managed)
+        changed_live=bytearray(managed);changed_live[8]^=1
+        self.assertFalse(normalize_timed_queue_tail(native,changed_live))
+        changed_count=bytearray(managed);struct.pack_into('<H',changed_count,0,1)
+        self.assertFalse(normalize_timed_queue_tail(native,changed_count))
+        self.assertTrue(normalize_timed_queue_tail(native,managed))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        compare=source.split('def _compare_public_step',1)[1].split('\ndef ',1)[0]
+        self.assertIn('timed_queue_handles={struct.unpack_from(\'<H\',native_data,pointer)[0] for pointer in (0x504,0x506)}',compare)
+        self.assertIn('normalize_timed_queue_tail(native_record,managed_record)',compare)
 
     def test_campaign_comparison_ignores_only_viewport_bounds(self):
         native, managed = bytearray(0x6000), bytearray(0x6000)

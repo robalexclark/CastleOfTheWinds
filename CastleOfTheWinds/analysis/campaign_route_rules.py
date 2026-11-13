@@ -4,6 +4,17 @@ import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
+def normalize_timed_queue_tail(native, managed):
+    if len(native)<4 or len(managed)<4:return False
+    count,capacity=struct.unpack_from('<HH',native)
+    if struct.unpack_from('<HH',managed)!=(count,capacity) or count>capacity or \
+            len(native)!=len(managed) or len(native)!=4+capacity*10:
+        return False
+    live_end=4+count*10
+    if native[:live_end]!=managed[:live_end]:return False
+    native[live_end:]=managed[live_end:]
+    return True
+
 def is_synchronous_healing_item(raw):
     healing={(1,2):(20,8),(1,10):(40,16),(1,16):(60,24),(1,27):(100,32),(2,5):(20,8),(2,31):(40,16)}
     percentage,minimum=healing.get((raw[0],raw[1]),(0,0)) if len(raw)>=2 else (0,0)

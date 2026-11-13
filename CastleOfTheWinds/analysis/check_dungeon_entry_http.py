@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -249,9 +249,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
     if native_data!=managed_data:raise AssertionError(('Native/managed gameplay-data mismatch',operation,
         [(hex(i),native_data[i],managed_data[i]) for i in range(len(native_data)) if native_data[i]!=managed_data[i]][:16]))
+    timed_queue_handles={struct.unpack_from('<H',native_data,pointer)[0] for pointer in (0x504,0x506)}
     for handle in set(native_records)|set(managed_records):
         native_record=native_records.get(handle);managed_record=managed_records.get(handle)
-        if (native_record is not None and managed_record is not None and
+        if handle in timed_queue_handles and native_record is not None and managed_record is not None and \
+                normalize_timed_queue_tail(native_record,managed_record):
+            pass
+        elif (native_record is not None and managed_record is not None and
                 is_container_record(native_record) and is_container_record(managed_record)):
             count,capacity=struct.unpack_from('<HH',native_record,36)
             if struct.unpack_from('<HH',managed_record,36)!=(count,capacity) or native_record[:43+count*5]!=managed_record[:43+count*5]:
