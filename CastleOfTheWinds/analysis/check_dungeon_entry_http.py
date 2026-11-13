@@ -2018,6 +2018,10 @@ if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state[
     route,entry=approach_fixed_event(prefix,(24,0),48,40)
     for action in route:state=request(prefix+'/move',{'action':action})
     state=request(prefix+'/move',{'action':entry})
+    if state['deathReason']:
+        print('PUBLIC_CAMPAIGN_TOWN_RECOVERY_DEATH '+json.dumps({'area':state['area'],
+              'deathReason':state['deathReason']},separators=(',',':')),flush=True)
+        sys.exit(0)
     if state['area']!=2:raise AssertionError(('Town return did not enter the public dungeon connector',state))
     prefix,state=enter_area3_from_area2(prefix,state)
     print('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',json.dumps({'area':state['area'],'health':state['health'],

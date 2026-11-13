@@ -759,6 +759,9 @@ class RecoveryGatesTest(unittest.TestCase):
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
         self.assertLess(continuation.index('shop_for_campaign_recovery(prefix,state)'),
                         continuation.index("approach_fixed_event(prefix,(24,0),48,40)"))
+        connector=continuation.split("state=request(prefix+'/move',{'action':entry})",1)[1]
+        self.assertLess(connector.index("if state['deathReason']"),connector.index("if state['area']!=2"))
+        self.assertIn("PUBLIC_CAMPAIGN_TOWN_RECOVERY_DEATH",connector)
         vertical=source.split("if os.environ.get('COTW_RETURN_AFTER_LEVEL3')=='1':",1)[1].split("if os.environ.get('COTW_CONTINUE_PARCHMENT')=='1':",1)[0]
         self.assertIn('shop_for_campaign_recovery(prefix,before)',vertical)
         self.assertIn('town recovery shop -> save/load',vertical)
