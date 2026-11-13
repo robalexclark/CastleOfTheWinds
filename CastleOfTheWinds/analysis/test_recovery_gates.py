@@ -53,6 +53,8 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
         self.assertIn("if state['story'] is not None:return True",blocker)
+        approach=blocker.split('for action in approach:',1)[1].split("\n    state=request(prefix)['state']",1)[0]
+        self.assertIn("if state['story'] is not None:return True",approach)
 
     def test_campaign_shield_casts_once_per_floor(self):
         used=set()

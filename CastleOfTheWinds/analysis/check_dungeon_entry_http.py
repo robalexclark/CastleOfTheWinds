@@ -646,6 +646,7 @@ def fight_route_blocker(prefix,target,width,height,level):
         state=request(prefix+'/move',{'action':action},allow_close_combat=True)
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
         if state['deathReason']:return True
+        if state['story'] is not None:return True
     state=request(prefix)['state']
     if state['deathReason']:return True
     if state['story'] is not None:return True
