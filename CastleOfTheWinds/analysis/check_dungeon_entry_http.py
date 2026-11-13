@@ -2,7 +2,7 @@
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -45,8 +45,6 @@ verify_public_clock()
 death_comparisons=[]
 last_stair_comparison=None
 step_comparison_diagnostic={}
-auto_shielded_areas=set()
-phase_door_attempts={}
 final_floor_refresh_attempted=set()
 
 def cast_shield(prefix):
@@ -381,12 +379,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_timed_effect(dev_state,3)
-        if shield_active:auto_shielded_areas.add(player['area'])
         scene=http_request('/api/games/'+game_id+'/scene')['scene']
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
-        if should_cast_campaign_shield(player['area'],shield is not None,shield_active,auto_shielded_areas,safe_to_cast_shield):
-            auto_shielded_areas.add(player['area'])
+        if should_cast_campaign_shield(shield is not None,shield_active,safe_to_cast_shield):
             player=cast_shield('/api/games/'+game_id)
             print('PUBLIC_AUTO_SHIELD',player['health'],player['mana'],player['deathReason'])
             if player['deathReason']:return player
@@ -394,10 +390,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         phase_door=next((spell for spell in player['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=player['mana']),None)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if phase_door is not None and phase_door_attempts.get(player['area'],0)<2 and \
-                should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+        if phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
-            phase_door_attempts[player['area']]=phase_door_attempts.get(player['area'],0)+1
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
             escaped=cast_phase_door('/api/games/'+game_id)
@@ -591,14 +585,17 @@ def checkpoint_floor(state,game_id):
     if rank==0:return
     target=Path(save_path);target.parent.mkdir(parents=True,exist_ok=True)
     meta=target.with_suffix(target.suffix+'.json')
+    dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    experience=int.from_bytes(bytes.fromhex(dev_state['data'])[0x4d06:0x4d0a],'little')
+    progress_state={**state,'experience':experience}
     previous=json.loads(meta.read_text()) if rank==deepest_rank and meta.is_file() else None
-    if not should_replace_campaign_checkpoint(rank,deepest_rank,state,previous):return
+    if not should_replace_campaign_checkpoint(rank,deepest_rank,progress_state,previous):return
     bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])])
     equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[])
                       if item.get('name')!='Empty'])
     checkpoint={'rank':rank,'area':area,'position':[state['x'],state['y']],
                 'health':state['health'],'maximumHealth':state['maximumHealth'],'level':state['level'],
-                'mana':state['mana'],'maximumMana':state.get('maximumMana',0),
+                'mana':state['mana'],'maximumMana':state.get('maximumMana',0),'experience':experience,
                 'wallet':state['wallet'],'bag':bag,'equipment':equipment}
     try:
         data=urllib.request.urlopen(BASE+'/api/games/'+game_id+'/save').read()
@@ -684,7 +681,6 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
         if state['deathReason'] or state['area']!=level:return True
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
                                        actor_within(prefix,state,4)):
-        phase_door_attempts[level]=phase_door_attempts.get(level,0)+1
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     for action in approach:
@@ -703,9 +699,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
         if state['deathReason'] or state['area']!=level:return None
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-    if phase_door is not None and phase_door['manaCost']<=state['mana'] and \
-            phase_door_attempts.get(level,0)<2 and actor_within(prefix,state,4):
-        phase_door_attempts[level]=phase_door_attempts.get(level,0)+1
+    if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
     attack=adjacent_actor_action(state,scene['objects'])
@@ -827,8 +821,7 @@ def train_current_floor(prefix,level):
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     actors=[obj for obj in request(prefix+'/scene')['scene']['objects'] if obj['state'][0] or obj['state'][1]]
-    if should_cast_campaign_shield(level,shield is not None,has_timed_effect(dev,3),auto_shielded_areas,bool(actors)):
-        auto_shielded_areas.add(level)
+    if should_cast_campaign_shield(shield is not None,has_timed_effect(dev,3),bool(actors)):
         state=cast_shield(prefix)
         if state['deathReason']:return state
     target_level=campaign_training_target(level,minimum_level,state['level'],
@@ -855,6 +848,12 @@ def train_current_floor(prefix,level):
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
+        if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(
+                level,minimum_level,state['level']):
+            print('INCOMPLETE campaign progression target not reached before descent',
+                  json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
+                              'activeActors':len(actors)},separators=(',',':')),flush=True)
+            raise SystemExit(1)
     return state
 
 def campaign_poison_requires_town(prefix,state):
@@ -867,6 +866,8 @@ def campaign_poison_requires_town(prefix,state):
 
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
+    state=train_current_floor(prefix,2)
+    if state['deathReason']:return prefix,state
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
     for _ in range(12):
         state=request(prefix)['state']

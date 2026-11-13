@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -75,7 +75,12 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
-        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
+        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
+        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 9)
+        self.assertFalse(campaign_depth_target_reached(3, 2, 1))
+        self.assertTrue(campaign_depth_target_reached(3, 2, 2))
+        self.assertFalse(campaign_depth_target_reached(10, 8, 8))
+        self.assertTrue(campaign_depth_target_reached(10, 8, 9))
 
     def test_floor_training_avoids_poison_attacks_without_a_cure(self):
         creature=bytearray(38);creature[18]=1
@@ -121,13 +126,18 @@ class RecoveryGatesTest(unittest.TestCase):
                 validate_attempt_slot(log,1,harness_retry=True)
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
-        self.assertIn("/tmp/cotw-e1-ending-acceptance-v4-{attempt_index}",acceptance)
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-v8-{attempt_index}",acceptance)
         self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
         self.assertNotIn("env['COTW_RETREAT_TO_TOWN']='1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
         self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
         self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
+        area2_entry=source.split('def enter_area3_from_area2',1)[1].split('\ndef ',1)[0]
+        self.assertIn('state=train_current_floor(prefix,2)',area2_entry)
+        self.assertLess(area2_entry.index('state=train_current_floor(prefix,2)'),area2_entry.index('route_to(prefix,(29,3))'))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
+        self.assertIn("if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
+        self.assertIn("INCOMPLETE campaign progression target not reached before descent",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
         self.assertIn("if actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
@@ -267,16 +277,11 @@ class RecoveryGatesTest(unittest.TestCase):
         approach=blocker.split('for action in approach:',1)[1].split("\n    state=request(prefix)['state']",1)[0]
         self.assertIn("if state['story'] is not None:return True",approach)
 
-    def test_campaign_shield_casts_once_per_floor(self):
-        used=set()
-        self.assertTrue(should_cast_campaign_shield(4,True,False,used))
-        self.assertFalse(should_cast_campaign_shield(4,True,False,used,False))
-        self.assertTrue(should_cast_campaign_shield(4,True,False,used,True))
-        used.add(4)
-        self.assertFalse(should_cast_campaign_shield(4,True,False,used))
-        self.assertFalse(should_cast_campaign_shield(4,True,True,set()))
-        self.assertFalse(should_cast_campaign_shield(4,False,False,set()))
-        self.assertTrue(should_cast_campaign_shield(5,True,False,used))
+    def test_campaign_shield_recasts_when_effect_expires_and_threat_is_clear(self):
+        self.assertTrue(should_cast_campaign_shield(True,False))
+        self.assertFalse(should_cast_campaign_shield(True,False,False))
+        self.assertFalse(should_cast_campaign_shield(True,True))
+        self.assertFalse(should_cast_campaign_shield(False,False))
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertNotIn('def shield_for_public_floor',source)
         self.assertNotIn('state=shield_for_public_floor(prefix,state,level)',source)
@@ -330,7 +335,7 @@ class RecoveryGatesTest(unittest.TestCase):
         final_return=ending.rsplit("if state['mana']>0:",1)[1]
         self.assertLess(final_return.index('cast_shield(prefix)'),final_return.index('continue_public_campaign_from_floor(prefix,state)'))
 
-    def test_campaign_phase_door_escapes_blocking_actor_before_critical_health(self):
+    def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):
         spell={'index':4,'canCast':True,'manaCost':8}
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell],8))
         self.assertFalse(should_cast_campaign_phase_door(11,20,[spell],8))
@@ -342,8 +347,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
         cheap_spell=spell|{'manaCost':1}
         self.assertFalse(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
-        self.assertTrue(should_cast_campaign_phase_door(14,20,[cheap_spell],1,threatened=True))
-        self.assertTrue(should_cast_campaign_phase_door(16,22,[cheap_spell],1,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(14,20,[cheap_spell],1,threatened=True))
+        self.assertFalse(should_cast_campaign_phase_door(16,22,[cheap_spell],1,threatened=True))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[cheap_spell],1,threatened=True))
         overdraw_spell=spell|{'manaCost':2}
         self.assertTrue(should_cast_campaign_phase_door(6,14,[overdraw_spell],0,threatened=True))
@@ -749,17 +754,21 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('budgetSeconds={budget} exitCode={code} outcome={outcome}',acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
-        self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '3'",acceptance)
+        self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '2'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
         self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)
+        self.assertIn("'startingSpell':4,'preferredSpell':5",acceptance)
+        self.assertIn("'COTW_STARTING_SPELL': '4'",acceptance)
+        self.assertIn("'COTW_PREFERRED_SPELL': '5'",acceptance)
+        self.assertNotIn("'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1'",acceptance)
         self.assertNotIn("'COTW_RETREAT_TO_TOWN':'1'",acceptance)
         self.assertIn("'COTW_PREPARED_ENDING_SAVE_PATH'",acceptance)
         self.assertNotIn("ROOT / 'analysis/recovery/episode-1-deepest.sav'",acceptance)
         self.assertIn("'event':'matched-death'",acceptance)
         self.assertNotIn("'COTW_RETREAT_TO_TOWN': '1'",acceptance)
-        self.assertIn("/tmp/cotw-e1-ending-acceptance-v4-{attempt_index}",acceptance)
+        self.assertIn("/tmp/cotw-e1-ending-acceptance-v8-{attempt_index}",acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_RETREAT_TOWN ',acceptance)
         self.assertIn('PUBLIC_CAMPAIGN_TOWN_RECOVERY_RETURN',route)
         self.assertNotIn("fight_adjacent_first='1'",acceptance)
@@ -834,18 +843,22 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_deepest_floor_checkpoint_tracks_character_gains_not_position_or_losses(self):
         state={'x':3,'y':4,'level':2,'health':20,'maximumHealth':23,'mana':3,'maximumMana':4,
-               'wallet':50,'bag':[{'name':'Healing Potion','price':100}],
+               'wallet':50,'experience':100,'bag':[{'name':'Healing Potion','price':100}],
                'equipment':[{'name':'Dagger','slot':2},{'name':'Empty','slot':3}]}
         previous={'position':[2,4],'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
-                  'wallet':40,'bag':[],'equipment':[['Dagger',2]]}
+                  'wallet':40,'experience':70,'bag':[],'equipment':[['Dagger',2]]}
         self.assertTrue(should_checkpoint_progress(state,previous))
         regressed={**state,'level':1,'maximumHealth':14,'maximumMana':2,'health':10,'mana':1,
-                   'wallet':30,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
+                   'wallet':30,'experience':50,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(regressed,previous))
         same_player={'x':99,'y':99,'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
-                     'wallet':40,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
+                     'wallet':40,'experience':70,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(same_player,previous))
         self.assertTrue(should_checkpoint_progress(same_player,{'rank':16,'area':16,'health':14,'level':1}))
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        checkpoint=source.split('def checkpoint_floor',1)[1].split('\nstair_connectivity=',1)[0]
+        self.assertIn("experience=int.from_bytes(bytes.fromhex(dev_state['data'])[0x4d06:0x4d0a],'little')",checkpoint)
+        self.assertIn("'experience':experience",checkpoint)
 
     def test_campaign_shield_is_saved_for_safe_setup_turns(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -913,7 +926,8 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
         self.assertIn("spell['index']==4 and spell['canCast']",helper)
-        self.assertIn('phase_door_attempts.get(level,0)<2 and actor_within(prefix,state,4)',helper)
+        self.assertIn("if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4):",helper)
+        self.assertNotIn('phase_door_attempts',source)
         self.assertIn("phase_door['manaCost']<=state['mana']",helper)
 
     def test_actor_refresh_normalizes_only_the_documented_gdi_latch_byte(self):

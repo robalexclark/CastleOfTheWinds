@@ -146,7 +146,10 @@ def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
-    return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
+    return max(minimum_level, level - 1 if depth_scaled else min(level, current_level + 1))
+
+def campaign_depth_target_reached(level, minimum_level, current_level):
+    return current_level >= max(minimum_level, level - 1)
 
 def has_poison_attack_descriptor(entity):
     if len(entity) < 34 or len(entity) < 34 + entity[18] * 4:
@@ -180,12 +183,12 @@ def campaign_recovery_item_types(poisoned, need_mana):
 def should_checkpoint_progress(state, previous):
     if previous is None:
         return True
-    if any(key not in previous for key in ('level', 'maximumHealth', 'health', 'mana', 'wallet')):
+    if any(key not in previous for key in ('level', 'maximumHealth', 'health', 'mana', 'wallet', 'experience')):
         return True
     bag = sorted([[item['name'], item['price']] for item in state.get('bag', [])])
     equipment = sorted([[item['name'], item['slot']] for item in state.get('equipment', [])
                         if item.get('name') != 'Empty'])
-    return (state['level'] > previous['level'] or
+    return (state['level'] > previous['level'] or state.get('experience', 0) > previous['experience'] or
             state['maximumHealth'] > previous['maximumHealth'] or
             state.get('maximumMana', 0) > previous.get('maximumMana', 0) or
             state['health'] > previous['health'] or state['mana'] > previous['mana'] or
@@ -222,8 +225,8 @@ def has_timed_effect(state, effect_type):
     return False
 
 
-def should_cast_campaign_shield(area, available, active, used_areas, threatened=True):
-    return available and not active and area not in used_areas and threatened
+def should_cast_campaign_shield(available, active, threatened=True):
+    return available and not active and threatened
 
 
 def should_cast_campaign_heal(health, maximum_health, spells, mana):
@@ -232,8 +235,8 @@ def should_cast_campaign_heal(health, maximum_health, spells, mana):
 
 
 def should_cast_campaign_phase_door(health, maximum_health, spells, mana, threatened=False):
-    health_limit = health * 4 < maximum_health * 3 if threatened else health * 2 <= maximum_health
-    return health_limit and (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and any(
+    return (threatened or not should_cast_campaign_heal(health, maximum_health, spells, mana)) and \
+        health * 2 <= maximum_health and any(
         spell['index'] == 4 and spell['canCast'] and
         (spell['manaCost'] <= mana or threatened and health * 3 > maximum_health) for spell in spells)
 

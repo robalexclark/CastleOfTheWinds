@@ -85,13 +85,13 @@ def main():
     if not 1<=attempt_index<=attempt_limit:raise ValueError('Acceptance attempt index must be within its fixed attempt limit.')
     fixed_now='1993-08-07T14:22:09+00:00';fixed_attributes='[72,20,72,66]'
     artifact_root=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',
-        f'/tmp/cotw-e1-ending-acceptance-v4-{attempt_index}')).resolve()
+        f'/tmp/cotw-e1-ending-acceptance-v8-{attempt_index}')).resolve()
     artifact_root.mkdir(parents=True,exist_ok=True)
     deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
                                           str(artifact_root / 'deepest.sav'))).resolve()
     preending_save_path=Path(os.environ.get('COTW_PREENDING_SAVE_PATH',str(artifact_root/'pre-ending.sav'))).resolve()
     ending_save_path=Path(os.environ.get('COTW_ENDING_SAVE_PATH',str(artifact_root/'ending.sav'))).resolve()
-    attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-v4.jsonl')).resolve()
+    attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-v8.jsonl')).resolve()
     validate_attempt_slot(attempt_log,attempt_index,args.resume,args.retry_harness)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
@@ -107,8 +107,7 @@ def main():
         'COTW_ATTRIBUTES': fixed_attributes,
         'COTW_STARTING_SPELL': '4',
         'COTW_PREFERRED_SPELL': '5',
-        'COTW_PRECAST_PHASE_DOOR_LEVEL3': '1',
-        'COTW_MIN_LEVEL_BEFORE_DESCENT': '3',
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': '2',
         'COTW_DEPTH_SCALED_TRAINING': '1',
         'COTW_TOWN_RECOVERY_ON_POISON': '1',
         'COTW_STARTER_GEAR': '1',
