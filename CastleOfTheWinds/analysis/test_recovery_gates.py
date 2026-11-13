@@ -99,7 +99,9 @@ class RecoveryGatesTest(unittest.TestCase):
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
         self.assertIn("if state['mana']>0 and any(",collector)
         self.assertIn('Phase Door to escape Level19 threat',ending)
-        self.assertLess(ending.index('should_refresh_final_floor('), ending.index('overdraw-casting Shield before Hrungnir'))
+        self.assertLess(ending.index('should_refresh_final_floor('), ending.index('shielding before Hrungnir'))
+        self.assertIn("spell['manaCost']<=state['mana']",ending)
+        self.assertIn('not has_timed_effect(dev,3) and not actor_within(prefix,state,4)',ending)
         self.assertNotIn('and not hrungnir_targets', ending)
         self.assertIn('no reachable safe tile on Level19 for recovery',ending)
         self.assertIn('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair',ending)

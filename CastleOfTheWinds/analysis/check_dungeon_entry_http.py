@@ -185,13 +185,17 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
-    request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
+    request_data={'operation':operation,'input':inputs,'state':state}
+    if os.environ.get('COTW_TRACE_RNG_CALLS')=='1':request_data['traceRngCallSites']=True
+    request_line=json.dumps(request_data,separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
     managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
                                    input=request_line,text=True,capture_output=True,check=True)
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
     step_comparison_diagnostic.clear();step_comparison_diagnostic.update(native=native,managed=managed)
+    if request_data.get('traceRngCallSites'):
+        step_comparison_diagnostic['nativeRngCallSites']=[draw.pop('site',None) for draw in native['randomDraws']]
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
@@ -1501,10 +1505,13 @@ def finish_public_part_one(prefix,state):
             print('PUBLIC_FINAL_FLOOR_REFRESH_SKIPPED no reachable Level20 up stair; continuing on current component',flush=True)
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
-    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
-    if hrungnir_targets and state['mana']==0 and state['health']*2>state['maximumHealth'] and shield is not None:
+    shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                 spell['manaCost']<=state['mana']),None)
+    dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    if (hrungnir_targets and state['health']*2>state['maximumHealth'] and shield is not None and
+            not has_timed_effect(dev,3) and not actor_within(prefix,state,4)):
         state=cast_shield(prefix)
-        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Shield before Hrungnir')
+        if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
              if len(obj['state'])>3 and any(obj['state'][:4])}
     for point in nearest_campaign_target_order(targets,(state['x'],state['y']),hrungnir_targets):
