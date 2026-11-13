@@ -513,6 +513,7 @@ class RecoveryGatesTest(unittest.TestCase):
         same_player={'x':99,'y':99,'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
                      'wallet':40,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(same_player,previous))
+        self.assertTrue(should_checkpoint_progress(same_player,{'rank':16,'area':16,'health':14,'level':1}))
 
     def test_campaign_checkpoint_never_replaces_deepest_floor_with_shallower_progress(self):
         state={'level':3,'health':30,'maximumHealth':32,'mana':2,'maximumMana':5,'wallet':500,

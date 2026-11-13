@@ -50,7 +50,13 @@ phase_door_areas=set()
 final_floor_refresh_attempted=set()
 
 def cast_shield(prefix):
+    game_id=prefix.split('/')[-1]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     state=request(prefix+'/spells/cast',{'index':5});frame=state['casting']
+    confirmation=None
+    if frame is not None and frame['phase']=='confirmation':
+        confirmation=frame['text']
+        state=request(prefix+'/spells/confirm',{'castId':frame['id'],'proceed':True});frame=state['casting']
     if frame is None or frame['phase']!='animation':
         raise AssertionError(('Shield cast did not start through the public endpoint',frame))
     for _ in range(40):
@@ -66,6 +72,14 @@ def cast_shield(prefix):
     if state['deathReason']:return state
     if state['casting'] is not None or 'You feel protected!' not in state['message']:
         raise AssertionError(('Shield cast did not complete through the public endpoint',state))
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('spell-immediate',{'index':5,
+        'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before,expected_state=after)
+    messages=state['message'].split('\r\n') if state['message'] else []
+    managed_messages=comparison['messages'][1:] if confirmation and comparison['messages'][:1]==[confirmation] else comparison['messages']
+    if messages!=managed_messages:raise AssertionError(('Public Shield messages differ from native/managed step',messages,managed_messages))
+    print('PUBLIC_SHIELD_CAST',state['deathReason'] or 'survived',comparison['status'],
+          'RNG',comparison['randomDraws'],flush=True)
     checkpoint_floor(state,prefix.split('/')[-1])
     return state
 
@@ -94,8 +108,9 @@ def shield_for_public_floor(prefix,state,level):
         shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast']),None)
         if shield is None:return state
         if state['mana']<shield['manaCost']:
-            before=state['mana'];state=rest_for_mana(prefix)
-            if state['deathReason'] or state['mana']<=before:return state
+            if state['health']*2<state['maximumHealth'] or not actor_within(prefix,state,4):
+                before=state['mana'];state=rest_for_mana(prefix)
+                if state['deathReason'] or state['mana']<=before:return state
         state=cast_shield(prefix)
         if state['deathReason']:return state
         print('PUBLIC_SHIELD_LEVEL16',layer+1,state['health'],state['mana'],flush=True)
@@ -1365,6 +1380,14 @@ def finish_public_part_one(prefix,state):
         print('INCOMPLETE Part One ending: '+reason+f' (area {current["area"]}, health {current["health"]}, death {current["deathReason"]})')
         return None
     game_id=prefix.split('/')[-1]
+    phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
+    if (state['mana']==0 and state['health']*2>state['maximumHealth'] and phase_door is not None and
+            actor_within(prefix,state,4)):
+        state=cast_phase_door(prefix)
+        if state['deathReason'] or state['area']!=20:return blocked('death while overdraw-casting Phase Door near Hrungnir')
+        if state['health']*2>state['maximumHealth'] and actor_within(prefix,state,4):
+            state=cast_phase_door(prefix)
+            if state['deathReason'] or state['area']!=20:return blocked('death while repeating Phase Door near Hrungnir')
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
                                   actor_within(prefix,state,4),game_id in final_floor_refresh_attempted):
         final_floor_refresh_attempted.add(game_id)

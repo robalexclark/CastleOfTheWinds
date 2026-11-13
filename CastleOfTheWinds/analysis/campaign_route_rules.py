@@ -140,6 +140,8 @@ def should_checkpoint_floor(rank, deepest_rank):
 def should_checkpoint_progress(state, previous):
     if previous is None:
         return True
+    if any(key not in previous for key in ('level', 'maximumHealth', 'health', 'mana', 'wallet')):
+        return True
     bag = sorted([[item['name'], item['price']] for item in state.get('bag', [])])
     equipment = sorted([[item['name'], item['slot']] for item in state.get('equipment', [])
                         if item.get('name') != 'Empty'])
