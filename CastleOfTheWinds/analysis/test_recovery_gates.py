@@ -72,6 +72,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('Level19 retreat did not reach a safe rest tile within 32 actions',ending)
         self.assertIn("COTW_FIGHT_ADJACENT_FIRST')=='1' and not allow_close_combat",source)
         self.assertIn("request(prefix+'/move',{'action':path[0]},allow_close_combat=True)",ending)
+        self.assertIn("request(prefix+'/move',{'action':9},allow_close_combat=True)",ending)
         self.assertLess(ending.index('cast_shield(prefix)'),ending.index('continue_public_campaign_from_floor(prefix,state)'))
 
     def test_campaign_phase_door_escapes_blocking_actor_at_half_health(self):

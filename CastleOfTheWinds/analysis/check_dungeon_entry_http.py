@@ -1400,7 +1400,7 @@ def finish_public_part_one(prefix,state):
             for action in path:
                 state=request(prefix+'/move',{'action':action},allow_close_combat=True)
                 if state['deathReason'] or state['area']!=20:return blocked('death while retreating to Level20 up stair')
-            state=request(prefix+'/move',{'action':9})
+            state=request(prefix+'/move',{'action':9},allow_close_combat=True)
             if state['deathReason'] or state['area']!=19:
                 return blocked('Level20 up stair did not reach Level19 for safe recovery')
             state=recover_safely(prefix,state)
