@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 159, captured-only: 19, stub: 15, not-started: 2
+general: 160, captured-only: 20, stub: 15, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ general: 159, captured-only: 19, stub: 15, not-started: 2
 | e1-effect-142 | 1080:070a | Effect callback case 0x8e | general |  |
 | e1-effect-143 | 1080:070a | Effect callback case 0x8f | stub | 1080:070a case 0x8f -> 1080:1010: recover other caller modes and all valid producer tuples beyond world-effect expiry and sleep trap kind12. |
 | e1-effect-144 | 1080:070a | Effect callback case 0x90 | general |  |
-| e1-effect-145 | 1080:070a | Effect callback case 0x91 | not-started | 1080:070a case 0x91 -> 1080:103e: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-145 | 1080:070a | Effect callback case 0x91 | captured-only | 1080:070a case 0x91: verify native producers and callers for page 0x0a aliasing to 0x0f and page 0x02 setting story flag 0x08; the recovered Hrungnir amulet producer covers page 0x0f, including item mutation, story history, clock and RNG. |
 | e1-effect-146 | 1080:070a | Effect callback case 0x92 | general |  |
 | e1-effect-147 | 1080:070a | Effect callback case 0x93 | general |  |
 | e1-effect-148 | 1080:070a | Effect callback case 0x94 | general |  |
@@ -181,7 +181,7 @@ general: 159, captured-only: 19, stub: 15, not-started: 2
 | e1-effect-163 | 1080:070a | Effect callback case 0xa3 | general |  |
 | e1-effect-164 | 1080:070a | Effect callback case 0xa4 | general |  |
 | e1-effect-165 | 1080:070a | Effect callback case 0xa5 | general |  |
-| e1-effect-166 | 1080:070a | Effect callback case 0xa6 | not-started | 1080:070a case 0xa6 -> 1080:10a8: recover callback behavior and valid argument, mode and producer combinations. |
+| e1-effect-166 | 1080:070a | Effect callback case 0xa6 | general |  |
 | e1-dungeon-spawn | 1098:133a | Shared scheduler creature spawning | general |  |
 | e1-entity-cleanup | 1090:2a66 | Creature effect cleanup on death | stub | 1090:2a66 cleanup for every reachable effect queue, including the native type-0x90 traversal behavior and its reachability. |
 | e1-thief | 1090:1140 | Smirking Sneak Thief turn and inventory | stub | 1090:2d98 item/currency theft and 1090:27de escape placement for every reachable valid inventory and map state. |
