@@ -16,6 +16,7 @@ DLL = ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'
 SOURCE = ROOT.parent / 'castwind'
 TEST_NOW = '1993-08-07T14:22:09+00:00'
 NATIVE_PAGE15_SAVE = ROOT / 'evidence/ghidra/application-save-page15-winner-episode-1.bin'
+NATIVE_EFFECT_SAVE = ROOT / 'evidence/ghidra/application-save-effect-lists-episode-1.bin'
 
 
 def port():
@@ -83,6 +84,21 @@ def story_flags(save):
     return save[marker+12]
 
 
+def timed_effect_lists(state):
+    data = bytes.fromhex(state['data'])
+    records = state['records']
+    result = []
+    for pointer in (0x504, 0x506):
+        handle = struct.unpack_from('<H', data, pointer)[0]
+        if handle == 0:
+            result.append(None)
+            continue
+        record = bytes.fromhex(records[str(handle)])
+        count, capacity = struct.unpack_from('<HH', record)
+        result.append((count, capacity, record))
+    return result
+
+
 def open_ending_flow(base, save):
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -122,6 +138,8 @@ def main():
     first_process = second_process = None
     roundtrip_process = None
     native_roundtrip_process = None
+    effect_process = None
+    effect_roundtrip_process = None
     try:
         first_process, first_base = start_server()
         first = open_ending_flow(first_base, save)
@@ -186,13 +204,34 @@ def main():
         native_stream_after=request(native_roundtrip_base,native_prefix+'/save',binary_response=True)
         if story_flags(native_stream_after)!=story_flags(original_stream) or not cache_levels(native_stream_after).issuperset(cache_levels(original_stream)):
             raise AssertionError('Original Episode I save fresh-process round-trip lost story or floor-cache state')
+
+        effect_process,effect_base=start_server()
+        effect_loaded=request(effect_base,'/api/games/load',NATIVE_EFFECT_SAVE.read_bytes(),'application/octet-stream')
+        effect_prefix='/api/games/'+effect_loaded['id']
+        effect_state=request(effect_base,'/__dev/games/'+effect_loaded['id']+'/step-state')['state']
+        expected_effects=timed_effect_lists(effect_state)
+        if sum(item is not None and item[0] > 0 for item in expected_effects) != 2:
+            raise AssertionError('Native effect-list save did not load both populated player queues')
+        effect_stream=request(effect_base,effect_prefix+'/save',binary_response=True)
+        effect_roundtrip_process,effect_roundtrip_base=start_server()
+        effect_reloaded=request(effect_roundtrip_base,'/api/games/load',effect_stream,'application/octet-stream')
+        effect_reloaded_prefix='/api/games/'+effect_reloaded['id']
+        effect_reloaded_state=request(effect_roundtrip_base,'/__dev/games/'+effect_reloaded['id']+'/step-state')['state']
+        if timed_effect_lists(effect_reloaded_state)!=expected_effects:
+            raise AssertionError('Fresh-process Episode I save/load changed active timed-effect lists')
+        effect_stream_after=request(effect_roundtrip_base,effect_reloaded_prefix+'/save',binary_response=True)
+        if timed_effect_lists(request(effect_roundtrip_base,'/__dev/games/'+effect_reloaded['id']+'/step-state')['state']) != expected_effects:
+            raise AssertionError('Re-saved Episode I timed effects changed after fresh-process reload')
         print(json.dumps({'result': 'PASS prepared public Episode I ending and fresh-process replay',
             'area': first['state']['area'], 'page': first['page']['id'], 'endingPhase': first['phase'],
             'winnerText': winner, 'saveStreamBytes': len(first['stream']),
             'saveStreamSha256': first['streamSha256'], 'preEndingSaveSha256': source_hash,
             'cachedFloors': sorted(cache_levels(first['stream'])), 'effectRecord': effect(first['stream']),
             'storyFlagByte': story_flags(first['stream']), 'freshProcessMatched': True, 'saveRoundTrip': True,
-            'originalSaveRoundTrip': True}))
+            'originalSaveRoundTrip': True, 'nativeEffectSaveFreshProcess': True,
+            'timedEffectLists': [{'count': item[0], 'capacity': item[1]} if item else None
+                                 for item in expected_effects],
+            'timedEffectSaveBytes': len(effect_stream_after)}))
     finally:
         if first_process is not None:
             stop_server(first_process)
@@ -202,6 +241,10 @@ def main():
             stop_server(roundtrip_process)
         if native_roundtrip_process is not None:
             stop_server(native_roundtrip_process)
+        if effect_process is not None:
+            stop_server(effect_process)
+        if effect_roundtrip_process is not None:
+            stop_server(effect_roundtrip_process)
 
 
 if __name__ == '__main__':
