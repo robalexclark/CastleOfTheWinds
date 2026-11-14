@@ -3514,6 +3514,58 @@ class TurnDriverTest(unittest.TestCase):
                     native, managed = self.compare(dict(operation='turn', state=native['state'], input=dict(elapsed=2000, stop=False)),
                         logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_slow_haste_simultaneous_queue_ties_and_growth_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for order in ((24, 33, 24, 33, 24, 33), (33, 24, 33, 24, 33, 24)):
+            with self.subTest(order=order):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 24 * 12] = 3; data[0x63e + 33 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100)
+                x, y = trace['target']; index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(obj)]))[0]
+                entity = bytearray.fromhex(state['records'][str(actor)]); entity[6] = entity[7] = 10
+                state['records'][str(actor)] = entity.hex()
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                for spell in order:
+                    native, managed = self.compare(dict(operation='spell-slow-monster' if spell == 24 else 'spell-haste-monster',
+                        state=state, input=dict(target=trace['target'])), logical_heap_handles=True,
+                        allowed_data_differences=range(0x4140, 0x4144))
+                    state = native['state']
+                queue_handle = struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4154)[0]
+                self.assertNotEqual(queue_handle, 0)
+                queue = bytes.fromhex(state['records'][str(queue_handle)])
+                self.assertEqual(struct.unpack_from('<H', queue, 2)[0], 5)
+                native, managed = self.compare(dict(operation='turn', state=state, input=dict(elapsed=2000, stop=False)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_haste_monster_full_cast_and_expiry_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for speed, species, counter, remaining, mana, proceed in (
+                (0, 54, 0, 0, 100, True), (205, 54, 255, 5, 100, True),
+                (206, 54, 0, 10, 100, True), (255, 54, 255, 20, 100, True),
+                (100, 54, 0, 20, 0, True), (100, 54, 0, 0, 0, False)):
+            with self.subTest(speed=speed, species=species, remaining=remaining, mana=mana, proceed=proceed):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 33 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                x, y = trace['target']; index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(obj)]))[0]
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                entity[1] = species; entity[6] = speed; entity[26] = counter; entity[27] = 0xaa
+                state['records'][str(actor)] = entity.hex()
+                struct.pack_into('<5H', data, 0x4de0, remaining, 15, 0, 0, 0)
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                native, managed = self.compare(dict(operation='spell-haste-monster', state=state,
+                    input=dict(target=trace['target'], proceed=proceed)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                if proceed and mana:
+                    native, managed = self.compare(dict(operation='turn', state=native['state'], input=dict(elapsed=2000, stop=False)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_sleep_monster_immune_companion_story_matches_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
