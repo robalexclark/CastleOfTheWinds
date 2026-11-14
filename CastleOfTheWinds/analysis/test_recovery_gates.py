@@ -90,11 +90,19 @@ class RecoveryGatesTest(unittest.TestCase):
             data[offset:offset+4]=bytes((y,x,destination,entry))
         row(3,0,6,7,2,1);row(3,2,6,8,4,2);row(3,3,39,40,4,3)
         row(4,0,43,40,3,2);row(4,1,6,16,3,3)
-        self.assertEqual(campaign_town_stair_order(data,4,{(40,43):30,(16,6):1}),[(40,43),(16,6)])
-        self.assertEqual(campaign_town_stair_order(data,4,{(16,6):1})[0],(40,43))
+        self.assertEqual(campaign_town_stair_order(data,4,{(40,43):30,(16,6):1}),[(40,43)])
+        self.assertEqual(campaign_town_stair_order(data,4,{(16,6):1}),[(40,43)])
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn('prefer_nearest=True,prefer_town=True',route)
-        self.assertIn('ordered=ordered[:1]',route)
+        self.assertIn('ordered=campaign_town_stair_order(data,level,',route)
+        self.assertNotIn('ordered=ordered[:1]',route)
+        self.assertIn('stairs=set(campaign_town_stair_order(data,level,{}))',route)
+        self.assertIn('allow_route_combat=not prefer_town',route)
+        self.assertIn('allow_close_combat=prefer_nearest and not prefer_town',route)
+        self.assertIn('avoid_actor_distance=4 if prefer_town else 0',route)
+        self.assertIn('def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):',route)
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked'",acceptance)
 
     def test_acceptance_retreats_poisoned_character_only_without_a_carried_cure(self):
         self.assertTrue(should_retreat_for_poison(True,False,True))
@@ -180,6 +188,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'trainingTargetOrder':'farthest from excluded hostile actors, then nearest'",acceptance)
         self.assertIn("'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True",acceptance)
         self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
+        self.assertIn("'retreatCombatPolicy':'do not reduce actor clearance or attack blockers while retreating'",acceptance)
         self.assertIn("'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor'",acceptance)
         self.assertIn("'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion'",acceptance)
 
@@ -420,7 +429,7 @@ class RecoveryGatesTest(unittest.TestCase):
 
     def test_campaign_item_approach_can_follow_a_public_route_below_half_health(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
-        self.assertIn('def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4):',source)
+        self.assertIn('allow_route_combat=True',source)
         self.assertIn('for steps in range(512):',source)
         self.assertIn("print('PUBLIC_ROUTE_SEARCH_LIMIT'",source)
         self.assertIn("print('PUBLIC_STAIR_TARGET_NOT_REACHED'",source)

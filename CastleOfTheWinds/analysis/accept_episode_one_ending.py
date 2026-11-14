@@ -109,6 +109,8 @@ def main():
         'trainingTargetOrder':'farthest from excluded hostile actors, then nearest',
         'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True,
         'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain',
+        'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',
+        'retreatCombatPolicy':'do not reduce actor clearance or attack blockers while retreating',
         'phaseDoorZeroManaEscapeHpFloor':2,
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',

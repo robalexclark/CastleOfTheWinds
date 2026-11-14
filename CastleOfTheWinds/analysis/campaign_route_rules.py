@@ -240,7 +240,9 @@ def campaign_town_stair_order(data, level, route_lengths):
         distance=route_lengths.get((x,y))
         if not 0<destination<level:continue
         candidates.append((town_distance(destination,entry),distance if distance is not None else float('inf'),y,x))
-    return [(x,y) for _,_,y,x in sorted(candidates)]
+    best=min((town_cost for town_cost,_,_,_ in candidates),default=float('inf'))
+    if best == float('inf'):return []
+    return [(x,y) for town_cost,_,y,x in sorted(candidates) if town_cost == best]
 
 
 def should_checkpoint_progress(state, previous):

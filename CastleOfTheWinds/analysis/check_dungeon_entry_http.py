@@ -1268,7 +1268,8 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
             searched.add((door,position))
     return attempted
 
-def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4):
+def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
+                    allow_route_combat=True):
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
@@ -1282,18 +1283,22 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                       avoid_actor_distance=avoid_actor_distance)
         if path is None:
             no_path+=1
-            for clearance in range(avoid_actor_distance-1,-1,-1):
-                if route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
-                            avoid_actor_distance=clearance) is not None:
-                    avoid_actor_distance=clearance
-                    break
-            else:
-                if search_secret_route(prefix,target,width,height,level,searched,scene):
-                    secret_progress+=1;continue
-                if fight_route_blocker(prefix,target,width,height,level):
-                    blocker_progress+=1;continue
-                return None
-            continue
+            if allow_route_combat:
+                for clearance in range(avoid_actor_distance-1,-1,-1):
+                    if route_to(prefix,target,width,height,allow_doors=True,allow_events=True,
+                                avoid_actor_distance=clearance) is not None:
+                        avoid_actor_distance=clearance
+                        break
+                else:
+                    if search_secret_route(prefix,target,width,height,level,searched,scene):
+                        secret_progress+=1;continue
+                    if fight_route_blocker(prefix,target,width,height,level):
+                        blocker_progress+=1;continue
+                    return None
+                continue
+            if search_secret_route(prefix,target,width,height,level,searched,scene):
+                secret_progress+=1;continue
+            return None
         if not path:return state,scene,steps
         if not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
@@ -1321,12 +1326,11 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     state=request(prefix)['state']
     actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
     ordered=safer_target_order(stairs,(state['x'],state['y']),actors)
-    routes=stair_routes(prefix,ordered,scene['width'],scene['height'])
+    routes=stair_routes(prefix,ordered,scene['width'],scene['height'],avoid_actor_distance=4 if prefer_town else 0)
     if prefer_town:
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)
                                                      for stair,path in routes.items()})
-        ordered=ordered[:1]
     elif prefer_nearest:ordered=nearest_target_order(routes)
     else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
@@ -1334,7 +1338,8 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
-                               allow_close_combat=prefer_nearest)
+                               allow_close_combat=prefer_nearest and not prefer_town,
+                               allow_route_combat=not prefer_town)
         if result is not None:
             state,scene,steps=result
             assert (state['x'],state['y'])==stair
@@ -1344,8 +1349,9 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
         print('PUBLIC_STAIR_TARGET_NOT_REACHED',level,terrain,stair,(state['x'],state['y']),flush=True)
     return None
 
-def stair_routes(prefix,stairs,width,height):
-    return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
+def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):
+    return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True,
+                            avoid_actor_distance=avoid_actor_distance) for stair in stairs}
 
 def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     phase_door_positions=set()
@@ -1365,9 +1371,10 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
     if prefer_town:
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
-        stairs=set(campaign_town_stair_order(data,level,{})[:1])
+        stairs=set(campaign_town_stair_order(data,level,{}))
     while state['area']==level and not state['deathReason'] and stairs:
-        routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
+        routes=stair_routes(prefix,stairs,scene['width'],scene['height'],
+                            avoid_actor_distance=4 if prefer_town else 0)
         if any(path is not None for path in routes.values()):break
         phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
         threatened=actor_within(prefix,state,4)
@@ -1413,7 +1420,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,pre
         stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
         if prefer_town:
             data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
-            stairs=set(campaign_town_stair_order(data,level,{})[:1])
+            stairs=set(campaign_town_stair_order(data,level,{}))
     result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     while result is None:
         state=request(prefix)['state']
