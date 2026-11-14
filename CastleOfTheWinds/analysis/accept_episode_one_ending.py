@@ -105,6 +105,9 @@ def main():
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
         'minimumLevelBeforeDescent':1,
+        'trainingTargetOrder':'farthest from excluded hostile actors, then nearest',
+        'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True,
+        'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain',
         'phaseDoorZeroManaEscapeHpFloor':2,
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'logPath':str(attempt_log)}

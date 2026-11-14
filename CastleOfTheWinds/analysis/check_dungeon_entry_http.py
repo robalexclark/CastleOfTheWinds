@@ -766,6 +766,7 @@ def training_actor_positions(prefix,state):
 
 def hunt_until_level(prefix,level,target_level):
     searched=set()
+    emergency_phase_door_used=False
     for actions in range(4096):
         state=request(prefix)['state']
         if state['deathReason'] or state['level']>=target_level:return state,actions
@@ -776,11 +777,14 @@ def hunt_until_level(prefix,level,target_level):
             if state['deathReason'] or state['ending'] is not None:return state,actions
             continue
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-        if state['health']*2<=state['maximumHealth'] and any(
+        threatened=any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
-                for obj in actors):
-            if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],
-                                               state['mana'],True):
+                for obj in actors)
+        if not threatened:emergency_phase_door_used=False
+        if state['health']*4<=state['maximumHealth']*3 and threatened:
+            if not emergency_phase_door_used and should_cast_campaign_phase_door(
+                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(3,4)):
+                emergency_phase_door_used=True
                 before=(state['x'],state['y'])
                 state=cast_phase_door(prefix)
                 print('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',level,before,(state['x'],state['y']),
@@ -793,6 +797,16 @@ def hunt_until_level(prefix,level,target_level):
             print('PUBLIC_TRAINING_FLOOR_CLEARED','floor',level,'characterLevel',state['level'],
                   'actions',actions,'targetLevel',target_level,flush=True)
             return state,actions
+        game_id=prefix.split('/')[-1]
+        dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
+                     spell['manaCost']<=state['mana']),None)
+        if (shield is not None and not has_timed_effect(dev,3) and
+                not any(max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
+                        for obj in actors)):
+            state=cast_shield(prefix)
+            if state['deathReason']:return state,actions+1
+            continue
         training_positions=training_actor_positions(prefix,state)
         if not training_positions:return state,actions
         if state['mana']<state['maximumMana'] and not actor_within(prefix,state,4):
@@ -805,6 +819,9 @@ def hunt_until_level(prefix,level,target_level):
             actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
             training_positions=training_actor_positions(prefix,state)
             if not training_positions:return state,actions
+        excluded_actors=[(obj['position']['x'],obj['position']['y']) for obj in actors
+                         if (obj['position']['x'],obj['position']['y']) not in training_positions]
+        training_positions=safer_target_order(training_positions,(state['x'],state['y']),excluded_actors)
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
             if rested['deathReason']:return rested,actions+1
@@ -865,7 +882,7 @@ def train_current_floor(prefix,level):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions=hunt_until_level(prefix,level,target_level)
-        if level<7 and not state['deathReason'] and state['health']*2<=state['maximumHealth'] and actor_within(prefix,state,4):
+        if level<7 and not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and actor_within(prefix,state,4):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if town['area']!=1:
@@ -898,13 +915,21 @@ def train_current_floor(prefix,level):
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
+        eligible_targets=training_actor_positions(prefix,state) if actors else []
         if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(
-                level,minimum_level,state['level']):
+                level,minimum_level,state['level']) and eligible_targets:
             print('PUBLIC_CAMPAIGN_TRAINING_BLOCKED',
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
-                              'activeActors':len(actors),'reason':'floor-cleared-before-training-target'},
+                              'activeActors':len(actors),'eligibleTargets':len(eligible_targets),
+                              'reason':'eligible-targets-remain-before-training-target'},
                              separators=(',',':')),flush=True)
             raise SystemExit(0)
+        if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not eligible_targets and \
+                not campaign_depth_target_reached(level,minimum_level,state['level']):
+            print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
+                  json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
+                              'reason':'all-safe-creatures-defeated-before-next-level'},
+                             separators=(',',':')),flush=True)
     return state
 
 def campaign_poison_requires_town(prefix,state):

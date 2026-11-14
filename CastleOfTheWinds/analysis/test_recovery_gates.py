@@ -82,7 +82,7 @@ class RecoveryGatesTest(unittest.TestCase):
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertIn('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',hunt)
-        self.assertIn("level<7 and not state['deathReason'] and state['health']*2<=",training)
+        self.assertIn("level<7 and not state['deathReason'] and state['health']*4<=",training)
         self.assertIn('if level<7 and actors and training_actor_positions(prefix,state):',training)
         self.assertIn('Level7\'s native town-return activation operation is unrecovered.',
                       (ROOT/'Runtime/LevelWorld.cs').read_text())
@@ -105,12 +105,27 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
         self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 9)
 
+    def test_campaign_training_avoids_excluded_hostiles_before_leveling(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        training=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertIn('excluded_actors=[(obj[\'position\'][\'x\'],obj[\'position\'][\'y\'])',training)
+        self.assertIn('training_positions=safer_target_order(training_positions,(state[\'x\'],state[\'y\']),excluded_actors)',training)
+        self.assertIn("if (shield is not None and not has_timed_effect(dev,3) and",training)
+        self.assertIn("state['mana'],True,(3,4))",training)
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("'trainingTargetOrder':'farthest from excluded hostile actors, then nearest'",acceptance)
+        self.assertIn("'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True",acceptance)
+        self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
+
     def test_acceptance_stops_instead_of_descending_below_floor_training_target(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         block=route.split("print('PUBLIC_TRAINING_TARGET_UNREACHABLE'",1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertIn("print('PUBLIC_CAMPAIGN_TRAINING_BLOCKED'",block)
-        self.assertIn('raise SystemExit(0)',block)
+        self.assertIn('and eligible_targets:',block)
+        self.assertIn("'eligibleTargets':len(eligible_targets)",block)
+        self.assertIn("print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED'",block)
+        self.assertIn('eligible_targets=training_actor_positions(prefix,state) if actors else []',block)
         self.assertIn("line.startswith('PUBLIC_CAMPAIGN_TRAINING_BLOCKED ')",acceptance)
         self.assertIn("'training-target-unreachable'",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
@@ -275,7 +290,9 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_training_returns_to_town_when_critically_wounded_and_threatened(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
-        self.assertIn("state['health']*2<=state['maximumHealth']",hunt)
+        self.assertIn("state['health']*4<=state['maximumHealth']*3",hunt)
+        self.assertIn('emergency_phase_door_used=False',hunt)
+        self.assertIn('if not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertLess(training.index('state,actions=hunt_until_level'),training.index('town=retreat_to_town(prefix,state)'))
         self.assertIn("'cause':'critical health'",training)
@@ -419,6 +436,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertTrue(should_cast_campaign_heal(10,20,[healing],1))
         self.assertFalse(should_cast_campaign_phase_door(10,20,[spell,healing],8))
         self.assertTrue(should_cast_campaign_phase_door(10,20,[spell,healing],8,threatened=True))
+        self.assertTrue(should_cast_campaign_phase_door(8,11,[spell],8,threatened=True,health_limit=(3,4)))
+        self.assertFalse(should_cast_campaign_phase_door(9,11,[spell],8,threatened=True,health_limit=(3,4)))
         cheap_spell=spell|{'manaCost':1}
         self.assertFalse(should_cast_campaign_phase_door(15,20,[cheap_spell],1,threatened=True))
         self.assertFalse(should_cast_campaign_phase_door(14,20,[cheap_spell],1,threatened=True))
