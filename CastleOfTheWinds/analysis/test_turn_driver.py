@@ -1742,14 +1742,13 @@ class TurnDriverTest(unittest.TestCase):
         data[actor_cell] = 1
         data[actor_cell + 2] = actor_index
         state['data'] = data.hex()
-        native, managed = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)),
-                                       allowed_freed_records={str(actor_map_handle)})
+        native, managed = self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
         self.assertEqual([draw['bound'] for draw in native['randomDraws']], [3, 40, 48, 40, 48])
         self.assertEqual(native['randomDraws'][0]['value'], 0)
         native_data = bytes.fromhex(native['state']['data'])
         self.assertEqual(struct.unpack_from('<H', native_data, 0x4960)[0], actor_map_handle)
         self.assertNotEqual(native['state']['records'][str(actor_map_handle)], bytes(8).hex())
-        self.assertEqual(managed['state']['records'][str(actor_map_handle)], bytes(8).hex())
+        self.assertEqual(managed['state']['records'][str(actor_map_handle)], native['state']['records'][str(actor_map_handle)])
         print(f'PASS held-out Thief no-candidate escape placement, {len(native["randomDraws"])} ordered RNG draws.')
 
     def test_reserved_thief_nested_inventory_orders_match_native(self):
@@ -3479,6 +3478,123 @@ class TurnDriverTest(unittest.TestCase):
                     total += 1
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
+
+    def test_teleport_away_due_turns_and_visibility_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytes.fromhex(original['data']); origin = (data[0x4d1d], data[0x4d1c]); targets = []
+        for y in range(struct.unpack_from('<H', data, 0x480)[0]):
+            for x in range(struct.unpack_from('<H', data, 0x482)[0]):
+                index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                if index:
+                    obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                    actor = struct.unpack_from('<H', bytes.fromhex(original['records'][str(obj)]))[0]
+                    if actor: targets.append(((x, y), actor))
+        target, actor = min(targets, key=lambda pair: max(abs(pair[0][0] - origin[0]), abs(pair[0][1] - origin[1])))
+        for visible in (0, 1):
+            for mana, proceed in ((100, True), (0, True), (0, False)):
+                with self.subTest(visible=visible, mana=mana, proceed=proceed):
+                    state = dict(original, records=dict(original['records']))
+                    data = bytearray.fromhex(state['data']); data[0x63e + 34 * 12] = 3
+                    struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                    struct.pack_into('<H', data, 0x3d84, 0); struct.pack_into('<H', data, 0x4be8, 0)
+                    struct.pack_into('<HH', data, 0x412c, 2048, 2048)
+                    entity = bytearray.fromhex(state['records'][str(actor)]); entity[11] = (entity[11] & 0xfe) | visible
+                    state['records'][str(actor)] = entity.hex(); state['data'] = data.hex()
+                    native, managed = self.compare(dict(operation='spell-teleport-away', state=state,
+                        input=dict(target=list(target), proceed=proceed)), logical_heap_handles=True,
+                        allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_teleport_away_full_cast_lifecycle_matches_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for source_contents, destination_kind, mana, proceed in ((False, 'empty', 100, True), (True, 'empty', 100, True),
+                (False, 'items', 100, True), (False, 'event', 100, True), (False, 'actor', 100, True),
+                (False, 'same', 100, True), (False, 'door', 100, True), (True, 'full', 100, True), (True, 'cached', 100, True), (False, 'empty', 0, True), (False, 'empty', 0, False)):
+            with self.subTest(contents=source_contents, destination=destination_kind, mana=mana, proceed=proceed):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 34 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                x, y = trace['target']; source_cell = 0xce2 + (y * 64 + x) * 3; index = data[source_cell + 2]
+                object_handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                source_object = bytearray.fromhex(state['records'][str(object_handle)])
+                actor = struct.unpack_from('<H', source_object)[0]
+                next_handle = max(map(int, state['records'])) + 2
+                def allocate(raw):
+                    nonlocal next_handle
+                    handle = next_handle; next_handle += 2; state['records'][str(handle)] = bytes(raw).hex(); return handle
+                def contents():
+                    item = bytearray(22); item[0:2] = bytes((9, 0)); child = allocate(item)
+                    container = bytearray(45); container[9] = 128
+                    struct.pack_into('<HH', container, 36, 1, 1); struct.pack_into('<H', container, 43, child)
+                    return allocate(container)
+                if source_contents: struct.pack_into('<H', source_object, 2, contents())
+                state['records'][str(object_handle)] = source_object.hex()
+                data[0x4d1d], data[0x4d1c] = x, y + 1
+                data[0xce2:0x3ce2] = bytes(0x3000)
+                data[source_cell:source_cell + 3] = bytes((1, 0, index))
+                data[0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3] = 1
+                destination = (2, 35); cell = 0xce2 + (destination[1] * 64 + destination[0]) * 3
+                if destination_kind != 'same':
+                    data[cell] = 16 if destination_kind == 'door' else 1
+                    if destination_kind in ('items', 'event', 'actor'):
+                        slot = next(i for i in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + i * 2)[0] == 0)
+                        obj = bytearray(8)
+                        if destination_kind == 'items': struct.pack_into('<H', obj, 2, contents())
+                        elif destination_kind == 'event': obj[5] = 28
+                        else:
+                            other = bytearray.fromhex(state['records'][str(actor)])
+                            other[22], other[23] = destination[1], destination[0]
+                            other_handle = allocate(other); struct.pack_into('<H', other, 28, other_handle)
+                            state['records'][str(other_handle)] = other.hex(); struct.pack_into('<H', obj, 0, other_handle)
+                            roster = struct.unpack_from('<H', data, 0x4eba)[0]
+                            old_roster = bytes.fromhex(state['records'][str(roster)]); count = struct.unpack_from('<H', old_roster)[0]
+                            raw = bytearray(4 + (count + 1) * 2); struct.pack_into('<HH', raw, 0, count + 1, count + 1)
+                            raw[4:4 + count * 2] = old_roster[4:4 + count * 2]; struct.pack_into('<H', raw, 4 + count * 2, other_handle)
+                            state['records'][str(roster)] = raw.hex()
+                        struct.pack_into('<H', data, 0x4960 + slot * 2, allocate(obj)); data[cell + 2] = slot
+                if destination_kind == 'same': data[0x4d1c] = y + 1
+                if destination_kind == 'full':
+                    for slot in range(1, 256):
+                        if struct.unpack_from('<H', data, 0x4960 + slot * 2)[0] == 0:
+                            struct.pack_into('<H', data, 0x4960 + slot * 2, allocate(bytes(8)))
+                if destination_kind == 'cached': struct.pack_into('<H', data, 0x4960, allocate(bytes(8)))
+                state.update(data=data.hex(), nextHandle=next_handle)
+                native, managed = self.compare(dict(operation='spell-teleport-away', state=state,
+                    input=dict(target=trace['target'], proceed=proceed)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                if proceed:
+                    after_actor = bytes.fromhex(native['state']['records'][str(actor)])
+                    actual = (after_actor[23], after_actor[22])
+                    if destination_kind in ('empty', 'items', 'event', 'cached', 'actor'): self.assertEqual(actual, destination)
+                    elif destination_kind in ('same', 'full'): self.assertEqual(actual, tuple(trace['target']))
+                    if destination_kind == 'same':
+                        next_state = dict(native['state'])
+                        staged = bytearray.fromhex(next_state['data']); staged[0x63e + 32 * 12] = 3
+                        area = struct.unpack_from('<H', staged, 0x96)[0]
+                        struct.pack_into('<HH', staged, 0x3d86 + area * 36, 2, 1)
+                        next_state['data'] = staged.hex()
+                        refused_state = dict(next_state, records=dict(next_state['records']))
+                        full_data = bytearray(staged); free_next = refused_state['nextHandle']
+                        for slot in range(1, 256):
+                            if struct.unpack_from('<H', full_data, 0x4960 + slot * 2)[0] == 0:
+                                struct.pack_into('<H', full_data, 0x4960 + slot * 2, free_next)
+                                refused_state['records'][str(free_next)] = bytes(8).hex(); free_next += 2
+                        refused_state.update(data=full_data.hex(), nextHandle=free_next)
+                        refused = self.managed_step(dict(operation='spell-immediate', state=refused_state, input=dict(index=32)))
+                        self.assertIn('stack provenance', refused['unsupported'])
+                        self.assertEqual(refused['state']['data'], refused_state['data'])
+                        self.assertEqual(refused['state']['records'], refused_state['records'])
+                        self.assertEqual(refused['state']['nextHandle'], refused_state['nextHandle'])
+                        self.assertEqual(refused['state'].get('levelCaches', {'memory': {}, 'disk': {}}), refused_state.get('levelCaches', {'memory': {}, 'disk': {}}))
+                        self.assertEqual(refused['randomDraws'], [])
+                        second_native, second_managed = self.compare(dict(operation='spell-immediate', state=next_state, input=dict(index=32)),
+                            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        after_data = bytes.fromhex(second_native['state']['data'])
+                        new_index = after_data[source_cell + 2]
+                        self.assertNotEqual(new_index, 0)
+                        new_handle = struct.unpack_from('<H', after_data, 0x4960 + new_index * 2)[0]
+                        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(second_native['state']['records'][str(new_handle)]))[0], actor)
 
     def test_create_traps_slot_exhaustion_and_cached_free_handle(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

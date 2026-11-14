@@ -12,6 +12,7 @@ internal sealed class LevelWorld
     // shortcut: Win16 temporary files are session-local bytes with opaque nonzero tokens; use owned host files if filesystem behavior becomes observable.
     readonly Dictionary<ushort, byte[]> diskCache = new();
     Dictionary<byte, ushort> handles;
+    byte[] freeObjectRecord = new byte[8];
     ushort nextCacheHandle = 0x4000;
     ushort nextDiskCacheToken = 1;
     ExperienceProgress? experience;
@@ -190,6 +191,19 @@ internal sealed class LevelWorld
         foreach (var pair in handles) ItemStore.Put(Data, 0x4960 + pair.Key * 2, pair.Value);
     }
     internal ushort FreeObjectHandle => Word(0x4960);
+    internal byte[] FreeObjectRecord => freeObjectRecord;
+    internal void RestoreFreeObjectRecord(byte[] record)
+    {
+        if (record.Length != 8) throw new InvalidDataException("Expected an eight-byte cached map object.");
+        freeObjectRecord = record.ToArray();
+    }
+    byte[] TakeFreeObject(out ushort handle)
+    {
+        handle = Word(0x4960);
+        if (handle == 0) { handle = items.ReserveHandle(); return new byte[8]; }
+        ItemStore.Put(Data, 0x4960, 0);
+        byte[] record = freeObjectRecord; freeObjectRecord = new byte[8]; return record;
+    }
     // Native1050:09c4 through companion detachment, before0494 owns the destination transition.
     internal ushort DetachStairCompanion(bool up)
     {
@@ -248,7 +262,7 @@ internal sealed class LevelWorld
         if (!state.IsDiscardable) return false;
         if (contents != 0) items.FreeInventory(contents);
         ushort handle = handles[index]; handles.Remove(index); ItemStore.Put(Data, 0x4960 + index * 2, 0);
-        if (Word(0x4960) == 0) ItemStore.Put(Data, 0x4960, handle);
+        if (Word(0x4960) == 0) { ItemStore.Put(Data, 0x4960, handle); freeObjectRecord = new byte[8]; }
         World = World with { MapObjects = World.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value) };
         return true;
     }
@@ -767,8 +781,8 @@ internal sealed class LevelWorld
             var occupied = new bool[256]; foreach (byte existing in objects.Keys) occupied[existing] = true;
             index = MapObjectAllocation.FindFreeSlot(occupied);
             if (index == 0) { if (discardOnFailure) items.FreeInventory(item); return false; }
-            ushort handle = Word(0x4960); if (handle == 0) handle = items.ReserveHandle(); else ItemStore.Put(Data, 0x4960, 0);
-            objects.Add(index, new byte[8]); handles.Add(index, handle);
+            byte[] record = TakeFreeObject(out ushort handle);
+            objects.Add(index, record); handles.Add(index, handle);
             ItemStore.Put(Data, 0x4960 + index * 2, handle); Data[cell + 2] = index;
             createdObject = true;
         }
@@ -919,9 +933,8 @@ internal sealed class LevelWorld
             byte index = MapObjectAllocation.FindFreeSlot(occupied); Data[objectOffset] = index;
             if (index != 0)
             {
-                ushort handle = Word(0x4960);
-                if (handle == 0) handle = items.ReserveHandle(); else ItemStore.Put(Data, 0x4960, 0);
-                previousHandle = handle; occupied[index] = true; handles.Add(index, handle); objects.Add(index, new byte[8]);
+                byte[] allocatedRecord = TakeFreeObject(out ushort handle);
+                previousHandle = handle; occupied[index] = true; handles.Add(index, handle); objects.Add(index, allocatedRecord);
                 ItemStore.Put(Data, 0x4960 + index * 2, handle);
             }
             if (previousHandle == 0)
@@ -1023,6 +1036,7 @@ internal sealed class LevelWorld
     internal bool BeginSleepMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(23, continueOverdraw, null);
     internal bool BeginSlowMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(24, continueOverdraw, null);
     internal bool BeginHasteMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(33, continueOverdraw, null);
+    internal bool BeginTeleportAwaySpell(bool continueOverdraw) => BeginImmediateSpell(34, continueOverdraw, null);
     internal void BeginChargedTarget(ushort spellIndex)
     {
         if (spellIndex is not (2 or 3 or 7 or 15 or 16)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
@@ -1088,7 +1102,7 @@ internal sealed class LevelWorld
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
             applied = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
         }
-        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
+        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
         else
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
@@ -1101,7 +1115,7 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33)
+        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34)
         {
             // The original targeted dispatcher restores phase1 even after fatal overdraw.
             Data[0x4eb6] = 1; combatMessages.Add(applied);
@@ -1201,7 +1215,7 @@ internal sealed class LevelWorld
     }
 
     // Native10a8:2006 uses1058:0724, whose terrain predicate differs from trap floor placement.
-    MapPosition ChooseTeleportDestination(ref uint random)
+    MapPosition ChooseTeleportDestination(ref uint random, MapPosition? distanceOrigin = null)
     {
         byte[] graphics = image.Data(image.Segments[20]);
         MapPosition origin = new(Data[0x4d1d], Data[0x4d1c]);
@@ -1232,7 +1246,7 @@ internal sealed class LevelWorld
         {
             target = Sample(13);
             if (target is null) { target = Sample(0); break; }
-            if (MovementRules.GetDistance(origin, target.Value) > 10) break;
+            if (MovementRules.GetDistance(distanceOrigin ?? origin, target.Value) > 10) break;
         }
         if (target is not MapPosition destination)
             throw new NotSupportedException("Teleport has no initialized native destination."); // recovery-guard: e1-spell-dispatch
@@ -1309,7 +1323,7 @@ internal sealed class LevelWorld
     }
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 2)
         {
             int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
@@ -1346,6 +1360,7 @@ internal sealed class LevelWorld
     internal void CompleteSleepMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(23, target);
     internal void CompleteSlowMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(24, target);
     internal void CompleteHasteMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(33, target);
+    internal void CompleteTeleportAwayTarget(MapPosition target) => CompleteMonsterStatusTarget(34, target);
     void CompleteMonsterStatusTarget(int spellIndex, MapPosition target)
     {
         RequireNoSpellChoice();
@@ -1369,22 +1384,32 @@ internal sealed class LevelWorld
                 int speciesOffset = entity[1] * 18;
                 bool speedEffect = spellIndex is 24 or 33;
                 int attribute = spellIndex == 33 ? 6 : 7;
-                if (speedEffect)
+                if (spellIndex != 23)
                 {
                     entity[10] = (byte)((entity[10] | 0x85) & 0xf7);
                     entity[26] = unchecked((byte)(entity[26] - 10));
                     entity[24] = Data[0x4d1c]; entity[25] = Data[0x4d1d];
                 }
-                bool immune = speedEffect ? (ItemStore.Word(species, speciesOffset + 0xc9) & 1) != 0 :
+                bool immune = spellIndex != 23 ? (ItemStore.Word(species, speciesOffset + 0xc9) & 1) != 0 :
                     (ItemStore.Word(species, speciesOffset + 0xc7) & 0x200) != 0;
                 if (immune)
                 {
                     combatMessages = [PlayerAttackTextRecovery.Read(image, 0x47, entity[1])];
-                    if (!speedEffect && entity[1] == (byte)'J' && Data[0x4d37] == 0)
+                    if (spellIndex == 23 && entity[1] == (byte)'J' && Data[0x4d37] == 0)
                     {
                         Data[0x4d37] = 1;
                         if (presentStory is null) pendingStoryPages.Add((1, 9)); else presentStory(1, 9);
                     }
+                }
+                else if (spellIndex == 34)
+                {
+                    MapPosition actorOrigin = new(entity[23], entity[22]);
+                    uint teleportRandom = ItemStore.Read32(Data, 0x4eb2);
+                    MapPosition destination = ChooseTeleportDestination(ref teleportRandom, actorOrigin);
+                    ItemStore.Put32(Data, 0x4eb2, teleportRandom);
+                    byte[] definitions = Enumerable.Range(0, 256).Select(index => graphics[0x10e + index * 4]).ToArray();
+                    combatMessages = [];
+                    RelocateEntity(actor, actorOrigin, destination, definitions, allowNativeFallbackCollision: true);
                 }
                 else
                 {
@@ -1485,6 +1510,7 @@ internal sealed class LevelWorld
     internal void CancelSleepMonsterTarget() => CancelTarget(23);
     internal void CancelSlowMonsterTarget() => CancelTarget(24);
     internal void CancelHasteMonsterTarget() => CancelTarget(33);
+    internal void CancelTeleportAwayTarget() => CancelTarget(34);
     void CancelTarget(int index)
     {
         RequireNoSpellChoice();
@@ -1612,6 +1638,7 @@ internal sealed class LevelWorld
         var previousWorld = World;
         byte[] data = Data.ToArray();
         var savedItems = items.Checkpoint();
+        byte[] savedFreeObjectRecord = freeObjectRecord.ToArray();
         var savedObjects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var savedHandles = handles.ToDictionary(pair => pair.Key, pair => pair.Value);
         var savedCache = cache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
@@ -1640,6 +1667,7 @@ internal sealed class LevelWorld
         {
             data.CopyTo(previousWorld.Player.Data, 0);
             items.Restore(savedItems);
+            freeObjectRecord = savedFreeObjectRecord;
             foreach (var (index, contents) in savedObjects) contents.CopyTo(previousWorld.MapObjects[index], 0);
             World = previousWorld;
             handles = savedHandles;
@@ -2086,13 +2114,17 @@ internal sealed class LevelWorld
                 if (handles.Remove((byte)index, out ushort freed))
                 {
                     ushort contents = ItemStore.Word(World.MapObjects[(byte)index], 2); if (contents != 0) items.FreeInventory(contents);
-                    if (Word(0x4960) == 0) ItemStore.Put(Data, 0x4960, freed);
+                    if (Word(0x4960) == 0)
+                    {
+                        ItemStore.Put(Data, 0x4960, freed); freeObjectRecord = new byte[8];
+                        if (origin == targetPosition) ItemStore.Put(freeObjectRecord, 0, actor);
+                    }
                 }
                 continue;
             }
             if (!handles.ContainsKey((byte)index))
             {
-                ushort handle = Word(0x4960); if (handle != 0) ItemStore.Put(Data, 0x4960, 0); else handle = items.ReserveHandle();
+                _ = TakeFreeObject(out ushort handle);
                 handles.Add((byte)index, handle);
             }
             var raw = new byte[8]; ItemStore.Put(raw, 0, obj.EntityReference); ItemStore.Put(raw, 2, obj.ContentsReference); raw[4] = obj.Flags4; raw[5] = obj.Flags5; ItemStore.Put(raw, 6, obj.Word6);
@@ -2337,7 +2369,7 @@ internal sealed class LevelWorld
                     }
                     if (Word(0x4eba) != 0) { items.Free(Word(0x4eba)); ItemStore.Put(Data, 0x4eba, 0); }
                     if (Word(0x4154) != 0) { items.Free(Word(0x4154)); ItemStore.Put(Data, 0x4154, 0); }
-                    ItemStore.Put(Data, 0x4960, 0); break;
+                    ItemStore.Put(Data, 0x4960, 0); freeObjectRecord = new byte[8]; break;
                 case LevelTransitionCall.ClearMap:
                     World = World with { MapObjects = new Dictionary<byte, byte[]>() }; handles.Clear(); break;
                 case LevelTransitionCall.LoadGraphics:

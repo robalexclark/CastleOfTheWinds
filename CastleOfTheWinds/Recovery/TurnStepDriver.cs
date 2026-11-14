@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -141,7 +141,8 @@ internal static class TurnStepDriver
                 objects.Add((byte)index, record); handles.Add((byte)index, handle);
             }
             ushort freeHandle = ItemStore.Word(data, 0x4960);
-            if (freeHandle != 0 && (!records.Remove(freeHandle, out byte[]? freeRecord) || freeRecord.Length != 8))
+            byte[]? freeRecord = new byte[8];
+            if (freeHandle != 0 && (!records.Remove(freeHandle, out freeRecord) || freeRecord.Length != 8))
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
@@ -154,6 +155,7 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next,
                     animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
                 try { itemUseSnapshot = session.Use(handle); }
@@ -161,12 +163,12 @@ internal static class TurnStepDriver
                 var itemUseRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) itemUseRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
-                if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, new byte[8]);
+                if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, session.FreeObjectRecord);
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball")
+            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away")
             {
                 int x = input.GetProperty("target")[0].GetInt32(), y = input.GetProperty("target")[1].GetInt32();
                 if (input.EnumerateObject().Any(property => property.Name is not ("target" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation")))
@@ -179,7 +181,8 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
                     handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
+                session.RestoreFreeObjectRecord(freeRecord!);
+                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-teleport-away" ? 34 : operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
                 string? confirmation = null;
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
@@ -203,7 +206,7 @@ internal static class TurnStepDriver
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
-                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, new byte[8]);
+                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0,
                     (confirmation is null ? Array.Empty<string>() : new[] { confirmation })
                         .Concat(targetPrompts.Length == 0 ? [] : entryMessages)
@@ -227,6 +230,7 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
                     handles, next, animationTimeProvider: spellAnimationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
                 string? spellUnsupported = null;
                 OpeningSnapshot snapshot;
                 try { snapshot = session.CastSpell(spellIndex); }
@@ -246,7 +250,7 @@ internal static class TurnStepDriver
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
-                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, new byte[8]);
+                if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, session.FreeObjectRecord);
                 string[] spellMessages = (confirmation is null ? [] : new[] { confirmation })
                     .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
@@ -264,11 +268,12 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null,
                     handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
                 session.MovePlayerInput(80);
                 var restRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) restRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort restFreeHandle = ItemStore.Word(session.Data, 0x4960);
-                if (restFreeHandle != 0) restRecords.Add(restFreeHandle, new byte[8]);
+                if (restFreeHandle != 0) restRecords.Add(restFreeHandle, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
                     session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
@@ -281,6 +286,7 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null, handles, next);
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 try
@@ -310,7 +316,7 @@ internal static class TurnStepDriver
                 var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
-                if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, new byte[8]);
+                if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, draws,
                     evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads);
             }
@@ -336,6 +342,7 @@ internal static class TurnStepDriver
             });
             ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
             levels.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+            levels.RestoreFreeObjectRecord(freeRecord!);
             ItemStore.Put(data, 0x4960, freeHandle);
             string? unsupported = null;
             ushort nativeResult = 0;
@@ -406,7 +413,7 @@ internal static class TurnStepDriver
             }
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
-            if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, new byte[8]);
+            if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, levels.FreeObjectRecord);
             return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.Concat(messagesForTarget).ToArray(), draws, evidenceReads, unsupported,
                 levelCaches: levels.StepCachePayloads);
         }
@@ -422,7 +429,7 @@ internal static class TurnStepDriver
         var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach (var pair in session.ObjectHandles) records.Add(pair.Value, session.MapObject(pair.Key).ToArray());
         ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
-        if (freeObjectHandle != 0) records.Add(freeObjectHandle, new byte[8]);
+        if (freeObjectHandle != 0) records.Add(freeObjectHandle, session.FreeObjectRecord);
         var state = new Dictionary<string, object?>
         {
             ["data"] = Convert.ToHexStringLower(session.Data),
