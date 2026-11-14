@@ -270,6 +270,8 @@ def should_checkpoint_progress(state, previous):
         return True
     if any(key not in previous for key in ('level', 'maximumHealth', 'health', 'mana', 'wallet', 'experience')):
         return True
+    if state['health'] < previous['health'] or state['mana'] < previous['mana']:
+        return False
     bag = sorted([[item['name'], item['price']] for item in state.get('bag', [])])
     equipment = sorted([[item['name'], item['slot']] for item in state.get('equipment', [])
                         if item.get('name') != 'Empty'])

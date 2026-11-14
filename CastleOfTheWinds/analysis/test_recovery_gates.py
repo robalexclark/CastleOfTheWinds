@@ -1155,6 +1155,10 @@ class RecoveryGatesTest(unittest.TestCase):
         previous={'position':[2,4],'level':1,'health':12,'maximumHealth':14,'mana':1,'maximumMana':2,
                   'wallet':40,'experience':70,'bag':[],'equipment':[['Dagger',2]]}
         self.assertTrue(should_checkpoint_progress(state,previous))
+        xp_with_depleted_mana={**state,'experience':previous['experience']+1,'mana':previous['mana']-1}
+        self.assertFalse(should_checkpoint_progress(xp_with_depleted_mana,previous))
+        xp_with_lower_health={**state,'experience':previous['experience']+1,'health':previous['health']-1}
+        self.assertFalse(should_checkpoint_progress(xp_with_lower_health,previous))
         regressed={**state,'level':1,'maximumHealth':14,'maximumMana':2,'health':10,'mana':1,
                    'wallet':30,'experience':50,'bag':[],'equipment':[{'name':'Dagger','slot':2}]}
         self.assertFalse(should_checkpoint_progress(regressed,previous))
@@ -1166,6 +1170,8 @@ class RecoveryGatesTest(unittest.TestCase):
         checkpoint=source.split('def checkpoint_floor',1)[1].split('\nstair_connectivity=',1)[0]
         self.assertIn("experience=int.from_bytes(bytes.fromhex(dev_state['data'])[0x4d06:0x4d0a],'little')",checkpoint)
         self.assertIn("'experience':experience",checkpoint)
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        self.assertIn("'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain'",acceptance)
 
     def test_campaign_shield_is_saved_for_safe_setup_turns(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
