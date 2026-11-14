@@ -67,7 +67,7 @@ public static class EquipmentRules
         foreach (var effect in effects)
         {
             if (effect.Scheduled) { schedule!(effect); continue; }
-            if (effect.Kind is >= 1 and <= 7 or 60 or 64)
+            if (effect.Kind is >= 1 and <= 7 or 10 or 11 or 12 or 60 or 64)
             {
                 if (applyImmediate is null) throw new InvalidOperationException("Immediate equipment support changed after preflight.");
                 applyImmediate(effect);
@@ -136,7 +136,7 @@ public static class EquipmentRules
         bool supported = true;
         Process(slot, item.ToArray(), activate, effect =>
         {
-            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is >= 1 and <= 7 or 60 or 64
+            if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is >= 1 and <= 7 or 10 or 11 or 12 or 60 or 64
                 ? supportsImmediate?.Invoke(effect) != true
                 : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57 or >= 130 and <= 134) && !ResistanceType(effect.Kind))
                 supported = false;

@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 160, captured-only: 20, stub: 15, not-started: 0
+general: 163, captured-only: 20, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -25,9 +25,9 @@ general: 160, captured-only: 20, stub: 15, not-started: 0
 | e1-effect-7 | 1080:070a | Effect callback case 0x07 | general |  |
 | e1-effect-8 | 1080:070a | Effect callback case 0x08 | general |  |
 | e1-effect-9 | 1080:070a | Effect callback case 0x09 | general |  |
-| e1-effect-10 | 1080:070a | Effect callback case 0x0a | stub | 1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-11 | 1080:070a | Effect callback case 0x0b | stub | 1080:070a case 0x0b direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
-| e1-effect-12 | 1080:070a | Effect callback case 0x0c | stub | 1080:070a case 0x0c direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue. |
+| e1-effect-10 | 1080:070a | Effect callback case 0x0a | general |  |
+| e1-effect-11 | 1080:070a | Effect callback case 0x0b | general |  |
+| e1-effect-12 | 1080:070a | Effect callback case 0x0c | general |  |
 | e1-effect-13 | 1080:070a | Effect callback case 0x0d | captured-only | Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x0d, then verify both native modes through public equip/unequip. |
 | e1-effect-14 | 1080:070a | Effect callback case 0x0e | captured-only | Inventory held-out 1068:134c/1422 gear, slot, curse and item-record strata that produce type 0x0e, then verify each reachable scheduled tuple through public equip/unequip. |
 | e1-effect-15 | 1080:070a | Effect callback case 0x0f | general |  |

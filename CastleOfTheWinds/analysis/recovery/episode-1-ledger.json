@@ -139,13 +139,13 @@
         "World-effect callback 0x8f now queues native delayed action 0x39 and the step driver drains that action; differential coverage checks zero, equal, and long delays. Other queued actions and callback ordering remain open.",
         "Development turn comparisons execute 1048:057e status refresh and 1000:1e2e sound instructions, including reached calls; window APIs remain shimmed.",
         "The native turn driver explicitly refuses 10a8:1e5c menu updates, which write DS:081a, rather than silently skipping them; current development comparisons do not reach this path.",
-        "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0–3; these are not held-out states or exhaustive combinations.",
-        "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3–5; these are not clean starts or held-out trajectories.",
+        "Development differential compares scheduler spawning on existing native-created floors 3, 4 and 5 at difficulties 0\u20133; these are not held-out states or exhaustive combinations.",
+        "Separate native/managed development continuations pass 32 turns from one existing state on each of floors 3\u20135; these are not clean starts or held-out trajectories.",
         "No reserved seed appears as a numeric literal in current C# sources or development Python scripts; previous commits, computed seeds, captures and other source formats are not covered by this check.",
         "Existing second-area and dungeon setup can be imported without writing evidence and is checked against the existing second-area oracle; held-out validation now follows this prepared journey and is not a clean-start campaign test.",
         "Three newly seeded native procedural floors have managed/native development comparisons after explicit player, calendar, phase and queue setup. The states derive from a prepared journey, not held-out clean starts.",
         "Prepared native dungeon setup now varies character attributes and can skip its scripted purchases; it still executes scripted transitions and is not a clean-start held-out generator. Initial reserved builds were used in development exploration and replaced before subsequent rule changes; reserved seeds were not used.",
-        "Development differential runs independent continuations of up to 32 turns for generated floors 3–5 across difficulties 0–3 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
+        "Development differential runs independent continuations of up to 32 turns for generated floors 3\u20135 across difficulties 0\u20133 with non-reserved seeds/builds, stopping on death. The prepared, adjusted starting states are not held-out clean starts.",
         "Earlier generated-floor 32-turn reports included post-death calls; the regression now stops at death and distinguishes trajectories surviving all 32 turns.",
         "AdvanceTurns now restores internal data, records, map objects, caches, messages and RNG observations on the reproduced type-127 destination refusal. Movement and rest input now extend the checkpoint to pre-turn changes and the session story queue; other command paths and arbitrary external callbacks remain unstaged.",
         "Public movement input has a regression for Rune transition refusal after movement; a separate refusal test checks restoration of queued story pages. Other input categories are not yet covered.",
@@ -201,7 +201,7 @@
         "At source checkpoint d44d8227, Release build passed with 0 warnings/errors; managed --suite all passed 232 groups in 271.503s; standalone native driver passed 169 tests with the one already-run frozen reservation skipped; validate_recovery.py --suite all passed 37 recovery gates, 3 effect-dispatch tests, 232 managed groups and 169 native tests in 475.465s under the 593.94s budget. The frozen 12-case reservation remains validated once at 12/12 states and 96/96 actions; do not rerun it. These gates do not close the remaining calendar/scheduler operation gaps or clean-start campaign integration.",
         "A public difficulty0 level6 Kobold lethal move (action4) was replayed from exact live state: death flag, -2 health, messages, all four ordered RNG draws, full player data and96 logical records match native. This classifies that observed route death as valid gameplay; the campaign still dies before parchment pickup.",
         "The managed queued-step harness now preserves a preexisting map-object free-list head at DS:4960 across LevelWorld construction; OpeningSessionSelfTest covers constructor retention. This corrected a harness normalization defect observed on an ordinary lethal skeleton step, not a scheduler gameplay divergence.",
-        "The development step boundary now carries memory/disk floor-cache payloads and models native KERNEL GlobalAlloc/GlobalReAlloc/GlobalFree/GlobalLock/GlobalUnlock/GlobalSize (ordinals15–20); native DOS clock entry points (DOS3CALL102 and INT21:2a/2c) and managed queued-state sessions use the same pinned 1993-08-07 14:22:09 clock. The existing application-save step regression checks that cache payloads remain equal after native/managed stepping. A cached stair probe exposed the native 50-unit base cost path (1040:0000 -> 1058:10fc -> 1058:10b8 -> 1058:0bb0); applying it in managed code is deferred because the post-transition scheduler changes cached level10 link eligibility in BurnedTownEntryStorySelfTest and that reached callback state is not yet validated. No gameplay cost change is included. In the cached-return probe, the only remaining data-byte range after the experimental scaled action was DS:0xCC6-0xCCB, used as serializer cursor scratch by 10b0:1c8e/10b0:2d60; no fixture was retained.",
+        "The development step boundary now carries memory/disk floor-cache payloads and models native KERNEL GlobalAlloc/GlobalReAlloc/GlobalFree/GlobalLock/GlobalUnlock/GlobalSize (ordinals15\u201320); native DOS clock entry points (DOS3CALL102 and INT21:2a/2c) and managed queued-state sessions use the same pinned 1993-08-07 14:22:09 clock. The existing application-save step regression checks that cache payloads remain equal after native/managed stepping. A cached stair probe exposed the native 50-unit base cost path (1040:0000 -> 1058:10fc -> 1058:10b8 -> 1058:0bb0); applying it in managed code is deferred because the post-transition scheduler changes cached level10 link eligibility in BurnedTownEntryStorySelfTest and that reached callback state is not yet validated. No gameplay cost change is included. In the cached-return probe, the only remaining data-byte range after the experimental scaled action was DS:0xCC6-0xCCB, used as serializer cursor scratch by 10b0:1c8e/10b0:2d60; no fixture was retained.",
         "A public Heal Minor Wounds final-animation death is now checked from the exact state after animation frame0 and before the finish callback. The recovered Heal Minor Wounds arithmetic is applied to that state, then native and managed 1058:0bb0 50-unit turns match the live public post-death gameplay bytes, logical records, allocator and ordered 7 RNG draws; the attack messages match as well. This closes that observed state and callback order. Other spell-animation/due-actor/effect combinations remain unverified; no route or seed admission was added.",
         "2026-11-11 public Level6 Search death comparison: native `1020:04a4` returns AX=1 for consumed action42 while the managed HTTP step exposes no corresponding integer and reports placeholder0. The HTTP comparator now excludes only this unused dispatcher result for `player-search`; it still compares messages, ordered RNG, complete gameplay bytes, logical records, allocator and public post-state. Replaying the same fixed-clock Shield build matched the poison death with79 ordered draws. This is a harness result-field difference, not a gameplay mismatch or missing native operation.",
         "Resolved 2026-11-12 public stair comparison harness defect: local payload allocation began at nextHandle+2, so later DS:handle table writes overlapped payload bytes and corrupted the player inventory. Payloads now start at least 0x1000 above nextHandle, and a guard refuses before overlap. The same saved public pre-stair state now matches native, managed and HTTP state with507 ordered RNG draws. This was a harness bug, separate from the genuine 1058:0bb0 mixed scheduler callback-ordering limitation recorded in missingOperations."
@@ -342,7 +342,7 @@
         "WorldSchedulerBoundarySelfTest now enumerates all51 original creature templates and confirms every shipped attack descriptor passes runtime preflight; that table check does not validate general native dispatch results for synthetic descriptors or the held-out trajectories.",
         "Native and managed scheduler turns differentially cover the 16 in-range 1090:224c default/no-effect indices with special descriptor flags across RNG seeds0,1,0xffffffff, resistances -1/0/1, and both hit/miss outcomes. The held-out prepared-floor trajectories pass, but they do not establish every descriptor/effect combination; non-default effect-arm coverage and clean-start held-out requirements remain incomplete.",
         "The native melee fixture generator classifies every in-range attack index as recoverable, matching the native switch default rule; no captures were regenerated for this update.",
-        "The state-input differential validates every index9 selector4–19 across two hit-flag configurations per selector, including native no-op selectors8,9,13–19 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
+        "The state-input differential validates every index9 selector4\u201319 across two hit-flag configurations per selector, including native no-op selectors8,9,13\u201319 and full state/RNG/message comparison. The retained native type9 suite covers shipped descriptors; other arithmetic boundaries and held-out combinations remain open.",
         "A parameterized native/managed creature-melee operation now invokes the original 1090:2044 and shared EntityMeleeActions directly. Differential checks assert effects for life drain8, mana drain14, fast timed damage27, paralysis33 and health drain35; default switch cases and every index9 selector retain their existing scheduler comparisons. Other non-default descriptor/arithmetic combinations remain incomplete.",
         "The parameterized direct melee differential compares all96 shipped descriptors from all51 original creature templates against native1090:2044 in two generated valid creature/player states per descriptor (192 comparisons). The matrix spans template creation health limits, player health and defense, resistance (-1/1), difficulties0/3, positions, and two RNG seeds. A separate32-case held-out corpus, reserved in commit3789cd2 before execution, passes after test commit49ae61f with86 RNG draws. The test compares full gameplay data, logical records, next-handle allocation, RNG order and messages. Selected special arms also match at zero and maximum dice/repeat bytes, extreme player health/mana, signed resistance shifts and repeated delayed effects. Broader valid combinations remain unverified.",
         "A reserved four-case matrix targets attack kind index36, the final entry in the37-word native resistance table but outside the1090:224c effect switch. The managed admission and attack narrative now follow the native silent default; all4 held-out native comparisons pass, including complete state, records, messages and RNG. This does not close the wider melee combinations listed above.",
@@ -492,7 +492,7 @@
         "Player expiry type0x0a now updates health/max-health and synchronizes scheduler vitals before subsequent calendar callbacks; native differential covers signed words and modifier flags.",
         "Player expiry cases0x0b and0x0c now apply attack-stat and mana/max-mana updates with native messages; scheduler vitals are re-read before subsequent callbacks.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
-        "Native 1080:070a starts the level7–9 Rune selector with the current area and leaves it unchanged when no cached floor10–20 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level."
+        "Native 1080:070a starts the level7\u20139 Rune selector with the current area and leaves it unchanged when no cached floor10\u201320 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level."
       ]
     },
     {
@@ -1013,12 +1013,16 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x0a",
       "entryPoints": [
-        "1080:070a case 0x0a -> 0882"
+        "1080:070a case 0x0a -> 0882",
+        "1068:134c -> 1080:070a case 0x0a (health, equip)",
+        "1068:1422 -> 1080:070a case 0x0a (health, unequip)"
       ],
       "callers": [
-        "1080:070a"
+        "1068:134c -> 1080:070a (equipment activation)",
+        "1068:1422 -> 1080:070a (equipment removal)",
+        "1080:070a -> 1080:118e"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -1026,18 +1030,18 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x0a direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3fdc446c",
       "knownDivergences": [
-        "PlayerExpiryQueue is implemented through the recovered 1080:118e health/max-health branch and compared across signed word and flag boundaries, including a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Native 1080:118e case 0x0a adjusts health; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
     },
     {
@@ -1046,12 +1050,16 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x0b",
       "entryPoints": [
-        "1080:070a case 0x0b -> 0882"
+        "1080:070a case 0x0b -> 0882",
+        "1068:134c -> 1080:070a case 0x0b (defense, equip)",
+        "1068:1422 -> 1080:070a case 0x0b (defense, unequip)"
       ],
       "callers": [
-        "1080:070a"
+        "1068:134c -> 1080:070a (equipment activation)",
+        "1068:1422 -> 1080:070a (equipment removal)",
+        "1080:070a -> 1080:118e"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -1059,18 +1067,18 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x0b direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3fdc446c",
       "knownDivergences": [
-        "PlayerExpiryQueue is implemented through the recovered 1080:118e attack-stat branch and compared across signed word and flag boundaries, including a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Native 1080:118e case 0x0b adjusts defense; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
     },
     {
@@ -1079,12 +1087,16 @@
       "nativeAddress": "070a",
       "routine": "Effect callback case 0x0c",
       "entryPoints": [
-        "1080:070a case 0x0c -> 0882"
+        "1080:070a case 0x0c -> 0882",
+        "1068:134c -> 1080:070a case 0x0c (mana, equip)",
+        "1068:1422 -> 1080:070a case 0x0c (mana, unequip)"
       ],
       "callers": [
-        "1080:070a"
+        "1068:134c -> 1080:070a (equipment activation)",
+        "1068:1422 -> 1080:070a (equipment removal)",
+        "1080:070a -> 1080:118e"
       ],
-      "status": "stub",
+      "status": "general",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -1092,18 +1104,18 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_118e-FUN_1080_118e.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.c",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1080:070a case 0x0c direct dispatch from non-expiry callers and producer combinations beyond PlayerExpiryQueue."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "3fdc446c",
       "knownDivergences": [
-        "PlayerExpiryQueue is implemented through the recovered 1080:118e mana/max-mana branch and compared across signed word and flag boundaries, including a reserved native-created floor. Other 1080:070a caller modes and producers remain open."
+        "Native 1080:118e case 0x0c adjusts mana; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
     },
     {
@@ -6132,7 +6144,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "25b152ec",
       "knownDivergences": [
-        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3–6 and 9–20), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7–8 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records.",
+        "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7\u20138 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records.",
         "The native level3/4/5 terrain regression now checks static up-stair to both down-stair connections for reachability across all48 native geometry cases. It found that the initial self-test implementation reversed Y/X in the start coordinate; the check was corrected and must pass before relying on its connectivity result.",
         "A static graph check over the48 exact native terrain constructor cases finds65/96 individual down-stair endpoints and at least one endpoint in39/48 maps reachable from the generated up stair; nine geometries have neither endpoint walk-reachable before population. This is native pre-population terrain evidence only: spell/teleport traversal and actor/trap population are excluded, so it does not prove the complete floor is unwinnable. The clean-start route harness uses walking/combat/doors and can fail on those geometries.",
         "A fresh difficulty0 character was driven through the public browser/HTTP path into a native-generated level3. The original terrain-definition predicate, applied from its up stair to both terrain19 endpoints, classified both down stairs unreachable. This matches the known native unreachable-geometry class; no seed was retained or replaced. Secret-door and spell traversal were not exercised, so this does not prove the full floor is unwinnable.",
@@ -6349,7 +6361,7 @@
       "lastVerifiedCommit": "b30d99d7",
       "knownDivergences": [
         "Native fixed-level constructor fixture records both cells as 03 06 00 (terrain3, flags06, object index0). Native 1040:0000 action9/10 requires terrain0x12/0x13 before connection lookup. The available direct-call listings for 1050:097a name only 1040:0000 and 1088:0b70; the latter dispatches event7. The native town activation and cache transition remain unverified. Checked 1050:0714 as well: its type-7 branch calls 1088:1aee(2,3) and sets story flag0x10, with no cell or connection-table write in the routine.",
-        "Native Rune callback 1080:070a calls the floor loader 1050:0494 with the selected same/deep return level; for levels7–9 its selector targets level9, not town. It does not look up Level7 entries2/3.",
+        "Native Rune callback 1080:070a calls the floor loader 1050:0494 with the selected same/deep return level; for levels7\u20139 its selector targets level9, not town. It does not look up Level7 entries2/3.",
         "Type-7 fixed-map construction is dispatched by1050:0694 to10c8:0000, which copies terrain and flags from resource0x7b1 and creates six described objects;1050:26a6 then calls10a8:2f12 for population. In the checked native constructor state, connection table entries2/3 target town at (22,10)/(22,11), while both map records remain03 06 00. Neither constructor routine changes these cells or connection records. The unresolved activator is later than fixed-map construction or resides in an untraced caller/event path.",
         "The final map pass 1050:26a6 calls10a8:2f12 with flags7. Its only terrain rewrites are19->16 and selected room-marker conversions when flag8 is set; on the two native connection cells, terrain3 and flags06 match neither conversion. The checked map-finalization path therefore also does not activate these connections.",
         "2026-11-12 native and Ghidra audit: 1040:0000 action9/10 rejects Level7 terrain03 before 1050:097a; 1088:0b70 requires event bit0 and a nonzero object index. Fixed construction 1050:0694 -> 10c8:0000 -> 1050:26a6 leaves cells (22,10)/(22,11) as 03 06 00. Ghidra map writes resolve to constructors, clear, active-floor cache/disk restore, visual flag updates, and entity terrain16 handling. Generated stairs are written in 1050:0a3a; generated special-room event tiles are activated by 1050:206c via 1050:1f42, whose callers are 1050:0a3a and 1050:224c, not the fixed Level7 constructor. Targeted Unicorn calls to 1050:097a returned town destinations1:2 and1:3 for the two coordinates, then actual 1040:0000 actions9/10 emitted prompts0x01cf/0x01d0, did not invoke 1050:0494, and preserved level, position, cell and RNG. Reloading fixed Level7 under story flags0,8,0x10,0x18 preserved the same cell/link records. No native activation/cache-transition operation has been identified; no fixture or evidence file was written.",
@@ -6509,8 +6521,8 @@
         "Public HTTP route strategy update: the fixed-clock Heal-start build with [72,20,66,72] now defers a potion within four tiles of a live actor, collects the Level6 parchment, then dies to a Kobold on its return route with native/managed/public parity and2 ordered RNG draws. The optional Shield cast moved from before shopping to the last safe Area2 position before the first dungeon floor; a Shield-start [72,72,46,40] build still died to a Huge Ogre on Level6 before the parchment item route, matching native with4 ordered RNG draws. Both are valid outcomes, not missing operations. Python compilation passed. Browser UI remains unverified because no browser backend was available; the HTTP route remains incomplete.",
         "2026-11-12 validation checkpoint at source 5613494a: reverified clean-start FixedClock wiring and distinct-caller-clock determinism assertion; native constructor remains explicit-seed. Existing frozen reservation is already marked validated under frozen-12-run-once, with two historical post-fix executions; no third execution or reservation edit was made. Current Release build passed with0 warnings/errors; managed all passed233 groups in200.559s; native driver passed185 tests in204.267s with one consumed-reservation skip; recovery all passed in442.248s within593.94s, including public fresh-process disk save/load and clean distribution. No gameplay code, seeds, fixtures or reservation changed. Campaign completion, all-difficulty full campaigns, browser visual coverage and final zero-admission/runtime-fixture audit remain open.",
         "2026-11-12 explicit gate checkpoint at source commit 20c63943: reran the requested gates without changing gameplay code or reservation. Release build:0 warnings/errors; managed all:233 groups in203.376s; standalone native driver:187 tests in207.261s, one consumed-reservation skip; validate_recovery --suite all passed in439.742s under593.94s, including managed233, native187/one skip, HTTP contracts, fresh-process Episode I and Part One disk save/load, and clean published build from an empty directory. The frozen 12-case reservation was not rerun because its one-time action had already been consumed twice post-fix (attempts16/17); both had12/12 prepared states and96/96 matching actions, with11 connected and1 preclassified unreachable map. Attempts1-15 are historical clock-unstable harness results with retired/replaced cases; classify those outcomes as harness-invalid, not gameplay evidence. The determinism defect is fixed, but the original historical case identities were already rotated before the freeze and cannot be recovered from this artifact. No new seed, fixture, reservation edit or admission was added. Full public Part One campaign, all-difficulty completion, zero-admission/runtime-fixture audit, and visual browser coverage remain open.",
-        "2026-11-12 public campaign harness correction at source commit f4fd2795: the HTTP step wrapper now resolves pending spell choices from any public response, including spell animation frames, so a level-up during Magic Arrow no longer leaves the next movement at HTTP409. The Level6 Shield probe accepts a castable Shield learned through progression, not only the starting spell. Removed the non-fidelity assertion that every generated floor must contain a creature; stair entry is already differentially checked against native gameplay data and complete logical heap, and the fixed-clock Level5 floor legitimately had zero actors. Fresh public difficulty0 route (attributes72/72/66/20, starting Magic Arrow, public Hammer/Leather Armor purchase, level-up spell choice, normal stair inputs) crossed Levels3–6 and returned to cached Level5; every transition/population matched native/managed. Level6 item search with the same start then died to a Huge Ogre (6 ordered RNG draws), and with Shield learned/cast died to a Kobold; both deaths matched native. No seed, fixture, reservation, production admission or gameplay rule changed. Focused opening HTTP contract passed51 checks; recovery ledger validator passed; Release build0 warnings/errors; managed all233 groups in203.946s; native driver187 tests in206.351s with one consumed-reservation skip; aggregate recovery all passed in438.701s under593.94s. Public campaign ending and all-difficulty completion remain open.",
-        "2026-11-12 continued public campaign probes at source commit3aa29586 used the same fixed world without changing or admitting a seed. A legal difficulty0 build72/72/66/20 with Magic Arrow, public Hammer/Leather Armor, healing level-up and mana retained crossed Levels3–6 and returned to cached Level5; item search died to Huge Ogre (6 ordered RNG draws). Selecting Shield at level-up and casting it on Level6 instead died to Kobold during item approach. A legal low-INT/high-Constitution build72/36/72/50 ran out of mana and died to Viper on Level4 (4 ordered draws). A starting-Shield/high-Constitution build72/60/72/26 died on Level3 (10 ordered draws). All observed deaths matched native/managed/public; no gameplay mismatch, fixture or reservation change. Campaign progression remains incomplete; mana recovery through ordinary action80 is the next route behavior to differentially validate.",
+        "2026-11-12 public campaign harness correction at source commit f4fd2795: the HTTP step wrapper now resolves pending spell choices from any public response, including spell animation frames, so a level-up during Magic Arrow no longer leaves the next movement at HTTP409. The Level6 Shield probe accepts a castable Shield learned through progression, not only the starting spell. Removed the non-fidelity assertion that every generated floor must contain a creature; stair entry is already differentially checked against native gameplay data and complete logical heap, and the fixed-clock Level5 floor legitimately had zero actors. Fresh public difficulty0 route (attributes72/72/66/20, starting Magic Arrow, public Hammer/Leather Armor purchase, level-up spell choice, normal stair inputs) crossed Levels3\u20136 and returned to cached Level5; every transition/population matched native/managed. Level6 item search with the same start then died to a Huge Ogre (6 ordered RNG draws), and with Shield learned/cast died to a Kobold; both deaths matched native. No seed, fixture, reservation, production admission or gameplay rule changed. Focused opening HTTP contract passed51 checks; recovery ledger validator passed; Release build0 warnings/errors; managed all233 groups in203.946s; native driver187 tests in206.351s with one consumed-reservation skip; aggregate recovery all passed in438.701s under593.94s. Public campaign ending and all-difficulty completion remain open.",
+        "2026-11-12 continued public campaign probes at source commit3aa29586 used the same fixed world without changing or admitting a seed. A legal difficulty0 build72/72/66/20 with Magic Arrow, public Hammer/Leather Armor, healing level-up and mana retained crossed Levels3\u20136 and returned to cached Level5; item search died to Huge Ogre (6 ordered RNG draws). Selecting Shield at level-up and casting it on Level6 instead died to Kobold during item approach. A legal low-INT/high-Constitution build72/36/72/50 ran out of mana and died to Viper on Level4 (4 ordered draws). A starting-Shield/high-Constitution build72/60/72/26 died on Level3 (10 ordered draws). All observed deaths matched native/managed/public; no gameplay mismatch, fixture or reservation change. Campaign progression remains incomplete; mana recovery through ordinary action80 is the next route behavior to differentially validate.",
         "2026-11-12 post-fix verification in the current checkout: the self-test pins clean-start generation to FixedClock(1993-08-07 14:22:09 UTC), its two-clock regression compares player data, maps, item records and map-object records, and clean-start-state delegates through that fixed-clock factory. Native prepared construction takes an explicit seed. The frozen reservation remains validated at12/12 cases and96/96 comparisons (11 terrain-reachable,1 preclassified unreachable); its post-fix run was already recorded twice (attempts16/17), so it was not replayed. Current Release build has0 warnings/errors; managed all233 groups/199.316s; standalone native driver188 tests/207.235s with one consumed-reservation skip; aggregate all446.343s under593.94s, including fresh-process disk saves and clean distribution. Public HTTP probes at the fixed 1993-09-17 start reached the Level6 parchment and Level10 before a native-matching Viper death (difficulty0); a stronger legal build died in combat on Level3, and another legal build encountered a floor with no terrain-reachable down stair. No seed, fixture or reservation changed. Browser backend unavailable; Part One completion, four-difficulty completed campaigns and final semantic admission/runtime-fixture audit remain open."
       ]
     },
@@ -6717,7 +6729,7 @@
         "Public stair transition comparisons now carry the memory-cache allocation cursor through the managed step state so subsequent native and managed heap handles remain aligned. The native step view has no cursor field when its default cursor is active; comparisons normalize only the equivalent defaults (0x4000,1) and continue checking non-default cursor values. Native area3 stair diagnostics established two temporary LocalAlloc calls at 10b0:1c8e/10b0:2d60; their process-local identities remain excluded by the range-specific justification above.",
         "The native step harness shims Win16 USER ordinal61 SCROLLWINDOW with its 14-byte argument pop and BOOL success result; its role is redrawing the client area after scrolling. Native movement can update only the viewport bounds when DUNGEONWNDPROC (1000:0b72) has initialized margins that the public HTTP session omits. The public differential therefore normalizes only DS:0x3d84, 0x4be8, 0x4dde and 0x3cf6, and retains exact comparison of player/map/actor/item/effect/clock/RNG/message state and all other data bytes. A focused regression proves unrelated health bytes remain mismatches. This is a range-specific presentation exclusion, not a gameplay admission.",
         "The public campaign probe repeats down-stair action10 after an occupied-stair attack leaves the character on the same floor; it stops on transition, death, explicit atomic refusal, or64 attempts. A fresh difficulty0 public run entered level4 after clearing its occupied level3 down stair. The later Hobgoblin death before level4's down stair matched native and managed state; this is an expected death, not an operation gap.",
-        "2026-11-11 viewport mismatch audit: native 1000:0b72 WM_SIZE message5 writes the client tile dimensions to DS:495e/4d68; native 1050:0494 reads those values for scroll bounds and does not replace them. Managed Position previously reset them to min(destination map,48x40), producing a 24x24→48x40 mismatch at the Level9→10 action. Runtime now preserves DS:495e/4d68 across transitions and clips only the per-map PositionRules view to map and renderer dimensions; OpeningSessionSelfTest asserts the window dimensions survive a queued stair. Release all passed232 groups; native driver181 tests passed; aggregate recovery all passed within budget. The latest public route after the fix ended in a matching Level6 death before reaching the recorded Level9→10 case, so that specific route remains unverified.",
+        "2026-11-11 viewport mismatch audit: native 1000:0b72 WM_SIZE message5 writes the client tile dimensions to DS:495e/4d68; native 1050:0494 reads those values for scroll bounds and does not replace them. Managed Position previously reset them to min(destination map,48x40), producing a 24x24\u219248x40 mismatch at the Level9\u219210 action. Runtime now preserves DS:495e/4d68 across transitions and clips only the per-map PositionRules view to map and renderer dimensions; OpeningSessionSelfTest asserts the window dimensions survive a queued stair. Release all passed232 groups; native driver181 tests passed; aggregate recovery all passed within budget. The latest public route after the fix ended in a matching Level6 death before reaching the recorded Level9\u219210 case, so that specific route remains unverified.",
         "A public fixed-clock route can die to a Goblin in area2 before Level3 while native, managed and public state match with five ordered RNG draws. The HTTP harness previously asserted on this valid death after comparison and returned a traceback; it now reports an expected incomplete campaign outcome and exits successfully only for native-managed-public-match. The exact input was replayed once to verify the classification; this is not campaign-completion evidence.",
         "The public HTTP route now uses Heal Minor Wounds only at half health, preserving mana that the prior 75-percent heuristic spent on noncritical damage. With a fresh difficulty0 character (attributes72/72/64/22), Heal start and town-purchased leather armor, the route reached Level6, collected the parchment, and attempted the normal return. A Goblin killed the character on Level4; the exact movement matched native and managed gameplay state. This proves parchment pickup and a valid return-path death, not the town story prompt or campaign ending. No seed or fixture was retained.",
         "Fixed-clock public HTTP campaign trials exercised Level6 parchment return and stair continuation. Difficulty0 Shield build reached Level17 then died to a White Wolf with native/managed/public parity and four ordered RNG draws; difficulty1 reached Level6 then died to a Kobold during item inspection; difficulty2 died to a Kobold on a Level6 up-stair; difficulty3 died to a Giant Red Ant on Level5. These are classified native-matching deaths, not completed campaigns. Browser UI flow and complete campaigns at difficulties0-3 remain unverified.",

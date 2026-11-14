@@ -2976,7 +2976,7 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn('You feel burdened' if not subtract else 'You feel lighter', native['messages'][0])
 
     def test_equipment_immediate_callbacks_match_native_activation_and_removal(self):
-        for effect_type in range(1, 8):
+        for effect_type in (*range(1, 8), 10, 11, 12):
             for subtract in (False, True):
                 flags = (0,) if effect_type <= 2 else (0, 1, 2, 4, 8, 15)
                 for parameter in (0, 1, 0x7fff, 0x8000, 0xffff):
