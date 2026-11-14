@@ -1043,6 +1043,16 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(result.returncode,2)
         self.assertIn('requires explicit --artifact-dir and --attempt-log paths',result.stderr)
 
+    def test_depleted_checkpoint_on_townward_stair_uses_public_town_recovery(self):
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        recovery=route.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')",1)[1].split(
+            "if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')",1)[0]
+        self.assertIn("state['area'] in range(3,7) and state['mana']<=0",recovery)
+        self.assertIn("['terrain']==18",recovery)
+        self.assertIn('state=retreat_to_town(prefix,state)',recovery)
+        self.assertIn("'checkpointRecoveryPolicy':'return via a townward stair when mana is depleted and the checkpoint is already on that stair'",acceptance)
+
     def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'INCOMPLETE level6 item inspection'",acceptance)

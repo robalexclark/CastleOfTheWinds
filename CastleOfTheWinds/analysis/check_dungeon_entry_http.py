@@ -2169,6 +2169,15 @@ if state['deathReason']:
     print('EXPECTED OUTCOME (campaign incomplete): '+classification+
           ' public-session death before Level3: '+state['deathReason']+'; no replacement seed was selected.')
     sys.exit(0 if classification=='native-managed-public-match' else 1)
+if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area'] in range(3,7) and state['mana']<=0:
+    scene=request(prefix+'/scene')['scene']
+    if scene['cells'][state['y']*scene['width']+state['x']]['terrain']==18:
+        state=retreat_to_town(prefix,state)
+        if state['deathReason'] or state['area']!=1:
+            print('INCOMPLETE checkpoint town recovery '+json.dumps({'area':state['area'],
+                  'position':[state['x'],state['y']],'health':state['health'],'mana':state['mana'],
+                  'deathReason':state['deathReason']},separators=(',',':')),flush=True)
+            sys.exit(0 if not state['deathReason'] else 1)
 if os.environ.get('COTW_CAST_PHASE_DOOR_AREA2')=='1':
     print('PASS public Phase Door in area2:',(state['x'],state['y']),'mana',state['mana'])
     sys.exit(0)
