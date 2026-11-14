@@ -3479,6 +3479,98 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_clone_monster_placement_and_failure_lifecycle_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for placement, mana, proceed in [*((kind, 100, True) for kind in ('empty', 'none', 'player', 'actor', 'items', 'event', 'full', 'cached', 'edge')), ('empty', 0, True), ('empty', 0, False)]:
+            with self.subTest(placement=placement):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 35 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                x, y = trace['target']; source_cell = 0xce2 + (y * 64 + x) * 3; source_index = data[source_cell + 2]
+                next_handle = max(map(int, state['records'])) + 2
+                def allocate(raw):
+                    nonlocal next_handle
+                    handle = next_handle; next_handle += 2; state['records'][str(handle)] = bytes(raw).hex(); return handle
+                data[0xce2:0x3ce2] = bytes(0x3000); data[source_cell:source_cell + 3] = bytes((1, 0, source_index))
+                data[0x4d1d], data[0x4d1c] = x, y + 1
+                data[0xce2 + ((y + 1) * 64 + x) * 3] = 1
+                north = 0xce2 + ((y - 1) * 64 + x) * 3
+                if placement != 'none': data[north] = 1
+                if placement in ('actor', 'player'):
+                    data[north + 3] = 1
+                    if placement == 'player': data[0x4d1c] = y - 1
+                    else:
+                        source_handle = struct.unpack_from('<H', data, 0x4960 + source_index * 2)[0]
+                        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(source_handle)]))[0]
+                        entity = bytearray.fromhex(state['records'][str(actor)]); entity[22], entity[23] = y - 1, x
+                        other = allocate(entity); struct.pack_into('<H', entity, 28, other); state['records'][str(other)] = entity.hex()
+                        slot = next(index for index in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0)
+                        obj = bytearray(8); struct.pack_into('<H', obj, 0, other)
+                        struct.pack_into('<H', data, 0x4960 + slot * 2, allocate(obj)); data[north + 2] = slot
+                        roster = struct.unpack_from('<H', data, 0x4eba)[0]; raw = bytes.fromhex(state['records'][str(roster)])
+                        count = struct.unpack_from('<H', raw)[0]; grown = bytearray(4 + (count + 1) * 2)
+                        struct.pack_into('<HH', grown, 0, count + 1, count + 1); grown[4:4 + count * 2] = raw[4:4 + count * 2]
+                        struct.pack_into('<H', grown, 4 + count * 2, other); state['records'][str(roster)] = grown.hex()
+                if placement in ('items', 'event'):
+                    slot = next(index for index in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0)
+                    obj = bytearray(8)
+                    if placement == 'event': obj[5] = 28
+                    else:
+                        container = bytearray(45); container[9] = 128; struct.pack_into('<H', container, 38, 1)
+                        struct.pack_into('<H', obj, 2, allocate(container))
+                    struct.pack_into('<H', data, 0x4960 + slot * 2, allocate(obj)); data[north + 2] = slot
+                if placement == 'full':
+                    for slot in range(1, 256):
+                        if struct.unpack_from('<H', data, 0x4960 + slot * 2)[0] == 0:
+                            struct.pack_into('<H', data, 0x4960 + slot * 2, allocate(bytes(8)))
+                if placement == 'cached':
+                    stale = bytearray(8); struct.pack_into('<H', stale, 0, 0x6130)
+                    struct.pack_into('<H', data, 0x4960, allocate(stale))
+                if placement == 'edge':
+                    struct.pack_into('<H', data, 0x482, x + 1)
+                    data[north] = 0; data[north + 3] = 1
+                state.update(data=data.hex(), nextHandle=next_handle)
+                if placement == 'edge':
+                    refused = self.managed_step(dict(operation='spell-clone-monster', state=state, input=dict(target=trace['target'])))
+                    self.assertIn('out-of-map native actor coordinate', refused['unsupported'])
+                    continue
+                before_roster_handle = struct.unpack_from('<H', data, 0x4eba)[0]
+                before_count = struct.unpack_from('<H', bytes.fromhex(state['records'][str(before_roster_handle)]))[0]
+                native, managed = self.compare(dict(operation='spell-clone-monster', state=state,
+                    input=dict(target=trace['target'], proceed=proceed)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data']); roster = struct.unpack_from('<H', after, 0x4eba)[0]
+                raw = bytes.fromhex(native['state']['records'][str(roster)])
+                self.assertEqual(struct.unpack_from('<H', raw)[0], before_count + (placement != 'none' and proceed))
+                if placement != 'none' and proceed:
+                    clone = struct.unpack_from('<H', raw, 4 + before_count * 2)[0]; entity = bytes.fromhex(native['state']['records'][str(clone)])
+                    if placement == 'full': self.assertEqual(entity[22], 255)
+                    else: self.assertEqual((entity[23], entity[22]), (x + (placement in ('actor', 'player')), y - 1))
+
+    def test_clone_monster_all_native_templates_match_full_cast(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            corpus = json.load(stream)
+        species_cases = {case['species']: case for case in corpus['primaryTraces']}
+        self.assertEqual(len(species_cases), 51)
+        for species, trace in species_cases.items():
+            with self.subTest(species=species):
+                original = trace['before']; state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 35 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100); struct.pack_into('<H', data, 0xb6, 0)
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                struct.pack_into('<HH', data, 0x412c, struct.unpack_from('<H', data, 0x482)[0] * 32, struct.unpack_from('<H', data, 0x480)[0] * 32)
+                state.update(data=data.hex(), nextHandle=original.get('nextHandle', max(map(int, state['records'])) + 2))
+                native, managed = self.compare(dict(operation='spell-clone-monster', state=state, input=dict(target=trace['target'])),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                before_roster = struct.unpack_from('<H', data, 0x4eba)[0]
+                before_count = struct.unpack_from('<H', bytes.fromhex(state['records'][str(before_roster)]))[0]
+                after_data = bytes.fromhex(native['state']['data']); roster = struct.unpack_from('<H', after_data, 0x4eba)[0]
+                after_roster = bytes.fromhex(native['state']['records'][str(roster)])
+                self.assertEqual(struct.unpack_from('<H', after_roster)[0], before_count + 1)
+                clone = struct.unpack_from('<H', after_roster, 4 + before_count * 2)[0]
+                self.assertEqual(bytes.fromhex(native['state']['records'][str(clone)])[1], species)
+
     def test_teleport_away_due_turns_and_visibility_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']

@@ -141,7 +141,7 @@ def step(request):
         return construct_development_dungeon(request)
     magic_arrow_target = None
     magic_arrow_prompts = []
-    if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away'):
+    if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster'):
         inputs = request['input']
         target = inputs.get('target')
         if (not isinstance(target, list) or len(target) != 2 or
@@ -626,9 +626,9 @@ def step(request):
         if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
             raise ValueError('Mana rest takes only optional pinned clock fields')
         env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
-    elif operation in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away'):
+    elif operation in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster'):
         prompt_start = len(messages)
-        spell_index = 34 if operation == 'spell-teleport-away' else 13 if operation == 'spell-cold-ball' else 28 if operation == 'spell-fireball' else 29 if operation == 'spell-ball-lightning' else 33 if operation == 'spell-haste-monster' else 24 if operation == 'spell-slow-monster' else 23 if operation == 'spell-sleep-monster' else 3
+        spell_index = 35 if operation == 'spell-clone-monster' else 34 if operation == 'spell-teleport-away' else 13 if operation == 'spell-cold-ball' else 28 if operation == 'spell-fireball' else 29 if operation == 'spell-ball-lightning' else 33 if operation == 'spell-haste-monster' else 24 if operation == 'spell-slow-monster' else 23 if operation == 'spell-sleep-monster' else 3
         env['call'](22, 0x00e4, [spell_index], instruction_budget=100_000_000)
         if word(0x98) == 6 and word(0x830) == spell_index and word(0x32a) == 0x29:
             magic_arrow_prompts.extend(messages[-1:])
@@ -788,7 +788,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

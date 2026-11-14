@@ -399,10 +399,11 @@ internal sealed class LevelWorld
             allowUnmappedSummonGroup: true);
         if (actor == 0) return;
         items.Record(actor)[10] |= 1;
-        var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-        EntityPlacementBuilder.PlaceUnpositioned(Data, items, objects, handles, actor, point, image.Data(image.Segments[18]).AsSpan(0x627, 49));
+        items.Record(actor)[22] = 255;
+        byte[] graphics = image.Data(image.Segments[20]);
+        byte[] definitions = Enumerable.Range(0, 256).Select(index => graphics[0x10e + index * 4]).ToArray();
+        RelocateEntity(actor, null, point, definitions);
         items.RegisterEntity(actor);
-        World = World with { MapObjects = objects };
     }
     void SpawnFountainThief(MapPosition point, ref uint random)
     {
@@ -1037,6 +1038,7 @@ internal sealed class LevelWorld
     internal bool BeginSlowMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(24, continueOverdraw, null);
     internal bool BeginHasteMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(33, continueOverdraw, null);
     internal bool BeginTeleportAwaySpell(bool continueOverdraw) => BeginImmediateSpell(34, continueOverdraw, null);
+    internal bool BeginCloneMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(35, continueOverdraw, null);
     internal void BeginChargedTarget(ushort spellIndex)
     {
         if (spellIndex is not (2 or 3 or 7 or 15 or 16)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
@@ -1102,7 +1104,7 @@ internal sealed class LevelWorld
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
             applied = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
         }
-        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
+        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
         else
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
@@ -1115,7 +1117,7 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34)
+        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35)
         {
             // The original targeted dispatcher restores phase1 even after fatal overdraw.
             Data[0x4eb6] = 1; combatMessages.Add(applied);
@@ -1323,7 +1325,7 @@ internal sealed class LevelWorld
     }
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 2)
         {
             int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
@@ -1361,6 +1363,7 @@ internal sealed class LevelWorld
     internal void CompleteSlowMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(24, target);
     internal void CompleteHasteMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(33, target);
     internal void CompleteTeleportAwayTarget(MapPosition target) => CompleteMonsterStatusTarget(34, target);
+    internal void CompleteCloneMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(35, target);
     void CompleteMonsterStatusTarget(int spellIndex, MapPosition target)
     {
         RequireNoSpellChoice();
@@ -1390,7 +1393,7 @@ internal sealed class LevelWorld
                     entity[26] = unchecked((byte)(entity[26] - 10));
                     entity[24] = Data[0x4d1c]; entity[25] = Data[0x4d1d];
                 }
-                bool immune = spellIndex != 23 ? (ItemStore.Word(species, speciesOffset + 0xc9) & 1) != 0 :
+                bool immune = spellIndex == 35 ? false : spellIndex != 23 ? (ItemStore.Word(species, speciesOffset + 0xc9) & 1) != 0 :
                     (ItemStore.Word(species, speciesOffset + 0xc7) & 0x200) != 0;
                 if (immune)
                 {
@@ -1399,6 +1402,28 @@ internal sealed class LevelWorld
                     {
                         Data[0x4d37] = 1;
                         if (presentStory is null) pendingStoryPages.Add((1, 9)); else presentStory(1, 9);
+                    }
+                }
+                else if (spellIndex == 35)
+                {
+                    combatMessages = [];
+                    MapPosition? candidate = null;
+                    foreach (var (dx, dy) in new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) })
+                    {
+                        int x = entity[23] + dx, y = entity[22] + dy;
+                        ushort cell = unchecked((ushort)(0xce2 + (y * 64 + x) * 3));
+                        byte terrain = Data[cell], neighbor = Data[unchecked((ushort)(cell + 2))];
+                        if (!TerrainRules.CanEnter(1, terrain, graphics[0x10e + terrain * 4], Data[0x4037 + terrain], neighbor)) continue;
+                        if (neighbor != 0 && ItemStore.Word(World.MapObjects[neighbor], 0) != 0 || x == origin.X && y == origin.Y) continue;
+                        candidate = new((short)x, (short)y); break;
+                    }
+                    if (candidate is MapPosition clonePoint)
+                    {
+                        if ((uint)clonePoint.X >= World.Width || (uint)clonePoint.Y >= World.Height)
+                            throw new NotSupportedException("Clone Monster selected an out-of-map native actor coordinate; placement continuation needs recovery."); // recovery-guard: e1-spell-dispatch
+                        uint cloneRandom = ItemStore.Read32(Data, 0x4eb2);
+                        SpawnSummonedCreature(clonePoint, EntityDataRecovery.ReadTemplates(image)[entity[1]], entity[0], Word(0x3d88 + Word(0x96) * 36), ref cloneRandom);
+                        ItemStore.Put32(Data, 0x4eb2, cloneRandom);
                     }
                 }
                 else if (spellIndex == 34)
@@ -1511,6 +1536,7 @@ internal sealed class LevelWorld
     internal void CancelSlowMonsterTarget() => CancelTarget(24);
     internal void CancelHasteMonsterTarget() => CancelTarget(33);
     internal void CancelTeleportAwayTarget() => CancelTarget(34);
+    internal void CancelCloneMonsterTarget() => CancelTarget(35);
     void CancelTarget(int index)
     {
         RequireNoSpellChoice();
@@ -2082,7 +2108,7 @@ internal sealed class LevelWorld
         RelocateEntity(actor, origin, targetPosition, definitions, routine);
     }
 
-    void RelocateEntity(ushort actor, MapPosition origin, MapPosition targetPosition, byte[] definitions, EntityActionRoutine? routine = null,
+    void RelocateEntity(ushort actor, MapPosition? origin, MapPosition targetPosition, byte[] definitions, EntityActionRoutine? routine = null,
         bool allowNativeFallbackCollision = false)
     {
         byte[] entity = items.Record(actor), traitsCode = image.Data(image.Segments[18]);
@@ -2113,10 +2139,12 @@ internal sealed class LevelWorld
             {
                 if (handles.Remove((byte)index, out ushort freed))
                 {
-                    ushort contents = ItemStore.Word(World.MapObjects[(byte)index], 2); if (contents != 0) items.FreeInventory(contents);
+                    byte[] removed = World.MapObjects[(byte)index];
+                    ushort contents = ItemStore.Word(removed, 2); if (contents != 0) items.FreeInventory(contents);
+                    Array.Clear(removed);
                     if (Word(0x4960) == 0)
                     {
-                        ItemStore.Put(Data, 0x4960, freed); freeObjectRecord = new byte[8];
+                        ItemStore.Put(Data, 0x4960, freed); freeObjectRecord = removed;
                         if (origin == targetPosition) ItemStore.Put(freeObjectRecord, 0, actor);
                     }
                 }
@@ -2127,7 +2155,10 @@ internal sealed class LevelWorld
                 _ = TakeFreeObject(out ushort handle);
                 handles.Add((byte)index, handle);
             }
-            var raw = new byte[8]; ItemStore.Put(raw, 0, obj.EntityReference); ItemStore.Put(raw, 2, obj.ContentsReference); raw[4] = obj.Flags4; raw[5] = obj.Flags5; ItemStore.Put(raw, 6, obj.Word6);
+            // Native relocation updates retained heap records in place. Callers such as
+            // fountain drinking can still hold that record while a summon is placed.
+            byte[] raw = World.MapObjects.TryGetValue((byte)index, out var retained) ? retained : new byte[8];
+            ItemStore.Put(raw, 0, obj.EntityReference); ItemStore.Put(raw, 2, obj.ContentsReference); raw[4] = obj.Flags4; raw[5] = obj.Flags5; ItemStore.Put(raw, 6, obj.Word6);
             nextObjects.Add((byte)index, raw);
         }
         for (int i = 0; i < indices.Length; i++) Data[0xce4 + i * 3] = indices[i];

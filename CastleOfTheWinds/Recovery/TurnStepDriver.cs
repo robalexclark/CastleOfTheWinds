@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -168,7 +168,7 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away")
+            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster")
             {
                 int x = input.GetProperty("target")[0].GetInt32(), y = input.GetProperty("target")[1].GetInt32();
                 if (input.EnumerateObject().Any(property => property.Name is not ("target" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation")))
@@ -182,7 +182,7 @@ internal static class TurnStepDriver
                     handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
-                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-teleport-away" ? 34 : operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
+                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-clone-monster" ? 35 : operation == "spell-teleport-away" ? 34 : operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
                 string? confirmation = null;
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
@@ -191,16 +191,24 @@ internal static class TurnStepDriver
                 }
                 string[] entryMessages = snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
                 string[] targetPrompts = [];
+                string? targetUnsupported = null;
                 if (snapshot.Casting is { Phase: "target" } target)
                 {
                     targetPrompts = [target.Text ?? string.Empty];
                     entryMessages = entryMessages.Where(text => text != target.Text).ToArray();
-                    snapshot = session.TargetSpell(target.Id, x, y);
+                    string beforeTarget = JsonSerializer.Serialize(ExportState(session)); int beforeDraws = draws.Count;
+                    try { snapshot = session.TargetSpell(target.Id, x, y); }
+                    catch (NotSupportedException error)
+                    {
+                        targetUnsupported = error.Message; snapshot = session.Snapshot();
+                        if (JsonSerializer.Serialize(ExportState(session)) != beforeTarget || draws.Count != beforeDraws)
+                            throw new InvalidDataException("Target refusal changed staged gameplay state or RNG.");
+                    }
                     for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
                         snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
                             ? session.AdvanceCastAsync(casting.Id, casting.Sequence).GetAwaiter().GetResult()
                             : session.AdvanceCast(casting.Id, casting.Sequence);
-                    if (snapshot.Casting is not null)
+                    if (snapshot.Casting is not null && targetUnsupported is null)
                         throw new InvalidOperationException("Magic Arrow projectile animation did not complete.");
                 }
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -211,7 +219,7 @@ internal static class TurnStepDriver
                     (confirmation is null ? Array.Empty<string>() : new[] { confirmation })
                         .Concat(targetPrompts.Length == 0 ? [] : entryMessages)
                         .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray(), draws,
-                    evidenceReads, storyPage: snapshot.Story?.Id, levelCaches: session.StepCachePayloads, targetPrompts: targetPrompts);
+                    evidenceReads, unsupported: targetUnsupported, storyPage: snapshot.Story?.Id, levelCaches: session.StepCachePayloads, targetPrompts: targetPrompts);
             }
             if (operation is "spell-phase-door" or "spell-immediate")
             {

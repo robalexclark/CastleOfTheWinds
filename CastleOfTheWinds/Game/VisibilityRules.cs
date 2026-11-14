@@ -10,11 +10,11 @@ public static class VisibilityRules
         for (int y = Math.Max(0, position.Y - radius); y < Math.Min(height, position.Y + radius + 1); y++)
         for (int x = Math.Max(0, position.X - radius); x < Math.Min(width, position.X + radius + 1); x++) map[(y * 64 + x) * 3 + 1] |= 2;
     }
-    // Native10a0:14ce excludes endpoints; equal X starts at the second endpoint.
+    // Native10a0:14ce excludes endpoints; byte coordinates also include unpositioned actors at Y255.
     public static bool HasLineOfSight(MapPosition origin, MapPosition target, Func<MapPosition, bool> isTransparent)
     {
-        if (origin.X is < 0 or > 63 || origin.Y is < 0 or > 63) throw new ArgumentOutOfRangeException(nameof(origin));
-        if (target.X is < 0 or > 63 || target.Y is < 0 or > 63) throw new ArgumentOutOfRangeException(nameof(target));
+        if (origin.X is < 0 or > 255 || origin.Y is < 0 or > 255) throw new ArgumentOutOfRangeException(nameof(origin));
+        if (target.X is < 0 or > 255 || target.Y is < 0 or > 255) throw new ArgumentOutOfRangeException(nameof(target));
         ArgumentNullException.ThrowIfNull(isTransparent);
         if (origin == target) return true;
         if (origin.X >= target.X) (origin, target) = (target, origin);
