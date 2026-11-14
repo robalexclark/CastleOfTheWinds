@@ -1039,7 +1039,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3fdc446c",
+      "lastVerifiedCommit": "c8148bc8",
       "knownDivergences": [
         "Native 1080:118e case 0x0a adjusts health; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
@@ -1076,7 +1076,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3fdc446c",
+      "lastVerifiedCommit": "c8148bc8",
       "knownDivergences": [
         "Native 1080:118e case 0x0b adjusts defense; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
@@ -1113,7 +1113,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3fdc446c",
+      "lastVerifiedCommit": "c8148bc8",
       "knownDivergences": [
         "Native 1080:118e case 0x0c adjusts mana; activation and removal now share the recovered callback. Differential validation varies add/remove, signed parameter boundaries and callback flags across 60 native cases."
       ]
