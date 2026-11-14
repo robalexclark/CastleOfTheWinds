@@ -1552,19 +1552,22 @@ class ValidationBudgetTest(unittest.TestCase):
                 (root / 'bin/Release').mkdir(parents=True)
                 (root / 'analysis/recovery/suite-budgets.json').write_text(
                     json.dumps({'limitsSeconds': {'evidence': 254.08}}))
-                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)]
+                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(5)]
                 outcomes.append(subprocess.CompletedProcess([], native_code))
                 with patch.object(validate_recovery, 'ROOT', root), \
                      patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
                      patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
+                     patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '']), \
                      patch('sys.stdout', new_callable=io.StringIO), \
                      patch('sys.stderr', new_callable=io.StringIO):
                     self.assertEqual(validate_recovery.main(), native_code)
-                    self.assertEqual(run.call_count, 5)
+                    self.assertEqual(run.call_count, 6)
                     self.assertEqual(run.call_args.args[0][1], str(root / 'analysis/test_turn_driver.py'))
                     self.assertLessEqual(run.call_args.kwargs['timeout'], 254.08)
                 report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
                 self.assertEqual(report['exitCode'], native_code)
+                self.assertEqual(report['sourceCommit'], 'test-commit')
+                self.assertTrue(report['worktreeClean'])
 
     def test_timeout_is_failure_and_writes_report(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1573,11 +1576,12 @@ class ValidationBudgetTest(unittest.TestCase):
             (root / 'bin/Release').mkdir(parents=True)
             (root / 'analysis/recovery/suite-budgets.json').write_text(
                 json.dumps({'limitsSeconds': {'default': 0.01}}))
-            outcomes = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 0),
-                        subprocess.CompletedProcess([], 0), subprocess.TimeoutExpired(['dotnet'], 0.01)]
+            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)]
+            outcomes.append(subprocess.TimeoutExpired(['dotnet'], 0.01))
             with patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py']), \
                  patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
+                 patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '']), \
                  patch('sys.stdout', new_callable=io.StringIO), \
                  patch('sys.stderr', new_callable=io.StringIO):
                 self.assertEqual(validate_recovery.main(), 1)

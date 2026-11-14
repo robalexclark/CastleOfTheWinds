@@ -16,6 +16,8 @@ def main():
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
     subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
+    subprocess.run([sys.executable, '-m', 'unittest', 'analysis.test_public_campaign_recording'],
+                   check=True, cwd=ROOT)
     subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
     budget = settings['limitsSeconds'][args.suite]
@@ -58,6 +60,12 @@ def main():
                 if code == 0 and args.suite == 'all':
                     remaining = budget - (time.monotonic() - started)
                     if remaining <= 0:
+                        raise subprocess.TimeoutExpired('public chapters', budget)
+                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_public_chapters.py')],
+                                          timeout=remaining, cwd=ROOT, env=validation_env).returncode
+                if code == 0 and args.suite == 'all':
+                    remaining = budget - (time.monotonic() - started)
+                    if remaining <= 0:
                         raise subprocess.TimeoutExpired('public temple flow', budget)
                     code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_church_dialog_http.py')],
                                           timeout=remaining, cwd=ROOT, env=validation_env).returncode
@@ -69,8 +77,11 @@ def main():
         if prepared_ending_dir is not None:
             prepared_ending_dir.cleanup()
     elapsed = time.monotonic() - started
+    source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    worktree_clean = not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
     report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
-                  exitCode=code, withinBudget=not timed_out and elapsed <= budget)
+                  exitCode=code, withinBudget=not timed_out and elapsed <= budget,
+                  sourceCommit=source_commit, worktreeClean=worktree_clean)
     (ROOT / 'bin/Release/recovery-validation.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
     return code if code else (0 if elapsed <= budget else 1)

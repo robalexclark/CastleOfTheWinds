@@ -1,0 +1,160 @@
+"""Small local HTTP contract tests for record_public_campaign.py."""
+import hashlib
+import json
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from analysis.record_public_campaign import CampaignRecorder
+
+
+PROFILE = {
+    'attributes': [72, 50, 50, 50], 'female': False, 'startingSpell': 0,
+    'difficulty': 0, 'fixedClock': '1993-08-07T14:22:09+00:00',
+    'maxReloads': 1, 'maxCommands': 20, 'maxSeconds': 300,
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    calls = []
+
+    def log_message(self, *args):
+        pass
+
+    def respond(self, content, content_type='application/json'):
+        data = json.dumps(content).encode() if content_type == 'application/json' else content
+        self.send_response(200)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        data = self.rfile.read(int(self.headers['Content-Length']))
+        self.calls.append(('POST', self.path, data))
+        if self.path.endswith('/bad'):
+            raw = b'<html>server failed</html>'
+            self.send_response(500)
+            self.send_header('Content-Type', 'text/html')
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if self.path == '/api/games':
+            self.respond({'id': 'game-1', 'state': {'area': 4}})
+        elif self.path == '/api/games/load':
+            self.respond({'id': f'game-{len(self.calls)}', 'state': {'area': 5}})
+        else:
+            self.respond({'area': 4, 'echo': json.loads(data)})
+
+    def do_GET(self):
+        self.calls.append(('GET', self.path, b''))
+        if self.path.endswith('/save'):
+            self.respond(b'original-application-save', 'application/octet-stream')
+        else:
+            self.respond({'id': 'game-1', 'state': {'area': 4}, 'scene': self.path.endswith('/scene')})
+
+
+class RecorderTest(unittest.TestCase):
+    def setUp(self):
+        Handler.calls = []
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.temporary = tempfile.TemporaryDirectory()
+        self.folder = Path(self.temporary.name) / 'run'
+        self.recorder = CampaignRecorder.create(self.folder, PROFILE,
+                                                f'http://127.0.0.1:{self.server.server_port}')
+        self.addCleanup(self.temporary.cleanup)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def test_command_sends_exactly_one_public_request(self):
+        self.recorder.create_game()
+        before = len(Handler.calls)
+        result = self.recorder.command('/move', {'direction': 'north'})
+        self.assertEqual(len(Handler.calls), before + 1)
+        self.assertEqual(Handler.calls[-1], ('POST', '/api/games/game-1/move', b'{"direction":"north"}'))
+        self.assertEqual(result['echo'], {'direction': 'north'})
+        kinds = [event['kind'] for event in self.recorder.events()]
+        self.assertEqual(kinds[-2:], ['command-intent', 'command-result'])
+        self.assertEqual(self.recorder.manifest['profile'], PROFILE)
+
+    def test_reload_limit_survives_new_process_instance(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        self.assertEqual(saved['sha256'], hashlib.sha256(b'original-application-save').hexdigest())
+        self.recorder.reload()
+        reopened = CampaignRecorder(self.folder)
+        before = len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError, 'reload budget'):
+            reopened.reload()
+        self.assertEqual(len(Handler.calls), before)
+        self.assertEqual(sum(event['kind'] == 'reload-intent' for event in reopened.events()), 1)
+
+    def test_interrupted_create_recovers_without_second_post(self):
+        with patch('analysis.record_public_campaign.os.replace', side_effect=OSError('interrupted')):
+            with self.assertRaisesRegex(OSError, 'interrupted'):
+                self.recorder.create_game()
+        self.assertEqual(len(Handler.calls), 1)
+        reopened = CampaignRecorder(self.folder)
+        self.assertEqual(reopened.pointer()['sessionId'], 'game-1')
+        self.assertEqual(reopened.create_game()['id'], 'game-1')
+        self.assertEqual(len(Handler.calls), 1)
+
+    def test_interrupted_reload_recovers_without_second_post(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        with patch('analysis.record_public_campaign.os.replace', side_effect=OSError('interrupted')):
+            with self.assertRaisesRegex(OSError, 'interrupted'):
+                self.recorder.reload()
+        before = len(Handler.calls)
+        reopened = CampaignRecorder(self.folder)
+        pointer = reopened.pointer()
+        self.assertNotEqual(pointer['sessionId'], 'game-1')
+        self.assertEqual(pointer['sha256'], saved['sha256'])
+        self.assertEqual(reopened.reload()['id'], pointer['sessionId'])
+        self.assertEqual(len(Handler.calls), before)
+
+    def test_non_json_http_error_is_journaled_before_raising(self):
+        self.recorder.create_game()
+        with self.assertRaisesRegex(RuntimeError, 'HTTP 500'):
+            self.recorder.command('/bad', {})
+        event = self.recorder.events()[-1]
+        self.assertEqual(event['kind'], 'command-result')
+        self.assertEqual(event['status'], 500)
+        self.assertEqual(event['sha256'], hashlib.sha256(b'<html>server failed</html>').hexdigest())
+        self.assertEqual(event['rawPrefix'], '<html>server failed</html>')
+
+    def test_observe_uses_one_public_get_and_records_exact_result(self):
+        self.recorder.create_game()
+        before = len(Handler.calls)
+        result = self.recorder.observe(scene=True)
+        self.assertEqual(len(Handler.calls), before + 1)
+        self.assertEqual(Handler.calls[-1], ('GET', '/api/games/game-1/scene', b''))
+        event = self.recorder.events()[-1]
+        self.assertEqual(event['response'], result)
+        self.assertEqual(event['sha256'], hashlib.sha256(json.dumps(result).encode()).hexdigest())
+
+    def test_interrupted_pointer_update_preserves_save_and_lineage(self):
+        self.recorder.create_game()
+        first = self.recorder.save()
+        pointer = self.recorder.pointer()
+        with patch('analysis.record_public_campaign.os.replace', side_effect=OSError('interrupted')):
+            with self.assertRaisesRegex(OSError, 'interrupted'):
+                self.recorder.save()
+        self.assertEqual(self.recorder.pointer(), pointer)
+        snapshots = [event for event in self.recorder.events() if event['kind'] == 'save-snapshot']
+        self.assertEqual(len(snapshots), 2)
+        self.assertEqual(snapshots[-1]['parentSha256'], first['sha256'])
+        for snapshot in snapshots:
+            data = (self.folder / 'saves' / snapshot['name']).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), snapshot['sha256'])
+        self.assertEqual(len(list((self.folder / 'saves').glob('*.sav'))), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

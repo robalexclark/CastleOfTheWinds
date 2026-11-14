@@ -411,6 +411,29 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 17)
         self.assertEqual(bytes.fromhex(managed['state']['data'])[0x96], 17)
 
+    def test_rune_expiry_restores_cached_floor_from_native_state(self):
+        cases = (
+            ('episode-1-global-cache-arena-regression.json.gz', ()),
+            ('episode-1-public-level16-cave-bear-lethal-move.json.gz', range(0x0cc6, 0x0ccc)),
+        )
+        for source, save_scratch in cases:
+            with self.subTest(source=source), gzip.open(ROOT / 'analysis/recovery' / source, 'rt') as stream:
+                state = json.load(stream)['state']
+                data = bytearray.fromhex(state['data'])
+                self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], 16)
+                self.assertIn('9', state['levelCaches']['memory'])
+                self.assertEqual(struct.unpack_from('<H', data, 0x4e1e)[0], 0)
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+                data[0x508] = 1
+                state = dict(state, data=data.hex())
+                # DS:0cc6-0ccb is the 10b0:1c8e temporary cache writer cursor/capacity/handle;
+                # DS:4140-4143 are process-local GDI scratch DC occupancy latches.
+                native, managed = self.compare({'operation': 'player-expiry', 'input': {'elapsed': 10}, 'state': state},
+                                               allowed_data_differences=(*save_scratch, *range(0x4140, 0x4144)),
+                                               logical_heap_handles=True)
+                for result in (native, managed):
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
+
     def test_health_rest_matches_native_from_existing_oracle_state(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']

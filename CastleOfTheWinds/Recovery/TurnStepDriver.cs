@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "item-use" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -348,6 +348,12 @@ internal static class TurnStepDriver
                 }
                 else if (operation == "creature-effect-cleanup")
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
+                else if (operation == "player-expiry")
+                {
+                    if (input.EnumerateObject().Any(property => property.Name != "elapsed"))
+                        throw new ArgumentException("Player expiry takes only elapsed time.");
+                    levels.AdvancePlayerExpiry(input.GetProperty("elapsed").GetUInt16());
+                }
                 else if (operation == "queue-effect-insert")
                 {
                     PlayerExpiryQueue.InsertEquipmentEffect(data, items, new EquipmentEffect(input.GetProperty("type").GetUInt16(),

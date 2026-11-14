@@ -492,7 +492,8 @@
         "Player expiry type0x0a now updates health/max-health and synchronizes scheduler vitals before subsequent calendar callbacks; native differential covers signed words and modifier flags.",
         "Player expiry cases0x0b and0x0c now apply attack-stat and mana/max-mana updates with native messages; scheduler vitals are re-read before subsequent callbacks.",
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
-        "Native 1080:070a starts the level7\u20139 Rune selector with the current area and leaves it unchanged when no cached floor10\u201320 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level."
+        "Native 1080:070a starts the level7\u20139 Rune selector with the current area and leaves it unchanged when no cached floor10\u201320 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level.",
+        "Direct 1080:02e4 Rune expiry now enters a real cached floor through native 1050:0494 and managed LevelWorld in two existing area16-to9 states. Native 1040:0444 retains client viewport dimensions larger than the destination map: one 27x28 source recenters, while one 64x64 source preserves its bounds. Managed entry positioning matches both. Excluded ranges are DS:4140-4143 Win16 GDI occupancy latches and, for the second state, DS:0cc6-0ccb temporary 10b0:1c8e cache-writer scratch."
       ]
     },
     {
@@ -4905,12 +4906,14 @@
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.c",
         "Recovery/RuneOfReturnSelfTest.cs",
         "analysis/check_rune_of_return.py",
+        "analysis/test_turn_driver.py",
         "evidence/ghidra/rune-of-return-episode-1.json.gz",
         "analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py",
         "RuneOfReturnSelfTest"
       ],
       "missingOperations": [
@@ -4920,7 +4923,7 @@
       "lastVerifiedCommit": "1b21d39",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
-        "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The Unicorn native driver intercepts 1050:0494 before storage/loading, so native restoration and structural payload comparison remain unverified."
+        "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Two direct player-expiry driver comparisons now run native 1080:02e4 through 1050:0494 for area16 to cached floor9, covering recentered and preserved oversized viewports. Gameplay, messages, ordered RNG, logical heap and memory-cache payload match; only documented GDI latch bytes DS:4140-4143 and temporary native cache-writer scratch DS:0cc6-0ccb in the second state are excluded. Disk-cache and constructor-on-miss loader branches remain unverified."
       ]
     },
     {

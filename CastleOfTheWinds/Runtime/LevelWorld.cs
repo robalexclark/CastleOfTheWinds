@@ -2247,18 +2247,21 @@ internal sealed class LevelWorld
                     var entryPoint = new MapPosition((short)request.A, (short)request.B);
                     short mapWidth = (short)Word(0x482), mapHeight = (short)Word(0x480);
                     ushort clientWidth = Word(0x495e), clientHeight = Word(0x4d68);
-                    short viewWidth = (short)Math.Min(Math.Min((int)clientWidth, (int)mapWidth), 48);
-                    short viewHeight = (short)Math.Min(Math.Min((int)clientHeight, (int)mapHeight), 40);
-                    short scrollWidth = PositionRules.ScrollExtent(mapWidth, viewWidth);
-                    short scrollHeight = PositionRules.ScrollExtent(mapHeight, viewHeight);
-                    short viewLeft = (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
-                    short viewTop = (short)Math.Min(Word(0x4be8), scrollHeight - viewHeight);
+                    short viewWidth = (short)Math.Min((int)clientWidth, 64);
+                    short viewHeight = (short)Math.Min((int)clientHeight, 64);
+                    short scrollWidth = viewWidth > mapWidth ? mapWidth : PositionRules.ScrollExtent(mapWidth, viewWidth);
+                    short scrollHeight = viewHeight > mapHeight ? mapHeight : PositionRules.ScrollExtent(mapHeight, viewHeight);
+                    short viewLeft = viewWidth > mapWidth ? (short)Word(0x3d84) :
+                        (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
+                    short viewTop = viewHeight > mapHeight ? (short)Word(0x4be8) :
+                        (short)Math.Min(Word(0x4be8), scrollHeight - viewHeight);
                     var mapView = new MapView(viewLeft, viewTop, viewWidth, viewHeight, (short)Word(0x336), (short)Word(0x334),
                         (short)Word(0x33a), (short)Word(0x338));
                     byte[] viewMap = Data.AsSpan(0xce2, mapHeight * 64 * 3).ToArray();
                     byte[] viewFlags = Enumerable.Range(0, scrollHeight * 64)
                         .Select(index => index / 64 < mapHeight ? viewMap[index * 3 + 1] : (byte)0).ToArray();
-                    var position = PositionRules.Commit(entryPoint, entryPoint, scrollWidth, scrollHeight, mapView, viewFlags, Word(0xb4), 1);
+                    var position = PositionRules.Commit(entryPoint, entryPoint, scrollWidth, scrollHeight, mapView, viewFlags, Word(0xb4), 1,
+                        allowOversizedEntryView: viewWidth > mapWidth || viewHeight > mapHeight);
                     var entryMap = Data.AsSpan(0xce2, mapHeight * 64 * 3);
                     foreach (var (offset, value) in new (int, ushort)[] {
                         (0x495e, clientWidth), (0x4d68, clientHeight),

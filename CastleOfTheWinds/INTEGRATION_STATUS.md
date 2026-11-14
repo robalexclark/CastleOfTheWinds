@@ -1,41 +1,39 @@
 # Integration status
 
-The port is incomplete. Episode I general gameplay recovery precedes Episode II.
+The faithful browser port is incomplete. Episode I comes before Episode II. The
+[machine-readable ledgers](analysis/recovery/) and their
+[generated summary](analysis/RECOVERY_LEDGER.md) track recovered operations;
+their entry count is not a percentage of the finished game.
 
-Baseline `15500d1b31cc29bef333344973a8e568994bdf69`
-(`baseline-20261109`): Release build, zero warnings/errors; the all suite
-passed 37 recovery-gate tests, 3 effect-dispatch tests, 232 managed groups and
-166 native turn-driver tests in 475.15 seconds wall clock (465.95 seconds in
-the validator's budgeted interval). The default suite passed 230
-groups in 70.51 seconds under its 90.06-second budget. These results validate
-existing regressions and reserved prepared-start turns, not general campaign
-behavior. See `analysis/recovery/baseline.json`.
+Episode I currently has 163 general entries out of 195: 150 of 166 effect
+cases and 13 of 29 other entries. Calendar, creature, melee, item and spell
+integration still have named gaps. The Episode II ledger contains six initial
+entries, none general; it is not a complete inventory of that episode.
+The native and managed step drivers now compare two real Rune expiries from
+area16 into cached floor9. Disk-cache entry, construction on a miss and full learned
+spell cast ordering remain open, so this does not promote a ledger entry.
 
-The live machine-readable ledger is in `analysis/recovery/`; its summary is
-[generated](analysis/RECOVERY_LEDGER.md). The initial slice covers Episode I
-calendar, creature, melee and timed-effect dispatch. No entry is yet general.
+The prepared Episode I ending works through public HTTP: the amulet requests
+page 15, then the save prompt and winner text, with a fresh-process save
+round trip. No complete new-character campaign has reached that ending through
+the public interface. Campaigns at difficulties 1–3 are outstanding. The
+published build boots from supplied game files, but its current Episode II
+scene check expects an explicit refusal.
 
-The approved defaults and evidence freeze are in
-[Recovery decisions](analysis/RECOVERY_DECISIONS.md).
-Captured admissions, production oracles, save limitations and campaign gaps
-remain unresolved. Suite classification, generated summaries and initial Release gates are implemented.
-Phase 0 is in progress: the clean checkpoint is tagged; Release, all, default
-and native turn-driver baselines are recorded; contract/regression/evidence
-categories and a 90.06-second default budget are established; historical
-status is archived; and the ledger/decision log are live. The syntactic
-admission ratchet passed, but semantic production admission review, full guard
-accounting and hard-coded captured-state lookup accounting remain pending.
-Embedded resource reads are observable, and Release builds reject unregistered
-direct read sites. See
-[recovery controls](analysis/recovery/README.md) for suite commands and gate limits.
+The aggregate passes at 456.812 seconds against a 593.94-second budget on the
+current working tree. Its report records the source commit and dirty-tree flag.
+It validates recovered components and the prepared ending; it does not
+establish campaign completion.
 
-State-input native/managed turn drivers now compare ordered RNG draws, messages,
-globals and logical heap state without generating captures. Existing default-handler
-regressions and independent 32-turn continuations pass. Held-out multi-floor
-validation, custom-handler completeness and presentation-shim independence remain
-unproven; no ledger entry is promoted to general. Existing Episode II renderer
-lookup debt is recorded separately; its behavior is unchanged.
+The syntactic admission ratchet passes. The [recovery controls](analysis/recovery/README.md)
+explicitly say that semantic production admission review, full guard accounting
+and runtime fixture-lookup review remain incomplete. Do not interpret a ratchet
+pass as zero outstanding restrictions.
+Episode II still routes through captured data/heap fingerprints and seed checks;
+three development-build scene oracle read sites remain. The clean published
+build disables those reads and explicitly refuses its unrecovered scene path.
 
-Historical evidence and limitations remain in
-[the status archive](INTEGRATION_STATUS_ARCHIVE.md) and
-[the earlier ledger](analysis/RECOVERY_LEDGER_ARCHIVE.md).
+The baseline and historical details remain in [the status archive](INTEGRATION_STATUS_ARCHIVE.md)
+and [earlier ledger](analysis/RECOVERY_LEDGER_ARCHIVE.md). New decisions belong
+in `analysis/recovery/decision-log.md`; completed evidence belongs in the
+ledger references, not in this page.
