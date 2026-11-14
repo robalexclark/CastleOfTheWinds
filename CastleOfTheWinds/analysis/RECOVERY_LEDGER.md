@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 163, captured-only: 20, stub: 12, not-started: 0
+general: 162, captured-only: 22, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ general: 163, captured-only: 20, stub: 12, not-started: 0
 | e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases, the new interrupt-after-full-heal branch and selected live floor states. |
 | e1-mana-rest | 1038:10ce | Rest to full mana | captured-only | 1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |
-| e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | general |  |
+| e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | captured-only | 1050:0494 general destination/cache/regeneration entry and1050:0714 fixed-area world-effect catch-up remain incomplete; see e1-level-cache-transition. Existing per-floor public route admissions do not establish general stair transitions. |
 | e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | general |  |
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
 | e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
@@ -203,6 +203,7 @@ general: 163, captured-only: 20, stub: 12, not-started: 0
 | e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 exhaustive per-index dispatch status accounting and remaining target/effect continuations; enabled learned indices now route through recovered handlers, while branch limitations below remain explicit.; 10a8:3266 dereferences the zero handle if1098:0e20 returns allocation failure; native null-handle continuation remains undefined and managed refuses atomically.; 10a8:0808 area-projectile centers at storage edges0/63: recover native out-of-map neighbor behavior before removing the shared atomic target refusal; independent level-up prompt continuation matrix for new area descriptors remains unverified.; 1088:0000 failure leaves CreateTraps368c output local uninitialized if the map-object table is initially full; recover caller stack provenance before admitting that eligible allocation state.; 10a8:34fa/1058:062a may select a wrapped out-of-map actor coordinate; recover1090:18fe continuation for that invalid-coordinate branch before admission. |
 | e1-animation-rng-loop | 10a8:2470 | Shared particle animation gameplay RNG loop | general |  |
 | e1-player-movement-post-action-event-order | 1040:0000 | Ordinary movement cost scheduling and post-turn tile-event dispatch | general |  |
+| e1-level-cache-transition | 1050:0494 | Destination cache selection, random arrival and cached-floor catch-up | captured-only | 1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.; 1050:0714 expires world effects on every cached area before healing/rescheduling the resulting actor registry; fixed-area runtime entry currently skips this catch-up. Interactive callback suspension and spell-choice continuation during floor resume remain incomplete.; 1050:0494 general uncached/random/fixed-area transitions outside recovered operation classes still require construction, story and callback integration; existing route restrictions remain explicit until replaced. |
 
 ## Episode 2
 

@@ -522,6 +522,47 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(after[0x4d1a] & 1, 0 if animation and proceed else latch)
                     if proceed: self.assertGreaterEqual(len(native['randomDraws']), 2)
 
+    def test_rune_scroll_full_use_cached_expiry_helm_and_atomic_refusal(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        state = dict(original, records=dict(original['records']))
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<HHH', data, 0x4cfa, 1000, 1000, 100)
+        struct.pack_into('<H', data, 0x5ae, 0xffff)
+        state['data'] = data.hex()
+        for destination in (9, 16):
+            with self.subTest(destination=destination):
+                created = step(dict(operation='item-factory', state=state, input=dict(kind=2, subtype=10, depth=10, attachToBag=True)))
+                source = created['state']; handle = created['result']
+                self.assertEqual(bytes.fromhex(source['records'][str(handle)])[:2], bytes((2, 10)))
+                native, managed = self.compare(dict(operation='item-use', state=source, input=dict(handle=handle)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertNotIn(str(handle), native['state']['records'])
+                self.assertTrue(any(draw['bound'] == 2 for draw in native['randomDraws']))
+                native, managed = self.compare(dict(operation='player-expiry', state=native['state'], input=dict(elapsed=10)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+                state = native['state']
+        created = step(dict(operation='item-factory', state=state, input=dict(kind=2, subtype=10, depth=10, attachToBag=True)))
+        source = created['state']; handle = created['result']
+        caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+        del caches['memory']['9']
+        unresolved = dict(source, levelCaches=caches)
+        refused = self.managed_step(dict(operation='item-use', state=unresolved, input=dict(handle=handle)))
+        self.assertIn('without a resolved cache payload', refused['unsupported'])
+        self.assertEqual(refused['state'], unresolved)
+        self.assertEqual(refused['randomDraws'], [])
+        # The native carry search descends into the bag; the Helm need not be equipped.
+        created = step(dict(operation='item-factory', state=source, input=dict(kind=9, subtype=8, depth=10, attachToBag=True)))
+        blocked = created['state']
+        blocked = dict(blocked, levelCaches=dict(blocked['levelCaches'],
+            memory={floor: payload for floor, payload in blocked['levelCaches']['memory'].items() if floor != '9'}))
+        native, managed = self.compare(dict(operation='item-use', state=blocked, input=dict(handle=handle)),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+        self.assertNotIn(str(handle), native['state']['records'])
+        self.assertNotIn(2, [draw['bound'] for draw in native['randomDraws']])  # Due actors can still draw after item use.
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 16)
+
     def test_learned_rune_cast_and_cached_return_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']
@@ -3493,9 +3534,10 @@ class TurnDriverTest(unittest.TestCase):
                 # Native factory allocates the returned item first, then any record growth.
                 handle = max(map(int, trace['before']['records'])) + 2
                 self.assertEqual(bytes.fromhex(state['records'][str(handle)])[:2], bytes((3, subtype)))
-                for action in ('pending', 'complete', 'cancel'):
+                for action in ('pending', 'pending-false', 'complete', 'cancel'):
                     with self.subTest(action=action):
                         inputs = dict(handle=handle)
+                        if action == 'pending-false': inputs['cancel'] = False
                         if action == 'complete': inputs['target'] = trace['target']
                         if action == 'cancel': inputs['cancel'] = True
                         native, managed = self.compare(dict(operation='item-use', state=state, input=inputs), logical_heap_handles=True,
@@ -3505,7 +3547,7 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(struct.unpack_from('<H', item, 14)[0], struct.unpack_from('<H', before, 14)[0] - 4)
                         self.assertEqual(struct.unpack_from('<H', after, 0x4d00)[0], 0)
                         self.assertEqual(after[0x4100 + (subtype >> 3)] & (1 << (subtype & 7)), 1 << (subtype & 7))
-                        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], spell if action == 'pending' else 0xffff)
+                        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], spell if action in ('pending', 'pending-false') else 0xffff)
 
     def test_charged_target_wand_last_zero_dead_charge_states_match(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
@@ -5834,6 +5876,52 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['randomDraws'], [])
         self.assertEqual(response['messages'], [])
         self.assertEqual(response['evidenceReads'], [])
+
+    def test_cached_random_level_arrivals_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for destination in (6, 10, 14):
+            with self.subTest(destination=destination):
+                native, managed = self.compare(dict(operation='level-enter',
+                    input=dict(level=destination, entry=65535), state=state), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+
+    def test_disk_cached_random_level_arrival_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data']); destination, token = 14, 1
+        struct.pack_into('<2H', data, 0x3d8c + destination * 36, 0, token)
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        caches.update(disk={str(token): caches['memory'].pop(str(destination))}, nextDiskCacheToken=2)
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        # CRT stream bookkeeping and GDI latches, as in the disk-cache Rune comparison.
+        native, managed = self.compare(dict(operation='level-enter', input=dict(level=destination, entry=65535), state=state),
+            logical_heap_handles=True, allowed_data_differences=(0x08fe, 0x0a4e, 0x0a4f, *range(0x4140, 0x4144)))
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+        self.assertNotIn(str(token), managed['state']['levelCaches']['disk'])
+
+    def test_cached_random_arrival_missing_payload_refuses_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        del caches['memory']['14']
+        state = dict(state, levelCaches=caches)
+        response = self.managed_step(dict(operation='level-enter', input=dict(level=14, entry=65535), state=state))
+        self.assertIsNotNone(response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+
+    def test_cached_random_level_twenty_arrival_matches_native(self):
+        save = (ROOT / 'evidence/ghidra/application-save-generated-level19-episode-1.bin').read_bytes()
+        state = self.managed_step(dict(operation='application-save-state',
+            input=dict(save=base64.b64encode(save).decode('ascii'))))['state']
+        for destination, entry in ((20, 0), (19, 2), (20, 65535)):
+            native, managed = self.compare(dict(operation='level-enter',
+                input=dict(level=destination, entry=entry), state=state), logical_heap_handles=True,
+                allowed_data_differences=range(0x4140, 0x4144))
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+            state = native['state']
 
     def test_bad_batch_row_does_not_terminate_managed_driver(self):
         self.managed.stdin.write('{}\n')

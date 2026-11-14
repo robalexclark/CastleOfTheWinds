@@ -9,6 +9,13 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class RuneOfReturnSelfTest
 {
+    static readonly TimeProvider TestClock = new FixedClock();
+    static DateTime ReadLocalClock() => new(1993, 8, 7, 14, 22, 9, DateTimeKind.Unspecified);
+    sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
     public static void Run(NeImage[] games)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/rune-of-return-episode-1.json.gz"));
@@ -35,7 +42,7 @@ public static class RuneOfReturnSelfTest
             if (!trace.GetProperty("blockerAtUse").GetBoolean()) CheckNativeExpiryResult(trace, expected, games[0]);
             if (!trace.GetProperty("blockerAtUse").GetBoolean() && !trace.GetProperty("blockerAtExpiry").GetBoolean())
             {
-                var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]); var levels = new LevelWorld(world, store, games[0]);
+                var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]); var levels = new LevelWorld(world, store, games[0], readLocalClock: ReadLocalClock);
                 if (source == 2) levels.Enter(2, 0);
                 world.Player.Data[0x96] = (byte)source; ItemStore.Put(world.Player.Data, 0x96, source);
                 foreach (ushort floor in trace.GetProperty("cachedFloors").EnumerateArray().Select(value => value.GetUInt16()))
@@ -100,8 +107,21 @@ public static class RuneOfReturnSelfTest
     static void CheckItemUse(NeImage image, byte[] definitions, byte[] spells, byte[] rune)
     {
         const uint seed = 0x6a09e667;
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed, timeProvider: TestClock);
         ushort floor3 = 3; ItemStore.Put(session.Data, 0x3d8c + floor3 * 36, 0x4006);
+        // A cache marker is a promise of a real native-format floor payload. Build it
+        // in a separate world so this use oracle keeps its original clock and RNG.
+        var cachedWorld = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var cachedItems = new ItemStore(cachedWorld, image);
+        var cachedLevels = new LevelWorld(cachedWorld, cachedItems, image, readLocalClock: ReadLocalClock);
+        cachedWorld.Player.Data[0x4eb6] = 1;
+        cachedLevels.Enter(1, 0); cachedLevels.Enter(2, 0); cachedLevels.Enter(floor3, 0);
+        cachedWorld.Player.Data.AsSpan(0x3d86 + floor3 * 36, 36).CopyTo(session.Data[(0x3d86 + floor3 * 36)..]);
+        ItemStore.Put(session.Data, 0x3d8c + floor3 * 36, 0x4006);
+        byte[] payload = LevelStorage.Encode(cachedWorld.Player.Data, cachedLevels.World.MapObjects,
+            index => cachedLevels.ObjectHandles[index], cachedItems.Record);
+        session.RestoreStepCachePayloads(new Dictionary<byte, byte[]> { [(byte)floor3] = payload },
+            new Dictionary<ushort, byte[]>(), 0x4008);
         var native = FixtureTrace(image, "level-0-returns-to-cached-floor-3"); JsonElement afterUse = native.GetProperty("afterUse");
         byte[] item = rune.ToArray();
         if (native.TryGetProperty("itemValueOverride", out var itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
@@ -122,7 +142,7 @@ public static class RuneOfReturnSelfTest
     static void CheckCarriedHelmUse(NeImage image, byte[] definitions, byte[] rune)
     {
         const uint seed = 0x6a09e667;
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: seed, timeProvider: TestClock);
         ushort handle = AttachItem(session, image, rune);
         uint helmRandom = 0; byte[] helm = PlainItemFactoryRules.Create(new(1, 8, 9, 0), definitions, ref helmRandom);
         _ = AttachItem(session, image, helm);
@@ -138,7 +158,7 @@ public static class RuneOfReturnSelfTest
     {
         foreach (bool guardedFloor6 in new[] { false, true })
         {
-            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667);
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667, timeProvider: TestClock);
             ushort handle = AttachItem(session, image, rune);
             if (guardedFloor6)
             {
@@ -157,7 +177,7 @@ public static class RuneOfReturnSelfTest
 
     static void CheckUncachedFixedFloorUse(NeImage image, byte[] rune)
     {
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667, timeProvider: TestClock);
         ItemStore.Put(session.Data, 0x96, 7);
         ushort handle = AttachItem(session, image, rune);
         var used = session.Use(handle);
@@ -171,7 +191,7 @@ public static class RuneOfReturnSelfTest
 
     static void CheckExpiryTransitions(NeImage image, byte[] definitions)
     {
-        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); var items = new ItemStore(world, image); var levels = new LevelWorld(world, items, image);
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); var items = new ItemStore(world, image); var levels = new LevelWorld(world, items, image, readLocalClock: ReadLocalClock);
         world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
         levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
         world.Player.Data[0x4c55] = 9; world.Player.Data[0x4c56] = 11; world.Player.Data[0x4c57] = 4; world.Player.Data[0x4c58] = 9;
@@ -182,7 +202,7 @@ public static class RuneOfReturnSelfTest
             !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
             throw new InvalidDataException("Rune expiry did not return from generated level3 through the live level2 cache.");
 
-        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image, readLocalClock: ReadLocalClock);
         world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
         levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0); levels.Enter(4, 0); levels.Enter(5, 0); levels.Enter(2, 0);
         PlayerExpiryQueue.InsertRuneOfReturn(world.Player.Data, items, 1); ItemStore.Put(world.Player.Data, 0x508, 1);
@@ -191,7 +211,7 @@ public static class RuneOfReturnSelfTest
             !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x2b4)))
             throw new InvalidDataException("Rune expiry did not return from area2 to the highest cached generated level5.");
 
-        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image, readLocalClock: ReadLocalClock);
         world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
         levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0);
         uint helmRandom = 0; byte[] helm = PlainItemFactoryRules.Create(new(1, 8, 9, 0), definitions, ref helmRandom);
@@ -203,7 +223,7 @@ public static class RuneOfReturnSelfTest
             !levels.Messages.Contains(OriginalTextRecovery.Read(image, 0x402)))
             throw new InvalidDataException("Carried Helm of Absorption expiry guard differs from native.");
 
-        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image);
+        world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]); items = new ItemStore(world, image); levels = new LevelWorld(world, items, image, readLocalClock: ReadLocalClock);
         world.Player.Data[0x4eb6] = 1; ItemStore.Put32(world.Player.Data, 0x3cfa, 12345678);
         levels.Enter(1, 0); levels.Enter(2, 0); levels.Enter(3, 0); levels.Enter(4, 0); levels.Enter(5, 0);
         byte level5Down = world.Player.Data[0x3d86 + 5 * 36 + 12 + 2 * 4 + 3];
@@ -220,7 +240,7 @@ public static class RuneOfReturnSelfTest
     static void CheckDeepDungeonExpiryTransitions(NeImage image)
     {
         var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
-        var items = new ItemStore(world, image); var levels = new LevelWorld(world, items, image);
+        var items = new ItemStore(world, image); var levels = new LevelWorld(world, items, image, readLocalClock: ReadLocalClock);
         world.Player.Data[0x4eb6] = 1;
         levels.Enter(1, 0); world.Player.Data[0x4eb7] |= 16;
         levels.Enter(7, 0); levels.Enter(8, 0); levels.Enter(9, 0); levels.Enter(10, 0);

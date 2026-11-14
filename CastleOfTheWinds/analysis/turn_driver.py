@@ -13,7 +13,7 @@ import struct
 import sys
 from pathlib import Path
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
-from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
+from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
 
 def construct_development_dungeon(request):
@@ -290,6 +290,24 @@ def step(request):
     def interrupt(cpu, number, user):
         if number != 0x21:
             raise NotImplementedError(f'Unrecovered native interrupt {number:#04x}')
+        ax = cpu.reg_read(UC_X86_REG_AX)
+        if ax >> 8 == 0x42:
+            fd = cpu.reg_read(UC_X86_REG_BX)
+            if fd not in disk_fds: raise NotImplementedError('DOS seek outside the virtual level cache')
+            offset = (cpu.reg_read(UC_X86_REG_CX) << 16) | cpu.reg_read(UC_X86_REG_DX)
+            if offset & 0x80000000: offset -= 0x100000000
+            origin = ax & 0xff
+            if origin not in (0, 1, 2): raise ValueError('Invalid DOS seek origin')
+            base = 0 if origin == 0 else disk_positions.get(fd, 0) if origin == 1 else len(disk_files[disk_fds[fd]])
+            target = base + offset
+            flags = cpu.reg_read(UC_X86_REG_EFLAGS)
+            if target < 0 or target > 0xffffffff:
+                cpu.reg_write(UC_X86_REG_AX, 1); cpu.reg_write(UC_X86_REG_EFLAGS, flags | 1)
+            else:
+                disk_positions[fd] = target
+                cpu.reg_write(UC_X86_REG_AX, target & 0xffff); cpu.reg_write(UC_X86_REG_DX, target >> 16)
+                cpu.reg_write(UC_X86_REG_EFLAGS, flags & ~1)
+            return
         set_clock_result(cpu.reg_read(UC_X86_REG_AX) >> 8)
 
     cpu.hook_add(UC_HOOK_INTR, interrupt)
@@ -315,10 +333,10 @@ def step(request):
             fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
             if fd in disk_fds:
                 source = disk_files[disk_fds[fd]]
-                start = disk_positions.setdefault(stream, 0)
+                start = disk_positions.setdefault(fd, 0)
                 raw = source[start:start + unit * count]
                 cpu.mem_write(0xd0000 + pointer, raw)
-                disk_positions[stream] = start + len(raw)
+                disk_positions[fd] = start + len(raw)
                 ret(0, len(raw) // unit)
                 return
         if disk_files and address == segments[2]['address'] + 0x00bc:
@@ -326,7 +344,7 @@ def step(request):
             stream = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
             fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
             if fd in disk_fds:
-                disk_positions.pop(stream, None)
+                disk_positions.pop(fd, None)
                 ret(0, 0)
                 return
         if disk_files and address == segments[2]['address'] + 0x09dc:
@@ -616,7 +634,12 @@ def step(request):
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
     turn_result = None
-    if operation == 'player-door':
+    if operation == 'level-enter':
+        level, entry = request['input'].get('level'), request['input'].get('entry')
+        if type(level) is not int or not 0 <= level <= 21 or type(entry) is not int or entry not in (*range(6), 65535):
+            raise ValueError('Invalid level transition input')
+        env['call'](11, 0x0494, [0, entry, level], instruction_budget=100_000_000)
+    elif operation == 'player-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
         if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
@@ -818,6 +841,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

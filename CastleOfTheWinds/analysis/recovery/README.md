@@ -79,13 +79,21 @@ and Boolean `stop`; operation `random` takes an unsigned-word `bound`.
 A turn may include `input.spellChoices`, a list of eligible spell indices. The native driver bypasses only the Windows `DialogBox` presentation at the recovered 1058:14ac boundary and enters the original 10a8:0000 spell learner with the scripted choice; managed execution applies the same choice through `ExperienceProgress` and resumes the scheduler continuation. This exercises gameplay learning and calendar continuation, not native window messages or dialog rendering.
 The optional operation defaults to `turn`.
 
+`level-enter` compares native `1050:0494` with atomic managed entry using unsigned
+`input.level` and `input.entry` (0–5, or65535 for random arrival). Constructor
+clock input is pinned by default and accepts `localDateTime`. Remaining
+regeneration and callback limitations still refuse explicitly.
+Native-only `item-factory` generates original records in memory for differential
+inputs; it does not create fixtures. `item-use` optionally completes a `target`
+or cancels with `cancel: true`; `cancel: false` leaves target selection pending.
+
 Responses contain state, the native result word, ordered messages, and ordered
 RNG draws with `before`, `bound`, `after` and `value`, plus `evidenceReads` naming
 every attempted embedded-evidence read during the managed step. Differential
 checks require this list to be empty. Managed unrecovered
 operations return `unsupported` and the actual post-refusal state, allowing
 atomicity failures to be detected. Invalid batch rows return explicit errors;
-subsequent rows remain usable. RNG observation is thread-local and restored after
+subsequent rows remain usable. RNG observation follows the async execution context and is restored after
 each managed step. It is absent from ordinary gameplay unless explicitly enabled.
 The native response also counts original visibility (`1058:1628`), actor refresh
 (`10a0:1418`), tile invalidation (`10a0:1326`), status refresh (`1048:057e`)

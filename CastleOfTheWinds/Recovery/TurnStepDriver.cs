@@ -135,7 +135,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -165,17 +165,19 @@ internal static class TurnStepDriver
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
                 string[] itemTargetPrompts = [];
+                bool cancelItemTarget = input.TryGetProperty("cancel", out var itemCancel) && itemCancel.GetBoolean();
+                bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
                 {
                     itemUseSnapshot = session.Use(handle);
                     if (itemUseSnapshot.Casting is { Phase: "target" } target &&
-                        (input.TryGetProperty("target", out _) || input.TryGetProperty("cancel", out _)))
+                        resolveItemTarget)
                     {
                         itemTargetPrompts = [target.Text ?? string.Empty];
                         string beforeTarget = JsonSerializer.Serialize(ExportState(session)); int beforeDraws = draws.Count;
                         try
                         {
-                            itemUseSnapshot = input.TryGetProperty("cancel", out var cancel) && cancel.GetBoolean()
+                            itemUseSnapshot = cancelItemTarget
                                 ? session.CancelTarget(target.Id)
                                 : session.TargetSpell(target.Id, input.GetProperty("target")[0].GetInt32(), input.GetProperty("target")[1].GetInt32());
                         }
@@ -197,7 +199,7 @@ internal static class TurnStepDriver
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
-                    targetPrompts: input.TryGetProperty("target", out _) || input.TryGetProperty("cancel", out _) ? itemTargetPrompts : null);
+                    targetPrompts: resolveItemTarget ? itemTargetPrompts : null);
             }
             if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify")
             {
@@ -373,6 +375,12 @@ internal static class TurnStepDriver
                     return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
                 };
             }
+            if (operation == "level-enter" && readLocalClock is null)
+            {
+                var entryClock = new DriverClock(input.TryGetProperty("localDateTime", out var entryDateTime)
+                    ? DateTimeOffset.Parse(entryDateTime.GetString()!) : null);
+                readLocalClock = () => entryClock.GetLocalNow().DateTime;
+            }
             var levels = new LevelWorld(world, items, image, handles, readLocalClock, beginTargetSpell: index =>
             {
                 if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
@@ -386,7 +394,12 @@ internal static class TurnStepDriver
             ushort nativeResult = 0;
             try
             {
-                if (operation == "player-door")
+                if (operation == "level-enter")
+                {
+                    ushort destination = input.GetProperty("level").GetUInt16(), entry = input.GetProperty("entry").GetUInt16();
+                    levels.RunAtomically(() => { levels.RequirePlayerRoute(destination, entry); levels.Enter(destination, entry); return 0; });
+                }
+                else if (operation == "player-door")
                 {
                     ushort action = input.GetProperty("action").GetUInt16();
                     if (action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));

@@ -2231,11 +2231,12 @@ internal sealed class LevelWorld
         return (ushort)destination;
     }
 
-    internal void EnterRuneReturn(ushort destination)
+    // Validate without changing item, RNG, expiry or level state; return the native cached-entry mode.
+    internal bool RequireRuneReturnDestination(ushort destination)
     {
         if (destination != RuneReturnDestination()) throw new InvalidDataException("Rune of Return destination changed before transition.");
         ushort current = Word(0x96);
-        if (destination == current) return;
+        if (destination == current) return false;
         bool cachedDungeonReturn = current <= 2 && destination is >= 3 and <= 6 ||
             current is >= 7 and <= 9 && destination is >= 10 and <= 20 ||
             current is >= 10 and <= 20 && destination == 9;
@@ -2246,12 +2247,19 @@ internal sealed class LevelWorld
                 throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
             if (!CanEnter(destination, 0, runeReturn: true))
                 throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
-            Enter(destination, 0, 0, runeReturn: true);
         }
-        else Enter(destination, 0);
+        else RequireCanEnter(destination, 0);
+        return cachedDungeonReturn;
+    }
+    internal void EnterRuneReturn(ushort destination)
+    {
+        bool cachedDungeonReturn = RequireRuneReturnDestination(destination);
+        if (destination != Word(0x96)) Enter(destination, 0, 0, runeReturn: cachedDungeonReturn);
     }
 
-    internal bool CanEnterPlayerRoute(ushort level, ushort entry) =>
+    bool IsCachedRandomEntry(ushort level, ushort entry) => entry == ushort.MaxValue &&
+        IsProcedural(level) && HasCachedLevel(level) && Word(0x486) == 0 && IsSupportedDungeon(Word(0x96)); // recovery-guard: e1-level-cache-transition
+    internal bool CanEnterPlayerRoute(ushort level, ushort entry) => IsCachedRandomEntry(level, entry) ? CanEnter(level, entry) :
         (level != 6 || Word(0x96) == 5 && entry is 0 or 1) &&
         (level != 10 || Word(0x96) == 9 && entry == 0 || Word(0x96) == 11 && (entry is 2 or 3) && HasCachedLevel(10)) &&
         (level != 11 || Word(0x96) == 10 && (entry is 0 or 1) || Word(0x96) == 12 && (entry is 2 or 3) && HasCachedLevel(11)) &&
@@ -2266,6 +2274,7 @@ internal sealed class LevelWorld
         (level != 20 || Word(0x96) == 19 && (entry is 0 or 1)) && CanEnter(level, entry);
     internal void RequirePlayerRoute(ushort level, ushort entry)
     {
+        if (IsCachedRandomEntry(level, entry)) { RequireCanEnter(level, entry); return; }
         if (level == 6 && entry == ushort.MaxValue)
             throw new NotSupportedException("Random trapdoor entry to level6 is outside the recovered player route.");
         if (level == 6 && (Word(0x96) != 5 || entry is not (0 or 1)))
@@ -2310,7 +2319,8 @@ internal sealed class LevelWorld
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
             (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
              currentLevel is >= 10 and <= 20 && level == 9);
-        bool randomEntry = entry == ushort.MaxValue && level is >= 3 and <= 6 && fromDungeon;
+        bool cachedRandomEntry = IsCachedRandomEntry(level, entry);
+        bool randomEntry = cachedRandomEntry || entry == ushort.MaxValue && level is >= 3 and <= 6 && fromDungeon;
         byte storyFlags = Data[0x4eb7];
         bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
         bool burnedTownReturn = IsBurnedTown(currentLevel) && level is 0 or 1 && entry == 0 && (storyFlags & 24) == 24 && HasCachedLevel(level);
@@ -2349,7 +2359,7 @@ internal sealed class LevelWorld
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
-        (dungeonRoute || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
+        (dungeonRoute || cachedRandomEntry || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
         (fromDungeon || fromFixedDungeon || firstDungeonConnectorRoute || World.MapObjects.Values.All(obj =>
         {
             ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
@@ -2362,6 +2372,11 @@ internal sealed class LevelWorld
 
     internal void RequireCanEnter(ushort level, ushort entry)
     {
+        if (IsCachedRandomEntry(level, entry))
+        {
+            if (!CanEnter(level, entry)) throw new NotSupportedException("Cached random arrival requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
+            return;
+        }
         if (level > 21) throw new NotSupportedException("Other campaign areas remain outside the connected route.");
         if (level == 20 && (Word(0x96) != 19 || entry is not (0 or 1)))
             throw new NotSupportedException("Level20 is connected only through level19's native down stairs.");

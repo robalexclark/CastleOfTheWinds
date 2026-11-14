@@ -274,7 +274,7 @@ public static class BurnedTownEntryStorySelfTest
             session.Data[level11ArrivalCell] == 18 && session.Data[level11Entry + 2] == 10 && session.Data[level11Entry + 3] == 2 &&
             session.Data[level10SecondDown + 2] == 11 && session.Data[level10SecondDown + 3] == 1 &&
             levels.CanEnter(10, 2) && levels.CanEnter(10, 3) && levels.CanEnterPlayerRoute(10, 2) &&
-            levels.CanEnterPlayerRoute(10, 3) && !levels.CanEnterPlayerRoute(10, 0) && !levels.CanEnterPlayerRoute(10, ushort.MaxValue) &&
+            levels.CanEnterPlayerRoute(10, 3) && !levels.CanEnterPlayerRoute(10, 0) && levels.CanEnterPlayerRoute(10, ushort.MaxValue) &&
             levels.CanEnter(12, 0) && levels.CanEnter(12, 1) && !levels.CanEnter(12, 2) && !levels.CanEnter(12, 3) &&
             Enumerable.Range(13, 8).All(level => !levels.CanEnter((ushort)level, 0) && !levels.CanEnter((ushort)level, ushort.MaxValue)),
             "Native level10 stair did not construct level11 at its up-stair arrival or preserve its recorded level12 links.");
@@ -388,7 +388,7 @@ public static class BurnedTownEntryStorySelfTest
             session.Data[level12ArrivalCell] == 18 && session.Data[level12Entry + 2] == 11 && session.Data[level12Entry + 3] == 2 &&
             levels.CanEnterPlayerRoute(11, 2) &&
             session.Data[level11Down + 2] == 12 && session.Data[level11Down + 3] == 0 && levels.CanEnter(11, 2) && levels.CanEnter(11, 3) &&
-            levels.CanEnter(13, 0) && levels.CanEnter(13, 1) && !levels.CanEnter(13, 2) && !levels.CanEnter(13, ushort.MaxValue) &&
+            levels.CanEnter(13, 0) && levels.CanEnter(13, 1) && !levels.CanEnter(13, 2) && levels.CanEnter(13, ushort.MaxValue) &&
             Enumerable.Range(14, 7).All(level => !levels.CanEnter((ushort)level, 0) && !levels.CanEnter((ushort)level, ushort.MaxValue)),
             "Native level11 stair did not construct level12 at its first up-stair arrival or levels14–20 became enterable.");
         byte[] level12Map = session.Data.Slice(0xce2, 0x3000).ToArray();
@@ -438,7 +438,7 @@ public static class BurnedTownEntryStorySelfTest
         session.Data[0x4d1c] = session.Data[level12DownFirst]; session.Data[0x4d1d] = session.Data[level12DownFirst + 1];
         Require(HasRecordedStairEntry(session, 10), "Level12's first native down stair does not admit level13.");
         Require(session.Supports(10) && levels.CanEnterPlayerRoute(13, 0) && !levels.CanEnterPlayerRoute(13, 2) &&
-            !levels.CanEnterPlayerRoute(13, ushort.MaxValue), "Level12's first native down stair must admit only its recorded public level13 route.");
+            levels.CanEnterPlayerRoute(13, ushort.MaxValue), "Level12's down stair and recovered cached random entry must admit level13 without admitting an unrelated explicit entry.");
         byte[] beforeWrongLevel13Route = session.Data.ToArray(); string? wrongLevel13Refusal = null;
         try { levels.RequirePlayerRoute(13, 2); } catch (NotSupportedException error) { wrongLevel13Refusal = error.Message; }
         Require(wrongLevel13Refusal == "Level13 is connected through level12's down stairs or level14's cached up stairs." &&
@@ -576,10 +576,10 @@ public static class BurnedTownEntryStorySelfTest
         byte[] beforeInvalidLevel15Input = session.Data.ToArray(); string? randomLevel15Refusal = null, wrongLevel15Refusal = null;
         try { levels.RequirePlayerRoute(15, ushort.MaxValue); } catch (NotSupportedException error) { randomLevel15Refusal = error.Message; }
         try { levels.RequirePlayerRoute(15, 2); } catch (NotSupportedException error) { wrongLevel15Refusal = error.Message; }
-        Require(randomLevel15Refusal == "Random trapdoor entry to level15 is outside the recovered player route." &&
+        Require(randomLevel15Refusal is null &&
             wrongLevel15Refusal == "Level15 is connected only through its native stairs to levels14 and16." &&
             beforeInvalidLevel15Input.AsSpan().SequenceEqual(session.Data),
-            "Random or unlinked level15 entry must refuse before mutation.");
+            "Cached random level15 preflight must succeed and unlinked stair entry must refuse without mutation.");
         var reachedFifteen = session.MovePlayerInput(10);
         Require(reachedFifteen.Area == 15 && levels.World.Width == session.Data[level15 + 11] && levels.World.Height == session.Data[level15 + 10] &&
             session.Data[0x4d1c] == session.Data[level15Entry] && session.Data[0x4d1d] == session.Data[level15Entry + 1] &&
@@ -1033,14 +1033,14 @@ public static class BurnedTownEntryStorySelfTest
         level19Map = session.Data.Slice(0xce2, 0x3000).ToArray();
         Require(HasRecordedStairEntry(session, 10), "Level19's first native down stair does not admit level20.");
         Require(levels.CanEnter(20, 0) && levels.CanEnterPlayerRoute(20, 0) && !levels.CanEnterPlayerRoute(20, ushort.MaxValue),
-            "Level20's first recorded stair must be available to the player while random entry stays guarded.");
+            "Level20's first recorded stair must be available to the player while uncached random entry stays guarded.");
         byte[] level19BeforeRandomTwenty = session.Data.ToArray(); string? randomTwentyRefusal = null, wrongTwentyRefusal = null;
         try { levels.RequirePlayerRoute(20, ushort.MaxValue); } catch (NotSupportedException error) { randomTwentyRefusal = error.Message; }
         try { levels.RequirePlayerRoute(20, 2); } catch (NotSupportedException error) { wrongTwentyRefusal = error.Message; }
         Require(randomTwentyRefusal == "Random trapdoor entry to level20 is outside the recovered player route." &&
             wrongTwentyRefusal == "Level20 is connected only through level19's recorded down stairs." &&
             level19BeforeRandomTwenty.AsSpan().SequenceEqual(session.Data),
-            "Random or wrong-stair level20 entry must refuse explicitly before mutation.");
+            "Uncached random or wrong-stair level20 entry must refuse explicitly before mutation.");
         Require(session.Supports(10), "The level19 native down stair to level20 must be available to player input.");
         var reachedTwenty = session.MovePlayerInput(10);
         int level20ArrivalCell = 0xce2 + (session.Data[level20Entry] * 64 + session.Data[level20Entry + 1]) * 3;
@@ -1121,8 +1121,8 @@ public static class BurnedTownEntryStorySelfTest
         Require(returnedToFourteenAfterSixteen.Area == 14 && session.Data[0x4d1c] == session.Data[level14DownSecond] &&
             session.Data[0x4d1d] == session.Data[level14DownSecond + 1] && SameStairLayout(level14Map),
             "Level15's second up stair did not restore cached level14 after the level16 route.");
-        Require(Enumerable.Range(17, 4).All(value => !levels.CanEnter((ushort)value, 0) && !levels.CanEnter((ushort)value, ushort.MaxValue)),
-            "Levels17–20 became enterable from level14 without following their recorded stairs.");
+        Require(Enumerable.Range(17, 4).All(value => !levels.CanEnter((ushort)value, 0) && levels.CanEnter((ushort)value, ushort.MaxValue)),
+            "Cached levels17–20 must admit random arrival without admitting unrelated explicit stair entries from level14.");
 
         session.Data[0x4d1c] = session.Data[level14SecondEntry]; session.Data[0x4d1d] = session.Data[level14SecondEntry + 1];
         Require(HasRecordedStairEntry(session, 9), "Level14's second native up stair does not admit its cached level13 return.");

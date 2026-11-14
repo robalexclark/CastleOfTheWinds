@@ -5,13 +5,17 @@ The faithful browser port is incomplete. Episode I comes before Episode II. The
 [generated summary](analysis/RECOVERY_LEDGER.md) track recovered operations;
 their entry count is not a percentage of the finished game.
 
-Episode I currently has 163 general entries out of 195: 150 of 166 effect
-cases and 13 of 29 other entries. Calendar, creature, melee, item and spell
+Episode I currently has 162 general entries out of 196: 150 of 166 effect
+cases and 12 of 30 other entries. The transition audit demoted a previously
+overclaimed general entry and added a scoped cache-transition entry. Calendar, creature, melee, item and spell
 integration still have named gaps. The Episode II ledger contains six initial
 entries, none general; it is not a complete inventory of that episode.
 The native and managed step drivers now compare Rune expiry from area16 into
 floor9 through memory cache, disk cache and fixed-floor construction on a miss.
 A chained area16-to9-to16 comparison also covers a fixed-to-deep memory-cache return.
+Rune scrolls now share that destination preflight. Cached procedural random
+arrivals use recovered operation conditions, with native memory/disk comparisons;
+regeneration and fixed-area world-effect catch-up remain named limitations.
 All 34 shipped learnable Episode I spell indices now have public cast routes.
 Remaining branch and producer limitations are still named in the ledger; public
 routing alone does not promote the dispatcher to general. Nine target-wand
@@ -32,10 +36,10 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 462.103 seconds against a 593.94-second budget
-for the charged target-wand integration packet; its report records the pre-commit
-dirty tree based on `fba46379`. Managed all took 208.458 seconds and the native
-driver took 238.241 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 458.714 seconds against a 593.94-second budget
+for the Rune/cache-transition integration packet; its report records the pre-commit
+dirty tree based on `f8161eb2`. Managed all took 203.230 seconds and the native
+driver took 240.787 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion.
