@@ -469,6 +469,23 @@ class TurnDriverTest(unittest.TestCase):
                 for result in (native, managed):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
 
+    def test_rune_expiry_returns_from_fixed_floor_to_cached_deep_floor(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for destination in (9, 16):
+            with self.subTest(destination=destination):
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+                data[0x508] = 1
+                state = dict(state, data=data.hex())
+                native, managed = self.compare(
+                    {'operation': 'player-expiry', 'input': {'elapsed': 10}, 'state': state},
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                for result in (native, managed):
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], destination)
+                    self.assertEqual(result['randomDraws'], [])
+                state = native['state']
+
     def test_rune_expiry_restores_disk_cached_floor_from_native_state(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

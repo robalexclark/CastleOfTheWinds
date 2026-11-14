@@ -362,6 +362,10 @@ def step(request):
             invalidation_calls += 1
         if address == segments[0]['address'] + 0x1e2e:
             sound_calls += 1
+        if address == segments[21]['address'] + 0x3854:
+            drawing_calls += 1  # Phase pixel-copy wrapper; same boundary as check_phase_cast.py.
+            ret(2)
+            return
         if address == segments[21]['address'] + 0x2096:
             drawing_calls += 1  # GDI-only animation; 10a8:2096 does not write gameplay state.
             ret(6)

@@ -4924,7 +4924,7 @@
       "lastVerifiedCommit": "1b21d39",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
-        "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. Other selector ranges remain unverified."
+        "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. A chained native area16-to9-to16 expiry also matches the fixed-to-deep memory-cache selector with zero RNG draws; shallow selectors and full command producers remain unverified."
       ]
     },
     {
