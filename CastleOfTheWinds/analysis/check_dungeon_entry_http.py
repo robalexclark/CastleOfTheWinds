@@ -767,6 +767,18 @@ def training_actor_positions(prefix,state):
     positions=eligible_training_actor_positions(data,records,has_cure)
     return positions
 
+def has_reachable_training_target(prefix,state):
+    scene=request(prefix+'/scene')['scene']
+    occupied={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+              if obj['state'][0] or obj['state'][1]}
+    for target in training_actor_positions(prefix,state):
+        goals={(target[0]+dx,target[1]+dy) for dx,dy in directions
+               if 0<=target[0]+dx<scene['width'] and 0<=target[1]+dy<scene['height']
+               and (target[0]+dx,target[1]+dy) not in occupied}
+        if route_to(prefix,goals,scene['width'],scene['height'],allow_doors=True,allow_events=True) is not None:
+            return True
+    return False
+
 def hunt_until_level(prefix,level,target_level):
     searched=set()
     phase_door_positions=set()
@@ -853,6 +865,24 @@ def hunt_until_level(prefix,level,target_level):
                                                  allowed_actors=set(training_positions),
                                                  phase_door_positions=phase_door_positions):
             continue
+        if path is None:
+            origin=(state['x'],state['y'])
+            phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast' ] and
+                             spell['manaCost']<=state['mana']),None)
+            if phase_door is not None and not actor_within(prefix,state,4) and \
+                    campaign_phase_door_position_is_new(origin,phase_door_positions):
+                phase_door_positions.add(origin)
+                state=cast_phase_door(prefix)
+                print('PUBLIC_TRAINING_ROUTE_PHASE_DOOR',level,origin,(state['x'],state['y']),
+                      state['mana'],state['deathReason'],flush=True)
+                if state['deathReason'] or state['area']!=level:return state,actions+1
+                if (state['x'],state['y'])!=origin:continue
+            if not has_reachable_training_target(prefix,state):
+                print('PUBLIC_TRAINING_TARGET_UNREACHABLE',json.dumps({'floor':level,
+                      'characterLevel':state['level'],'targetLevel':target_level,
+                      'eligibleTargets':sorted([list(point) for point in training_positions]),
+                      'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
+                return state,actions
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
             if state['deathReason']:return state,actions+1
@@ -918,7 +948,7 @@ def train_current_floor(prefix,level):
     if not state['deathReason'] and state['level']<target_level:
         scene=request(prefix+'/scene')['scene']
         actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-        if level<7 and actors and training_actor_positions(prefix,state):
+        if level<7 and actors and has_reachable_training_target(prefix,state):
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
@@ -949,7 +979,8 @@ def campaign_poison_requires_town(prefix,state):
 
 def enter_area3_from_area2(prefix,state):
     if state['area']!=2:raise ValueError('Area2 cave entry requires a Level2 public session.')
-    state=train_current_floor(prefix,2)
+    connector_training_level=1 if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' else 2
+    state=train_current_floor(prefix,connector_training_level)
     if state['deathReason']:return prefix,state
     # The occupied second area guards its cave mouth; approach without bumping the fixed creatures.
     for _ in range(12):

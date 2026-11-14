@@ -102,7 +102,9 @@ class RecoveryGatesTest(unittest.TestCase):
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertIn('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',hunt)
         self.assertIn("level<7 and not state['deathReason'] and state['health']*4<=",training)
-        self.assertIn('if level<7 and actors and training_actor_positions(prefix,state):',training)
+        self.assertIn('if level<7 and actors and has_reachable_training_target(prefix,state):',training)
+        self.assertIn('PUBLIC_TRAINING_ROUTE_PHASE_DOOR',source)
+        self.assertIn('PUBLIC_TRAINING_TARGET_UNREACHABLE',source)
         self.assertIn('Level7\'s native town-return activation operation is unrecovered.',
                       (ROOT/'Runtime/LevelWorld.cs').read_text())
 
@@ -207,8 +209,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
         self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
         area2_entry=source.split('def enter_area3_from_area2',1)[1].split('\ndef ',1)[0]
-        self.assertIn('state=train_current_floor(prefix,2)',area2_entry)
-        self.assertLess(area2_entry.index('state=train_current_floor(prefix,2)'),area2_entry.index('route_to(prefix,(29,3))'))
+        self.assertIn("connector_training_level=1 if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' else 2",area2_entry)
+        self.assertIn('state=train_current_floor(prefix,connector_training_level)',area2_entry)
+        self.assertLess(area2_entry.index('state=train_current_floor(prefix,connector_training_level)'),
+                        area2_entry.index('route_to(prefix,(29,3))'))
         self.assertLess(area2_entry.index("print('PUBLIC_SHIELD_BEFORE_DESCENT',3"),
                         area2_entry.index("state=request(prefix+'/move',{'action':10})"))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
@@ -216,7 +220,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("PUBLIC_CAMPAIGN_TRAINING_BLOCKED",training)
         self.assertIn("raise SystemExit(0)",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
-        self.assertIn("if level<7 and actors and training_actor_positions(prefix,state):",training)
+        self.assertIn("if level<7 and actors and has_reachable_training_target(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn('allowed_actors=set(training_positions)',hunt)
@@ -922,6 +926,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
         self.assertIn("'depthScaledTarget':'max(minimumLevel,floor)'",acceptance)
+        self.assertIn("'connectorTrainingTarget':'max(minimumLevel,1)'",acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
         self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)
